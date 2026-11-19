@@ -428,20 +428,148 @@ def linesParse(job):
             print("FAIL [some emission lines missing]: "+label+" '"+lineName+"' see "+job['logOutput'])
             if grid['lineData']['status'][indices] == 0:
                 grid['lineData']['status'][indices] = 3
+    # Parse the continuum.
+    continuumParse(job,attemptsMaximum)
     # Clean up.
     if grid['lineData']['status'][indices] == 0:
         if not args.noClean:
             os.remove(job['linesFileName'       ])
             os.remove(job['linesFullFileName'   ])
             os.remove(job['continuumFileName'   ])
+            os.remove(job['linesGrainFileName'  ])
+            if job['reflectedFileName'] is not None:
+                os.remove(job['reflectedFileName'])
             os.remove(job['launchFile'          ])
             os.remove(job['logOutput'           ])
             os.remove(job['cloudyScriptFileName'])
 
-def reprocessSSP(grid,args):
-    # Reprocess a single Cloudy job for SSP calculations.
-    # Reprocess output files. This can be useful if some previous processing of Cloudy output files failed (we often have tens of
-    # thousands of these so some intermittment failures can occur).
+def readCloudyTable(fileName,columnCount,attemptsMaximum):
+    # Read a table of numbers output by Cloudy, returning its first `columnCount` columns as an array. Lines beginning with `#`
+    # are comments. Return `None` if the file can not be read. Allow multiple attempts to read the file in case it is written over
+    # NFS and we must wait for it to catch up.
+    for attempt in range(attemptsMaximum):
+        if os.path.isfile(fileName):
+            try:
+                rows = []
+                with open(fileName,"r") as tableFile:
+                    for line in tableFile:
+                        if re.match(r'^#',line) or re.match(r'^\s*$',line):
+                            continue
+                        columns = re.split(r'\t',line)
+                        rows.append(list(map(float,columns[0:columnCount])))
+                if len(rows) > 0:
+                    return np.array(rows)
+            except ValueError:
+                pass
+        if attempt < attemptsMaximum-1:
+            time.sleep(10)
+    return None
+
+def readGrainLuminosity(fileName,attemptsMaximum):
+    # Read the total grain heating (the "GraT" line) from a Cloudy line list output file. Return `None` if it can not be read.
+    for attempt in range(attemptsMaximum):
+        if os.path.isfile(fileName):
+            with open(fileName,"r") as linesFile:
+                for line in linesFile:
+                    columns = re.split(r'\t+',line.strip())
+                    if len(columns) == 2 and re.match(r'^GraT\s',columns[0]):
+                        return float(columns[1])
+        if attempt < attemptsMaximum-1:
+            time.sleep(10)
+    return None
+
+def establishContinuumGrid(grid,energy):
+    # Establish the wavelength grid used for continuum tables, and allocate arrays to hold the continuum data. We keep Cloudy's own
+    # energy mesh (which is the same for all models), restricted to the wavelength range of interest.
+    grid['continuumEnergy'] = energy
+    wavelength              = wavelengthRydberg/energy
+    selectWavelength        = (wavelength >= wavelengthLymanContinuum) & (wavelength <= wavelengthContinuumMaximum)
+    # Cloudy's mesh is in order of increasing energy, so reverse it to give increasing wavelength.
+    grid['continuumIndices'   ] = np.flip(np.nonzero(selectWavelength)[0])
+    grid['continuumWavelength'] = wavelength[grid['continuumIndices']]
+    # Interval in logarithmic energy associated with each point on the mesh, used to integrate νLν over frequency.
+    grid['continuumLogEnergyInterval'] = np.abs(np.gradient(np.log(energy)))
+    # Allocate arrays. Spectral quantities are stored at single precision to limit their size.
+    dimensions             = grid['lineData']['status'].shape
+    dimensionsSpectral     = dimensions+(grid['continuumWavelength'].size,)
+    grid['continuumData'] = {
+        "luminosity"                   : np.zeros(dimensionsSpectral,dtype=np.float32),
+        "transmission"                 : np.zeros(dimensionsSpectral,dtype=np.float32),
+        "luminosityAbsorbedIonizing"   : np.zeros(dimensions                         ),
+        "luminosityAbsorbedNonIonizing": np.zeros(dimensions                         ),
+        "luminosityGrains"             : np.zeros(dimensions                         ),
+        "luminosityLines"              : np.zeros(dimensions                         ),
+        "luminosityContinuum"          : np.zeros(dimensions                         )
+    }
+
+def continuumParse(job,attemptsMaximum):
+    # Parse continuum output from a Cloudy job to extract the nebular continuum, the transmission of the incident continuum, and
+    # the luminosities needed to check energy conservation.
+    grid    = job['grid'   ]
+    indices = job['indices']
+    label   = " ".join(map(lambda x: str(x),indices))
+    if grid['lineData']['status'][indices] != 0:
+        return
+    # Read the continuum. Columns are: energy (Rydbergs), incident, transmitted, diffuse outward (continuum plus lines), net
+    # transmitted, reflected (continuum plus lines), total, reflected lines, outward lines. All are νLν.
+    continuum = readCloudyTable(job['continuumFileName'],9,attemptsMaximum)
+    if continuum is None:
+        print("FAIL [unable to read Cloudy output continuum file]: "+label+" see "+job['logOutput'])
+        grid['lineData']['status'][indices] = 5
+        return
+    energy, incident, transmitted, diffuseOutward, _, reflected, _, linesReflected, linesOutward = np.transpose(continuum)
+    # Establish the continuum grid if necessary, otherwise check that this model used the same energy mesh.
+    if not 'continuumEnergy' in grid:
+        establishContinuumGrid(grid,energy)
+    elif energy.size != grid['continuumEnergy'].size or not np.allclose(energy,grid['continuumEnergy'],rtol=1.0e-4,atol=0.0):
+        print("FAIL [Cloudy continuum energy mesh differs from that of other models]: "+label+" see "+job['logOutput'])
+        grid['lineData']['status'][indices] = 5
+        return
+    # The nebular continuum is the diffuse outward emission with the line emission removed. Thermal emission from grains is
+    # included in this, but is negligible (less than 0.4% in tests) at the wavelengths that we store (λ ≤ 3 μm).
+    continuumNebular = diffuseOutward-linesOutward
+    linesTotal       = linesOutward
+    scattered        = np.zeros(energy.size)
+    if job['reflectedFileName'] is not None:
+        # In an open geometry, emission directed back towards the source also escapes. The reflected continuum contains this
+        # emission, but also incident light scattered back towards the source, which is not nebular emission. Remove this using
+        # the albedo (the ratio of the reflected incident continuum to the incident continuum; column 5).
+        reflection = readCloudyTable(job['reflectedFileName'],5,attemptsMaximum)
+        if reflection is None or reflection.shape[0] != energy.size:
+            print("FAIL [unable to read Cloudy output reflected continuum file]: "+label+" see "+job['logOutput'])
+            grid['lineData']['status'][indices] = 5
+            return
+        scattered         = reflection[:,4]*incident
+        continuumNebular += reflected-linesReflected-scattered
+        linesTotal        = linesTotal+linesReflected
+    # Read the grain luminosity.
+    luminosityGrains = readGrainLuminosity(job['linesGrainFileName'],attemptsMaximum)
+    if luminosityGrains is None:
+        print("FAIL [unable to read grain luminosity from Cloudy output]: "+label+" see "+job['logOutput'])
+        grid['lineData']['status'][indices] = 5
+        return
+    # Compute integrated luminosities. Since all quantities are νLν, integrate over ln(ν).
+    logEnergyInterval = grid['continuumLogEnergyInterval']
+    ionizing          = wavelengthRydberg/energy < wavelengthLymanContinuum
+    absorbed          = incident-transmitted-scattered
+    data              = grid['continuumData']
+    data['luminosityAbsorbedIonizing'   ][indices] = np.sum((absorbed        *logEnergyInterval)[ ionizing])
+    data['luminosityAbsorbedNonIonizing'][indices] = np.sum((absorbed        *logEnergyInterval)[~ionizing])
+    data['luminosityLines'              ][indices] = np.sum( linesTotal      *logEnergyInterval            )
+    data['luminosityContinuum'          ][indices] = np.sum( continuumNebular*logEnergyInterval            )
+    data['luminosityGrains'             ][indices] = luminosityGrains
+    # Store the nebular continuum as Lν (i.e. νLν/ν), and the transmission of the incident continuum. Where there is no incident
+    # light the transmission is set to unity.
+    select          = grid['continuumIndices']
+    frequency       = speedOfLight/(grid['continuumWavelength']*angstroms)
+    transmission    = np.ones(select.size)
+    hasIncident     = incident[select] > 0.0
+    transmission[hasIncident] = transmitted[select][hasIncident]/incident[select][hasIncident]
+    data['luminosity'  ][indices] = continuumNebular[select]/frequency
+    data['transmission'][indices] = transmission
+
+def readPreviousResults(grid,args):
+    # Read line and continuum data, and model status, from a previously-written output file (for reprocessing or rerunning).
     tableFile                  = h5py.File(args.workspace+args.outputFileName,'r')
     lineGroup                  = tableFile['lines' ]
     grid['lineData']['status'] = np.transpose(lineGroup['status'][:])
@@ -449,6 +577,22 @@ def reprocessSSP(grid,args):
         lineName = lineList[lineIdentifier]
         grid['lineData'][lineName]['luminosity'] = np.transpose(lineGroup[lineName][:])
         grid['lineData'][lineName]['wavelength'] =              lineGroup[lineName].attrs['wavelength']
+    if 'continuum' in tableFile:
+        continuumGroup = tableFile['continuum']
+        establishContinuumGrid(grid,continuumGroup['energyCloudy'][:])
+        for name in grid['continuumData']:
+            grid['continuumData'][name] = np.transpose(continuumGroup[name][:])
+    else:
+        # The file predates the continuum tables. Mark successful models as lacking continuum data so that they are rerun.
+        print(colored('WARNING: previous output has no continuum data - all models will be marked for rerunning','yellow'))
+        grid['lineData']['status'][grid['lineData']['status'] == 0] = 5
+    tableFile.close()
+
+def reprocessSSP(grid,args):
+    # Reprocess a single Cloudy job for SSP calculations.
+    # Reprocess output files. This can be useful if some previous processing of Cloudy output files failed (we often have tens of
+    # thousands of these so some intermittment failures can occur).
+    readPreviousResults(grid,args)
     # Determine the normalization method used.
     if args.normalization == "ionizingLuminosity":
         normalization = "logHydrogenLuminosities"
@@ -480,6 +624,8 @@ def reprocessSSP(grid,args):
  	                    "linesFileName":        args.workspace+"lines"        +str(jobNumber)+".out",
  	                    "linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
  	                    "continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
+ 	                    "linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
+ 	                    "reflectedFileName":    None                                                ,
  	                    "indices":              ( iAge, iMetallicity, iNormalization, iLogHydrogenDensity ),
                         }
 		    )
@@ -493,13 +639,7 @@ def reprocessAGN(grid,args):
     # Reprocess a single Cloudy job for SSP calculations.
     # Reprocess output files. This can be useful if some previous processing of Cloudy output files failed (we often have tens of
     # thousands of these so some intermittment failures can occur).
-    tableFile                  = h5py.File(args.workspace+args.outputFileName,'r')
-    lineGroup                  = tableFile['lines' ]
-    grid['lineData']['status'] = np.transpose(lineGroup['status'][:])
-    for lineIdentifier in lineList:
-        lineName = lineList[lineIdentifier]
-        grid['lineData'][lineName]['luminosity'] = np.transpose(lineGroup[lineName][:])
-        grid['lineData'][lineName]['wavelength'] =              lineGroup[lineName].attrs['wavelength']
+    readPreviousResults(grid,args)
     jobNumber = -1
     for iSpectralIndex in range(len(grid['spectralIndices'])):
         for iMetallicity in range(len(grid['logMetallicities'])):
@@ -523,6 +663,8 @@ def reprocessAGN(grid,args):
  	                    "linesFileName":        args.workspace+"lines"        +str(jobNumber)+".out",
  	                    "linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
  	                    "continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
+ 	                    "linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
+ 	                    "reflectedFileName":    args.workspace+"reflected"    +str(jobNumber)+".out",
  	                    "indices":              ( iSpectralIndex, iMetallicity, iIonizationParameter, iLogHydrogenDensity ),
                         }
 		    )
@@ -546,16 +688,10 @@ def generateJobSSP(grid,args):
     # Do not generate jobs for populations older than the maximum age to be considered.
     if grid['ages'][iAge] > args.ageMaximum:
         return
-    # If this is a rerun, load line data and status.
+    # If this is a rerun, load line and continuum data, and status.
     if args.rerun:
         if not 'rerunStatusRead' in grid:
-            tableFile                  = h5py.File(args.workspace+args.outputFileName,'r')
-            lineGroup                  = tableFile['lines']
-            grid['lineData']['status'] = np.transpose(lineGroup['status'][:])
-            for lineIdentifier in lineList:
-                lineName = lineList[lineIdentifier]
-                grid['lineData'][lineName]['luminosity'] = np.transpose(lineGroup[lineName][:])
-                grid['lineData'][lineName]['wavelength'] =              lineGroup[lineName].attrs['wavelength']
+            readPreviousResults(grid,args)
             grid['rerunStatusRead'] = 1
         statusOld = grid['lineData']['status'][iAge,iMetallicity,iNormalization,iLogHydrogenDensity]
         if statusOld == 0:
@@ -688,8 +824,11 @@ def generateJobSSP(grid,args):
     ## Set overview output.
     if args.overview:
         cloudyScript += "save overview \"overview"+str(jobNumber)+".out\"\n"
-    ## Output the continuum for reference.
-    cloudyScript += "punch continuum \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the continuum, for the final iteration only (without `last` one block is written per iteration). This provides the
+    ## nebular continuum, and the transmission of the incident continuum through the cloud.
+    cloudyScript += "save continuum last \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the total heating of grains (the "GraT" line), which, in equilibrium, is equal to the luminosity emitted by grains.
+    cloudyScript += "save lines list \"linesGrain"+str(jobNumber)+".out\" \"lineListGrain.txt\" column last absolute\n"
     ## Set line output options.
     cloudyScript += "print lines faint _off\n"
     cloudyScript += "save lines array \"linesFull"+str(jobNumber)+".out\" units angstrom last \n"
@@ -715,6 +854,8 @@ def generateJobSSP(grid,args):
  	"linesFileName":        args.workspace+"lines"        +str(jobNumber)+".out",
  	"linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
  	"continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
+ 	"linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
+ 	"reflectedFileName":    None                                                ,
  	"indices":      	( iAge, iMetallicity, iNormalization, iLogHydrogenDensity ),
         "command":              "cd "+args.workspace+"; ulimit -c 0\n"+cloudyPath+"/source/cloudy.exe < "+cloudyScriptFileName+"\n"+"if [ $? != 0 ]; then\necho CLOUDY FAILED\nfi\n"
     }
@@ -802,8 +943,14 @@ def generateJobAGN(grid,args):
         cloudyScript += "iterate to convergence\n"
     else:
         cloudyScript += "iterate "+str(args.iterationsMaximum)+"\n"
-    ## Output the continuum for reference.
-    cloudyScript += "punch continuum \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the continuum, for the final iteration only (without `last` one block is written per iteration). This provides the
+    ## nebular continuum, and the transmission of the incident continuum through the cloud.
+    cloudyScript += "save continuum last \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the total heating of grains (the "GraT" line), which, in equilibrium, is equal to the luminosity emitted by grains.
+    cloudyScript += "save lines list \"linesGrain"+str(jobNumber)+".out\" \"lineListGrain.txt\" column last absolute\n"
+    ## Output the reflected continuum. In the open geometry of these models the reflected continuum includes incident light
+    ## scattered back towards the source, which is not nebular emission. The albedo given in this file allows us to remove it.
+    cloudyScript += "save reflected continuum last \"reflected"+str(jobNumber)+".out\"\n"
     ## Set line output options.
     cloudyScript += "print lines faint _off\n"
     cloudyScript += "save lines array \"linesFull"+str(jobNumber)+".out\" units angstrom last \n"
@@ -829,6 +976,8 @@ def generateJobAGN(grid,args):
  	"linesFileName":        args.workspace+"lines"        +str(jobNumber)+".out",
  	"linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
  	"continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
+ 	"linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
+ 	"reflectedFileName":    args.workspace+"reflected"    +str(jobNumber)+".out",
  	"indices":      	( iSpectralIndex, iMetallicity, iIonizationParameter, iLogHydrogenDensity ),
         "command":              "cd "+args.workspace+"; ulimit -c 0\n"+cloudyPath+"/source/cloudy.exe < "+cloudyScriptFileName+"\n"+"if [ $? != 0 ]; then\necho CLOUDY FAILED\nfi\n"
     }
@@ -1103,12 +1252,14 @@ def validateSSP(grid,args):
     selectExit          = grid['lineData']['status'] == 2
     selectMissingOutput = grid['lineData']['status'] == 3
     selectMissingLine   = grid['lineData']['status'] == 4
+    selectMissingCont   = grid['lineData']['status'] == 5
     modelsTotal         = grid['lineData']['status'].size
     modelsSuccess       = np.count_nonzero(selectSuccess      )
     modelsDisaster      = np.count_nonzero(selectDisaster     )
     modelsExit          = np.count_nonzero(selectExit         )
     modelsMissingOutput = np.count_nonzero(selectMissingOutput)
     modelsMissingLine   = np.count_nonzero(selectMissingLine  )
+    modelsMissingCont   = np.count_nonzero(selectMissingCont  )
     print("Validation: model success")
     print("      Total models: "+str(modelsTotal        ))
     print("        Successful: "+str(modelsSuccess      ))
@@ -1116,6 +1267,29 @@ def validateSSP(grid,args):
     print("    Bad exit codes: "+str(modelsExit         ))
     print("   Missing outputs: "+str(modelsMissingOutput))
     print("     Missing lines: "+str(modelsMissingLine  ))
+    print(" Missing continuum: "+str(modelsMissingCont  ))
+    # Validate energy conservation.
+    validateEnergyBudget(grid)
+
+def validateEnergyBudget(grid):
+    # Validate energy conservation in successful models: the luminosity absorbed from the incident continuum should equal that
+    # emitted in lines and in the continuum (including thermal emission from grains).
+    if not 'continuumData' in grid:
+        return
+    data     = grid['continuumData']
+    select   = grid['lineData']['status'] == 0
+    absorbed = data['luminosityAbsorbedIonizing'][select]+data['luminosityAbsorbedNonIonizing'][select]
+    emitted  = data['luminosityLines'           ][select]+data['luminosityContinuum'          ][select]
+    if absorbed.size == 0:
+        return
+    hasAbsorption = absorbed > 0.0
+    ratio         = emitted[hasAbsorption]/absorbed[hasAbsorption]
+    toleranceEnergy = 0.1
+    countDeviant    = np.count_nonzero(np.abs(ratio-1.0) > toleranceEnergy)
+    print("Validation: energy conservation (emitted/absorbed)")
+    print(f"   Expected: 1")
+    print(f"   Found range: {np.min(ratio):8.3e} to {np.max(ratio):8.3e} (median {np.median(ratio):8.3e})")
+    print(f"   Models deviating by more than {toleranceEnergy:.0%}: {countDeviant} of {ratio.size}\n")
 
 def validateAGN(grid,args):
     # Validate the results of the Cloudy calculations for AGN.
@@ -1168,12 +1342,14 @@ def validateAGN(grid,args):
     selectExit          = grid['lineData']['status'] == 2
     selectMissingOutput = grid['lineData']['status'] == 3
     selectMissingLine   = grid['lineData']['status'] == 4
+    selectMissingCont   = grid['lineData']['status'] == 5
     modelsTotal         = grid['lineData']['status'].size
     modelsSuccess       = np.count_nonzero(selectSuccess      )
     modelsDisaster      = np.count_nonzero(selectDisaster     )
     modelsExit          = np.count_nonzero(selectExit         )
     modelsMissingOutput = np.count_nonzero(selectMissingOutput)
     modelsMissingLine   = np.count_nonzero(selectMissingLine  )
+    modelsMissingCont   = np.count_nonzero(selectMissingCont  )
     print("Validation: model success")
     print("      Total models: "+str(modelsTotal        ))
     print("        Successful: "+str(modelsSuccess      ))
@@ -1181,12 +1357,54 @@ def validateAGN(grid,args):
     print("    Bad exit codes: "+str(modelsExit         ))
     print("   Missing outputs: "+str(modelsMissingOutput))
     print("     Missing lines: "+str(modelsMissingLine  ))
+    print(" Missing continuum: "+str(modelsMissingCont  ))
+    # Validate energy conservation.
+    validateEnergyBudget(grid)
 
 def writeUnitsAttribute(dataset, unitsInSI, description="", quantity="", isComoving=0):
     """Write a compound 'units' HDF5 attribute matching the Galacticus unitType layout."""
     unit_dtype = np.dtype([('unitsInSI', '<f8'), ('description', 'S512'), ('quantity', 'S512'), ('isComoving', '<i4')])
     unit_data  = np.array([(unitsInSI, description.encode('utf-8'), quantity.encode('utf-8'), isComoving)], dtype=unit_dtype)
     dataset.attrs.create('units', data=unit_data, dtype=unit_dtype)
+
+def writeContinuum(tableFile,grid,unitsLuminosity,unitsLabel,isPerArea):
+    # Write continuum data to the output file. `unitsLuminosity` and `unitsLabel` give the units of luminosity (in SI, and as a
+    # label) used by Cloudy for these models, and `isPerArea` indicates if these are per unit area of cloud (as for models
+    # normalized by an ionization parameter) rather than total luminosities.
+    if not 'continuumData' in grid:
+        print(colored('WARNING: no continuum data is available (no model succeeded) - continuum will not be written','yellow'))
+        return
+    perArea         = " per unit area of cloud" if isPerArea else ""
+    continuumGroup  = tableFile.create_group('continuum')
+    continuumGroup.attrs['description'] = "Nebular continuum emission, and transmission of the incident continuum, computed by Cloudy."
+    datasetWavelength = continuumGroup.create_dataset('wavelength',data=grid['continuumWavelength'])
+    datasetWavelength.attrs['description'] = "Wavelength (in vacuum) at which the continuum is tabulated."
+    writeUnitsAttribute(datasetWavelength,angstroms,description="\u212b",quantity="\u212b")
+    datasetEnergy = continuumGroup.create_dataset('energyCloudy',data=grid['continuumEnergy'])
+    datasetEnergy.attrs['description'] = "The full energy mesh used by Cloudy, in Rydbergs. Used to check consistency when reprocessing or rerunning models."
+    # Spectral quantities. These are transposed for output, as for the line data, so that wavelength is the slowest-varying index
+    # in the file (and the final index when read by Fortran).
+    datasetLuminosity = continuumGroup.create_dataset('luminosity',data=np.transpose(grid['continuumData']['luminosity']))
+    datasetLuminosity.attrs['description'] = (
+        "Luminosity per unit frequency, Lν, of the nebular continuum"+perArea+", excluding line emission. Thermal emission from "
+        "grains is included but is negligible at these wavelengths. Incident light scattered by the cloud is excluded."
+    )
+    writeUnitsAttribute(datasetLuminosity,unitsLuminosity,description=unitsLabel+" Hz\u00af\u00b9",quantity=unitsLabel+" Hz\u00af\u00b9")
+    datasetTransmission = continuumGroup.create_dataset('transmission',data=np.transpose(grid['continuumData']['transmission']))
+    datasetTransmission.attrs['description'] = "Fraction of the incident continuum transmitted through the cloud (Cloudy's transmitted/incident)."
+    writeUnitsAttribute(datasetTransmission,one,description="dimensionless",quantity="dimensionless")
+    # Integrated luminosities.
+    descriptions = {
+        "luminosityAbsorbedIonizing"   : "Luminosity"+perArea+" of the incident continuum absorbed at hydrogen-ionizing wavelengths.",
+        "luminosityAbsorbedNonIonizing": "Luminosity"+perArea+" of the incident continuum absorbed at non-ionizing wavelengths (by grains).",
+        "luminosityGrains"             : "Luminosity"+perArea+" emitted by grains (equal to the total heating of grains, Cloudy's \"GraT\" line).",
+        "luminosityLines"              : "Luminosity"+perArea+" emitted in all lines.",
+        "luminosityContinuum"          : "Luminosity"+perArea+" emitted in the continuum at all wavelengths, including thermal emission from grains."
+    }
+    for name, description in descriptions.items():
+        dataset = continuumGroup.create_dataset(name,data=np.transpose(grid['continuumData'][name]))
+        dataset.attrs['description'] = description
+        writeUnitsAttribute(dataset,unitsLuminosity,description=unitsLabel,quantity=unitsLabel)
 
 def outputSSP(grid,args):
     # Output the results of the Cloudy calculations for SSPs.
@@ -1240,7 +1458,7 @@ def outputSSP(grid,args):
     lineGroup = tableFile.create_group('lines')
     datasetStatus = lineGroup.create_dataset('status'     ,data=np.transpose(grid['lineData']['status'     ]))
     datasetModel  = lineGroup.create_dataset('modelNumber',data=np.transpose(grid            ['modelNumber']))
-    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines"
+    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines; 5 = missing or inconsistent continuum output"
     datasetModel .attrs['description'] = "Cloudy model number"
     for lineLabel in lineList:
         lineName    = lineList[lineLabel]
@@ -1251,6 +1469,9 @@ def outputSSP(grid,args):
         datasetLine.attrs['description'] = "Luminosity of the line."
         writeUnitsAttribute(datasetLine       , joulesPerErg   , description="erg s\u00af\u00b9"             , quantity="erg s\u00af\u00b9"             )
         datasetLine.attrs['wavelength' ] = grid['lineData'][lineName]['wavelength']
+    # Write continuum data.
+    writeContinuum(tableFile,grid,joulesPerErg,"erg s\u00af\u00b9",isPerArea=False)
+    tableFile.close()
 
 def outputAGN(grid,args):
     # Output the results of the Cloudy calculations for AGN.
@@ -1281,7 +1502,7 @@ def outputAGN(grid,args):
     lineGroup = tableFile.create_group('lines')
     datasetStatus = lineGroup.create_dataset('status'     ,data=np.transpose(grid['lineData']['status'     ]))
     datasetModel  = lineGroup.create_dataset('modelNumber',data=np.transpose(grid            ['modelNumber']))
-    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines"
+    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines; 5 = missing or inconsistent continuum output"
     datasetModel .attrs['description'] = "Cloudy model number"
     for lineLabel in lineList:
         lineName    = lineList[lineLabel]
@@ -1289,6 +1510,9 @@ def outputAGN(grid,args):
         datasetLine.attrs['description'] = "Energy radiated by a unit area of cloud into 4 π sr."
         writeUnitsAttribute(datasetLine           , unitsIntensity , description="erg cm\u00af\u00b2 s\u00af\u00b9" , quantity="erg cm\u00af\u00b2 s\u00af\u00b9" )
         datasetLine.attrs['wavelength' ] = grid['lineData'][lineName]['wavelength']
+    # Write continuum data.
+    writeContinuum(tableFile,grid,unitsIntensity,"erg cm\u00af\u00b2 s\u00af\u00b9",isPerArea=True)
+    tableFile.close()
 
 # Determine the version of Cloudy in use by Galacticus.
 with open('aux/dependencies.yml', 'r') as dependencyFile:
@@ -1383,6 +1607,8 @@ micron                        = 1.0000000000000e-06 # μm
 angstroms                     = 1.0000000000000e-10 # m
 luminositySolar               = 3.8390000000000e+26 # W
 wavelengthLymanContinuum      = 9.1176000000000e+02 # Å
+wavelengthRydberg             = 9.1126705050000e+02 # Å; 1/R_∞, as used by Cloudy to convert energy in Rydbergs to wavelength
+wavelengthContinuumMaximum    = 3.0000000000000e+04 # Å; longest wavelength at which the nebular continuum is tabulated
 massSolar                     = 1.9900000000000e+30 # M☉
 one                           = 1.0000000000000e+00
 hecto                         = 1.0000000000000e+02
@@ -1601,6 +1827,11 @@ lineListFile = open(args.workspace+"lineList.txt","w")
 for lineLabel in lineList:
     lineListFile.write(f'{lineLabel}\n')
 lineListFile.close()
+
+# Write a line list file for the total grain heating, which gives the luminosity emitted by grains.
+lineListGrainFile = open(args.workspace+"lineListGrain.txt","w")
+lineListGrainFile.write("GraT 0\n")
+lineListGrainFile.close()
 
 # Establish the model grid.
 grid = {}
