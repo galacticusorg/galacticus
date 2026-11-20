@@ -835,15 +835,23 @@ contains
 #ifndef UNCLEANEXIT
   subroutine closeHDF5()
     !!{RST
-    Close HDF5 functionality on error.
+    Close HDF5 functionality on error. This is called from signal handlers, so must not wait for the HDF5 lock: that lock may be
+    held by another thread which is deadlocked, or which is itself waiting on the interrupted thread, in which case waiting for it
+    would block forever (and the process could then be stopped only by ``SIGKILL``). So, if the lock is held by another thread, HDF5
+    is not closed (and files open for writing may need to be repaired, for example with ``h5clear``). (The lock is recursive, so if
+    it is held by the interrupted thread itself it is obtained, and HDF5 is closed, as before.)
     !!}
-    use :: HDF5         , only : H5Close_F
-    use :: HDF5_Access  , only : hdf5Access, hdf5AccessInitialized
+    use, intrinsic :: ISO_Fortran_Env, only : error_unit
+    use            :: HDF5           , only : H5Close_F
+    use            :: HDF5_Access    , only : hdf5Access, hdf5AccessInitialized
     implicit none
     integer :: error
-    
+
     !$ if (hdf5AccessInitialized) then
-    !$    call hdf5Access%set  (     )
+    !$    if (.not.hdf5Access%trySet()) then
+    !$       write (error_unit,*) ' => HDF5 is in use elsewhere, so HDF5 files are not being closed - files open for writing may need to be repaired (e.g. with "h5clear")'
+    !$       return
+    !$    end if
     call       H5Close_F       (error)
     !$    call hdf5Access%unset(     )
     !$ end if
