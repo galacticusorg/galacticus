@@ -1632,6 +1632,7 @@ jobs:
                 test-molecular-cooling.py,
                 test-lightcone-crossing.py,
                 test-massProfileSatelliteBoundMass.py,
+                test-satellite-bound-mass-fraction-radii.py,
                 test-UniverseMachine.py,
                 test-spheroid-power-law.py,
                 test-power-spectrum-normalizer-amplitude-scalar.py,

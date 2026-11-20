@@ -17,10 +17,13 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class for the CGM cooling function at a set of radii.
   !!}
   use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScaleClass
+  use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Cosmology_Functions                 , only : cosmologyFunctionsClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
   use :: Cooling_Functions                   , only : coolingFunctionClass
@@ -49,6 +52,8 @@
      private
      class  (cosmologyFunctionsClass                ), pointer                   :: cosmologyFunctions_  => null()
      class  (darkMatterHaloScaleClass               ), pointer                   :: darkMatterHaloScale_ => null()
+     class  (cosmologyParametersClass               ), pointer                   :: cosmologyParameters_ => null()
+     double precision                                                            :: fractionDarkMatter
      class  (coolingFunctionClass                   ), pointer                   :: coolingFunction_     => null()
      type   (radiationFieldCosmicMicrowaveBackground), pointer                   :: radiation            => null()
      integer                                                                     :: radiiCount                    , elementCount_ , &
@@ -91,6 +96,7 @@ contains
     type   (inputParameters                        ), intent(inout)               :: parameters
     type   (varying_string                         ), allocatable  , dimension(:) :: radiusSpecifiers
     class  (darkMatterHaloScaleClass               ), pointer                     :: darkMatterHaloScale_
+    class  (cosmologyParametersClass               ), pointer                     :: cosmologyParameters_
     class  (coolingFunctionClass                   ), pointer                     :: coolingFunction_
     class  (cosmologyFunctionsClass                ), pointer                     :: cosmologyFunctions_
     logical                                                                       :: includeRadii        , includeDensity, &
@@ -142,19 +148,21 @@ contains
     </inputParameter>
     <objectBuilder class="cosmologyFunctions"  name="cosmologyFunctions_"  source="parameters"/>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
+    <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     <objectBuilder class="coolingFunction"     name="coolingFunction_"     source="parameters"/>
     !!]
-    self=nodePropertyExtractorCGMCoolingFunction(radiusSpecifiers,includeRadii,includeDensity,zeroRadiusIsFatal,label,cosmologyFunctions_,darkMatterHaloScale_,coolingFunction_)
+    self=nodePropertyExtractorCGMCoolingFunction(radiusSpecifiers,includeRadii,includeDensity,zeroRadiusIsFatal,label,cosmologyFunctions_,darkMatterHaloScale_,cosmologyParameters_,coolingFunction_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyFunctions_" />
     <objectDestructor name="darkMatterHaloScale_"/>
+    <objectDestructor name="cosmologyParameters_"/>
     <objectDestructor name="coolingFunction_"    />
     !!]
     return
   end function cgmCoolingFunctionConstructorParameters
 
-  function cgmCoolingFunctionConstructorInternal(radiusSpecifiers,includeRadii,includeDensity,zeroRadiusIsFatal,label,cosmologyFunctions_,darkMatterHaloScale_,coolingFunction_) result(self)
+  function cgmCoolingFunctionConstructorInternal(radiusSpecifiers,includeRadii,includeDensity,zeroRadiusIsFatal,label,cosmologyFunctions_,darkMatterHaloScale_,cosmologyParameters_,coolingFunction_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorCGMCoolingFunction` property extractor class.
     !!}
@@ -166,12 +174,13 @@ contains
     type   (varying_string                         ), intent(in   ), dimension(:) :: radiusSpecifiers
     class  (cosmologyFunctionsClass                ), intent(in   ), target       :: cosmologyFunctions_
     class  (darkMatterHaloScaleClass               ), intent(in   ), target       :: darkMatterHaloScale_
+    class  (cosmologyParametersClass               ), intent(in   ), target       :: cosmologyParameters_
     class  (coolingFunctionClass                   ), intent(in   ), target       :: coolingFunction_
     logical                                         , intent(in   )               :: includeRadii        , includeDensity, &
          &                                                                           zeroRadiusIsFatal
     type   (varying_string                         ), intent(in   )               :: label
     !![
-    <constructorAssign variables="radiusSpecifiers, includeRadii, includeDensity, zeroRadiusIsFatal, *cosmologyFunctions_, *darkMatterHaloScale_, *coolingFunction_"/>
+    <constructorAssign variables="radiusSpecifiers, includeRadii, includeDensity, zeroRadiusIsFatal, *cosmologyFunctions_, *darkMatterHaloScale_, *cosmologyParameters_, *coolingFunction_"/>
     !!]
 
     ! Decode radii specifiers.
@@ -196,6 +205,12 @@ contains
     !!]
     ! Upper case the label.
     self%label=String_Upper_Case_First(char(label))
+    ! Fraction of the bound mass of a satellite which is in its dark matter, for resolving "satelliteBoundMassFraction" radii.
+    self%fractionDarkMatter=+(                                         &
+         &                    +self%cosmologyParameters_%OmegaMatter() &
+         &                    -self%cosmologyParameters_%OmegaBaryon() &
+         &                   )                                         &
+         &                  /  self%cosmologyParameters_%OmegaMatter()
     return
   end function cgmCoolingFunctionConstructorInternal
 
@@ -209,6 +224,7 @@ contains
     !![
     <objectDestructor name="self%cosmologyFunctions_" />
     <objectDestructor name="self%darkMatterHaloScale_"/>
+    <objectDestructor name="self%cosmologyParameters_"/>
     <objectDestructor name="self%coolingFunction_"    />
     <objectDestructor name="self%radiation"           />
     !!]
@@ -274,7 +290,7 @@ contains
     !$GLC attributes unused :: time, instance
 
     allocate(cgmCoolingFunctionExtract(self%radiiCount,self%elementCount_))
-    resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_)
+    resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter)
     do i=1,self%radiiCount
        call resolver%evaluate(i,radius)
        if (radius < 0.0d0) then
