@@ -352,6 +352,7 @@ contains
     integer                                                                                           :: loopCountMaximum                              , loopCount                            , &
          &                                                                                               errorStatus                                   , luminosityIndexMaximum
     logical                                                                                           :: computeTable                                  , calculateLuminosity                  , &
+         &                                                                                               mismatch                                      , outsidePrefix                        , &
          &                                                                                               stellarPopulationHashedDescriptorComputed     , copyDone
     double precision                                                                                  :: toleranceRelative                             , normalization
     type            (varying_string                                )               , save             :: message                                       , luminositiesFileName                 , &
@@ -393,24 +394,43 @@ contains
     ! filters or redshifts would otherwise silently share a tabulation, with one of them receiving luminosities for the wrong filter
     ! or redshift.
     if (allocated(self%luminosityTables(populationID)%isTabulated)) then
-       do iLuminosity=1,size(luminosityIndex)
-          if (luminosityIndex(iLuminosity) > size(self%luminosityTables(populationID)%isTabulated)) cycle
-          if (.not.self%luminosityTables(populationID)%isTabulated(luminosityIndex(iLuminosity))) cycle
-          if     (                                                                                                         &
-               &   self%luminosityTables(populationID)%filterIndex(luminosityIndex(iLuminosity)) /= filterIndex(iLuminosity) &
-               &  .or.                                                                                                     &
-               &   self%luminosityTables(populationID)%redshift   (luminosityIndex(iLuminosity)) /= redshift   (iLuminosity) &
-               & ) then
-             write (redshiftLabel,'(f7.4)') self%luminosityTables(populationID)%redshift(luminosityIndex(iLuminosity))
-             message=var_str('luminosity index ')//luminosityIndex(iLuminosity)                                                      // &
-                  &  ' was tabulated for filter "'//Filter_Name(self%luminosityTables(populationID)%filterIndex(luminosityIndex(iLuminosity)))// &
-                  &  '" at redshift '//trim(adjustl(redshiftLabel))
-             write (redshiftLabel,'(f7.4)') redshift(iLuminosity)
-             message=message//', but is requested for filter "'//Filter_Name(filterIndex(iLuminosity))//'" at redshift '//trim(adjustl(redshiftLabel))//char(10)// &
-                  &  displayGreen()//'HELP:'//displayReset()//' two users of the same object have assigned the same luminosity index to different luminosities'
-             call Error_Report(message//{introspection:location})
-          end if
-       end do
+       associate (table => self%luminosityTables(populationID))
+         ! In the common case all requested indices lie within the contiguous block of tabulated indices, and a fast check
+         ! (without tests of which indices are tabulated) suffices. Otherwise, an element-by-element check is made.
+         call checkPrefix(size(luminosityIndex),int(table%isTabulatedMaximum),size(table%filterIndex),luminosityIndex,filterIndex,redshift,table%filterIndex,table%redshift,mismatch,outsidePrefix)
+         if (outsidePrefix) then
+            mismatch=.false.
+            do iLuminosity=1,size(luminosityIndex)
+               if (luminosityIndex(iLuminosity) > size(table%isTabulated)) cycle
+               if (.not.table%isTabulated(luminosityIndex(iLuminosity))) cycle
+               if     (                                                                       &
+                    &   table%filterIndex(luminosityIndex(iLuminosity)) /= filterIndex(iLuminosity) &
+                    &  .or.                                                                   &
+                    &   table%redshift   (luminosityIndex(iLuminosity)) /= redshift   (iLuminosity) &
+                    & ) mismatch=.true.
+            end do
+         end if
+         if (mismatch) then
+            ! Find the first mismatched index, and report it.
+            do iLuminosity=1,size(luminosityIndex)
+               if (luminosityIndex(iLuminosity) > size(table%isTabulated)) cycle
+               if (.not.table%isTabulated(luminosityIndex(iLuminosity))) cycle
+               if     (                                                                       &
+                    &   table%filterIndex(luminosityIndex(iLuminosity)) == filterIndex(iLuminosity) &
+                    &  .and.                                                                  &
+                    &   table%redshift   (luminosityIndex(iLuminosity)) == redshift   (iLuminosity) &
+                    & ) cycle
+                write (redshiftLabel,'(es16.9)') table%redshift(luminosityIndex(iLuminosity))
+                message=var_str('luminosity index ')//luminosityIndex(iLuminosity)                                                      // &
+                     &  ' was tabulated for filter "'//Filter_Name(table%filterIndex(luminosityIndex(iLuminosity)))// &
+                     &  '" at redshift '//trim(adjustl(redshiftLabel))
+                write (redshiftLabel,'(es16.9)') redshift(iLuminosity)
+                message=message//', but is requested for filter "'//Filter_Name(filterIndex(iLuminosity))//'" at redshift '//trim(adjustl(redshiftLabel))//char(10)// &
+                     &  displayGreen()//'HELP:'//displayReset()//' a luminosity index identifies a single tabulation, but the same index has been used for different luminosities - either by two users of the same object, or by one user changing the filter or redshift of an index (as the SED fit likelihood does when its redshift varies)'
+                call Error_Report(message//{introspection:location})
+            end do
+         end if
+       end associate
     end if
     ! Determine if we have tabulated luminosities for this luminosityIndex in this population yet.
     luminosityIndexMaximum=maxval(luminosityIndex)
@@ -701,6 +721,34 @@ contains
     return
 
   contains
+
+    subroutine checkPrefix(countRequested,countPrefix,countTable,luminosityIndex,filterIndex,redshift,filterIndexTable,redshiftTable,mismatch,outsidePrefix)
+      !!{RST
+      Check, in a single pass, whether any requested luminosity within the contiguous block of tabulated indices was tabulated for
+      a different filter or redshift (``mismatch``), and whether any requested index lies outside that block (``outsidePrefix``).
+      !!}
+      implicit none
+      integer         , intent(in   )                              :: countRequested  , countPrefix, &
+           &                                                          countTable
+      integer         , intent(in   ), dimension(countRequested)   :: luminosityIndex , filterIndex
+      double precision, intent(in   ), dimension(countRequested)   :: redshift
+      integer         , intent(in   ), dimension(countTable    )   :: filterIndexTable
+      double precision, intent(in   ), dimension(countTable    )   :: redshiftTable
+      logical         , intent(  out)                              :: mismatch        , outsidePrefix
+      integer                                                      :: i               , j
+
+      mismatch     =.false.
+      outsidePrefix=.false.
+      do i=1,countRequested
+         j=luminosityIndex(i)
+         if (j > countPrefix) then
+            outsidePrefix=.true.
+         else
+            mismatch=mismatch .or. filterIndexTable(j) /= filterIndex(i) .or. redshiftTable(j) /= redshift(i)
+         end if
+      end do
+      return
+    end subroutine checkPrefix
 
     double precision function integrandFilteredLuminosity(wavelength)
       !!{RST
