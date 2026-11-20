@@ -442,6 +442,12 @@ def linesParse(job):
             os.remove(job['launchFile'          ])
             os.remove(job['logOutput'           ])
             os.remove(job['cloudyScriptFileName'])
+    # Periodically write the results so far, so that an interrupted run can be resumed with `--rerun`.
+    grid['countParsed'] = grid.get('countParsed',0)+1
+    if args.checkpointInterval > 0 and grid['countParsed'] % args.checkpointInterval == 0:
+        timeStart = time.time()
+        output(grid,args)
+        print(f"Checkpoint: wrote results after {grid['countParsed']} models in {time.time()-timeStart:.1f} s",flush=True)
 
 def readCloudyTable(fileName,columnCount,attemptsMaximum):
     # Read a table of numbers output by Cloudy, returning its first `columnCount` columns as an array. Lines beginning with `#`
@@ -871,6 +877,14 @@ def generateJobAGN(grid,args):
     iMetallicity         = grid['counter'][1]
     iIonizationParameter = grid['counter'][2]
     iLogHydrogenDensity  = grid['counter'][3]
+    # If this is a rerun, load line and continuum data, and status.
+    if args.rerun:
+        if not 'rerunStatusRead' in grid:
+            readPreviousResults(grid,args)
+            grid['rerunStatusRead'] = 1
+        statusOld = grid['lineData']['status'][iSpectralIndex,iMetallicity,iIonizationParameter,iLogHydrogenDensity]
+        if statusOld == 0:
+            return
     # Get abundances for this metallicity.
     ## Compute metallicity relative to Solar.
     metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]
@@ -1253,6 +1267,7 @@ def validateSSP(grid,args):
     selectMissingOutput = grid['lineData']['status'] == 3
     selectMissingLine   = grid['lineData']['status'] == 4
     selectMissingCont   = grid['lineData']['status'] == 5
+    selectNotRun        = grid['lineData']['status'] == 6
     modelsTotal         = grid['lineData']['status'].size
     modelsSuccess       = np.count_nonzero(selectSuccess      )
     modelsDisaster      = np.count_nonzero(selectDisaster     )
@@ -1260,6 +1275,7 @@ def validateSSP(grid,args):
     modelsMissingOutput = np.count_nonzero(selectMissingOutput)
     modelsMissingLine   = np.count_nonzero(selectMissingLine  )
     modelsMissingCont   = np.count_nonzero(selectMissingCont  )
+    modelsNotRun        = np.count_nonzero(selectNotRun       )
     print("Validation: model success")
     print("      Total models: "+str(modelsTotal        ))
     print("        Successful: "+str(modelsSuccess      ))
@@ -1268,6 +1284,7 @@ def validateSSP(grid,args):
     print("   Missing outputs: "+str(modelsMissingOutput))
     print("     Missing lines: "+str(modelsMissingLine  ))
     print(" Missing continuum: "+str(modelsMissingCont  ))
+    print("           Not run: "+str(modelsNotRun       ))
     # Validate energy conservation.
     validateEnergyBudget(grid)
 
@@ -1343,6 +1360,7 @@ def validateAGN(grid,args):
     selectMissingOutput = grid['lineData']['status'] == 3
     selectMissingLine   = grid['lineData']['status'] == 4
     selectMissingCont   = grid['lineData']['status'] == 5
+    selectNotRun        = grid['lineData']['status'] == 6
     modelsTotal         = grid['lineData']['status'].size
     modelsSuccess       = np.count_nonzero(selectSuccess      )
     modelsDisaster      = np.count_nonzero(selectDisaster     )
@@ -1350,6 +1368,7 @@ def validateAGN(grid,args):
     modelsMissingOutput = np.count_nonzero(selectMissingOutput)
     modelsMissingLine   = np.count_nonzero(selectMissingLine  )
     modelsMissingCont   = np.count_nonzero(selectMissingCont  )
+    modelsNotRun        = np.count_nonzero(selectNotRun       )
     print("Validation: model success")
     print("      Total models: "+str(modelsTotal        ))
     print("        Successful: "+str(modelsSuccess      ))
@@ -1358,6 +1377,7 @@ def validateAGN(grid,args):
     print("   Missing outputs: "+str(modelsMissingOutput))
     print("     Missing lines: "+str(modelsMissingLine  ))
     print(" Missing continuum: "+str(modelsMissingCont  ))
+    print("           Not run: "+str(modelsNotRun       ))
     # Validate energy conservation.
     validateEnergyBudget(grid)
 
@@ -1409,7 +1429,8 @@ def writeContinuum(tableFile,grid,unitsLuminosity,unitsLabel,isPerArea):
 def outputSSP(grid,args):
     # Output the results of the Cloudy calculations for SSPs.
     # Write the line data to file.
-    tableFile = h5py.File(args.workspace+args.outputFileName,"w")
+    # Write to a temporary file which is then renamed, so that an interruption never leaves a corrupt output file.
+    tableFile = h5py.File(args.workspace+args.outputFileName+".tmp","w")
     # Add useful metadata.
     tableFile.attrs['time'         ] = str(datetime.datetime.now())
     tableFile.attrs['gitRevision'  ] = grid['gitRevision'  ]
@@ -1458,7 +1479,7 @@ def outputSSP(grid,args):
     lineGroup = tableFile.create_group('lines')
     datasetStatus = lineGroup.create_dataset('status'     ,data=np.transpose(grid['lineData']['status'     ]))
     datasetModel  = lineGroup.create_dataset('modelNumber',data=np.transpose(grid            ['modelNumber']))
-    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines; 5 = missing or inconsistent continuum output"
+    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines; 5 = missing or inconsistent continuum output; 6 = not yet run"
     datasetModel .attrs['description'] = "Cloudy model number"
     for lineLabel in lineList:
         lineName    = lineList[lineLabel]
@@ -1472,11 +1493,13 @@ def outputSSP(grid,args):
     # Write continuum data.
     writeContinuum(tableFile,grid,joulesPerErg,"erg s\u00af\u00b9",isPerArea=False)
     tableFile.close()
+    os.replace(args.workspace+args.outputFileName+".tmp",args.workspace+args.outputFileName)
 
 def outputAGN(grid,args):
     # Output the results of the Cloudy calculations for AGN.
     # Write the line data to file.
-    tableFile = h5py.File(args.workspace+args.outputFileName,'w')
+    # Write to a temporary file which is then renamed, so that an interruption never leaves a corrupt output file.
+    tableFile = h5py.File(args.workspace+args.outputFileName+".tmp","w")
     # Add useful metadata.
     tableFile.attrs['time'         ] = str(datetime.datetime.now())
     tableFile.attrs['gitRevision'  ] = grid['gitRevision'  ]
@@ -1502,7 +1525,7 @@ def outputAGN(grid,args):
     lineGroup = tableFile.create_group('lines')
     datasetStatus = lineGroup.create_dataset('status'     ,data=np.transpose(grid['lineData']['status'     ]))
     datasetModel  = lineGroup.create_dataset('modelNumber',data=np.transpose(grid            ['modelNumber']))
-    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines; 5 = missing or inconsistent continuum output"
+    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines; 5 = missing or inconsistent continuum output; 6 = not yet run"
     datasetModel .attrs['description'] = "Cloudy model number"
     for lineLabel in lineList:
         lineName    = lineList[lineLabel]
@@ -1513,6 +1536,7 @@ def outputAGN(grid,args):
     # Write continuum data.
     writeContinuum(tableFile,grid,unitsIntensity,"erg cm\u00af\u00b2 s\u00af\u00b9",isPerArea=True)
     tableFile.close()
+    os.replace(args.workspace+args.outputFileName+".tmp",args.workspace+args.outputFileName)
 
 # Determine the version of Cloudy in use by Galacticus.
 with open('aux/dependencies.yml', 'r') as dependencyFile:
@@ -1553,6 +1577,7 @@ parser.add_argument('--model'                                               ,act
 parser.add_argument('--partition'                                           ,action='store'                            ,help='the partition to which to submit jobs'                                                                                )
 parser.add_argument('--jobMaximum'                                          ,action='store'      ,type=restricted_int  ,help='the maximum number of active jobs to allow'                                                                           )
 parser.add_argument('--waitOnSubmit'                                        ,action='store'      ,type=restricted_int  ,help='the time (in seconds) to wait after submitting each job'                                                              )
+parser.add_argument('--checkpointInterval'   ,default='5000'                ,action='store'      ,type=int             ,help='write the results so far after every this many models are parsed, so that an interrupted run can be resumed with `--rerun` (0 to disable)')
 parser.add_argument('--waitOnActive'                                        ,action='store'      ,type=restricted_int  ,help='the time (in seconds) to wait after polling active jobs'                                                              )
 args = parser.parse_args()
 
@@ -1890,6 +1915,10 @@ else:
     # Exit here if we are to only generate models.
     if args.generateOnly:
         sys.exit()
+    # Mark all models to be run as "not yet run" (status 6). Their status is set when their output is parsed, so a checkpoint
+    # written part way through records which models remain to be run.
+    for job in grid.get('jobs',[]):
+        grid['lineData']['status'][job['indices']] = 6
     # Get a job manager to allow us to submit and monitor jobs.
     manager = queueManager.factory(args)
     # Launch all jobs.
