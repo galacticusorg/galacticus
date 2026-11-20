@@ -51,6 +51,7 @@ program Test_Locks
   logical                                                       :: lockFailed                  , lockHeld               , &
        &                                                           trySetHeldElsewhere         , trySetFree             , &
        &                                                           trySetRecursive
+  integer                                                       :: countThreadsTrySet
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -165,8 +166,14 @@ program Test_Locks
   ! Mutex try-set: it must fail (without waiting) while another thread holds the lock, succeed once the lock is free, and succeed
   ! recursively for the thread which holds a recursive lock.
   lockTry=mutex(recursiveLock=.true.)
+  ! Initialize results to failing values, so that the checks can not pass if the threads do not run.
+  trySetHeldElsewhere=.true.
+  trySetRecursive    =.false.
+  trySetFree         =.false.
+  countThreadsTrySet =0
   call OMP_Set_Num_Threads(2)
   !$omp parallel
+  if (OMP_Get_Thread_Num() == 0) countThreadsTrySet=OMP_Get_Num_Threads()
   if (OMP_Get_Thread_Num() == 0) call lockTry%set()
   !$omp barrier
   if (OMP_Get_Thread_Num() == 1) then
@@ -185,6 +192,7 @@ program Test_Locks
      if (trySetFree) call lockTry%unset()
   end if
   !$omp end parallel
+  call Assert('mutex try-set test runs with two threads',countThreadsTrySet,2)
   call Assert('mutex try-set fails while another thread holds the lock',trySetHeldElsewhere,.false.)
   call Assert('mutex try-set succeeds recursively for the holding thread',trySetRecursive,.true.)
   call Assert('mutex try-set succeeds once the lock is free',trySetFree,.true.)
