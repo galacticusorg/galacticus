@@ -37,39 +37,42 @@ Implements a merger tree evolution timestepping class which limits the step the 
 
    where :math:`t` is the current time, :math:`t_{\mathrm{history},i}` is the :math:`i^\mathrm{th}` time at which the global history of galaxies is to be output and :math:`i` is chosen to be the smallest :math:`i` such that :math:`t_{\mathrm{history},i} &gt; t`. If there is no :math:`i` for which :math:`t_{\mathrm{history},i} &gt; t` this criterion is not applied. If this criterion is the limiting criterion for :math:`\Delta t` then the properties of the galaxy will be accumulated to the global history arrays at the end of the timestep.
 
-   Volume-averaged properties are stored to the ``globalHistory`` group of the output file. Currently, the properties stored are:
+   Volume-averaged properties are stored to the ``globalHistory`` group of the output file. The datasets stored are:
 
-   ``historyTime``
-      Cosmic time (in Gyr);
+   ``time``
+      Cosmic time (in Gyr).
 
-   ``historyExpansion``
-      Expansion factor;
+   ``expansionFactor``
+      Expansion factor.
 
-   ``historyStarFormationRate``
+   ``rateStarFormation``
       Volume averaged star formation rate (in :math:`\mathrm{M}_\odot/`\ Gyr/Mpc\ :math:`^3`).
 
-   ``historyDiskStarFormationRate``
+   ``rateStarFormationDisk``
       Volume averaged star formation rate in disks (in :math:`\mathrm{M}_\odot/`\ Gyr/Mpc\ :math:`^3`).
 
-   ``historySpheroidStarFormationRate``
+   ``rateStarFormationSpheroid``
       Volume averaged star formation rate in spheroids (in :math:`\mathrm{M}_\odot/`\ Gyr/Mpc\ :math:`^3`).
 
-   ``historyStellarDensity``
+   ``densityStellar``
       Volume averaged stellar mass density (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
-   ``historyDiskStellarDensity``
+   ``densityStellarDisk``
       Volume averaged stellar mass density in disks (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
-   ``historySpheroidStellarDensity``
+   ``densityStellarSpheroid``
       Volume averaged stellar mass density in spheroids (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
-   ``historyGasDensity``
-      Volume averaged cooled gas density (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
+   ``densityColdGas``
+      Volume averaged mass density of gas outside of the hot halo (i.e. in galaxies) (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
-   ``historyNodeDensity``
-      Volume averaged resolved node density (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
+   ``densityHotHaloGas``
+      Volume averaged hot halo gas mass density (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
-   Dimensionful datasets have a ``unitsInSI`` attribute which gives their units in the SI system.
+   ``densityNode``
+      Volume averaged mass density of isolated (i.e. non-satellite) halos (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
+
+   Dimensionful datasets have a ``units`` attribute which gives their units.
    </description>
   </mergerTreeEvolveTimestep>
   !!]
