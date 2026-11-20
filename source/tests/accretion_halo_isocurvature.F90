@@ -267,7 +267,10 @@ program Tests_Accretion_Halo_Isocurvature
   end do
   call Assert('Relative baryon fraction is independent of the order in which halo masses are requested',fractionAscending,fractionDescending,absTol=0.0d0)
   ! Check that the dark energy equation of state is passed to CLASS when computing perturbations. With w=-0.8 (rather than a
-  ! cosmological constant) the perturbations, and so the relative baryon fraction, must differ.
+  ! cosmological constant) the perturbations, and so the relative baryon fraction, must differ. Only the CLASS calculation is
+  ! given the w=-0.8 cosmology - the critical overdensity and linear growth objects are deliberately left as for a cosmological
+  ! constant, so that only the CLASS perturbations differ. The linear growth to the present is then smaller (D₀=0.734 rather
+  ! than 0.783 for Ω_M=0.306), so the suppression, 1-f, of the baryon fraction is larger, by a factor of about 1.07.
   allocate(cosmologyFunctionsDarkEnergy_)
   !![
   <referenceConstruct object="cosmologyFunctionsDarkEnergy_">
@@ -290,7 +293,13 @@ program Tests_Accretion_Halo_Isocurvature
        &                                           )
   call basic%massSet(1.0d11)
   fractionRelativeDarkEnergy=accretionHaloDarkEnergy%fraction(node)
-  call Assert('Relative baryon fraction depends on the dark energy equation of state',abs(fractionRelativeDarkEnergy/fractionRelative-1.0d0) > 1.0d-6,.true.)
+  call Assert(                                                                                                  &
+       &      'Relative baryon fraction depends on the dark energy equation of state'                              , &
+       &      (1.0d0-fractionRelativeDarkEnergy)/(1.0d0-fractionRelative) > 1.02d0                                 &
+       &      .and.                                                                                                &
+       &      (1.0d0-fractionRelativeDarkEnergy)/(1.0d0-fractionRelative) < 1.12d0                               , &
+       &      .true.                                                                                               &
+       &     )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
   ! Clean up.
