@@ -11,9 +11,10 @@ import numpy as np
 # less dark energy; and for dark energy with equation of state w=-0.8. On scales well above the fuzzy dark matter suppression
 # scale (k <= 1/Mpc), the ratio of each transfer function to that of the flat, cosmological constant cosmology, as computed by
 # AxionCAMB, must match that computed by CLASS: the median (over wavenumber) difference between the two must be less than a tenth
-# of the median size of the effect. (Medians are used as the codes differ at the level of a few times 10^-4 at isolated
-# wavenumbers, around k=0.04/Mpc, from their differing tabulation of the baryon acoustic oscillations; elsewhere they agree to
-# about 10^-5.)
+# of the median size of the effect. (Medians are used because AxionCAMB's tabulated transfer function has a small, localized
+# defect around k=0.04/Mpc - its logarithmic slope jumps by about 0.1 over a few points, in every cosmology - which, falling at
+# slightly different wavenumbers for each cosmology, gives differences from CLASS of a few times 10^-4 there; elsewhere the codes
+# agree to about 10^-5.)
 # Andrew Benson, Claude (19-November-2026)
 
 subprocess.run("mkdir -p outputs",shell=True)
