@@ -9,7 +9,9 @@ import numpy as np
 # accepts them. Such a radius is found by matching the bound mass of the satellite to the mass enclosed by its dark matter
 # profile; when the cosmology includes baryons, only the fraction (Omega_M-Omega_b)/Omega_M of the bound mass is dark matter. The
 # model of test-massProfileSatelliteBoundMass.py is run with a cosmology including baryons, and with several extractors given the
-# same radius specifier, each also outputting its radii. Each must give the same radii as the massProfile extractor.
+# same radius specifier, each also outputting its radii. Each must give the same radii as the massProfile extractor, and the mass
+# enclosed by those radii (as given by massProfile) must be the dark matter fraction of the bound mass (as evolution is dark matter
+# only, all enclosed mass is dark matter).
 # Andrew Benson, Claude (19-November-2026)
 
 subprocess.run("mkdir -p outputs",shell=True)
@@ -29,7 +31,11 @@ specifiers = {
     "densityProfile"   : specifier,
     "densityDMOProfile": "satelliteBoundMassFraction{1.0e0}:darkMatterOnly:dark:1.0",
     "projectedMass"    : specifier,
-    "projectedDensity" : specifier
+    "projectedDensity" : specifier,
+    # The velocity dispersion extractor requires also a direction. Its kinematics can not be computed for the composite mass
+    # distribution of all components, so the dark halo is used (the radius is resolved from the dark matter mass distribution
+    # whatever the component).
+    "velocityDispersion": "satelliteBoundMassFraction{1.0e0}:darkHalo:dark:radial:1.0"
 }
 for name, value in specifiers.items():
     extractor = ET.SubElement(extractors,"nodePropertyExtractor",{"value": name})
@@ -56,7 +62,17 @@ with h5py.File("outputs/satelliteBoundMassFractionRadii.hdf5","r") as model:
     if np.count_nonzero(finite) == 0:
         print("FAILED: no satellites with finite radii")
         sys.exit(0)
-    for name in ("rotationCurve","densityProfile","densityDMOProfile","projectedMass","projectedDensity"):
+    # Check that the enclosed mass is the dark matter fraction of the bound mass.
+    cosmology          = ET.parse("../parameters/reference/cosmology.xml").getroot().find("cosmologyParameters")
+    OmegaMatter        = float(cosmology.find("OmegaMatter").get("value"))
+    OmegaBaryon        = float(cosmology.find("OmegaBaryon").get("value"))
+    fractionDarkMatter = (OmegaMatter-OmegaBaryon)/OmegaMatter
+    ratio              = np.squeeze(nodes["massProfile"][:])[finite]/(fractionDarkMatter*nodes["satelliteBoundMass"][:][finite])
+    if np.all(np.abs(ratio-1.0) < 1.0e-4):
+        print(f"SUCCESS: mass enclosed by the radii is the dark matter fraction of the bound mass for {np.count_nonzero(finite)} satellites")
+    else:
+        print(f"FAILED: mass enclosed by the radii differs from the dark matter fraction of the bound mass for {np.count_nonzero(np.abs(ratio-1.0) >= 1.0e-4)} of {np.count_nonzero(finite)} satellites (maximum fractional difference {np.max(np.abs(ratio-1.0)):.3e})")
+    for name in ("rotationCurve","densityProfile","densityDMOProfile","projectedMass","projectedDensity","velocityDispersion"):
         radii      = np.squeeze(nodes[name+"Radius"][:])
         difference = np.abs(radii[finite]/reference[finite]-1.0)
         if np.all(difference < 1.0e-6):
