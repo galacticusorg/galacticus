@@ -30,7 +30,7 @@ tree.write("outputs/haloMassFunctionMassiveHalos.xml")
 log    = open("outputs/haloMassFunctionMassiveHalos.log","w")
 status = subprocess.run("cd ..; ./Galacticus.exe testSuite/outputs/haloMassFunctionMassiveHalos.xml",stdout=log,stderr=log,shell=True)
 log.close()
-if status.returncode != 0 or subprocess.run("grep -q -i -e fatal -e aborted -e \"floating point exception\" outputs/haloMassFunctionMassiveHalos.log",shell=True).returncode == 0:
+if status.returncode != 0 or subprocess.run("grep -q -i -e fatal -e aborted -e \"floating point exception\" -e \"floating-point exception\" outputs/haloMassFunctionMassiveHalos.log",shell=True).returncode == 0:
     print("FAILED: model run:")
     subprocess.run("cat outputs/haloMassFunctionMassiveHalos.log",shell=True)
     sys.exit(0)
@@ -46,5 +46,9 @@ with h5py.File("outputs/haloMassFunctionMassiveHalos.hdf5","r") as model:
         if not np.all(np.isfinite(massAccretionRate[formed]) & (massAccretionRate[formed] > 0.0)):
             print(f"FAILED: {outputName}: mass accretion rates of halos of mass up to 10^15 Msun are not all positive and finite")
             failed = True
+        # The most massive halo (10^16 Msun) never forms, so its accretion rate must be the "indeterminate" value (-huge).
+        if not massAccretionRate[np.argmax(mass)] < -1.0e300:
+            print(f"FAILED: {outputName}: mass accretion rate of the 10^16 Msun halo is not indeterminate ({massAccretionRate[np.argmax(mass)]})")
+            failed = True
 if not failed:
-    print("SUCCESS: mass accretion rates of halos of mass up to 10^15 Msun are positive and finite")
+    print("SUCCESS: mass accretion rates of halos of mass up to 10^15 Msun are positive and finite, and that of a 10^16 Msun halo (which never forms) is indeterminate")
