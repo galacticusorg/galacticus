@@ -228,10 +228,17 @@ contains
     Destructor for the :galacticus-class:`mergerTreeEvolveTimestepHistory` merger tree evolution timestep class.
     !!}
     use :: Events_Hooks, only : outputFileCloseEventGlobal
+    use :: Output_HDF5 , only : outputFileIsOpen
     implicit none
     type(mergerTreeEvolveTimestepHistory), intent(inout) :: self
 
-    if (outputFileCloseEventGlobal%isAttached(self,historyWrite)) call outputFileCloseEventGlobal%detach(self,historyWrite)
+    if (outputFileCloseEventGlobal%isAttached(self,historyWrite)) then
+       ! Objects (including the per-thread copies made for tree evolution) are destroyed before the output file is closed, so the
+       ! output file close event would never be reached. Instead, write (accumulating into any data already written by other
+       ! copies) now, while the output file is still open.
+       if (outputFileIsOpen) call historyWrite(self)
+       call outputFileCloseEventGlobal%detach(self,historyWrite)
+    end if
     !![
     <objectDestructor name="self%cosmologyFunctions_"        />
     <objectDestructor name="self%starFormationRateDisks_"    />
@@ -266,7 +273,12 @@ contains
     basic     => node %basic()
     time      =  basic%time ()
     timeIndex =  self%interpolator_%locate(time)
-    if (time < self%time(timeIndex+1)) then
+    if      (time < self%time(1          )) then
+       ! Before the first history time - evolve to that time, so that the first history bin is accumulated.
+       historyTimeEvolveTo =  self%time(1)
+       task                => historyStore
+       taskSelf            => self
+    else if (time < self%time(timeIndex+1)) then
        historyTimeEvolveTo =  self%time(timeIndex+1)
        task                => historyStore
        taskSelf            => self
@@ -390,73 +402,80 @@ contains
 
   subroutine historyWrite(self)
     !!{RST
-    Store the global history data to the Galacticus output file.
+    Store the global history data to the Galacticus output file. Each object (one per thread) accumulates its data into any
+    already written to the file by other objects.
     !!}
     use :: Error                           , only : Error_Report
     use :: Output_HDF5                     , only : outputFile
     use :: HDF5_Access                     , only : hdf5Access
-    use :: IO_HDF5                         , only : hdf5File    , hdf5Group, hdf5Dataset
-    use :: Numerical_Constants_Astronomical, only : gigaYear    , massSolar, megaParsec
+    use :: IO_HDF5                         , only : hdf5Group   , hdf5Dataset
+    use :: Numerical_Constants_Astronomical, only : gigaYear    , massSolar  , megaParsec
     use :: Units_MetaData                  , only : unitType
     use :: ISO_Varying_String              , only : char
     use :: Function_Classes                , only : functionClass
     implicit none
-    class           (*         ), intent(inout)               :: self
-    double precision            , allocatable  , dimension(:) :: rateStarFormationDisk , rateStarFormationSpheroid, &
-         &                                                       densityStellar        , densityStellarDisk       , &
-         &                                                       densityStellarSpheroid, densityColdGas           , &
-         &                                                       densityHotHaloGas     , densityNode
-    type            (hdf5Dataset)                             :: historyDataset
-    type            (hdf5Group  )                             :: historyGroup
+    class           (*), intent(inout)               :: self
+    double precision   , allocatable  , dimension(:) :: rateStarFormation     , rateStarFormationDisk , &
+         &                                              rateStarFormationSpheroid, densityStellar     , &
+         &                                              densityStellarDisk    , densityStellarSpheroid, &
+         &                                              densityColdGas        , densityHotHaloGas     , &
+         &                                              densityNode
 
     select type (self)
     class is (mergerTreeEvolveTimestepHistory)
-      !$ call hdf5Access%set()
-       historyGroup=outputFile%openGroup('globalHistory','Global (volume averaged) history for this model.')
-       if (.not.historyGroup%hasDataset('time')) then
-          ! Write non-cumulative datasets on the first write.
-          call historyGroup  %writeDataset  (self%time                       ,"time"             ,"Time [Gyr]"                       ,datasetReturned=historyDataset)
-          call historyDataset%writeAttribute(unitType(gigaYear                        ,"Gyr"        ,"Gyr"                                ),"units")
-          call historyGroup  %writeDataset  (self%expansionFactor            ,"expansionFactor"  ,"Expansion factor []"                                             )
-          call historyGroup  %writeDataset  (self%rateStarFormation          ,"rateStarFormation","Star formation rate [M⊙/Gyr/Mpc³]",datasetReturned=historyDataset)
-          call historyDataset%writeAttribute(unitType(massSolar/gigaYear/megaParsec**3,"M☉/Gyr/Mpc³","solMass/Gyr/Mpc^3",isComoving=.true.),"units")
-       else
-          ! Read existing datasets, and accumulate.
-          call historyGroup%readDataset('rateStarFormationDisk'    ,rateStarFormationDisk    )
-          call historyGroup%readDataset('rateStarFormationSpheroid',rateStarFormationSpheroid)
-          call historyGroup%readDataset('densityStellar'           ,densityStellar           )
-          call historyGroup%readDataset('densityStellarDisk'       ,densityStellarDisk       )
-          call historyGroup%readDataset('densityStellarSpheroid'   ,densityStellarSpheroid   )
-          call historyGroup%readDataset('densityColdGas'           ,densityColdGas           )
-          call historyGroup%readDataset('densityHotHaloGas'        ,densityHotHaloGas        )
-          call historyGroup%readDataset('densityNode'              ,densityNode              )
-          self%rateStarFormationDisk    =self%rateStarFormationDisk    +rateStarFormationDisk
-          self%rateStarFormationSpheroid=self%rateStarFormationSpheroid+rateStarFormationSpheroid
-          self%densityStellar           =self%densityStellar           +densityStellar
-          self%densityStellarDisk       =self%densityStellarDisk       +densityStellarDisk
-          self%densityStellarSpheroid   =self%densityStellarSpheroid   +densityStellarSpheroid
-          self%densityColdGas           =self%densityColdGas           +densityColdGas
-          self%densityHotHaloGas        =self%densityHotHaloGas        +densityHotHaloGas
-          self%densityNode              =self%densityNode              +densityNode
-       end if
-       ! Accumulate other datasets. (We are doing this inside an hdf5Access lock, so OpenMP threads will not conflict here.)
-       call historyGroup  %writeDataset  (self%rateStarFormationDisk      ,"rateStarFormationDisk"    ,"Star formation rate in disks [M⊙/Gyr/Mpc³]"    ,datasetReturned=historyDataset)
-       call historyDataset%writeAttribute(unitType(massSolar/gigaYear/megaParsec**3,"M☉/Gyr/Mpc³","solMass/Gyr/Mpc^3",isComoving=.true.),"units")
-       call historyGroup  %writeDataset  (self%rateStarFormationSpheroid  ,"rateStarFormationSpheroid","Star formation rate in spheroids [M⊙/Gyr/Mpc³]",datasetReturned=historyDataset)
-       call historyDataset%writeAttribute(unitType(massSolar/gigaYear/megaParsec**3,"M☉/Gyr/Mpc³","solMass/Gyr/Mpc^3",isComoving=.true.),"units")
-       call historyGroup  %writeDataset  (self%densityStellar             ,"densityStellar"           ,"Stellar mass density [M⊙/Mpc³]"                ,datasetReturned=historyDataset)
-       call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
-       call historyGroup  %writeDataset  (self%densityStellarDisk         ,"densityStellarDisk"       ,"Stellar mass density in disks [M⊙/Mpc³]"       ,datasetReturned=historyDataset)
-       call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
-       call historyGroup  %writeDataset  (self%densityStellarSpheroid     ,"densityStellarSpheroid"   ,"Stellar mass density in spheroids [M⊙/Mpc³]"   ,datasetReturned=historyDataset)
-       call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
-       call historyGroup  %writeDataset  (self%densityColdGas             ,"densityColdGas"           ,"Gas mass density [M⊙/Mpc³]"                    ,datasetReturned=historyDataset)
-       call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
-       call historyGroup  %writeDataset  (self%densityHotHaloGas          ,"densityHotHaloGas"        ,"Hot gas mass density [M⊙/Mpc³]"                ,datasetReturned=historyDataset)
-       call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
-       call historyGroup  %writeDataset  (self%densityNode                ,"densityNode"              ,"Node mass density [M⊙/Mpc³]"                   ,datasetReturned=historyDataset)
-       call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
-       !$ call hdf5Access %unset()
+       !$ call hdf5Access%set()
+       ! HDF5 objects are declared within this block so that they are finalized before the HDF5 lock is released.
+       block
+         type(hdf5Dataset) :: historyDataset
+         type(hdf5Group  ) :: historyGroup
+         historyGroup=outputFile%openGroup('globalHistory','Global (volume averaged) history for this model.')
+         if (.not.historyGroup%hasDataset('time')) then
+            ! Write non-cumulative datasets on the first write.
+            call historyGroup  %writeDataset  (self%time           ,"time"           ,"Time [Gyr]"         ,datasetReturned=historyDataset)
+            call historyDataset%writeAttribute(unitType(gigaYear,"Gyr","Gyr"),"units")
+            call historyGroup  %writeDataset  (self%expansionFactor,"expansionFactor","Expansion factor []"                               )
+         else
+            ! Read existing datasets, and accumulate.
+            call historyGroup%readDataset('rateStarFormation'        ,rateStarFormation        )
+            call historyGroup%readDataset('rateStarFormationDisk'    ,rateStarFormationDisk    )
+            call historyGroup%readDataset('rateStarFormationSpheroid',rateStarFormationSpheroid)
+            call historyGroup%readDataset('densityStellar'           ,densityStellar           )
+            call historyGroup%readDataset('densityStellarDisk'       ,densityStellarDisk       )
+            call historyGroup%readDataset('densityStellarSpheroid'   ,densityStellarSpheroid   )
+            call historyGroup%readDataset('densityColdGas'           ,densityColdGas           )
+            call historyGroup%readDataset('densityHotHaloGas'        ,densityHotHaloGas        )
+            call historyGroup%readDataset('densityNode'              ,densityNode              )
+            self%rateStarFormation        =self%rateStarFormation        +rateStarFormation
+            self%rateStarFormationDisk    =self%rateStarFormationDisk    +rateStarFormationDisk
+            self%rateStarFormationSpheroid=self%rateStarFormationSpheroid+rateStarFormationSpheroid
+            self%densityStellar           =self%densityStellar           +densityStellar
+            self%densityStellarDisk       =self%densityStellarDisk       +densityStellarDisk
+            self%densityStellarSpheroid   =self%densityStellarSpheroid   +densityStellarSpheroid
+            self%densityColdGas           =self%densityColdGas           +densityColdGas
+            self%densityHotHaloGas        =self%densityHotHaloGas        +densityHotHaloGas
+            self%densityNode              =self%densityNode              +densityNode
+         end if
+         ! Write the accumulated datasets. (We are doing this inside an hdf5Access lock, so OpenMP threads will not conflict here.)
+         call historyGroup  %writeDataset  (self%rateStarFormation          ,"rateStarFormation"        ,"Star formation rate [M⊙/Gyr/Mpc³]"              ,datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/gigaYear/megaParsec**3,"M☉/Gyr/Mpc³","solMass/Gyr/Mpc^3",isComoving=.true.),"units")
+         call historyGroup  %writeDataset  (self%rateStarFormationDisk      ,"rateStarFormationDisk"    ,"Star formation rate in disks [M⊙/Gyr/Mpc³]"    ,datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/gigaYear/megaParsec**3,"M☉/Gyr/Mpc³","solMass/Gyr/Mpc^3",isComoving=.true.),"units")
+         call historyGroup  %writeDataset  (self%rateStarFormationSpheroid  ,"rateStarFormationSpheroid","Star formation rate in spheroids [M⊙/Gyr/Mpc³]",datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/gigaYear/megaParsec**3,"M☉/Gyr/Mpc³","solMass/Gyr/Mpc^3",isComoving=.true.),"units")
+         call historyGroup  %writeDataset  (self%densityStellar             ,"densityStellar"           ,"Stellar mass density [M⊙/Mpc³]"                ,datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
+         call historyGroup  %writeDataset  (self%densityStellarDisk         ,"densityStellarDisk"       ,"Stellar mass density in disks [M⊙/Mpc³]"       ,datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
+         call historyGroup  %writeDataset  (self%densityStellarSpheroid     ,"densityStellarSpheroid"   ,"Stellar mass density in spheroids [M⊙/Mpc³]"   ,datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
+         call historyGroup  %writeDataset  (self%densityColdGas             ,"densityColdGas"           ,"Gas mass density [M⊙/Mpc³]"                    ,datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
+         call historyGroup  %writeDataset  (self%densityHotHaloGas          ,"densityHotHaloGas"        ,"Hot gas mass density [M⊙/Mpc³]"                ,datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
+         call historyGroup  %writeDataset  (self%densityNode                ,"densityNode"              ,"Node mass density [M⊙/Mpc³]"                   ,datasetReturned=historyDataset)
+         call historyDataset%writeAttribute(unitType(massSolar/megaParsec**3         ,"M☉/Mpc³"    ,"solMass/Mpc^3"    ,isComoving=.true.),"units")
+       end block
+       !$ call hdf5Access%unset()
     class is (functionClass)
        call Error_Report('object is not of [mergerTreeEvolveTimestepHistory] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default
