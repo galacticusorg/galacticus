@@ -439,7 +439,7 @@ contains
             &               )                                                                                          &
             & )                                                                                                        &
             & call Error_Report(                                                                                       &
-            &                   'CLASS supports only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a)'// &
+            &                   'only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a), are supported by the CLASS and AxionCAMB interfaces'// &
             &                   {introspection:location}                                                               &
             &                  )
     end do

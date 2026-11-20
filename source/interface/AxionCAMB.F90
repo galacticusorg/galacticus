@@ -135,7 +135,9 @@ contains
     !!{RST
     Run AxionCAMB as necessary to compute transfer functions. If given, ``equationOfState0`` and ``equationOfStateA`` are the
     parameters, :math:`w_0` and :math:`w_a`, of a CPL dark energy equation of state, :math:`w(a)=w_0+w_a(1-a)` (which AxionCAMB
-    models using its parameterized post-Friedmann treatment); otherwise the dark energy is a cosmological constant.
+    models using its parameterized post-Friedmann treatment); otherwise the dark energy is a cosmological constant. (Note that
+    AxionCAMB's solution for the background evolution of the axion field assumes a constant dark energy density, which matters only
+    for ultralight axions, of masses below about :math:`10^{-32}` eV.)
     !!}
     use               :: Cosmology_Parameters            , only : cosmologyParametersClass    , hubbleUnitsLittleH
     use               :: Dark_Matter_Particles           , only : darkMatterParticleClass     , darkMatterParticleFuzzyDarkMatter
@@ -210,6 +212,16 @@ contains
 
     if (present(equationOfState0) .neqv. present(equationOfStateA)) &
          & call Error_Report('both or neither of `equationOfState0` and `equationOfStateA` must be given'//{introspection:location})
+    ! Treat a dark energy equation of state sufficiently close to that of a cosmological constant as exactly that, so that the
+    ! model run by AxionCAMB is the one identified by the descriptor (which omits the equation of state in that case).
+    if     (                                                                       &
+         &   abs(equationOfState0_+1.0d0) <= toleranceEquationOfStateLambda        &
+         &  .and.                                                                  &
+         &   abs(equationOfStateA_      ) <= toleranceEquationOfStateLambda        &
+         & ) then
+       equationOfState0_=-1.0d0
+       equationOfStateA_=+0.0d0
+    end if
     ! Build a sorted array of all redshift labels.
     allocate(redshiftRanks (size(redshifts)))
     allocate(redshiftLabels(size(redshifts)))
