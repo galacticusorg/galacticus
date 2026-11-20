@@ -537,6 +537,38 @@ contains
           self%criticalOverdensityTarget=criticalOverdensity
        end if
        if (self%timeOfCollapsePrevious < 0.0d0) self%timeOfCollapsePrevious=self%cosmologyFunctions_%cosmicTime(1.0d0)
+       ! Check that we can find an upper bound to the collapse time. In some cosmologies (e.g. those with a cosmological constant)
+       ! there is a limit to how much the linear growth factor can increase - and therefore some critical overdensities will never
+       ! be reached. This check is made whether or not the collapse thresholds are tabulated: for the tabulation the requested
+       ! critical overdensity is the lowest tabulated (and so the latest to collapse), and if it can never be reached the root
+       ! finder would otherwise expand its search to arbitrarily late times, where the critical overdensity can not be computed.
+       timeUpperLimit        =+self%cosmologyFunctions_%cosmicTime               (expansionFactor=1.0d0         )
+       collapseTimeUpperLimit=+self                    %criticalOverdensityTarget                                 &
+            &                 -                         collapseTimeRoot         (                timeUpperLimit)
+       do while (collapseTimeRoot(timeUpperLimit) < 0.0d0)
+          timeUpperLimit        =+2.0d0                                          &
+               &                 *                               timeUpperLimit
+          collapseTimePrevious  =+     collapseTimeUpperLimit
+          collapseTimeUpperLimit=+self%criticalOverdensityTarget                 &
+               &                 -     collapseTimeRoot         (timeUpperLimit)
+          ! Check if the collapsing density has increased by some minimal amount as we doubled the time of collapse.
+          if     (                                                                                                      &
+               &   collapseTimePrevious-collapseTimeUpperLimit < fractionTimeCollapseGrowthMinimum*collapseTimePrevious &
+               &  .and.                                                                                                 &
+               &   collapseTimeRoot(timeUpperLimit)            < 0.0d0                                                  &
+               & ) then
+             ! It did not, suggesting that there is no solution for the collapse time. (The memoized collapse time is reset, so
+             ! that a later call with the same arguments does not return a stale value.)
+             self%criticalOverdensityPrevious=-huge(0.0d0)
+             if (present(status)) then
+                criticalOverdensityTimeOfCollapse=-huge(0.0d0)
+                status                           =errorStatusOutOfRange
+                return
+             else
+                call Error_Report('unable to bracket collapse time - this can happen in cosmologies with a upper bound to the linear growth (e.g. cosmological constant models)'//{introspection:location})
+             end if
+          end if
+       end do
        if (.not.self%massPresent.and..not.self%nodePresent) then
           ! There is no dependency on mass, or the node. If there is dependency on the tree, then, if the tree differs from the
           ! tree for which the table was built we must destroy the previously made table, as our tree has changed. The table is
@@ -610,34 +642,6 @@ contains
           end if
           self%timeOfCollapsePrevious=self%collapseThreshold%interpolate(criticalOverdensity)
        else
-          ! Check that we can find an upper bound to the collapse time. In some cosmologies (e.g. those with a cosmological
-          ! constant) there is a limit to how much the linear growth factor can increase - and therefore some critical
-          ! overdensities will never be reached.
-          timeUpperLimit        =+self%cosmologyFunctions_%cosmicTime               (expansionFactor=1.0d0         )
-          collapseTimeUpperLimit=+self                    %criticalOverdensityTarget                                 &
-               &                 -                         collapseTimeRoot         (                timeUpperLimit)
-          do while (collapseTimeRoot(timeUpperLimit) < 0.0d0)
-             timeUpperLimit        =+2.0d0                                          &
-                  &                 *                               timeUpperLimit
-             collapseTimePrevious  =+     collapseTimeUpperLimit
-             collapseTimeUpperLimit=+self%criticalOverdensityTarget                 &
-                  &                 -     collapseTimeRoot         (timeUpperLimit)
-             ! Check if the collapsing density has increased by some minimal amount as we doubled the time of collapse.
-             if     (                                                                                                      &
-                  &   collapseTimePrevious-collapseTimeUpperLimit < fractionTimeCollapseGrowthMinimum*collapseTimePrevious &
-                  &  .and.                                                                                                 &
-                  &   collapseTimeRoot(timeUpperLimit)            < 0.0d0                                                  &
-                  & ) then
-                ! It did not, suggesting that there is no solution for the collapse time.
-                if (present(status)) then
-                   criticalOverdensityTimeOfCollapse=-huge(0.0d0)
-                   status                           =errorStatusOutOfRange
-                   return
-                else
-                   call Error_Report('unable to bracket collapse time - this can happen in cosmologies with a upper bound to the linear growth (e.g. cosmological constant models)'//{introspection:location})
-                end if
-             end if
-          end do
           self%timeOfCollapsePrevious=self%finderTimeOfCollapse%find(rootGuess=self%timeOfCollapsePrevious)
        end if
     end if
