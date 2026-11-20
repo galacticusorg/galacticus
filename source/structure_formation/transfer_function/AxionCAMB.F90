@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a transfer function class using the AxionCAMB code.
   !!}
@@ -37,7 +39,8 @@
      !!}
      private
      logical          :: initialized
-     double precision :: wavenumberMaximum
+     double precision :: wavenumberMaximum       , equationOfState0, &
+          &              equationOfStateA
      logical          :: wavenumberMaximumReached
      integer          :: countPerDecade
    contains
@@ -118,6 +121,7 @@ contains
     use :: Cosmology_Parameters , only : hubbleUnitsLittleH
     use :: Dark_Matter_Particles, only : darkMatterParticleFuzzyDarkMatter
     use :: Error                , only : Error_Report
+    use :: Interfaces_CLASS     , only : Interface_CLASS_Dark_Energy
     implicit none
     type            (transferFunctionAxionCAMB)                          :: self
     class           (darkMatterParticleClass  ), intent(in   ), target   :: darkMatterParticle_
@@ -154,6 +158,8 @@ contains
          &                                      *self%cosmologyParameters_%hubbleConstant(units=hubbleUnitsLittleH)
     self%wavenumberMaximumReached            =  .false.
     self%factorWavenumberSmoothExtrapolation =  +2.0d0
+    ! Find the parameters of the dark energy equation of state to pass to AxionCAMB.
+    call Interface_CLASS_Dark_Energy(self%cosmologyFunctions_,self%equationOfState0,self%equationOfStateA)
     return
   end function axionCambConstructorInternal
 
@@ -195,7 +201,7 @@ contains
     end if
     if (.not.makeTransferFunction) return
     ! Retrieve the transfer function.
-    call Interface_AxionCAMB_Transfer_Function(self%cosmologyParameters_,self%darkMatterParticle_,[self%redshift],wavenumber,self%wavenumberMaximum,self%countPerDecade,self%fileName,self%wavenumberMaximumReached)
+    call Interface_AxionCAMB_Transfer_Function(self%cosmologyParameters_,self%darkMatterParticle_,[self%redshift],wavenumber,self%wavenumberMaximum,self%countPerDecade,self%fileName,self%wavenumberMaximumReached,equationOfState0=self%equationOfState0,equationOfStateA=self%equationOfStateA)
     ! Read the newly created file. Any cached copy of the transfer function is invalidated, as it may have been read from this
     ! file before it was extended to larger wavenumbers.
     call self%readFile(char(self%fileName),invalidateCache=.true.)

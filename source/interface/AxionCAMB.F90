@@ -131,9 +131,11 @@ contains
     return
   end subroutine Interface_AxionCAMB_Initialize
 
-  subroutine Interface_AxionCAMB_Transfer_Function(cosmologyParameters_,darkMatterParticle_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,transferFunctionDarkMatter,transferFunctionColdDarkMatter,transferFunctionFuzzyDarkMatter,transferFunctionBaryons)
+  subroutine Interface_AxionCAMB_Transfer_Function(cosmologyParameters_,darkMatterParticle_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,transferFunctionDarkMatter,transferFunctionColdDarkMatter,transferFunctionFuzzyDarkMatter,transferFunctionBaryons,equationOfState0,equationOfStateA)
     !!{RST
-    Run AxionCAMB as necessary to compute transfer functions.
+    Run AxionCAMB as necessary to compute transfer functions. If given, ``equationOfState0`` and ``equationOfStateA`` are the
+    parameters, :math:`w_0` and :math:`w_a`, of a CPL dark energy equation of state, :math:`w(a)=w_0+w_a(1-a)` (which AxionCAMB
+    models using its parameterized post-Friedmann treatment); otherwise the dark energy is a cosmological constant.
     !!}
     use               :: Cosmology_Parameters            , only : cosmologyParametersClass    , hubbleUnitsLittleH
     use               :: Dark_Matter_Particles           , only : darkMatterParticleClass     , darkMatterParticleFuzzyDarkMatter
@@ -170,6 +172,8 @@ contains
     type            (table1DGeneric          ), intent(  out), optional         :: transferFunctionDarkMatter              , transferFunctionColdDarkMatter, &
          &                                                                         transferFunctionFuzzyDarkMatter         , transferFunctionBaryons
     logical                                   , intent(inout), optional         :: wavenumberMaximumReached
+    double precision                          , intent(in   ), optional         :: equationOfState0                        , equationOfStateA
+    double precision                          , parameter                       :: toleranceEquationOfStateLambda          =1.0d-6
     double precision                          , allocatable  , dimension(:    ) :: wavenumbers                             , wavenumbersLogarithmic        , &
          &                                                                         transferFunctionLogarithmic             , redshiftsCombined
     double precision                          , allocatable  , dimension(:,:,:) :: transferFunctions
@@ -199,9 +203,13 @@ contains
     type            (inputParameters         )                                  :: descriptor
     logical                                                                     :: allEpochsFound
     !![
-    <optionalArgument name="countPerDecade" defaultsTo="0"/>
+    <optionalArgument name="countPerDecade"   defaultsTo="0"     />
+    <optionalArgument name="equationOfState0" defaultsTo="-1.0d0"/>
+    <optionalArgument name="equationOfStateA" defaultsTo="+0.0d0"/>
     !!]
 
+    if (present(equationOfState0) .neqv. present(equationOfStateA)) &
+         & call Error_Report('both or neither of `equationOfState0` and `equationOfStateA` must be given'//{introspection:location})
     ! Build a sorted array of all redshift labels.
     allocate(redshiftRanks (size(redshifts)))
     allocate(redshiftLabels(size(redshifts)))
@@ -229,6 +237,18 @@ contains
     class default
        call Error_Report('transfer function expects a fuzzy dark matter particle'//{introspection:location})
     end select
+    ! Add the dark energy equation of state to the descriptor. This is done only if it is not a cosmological constant, so that the
+    ! descriptor is unchanged in that (default) case.
+    if     (                                                                       &
+         &   abs(equationOfState0_+1.0d0) > toleranceEquationOfStateLambda         &
+         &  .or.                                                                   &
+         &   abs(equationOfStateA_      ) > toleranceEquationOfStateLambda         &
+         & ) then
+       write (parameterLabel,'(e24.16)') equationOfState0_
+       call descriptor%addParameter("w0",trim(adjustl(parameterLabel)))
+       write (parameterLabel,'(e24.16)') equationOfStateA_
+       call descriptor%addParameter("wa",trim(adjustl(parameterLabel)))
+    end if
     ! Add the unique label string to the descriptor.
     ! Evaluate into locals first - gfortran leaks the temporary returned by a `varying_string`-valued
     ! function when it is consumed directly by another function.
@@ -395,9 +415,11 @@ contains
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'omega_cdm                    ',coldDarkMatterDensityFraction
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'omega_lambda                 ',cosmologyParameters_%OmegaDarkEnergy()
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'omega_neutrino               ',0.0d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'omk                          ',0.0d0
+       ! AxionCAMB sets the density of dark energy from the curvature (and the other densities), so the curvature must be given.
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'omk                          ',1.0d0-cosmologyParameters_%OmegaMatter()-cosmologyParameters_%OmegaDarkEnergy()
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'hubble                       ',cosmologyParameters_%HubbleConstant ()
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'w                            ',-1.0d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e24.16)') 'w                            ',equationOfState0_
+       write (axionCambParameterFile,'(a,1x,"=",1x,e24.16)') 'wa                           ',equationOfStateA_
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'cs2_lam                      ',1.0d0
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'temp_cmb                     ',cosmologyParameters_%temperatureCMB ()
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'helium_fraction              ',heliumByMassPrimordial

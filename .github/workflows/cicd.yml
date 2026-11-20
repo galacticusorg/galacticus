@@ -1577,6 +1577,7 @@ jobs:
                 test-Local-Group-database-update.py,
                 test-bar-instability-binding-energy.py,
                 test-transfer-functions-axion.py,
+                test-transfer-function-AxionCAMB-cosmology.py,
                 test-mass-definitions.py,
                 test-branchlessTrees.py,
                 test-branchSubsampling.py,
