@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements the standard stellar populations broad band luminosities class.
   !!}
@@ -33,6 +35,8 @@
      integer                                                       :: agesCount           , metallicitiesCount
      integer         (c_size_t    )                                :: isTabulatedMaximum=0
      logical                       , allocatable, dimension(:    ) :: isTabulated
+     integer                       , allocatable, dimension(:    ) :: filterIndex
+     double precision              , allocatable, dimension(:    ) :: redshift
      double precision              , allocatable, dimension(:    ) :: age                 , metallicity
      double precision              , allocatable, dimension(:,:,:) :: luminosity
      type            (interpolator)                                :: interpolatorAge     , interpolatorMetallicity
@@ -331,6 +335,8 @@ contains
     type            (luminosityTable                               ), allocatable  , dimension(:    ) :: luminosityTablesTemporary
     double precision                                                , allocatable  , dimension(:,:,:) :: luminosityTemporary
     logical                                                         , allocatable  , dimension(:    ) :: isTabulatedTemporary
+    integer                                                         , allocatable  , dimension(:    ) :: filterIndexTemporary
+    double precision                                                , allocatable  , dimension(:    ) :: redshiftTemporary
     double precision                                                               , dimension(2    ) :: wavelengthRange
     type            (lockDescriptor                                )                                  :: lockFileDescriptor
     class           (stellarPopulationSpectraClass                 ), pointer                         :: stellarPopulationSpectra_
@@ -382,6 +388,30 @@ contains
           self%luminosityTables%isTabulatedMaximum=0
        end if
     end if
+    ! Check that any luminosities already tabulated for the requested luminosity indices were tabulated for the requested filters and
+    ! redshifts. A luminosity index identifies a tabulation, so two users of this object which use the same index for different
+    ! filters or redshifts would otherwise silently share a tabulation, with one of them receiving luminosities for the wrong filter
+    ! or redshift.
+    if (allocated(self%luminosityTables(populationID)%isTabulated)) then
+       do iLuminosity=1,size(luminosityIndex)
+          if (luminosityIndex(iLuminosity) > size(self%luminosityTables(populationID)%isTabulated)) cycle
+          if (.not.self%luminosityTables(populationID)%isTabulated(luminosityIndex(iLuminosity))) cycle
+          if     (                                                                                                         &
+               &   self%luminosityTables(populationID)%filterIndex(luminosityIndex(iLuminosity)) /= filterIndex(iLuminosity) &
+               &  .or.                                                                                                     &
+               &   self%luminosityTables(populationID)%redshift   (luminosityIndex(iLuminosity)) /= redshift   (iLuminosity) &
+               & ) then
+             write (redshiftLabel,'(f7.4)') self%luminosityTables(populationID)%redshift(luminosityIndex(iLuminosity))
+             message=var_str('luminosity index ')//luminosityIndex(iLuminosity)                                                      // &
+                  &  ' was tabulated for filter "'//Filter_Name(self%luminosityTables(populationID)%filterIndex(luminosityIndex(iLuminosity)))// &
+                  &  '" at redshift '//trim(adjustl(redshiftLabel))
+             write (redshiftLabel,'(f7.4)') redshift(iLuminosity)
+             message=message//', but is requested for filter "'//Filter_Name(filterIndex(iLuminosity))//'" at redshift '//trim(adjustl(redshiftLabel))//char(10)// &
+                  &  displayGreen()//'HELP:'//displayReset()//' two users of the same object have assigned the same luminosity index to different luminosities'
+             call Error_Report(message//{introspection:location})
+          end if
+       end do
+    end if
     ! Determine if we have tabulated luminosities for this luminosityIndex in this population yet.
     luminosityIndexMaximum=maxval(luminosityIndex)
     if (.not.allocated(self%luminosityTables(populationID)%isTabulated) .or. self%luminosityTables(populationID)%isTabulatedMaximum < luminosityIndexMaximum) then
@@ -400,18 +430,28 @@ contains
                    computeTable=.not.self%luminosityTables(populationID)%isTabulated(luminosityIndex(iLuminosity))
                 else
                    call move_alloc(self%luminosityTables(populationID)%isTabulated,isTabulatedTemporary                                                                                                        )
+                   call move_alloc(self%luminosityTables(populationID)%filterIndex,filterIndexTemporary                                                                                                        )
+                   call move_alloc(self%luminosityTables(populationID)%redshift   ,redshiftTemporary                                                                                                           )
                    call move_alloc(self%luminosityTables(populationID)%luminosity ,luminosityTemporary                                                                                                         )
                    allocate       (self%luminosityTables(populationID)%isTabulated(luminosityIndexMaximum                                                                                                     ))
+                   allocate       (self%luminosityTables(populationID)%filterIndex(luminosityIndexMaximum                                                                                                     ))
+                   allocate       (self%luminosityTables(populationID)%redshift   (luminosityIndexMaximum                                                                                                     ))
                    allocate       (self%luminosityTables(populationID)%luminosity (luminosityIndexMaximum,self%luminosityTables(populationID)%agesCount,self%luminosityTables(populationID)%metallicitiesCount))
                    self%luminosityTables(populationID)%isTabulated(1:size(isTabulatedTemporary)    )=isTabulatedTemporary
                    self%luminosityTables(populationID)%isTabulated(  size(isTabulatedTemporary)+1:luminosityIndexMaximum)=.false.
+                   self%luminosityTables(populationID)%filterIndex(1:size(isTabulatedTemporary)    )=filterIndexTemporary
+                   self%luminosityTables(populationID)%redshift   (1:size(isTabulatedTemporary)    )=redshiftTemporary
                    self%luminosityTables(populationID)%luminosity (1:size(isTabulatedTemporary),:,:)=luminosityTemporary
                    deallocate(isTabulatedTemporary)
+                   deallocate(filterIndexTemporary)
+                   deallocate(redshiftTemporary   )
                    deallocate(luminosityTemporary)
                    computeTable=.true.
                 end if
              else
                 allocate(self%luminosityTables(populationID)%isTabulated(luminosityIndexMaximum))
+                allocate(self%luminosityTables(populationID)%filterIndex(luminosityIndexMaximum))
+                allocate(self%luminosityTables(populationID)%redshift   (luminosityIndexMaximum))
                 self%luminosityTables(populationID)%isTabulated=.false.
                 ! Since we have not yet tabulated any luminosities yet for this population, we need to get a list of suitable
                 ! metallicities and ages at which to tabulate.
@@ -629,8 +669,11 @@ contains
                    deallocate(filterResponse_)
                 end if
                 !$omp single
-                ! Flag that calculations have been performed for this filter.
+                ! Flag that calculations have been performed for this filter, and record the filter and redshift for which they were
+                ! performed.
                 self%luminosityTables(populationID)%isTabulated(luminosityIndex(iLuminosity))=.true.
+                self%luminosityTables(populationID)%filterIndex(luminosityIndex(iLuminosity))=filterIndex(iLuminosity)
+                self%luminosityTables(populationID)%redshift   (luminosityIndex(iLuminosity))=redshift   (iLuminosity)
                 if (luminosityIndex(iLuminosity) > self%luminosityTables(populationID)%isTabulatedMaximum) then
                    jLuminosity=self%luminosityTables(populationID)%isTabulatedMaximum
                    do while (jLuminosity < size(self%luminosityTables(populationID)%isTabulated) .and. self%luminosityTables(populationID)%isTabulated(min(jLuminosity+1,size(self%luminosityTables(populationID)%isTabulated))))
