@@ -119,9 +119,10 @@ Implements a merger tree branching probability class using the algorithm of :cit
   ! Ratio of parent mass to mass resolution below which bounds on the branching probability are always evaluated directly, rather
   ! than interpolated from tabulations. As this ratio approaches two the exact bounds converge onto the branching probability, while
   ! the error of linear interpolation in the tabulations does not shrink relative to them, so that interpolated bounds can fall on
-  ! the wrong side of the probability (by up to a few percent for typical parameters - see the tests in
-  ! `source/tests/merger_tree_branching.F90`). The value used here leaves a margin over the largest ratio, about 2.6, at which that
-  ! was found to happen.
+  ! the wrong side of the probability (by up to a few percent for typical parameters). Emulations of the tabulations for a CDM mass
+  ! variance found this to happen out to ratios of about 2.6 (over -1 ≤ γ₁ ≤ 0.8, 0 ≤ γ₃ ≤ 1, and mass resolutions from 10⁴ to
+  ! 10¹⁴M☉), while just above three the tabulated bounds bound the probability with a margin of 0.2-0.5%; the value used here leaves
+  ! a margin over the former. The tests in `source/tests/merger_tree_branching_CDM.F90` check the bounds on both sides of it.
   double precision                                                  , parameter :: massRatioBoundTabulatedMinimum=3.0d0
 
 

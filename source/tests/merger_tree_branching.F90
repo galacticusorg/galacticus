@@ -724,9 +724,10 @@ program Tests_Merger_Tree_Branching
   ! probability the "bound" falls, and for some configurations it falls on the wrong one. The tree building algorithm draws
   ! branching events at the rate given by the upper bound and thins them using the exact rate, so an upper bound below the
   ! probability silently lowers the branching rate of haloes just above twice the mass resolution, and a lower bound above it
-  ! raises the rate in the algorithm which uses that bound. Since for constant α the bounds equal the probability exactly, the
-  ! comparisons here are limited only by the accuracy of the integrator with which the probability itself is evaluated, and so
-  ! use the same tolerance as the identities above.
+  ! raises the rate in the algorithm which uses that bound. Under the CDM assumptions and for constant α the bounds equal the
+  ! probability exactly, so the comparisons are limited only by the accuracy of the integrator with which the probability itself is
+  ! evaluated, and use the same tolerance as the identities above. Without the CDM assumptions (the last configuration) the bounds
+  ! are genuine inequalities, but they too converge onto the probability as the ratio approaches two.
   ! ----------------------------------------------------------------------------------------------------------------------------------
   call Unit_Tests_Begin_Group("Probability bounds bracket the probability close to the resolution limit")
   branchingNear_=mergerTreeBranchingProbabilityParkinsonColeHelly(                                                                                         &
