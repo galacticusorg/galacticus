@@ -852,7 +852,7 @@ def generateJobSSP(grid,args):
         "logError":             args.workspace+"emissionLines"+str(jobNumber)+".log",
         "nodes":                1                                                   ,
  	"cpusPerTask":          1                                                   ,
- 	"walltime":             "10:00:00"                                          ,
+ 	"walltime":             args.walltime                                       ,
         "onCompletion":         linesParse                                          ,
         "jobNumber":            jobNumber                                           ,
         "grid":                 grid                                                ,
@@ -982,7 +982,7 @@ def generateJobAGN(grid,args):
         "logError":             args.workspace+"emissionLines"+str(jobNumber)+".log",
         "nodes":                1                                                   ,
  	"cpusPerTask":          1                                                   ,
- 	"walltime":             "10:00:00"                                          ,
+ 	"walltime":             args.walltime                                       ,
         "onCompletion":         linesParse                                          ,
         "jobNumber":            jobNumber                                           ,
         "grid":                 grid                                                ,
@@ -1577,6 +1577,7 @@ parser.add_argument('--model'                                               ,act
 parser.add_argument('--partition'                                           ,action='store'                            ,help='the partition to which to submit jobs'                                                                                )
 parser.add_argument('--jobMaximum'                                          ,action='store'      ,type=restricted_int  ,help='the maximum number of active jobs to allow'                                                                           )
 parser.add_argument('--waitOnSubmit'                                        ,action='store'      ,type=restricted_int  ,help='the time (in seconds) to wait after submitting each job'                                                              )
+parser.add_argument('--walltime'             ,default='0:15:00'             ,action='store'                            ,help='the wall time limit for each Cloudy job; models that exceed it are recorded as missing output (status 3) and can be rerun with `--rerun` and a longer limit')
 parser.add_argument('--checkpointInterval'   ,default='5000'                ,action='store'      ,type=int             ,help='write the results so far after every this many models are parsed, so that an interrupted run can be resumed with `--rerun` (0 to disable)')
 parser.add_argument('--waitOnActive'                                        ,action='store'      ,type=restricted_int  ,help='the time (in seconds) to wait after polling active jobs'                                                              )
 args = parser.parse_args()
