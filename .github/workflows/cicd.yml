@@ -1427,7 +1427,8 @@ jobs:
                       tests.debugging.exe,
                       tests.hashes.cryptographic.exe,
                       tests.accretion_halo_isocurvature.exe,
-                      tests.accretion_halo_cold_mode_chemicals.exe ]
+                      tests.accretion_halo_cold_mode_chemicals.exe,
+                      tests.accretion_halo_Naoz_Barkana_2007.exe ]
     uses: ./.github/workflows/testCode.yml
     with:
       executable: ${{ matrix.executable }}
