@@ -16,6 +16,7 @@ __all__ = ['QueueManager', 'SLURMManager', 'factory', 'translate_job', 'submit_j
 _SLURM_OPTION_MAP = {
     "label":           "job-name"       ,
     "partition":       "partition"      ,
+    "nice":            "nice"           ,
     "nodes":           "nodes"          ,
     "tasksPerNode":    "ntasks-per-node",
     "cpusPerTask":     "cpus-per-task"  ,
@@ -85,12 +86,22 @@ class SLURMManager(QueueManager):
             optionElement = config.find(option)
             if optionElement is not None:
                 self.options[option]  = config.find(option).text
+        # `nice` (lower the priority of submitted jobs by this amount) is optional; with no
+        # value the jobs get SLURM's default of 0. Only non-negative values are allowed, as
+        # raising priority (negative nice) requires SLURM operator privileges.
+        optionElement = config.find('nice')
+        if optionElement is not None and optionElement.text is not None:
+            self.options['nice'] = int(optionElement.text)
         for option in 'jobMaximum', 'waitOnSubmit', 'waitOnActive':
             optionElement = config.find(option)
             if optionElement is not None:
                 self.options[option]  = int(config.find(option).text)
         if 'partition'    in vars(args) and args.partition    is not None:
             self.options['partition'   ] = args.partition
+        if 'nice'         in vars(args) and args.nice         is not None:
+            self.options['nice'        ] = args.nice
+        if 'nice' in self.options and self.options['nice'] < 0:
+            raise ValueError(f"`nice` must be non-negative (got {self.options['nice']}): a negative value requires SLURM operator privileges")
         if 'jobMaximum'   in vars(args) and args.jobMaximum   is not None:
             self.options['jobMaximum'  ] = args.jobMaximum
         if 'waitOnSubmit' in vars(args) and args.waitOnSubmit is not None:
@@ -108,6 +119,8 @@ class SLURMManager(QueueManager):
         # Set job defaults.
         if "partition" not in job and "partition" in self.options:
             job['partition'] = self.options['partition']
+        if "nice" not in job and "nice" in self.options:
+            job['nice'] = self.options['nice']
         # Determine number of tasks such that we do not exceed the available memory.
         if "memoryPerThread" in job and not "tasksPerNode" in job:
             optimizeFor    = job['optimizeFor'] if "optimizeFor" in job else "threads"
