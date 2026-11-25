@@ -457,7 +457,7 @@ contains
           ! A negative stellar mass (which can arise in trial states of the ODE solver, e.g. from an overshoot in stripping) is
           ! treated as zero, so that the pressure is due to the gas alone, rather than suppressing star formation entirely.
           self%massStellar=max(0.0d0,disk%massStellar())
-          self%radiusDisk =disk%radius     ()
+          self%radiusDisk =          disk%radius     ()
           ! Find the hydrogen fraction in the disk gas of the fuel supply.
           abundancesFuel=disk%abundancesGas()
           call abundancesFuel%massToMassFraction(self%massGas)
