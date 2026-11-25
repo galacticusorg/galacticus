@@ -86,11 +86,11 @@
    contains
      !![
      <methods docformat="rst">
-       <method description="Reset memoized calculations."                                                                                                    method="calculationReset"       />
-       <method description="Initialize the object after construction."                                                                                       method="initialize"             />
-       <method description="Returns the fraction of potential accretion onto a halo from the :term:`IGM` which succeeded."                                     method="filteredFraction"       />
-       <method description="Returns the fraction of potential accretion rate onto a halo from the :term:`IGM` which succeeds."                                 method="filteredFractionRate"   />
-       <method description="Returns the fraction of potential accretion onto a halo from the :term:`IGM` which succeeded given the halo and filtering masses." method="filteredFractionCompute"/>
+       <method description="Reset memoized calculations."                                                                                                                          method="calculationReset"       />
+       <method description="Initialize the object after construction."                                                                                                             method="initialize"             />
+       <method description="Returns the fraction of potential accretion onto a halo from the :term:`IGM` which succeeded."                                                         method="filteredFraction"       />
+       <method description="Returns the fraction of potential accretion rate onto a halo from the :term:`IGM` which succeeds."                                                     method="filteredFractionRate"   />
+       <method description="Returns the fraction of potential accretion onto a halo from the :term:`IGM` which succeeded given the halo and filtering masses."                     method="filteredFractionCompute"/>
        <method description="Compute the rate (in units of :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) of the corrective flow of mass between accreted and unaccreted reservoirs." method="rateMassCorrection"     />
      </methods>
      !!]
@@ -208,7 +208,7 @@ contains
 
     self%filteredFractionComputed    =.false.
     self%filteredFractionRateComputed=.false.
-    self%rateMassCorrectionComputed      =.false.
+    self%rateMassCorrectionComputed  =.false.
     self%lastUniqueID                =-huge(0_c_size_t)
     return
   end subroutine naozBarkana2007Initialize
@@ -255,7 +255,7 @@ contains
 
     self%filteredFractionComputed    =.false.
     self%filteredFractionRateComputed=.false.
-    self%rateMassCorrectionComputed      =.false.
+    self%rateMassCorrectionComputed  =.false.
     self%lastUniqueID                =uniqueID
     return
   end subroutine naozBarkana2007CalculationReset
@@ -422,10 +422,10 @@ contains
     if (.not.self%rateMassCorrectionComputed) then
        hotHalo => node%hotHalo()
        ! Find the mass of circumgalactic gas - the hot gas, plus any outflowed and cold-mode gas that is tracked.
-       massCGM=hotHalo%mass()
+       massCGM                                       =        hotHalo%mass         ()
        if (hotHalo%outflowedMassIsGettable()) massCGM=massCGM+hotHalo%outflowedMass()
        if (hotHalo%     massColdIsGettable()) massCGM=massCGM+hotHalo%     massCold()
-       massTotal=+massCGM                 &
+       massTotal=+massCGM                  &
             &    +hotHalo%unaccretedMass()
        if (massTotal <= 0.0d0) then
           self%rateMassCorrectionStored=+0.0d0
@@ -444,7 +444,7 @@ contains
           ! Mass can be removed only from the hot gas, so any flow out of the circumgalactic gas is drawn from the hot gas in
           ! proportion to its share of the circumgalactic gas. (This ensures that the corrective flow can not drive the mass of
           ! hot gas negative.)
-          if (self%rateMassCorrectionStored > 0.0d0)                        &
+          if (self%rateMassCorrectionStored > 0.0d0)                          &
                & self%rateMassCorrectionStored=+self%rateMassCorrectionStored &
                &                               *hotHalo%mass()                &
                &                               /massCGM
@@ -486,8 +486,8 @@ contains
     else
        ! Adjust the rate to allow mass to flow back-and-forth from accreted to unaccreted reservoirs if the current mass fraction
        ! differs from that expected given the filtering mass.
-       naozBarkana2007AccretionRate=+naozBarkana2007AccretionRate          &
-            &                       -self%rateMassCorrection          (node)
+       naozBarkana2007AccretionRate=+naozBarkana2007AccretionRate       &
+            &                       -self%rateMassCorrection     (node)
     end if
     ! If accretion is allowed only on new growth, check for new growth and shut off accretion if growth is not new.
     if (self%accretionNewGrowthOnly .and. self%accretionHaloTotal_%accretedMass(node) < basic%floatRank0MetaPropertyGet(self%massProgenitorMaximumID)) naozBarkana2007AccretionRate=0.0d0
@@ -556,8 +556,8 @@ contains
             &                              )
        ! Adjust the rate to allow mass to flow back-and-forth from accreted to unaccreted reservoirs if the current mass fraction
        ! differs from that expected given the filtering mass.
-       naozBarkana2007FailedAccretionRate=+naozBarkana2007FailedAccretionRate    &
-            &                             +self%rateMassCorrection          (node)
+       naozBarkana2007FailedAccretionRate=+naozBarkana2007FailedAccretionRate       &
+            &                             +self%rateMassCorrection           (node)
     end if
     ! If accretion is allowed only on new growth, check for new growth and shut off accretion if growth is not new.
     if (self%accretionNewGrowthOnly .and. self%accretionHaloTotal_%accretedMass(node) < basic%floatRank0MetaPropertyGet(self%massProgenitorMaximumID)) naozBarkana2007FailedAccretionRate=0.0d0
@@ -598,7 +598,7 @@ contains
     !!{RST
     Computes the rate of mass of abundance accretion (in :math:`\mathrm{M}_\odot/`\ Gyr) onto ``node`` from the intergalactic medium.
     !!}
-    use :: Abundances_Structure, only : abundances        , zeroAbundances      , metallicityTypeLinearByMass, adjustElementsReset
+    use :: Abundances_Structure, only : abundances        , zeroAbundances, metallicityTypeLinearByMass, adjustElementsReset
     use :: Galacticus_Nodes    , only : nodeComponentBasic
     implicit none
     type            (abundances                  )                :: naozBarkana2007AccretionRateMetals
@@ -616,7 +616,7 @@ contains
     if (accretionMode      == accretionModeCold) return
     if (node%isSatellite()                     ) return
     ! Get required objects.
-    basic   => node%basic  ()
+    basic => node%basic  ()
     ! Test for negative accretion.
     if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) then
        ! Accretion rate is negative, and not allowed. Return zero accretion rate.
@@ -663,7 +663,7 @@ contains
     !!{RST
     Computes the rate of failed mass of abundance accretion (in :math:`\mathrm{M}_\odot/`\ Gyr) onto ``node`` from the intergalactic medium.
     !!}
-    use :: Abundances_Structure, only : abundances        , zeroAbundances      , metallicityTypeLinearByMass, adjustElementsReset
+    use :: Abundances_Structure, only : abundances        , zeroAbundances, metallicityTypeLinearByMass, adjustElementsReset
     use :: Galacticus_Nodes    , only : nodeComponentBasic
     implicit none
     type            (abundances                  )                :: naozBarkana2007FailedAccretionRateMetals

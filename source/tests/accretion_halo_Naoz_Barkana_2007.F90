@@ -49,12 +49,11 @@ program Tests_Accretion_Halo_Naoz_Barkana_2007
   class           (cosmologyFunctionsClass), pointer   :: cosmologyFunctions_
   ! Halo mass [M☉] and accretion rate [M☉/Gyr], and the mass [M☉] of circumgalactic gas. The halo mass is not far above the
   ! filtering mass, so that the filtered fraction is well below unity, and the flow out of the halo is substantial.
-  double precision                         , parameter :: massHalo  =1.0d10, rateAccretionHalo=3.0d09, &
-       &                                                  massCGM   =1.0d09
-  double precision                                     :: rateOutHot         , rateOutSplit          , rateOutOutflowed   , &
-       &                                                  rateInHot          , rateInSplit           , rateInOutflowed    , &
-       &                                                  rateFailedOutHot   , rateFailedOutSplit    , rateFailedOutOutflowed, &
-       &                                                  rateFailedInHot    , rateFailedInSplit     , rateFailedInOutflowed
+  double precision                         , parameter :: massHalo           =1.0d10, rateAccretionHalo =3.0d09, massCGM               =1.0d09
+  double precision                                     :: rateOutHot                , rateOutSplit             , rateOutOutflowed             , &
+       &                                                  rateInHot                 , rateInSplit              , rateInOutflowed              , &
+       &                                                  rateFailedOutHot          , rateFailedOutSplit       , rateFailedOutOutflowed       , &
+       &                                                  rateFailedInHot           , rateFailedInSplit        , rateFailedInOutflowed
   type            (inputParameters        )            :: parameters
   type            (varying_string         )            :: parameterFile
 
@@ -82,15 +81,15 @@ program Tests_Accretion_Halo_Naoz_Barkana_2007
   call rates(0.0d0         ,massCGM       ,1.0d2*massCGM,rateInOutflowed ,rateFailedInOutflowed )
   call Unit_Tests_Begin_Group("Naoz & Barkana (2007) accretion: corrective flow")
   ! With no hot gas the flow out of the halo vanishes, so this rate is that of fresh accretion alone.
-  call Assert('flow out of the halo is active'                                    ,rateOutHot < 0.99d0*rateOutOutflowed                                    ,.true.                     )
-  call Assert('flow out of the halo is drawn in proportion to the hot gas'        ,rateOutOutflowed-rateOutSplit                                           ,0.5d0*(rateOutOutflowed-rateOutHot),relTol=1.0d-9)
-  call Assert('flow into the halo is active'                                      ,rateInHot  > 1.01d0*rateOutOutflowed                                    ,.true.                     )
-  call Assert('flow into the halo does not depend on the hot/outflowed split (1)' ,rateInSplit                                                             ,rateInHot                  ,relTol=1.0d-9)
-  call Assert('flow into the halo does not depend on the hot/outflowed split (2)' ,rateInOutflowed                                                         ,rateInHot                  ,relTol=1.0d-9)
-  call Assert('flow conserves mass'                                               ,[rateOutHot      +rateFailedOutHot      ,rateOutSplit+rateFailedOutSplit,  &
-       &                                                                             rateInHot       +rateFailedInHot       ,rateInSplit +rateFailedInSplit ,  &
-       &                                                                             rateInOutflowed +rateFailedInOutflowed                                 ], &
-       &                                                                            spread(rateOutOutflowed+rateFailedOutOutflowed,1,5)                                  ,relTol=1.0d-9)
+  call Assert('flow out of the halo is active'                                    , rateOutHot < 0.99d0*rateOutOutflowed                                    ,.true.                                           )
+  call Assert('flow out of the halo is drawn in proportion to the hot gas'        , rateOutOutflowed-rateOutSplit                                           ,0.5d0*(rateOutOutflowed-rateOutHot),relTol=1.0d-9)
+  call Assert('flow into the halo is active'                                      , rateInHot  > 1.01d0*rateOutOutflowed                                    ,.true.                                           )
+  call Assert('flow into the halo does not depend on the hot/outflowed split (1)' , rateInSplit                                                             ,rateInHot                          ,relTol=1.0d-9)
+  call Assert('flow into the halo does not depend on the hot/outflowed split (2)' , rateInOutflowed                                                         ,rateInHot                          ,relTol=1.0d-9)
+  call Assert('flow conserves mass'                                               ,[rateOutHot     +rateFailedOutHot     ,rateOutSplit+rateFailedOutSplit,   &
+       &                                                                            rateInHot      +rateFailedInHot      ,rateInSplit +rateFailedInSplit ,   &
+       &                                                                            rateInOutflowed+rateFailedInOutflowed                                 ], &
+       &                                                                            spread(rateOutOutflowed+rateFailedOutOutflowed,1,5)                                                         ,relTol=1.0d-9)
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
   ! Clean up.
