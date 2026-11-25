@@ -33,6 +33,10 @@ Implements a transfer function class using the CLASS code.
    The dark energy equation of state of the cosmology is passed to CLASS, which requires it to be of the CPL form,
    :math:`w(a)=w_0+w_a(1-a)` (an error is reported otherwise).
    </description>
+   <!-- The file written by CLASS is a cache whose name is a hash of everything that determines its contents, so it is not a
+        run-time dependency: its modification time is unknown until the first evaluation, and changes whenever the file is
+        extended. -->
+   <runTimeFileDependencies paths=""/>
   </transferFunction>
   !!]
   type, extends(transferFunctionFile) :: transferFunctionCLASSCDM
