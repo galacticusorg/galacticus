@@ -1700,6 +1700,7 @@ jobs:
                 test-single-epoch-survey-volume.py,
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
+                test-black-hole-Eddington-limit.py,
                 test-critical-overdensity-tree-dependent.py,
                 test-SIDM-parametric.py,
                 test-decaying-dark-matter-halo-mass-function.py,
