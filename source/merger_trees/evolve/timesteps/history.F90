@@ -411,17 +411,17 @@ contains
     use :: Error                           , only : Error_Report
     use :: Output_HDF5                     , only : outputFile
     use :: HDF5_Access                     , only : hdf5Access
-    use :: IO_HDF5                         , only : hdf5Group   , hdf5Dataset
-    use :: Numerical_Constants_Astronomical, only : gigaYear    , massSolar  , megaParsec
+    use :: IO_HDF5                         , only : hdf5Group    , hdf5Dataset
+    use :: Numerical_Constants_Astronomical, only : gigaYear     , massSolar  , megaParsec
     use :: Units_MetaData                  , only : unitType
     use :: ISO_Varying_String              , only : char
     use :: Function_Classes                , only : functionClass
     implicit none
     class           (*), intent(inout)               :: self
-    double precision   , allocatable  , dimension(:) :: rateStarFormation     , rateStarFormationDisk , &
-         &                                              rateStarFormationSpheroid, densityStellar     , &
-         &                                              densityStellarDisk    , densityStellarSpheroid, &
-         &                                              densityColdGas        , densityHotHaloGas     , &
+    double precision   , allocatable  , dimension(:) :: rateStarFormation        , rateStarFormationDisk , &
+         &                                              rateStarFormationSpheroid, densityStellar        , &
+         &                                              densityStellarDisk       , densityStellarSpheroid, &
+         &                                              densityColdGas           , densityHotHaloGas     , &
          &                                              densityNode
 
     select type (self)
@@ -459,7 +459,7 @@ contains
             self%densityNode              =self%densityNode              +densityNode
          end if
          ! Write the accumulated datasets. (We are doing this inside an hdf5Access lock, so OpenMP threads will not conflict here.)
-         call historyGroup  %writeDataset  (self%rateStarFormation          ,"rateStarFormation"        ,"Star formation rate [M⊙/Gyr/Mpc³]"              ,datasetReturned=historyDataset)
+         call historyGroup  %writeDataset  (self%rateStarFormation          ,"rateStarFormation"        ,"Star formation rate [M⊙/Gyr/Mpc³]"             ,datasetReturned=historyDataset)
          call historyDataset%writeAttribute(unitType(massSolar/gigaYear/megaParsec**3,"M☉/Gyr/Mpc³","solMass/Gyr/Mpc^3",isComoving=.true.),"units")
          call historyGroup  %writeDataset  (self%rateStarFormationDisk      ,"rateStarFormationDisk"    ,"Star formation rate in disks [M⊙/Gyr/Mpc³]"    ,datasetReturned=historyDataset)
          call historyDataset%writeAttribute(unitType(massSolar/gigaYear/megaParsec**3,"M☉/Gyr/Mpc³","solMass/Gyr/Mpc^3",isComoving=.true.),"units")
