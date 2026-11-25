@@ -1013,9 +1013,12 @@ contains
     return
   end function compositeEnergy
   
-  function compositeChandrasekharIntegral(self,massDistributionEmbedding,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
+  function compositeChandrasekharIntegral(self,massDistributionEmbedding,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_,componentsEmbedded)
     !!{RST
-    Compute the Chandrasekhar integral at the specified ``coordinates`` in a composite mass distribution.
+    Compute the Chandrasekhar integral at the specified ``coordinates`` in a composite mass distribution. The integral is summed
+    over components. If ``componentsEmbedded`` is true, the velocity distribution of each component is computed in the potential
+    of ``massDistributionEmbedding``, in which its particles are in equilibrium. Otherwise (the default), each component is
+    treated as self-gravitating.
     !!}
     use :: Coordinates, only : coordinateCartesian, assignment(=)
     implicit none
@@ -1026,15 +1029,22 @@ contains
     class           (coordinate                   ), intent(in   ) :: coordinates
     type            (coordinateCartesian          ), intent(in   ) :: velocity
     class           (dynamicalFrictionGaseousClass), intent(inout) :: dynamicalFrictionGaseous_
+    logical                                        , intent(in   ), optional :: componentsEmbedded
     type            (massDistributionList         ), pointer       :: massDistribution_
     double precision                               , dimension(3)  :: integralArray                 , integralComponent
-    !$GLC attributes unused :: massDistributionEmbedding
+    !![
+    <optionalArgument name="componentsEmbedded" defaultsTo=".false."/>
+    !!]
 
     integralArray=[0.0d0,0.0d0,0.0d0]
     if (associated(self%massDistributions)) then
        massDistribution_ => self%massDistributions
        do while (associated(massDistribution_))
-          integralComponent =  massDistribution_%massDistribution_%chandrasekharIntegral(massDistribution_%massDistribution_,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
+          if (componentsEmbedded_) then
+             integralComponent=massDistribution_%massDistribution_%chandrasekharIntegral(massDistributionEmbedding         ,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
+          else
+             integralComponent=massDistribution_%massDistribution_%chandrasekharIntegral(massDistribution_%massDistribution_,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
+          end if
           integralArray     = +integralArray+integralComponent
           massDistribution_ => massDistribution_%next
        end do

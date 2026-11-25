@@ -39,6 +39,16 @@
 
    where :math:`M_\mathrm{sat}` and :math:`\mathbf{v}_\mathrm{sat}` are the satellite's mass and velocity, respectively, :math:`v_\mathrm{sat}=|\mathbf{v}_\mathrm{sat}|`, :math:`\rho_\mathrm{host}(r)` is the host's density profile, :math:`\ln\Lambda=`\ ``[logarithmCoulomb]`` is the Coulomb logarithm, and :math:`x\equiv v_\mathrm{sat}/\sqrt{2}\sigma(r)`, where :math:`\sigma(r)` is the local one-dimensional velocity dispersion of the host component at radius :math:`r`, given by the kinematics distribution of that component.
 
+   The particles of each component of the host are in equilibrium in the potential of the whole host. If
+   ``[velocityDistributionInHostPotential]`` is true, the velocity distribution of each component is computed in that potential.
+   For a spherical component this requires a numerical solution of the Jeans equation, which is expensive: it can slow a galaxy
+   formation model by more than an order of magnitude. If ``[velocityDistributionInHostPotential]`` is false
+   (the default), each component's velocity distribution is instead computed as if that component were self-gravitating. This
+   underestimates the velocity dispersion of each spherical component, and so overestimates the friction it exerts, most
+   strongly at small radii where several components contribute comparably to the potential. For a disk component it sets the
+   rotation velocity, epicyclic frequency and velocity dispersion of the disk from the disk's own rotation curve rather than
+   from that of the whole host.
+
    The acceleration is summed over the components of the host. For collisional (gaseous) components, such as the hot halo,
    the factor :math:`\ln\Lambda[\mathrm{erf}(x)-2x\exp(-x^2)/\sqrt{\pi}]` is replaced by the dimensionless drag force,
    :math:`\mathcal{I}(\mathcal{M},\ln\Lambda)`, for a gaseous medium given by a
@@ -56,6 +66,7 @@
      class           (darkMatterProfileDMOClass    ), pointer :: darkMatterProfileDMO_     => null()
      class           (dynamicalFrictionGaseousClass), pointer :: dynamicalFrictionGaseous_ => null()
      double precision                                         :: logarithmCoulomb
+     logical                                                  :: velocityDistributionInHostPotential =  .false.
    contains
      !![
      <methods docformat="rst">
@@ -89,6 +100,7 @@ contains
     class           (darkMatterProfileDMOClass                  ), pointer       :: darkMatterProfileDMO_
     class           (dynamicalFrictionGaseousClass              ), pointer       :: dynamicalFrictionGaseous_
     double precision                                                             :: logarithmCoulomb
+    logical                                                                      :: velocityDistributionInHostPotential
 
     !![
     <inputParameter docformat="rst">
@@ -99,11 +111,21 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>velocityDistributionInHostPotential</name>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, the velocity distribution of each component of the host is computed in the potential of the whole host, in which
+      its particles are in equilibrium. This requires a numerical solution of the Jeans equation for each spherical component, and
+      so is expensive. If false, each component is treated as self-gravitating.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     <objectBuilder class="darkMatterHaloScale"      name="darkMatterHaloScale_"      source="parameters"/>
     <objectBuilder class="darkMatterProfileDMO"     name="darkMatterProfileDMO_"     source="parameters"/>
     <objectBuilder class="dynamicalFrictionGaseous" name="dynamicalFrictionGaseous_" source="parameters"/>
     !!]
-    self=satelliteDynamicalFrictionChandrasekhar1943(logarithmCoulomb,darkMatterHaloScale_,darkMatterProfileDMO_,dynamicalFrictionGaseous_)
+    self=satelliteDynamicalFrictionChandrasekhar1943(logarithmCoulomb,velocityDistributionInHostPotential,darkMatterHaloScale_,darkMatterProfileDMO_,dynamicalFrictionGaseous_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"     />
@@ -113,7 +135,7 @@ contains
     return
   end function chandrasekhar1943ConstructorParameters
 
-  function chandrasekhar1943ConstructorInternal(logarithmCoulomb,darkMatterHaloScale_,darkMatterProfileDMO_,dynamicalFrictionGaseous_) result(self)
+  function chandrasekhar1943ConstructorInternal(logarithmCoulomb,velocityDistributionInHostPotential,darkMatterHaloScale_,darkMatterProfileDMO_,dynamicalFrictionGaseous_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`satelliteDynamicalFrictionChandrasekhar1943` satellite dynamical friction class.
     !!}
@@ -123,8 +145,9 @@ contains
     class           (darkMatterProfileDMOClass                  ), intent(in   ), target :: darkMatterProfileDMO_
     class           (dynamicalFrictionGaseousClass              ), intent(in   ), target :: dynamicalFrictionGaseous_
     double precision                                             , intent(in   )         :: logarithmCoulomb
+    logical                                                      , intent(in   )         :: velocityDistributionInHostPotential
     !![
-    <constructorAssign variables="logarithmCoulomb, *darkMatterHaloScale_, *darkMatterProfileDMO_, *dynamicalFrictionGaseous_"/>
+    <constructorAssign variables="logarithmCoulomb, velocityDistributionInHostPotential, *darkMatterHaloScale_, *darkMatterProfileDMO_, *dynamicalFrictionGaseous_"/>
     !!]
 
     ! Ensure that required methods are supported.
@@ -189,7 +212,7 @@ contains
     massDistributionHost_         =>  nodeHost%massDistribution(                                        )
     ! The Coulomb logarithm is passed into the Chandrasekhar integral since, for gaseous components, it does not appear as a
     ! simple multiplicative factor.
-    chandrasekharIntegral         =   massDistributionHost_%chandrasekharIntegral(massDistributionHost_,massDistribution_,massSatellite,position,velocity,self%coulombLogarithm(node),self%dynamicalFrictionGaseous_)
+    chandrasekharIntegral         =   massDistributionHost_%chandrasekharIntegral(massDistributionHost_,massDistribution_,massSatellite,position,velocity,self%coulombLogarithm(node),self%dynamicalFrictionGaseous_,componentsEmbedded=self%velocityDistributionInHostPotential)
     chandrasekhar1943Acceleration =  +4.0d0                             &
             &                        *Pi                                &
             &                        *chandrasekharIntegral             &

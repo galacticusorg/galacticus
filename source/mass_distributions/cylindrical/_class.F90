@@ -74,7 +74,7 @@ contains
     return
   end function cylindricalSymmetry
 
-  function cylindricalChandrasekharIntegral(self,massDistributionEmbedding,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
+  function cylindricalChandrasekharIntegral(self,massDistributionEmbedding,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_,componentsEmbedded)
     !!{RST
     Compute the Chandrasekhar integral at the specified ``coordinates`` in a cylindrical mass distribution. For collisional
     (gaseous) distributions the drag is computed from the Mach number of the perturber relative to the rotating gas using
@@ -93,6 +93,7 @@ contains
     class           (coordinate                       ), intent(in   )  :: coordinates
     type            (coordinateCartesian              ), intent(in   )  :: velocity
     class           (dynamicalFrictionGaseousClass    ), intent(inout)  :: dynamicalFrictionGaseous_
+    logical                                            , intent(in   ), optional :: componentsEmbedded
     double precision                                   , dimension(3  ) :: velocityCartesian_                                  , integralVector                  , &
          &                                                                 accelerationArray
     double precision                                   , parameter      :: toomreQRadiusHalfMass                        =1.50d0  ! The Toomre Q-parameter at the disk half-mass radius (Benson et al.,
@@ -120,6 +121,7 @@ contains
          &                                                                 factorSuppressionExtendedMass                        , soundSpeed                      , &
          &                                                                 machNumber
     double precision                                   , dimension(3,3) :: rotation
+    !$GLC attributes unused :: componentsEmbedded
 
     ! Initialize the result to zero so that early returns below yield a well-defined (zero) integral.
     cylindricalChandrasekharIntegral              =  [0.0d0,0.0d0,0.0d0]

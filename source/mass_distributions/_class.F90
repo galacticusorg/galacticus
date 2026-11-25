@@ -718,7 +718,10 @@ module Mass_Distributions
     ``velocity`` is a Cartesian velocity vector (a ``coordinateCartesian`` object); this is the only representation the
     implementations support and typing it explicitly avoids the silent, incorrect point-transformation of a velocity
     expressed in a non-Cartesian basis (see issue #75). For collisional (gaseous) distributions the drag is computed
-    using ``dynamicalFrictionGaseous_`` in place of the collisionless :cite:t:`chandrasekhar_dynamical_1943` formula.
+    using ``dynamicalFrictionGaseous_`` in place of the collisionless :cite:t:`chandrasekhar_dynamical_1943` formula. For a
+    composite distribution, if ``componentsEmbedded`` is true, the velocity distribution of each component is computed in the
+    potential of ``massDistributionEmbedding``. Otherwise (the default) each component is treated as self-gravitating, an
+    approximation which avoids a numerical solution of the Jeans equation for each component.
     </description>
     <type>type(coordinateCartesian)</type>
     <pass>yes</pass>
@@ -728,6 +731,7 @@ module Mass_Distributions
     <argument>type            (coordinateCartesian          ), intent(in   ) :: velocity                                            </argument>
     <argument>double precision                               , intent(in   ) :: logarithmCoulomb                                    </argument>
     <argument>class           (dynamicalFrictionGaseousClass), intent(inout) :: dynamicalFrictionGaseous_                           </argument>
+    <argument>logical                                        , intent(in   ), optional :: componentsEmbedded                        </argument>
    </method>
    <method name="radiusFreefall" >
     <description>
