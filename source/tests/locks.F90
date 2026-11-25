@@ -192,10 +192,10 @@ program Test_Locks
      if (trySetFree) call lockTry%unset()
   end if
   !$omp end parallel
-  call Assert('mutex try-set test runs with two threads',countThreadsTrySet,2)
-  call Assert('mutex try-set fails while another thread holds the lock',trySetHeldElsewhere,.false.)
-  call Assert('mutex try-set succeeds recursively for the holding thread',trySetRecursive,.true.)
-  call Assert('mutex try-set succeeds once the lock is free',trySetFree,.true.)
+  call Assert('mutex try-set test runs with two threads'                 ,countThreadsTrySet ,2      )
+  call Assert('mutex try-set fails while another thread holds the lock'  ,trySetHeldElsewhere,.false.)
+  call Assert('mutex try-set succeeds recursively for the holding thread',trySetRecursive    ,.true. )
+  call Assert('mutex try-set succeeds once the lock is free'             ,trySetFree         ,.true. )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
 end program Test_Locks

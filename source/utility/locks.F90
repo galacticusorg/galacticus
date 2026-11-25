@@ -231,10 +231,10 @@ module Locks
    contains
      !![
      <methods docformat="rst">
-       <method method="set"           description="Set the lock."  />
+       <method method="set"           description="Set the lock."                                                                                />
        <method method="trySet"        description="Set the lock if it is not already held (without waiting), returning true if the lock was set."/>
-       <method method="unset"         description="Unset the lock."/>
-       <method method="assignment(=)" description="Assign a mutex."/>
+       <method method="unset"         description="Unset the lock."                                                                              />
+       <method method="assignment(=)" description="Assign a mutex."                                                                              />
      </methods>
      !!]
      final     ::                  mutexDestructor

@@ -861,7 +861,7 @@ contains
     end interface
     integer       , parameter :: countAttempts=500
     integer(c_int), parameter :: timeWait     =10000_c_int ! Microseconds.
-    integer                   :: error        , i
+    integer                   :: error                    , i
     integer(c_int)            :: status
     logical                   :: lockObtained
 
@@ -876,7 +876,7 @@ contains
     !$       write (error_unit,*) ' => HDF5 is still in use elsewhere after waiting 5s, so HDF5 is not being closed here - files open for writing may be left damaged'
     !$       return
     !$    end if
-    call       H5Close_F       (error)
+    call H5Close_F(error)
     ! The lock is deliberately not released: the process is about to exit, and releasing it would allow another thread to make
     ! HDF5 calls after HDF5 has been closed.
     !$ end if
