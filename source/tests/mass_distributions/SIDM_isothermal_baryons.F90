@@ -75,19 +75,19 @@ program Tests_Mass_Distributions_SIDM_Isothermal_Baryons
        &                                                                                            coordinates
   type            (integrator                                         )                          :: integrator_
   ! Fractions of the interaction radius at which the relation is tested.
-  double precision                                                     , dimension(3), parameter :: fractionRadiusInteraction  =   [0.25d0,0.50d0,0.75d0]
-  double precision                                                     , dimension(3)            :: logDensityRatio                                      , &
+  double precision                                                     , dimension(3), parameter :: fractionRadiusInteraction   =   [0.25d0,0.50d0,0.75d0]
+  double precision                                                     , dimension(3)            :: logDensityRatio                                       , &
        &                                                                                            potentialDifference
   ! A Milky Way-like halo (in M☉ and Mpc), with a massive exponential disk.
-  double precision                                                     , parameter               :: massHalo                   =   1.0d12                , &
-       &                                                                                            radiusVirial               =   0.26d0                , &
-       &                                                                                            radiusScale                =   2.6d-2                , &
-       &                                                                                            massDisk                   =   5.0d10                , &
-       &                                                                                            radiusScaleDisk            =   3.0d-3                , &
-       &                                                                                            heightScaleDisk            =   3.0d-4                , &
-       &                                                                                            timeAge                    =   13.8d0                , &
-       &                                                                                            velocityRelativeMean       =   1.3d2
-  double precision                                                                               :: radiusInteraction                                    , &
+  double precision                                                     , parameter               :: massHalo                    =   1.0d12                , &
+       &                                                                                            radiusVirial                =   0.26d0                , &
+       &                                                                                            radiusScale                 =   2.6d-2                , &
+       &                                                                                            massDisk                    =   5.0d10                , &
+       &                                                                                            radiusScaleDisk             =   3.0d-3                , &
+       &                                                                                            heightScaleDisk             =   3.0d-4                , &
+       &                                                                                            timeAge                     =   13.8d0                , &
+       &                                                                                            velocityRelativeMean        =   1.3d2
+  double precision                                                                               :: radiusInteraction                                     , &
        &                                                                                            velocityDispersionCentral
   integer                                                                                        :: i
 
@@ -105,41 +105,41 @@ program Tests_Mass_Distributions_SIDM_Isothermal_Baryons
   !![
   <referenceConstruct object="darkMatterParticleCDM_"     >
    <constructor>
-    darkMatterParticleCDM                              (                                                               &amp;
+    darkMatterParticleCDM                              (                                                         &amp;
      &amp;                                             )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="darkMatterParticleSIDM_"    >
    <constructor>
-    darkMatterParticleSelfInteractingDarkMatterConstant(                                                               &amp;
-     &amp;                                              crossSectionSelfInteraction=1.0d0                          , &amp;
-     &amp;                                              darkMatterParticle_        =darkMatterParticleCDM_           &amp;
+    darkMatterParticleSelfInteractingDarkMatterConstant(                                                         &amp;
+     &amp;                                              crossSectionSelfInteraction=1.0d0                      , &amp;
+     &amp;                                              darkMatterParticle_        =darkMatterParticleCDM_       &amp;
      &amp;                                             )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="massDistributionNFW_"       >
    <constructor>
-    massDistributionNFW                                (                                                               &amp;
-     &amp;                                              mass                       =massHalo                       , &amp;
-     &amp;                                              radiusVirial               =radiusVirial                   , &amp;
-     &amp;                                              scaleLength                =radiusScale                      &amp;
+    massDistributionNFW                                (                                                         &amp;
+     &amp;                                              mass                       =massHalo                   , &amp;
+     &amp;                                              radiusVirial               =radiusVirial               , &amp;
+     &amp;                                              scaleLength                =radiusScale                  &amp;
      &amp;                                             )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="kinematicsDistributionNFW_" >
    <constructor>
-    kinematicsDistributionNFW                          (                                                               &amp;
-     &amp;                                              useSeriesApproximation     =.false.                          &amp;
+    kinematicsDistributionNFW                          (                                                         &amp;
+     &amp;                                              useSeriesApproximation     =.false.                      &amp;
      &amp;                                             )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="massDistributionDisk_"      >
    <constructor>
-    massDistributionExponentialDisk                    (                                                               &amp;
-     &amp;                                              mass                       =massDisk                       , &amp;
-     &amp;                                              radiusScale                =radiusScaleDisk                , &amp;
-     &amp;                                              scaleHeight                =heightScaleDisk                , &amp;
-     &amp;                                              dimensionless              =.false.                          &amp;
+    massDistributionExponentialDisk                    (                                                         &amp;
+     &amp;                                              mass                       =massDisk                   , &amp;
+     &amp;                                              radiusScale                =radiusScaleDisk            , &amp;
+     &amp;                                              scaleHeight                =heightScaleDisk            , &amp;
+     &amp;                                              dimensionless              =.false.                      &amp;
      &amp;                                             )
    </constructor>
   </referenceConstruct>
@@ -150,24 +150,24 @@ program Tests_Mass_Distributions_SIDM_Isothermal_Baryons
   !![
   <referenceConstruct object="massDistributionSIDM_"      >
    <constructor>
-    massDistributionSphericalSIDMIsothermalBaryons     (                                                               &amp;
-     &amp;                                              timeAge                    =timeAge                        , &amp;
-     &amp;                                              velocityRelativeMean       =velocityRelativeMean           , &amp;
-     &amp;                                              nonAnalyticSolver          =nonAnalyticSolversNumerical    , &amp;
-     &amp;                                              massDistribution_          =massDistributionNFW_           , &amp;
-     &amp;                                              massDistributionBaryonic   =massDistributionDisk_          , &amp;
-     &amp;                                              darkMatterParticle_        =darkMatterParticleSIDM_        , &amp;
-     &amp;                                              initializationFunction     =initializationFunction         , &amp;
-     &amp;                                              initializationSelf         =initializationSelf             , &amp;
-     &amp;                                              initializationArgument     =initializationArgument         , &amp;
-     &amp;                                              componentType              =componentTypeDarkHalo          , &amp;
-     &amp;                                              massType                   =massTypeDark                     &amp;
+    massDistributionSphericalSIDMIsothermalBaryons     (                                                         &amp;
+     &amp;                                              timeAge                    =timeAge                    , &amp;
+     &amp;                                              velocityRelativeMean       =velocityRelativeMean       , &amp;
+     &amp;                                              nonAnalyticSolver          =nonAnalyticSolversNumerical, &amp;
+     &amp;                                              massDistribution_          =massDistributionNFW_       , &amp;
+     &amp;                                              massDistributionBaryonic   =massDistributionDisk_      , &amp;
+     &amp;                                              darkMatterParticle_        =darkMatterParticleSIDM_    , &amp;
+     &amp;                                              initializationFunction     =initializationFunction     , &amp;
+     &amp;                                              initializationSelf         =initializationSelf         , &amp;
+     &amp;                                              initializationArgument     =initializationArgument     , &amp;
+     &amp;                                              componentType              =componentTypeDarkHalo      , &amp;
+     &amp;                                              massType                   =massTypeDark                 &amp;
      &amp;                                             )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="kinematicsDistributionSIDM_">
    <constructor>
-    kinematicsDistributionSIDMIsothermal               (                                                               &amp;
+    kinematicsDistributionSIDMIsothermal               (                                                         &amp;
      &amp;                                             )
    </constructor>
   </referenceConstruct>
@@ -176,25 +176,25 @@ program Tests_Mass_Distributions_SIDM_Isothermal_Baryons
   ! Evaluate both sides of the relation at radii inside the interaction radius.
   call Unit_Tests_Begin_Group('Isothermal SIDM core with an exponential disk')
   coordinatesCenter        =[0.0d0,0.0d0,0.0d0]
-  radiusInteraction        =massDistributionSIDM_      %radiusInteraction   (                                                               )
+  radiusInteraction        =massDistributionSIDM_      %radiusInteraction   (                                                             )
   velocityDispersionCentral=kinematicsDistributionSIDM_%velocityDispersion1D(coordinatesCenter,massDistributionSIDM_,massDistributionSIDM_)
   integrator_              =integrator(integrandPotentialBaryonic,toleranceRelative=1.0d-6)
   do i=1,size(fractionRadiusInteraction)
      coordinates           =[fractionRadiusInteraction(i)*radiusInteraction,0.0d0,0.0d0]
-     logDensityRatio    (i)=+velocityDispersionCentral**2                                                                  &
-          &                 *log(                                                                                          &
-          &                      +massDistributionSIDM_%density  (coordinatesCenter)                                       &
-          &                      /massDistributionSIDM_%density  (coordinates      )                                       &
+     logDensityRatio    (i)=+velocityDispersionCentral**2                                                          &
+          &                 *log(                                                                                  &
+          &                      +massDistributionSIDM_%density  (coordinatesCenter)                               &
+          &                      /massDistributionSIDM_%density  (coordinates      )                               &
           &                     )
-     potentialDifference(i)=+massDistributionSIDM_%potential(coordinates      )                                            &
-          &                 -massDistributionSIDM_%potential(coordinatesCenter)                                            &
+     potentialDifference(i)=+massDistributionSIDM_%potential(coordinates      )                                    &
+          &                 -massDistributionSIDM_%potential(coordinatesCenter)                                    &
           &                 +integrator_          %integrate(0.0d0,fractionRadiusInteraction(i)*radiusInteraction)
   end do
-  call Assert(                                                                        &
-       &      'dark matter density follows the total (monopole) potential'          , &
-       &      logDensityRatio                                                       , &
-       &      potentialDifference                                                   , &
-       &      relTol=1.0d-2                                                           &
+  call Assert(                                                              &
+       &      'dark matter density follows the total (monopole) potential', &
+       &      logDensityRatio                                             , &
+       &      potentialDifference                                         , &
+       &      relTol=1.0d-2                                                 &
        &     )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
