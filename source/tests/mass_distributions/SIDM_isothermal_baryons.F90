@@ -37,39 +37,59 @@ would, for a disk, include only the small part of its mass close to that axis.)
 !!}
 
 program Tests_Mass_Distributions_SIDM_Isothermal_Baryons
-  use :: Coordinates                     , only : assignment(=)                                       , coordinateSpherical
-  use :: Dark_Matter_Particles           , only : darkMatterParticleCDM                               , darkMatterParticleSelfInteractingDarkMatterConstant
-  use :: Display                         , only : displayVerbositySet                                 , verbosityLevelStandard
+  use :: Coordinates                     , only : assignment(=)                                      , &
+  &                                               coordinateSpherical
+  use :: Dark_Matter_Particles           , only : darkMatterParticleCDM                              , &
+  &                                               darkMatterParticleSelfInteractingDarkMatterConstant
+  use :: Display                         , only : displayVerbositySet                                , &
+  &                                               verbosityLevelStandard
   use :: Events_Hooks                    , only : eventsHooksInitialize
-  use :: Galactic_Structure_Options      , only : componentTypeDarkHalo                               , massTypeDark
+  use :: Galactic_Structure_Options      , only : componentTypeDarkHalo                              , &
+  &                                               massTypeDark
   use :: IO_HDF5                         , only : ioHDF5AccessInitialize
-  use :: Mass_Distributions              , only : kinematicsDistributionNFW                           , kinematicsDistributionSIDMIsothermal                , massDistributionExponentialDisk, massDistributionNFW, &
-       &                                          massDistributionSphericalSIDMIsothermalBaryons      , nonAnalyticSolversNumerical                         , sphericalSIDMIsothermalBaryonsInitializor
+  use :: Mass_Distributions              , only : kinematicsDistributionNFW                          , &
+  &                                               kinematicsDistributionSIDMIsothermal               , &
+  &                                               massDistributionExponentialDisk                    , &
+  &                                               massDistributionNFW                                , &
+  &                                               massDistributionSphericalSIDMIsothermalBaryons     , &
+  &                                               nonAnalyticSolversNumerical                        , &
+  &                                               sphericalSIDMIsothermalBaryonsInitializor
   use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
   use :: Numerical_Integration           , only : integrator
-  use :: Unit_Tests                      , only : Assert                                              , Unit_Tests_Begin_Group                              , Unit_Tests_End_Group           , Unit_Tests_Finish
+  use :: Unit_Tests                      , only : Assert                                             , &
+  &                                               Unit_Tests_Begin_Group                             , &
+  &                                               Unit_Tests_End_Group                               , &
+  &                                               Unit_Tests_Finish
   implicit none
-  type            (darkMatterParticleCDM                              ), pointer                       :: darkMatterParticleCDM_
-  type            (darkMatterParticleSelfInteractingDarkMatterConstant), pointer                       :: darkMatterParticleSIDM_
-  type            (massDistributionNFW                                ), pointer                       :: massDistributionNFW_
-  type            (kinematicsDistributionNFW                          ), pointer                       :: kinematicsDistributionNFW_
-  type            (massDistributionExponentialDisk                    ), pointer                       :: massDistributionDisk_
-  type            (massDistributionSphericalSIDMIsothermalBaryons     ), pointer                       :: massDistributionSIDM_
-  type            (kinematicsDistributionSIDMIsothermal               ), pointer                       :: kinematicsDistributionSIDM_
-  procedure       (sphericalSIDMIsothermalBaryonsInitializor          ), pointer                       :: initializationFunction  => null()
-  class           (*                                                  ), pointer                       :: initializationSelf      => null(), initializationArgument   => null()
-  type            (coordinateSpherical                                )                                :: coordinatesCenter                , coordinates
-  type            (integrator                                         )                                :: integrator_
+  type            (darkMatterParticleCDM                              ), pointer                 :: darkMatterParticleCDM_
+  type            (darkMatterParticleSelfInteractingDarkMatterConstant), pointer                 :: darkMatterParticleSIDM_
+  type            (massDistributionNFW                                ), pointer                 :: massDistributionNFW_
+  type            (kinematicsDistributionNFW                          ), pointer                 :: kinematicsDistributionNFW_
+  type            (massDistributionExponentialDisk                    ), pointer                 :: massDistributionDisk_
+  type            (massDistributionSphericalSIDMIsothermalBaryons     ), pointer                 :: massDistributionSIDM_
+  type            (kinematicsDistributionSIDMIsothermal               ), pointer                 :: kinematicsDistributionSIDM_
+  procedure       (sphericalSIDMIsothermalBaryonsInitializor          ), pointer                 :: initializationFunction      => null()
+  class           (*                                                  ), pointer                 :: initializationSelf          => null()                , &
+       &                                                                                            initializationArgument      => null()
+  type            (coordinateSpherical                                )                          :: coordinatesCenter                                    , &
+       &                                                                                            coordinates
+  type            (integrator                                         )                          :: integrator_
   ! Fractions of the interaction radius at which the relation is tested.
-  double precision                                                     , dimension(3), parameter       :: fractionRadiusInteraction=[0.25d0,0.50d0,0.75d0]
-  double precision                                                     , dimension(3)                  :: logDensityRatio                  , potentialDifference
+  double precision                                                     , dimension(3), parameter :: fractionRadiusInteraction  =   [0.25d0,0.50d0,0.75d0]
+  double precision                                                     , dimension(3)            :: logDensityRatio                                      , &
+       &                                                                                            potentialDifference
   ! A Milky Way-like halo (in M☉ and Mpc), with a massive exponential disk.
-  double precision                                                     , parameter                     :: massHalo                 =1.0d12 , radiusVirial             =0.26d0  , &
-       &                                                                                                  radiusScale              =2.6d-2 , massDisk                 =5.0d10  , &
-       &                                                                                                  radiusScaleDisk          =3.0d-3 , heightScaleDisk          =3.0d-4  , &
-       &                                                                                                  timeAge                  =13.8d0 , velocityRelativeMean     =1.3d2
-  double precision                                                                                     :: radiusInteraction                , velocityDispersionCentral
-  integer                                                                                              :: i
+  double precision                                                     , parameter               :: massHalo                   =   1.0d12                , &
+       &                                                                                            radiusVirial               =   0.26d0                , &
+       &                                                                                            radiusScale                =   2.6d-2                , &
+       &                                                                                            massDisk                   =   5.0d10                , &
+       &                                                                                            radiusScaleDisk            =   3.0d-3                , &
+       &                                                                                            heightScaleDisk            =   3.0d-4                , &
+       &                                                                                            timeAge                    =   13.8d0                , &
+       &                                                                                            velocityRelativeMean       =   1.3d2
+  double precision                                                                               :: radiusInteraction                                    , &
+       &                                                                                            velocityDispersionCentral
+  integer                                                                                        :: i
 
   call displayVerbositySet   (verbosityLevelStandard)
   call eventsHooksInitialize (                      )

@@ -372,10 +372,10 @@ contains
       use :: Numerical_Constants_Math        , only : Pi
       use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
       implicit none
-      double precision                     , intent(in   )               :: radius
-      double precision                     , intent(in   ), dimension(:) :: properties
-      double precision                     , intent(  out), dimension(:) :: propertiesRateOfChange
-      double precision                                                   :: densityDarkMatter     , densityBaryons
+      double precision, intent(in   )               :: radius
+      double precision, intent(in   ), dimension(:) :: properties
+      double precision, intent(  out), dimension(:) :: propertiesRateOfChange
+      double precision                              :: densityDarkMatter     , densityBaryons
       
       densityDarkMatter               =+densityCentral                    &
            &                           *exp(                              &
