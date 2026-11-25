@@ -267,7 +267,6 @@ contains
     logical                                                                       :: limitFound                         , success
     type            (integrator                  )                                :: integratorTangential               , integratorTotal
     type            (varying_string              )                                :: fileName
-    type            (hdf5File                    )                                :: file
     type            (lockDescriptor              )                                :: fileLock
      !![
     <constructorAssign variables="*darkMatterHaloScale_, *cosmologyParameters_, *cosmologyFunctions_, *virialDensityContrast_, bRatioLow, bRatioIntermediate, bRatioHigh, gammaRatioLow, gammaRatioIntermediate, gammaRatioHigh, sigmaRatioLow, sigmaRatioIntermediate, sigmaRatioHigh, muRatioLow, muRatioIntermediate , muRatioHigh, *darkMatterProfileDMO_"/>
@@ -300,20 +299,24 @@ contains
        call File_Lock(fileName,fileLock,lockIsShared=attempt == 0)
        if (File_Exists(fileName)) then
           !$ call hdf5Access%set()
-          file=hdf5File(fileName,readOnly=.true.)
-          call file%readDatasetStatic('velocityTangentialMean'      ,self%velocityTangentialMean_      )
-          call file%readDatasetStatic('velocityTotalRootMeanSquared',self%velocityTotalRootMeanSquared_)
-          do i=1,3
-             do j=1,3
-                call file%readDataset(char(var_str('distribution_')//i//'_'//j) , distribution_)
-                ! Recompute the limits for this element. These must match those used when the table was built - they can not be
-                ! read from the file as they differ between elements, and so are computed here from the (parameter-defined)
-                ! distribution properties using the same function used during tabulation.
-                call jiang2014VoightLimits(self,i,j,limitLower,limitUpper)
-                call self%voightDistributions(i,j)%create  (limitLower        ,limitUpper,tableCount)
-                call self%voightDistributions(i,j)%populate(distribution_(:,1)                      )
-             end do
-          end do
+          ! Declare the file in a block that ends before the locks are released, so that it is closed while they are held.
+          hdf5ReadScope: block
+            type(hdf5File) :: file
+            file=hdf5File(fileName,readOnly=.true.)
+            call file%readDatasetStatic('velocityTangentialMean'      ,self%velocityTangentialMean_      )
+            call file%readDatasetStatic('velocityTotalRootMeanSquared',self%velocityTotalRootMeanSquared_)
+            do i=1,3
+               do j=1,3
+                  call file%readDataset(char(var_str('distribution_')//i//'_'//j) , distribution_)
+                  ! Recompute the limits for this element. These must match those used when the table was built - they can not be
+                  ! read from the file as they differ between elements, and so are computed here from the (parameter-defined)
+                  ! distribution properties using the same function used during tabulation.
+                  call jiang2014VoightLimits(self,i,j,limitLower,limitUpper)
+                  call self%voightDistributions(i,j)%create  (limitLower        ,limitUpper,tableCount)
+                  call self%voightDistributions(i,j)%populate(distribution_(:,1)                      )
+               end do
+            end do
+          end block hdf5ReadScope
           !$ call hdf5Access%unset()
           success=.true.
        else if (attempt == 1) then
@@ -361,14 +364,19 @@ contains
              end do
           end do
           !$ call hdf5Access%set()
-          file=hdf5File(fileName,overWrite=.true.,readOnly=.false.)
-          call file%writeDataset(self%velocityTangentialMean_      ,'velocityTangentialMean'      )
-          call file%writeDataset(self%velocityTotalRootMeanSquared_,'velocityTotalRootMeanSquared')
-          do i=1,3
-             do j=1,3
-                call file%writeDataset(self%voightDistributions(i,j)%ys(),char(var_str('distribution_')//i//'_'//j))
-             end do
-          end do
+          ! Declare the file in a block that ends before the locks are released, so that it is closed (and flushed) while they are
+          ! held, and no other process can open a partly written file.
+          hdf5WriteScope: block
+            type(hdf5File) :: file
+            file=hdf5File(fileName,overWrite=.true.,readOnly=.false.)
+            call file%writeDataset(self%velocityTangentialMean_      ,'velocityTangentialMean'      )
+            call file%writeDataset(self%velocityTotalRootMeanSquared_,'velocityTotalRootMeanSquared')
+            do i=1,3
+               do j=1,3
+                  call file%writeDataset(self%voightDistributions(i,j)%ys(),char(var_str('distribution_')//i//'_'//j))
+               end do
+            end do
+          end block hdf5WriteScope
           !$ call hdf5Access%unset()
           success=.true.
        end if
