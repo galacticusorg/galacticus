@@ -107,11 +107,11 @@ program Tests_Merger_Tree_Branching
   integer                                                                       , parameter                :: countIdentity             =6      , countRatio     = 6, &
        &                                                                                                      countClosedForm           =6      , countX         =16, &
        &                                                                                                      countAlpha                =5      , countGrid      =50, &
-       &                                                                                                      countSample               =20000   , countInverse   = 3
+       &                                                                                                      countSample               =20000  , countInverse   = 3
   type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), dimension(countIdentity  ) :: branchingIdentity_
   type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), dimension(countClosedForm) :: branchingClosedForm_
-  type            (mergerTreeBranchingProbabilityParkinsonColeHelly            )                           :: branchingOrdering_                , branchingPole_    , &
-       &                                                                                                      branchingGeneric_                 , branchingSampler_ , &
+  type            (mergerTreeBranchingProbabilityParkinsonColeHelly            )                           :: branchingOrdering_                , branchingPole_     , &
+       &                                                                                                      branchingGeneric_                 , branchingSampler_  , &
        &                                                                                                      branchingFresh_                   , branchingReference_, &
        &                                                                                                      branchingSamplerGeneric_          , branchingNear_
   type            (mergerTreeBranchingProbabilityPCHPlus                       ), dimension(            3) :: branchingPCHPlus_
@@ -129,10 +129,10 @@ program Tests_Merger_Tree_Branching
   double precision                                                              , dimension(countRatio     ), parameter :: ratioResolution     =[2.5d0,1.0d1,1.0d2,1.0d3,1.0d6,1.0d8]
   ! Ratios of parent mass to mass resolution just above the smallest (two) at which a halo can branch at all - see the tests of the
   ! bounds close to the resolution limit.
-  integer                                                                       , parameter                :: countNear                 =6
+  integer                                                                       , parameter                             :: countNear                 =6
   double precision                                                              , dimension(countNear      ), parameter :: ratioNear           =[2.0002d0,2.002d0,2.02d0,2.1d0,2.3d0,2.6d0]
-  double precision                                                              , dimension(countNear      ) :: probabilityNear                 , boundLowerNear    , &
-       &                                                                                                      boundUpperNear
+  double precision                                                              , dimension(countNear      )            :: probabilityNear                 , boundLowerNear    , &
+       &                                                                                                                   boundUpperNear
   ! The three PCH+ configurations tested: a null one, one exercising only γ₄ and γ₅, and one exercising only γ₃.
   double precision                                                              , dimension(            3  ), parameter :: gamma3PCHPlus       =[0.0d0,0.0d0,0.3d0]                    , &
        &                                                                                                                   gamma4PCHPlus       =[0.0d0,0.5d0,0.0d0]                    , &
@@ -767,9 +767,9 @@ program Tests_Merger_Tree_Branching
      end if
      call Assert('lower bound ≤ probability',boundLowerNear*(1.0d0-toleranceIdentityDirect),probabilityNear,compareLessThanOrEqual)
      call Assert('probability ≤ upper bound',probabilityNear*(1.0d0-toleranceIdentityDirect),boundUpperNear,compareLessThanOrEqual)
-     call Unit_Tests_End_Group  (                                                                                                 )
+     call Unit_Tests_End_Group()
   end do
-  call Unit_Tests_End_Group  (                                                                        )
+  call Unit_Tests_End_Group()
 
   ! ----------------------------------------------------------------------------------------------------------------------------------
   ! Subresolution accretion rate against elementary closed forms.
@@ -796,7 +796,7 @@ program Tests_Merger_Tree_Branching
           &                                                                   cdmAssumptions           =.false.                                                         , &
           &                                                                   tolerateRoundOffErrors   =.false.                                                         , &
           &                                                                   cosmologicalMassVariance_=cosmologicalMassVarianceFilteredPower_                          , &
-          &                                                                   criticalOverdensity_     =criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt_    &
+          &                                                                   criticalOverdensity_     =criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt_     &
           &                                                                  )
      do j=1,countX
         massResolution_        =massParent/(1.0d0+xTarget(j))**3

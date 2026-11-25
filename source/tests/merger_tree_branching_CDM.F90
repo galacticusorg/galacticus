@@ -85,17 +85,17 @@ program Tests_Merger_Tree_Branching_CDM
   ! the precision lost to the cancellation between them would grow as the reciprocal of the offset, so any such loss shows up
   ! there first and most strongly.
   double precision                                                              , dimension(countOffset        ), parameter :: offsetPole                 =[-1.0d-1,-4.0d-3,-1.0d-4,-1.0d-5,0.0d0,+1.0d-5,+1.0d-4,+4.0d-3,+1.0d-1]
-  double precision                                                              , parameter     :: massResolutionFraction=1.0d-3
+  double precision                                                                                              , parameter :: massResolutionFraction     =1.0d-3
   ! Ratios of parent mass to mass resolution close to the resolution limit, at which the bounds are checked against the probability.
   ! They straddle three, below which the bounds are evaluated directly rather than interpolated from tabulations - see
   ! `massRatioBoundTabulatedMinimum` in `Parkinson_Cole_Helly.F90` - so that lowering that limit far enough to let a tabulated
   ! bound fail to bound would be caught.
-  integer                                                                       , parameter     :: countNear         =9
+  integer                                                                                                       , parameter :: countNear                  =9
   double precision                                                              , dimension(countNear          ), parameter :: ratioNear                  =[2.0005d0,2.005d0,2.05d0,2.2d0,2.4d0,2.6d0,2.9d0,3.1d0,3.5d0]
-  double precision                                                              , parameter     :: massNear              =1.0d12
+  double precision                                                                                              , parameter :: massNear                   =1.0d12
   ! Close to the resolution limit the exact bounds converge onto the probability, so the comparison there is limited by the
   ! accuracy of the integrator used to evaluate the probability (a relative tolerance of 10⁻³).
-  double precision                                                              , parameter     :: toleranceNear         =1.0d-3
+  double precision                                                                                              , parameter :: toleranceNear              =1.0d-3
   double precision                                                              , dimension(countNear                 ) :: probabilityNear                       , boundLowerNear     , &
        &                                                                                                                  boundUpperNear
   type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), dimension(countConfiguration        ) :: branchingConfiguration_
@@ -288,9 +288,9 @@ program Tests_Merger_Tree_Branching_CDM
      call Unit_Tests_Begin_Group(trim(label))
      call Assert('lower bound ≤ probability',boundLowerNear *(1.0d0-toleranceNear),probabilityNear,compareLessThanOrEqual)
      call Assert('probability ≤ upper bound',probabilityNear*(1.0d0-toleranceNear),boundUpperNear ,compareLessThanOrEqual)
-     call Unit_Tests_End_Group  (                          )
+     call Unit_Tests_End_Group()
   end do
-  call Unit_Tests_End_Group  (            )
+  call Unit_Tests_End_Group()
 
   ! ----------------------------------------------------------------------------------------------------------------------------------
   ! Tabulating the hypergeometric functions must not change the bound.
