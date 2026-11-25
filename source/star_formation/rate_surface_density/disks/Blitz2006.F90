@@ -367,7 +367,7 @@ contains
     ! Compute factors.
     call self%computeFactors(node)
     ! Return zero rate for non-positive radius or negligible mass.
-    if (self%massGas <= massGasFloor .or. self%massStellar < 0.0d0 .or. self%radiusDisk <= 0.0d0) then
+    if (self%massGas <= massGasFloor .or. self%radiusDisk <= 0.0d0) then
        blitz2006Rate=0.0d0
        return
     end if
@@ -454,7 +454,9 @@ contains
        disk         => node%disk   ()
        self%massGas =  disk%massGas()
        if (self%massGas > massGasFloor) then
-          self%massStellar=disk%massStellar()
+          ! A negative stellar mass (which can arise in trial states of the ODE solver, e.g. from an overshoot in stripping) is
+          ! treated as zero, so that the pressure is due to the gas alone, rather than suppressing star formation entirely.
+          self%massStellar=max(0.0d0,disk%massStellar())
           self%radiusDisk =disk%radius     ()
           ! Find the hydrogen fraction in the disk gas of the fuel supply.
           abundancesFuel=disk%abundancesGas()
@@ -502,7 +504,7 @@ contains
           massDistributionDiskGaseous_ => massDistributionGaseous
           massDistributionDiskStellar_ => massDistributionStellar
           ! Properties required for exponential disks.
-          if (self%isExponentialDisk .and. self%massStellar >= 0.0d0 .and. self%radiusDisk > 0.0d0) then
+          if (self%isExponentialDisk .and. self%radiusDisk > 0.0d0) then
              self%pressureRatioCoefficient     =+gravitationalConstant_internal          &
                   &                             /8.0d0                                   &
                   &                             /Pi                                      &
@@ -574,7 +576,7 @@ contains
        ! Compute factors.
        call self%computeFactors(node)
        ! Set zero intervals for non-positive radius or negligible mass.
-       if (self%massGas <= massGasFloor .or. self%massStellar < 0.0d0 .or. self%radiusDisk <= 0.0d0) then
+       if (self%massGas <= massGasFloor .or. self%radiusDisk <= 0.0d0) then
           allocate(blitz2006Intervals(2,0))
           self%radiusCritical=-huge(0.0d0)          
        else
@@ -741,6 +743,9 @@ contains
           <objectDestructor name="massDistribution_"/>
           !!]
        end if
+       ! A negative stellar surface density (from a negative stellar mass in a trial state of the ODE solver) is treated as zero,
+       ! consistent with the treatment of the stellar mass in computeFactors.
+       surfaceDensityStellar=max(0.0d0,surfaceDensityStellar)
        factorBoostStellar   =+1.0d0                                &
             &                +self%velocityDispersionDiskGas       &
             &                /surfaceDensityGas_                   &

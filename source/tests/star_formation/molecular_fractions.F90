@@ -73,7 +73,8 @@ program Test_Star_Formation_Molecular_Fractions
   type            (starFormationRateSurfaceDensityDisksKrumholz2009), pointer        :: krumholz2009_                         , krumholz2009Fast_
   type            (mergerTree                                      )                 :: tree
   type            (treeNode                                        ), pointer        :: node                                  , nodeCompressedTen                , &
-       &                                                                                nodeCompressedTwenty
+       &                                                                                nodeCompressedTwenty                  , nodeStellarNegative              , &
+       &                                                                                nodeStellarZero
   class           (nodeComponentBasic                              ), pointer        :: basic
   class           (nodeComponentDisk                               ), pointer        :: disk
   type            (abundances                                      )                 :: abundancesGas
@@ -166,6 +167,10 @@ program Test_Star_Formation_Molecular_Fractions
   call buildNode(node                ,radiusScale        )
   call buildNode(nodeCompressedTen   ,radiusScale/10.0d0 )
   call buildNode(nodeCompressedTwenty,radiusScale/20.0d0 )
+  ! Two further nodes have no stellar mass, and a slightly negative stellar mass (as can arise in a trial state of the ODE
+  ! solver), respectively.
+  call buildNode(nodeStellarZero     ,radiusScale        ,massStellar_=      0.0d0        )
+  call buildNode(nodeStellarNegative ,radiusScale        ,massStellar_=-1.0d-6*massGas    )
   tree%nodeBase => node
   basic         => node%basic(autoCreate=.true.)
   disk          => node%disk (autoCreate=.true.)
@@ -243,6 +248,9 @@ program Test_Star_Formation_Molecular_Fractions
        &                    )                       **surfaceDensityExponent                 &
        &                  )
   call Assert('fully molecular at high pressure'  ,rateBlitz(1)                           ,rateFullyMolecular        ,relTol=toleranceLimit         )
+  ! A negative stellar mass must be treated as zero - giving a pressure due to the gas alone - rather than suppressing star
+  ! formation entirely.
+  call Assert('negative stellar mass treated as zero',blitz2006_%rate(nodeStellarNegative,radiusScale),blitz2006_%rate(nodeStellarZero,radiusScale),relTol=1.0d-12)
   call Unit_Tests_End_Group()
   ! Evaluate the Krumholz, McKee & Tumlinson (2009) law.
   call Unit_Tests_Begin_Group("Krumholz, McKee & Tumlinson (2009)")
@@ -312,6 +320,8 @@ program Test_Star_Formation_Molecular_Fractions
   call node                %destroy()
   call nodeCompressedTen   %destroy()
   call nodeCompressedTwenty%destroy()
+  call nodeStellarZero     %destroy()
+  call nodeStellarNegative %destroy()
   deallocate(blitz2006_       )
   deallocate(krumholz2009_    )
   deallocate(krumholz2009Fast_)
@@ -323,25 +333,30 @@ program Test_Star_Formation_Molecular_Fractions
 
 contains
 
-  subroutine buildNode(node_,radiusDisk_)
+  subroutine buildNode(node_,radiusDisk_,massStellar_)
     !!{RST
-    Build a node containing an exponential disk of gas and stars at Solar metallicity, with the given disk scale length.
+    Build a node containing an exponential disk of gas and stars at Solar metallicity, with the given disk scale length, and
+    (optionally) stellar mass.
     !!}
     implicit none
-    type            (treeNode         ), intent(  out), pointer :: node_
-    double precision                   , intent(in   )          :: radiusDisk_
-    class           (nodeComponentBasic)               , pointer :: basic_
-    class           (nodeComponentDisk )               , pointer :: disk_
-    type            (abundances       )                         :: abundancesGas_
+    type            (treeNode          ), intent(  out), pointer  :: node_
+    double precision                    , intent(in   )           :: radiusDisk_
+    double precision                    , intent(in   ), optional :: massStellar_
+    class           (nodeComponentBasic), pointer                 :: basic_
+    class           (nodeComponentDisk ), pointer                 :: disk_
+    type            (abundances        )                          :: abundancesGas_
+    double precision                                              :: massStellarDisk
 
+    massStellarDisk=massStellar
+    if (present(massStellar_)) massStellarDisk=massStellar_
     node_  => treeNode(hostTree=tree                )
     basic_ => node_   %basic   (autoCreate=.true.)
     disk_  => node_   %disk    (autoCreate=.true.)
     call abundancesGas_%metallicitySet  (metallicitySolar*massGas)
-    call basic_        %massSet         (massGas+massStellar     )
+    call basic_        %massSet         (massGas+massStellarDisk )
     call basic_        %timeSet         (13.8d0                  )
     call disk_         %massGasSet      (massGas                 )
-    call disk_         %massStellarSet  (massStellar             )
+    call disk_         %massStellarSet  (massStellarDisk         )
     call disk_         %radiusSet       (radiusDisk_             )
     call disk_         %abundancesGasSet(abundancesGas_          )
     return
