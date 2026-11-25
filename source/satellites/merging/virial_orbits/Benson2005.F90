@@ -335,7 +335,7 @@ contains
 
   double precision function benson2005VelocityTotalRootMeanSquared(self,node,host)
     !!{RST
-    Return the mean magnitude of the tangential velocity.
+    Return the root mean squared total velocity.
     !!}
     use :: Dark_Matter_Profile_Mass_Definitions, only : Dark_Matter_Profile_Mass_Definition
     use :: Galacticus_Nodes                    , only : nodeComponentBasic                 , treeNode
