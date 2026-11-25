@@ -45,9 +45,17 @@
    formation model by more than an order of magnitude. If ``[velocityDistributionInHostPotential]`` is false
    (the default), each component's velocity distribution is instead computed as if that component were self-gravitating. This
    underestimates the velocity dispersion of each spherical component, and so overestimates the friction it exerts, most
-   strongly at small radii where several components contribute comparably to the potential. For a disk component it sets the
-   rotation velocity, epicyclic frequency and velocity dispersion of the disk from the disk's own rotation curve rather than
-   from that of the whole host.
+   strongly at small radii where several components contribute comparably to the potential.
+
+   For a disk component the option selects the rotation curve from which the disk's kinematics are computed: that of the whole
+   host if ``[velocityDistributionInHostPotential]`` is true, or that of the disk alone if it is false. This rotation curve sets
+   the bulk rotation velocity of the disk (relative to which the satellite's velocity is measured), and the circular and
+   epicyclic frequencies, :math:`\Omega` and :math:`\kappa`. These in turn set the in-plane velocity dispersions: the radial
+   dispersion is normalized so that the Toomre :math:`Q` parameter is 1.5 at the disk's half-mass radius (so
+   :math:`\sigma_R\propto\Sigma/\kappa` there), and the azimuthal dispersion is :math:`\sigma_\phi=\sigma_R\kappa/2\Omega`. The vertical
+   dispersion is set by the disk's own surface density and scale height in either case. For a gaseous disk only the bulk
+   rotation velocity depends on the option. Disk kinematics are computed directly in both cases, so for a disk this option
+   requires no solution of the Jeans equation and adds little cost.
 
    The acceleration is summed over the components of the host. For collisional (gaseous) components, such as the hot halo,
    the factor :math:`\ln\Lambda[\mathrm{erf}(x)-2x\exp(-x^2)/\sqrt{\pi}]` is replaced by the dimensionless drag force,
