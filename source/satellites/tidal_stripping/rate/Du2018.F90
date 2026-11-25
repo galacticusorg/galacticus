@@ -98,7 +98,7 @@ contains
     class(darkMatterHaloScaleClass     ), intent(in   ), target :: darkMatterHaloScale_
     !![
     <constructorAssign variables="*darkMatterHaloScale_"/>
-    <addMetaProperty component="darkMatterProfile" name="solitonDensityCore"    id="self%densityCoreID"    isEvolvable="no"  isCreator="no"/>
+    <addMetaProperty component="darkMatterProfile" name="solitonDensityCore" id="self%densityCoreID" isEvolvable="no" isCreator="no"/>
     !!]
     ! Ensure that required methods are supported.
     !![
@@ -134,16 +134,16 @@ contains
     type            (treeNode                      ), intent   (inout):: node
     class           (nodeComponentSatellite        ), pointer         :: satellite
     class           (nodeComponentDarkMatterProfile), pointer         :: darkMatterProfile
-    class           (massDistributionClass         ), pointer         :: massDistribution_         , massDistributionSatellite_
+    class           (massDistributionClass         ), pointer         :: massDistribution_           , massDistributionSatellite_
     double precision                                , dimension(3    ):: position
     ! Parameters appearing in the fitting function for soliton energy from equation (7) of Du et al. (2018; PRD; 97; 3507;
     ! https://ui.adsabs.harvard.edu/abs/2018PhRvD..97f3507D).
-    double precision                                  , parameter        :: energyFitA     =5.89794d-5, energyFitB    =-8.72733d-2, &
-         &                                                                  energyFitC     =1.67740d+0, energyFitGamma=+1.50000d+0
-    double precision                                                     :: periodOrbital             , radius                    , &
-         &                                                                  massHost                  , densityHost               , &
-         &                                                                  densityCore               , densityRatio              , &
-         &                                                                  energyIm                  , massBound
+    double precision                                , parameter        :: energyFitA      =5.89794d-5, energyFitB                =-8.72733d-2, &
+         &                                                                energyFitC      =1.67740d+0, energyFitGamma            =+1.50000d+0
+    double precision                                                   :: periodOrbital              , radius                                , &
+         &                                                                massHost                   , densityHost                           , &
+         &                                                                densityCore                , densityRatio                          , &
+         &                                                                energyIm                   , massBound
 
     ! Get required quantities from the satellite node.
     satellite          =>  node     %satellite (        )
