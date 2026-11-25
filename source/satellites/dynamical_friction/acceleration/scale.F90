@@ -47,7 +47,6 @@
      module procedure scaleConstructorParameters
      module procedure scaleConstructorInternal
   end interface satelliteDynamicalFrictionScale
-
   
 contains
 

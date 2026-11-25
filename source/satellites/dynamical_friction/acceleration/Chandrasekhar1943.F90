@@ -38,7 +38,12 @@
 
    where :math:`M_\mathrm{sat}` and :math:`\mathbf{v}_\mathrm{sat}` are the satellite's mass and velocity, respectively, :math:`v_\mathrm{sat}=|\mathbf{v}_\mathrm{sat}|`, :math:`\rho_\mathrm{host}(r)` is the host's density profile, :math:`\ln\Lambda=`\ ``[logarithmCoulomb]`` is the Coulomb logarithm, and :math:`x\equiv v_\mathrm{sat}/\sqrt{2}\sigma(r)`, where :math:`\sigma(r)` is the local one-dimensional velocity dispersion of the host component at radius :math:`r`, given by the kinematics distribution of that component.
 
-   The acceleration is additionally multiplied by a factor :math:`\min(1,M_\mathrm{sat}(&lt;r)/M_\mathrm{sat})`, where :math:`M_\mathrm{sat}(&lt;r)` is the mass of the satellite within a distance :math:`r` (its distance from the center of the host) of its own center, to account for the finite extent of the satellite. This avoids extremely large accelerations for a satellite close to the center of a host when the satellite is much more extended than the host. The factor is applied by default. It can be switched off with the ``[chandrasekharIntegralSuppressExtendedMass]`` parameter of the host's dark matter profile. It is a heuristic, which has been little tested.
+   The acceleration is additionally multiplied by a factor :math:`\min(1,M_\mathrm{sat}(&lt;r)/M_\mathrm{sat})`, where
+   :math:`M_\mathrm{sat}(&lt;r)` is the mass of the satellite within a distance :math:`r` (its distance from the center of the
+   host) of its own center, to account for the finite extent of the satellite. This avoids extremely large accelerations for a
+   satellite close to the center of a host when the satellite is much more extended than the host. The factor is applied by
+   default. It can be switched off with the ``[chandrasekharIntegralSuppressExtendedMass]`` parameter of the host's dark matter
+   profile. It is a heuristic, which has been little tested.
 
    The acceleration is summed over the components of the host. For collisional (gaseous) components, such as the hot halo,
    the factor :math:`\ln\Lambda[\mathrm{erf}(x)-2x\exp(-x^2)/\sqrt{\pi}]` is replaced by the dimensionless drag force,
@@ -148,11 +153,11 @@ contains
     !!{RST
     Return an acceleration for satellites due to dynamical friction using the formulation of :cite:t:`chandrasekhar_dynamical_1943`.
     !!}
-    use :: Coordinates                     , only : coordinateCartesian      , assignment(=)
+    use :: Coordinates                     , only : coordinateCartesian        , assignment(=)
     use :: Galactic_Structure_Options      , only : componentTypeDarkMatterOnly, massTypeDark
-    use :: Galacticus_Nodes                , only : nodeComponentSatellite   , treeNode
+    use :: Galacticus_Nodes                , only : nodeComponentSatellite     , treeNode
     use :: Mass_Distributions              , only : massDistributionClass
-    use :: Numerical_Constants_Astronomical, only : gigaYear                 , gravitationalConstant_internal, megaParsec
+    use :: Numerical_Constants_Astronomical, only : gigaYear                   , gravitationalConstant_internal, megaParsec
     use :: Numerical_Constants_Math        , only : Pi
     use :: Numerical_Constants_Prefixes    , only : kilo
     implicit none
