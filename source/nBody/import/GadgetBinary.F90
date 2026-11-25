@@ -101,7 +101,8 @@ contains
       <name>lengthSoftening</name>
       <source>parameters</source>
       <description>
-      The gravitational softening length of the simulation, in the units set by ``[unitLengthInSI]`` (times :math:`h^{-1}` if ``[isCosmological]`` is true). It is not currently used by this importer.
+      The gravitational softening length of the simulation, in the units set by ``[unitLengthInSI]`` (times :math:`h^{-1}` if
+      ``[isCosmological]`` is true). It is not currently used by this importer.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">

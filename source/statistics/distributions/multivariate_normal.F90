@@ -29,7 +29,10 @@
   !![
   <distributionFunctionMultivariate name="distributionFunctionMultivariateNormal" docformat="rst">
    <description>
-   A multivariate normal distribution with mean vector ``[mean]`` and covariance matrix ``[covariance]``. The cumulative probability within a hyper-rectangle is computed using A. Genz's ``mvndst`` integration code, to the absolute and relative tolerances ``[errorAbsolute]`` and ``[errorRelative]``. If that calculation fails, or gives zero when a logarithmic probability is requested, a Monte Carlo estimate, using at most ``[countTrialsMaximum]`` trials, is used instead.
+   A multivariate normal distribution with mean vector ``[mean]`` and covariance matrix ``[covariance]``. The cumulative
+   probability within a hyper-rectangle is computed using A. Genz's ``mvndst`` integration code, to the absolute and relative
+   tolerances ``[errorAbsolute]`` and ``[errorRelative]``. If that calculation fails, or gives zero when a logarithmic probability
+   is requested, a Monte Carlo estimate, using at most ``[countTrialsMaximum]`` trials, is used instead.
    </description>
    <stateStorable>
     <!-- Not stored: covariance_ - set by the constructor and never changed afterwards. -->

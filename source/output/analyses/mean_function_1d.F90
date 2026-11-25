@@ -265,7 +265,8 @@ contains
       <source>parameters</source>
       <variable>meanLabel</variable>
       <description>
-      A label for the mean. It is the name of the dataset holding the mean in the output group of the analysis, and, with the suffixes ``Covariance``, ``Target``, and ``CovarianceTarget``, of the related datasets.
+      A label for the mean. It is the name of the dataset holding the mean in the output group of the analysis, and, with the
+      suffixes ``Covariance``, ``Target``, and ``CovarianceTarget``, of the related datasets.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
