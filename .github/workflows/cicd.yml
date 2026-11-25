@@ -1654,6 +1654,7 @@ jobs:
                 test-satellite-orbit-evolution.py,
                 test-satellite-tidal-heating-evolution.py,
                 test-satellite-granule.py,
+                test-satellite-tidal-mass-loss-soliton-order.py,
                 test-transferFunctionHalfModeSlope.py,
                 test-galacticStructureStateDeallocateBug.py,
                 test-inactiveNumerics.py,
