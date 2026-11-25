@@ -124,11 +124,11 @@ contains
     !!{RST
     Return the rate of tidal mass loss from a satellite which has been stripped to its :term:`FDM` solitonic core, following the model of :cite:t:`du_tidal_2018`.
     !!}
-    use :: Galacticus_Nodes                    , only : nodeComponentDarkMatterProfile, nodeComponentSatellite, treeNode
-    use :: Mass_Distributions                  , only : massDistributionClass
-    use :: Numerical_Constants_Math            , only : Pi
-    use :: Satellite_Orbits                    , only : Satellite_Orbit_Period
-    use :: Vectors                             , only : Vector_Magnitude
+    use :: Galacticus_Nodes        , only : nodeComponentDarkMatterProfile, nodeComponentSatellite, treeNode
+    use :: Mass_Distributions      , only : massDistributionClass
+    use :: Numerical_Constants_Math, only : Pi
+    use :: Satellite_Orbits        , only : Satellite_Orbit_Period
+    use :: Vectors                 , only : Vector_Magnitude
     implicit none
     class           (satelliteTidalStrippingDu2018 ), intent   (inout):: self
     type            (treeNode                      ), intent   (inout):: node
