@@ -63,9 +63,21 @@
 
        M_{\mathrm unres} = M - \sum_{i=0}^N M_i.
 
-    This mass will be accreted in halos spanning a range of masses below the mass scale :math:`M_\mathrm{u} = \min(M_\mathrm{res},M_\mathrm{unres})`, where :math:`M_\mathrm{res}` is the mass resolution of the merger tree: no unresolved halo can be more massive than either the resolution limit or the total unresolved mass. We assume the mass function of these unresolved halos follows a power-law, :math:`n(M) \propto M^\delta`, with :math:`\delta = -1.9`. We further assume that the mean orbit energy of an unresolved halo is simply proportional to :math:`M` (i.e. the distribution of orbital parameters is independent of mass), and that the internal energy of an unresolved halo scales as :math:`E_\mathrm{int} \propto M^{5/3+\epsilon}` where the :math:`5/3` exponent is the expected scaling for halos assuming a self-similar structure, and :math:`\epsilon = -0.02` accounts for the non-self-similarity (e.g. that concentration is a function of mass) and was estimated for typical CDM halos.
+    This mass will be accreted in halos spanning a range of masses below the mass scale :math:`M_\mathrm{u} =
+    \min(M_\mathrm{res},M_\mathrm{unres})`, where :math:`M_\mathrm{res}` is the mass resolution of the merger tree: no unresolved
+    halo can be more massive than either the resolution limit or the total unresolved mass. We assume the mass function of these
+    unresolved halos follows a power-law, :math:`n(M) \propto M^\delta`, with :math:`\delta = -1.9`. We further assume that the
+    mean orbit energy of an unresolved halo is simply proportional to :math:`M` (i.e. the distribution of orbital parameters is
+    independent of mass), and that the internal energy of an unresolved halo scales as :math:`E_\mathrm{int} \propto
+    M^{5/3+\epsilon}` where the :math:`5/3` exponent is the expected scaling for halos assuming a self-similar structure, and
+    :math:`\epsilon = -0.02` accounts for the non-self-similarity (e.g. that concentration is a function of mass) and was
+    estimated for typical CDM halos.
 
-    The mean energy (orbital or internal) per unit mass of unresolved halos is then found by averaging these scalings over the mass function. Dividing these by the energy of an unresolved halo of mass :math:`M_\mathrm{u}` then gives a correction factor that can be applied to the energy computed for halos of mass :math:`M_\mathrm{u}` to account for the spectrum of unresolved halo masses. That is, for an energy that scales as :math:`x^p` where :math:`x = M/M_0`, :math:`M_0` is the mass of the primary progenitor, and :math:`x_\mathrm{unres} = M_\mathrm{u}/M_0`, the correction factor is:
+    The mean energy (orbital or internal) per unit mass of unresolved halos is then found by averaging these scalings over the
+    mass function. Dividing these by the energy of an unresolved halo of mass :math:`M_\mathrm{u}` then gives a correction factor
+    that can be applied to the energy computed for halos of mass :math:`M_\mathrm{u}` to account for the spectrum of unresolved
+    halo masses. That is, for an energy that scales as :math:`x^p` where :math:`x = M/M_0`, :math:`M_0` is the mass of the primary
+    progenitor, and :math:`x_\mathrm{unres} = M_\mathrm{u}/M_0`, the correction factor is:
 
     .. math::
 
@@ -89,7 +101,11 @@
 
        f_\mathrm{orb} = \frac{1}{2} \left( 1 + \frac{a(t_0)}{a(t)} \left[\frac{M}{M_0}\right]^{2/3} \right).
 
-    We next estimate the mean and root-variance, :math:`\bar{E}_\mathrm{unres}` and :math:`\sigma_\mathrm{unres}`, respectively, of the energy of a halo of mass :math:`M_\mathrm{u}` via a Monte Carlo approach. We generate :math:`N_\mathrm{MC}=`\ ``[countSampleEnergyUnresolved]`` such halos, each with scale radii set using the fall-back :galacticus-class:`darkMatterProfileScaleRadiusClass` object (``[darkMatterProfileScaleRadius]``) with an added scatter of :math:`\sigma^\prime=`\ ``[scatter]`` dex, and a randomly selected orbit. For each such halo, the energy is computed as
+    We next estimate the mean and root-variance, :math:`\bar{E}_\mathrm{unres}` and :math:`\sigma_\mathrm{unres}`, respectively,
+    of the energy of a halo of mass :math:`M_\mathrm{u}` via a Monte Carlo approach. We generate :math:`N_\mathrm{MC}=`\
+    ``[countSampleEnergyUnresolved]`` such halos, each with scale radii set using the fall-back
+    :galacticus-class:`darkMatterProfileScaleRadiusClass` object (``[darkMatterProfileScaleRadius]``) with an added scatter of
+    :math:`\sigma^\prime=`\ ``[scatter]`` dex, and a randomly selected orbit. For each such halo, the energy is computed as
 
     .. math::
 
@@ -123,14 +139,25 @@
 
     where :math:`\sigma_\mathrm{e}=`\ ``[scatterExcess]`` accounts for scatter missed by this model.
 
-    The scale radius which corresponds to this energy is then solved for. If the total energy is found to be positive the
-    model has failed (no bound profile corresponds to a positive energy), and the scale radius of the primary progenitor is
-    used unchanged. The number of nodes for which this occurs, as a fraction of those to which the energy model was applied,
-    is reported at the end of the run by ``Johnson2021_Statistics``. The counts are totals over the whole run, and are never reset: in a task which evaluates many models within one process (such as ``posteriorSample`` with ``galaxyPopulation`` likelihoods) the report is a single total over all of them, and in an MPI run each process reports its own counts. The rate of such failures is a function
-    of both mass resolution and power spectrum, so it should be monitored when calibrating this model: it is a bias in
-    precisely the regime of interest.
+    The scale radius which corresponds to this energy is then solved for. If the total energy is found to be positive the model
+    has failed (no bound profile corresponds to a positive energy), and the scale radius of the primary progenitor is used
+    unchanged. The number of nodes for which this occurs, as a fraction of those to which the energy model was applied, is
+    reported at the end of the run by ``Johnson2021_Statistics``. The counts are totals over the whole run, and are never reset:
+    in a task which evaluates many models within one process (such as ``posteriorSample`` with ``galaxyPopulation`` likelihoods)
+    the report is a single total over all of them, and in an MPI run each process reports its own counts. The rate of such
+    failures is a function of both mass resolution and power spectrum, so it should be monitored when calibrating this model: it
+    is a bias in precisely the regime of interest.
 
-    For halos with mass less than :math:`f_\mathrm{res} M_\mathrm{res}`, where :math:`f_\mathrm{res}=`\ ``[factorMassResolution]`` and :math:`M_\mathrm{res}` is the mass resolution of the merger tree, and for any halo which has no progenitors (a leaf node), the scale radius is instead computed using an alternative method\ [#]_. In these cases, the entire extent of the branch for which this criterion applies is first determined. Each halo in this sub-branch is first assigned a scale radius from a fall-back :galacticus-class:`darkMatterProfileScaleRadiusClass` object (``[darkMatterProfileScaleRadius]``) which should be configured to return a *scatter-free* scale radius for halos of given mass and redshift\ [#]_ Then, a correlated set of random, log-normal deviates are applied to the scale radii of these nodes. That is, the scale radius of the :math:`i^\mathrm{th}` node in such a sub-branch will be :math:`r_\mathrm{s} = \bar{r}_{\mathrm{s}, i} 10^{x_i}` where :math:`x_i` is a normally-distributed random variate with mean zero and dispersion :math:`\sigma^\prime=`\ ``[scatter]``. The deviates :math:`x_i` are assumed to be correlated with correlation matrix:
+    For halos with mass less than :math:`f_\mathrm{res} M_\mathrm{res}`, where :math:`f_\mathrm{res}=`\ ``[factorMassResolution]``
+    and :math:`M_\mathrm{res}` is the mass resolution of the merger tree, and for any halo which has no progenitors (a leaf node),
+    the scale radius is instead computed using an alternative method\ [#]_. In these cases, the entire extent of the branch for
+    which this criterion applies is first determined. Each halo in this sub-branch is first assigned a scale radius from a
+    fall-back :galacticus-class:`darkMatterProfileScaleRadiusClass` object (``[darkMatterProfileScaleRadius]``) which should be
+    configured to return a *scatter-free* scale radius for halos of given mass and redshift\ [#]_ Then, a correlated set of
+    random, log-normal deviates are applied to the scale radii of these nodes. That is, the scale radius of the
+    :math:`i^\mathrm{th}` node in such a sub-branch will be :math:`r_\mathrm{s} = \bar{r}_{\mathrm{s}, i} 10^{x_i}` where
+    :math:`x_i` is a normally-distributed random variate with mean zero and dispersion :math:`\sigma^\prime=`\ ``[scatter]``. The
+    deviates :math:`x_i` are assumed to be correlated with correlation matrix:
 
     .. math::
 
