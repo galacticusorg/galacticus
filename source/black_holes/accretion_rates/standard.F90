@@ -203,7 +203,7 @@ contains
 
   subroutine standardDestructor(self)
     !!{RST
-    Destructor for the critical overdensity standard set barrier class.
+    Destructor for the standard black hole accretion rate class.
     !!}
     implicit none
     type(blackHoleAccretionRateStandard), intent(inout) :: self

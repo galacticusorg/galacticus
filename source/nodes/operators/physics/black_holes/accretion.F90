@@ -134,7 +134,7 @@ contains
          &                                                                       efficiencyRadiative  , efficiencyJet                  , &
          &                                                                       rateAccretion        , rateSpinUp                     , &
          &                                                                       rateAccretionReduced , rateAccretionNuclearStarCluster
-    !$GLC attributes unused :: interrupt, functionInterrupt, propertyType
+    !$GLC attributes unused :: propertyType
 
     ! If there are no black holes in this node, we have nothing to do - return immediately.
     countBlackHole=node%blackHoleCount()
