@@ -275,10 +275,10 @@ program Tests_Accretion_Halo_Isocurvature
   !![
   <referenceConstruct object="cosmologyFunctionsDarkEnergy_">
    <constructor>
-    cosmologyFunctionsMatterDarkEnergy(                                                    &amp;
-     &amp;                             cosmologyParameters_       =cosmologyParameters_  , &amp;
-     &amp;                             darkEnergyEquationOfStateW0=-0.8d0                , &amp;
-     &amp;                             darkEnergyEquationOfStateW1=+0.0d0                  &amp;
+    cosmologyFunctionsMatterDarkEnergy(                                                  &amp;
+     &amp;                             cosmologyParameters_       =cosmologyParameters_, &amp;
+     &amp;                             darkEnergyEquationOfStateW0=-0.8d0              , &amp;
+     &amp;                             darkEnergyEquationOfStateW1=+0.0d0                &amp;
      &amp;                            )
    </constructor>
   </referenceConstruct>
@@ -293,12 +293,12 @@ program Tests_Accretion_Halo_Isocurvature
        &                                           )
   call basic%massSet(1.0d11)
   fractionRelativeDarkEnergy=accretionHaloDarkEnergy%fraction(node)
-  call Assert(                                                                                                  &
-       &      'Relative baryon fraction depends on the dark energy equation of state'                              , &
-       &      (1.0d0-fractionRelativeDarkEnergy)/(1.0d0-fractionRelative) > 1.02d0                                 &
-       &      .and.                                                                                                &
-       &      (1.0d0-fractionRelativeDarkEnergy)/(1.0d0-fractionRelative) < 1.12d0                               , &
-       &      .true.                                                                                               &
+  call Assert(                                                                         &
+       &      'Relative baryon fraction depends on the dark energy equation of state', &
+       &      (1.0d0-fractionRelativeDarkEnergy)/(1.0d0-fractionRelative) > 1.02d0     &
+       &      .and.                                                                    &
+       &      (1.0d0-fractionRelativeDarkEnergy)/(1.0d0-fractionRelative) < 1.12d0   , &
+       &      .true.                                                                   &
        &     )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

@@ -446,16 +446,16 @@ contains
          &            )                                                                                            &
          &           /expansionFactorOffset
     do i=1,size(expansionFactorTest)
-       if     (                                                                                                        &
-            &  Values_Differ(                                                                                          &
-            &                cosmologyFunctions_%equationOfStateDarkEnergy(expansionFactor=expansionFactorTest(i)),    &
-            &                equationOfState0+equationOfStateA*(1.0d0-expansionFactorTest(i))                     ,    &
-            &                absTol=toleranceEquationOfStateCPL                                                        &
-            &               )                                                                                          &
-            & )                                                                                                        &
-            & call Error_Report(                                                                                       &
+       if     (                                                                                                         &
+            &  Values_Differ(                                                                                           &
+            &                cosmologyFunctions_%equationOfStateDarkEnergy(expansionFactor=expansionFactorTest(i)),     &
+            &                equationOfState0+equationOfStateA*(1.0d0-expansionFactorTest(i))                     ,     &
+            &                absTol=toleranceEquationOfStateCPL                                                         &
+            &               )                                                                                           &
+            & )                                                                                                         &
+            & call Error_Report(                                                                                        &
             &                   'CLASS supports only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a)'// &
-            &                   {introspection:location}                                                               &
+            &                   {introspection:location}                                                                &
             &                  )
     end do
     return
