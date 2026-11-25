@@ -548,7 +548,7 @@ contains
          <name>type</name>
          <variable>metaDataType</variable>
          <description>
-         The metadata type.
+         The type of the metadata, which selects the group of the merger tree file to which it is written: one of ``generic``, ``cosmology``, ``simulation``, ``groupFinder``, ``treeBuilder``, or ``provenance``.
          </description>
          <source>subParameters</source>
        </inputParameter>

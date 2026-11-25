@@ -265,7 +265,7 @@ contains
       <source>parameters</source>
       <variable>meanLabel</variable>
       <description>
-      A label for the mean.
+      A label for the mean. It is the name of the dataset holding the mean in the output group of the analysis, and, with the suffixes ``Covariance``, ``Target``, and ``CovarianceTarget``, of the related datasets.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -324,7 +324,7 @@ contains
 	 <source>parameters</source>
 	 <variable>binWidth</variable>
 	 <description>
-	 The width of the bins.
+	 The width of the bin, in the same units as ``[binCenter]``. It is read only when a single bin center is given. Otherwise the bin boundaries are placed midway between consecutive bin centers.
 	 </description>
        </inputParameter>
        !!]
