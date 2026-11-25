@@ -108,7 +108,7 @@ contains
          &   ageFactor < 0.0d0 &
          &  .or.               &
          &   ageFactor > 1.0d0 &
-         & ) call Error_Report('0 ≤ coolingTimeAvailableAgeFactor ≤ 1 is required'//{introspection:location})
+         & ) call Error_Report('0 ≤ [ageFactor] ≤ 1 is required'//{introspection:location})
     return
   end function whiteFrenk1991ConstructorInternal
 
