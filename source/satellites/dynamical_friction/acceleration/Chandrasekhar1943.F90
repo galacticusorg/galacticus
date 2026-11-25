@@ -62,9 +62,9 @@
      Implementation of a satellite dynamical friction class which uses the model of :cite:t:`chandrasekhar_dynamical_1943`.
      !!}
      private
-     class           (darkMatterHaloScaleClass     ), pointer :: darkMatterHaloScale_      => null()
-     class           (darkMatterProfileDMOClass    ), pointer :: darkMatterProfileDMO_     => null()
-     class           (dynamicalFrictionGaseousClass), pointer :: dynamicalFrictionGaseous_ => null()
+     class           (darkMatterHaloScaleClass     ), pointer :: darkMatterHaloScale_                => null()
+     class           (darkMatterProfileDMOClass    ), pointer :: darkMatterProfileDMO_               => null()
+     class           (dynamicalFrictionGaseousClass), pointer :: dynamicalFrictionGaseous_           => null()
      double precision                                         :: logarithmCoulomb
      logical                                                  :: velocityDistributionInHostPotential =  .false.
    contains

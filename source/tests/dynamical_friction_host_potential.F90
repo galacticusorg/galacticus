@@ -39,30 +39,30 @@ program Tests_Dynamical_Friction_Host_Potential
   use :: Unit_Tests                          , only : Assert                                   , Unit_Tests_Begin_Group   , Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
   type            (dynamicalFrictionGaseousChandrasekhar1943)               :: dynamicalFrictionGaseous_
-  type            (massDistributionNFW                      )               :: massDistributionFull           , massDistributionPerturber, &
+  type            (massDistributionNFW                      )               :: massDistributionFull             , massDistributionPerturber       , &
        &                                                                       massDistributionHalf
-  type            (kinematicsDistributionNFW                )               :: kinematicsDistributionFull     , kinematicsDistributionHalf
+  type            (kinematicsDistributionNFW                )               :: kinematicsDistributionFull       , kinematicsDistributionHalf
   type            (massDistributionList                     ), pointer      :: massDistributions
   class           (massDistributionClass                    ), pointer      :: massDistributionHost
-  type            (coordinateCartesian                      )               :: position                       , velocity                 , &
+  type            (coordinateCartesian                      )               :: position                         , velocity                        , &
        &                                                                       integral
-  double precision                                           , dimension(3) :: integralFull                   , integralHalf             , &
-       &                                                                       integralHostEmbedded           , integralHostDefault
-  double precision                                           , parameter    :: massHalo                =1.0d12, radiusVirial      =0.30d0, &
-       &                                                                       radiusScale             =3.0d-2, massPerturber     =1.0d09, &
-       &                                                                       logarithmCoulomb        =2.0d00
+  double precision                                           , dimension(3) :: integralFull                     , integralHalf                    , &
+       &                                                                       integralHostEmbedded             , integralHostDefault
+  double precision                                           , parameter    :: massHalo                  =1.0d12, radiusVirial             =0.30d0, &
+       &                                                                       radiusScale               =3.0d-2, massPerturber            =1.0d09, &
+       &                                                                       logarithmCoulomb          =2.0d00
 
   call displayVerbositySet   (verbosityLevelStandard)
   call eventsHooksInitialize (                      )
   call ioHDF5AccessInitialize(                      )
   ! Build the full halo, and the perturber.
-  massDistributionFull      =massDistributionNFW      (mass=massHalo     ,radiusVirial=radiusVirial,scaleLength=radiusScale)
-  massDistributionPerturber =massDistributionNFW      (mass=massPerturber,radiusVirial=3.0d-2      ,scaleLength=3.0d-3     )
-  kinematicsDistributionFull=kinematicsDistributionNFW(useSeriesApproximation=.false.)
+  massDistributionFull      =massDistributionNFW      (mass                  =      massHalo     ,radiusVirial=radiusVirial,scaleLength=radiusScale)
+  massDistributionPerturber =massDistributionNFW      (mass                  =      massPerturber,radiusVirial=3.0d-2      ,scaleLength=3.0d-3     )
+  kinematicsDistributionFull=kinematicsDistributionNFW(useSeriesApproximation=.false.                                                              )
   call massDistributionFull%setKinematicsDistribution(kinematicsDistributionFull)
   ! Build an isolated half-mass halo.
-  massDistributionHalf      =massDistributionNFW      (mass=0.5d0*massHalo,radiusVirial=radiusVirial,scaleLength=radiusScale)
-  kinematicsDistributionHalf=kinematicsDistributionNFW(useSeriesApproximation=.false.)
+  massDistributionHalf      =massDistributionNFW      (mass                  =0.5d0*massHalo     ,radiusVirial=radiusVirial,scaleLength=radiusScale)
+  kinematicsDistributionHalf=kinematicsDistributionNFW(useSeriesApproximation=.false.                                                              )
   call massDistributionHalf%setKinematicsDistribution(kinematicsDistributionHalf)
   ! Build the composite host from two half-mass halos.
   allocate(massDistributions     )
@@ -81,19 +81,19 @@ program Tests_Dynamical_Friction_Host_Potential
   ! interpolating between nodes (about 0.3% in the integral between nodes).
   position=[2.0d0**(-5.5d0),0.0d0,0.0d0]
   velocity=[0.0d0,1.5d2,0.0d0]
-  integral            =massDistributionFull                             %chandrasekharIntegral(massDistributionFull                             ,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,dynamicalFrictionGaseous_                        )
+  integral            =massDistributionFull%chandrasekharIntegral(massDistributionFull,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,dynamicalFrictionGaseous_                          )
   integralFull        =integral
-  integral            =massDistributionHalf                             %chandrasekharIntegral(massDistributionHalf                             ,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,dynamicalFrictionGaseous_                        )
+  integral            =massDistributionHalf%chandrasekharIntegral(massDistributionHalf,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,dynamicalFrictionGaseous_                          )
   integralHalf        =integral
-  integral            =massDistributionHost                             %chandrasekharIntegral(massDistributionHost                             ,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,dynamicalFrictionGaseous_                        )
+  integral            =massDistributionHost%chandrasekharIntegral(massDistributionHost,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,dynamicalFrictionGaseous_                          )
   integralHostDefault =integral
-  integral            =massDistributionHost                             %chandrasekharIntegral(massDistributionHost                             ,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,dynamicalFrictionGaseous_,componentsEmbedded=.true.)
+  integral            =massDistributionHost%chandrasekharIntegral(massDistributionHost,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,dynamicalFrictionGaseous_,componentsEmbedded=.true.)
   integralHostEmbedded=integral
   call Unit_Tests_Begin_Group("Chandrasekhar integral in a composite host")
-  call Assert('integral is non-zero'                                    ,abs(integralFull(2)) > 0.0d0                                       ,.true.                  )
-  call Assert('components in the host potential match the single halo'  ,integralHostEmbedded                                               ,integralFull,relTol=1.0d-6)
-  call Assert('self-gravitating components sum to twice one component'  ,integralHostDefault                                                ,2.0d0*integralHalf,relTol=1.0d-12)
-  call Assert('self-gravitating components differ from the single halo' ,abs(integralHostDefault(2)-integralFull(2)) > 0.1d0*abs(integralFull(2)),.true.          )
+  call Assert('integral is non-zero'                                    ,abs(integralFull(2)) > 0.0d0                                            ,.true.                           )
+  call Assert('components in the host potential match the single halo'  ,integralHostEmbedded                                                    ,integralFull      ,relTol=1.0d-06)
+  call Assert('self-gravitating components sum to twice one component'  ,integralHostDefault                                                     ,2.0d0*integralHalf,relTol=1.0d-12)
+  call Assert('self-gravitating components differ from the single halo' ,abs(integralHostDefault(2)-integralFull(2)) > 0.1d0*abs(integralFull(2)),.true.                           )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
 
@@ -112,8 +112,8 @@ contains
     allocate(massDistributionNFW :: massDistributionItem%massDistribution_)
     select type (massDistribution_ => massDistributionItem%massDistribution_)
     type is (massDistributionNFW)
-       massDistribution_      =massDistributionNFW      (mass=0.5d0*massHalo,radiusVirial=radiusVirial,scaleLength=radiusScale)
-       kinematicsDistribution_=kinematicsDistributionNFW(useSeriesApproximation=.false.                                      )
+       massDistribution_      =massDistributionNFW      (mass                  =0.5d0*massHalo,radiusVirial=radiusVirial,scaleLength=radiusScale)
+       kinematicsDistribution_=kinematicsDistributionNFW(useSeriesApproximation=.false.                                                         )
        call massDistribution_%setKinematicsDistribution(kinematicsDistribution_)
     end select
     return

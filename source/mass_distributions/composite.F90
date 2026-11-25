@@ -1022,16 +1022,16 @@ contains
     !!}
     use :: Coordinates, only : coordinateCartesian, assignment(=)
     implicit none
-    type            (coordinateCartesian          )                :: compositeChandrasekharIntegral
-    class           (massDistributionComposite    ), intent(inout) :: self
-    class           (massDistributionClass        ), intent(inout) :: massDistributionEmbedding     , massDistributionPerturber
-    double precision                               , intent(in   ) :: massPerturber                 , logarithmCoulomb
-    class           (coordinate                   ), intent(in   ) :: coordinates
-    type            (coordinateCartesian          ), intent(in   ) :: velocity
-    class           (dynamicalFrictionGaseousClass), intent(inout) :: dynamicalFrictionGaseous_
+    type            (coordinateCartesian          )                          :: compositeChandrasekharIntegral
+    class           (massDistributionComposite    ), intent(inout)           :: self
+    class           (massDistributionClass        ), intent(inout)           :: massDistributionEmbedding     , massDistributionPerturber
+    double precision                               , intent(in   )           :: massPerturber                 , logarithmCoulomb
+    class           (coordinate                   ), intent(in   )           :: coordinates
+    type            (coordinateCartesian          ), intent(in   )           :: velocity
+    class           (dynamicalFrictionGaseousClass), intent(inout)           :: dynamicalFrictionGaseous_
     logical                                        , intent(in   ), optional :: componentsEmbedded
-    type            (massDistributionList         ), pointer       :: massDistribution_
-    double precision                               , dimension(3)  :: integralArray                 , integralComponent
+    type            (massDistributionList         ), pointer                 :: massDistribution_
+    double precision                               , dimension(3)            :: integralArray                 , integralComponent
     !![
     <optionalArgument name="componentsEmbedded" defaultsTo=".false."/>
     !!]
@@ -1041,9 +1041,9 @@ contains
        massDistribution_ => self%massDistributions
        do while (associated(massDistribution_))
           if (componentsEmbedded_) then
-             integralComponent=massDistribution_%massDistribution_%chandrasekharIntegral(massDistributionEmbedding         ,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
+             integralComponent=massDistribution_%massDistribution_%chandrasekharIntegral(massDistributionEmbedding                  ,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
           else
-             integralComponent=massDistribution_%massDistribution_%chandrasekharIntegral(massDistribution_%massDistribution_,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
+             integralComponent=massDistribution_%massDistribution_%chandrasekharIntegral(massDistribution_        %massDistribution_,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_)
           end if
           integralArray     = +integralArray+integralComponent
           massDistribution_ => massDistribution_%next

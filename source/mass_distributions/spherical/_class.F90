@@ -1025,21 +1025,21 @@ contains
     use :: Galactic_Structure_Options, only : componentTypeAll     , massTypeAll
     use :: Error                     , only : Error_Report
     implicit none
-    type            (coordinateCartesian          )                :: integral
-    class           (massDistributionSpherical    ), intent(inout) :: self
-    class           (massDistributionClass        ), intent(inout) :: massDistributionEmbedding           , massDistributionPerturber
-    double precision                               , intent(in   ) :: massPerturber                       , logarithmCoulomb
-    class           (coordinate                   ), intent(in   ) :: coordinates
-    type            (coordinateCartesian          ), intent(in   ) :: velocity
-    class           (dynamicalFrictionGaseousClass), intent(inout) :: dynamicalFrictionGaseous_
+    type            (coordinateCartesian          )                          :: integral
+    class           (massDistributionSpherical    ), intent(inout)           :: self
+    class           (massDistributionClass        ), intent(inout)           :: massDistributionEmbedding           , massDistributionPerturber
+    double precision                               , intent(in   )           :: massPerturber                       , logarithmCoulomb
+    class           (coordinate                   ), intent(in   )           :: coordinates
+    type            (coordinateCartesian          ), intent(in   )           :: velocity
+    class           (dynamicalFrictionGaseousClass), intent(inout)           :: dynamicalFrictionGaseous_
     logical                                        , intent(in   ), optional :: componentsEmbedded
-    double precision                               , dimension(3)  :: velocityCartesian_                  , integralVector
-    double precision                               , parameter     :: XvMaximum                    =10.0d0
-    type            (coordinateCartesian          )                :: velocityCartesian
-    double precision                                               :: radius                              , velocity_                , &
-         &                                                            density                             , velocityDispersion       , &
-         &                                                            factorSuppressionExtendedMass       , xV                       , &
-         &                                                            soundSpeed                          , machNumber
+    double precision                               , dimension(3)            :: velocityCartesian_                  , integralVector
+    double precision                               , parameter               :: XvMaximum                    =10.0d0
+    type            (coordinateCartesian          )                          :: velocityCartesian
+    double precision                                                         :: radius                              , velocity_                , &
+         &                                                                      density                             , velocityDispersion       , &
+         &                                                                      factorSuppressionExtendedMass       , xV                       , &
+         &                                                                      soundSpeed                          , machNumber
     !$GLC attributes unused :: componentsEmbedded
 
     integralVector=0.0d0

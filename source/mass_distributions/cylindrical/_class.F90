@@ -86,41 +86,41 @@ contains
     use :: Numerical_Constants_Math        , only : Pi
     use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
     implicit none
-    type            (coordinateCartesian              )                 :: cylindricalChandrasekharIntegral
-    class           (massDistributionCylindrical      ), intent(inout)  :: self
-    class           (massDistributionClass            ), intent(inout)  :: massDistributionEmbedding                           , massDistributionPerturber
-    double precision                                   , intent(in   )  :: massPerturber                                       , logarithmCoulomb
-    class           (coordinate                       ), intent(in   )  :: coordinates
-    type            (coordinateCartesian              ), intent(in   )  :: velocity
-    class           (dynamicalFrictionGaseousClass    ), intent(inout)  :: dynamicalFrictionGaseous_
+    type            (coordinateCartesian              )                          :: cylindricalChandrasekharIntegral
+    class           (massDistributionCylindrical      ), intent(inout)           :: self
+    class           (massDistributionClass            ), intent(inout)           :: massDistributionEmbedding                           , massDistributionPerturber
+    double precision                                   , intent(in   )           :: massPerturber                                       , logarithmCoulomb
+    class           (coordinate                       ), intent(in   )           :: coordinates
+    type            (coordinateCartesian              ), intent(in   )           :: velocity
+    class           (dynamicalFrictionGaseousClass    ), intent(inout)           :: dynamicalFrictionGaseous_
     logical                                            , intent(in   ), optional :: componentsEmbedded
-    double precision                                   , dimension(3  ) :: velocityCartesian_                                  , integralVector                  , &
-         &                                                                 accelerationArray
-    double precision                                   , parameter      :: toomreQRadiusHalfMass                        =1.50d0  ! The Toomre Q-parameter at the disk half-mass radius (Benson et al.,
+    double precision                                   , dimension(3  )          :: velocityCartesian_                                  , integralVector                  , &
+         &                                                                          accelerationArray
+    double precision                                   , parameter               :: toomreQRadiusHalfMass                        =1.50d0  ! The Toomre Q-parameter at the disk half-mass radius (Benson et al.,
     ! 2004 , https://ui.adsabs.harvard.edu/abs/2004MNRAS.351.1215B, Appendix A).
-    double precision                                   , parameter      :: toomreQFactor                                =3.36d0  ! The factor appearing in the definition of the Toomre Q-parameter for
+    double precision                                   , parameter               :: toomreQFactor                                =3.36d0  ! The factor appearing in the definition of the Toomre Q-parameter for
     ! a stellar disk (Binney & Tremaine, eqn. 6.71).
-    double precision                                   , dimension(3  ) :: velocityDisk                                         , velocityRelative                , &
-         &                                                                  positionCartesianMidplane                                 , &
-         &                                                                  positionCylindricalHalfMass                          , positionCartesian
-    type            (massDistributionGaussianEllipsoid), save           :: velocityDistribution
-    logical                                            , save           :: velocityDistributionInitialized              =.false.
+    double precision                                   , dimension(3  )          :: velocityDisk                                         , velocityRelative                , &
+         &                                                                           positionCartesianMidplane                                 , &
+         &                                                                           positionCylindricalHalfMass                          , positionCartesian
+    type            (massDistributionGaussianEllipsoid), save                    :: velocityDistribution
+    logical                                            , save                    :: velocityDistributionInitialized              =.false.
     !$omp threadprivate(velocityDistribution,velocityDistributionInitialized)
-    type            (coordinateCartesian              )                 :: coordinates_                                         , coordinatesMidplane             , &
-         &                                                                 coordinatesMidplaneHalfMass                          , velocityCartesian
-    double precision                                                    :: velocityDispersionRadial                             , velocityDispersionAzimuthal     , &
-         &                                                                 velocityDispersionVertical                           , velocityCircular                , &
-         &                                                                 velocityCircularHalfMassRadius                       , velocityCircularSquaredGradient , &
-         &                                                                 velocityCircularSquaredGradientHalfMassRadius        , density                         , &
-         &                                                                 densityMidPlane                                      , densitySurface                  , &
-         &                                                                 heightScale                                          , radiusMidplane                  , &
-         &                                                                 frequencyCircular                                    , frequencyEpicyclic              , &
-         &                                                                 frequencyCircularHalfMassRadius                      , frequencyEpicyclicHalfMassRadius, &
-         &                                                                 densitySurfaceRadiusHalfMass                         , velocityDispersionRadialHalfMass, &
-         &                                                                 velocityDispersionMaximum                            , velocityRelativeMagnitude       , &
-         &                                                                 factorSuppressionExtendedMass                        , soundSpeed                      , &
-         &                                                                 machNumber
-    double precision                                   , dimension(3,3) :: rotation
+    type            (coordinateCartesian              )                          :: coordinates_                                         , coordinatesMidplane             , &
+         &                                                                          coordinatesMidplaneHalfMass                          , velocityCartesian
+    double precision                                                             :: velocityDispersionRadial                             , velocityDispersionAzimuthal     , &
+         &                                                                          velocityDispersionVertical                           , velocityCircular                , &
+         &                                                                          velocityCircularHalfMassRadius                       , velocityCircularSquaredGradient , &
+         &                                                                          velocityCircularSquaredGradientHalfMassRadius        , density                         , &
+         &                                                                          densityMidPlane                                      , densitySurface                  , &
+         &                                                                          heightScale                                          , radiusMidplane                  , &
+         &                                                                          frequencyCircular                                    , frequencyEpicyclic              , &
+         &                                                                          frequencyCircularHalfMassRadius                      , frequencyEpicyclicHalfMassRadius, &
+         &                                                                          densitySurfaceRadiusHalfMass                         , velocityDispersionRadialHalfMass, &
+         &                                                                          velocityDispersionMaximum                            , velocityRelativeMagnitude       , &
+         &                                                                          factorSuppressionExtendedMass                        , soundSpeed                      , &
+         &                                                                          machNumber
+    double precision                                   , dimension(3,3)          :: rotation
     !$GLC attributes unused :: componentsEmbedded
 
     ! Initialize the result to zero so that early returns below yield a well-defined (zero) integral.

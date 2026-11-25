@@ -721,17 +721,17 @@ module Mass_Distributions
     using ``dynamicalFrictionGaseous_`` in place of the collisionless :cite:t:`chandrasekhar_dynamical_1943` formula. For a
     composite distribution, if ``componentsEmbedded`` is true, the velocity distribution of each component is computed in the
     potential of ``massDistributionEmbedding``. Otherwise (the default) each component is treated as self-gravitating, an
-    approximation which avoids a numerical solution of the Jeans equation for each component.
+    approximation which often avoids a numerical solution of the Jeans equation for each component.
     </description>
     <type>type(coordinateCartesian)</type>
     <pass>yes</pass>
-    <argument>class           (massDistributionClass        ), intent(inout) :: massDistributionEmbedding, massDistributionPerturber</argument>
-    <argument>double precision                               , intent(in   ) :: massPerturber                                       </argument>
-    <argument>class           (coordinate                   ), intent(in   ) :: coordinates                                         </argument>
-    <argument>type            (coordinateCartesian          ), intent(in   ) :: velocity                                            </argument>
-    <argument>double precision                               , intent(in   ) :: logarithmCoulomb                                    </argument>
-    <argument>class           (dynamicalFrictionGaseousClass), intent(inout) :: dynamicalFrictionGaseous_                           </argument>
-    <argument>logical                                        , intent(in   ), optional :: componentsEmbedded                        </argument>
+    <argument>class           (massDistributionClass        ), intent(inout)           :: massDistributionEmbedding, massDistributionPerturber</argument>
+    <argument>double precision                               , intent(in   )           :: massPerturber                                       </argument>
+    <argument>class           (coordinate                   ), intent(in   )           :: coordinates                                         </argument>
+    <argument>type            (coordinateCartesian          ), intent(in   )           :: velocity                                            </argument>
+    <argument>double precision                               , intent(in   )           :: logarithmCoulomb                                    </argument>
+    <argument>class           (dynamicalFrictionGaseousClass), intent(inout)           :: dynamicalFrictionGaseous_                           </argument>
+    <argument>logical                                        , intent(in   ), optional :: componentsEmbedded                                  </argument>
    </method>
    <method name="radiusFreefall" >
     <description>
