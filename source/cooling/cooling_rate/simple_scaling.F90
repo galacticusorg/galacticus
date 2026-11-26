@@ -116,7 +116,8 @@ contains
       <source>parameters</source>
       <defaultValue>1.0d0</defaultValue>
       <description>
-      The width (in dex of halo mass) appearing in the exponential term for cooling timescale in the simple scaling cooling rate model.
+      The width (in dex of halo mass) appearing in the exponential term for cooling timescale in the simple scaling cooling rate
+      model.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">

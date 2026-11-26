@@ -112,7 +112,8 @@ contains
       <defaultValue>0.0d0</defaultValue>
       <source>parameters</source>
       <description>
-      The redshift below (for ``[whenCutOff]``\ :math:`=`\ ``after``) or above (for ``[whenCutOff]``\ :math:`=`\ ``before``) which cooling is suppressed in the "cut-off" cooling rate modifier method.
+      The redshift below (for ``[whenCutOff]``\ :math:`=`\ ``after``) or above (for ``[whenCutOff]``\ :math:`=`\ ``before``) which
+      cooling is suppressed in the "cut-off" cooling rate modifier method.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
