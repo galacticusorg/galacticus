@@ -541,7 +541,7 @@ Every command run by ``Make`` will be timed, its peak memory usage measured, and
 
    ++Task: {<start>|<stop>|<maxRSS>} '<command>'
 
-with RFC 3339 start/stop times and the peak resident set size in kilobytes (:math:`-1` when memory usage could not be measured, for example because GNU ``time`` is unavailable) — this format is the contract between ``profiler.sh`` (producer) and ``buildProfiler.py`` (consumer). While you can look through these manually a script is provided that generates a report from these timing data as a web page. For example:
+with RFC 3339 start/stop times (with microseconds where ``date`` supports them, as GNU ``date`` does, and whole seconds otherwise) and the peak resident set size in kilobytes (:math:`-1` when memory usage could not be measured, for example because GNU ``time`` is unavailable). A recipe line continued over several lines (with ``\``) is reported on one line. This format is the contract between ``profiler.sh`` (producer) and ``buildProfiler.py`` (consumer); ``buildProfiler.py`` also reads logs written before these two changes. Each task is given a short name and a kind (``preprocess``, ``compile``, ``link``, the name of another build script, or ``other``), found from its command: a compile or link is named by its output file. While you can look through these manually a script is provided that generates a report from these timing data as a web page. For example:
 
 .. code-block:: none
 
