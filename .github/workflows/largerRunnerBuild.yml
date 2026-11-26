@@ -155,7 +155,8 @@ jobs:
           make BUILDPROFILE=yes -j${JOBS} "${options[@]}" "${TARGET}" 2>&1 | tee build.log
           set +o pipefail
           date +%s > build.timeEnd
-          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20
+          # Draw the job limit and the runner's memory as limits in the report.
+          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs ${JOBS} --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo)
       - name: Report the build
         # Runs even if the build failed, or was killed: the memory in use when it died is the most useful number of all.
         if: ${{ always() }}

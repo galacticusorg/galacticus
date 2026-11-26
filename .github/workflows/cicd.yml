@@ -135,7 +135,8 @@ jobs:
           # `unconsolidatedBuild.yml`, which checks weekly that the code still builds that way).
           make BUILDPROFILE=yes -j4 Galacticus.exe 2>&1 | tee build.log
           set +o pipefail
-          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20
+          # Draw the job limit (the -j above) and the runner's memory as limits in the report.
+          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs 4 --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo)
           grep -vqzi error:          build.log || (echo "FAIL: errors found in build.log"          && false)
           grep -vqzi warning:        build.log || (echo "FAIL: warnings found in build.log"        && false)
           grep -vqzi 'is up to date' build.log || (echo "FAIL: 'is up to date' found in build.log" && false)
@@ -149,6 +150,13 @@ jobs:
         with:
           name: build-profile
           path: 'buildProfile.html'
+      - name: Upload build log
+        # The raw build log (with the `++Task:` records of every task), so that a build profile can be re-rendered or compared
+        # later. Kept apart from `build-profile`, whose contents the "Push build profile" step downloads into the checkout.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: build-log
+          path: 'build.log'
       - name: Test preprocessor determinism
         run: |
           # Test that the preprocessor produces deterministic output by re-preprocessing one file and checking that the results are unchanged.

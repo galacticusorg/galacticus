@@ -53,7 +53,8 @@ jobs:
           ./scripts/build/buildLargeObjects.sh ./work/build CONSOLIDATE_USES=no BUILDPROFILE=yes 2>&1 | tee build.log
           make CONSOLIDATE_USES=no BUILDPROFILE=yes -j2 Galacticus.exe 2>&1 | tee -a build.log
           set +o pipefail
-          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20
+          # Draw the job limit (the -j above) and the runner's memory as limits in the report.
+          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs 2 --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo)
           grep -vqzi error:   build.log || (echo "FAIL: errors found in build.log"   && false)
           grep -vqzi warning: build.log || (echo "FAIL: warnings found in build.log" && false)
       - name: Upload the build profile

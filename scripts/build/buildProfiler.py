@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import argparse
-import colorsys
+import heapq
 import html
 import json
 import math
@@ -11,12 +11,9 @@ from datetime import datetime
 # Parse profiling information from a build log file.
 # Andrew Benson (21-June-2021)
 
-# Generates an HTML representation of the tasks being performed during each second of compilation.
-
-# A color bar is shown next to each task indicating the period over which it was running.
-
-# The color of the bar changes from red to green to indicate the number of simultaneous tasks
-# running, such that red indicates regions where build parallelism is minimal.
+# Generates a web page reporting how the time and memory of a build were spent: a zoomable timeline of the
+# tasks run (packed into lanes), with the number of tasks running and their summed memory against the
+# build's job and memory limits, and tables of the costliest and most memory-hungry tasks.
 
 # One task record, as written by `profiler.sh` (the SHELL of `make BUILDPROFILE=yes` builds):
 #   ++Task: {<start>|<stop>|<maxRSS kB, or -1>} '<command>'
@@ -175,36 +172,117 @@ def analyze_tasks(tasks):
     }
 
 
-def mean_running_per_second(steps, wall_time):
-    """Return the time-averaged number of tasks running during each whole second of the build."""
-    seconds = max(int(math.ceil(wall_time)), 1)
-    means   = [0.0] * seconds
-    for (time, running, _), (time_next, _, _) in zip(steps, steps[1:]):
-        # Spread this step over the seconds it covers.
-        while time < time_next:
-            second   = min(int(time), seconds - 1)
-            boundary = min(float(second + 1), time_next)
-            means[second] += running * (boundary - time)
-            time = boundary
-    return means
+def assign_lanes(tasks):
+    """Pack tasks into lanes, such that no two tasks in a lane overlap, using as few lanes as possible.
+
+    Tasks are taken in order of start time, each into the lowest-numbered lane that is free when it starts
+    (a lane is free at the time its last task ends). The number of lanes used is then the greatest number of
+    the tasks running together. Sets `lane` for every task, and returns the number of lanes.
+    """
+    free    = []  # Heap of lanes which are free.
+    active  = []  # Heap of (end time, lane) of the tasks running.
+    lanes   = 0
+    for task in sorted(tasks, key=lambda task: (task['start'], task['end'])):
+        while active and active[0][0] <= task['start']:
+            heapq.heappush(free, heapq.heappop(active)[1])
+        if free:
+            lane = heapq.heappop(free)
+        else:
+            lane   = lanes
+            lanes += 1
+        task['lane'] = lane
+        heapq.heappush(active, (task['end'], lane))
+    return lanes
 
 
-def gradient_color(fraction, gradient):
-    """Interpolate a color along a gradient and return a CSS hex string."""
-    fracs = gradient['fraction']
-    # Linear interpolation between the two control points.
-    t = (fraction - fracs[0]) / (fracs[1] - fracs[0]) if fracs[1] != fracs[0] else 0.0
-    t = max(0.0, min(1.0, t))
-    hue = gradient['hue'][0]        + t * (gradient['hue'][1]        - gradient['hue'][0])
-    sat = gradient['saturation'][0] + t * (gradient['saturation'][1] - gradient['saturation'][0])
-    val = gradient['value'][0]      + t * (gradient['value'][1]      - gradient['value'][0])
-    # colorsys uses hue in [0, 1]; convert from degrees.
-    r, g, b = colorsys.hsv_to_rgb(hue / 360.0, sat, val)
-    r = int(round(r * 255))
-    g = int(round(g * 255))
-    b = int(round(b * 255))
-    a = 255
-    return f"#{r:02x}{g:02x}{b:02x}{a:02x}"
+def bin_profile(steps, wall_time, bins=4000):
+    """Reduce the step profile of the build to bins of equal width.
+
+    Returns a dictionary holding the bin `width` (in seconds), and for each bin the mean (`runningMean`) and
+    greatest (`runningMaximum`) number of tasks running, and the greatest summed memory (`memoryMaximumKB`), so
+    that the peaks of the build survive the reduction.
+    """
+    width            = max(wall_time / bins, 0.05)
+    count            = max(int(math.ceil(wall_time / width)), 1)
+    running_mean     = [0.0] * count
+    running_maximum  = [0]   * count
+    memory_maximum   = [0]   * count
+    for (time, running, memory), (time_next, _, _) in zip(steps, steps[1:]):
+        if time_next <= time:
+            continue
+        first = min(int(time      / width), count - 1)
+        last  = min(int(time_next / width), count - 1)
+        # A step ending exactly on a bin boundary does not reach into the next bin.
+        if last > first and time_next <= last * width:
+            last -= 1
+        for i in range(first, last + 1):
+            overlap = min(time_next, (i + 1) * width) - max(time, i * width)
+            running_mean[i]   += running * max(overlap, 0.0) / width
+            running_maximum[i] = max(running_maximum[i], running)
+            memory_maximum [i] = max(memory_maximum [i], memory )
+    return {
+        'width':           width,
+        'runningMean':     [round(value, 3) for value in running_mean],
+        'runningMaximum':  running_maximum,
+        'memoryMaximumKB': memory_maximum,
+    }
+
+
+# Kinds of task, as drawn in the timeline. Build scripts other than the preprocessor are drawn as one kind.
+KINDS_DRAWN = ('compile', 'link', 'preprocess', 'script', 'other')
+
+
+def drawn_kind(kind):
+    """Return the kind under which a task of the given kind is drawn in the timeline."""
+    return kind if kind in KINDS_DRAWN else 'script'
+
+
+def timeline_data(tasks, profile, durationMinimum, jobs=None, memoryLimitGB=None, drawMinimum=0.05, commandMinimum=1.0):
+    """Assemble the data for the report's timeline.
+
+    The timeline draws every task other than those of kind `other` shorter than `drawMinimum` seconds (most of a
+    build's tasks, which are trivial shell commands; they are still counted in the profiles of running tasks and
+    memory, which are found from all tasks). Full commands are included for tasks of at least `commandMinimum`
+    seconds, to keep the report small.
+    """
+    drawn = [task for task in tasks if task['kind'] != 'other' or task['end'] - task['start'] >= drawMinimum]
+    lanes = assign_lanes(drawn)
+    names = sorted({task['name'] for task in drawn})
+    index = {name: i for i, name in enumerate(names)}
+    rows  = []
+    commands = {}
+    costliest = max(tasks, key=lambda task: task['cost'])
+    for task in sorted(drawn, key=lambda task: task['start']):
+        if task['end'] - task['start'] >= commandMinimum:
+            commands[len(rows)] = task['command'][:2000]
+        rows.append([
+            round(task['start'], 3),
+            round(task['end'] - task['start'], 3),
+            task['lane'],
+            KINDS_DRAWN.index(drawn_kind(task['kind'])),
+            index[task['name']],
+            task['memoryKB'],
+            round(task['cost'], 3),
+        ])
+    return {
+        'wallTime':        round(profile['wallTime'], 3),
+        'jobs':            jobs,
+        'memoryLimitKB':   memoryLimitGB * 1024 * 1024 if memoryLimitGB else None,
+        'memoryPeakKB':    profile['memoryPeakKB'],
+        'memoryPeakTime':  round(profile['memoryPeakTime'], 3),
+        'lanes':           lanes,
+        'kinds':           KINDS_DRAWN,
+        'names':           names,
+        'columns':         ['start', 'duration', 'lane', 'kind', 'name', 'memoryKB', 'cost'],
+        'tasks':           rows,
+        'commands':        commands,
+        'costliest':       costliest['name'],
+        'tasksTotal':      len(tasks),
+        'tasksDrawn':      len(drawn),
+        'drawMinimum':     drawMinimum,
+        'durationMinimum': durationMinimum,
+        'profile':         bin_profile(profile['steps'], profile['wallTime']),
+    }
 
 
 def format_memory(kilobytes):
@@ -214,182 +292,452 @@ def format_memory(kilobytes):
     return f"{kilobytes / 1024.0:.1f} MB"
 
 
+def script_json(data):
+    """Serialize data as JSON for inclusion in a script element, escaping `<` so that no string can close it."""
+    return json.dumps(data, separators=(',', ':')).replace('<', '\\u003c')
+
+
 def main():
     parser = argparse.ArgumentParser(description="Parse profiling information from a build log file.")
     parser.add_argument('buildLogFile',  help="Path to the build log file")
     parser.add_argument('profileFile',   help="Path to the output HTML profile file")
     parser.add_argument('--durationMinimum', type=float, default=1,
-                        help="The shortest duration task (in seconds) to include in the profile")
+                        help="The shortest duration task (in seconds) to list in the report's tables")
+    parser.add_argument('--jobs', type=int, default=None,
+                        help="The number of parallel make jobs (`-j`) of the build, drawn as a limit in the report")
+    parser.add_argument('--memoryLimit', type=float, default=None,
+                        help="The memory (in GB) of the machine which ran the build, drawn as a limit in the report")
     args = parser.parse_args()
 
     # Parse profiling information from the file. All tasks are kept: concurrency, cost, memory and the
-    # wall time are found from all of them, and the minimum duration applies only to what is shown.
+    # wall time are found from all of them, and the minimum duration applies only to what is listed.
     with open(args.buildLogFile) as f:
         tasks = [task for task in map(parse_task_line, f) if task is not None]
     if not tasks:
         print("No tasks found in build log.", file=sys.stderr)
         raise SystemExit(1)
-    for task in tasks:
-        task['description'] = f"{task['name']} ({task['kind']})"
 
     # Determine whether any memory usage information is available.
     memory_available = any(task['memoryKB'] > 0 for task in tasks)
 
-    profile          = analyze_tasks(tasks)
-    wall_time        = profile['wallTime']
-    memory_peak      = profile['memoryPeakKB']
-    memory_peak_time = profile['memoryPeakTime']
-    task_seconds     = sum(task['end'] - task['start'] for task in tasks)
+    profile      = analyze_tasks(tasks)
+    wall_time    = profile['wallTime']
+    task_seconds = sum(task['end'] - task['start'] for task in tasks)
+    tasks_listed = [task for task in tasks if task['end'] - task['start'] >= args.durationMinimum]
+    cost_listed  = sum(task['cost'] for task in tasks_listed)
+    data         = timeline_data(tasks, profile, args.durationMinimum, args.jobs, args.memoryLimit)
 
-    # Select the tasks to show, and mark the costliest of them.
-    tasks_shown  = [task for task in tasks if task['end'] - task['start'] >= args.durationMinimum]
-    cost_shown   = sum(task['cost'] for task in tasks_shown)
-    for task in tasks_shown:
-        task['isMaximumCost'] = False
-    if tasks_shown:
-        max(tasks_shown, key=lambda task: task['cost'])['isMaximumCost'] = True
+    # Summary statistics.
+    summary = [
+        ("Build time",       f"{wall_time:.0f} s"),
+        ("Tasks",            f"{len(tasks)}"),
+        ("Mean running",     f"{task_seconds / max(wall_time, 1.0e-6):.2f}"
+                             + (f" of {args.jobs} jobs" if args.jobs else "")),
+        ("Most running",     f"{profile['runningMaximum']}"),
+    ]
+    if memory_available:
+        summary.append(("Peak memory (est.)", f"{profile['memoryPeakKB'] / 1024 / 1024:.1f} GB"
+                        + (f" of {args.memoryLimit:g} GB" if args.memoryLimit else "")))
+    summary.append(("Costliest task", f"{data['costliest']}"))
 
-    # Mean number of tasks running in each second of the build, to color the chart.
-    running_mean         = mean_running_per_second(profile['steps'], wall_time)
-    running_mean_maximum = max(max(running_mean), 1.0)
-    time_maximum         = len(running_mean) - 1
+    # Tables of the tasks listed, by cost and by peak memory.
+    def table(rows, columns):
+        header = "".join(f"<th>{html.escape(column)}</th>" for column in columns)
+        body   = "".join("<tr>" + "".join(f"<td>{html.escape(str(cell))}</td>" for cell in row) + "</tr>\n" for row in rows)
+        return f"<table><thead><tr>{header}</tr></thead><tbody>\n{body}</tbody></table>"
+    table_cost = table(
+        [
+            (task['name'], task['kind'], f"{task['end'] - task['start']:.1f}", f"{task['cost']:.1f}",
+             f"{100.0 * task['cost'] / max(wall_time, 1.0e-6):.2f}%", format_memory(task['memoryKB']))
+            for task in sorted(tasks_listed, key=lambda task: task['cost'], reverse=True)
+        ],
+        ("Task", "Kind", "Duration (s)", "Cost (s)", "Share of build", "Peak memory"),
+    )
+    table_memory = table(
+        [
+            (task['name'], task['kind'], format_memory(task['memoryKB']))
+            for task in sorted(tasks, key=lambda task: task['memoryKB'], reverse=True)[:25]
+        ],
+        ("Task", "Kind", "Peak memory"),
+    ) if memory_available else "<p>No memory measurements are available.</p>"
 
-    # Create output.
-    gradient = {
-        'fraction':   [0.0,   1.0],
-        'hue':        [0.0, 120.0],
-        'saturation': [1.0,   1.0],
-        'value':      [1.0,   1.0],
-    }
-
+    page = PAGE_TEMPLATE
+    page = page.replace("@SUMMARY@", "".join(
+        f"<div class=\"stat\"><div class=\"label\">{html.escape(label)}</div><div class=\"value\">{html.escape(value)}</div></div>"
+        for label, value in summary
+    ))
+    page = page.replace("@LISTED@", html.escape(
+        f"The {len(tasks_listed)} tasks which ran for {args.durationMinimum:g} s or longer, "
+        f"with {100.0 * cost_listed / max(wall_time, 1.0e-6):.1f}% of the build's cost. "
+        f"A task's cost is its share of the build's wall time: the integral, over its run, of 1/N, "
+        f"where N is the number of tasks running."
+    ))
+    page = page.replace("@TABLE_COST@",   table_cost  )
+    page = page.replace("@TABLE_MEMORY@", table_memory)
+    page = page.replace("@DATA@",         script_json(data))
     with open(args.profileFile, 'w') as out:
-        out.write("<html>\n")
-        out.write(" <head>\n")
-        out.write(" <title>Galacticus Build Profile</title>\n")
-        out.write("  <style>\n")
-        out.write("   body { font:16px Calibri;}\n")
-        out.write("   td, th {\n")
-        out.write("           margin: 0;\n")
-        out.write("           border: 1px;\n")
-        out.write("           height: 1em;\n")
-        out.write("           white-space: nowrap;\n")
-        out.write("           border-top-width: 0px;\n")
-        out.write("           width: 1px;\n")
-        out.write("          }\n")
-        out.write("   div {\n")
-        out.write("        width: 500px;\n")
-        out.write("        overflow-x: scroll;\n")
-        out.write("        margin-left: 22em;\n")
-        out.write("        overflow-y: visible;\n")
-        out.write("        padding-bottom: 1px;\n")
-        out.write("       }\n")
-        out.write("   .headcol {\n")
-        out.write("             position: absolute;\n")
-        out.write("             width: 0em;\n")
-        out.write("             left: 0;\n")
-        out.write("             top: auto;\n")
-        out.write("             border-top-width: 1px;\n")
-        out.write("             margin-top: -1px;\n")
-        out.write("            }\n")
-        out.write("   .headcolbold {\n")
-        out.write("             position: absolute;\n")
-        out.write("             width: 0em;\n")
-        out.write("             left: 0;\n")
-        out.write("             top: auto;\n")
-        out.write("             border-top-width: 1px;\n")
-        out.write("             margin-top: -1px;\n")
-        out.write("             color: red;\n")
-        out.write("            }\n")
-        out.write("  </style>\n")
-        out.write(" </head>\n")
+        out.write(page)
 
-        # Table of build profile.
-        out.write("<body>\n")
-        out.write(
-            f"Total build time = {wall_time:.0f} seconds, over {len(tasks)} tasks "
-            f"({task_seconds:.0f} task-seconds: a mean of {task_seconds / max(wall_time, 1.0e-6):.2f} tasks "
-            f"running, and at most {profile['runningMaximum']})<p>\n"
-        )
-        if memory_available:
-            out.write(
-                f"Estimated peak memory usage = {format_memory(memory_peak)} "
-                f"(at {memory_peak_time:.0f} seconds; the sum of the peak memory of all tasks running "
-                f"together, so an upper bound)<p>\n"
-            )
-        out.write(
-            f"Build profile (the {len(tasks_shown)} tasks which ran for {args.durationMinimum} seconds or longer, "
-            f"with {100.0 * cost_shown / max(wall_time, 1.0e-6):5.2f}% of the total cost; the other "
-            f"{len(tasks) - len(tasks_shown)} tasks are not shown)<br>\n"
-        )
-        out.write("<div>\n")
-        out.write("<table id=\"chart\" style=\"border-spacing: 0; border-collapse: separate; border-top: 1px\">\n")
-        out.write("</table>\n")
-        out.write("</div><p>\n")
 
-        # Table of task costs.
-        tasks_ordered = sorted(tasks_shown, key=lambda t: t['cost'], reverse=True)
-        out.write("Task costs (ordered)<br>\n")
-        out.write("<table>\n")
-        out.write("<tr><th>Task</th><th>Cost</th><th></th><th>Peak memory</th></tr>\n")
-        for task in tasks_ordered:
-            out.write(
-                f"<tr><td>{html.escape(task['description'])}</td>"
-                f"<td>{task['cost']:7.2f}</td>"
-                f"<td>({100.0 * task['cost'] / max(wall_time, 1.0e-6):5.2f}%)</td>"
-                f"<td>{format_memory(task['memoryKB'])}</td></tr>\n"
-            )
-        out.write("</table>\n")
+# The report page. The timeline is drawn on a canvas by the script below (no external libraries are needed).
+PAGE_TEMPLATE = r"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galacticus Build Profile</title>
+<style>
+ :root {
+  --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --grid: #d8dee4; --panel: #f6f8fa; --limit: #cf222e;
+  --compile: #0072b2; --link: #d55e00; --preprocess: #009e73; --script: #cc79a7; --other: #8c959f;
+  --running: #0072b2; --memory: #e69f00;
+ }
+ @media (prefers-color-scheme: dark) {
+  :root {
+   --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --grid: #30363d; --panel: #161b22; --limit: #ff7b72;
+   --compile: #56b4e9; --link: #e69f00; --preprocess: #2fc49a; --script: #e08cc0; --other: #6e7681;
+   --running: #56b4e9; --memory: #f0c050;
+  }
+ }
+ body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+ h1 { font-size: 20px; margin: 0 0 12px; }
+ h2 { font-size: 16px; margin: 24px 0 8px; }
+ .stats { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+ .stat { background: var(--panel); border: 1px solid var(--grid); border-radius: 6px; padding: 6px 12px; min-width: 7em; }
+ .stat .label { color: var(--muted); font-size: 12px; }
+ .stat .value { font-size: 16px; font-variant-numeric: tabular-nums; }
+ .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 6px; color: var(--muted); font-size: 12px; }
+ .legend span { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
+ .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+ button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--grid); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
+ #timeline-box { position: relative; }
+ canvas { display: block; width: 100%; cursor: crosshair; touch-action: none; }
+ #tooltip { position: absolute; pointer-events: none; display: none; max-width: 36em; background: var(--panel); border: 1px solid var(--grid);
+            border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); white-space: normal; z-index: 1; }
+ #tooltip .name { font-weight: 600; word-break: break-all; }
+ #tooltip .command { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; margin-top: 4px; max-height: 8em; overflow: hidden; }
+ .note { color: var(--muted); font-size: 12px; }
+ .table-box { overflow-x: auto; }
+ table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+ th, td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+ th { color: var(--muted); font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Galacticus build profile</h1>
+<div class="stats">@SUMMARY@</div>
 
-        # Table of task memory usage, ordered from most to least memory-hungry.
-        if memory_available:
-            tasks_by_memory = sorted(tasks_shown, key=lambda t: t['memoryKB'], reverse=True)
-            out.write("<p>Task peak memory (ordered)<br>\n")
-            out.write("<table>\n")
-            out.write("<tr><th>Task</th><th>Peak memory</th></tr>\n")
-            for task in tasks_by_memory:
-                out.write(
-                    f"<tr><td>{html.escape(task['description'])}</td>"
-                    f"<td>{format_memory(task['memoryKB'])}</td></tr>\n"
-                )
-            out.write("</table>\n")
-        # One color per second of the build, shared across all task rows, from the mean number of tasks
-        # running in that second.
-        colors = [
-            gradient_color(running / running_mean_maximum, gradient)
-            for running in running_mean
-        ]
-        # Descriptions are inserted into the chart as HTML, so are escaped here. `<` is also escaped
-        # in the JSON, so that no description can close the script element.
-        chart_tasks = [
-            {
-                'description':   html.escape(task['description']),
-                'isMaximumCost': task['isMaximumCost'],
-                'start':         min(int(task['start']), time_maximum),
-                'end':           min(max(int(math.ceil(task['end'])) - 1, int(task['start'])), time_maximum),
-            }
-            for task in tasks_shown
-        ]
-        out.write("  <script type=\"text/javascript\">\n")
-        out.write(f"   var colors = {json.dumps(colors)};\n")
-        out.write(f"   var tasks = {json.dumps(chart_tasks).replace('<', chr(92) + 'u003c')};\n")
-        out.write("   function makeChart() {\n")
-        out.write("    var rows = [];\n")
-        out.write("    for (var t of tasks) {\n")
-        out.write("     var cls = t.isMaximumCost ? 'headcolbold' : 'headcol';\n")
-        out.write("     var row = '<tr><th class=\"' + cls + '\">' + t.description + '</th>';\n")
-        out.write("     for (var i = 0; i < t.start; i++) row += '<td/>';\n")
-        out.write("     for (var i = t.start; i <= t.end; i++) {\n")
-        out.write("      row += '<td style=\"background: ' + colors[i] + '\"/>';\n")
-        out.write("     }\n")
-        out.write("     row += '</tr>';\n")
-        out.write("     rows.push(row);\n")
-        out.write("    }\n")
-        out.write("    document.getElementById('chart').innerHTML = rows.join('');\n")
-        out.write("   }\n")
-        out.write("   window.onload = makeChart;\n")
-        out.write("  </script>\n")
-        out.write("</body>\n")
-        out.write("</html>\n")
+<h2>Timeline</h2>
+<div class="controls">
+ <span class="legend" id="legend"></span>
+ <button id="reset" type="button">Reset zoom</button>
+ <span>Scroll to zoom, drag to pan, double-click to reset. The address records the view shown.</span>
+</div>
+<div id="timeline-box"><canvas id="timeline"></canvas><div id="tooltip"></div></div>
+<p class="note" id="timeline-note"></p>
+
+<h2>Costliest tasks</h2>
+<p class="note">@LISTED@</p>
+<div class="table-box">@TABLE_COST@</div>
+
+<h2>Most memory-hungry tasks</h2>
+<p class="note">Peak resident set size of each task, as measured by GNU <code>time</code>. For a link with <code>-flto=jobserver</code> this is the largest single process, not the sum of its parallel jobs.</p>
+<div class="table-box">@TABLE_MEMORY@</div>
+
+<script id="profile-data" type="application/json">@DATA@</script>
+<script>
+(function () {
+ "use strict";
+ const data    = JSON.parse(document.getElementById("profile-data").textContent);
+ const canvas  = document.getElementById("timeline");
+ const tooltip = document.getElementById("tooltip");
+ const context = canvas.getContext("2d");
+ const COLUMN  = {}; data.columns.forEach((name, i) => COLUMN[name] = i);
+ const tasks   = data.tasks;
+ const prof    = data.profile;
+ const GB      = 1024 * 1024;
+
+ // Layout, in CSS pixels.
+ const LEFT = 64, RIGHT = 12, PANEL = 90, GAP = 14, AXIS = 22, LANE = 14;
+ const top = { running: 4 };
+ top.memory = top.running + PANEL + GAP;
+ top.lanes  = top.memory  + PANEL + GAP;
+ const height = top.lanes + Math.max(data.lanes, 1) * LANE + AXIS;
+
+ // Tasks of each lane, in order of start time, for finding the task under the pointer.
+ const lanes = [];
+ for (let i = 0; i < data.lanes; i++) lanes.push([]);
+ tasks.forEach((task, i) => lanes[task[COLUMN.lane]].push(i));
+
+ let view  = { start: 0, end: Math.max(data.wallTime, 1e-3) };
+ let hover = null;
+ let width = 0;
+
+ function css(name) { return getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim(); }
+ function x(time)   { return LEFT + (time - view.start) / (view.end - view.start) * (width - LEFT - RIGHT); }
+ function time(px)  { return view.start + (px - LEFT) / (width - LEFT - RIGHT) * (view.end - view.start); }
+ function formatTime(seconds) {
+  if (seconds < 60) return seconds.toFixed(seconds < 10 ? 2 : 1) + " s";
+  const minutes = Math.floor(seconds / 60);
+  return minutes + ":" + String(Math.floor(seconds - 60 * minutes)).padStart(2, "0");
+ }
+
+ // Choose a tick spacing giving roughly one tick per 100 px.
+ function ticks() {
+  const span  = view.end - view.start;
+  const steps = [0.1, 0.2, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+  const want  = span / Math.max((width - LEFT - RIGHT) / 100, 1);
+  const step  = steps.find(s => s >= want) || steps[steps.length - 1];
+  const list  = [];
+  for (let t = Math.ceil(view.start / step) * step; t <= view.end; t += step) list.push(t);
+  return list;
+ }
+
+ // Draw a step profile from the binned data, for the bins in view. Where bins are narrower than a pixel, the
+ // greatest value of those in each pixel is drawn, so that peaks are kept at any zoom.
+ function stepPath(values, scale, panelTop) {
+  const base  = panelTop + PANEL;
+  const first = Math.max(Math.floor(view.start / prof.width), 0);
+  const last  = Math.min(Math.ceil(view.end / prof.width), values.length - 1);
+  const path  = new Path2D();
+  let group   = null;
+  const flush = () => {
+   path.lineTo(group.x0, base - group.value * scale);
+   path.lineTo(group.x1, base - group.value * scale);
+  };
+  path.moveTo(x(first * prof.width), base);
+  for (let i = first; i <= last; i++) {
+   const x0 = x(i * prof.width), x1 = x((i + 1) * prof.width);
+   if (group && Math.floor(x0) === Math.floor(group.x0)) {
+    group.value = Math.max(group.value, values[i]); group.x1 = x1;
+   } else {
+    if (group) flush();
+    group = { x0: x0, x1: x1, value: values[i] };
+   }
+  }
+  if (group) { flush(); path.lineTo(group.x1, base); }
+  return path;
+ }
+
+ function panel(panelTop, title, maximum, limit, unit, values, color, outline) {
+  const scale = PANEL / maximum;
+  context.fillStyle = css("muted");
+  context.font = "11px system-ui, sans-serif";
+  context.textAlign = "right"; context.textBaseline = "middle";
+  // Horizontal grid lines.
+  const step = niceStep(maximum / 3);
+  context.strokeStyle = css("grid"); context.lineWidth = 1;
+  for (let v = 0; v <= maximum + 1e-9; v += step) {
+   const y = Math.round(panelTop + PANEL - v * scale) + 0.5;
+   context.beginPath(); context.moveTo(LEFT, y); context.lineTo(width - RIGHT, y); context.stroke();
+   context.fillText(formatValue(v) + unit, LEFT - 6, y);
+  }
+  context.save();
+  context.beginPath(); context.rect(LEFT, panelTop - 2, width - LEFT - RIGHT, PANEL + 2); context.clip();
+  context.globalAlpha = 0.55; context.fillStyle = color;
+  context.fill(stepPath(values, scale, panelTop));
+  context.globalAlpha = 1;
+  if (outline) {
+   context.strokeStyle = color; context.lineWidth = 1;
+   context.stroke(stepPath(outline, scale, panelTop));
+  }
+  if (limit) {
+   const y = Math.round(panelTop + PANEL - limit * scale) + 0.5;
+   context.strokeStyle = css("limit"); context.setLineDash([5, 4]); context.lineWidth = 1.5;
+   context.beginPath(); context.moveTo(LEFT, y); context.lineTo(width - RIGHT, y); context.stroke();
+   context.setLineDash([]);
+  }
+  context.restore();
+  if (limit) {
+   const y = Math.round(panelTop + PANEL - limit * scale);
+   context.fillStyle = css("limit"); context.textAlign = "right"; context.textBaseline = "bottom";
+   context.fillText("limit " + formatValue(limit) + unit, width - RIGHT - 2, y - 2);
+  }
+  context.save();
+  context.translate(12, panelTop + PANEL / 2); context.rotate(-Math.PI / 2);
+  context.textAlign = "center"; context.fillStyle = css("fg"); context.fillText(title, 0, 0);
+  context.restore();
+ }
+ function niceStep(raw) {
+  const power = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1e-9))));
+  for (const m of [1, 2, 5, 10]) if (m * power >= raw) return m * power;
+  return 10 * power;
+ }
+ function formatValue(v) { return Number.isInteger(v) ? String(v) : v.toFixed(1); }
+
+ function draw() {
+  const ratio = window.devicePixelRatio || 1;
+  width = canvas.clientWidth;
+  canvas.width  = Math.round(width  * ratio);
+  canvas.height = Math.round(height * ratio);
+  canvas.style.height = height + "px";
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  context.clearRect(0, 0, width, height);
+
+  // Running tasks: the mean in each bin (filled) and the greatest (line), against the job limit.
+  const runningMaximum = Math.max(data.jobs || 0, ...prof.runningMaximum) * 1.1;
+  panel(top.running, "Running", runningMaximum, data.jobs, "", prof.runningMean, css("running"), prof.runningMaximum);
+  // Summed peak memory of running tasks, in GB, against the machine's memory.
+  const memoryGB = prof.memoryMaximumKB.map(v => v / GB);
+  const memoryMaximum = Math.max(data.memoryLimitKB ? data.memoryLimitKB / GB : 0, ...memoryGB, 0.1) * 1.1;
+  panel(top.memory, "Memory", memoryMaximum, data.memoryLimitKB ? data.memoryLimitKB / GB : null, " GB", memoryGB, css("memory"), null);
+
+  // Lanes of tasks.
+  const colors = data.kinds.map(kind => css(kind));
+  context.save();
+  context.beginPath(); context.rect(LEFT, top.lanes, width - LEFT - RIGHT, data.lanes * LANE); context.clip();
+  context.fillStyle = css("panel"); context.fillRect(LEFT, top.lanes, width - LEFT - RIGHT, data.lanes * LANE);
+  for (let lane = 0; lane < data.lanes; lane++) {
+   for (const i of lanes[lane]) {
+    const task = tasks[i], start = task[COLUMN.start], end = start + task[COLUMN.duration];
+    if (end < view.start || start > view.end) continue;
+    const x0 = x(start), x1 = x(end);
+    context.fillStyle = colors[task[COLUMN.kind]];
+    context.fillRect(x0, top.lanes + lane * LANE + 1, Math.max(x1 - x0, 1), LANE - 2);
+   }
+  }
+  if (hover && hover.task !== null) {
+   const task = tasks[hover.task], start = task[COLUMN.start];
+   context.strokeStyle = css("fg"); context.lineWidth = 1.5;
+   context.strokeRect(x(start), top.lanes + task[COLUMN.lane] * LANE + 0.5, Math.max(x(start + task[COLUMN.duration]) - x(start), 1), LANE - 1);
+  }
+  context.restore();
+  context.fillStyle = css("muted"); context.textAlign = "right"; context.textBaseline = "middle";
+  context.save();
+  context.translate(12, top.lanes + data.lanes * LANE / 2); context.rotate(-Math.PI / 2);
+  context.textAlign = "center"; context.fillStyle = css("fg"); context.fillText("Tasks", 0, 0);
+  context.restore();
+
+  // Time axis, with grid lines through all panels.
+  context.textAlign = "center"; context.textBaseline = "top"; context.fillStyle = css("muted");
+  const axisTop = top.lanes + data.lanes * LANE;
+  for (const t of ticks()) {
+   const px = Math.round(x(t)) + 0.5;
+   context.strokeStyle = css("grid"); context.globalAlpha = 0.6;
+   context.beginPath(); context.moveTo(px, top.running); context.lineTo(px, axisTop); context.stroke();
+   context.globalAlpha = 1;
+   context.fillText(formatTime(t), px, axisTop + 5);
+  }
+  // Pointer position.
+  if (hover) {
+   const px = Math.round(x(hover.time)) + 0.5;
+   context.strokeStyle = css("fg"); context.globalAlpha = 0.5;
+   context.beginPath(); context.moveTo(px, top.running); context.lineTo(px, axisTop); context.stroke();
+   context.globalAlpha = 1;
+  }
+ }
+
+ // Find the task under the pointer, if any.
+ function taskAt(t, y) {
+  if (y < top.lanes || y >= top.lanes + data.lanes * LANE) return null;
+  const list = lanes[Math.floor((y - top.lanes) / LANE)];
+  // Allow a margin of two pixels, so that very short tasks can be found.
+  const margin = 2 * (view.end - view.start) / (width - LEFT - RIGHT);
+  let low = 0, high = list.length - 1, found = null;
+  while (low <= high) {
+   const middle = (low + high) >> 1, task = tasks[list[middle]];
+   if (task[COLUMN.start] - margin <= t) { found = middle; low = middle + 1; } else { high = middle - 1; }
+  }
+  if (found === null) return null;
+  const task = tasks[list[found]];
+  return t <= task[COLUMN.start] + task[COLUMN.duration] + margin ? list[found] : null;
+ }
+
+ function showTooltip(event) {
+  tooltip.replaceChildren();
+  const add = (text, cls) => { const div = document.createElement("div"); if (cls) div.className = cls; div.textContent = text; tooltip.appendChild(div); };
+  if (hover.task !== null) {
+   const task = tasks[hover.task], start = task[COLUMN.start], duration = task[COLUMN.duration];
+   add(data.names[task[COLUMN.name]], "name");
+   add(data.kinds[task[COLUMN.kind]] + ": " + formatTime(start) + " to " + formatTime(start + duration) + " (" + duration.toFixed(2) + " s)");
+   add("Cost " + task[COLUMN.cost].toFixed(2) + " s" + (task[COLUMN.memoryKB] > 0 ? ", peak memory " + (task[COLUMN.memoryKB] / 1024).toFixed(0) + " MB" : ""));
+   if (data.commands[hover.task]) add(data.commands[hover.task], "command");
+  } else {
+   const bin = Math.min(Math.max(Math.floor(hover.time / prof.width), 0), prof.runningMean.length - 1);
+   add(formatTime(hover.time), "name");
+   add("Running: " + prof.runningMean[bin].toFixed(2) + " mean, " + prof.runningMaximum[bin] + " at most");
+   add("Memory: " + (prof.memoryMaximumKB[bin] / GB).toFixed(2) + " GB at most");
+  }
+  tooltip.style.display = "block";
+  const box = canvas.parentElement.getBoundingClientRect();
+  let left = event.clientX - box.left + 14, topPx = event.clientY - box.top + 14;
+  if (left + tooltip.offsetWidth > box.width) left = Math.max(event.clientX - box.left - tooltip.offsetWidth - 14, 0);
+  tooltip.style.left = left + "px"; tooltip.style.top = topPx + "px";
+ }
+
+ // Interaction: zoom with the wheel about the pointer, pan by dragging, reset by double-click.
+ let drag = null;
+ function clampView(start, end) {
+  const span = Math.min(Math.max(end - start, 0.05), data.wallTime);
+  start = Math.min(Math.max(start, 0), data.wallTime - span);
+  view = { start: start, end: start + span };
+ }
+ // The view is recorded in the page's URL (as `#<start>-<end>`, in seconds), so that it can be linked to.
+ function viewFromHash() {
+  const match = /^#(\d+(?:\.\d*)?)-(\d+(?:\.\d*)?)$/.exec(window.location.hash);
+  if (match) clampView(parseFloat(match[1]), parseFloat(match[2])); else clampView(0, data.wallTime);
+ }
+ let hashTimer = null;
+ function recordView() {
+  clearTimeout(hashTimer);
+  hashTimer = setTimeout(() => {
+   const whole = view.start <= 0 && view.end >= data.wallTime;
+   history.replaceState(null, "", whole ? window.location.pathname + window.location.search
+                                        : "#" + view.start.toFixed(2) + "-" + view.end.toFixed(2));
+  }, 250);
+ }
+ window.addEventListener("hashchange", () => { viewFromHash(); draw(); });
+ canvas.addEventListener("wheel", event => {
+  event.preventDefault();
+  const rect = canvas.getBoundingClientRect(), t = time(event.clientX - rect.left);
+  const factor = Math.exp(event.deltaY * 0.002);
+  clampView(t - (t - view.start) * factor, t + (view.end - t) * factor);
+  recordView();
+  draw();
+ }, { passive: false });
+ canvas.addEventListener("pointerdown", event => { drag = { x: event.clientX, view: view }; canvas.setPointerCapture(event.pointerId); });
+ canvas.addEventListener("pointerup",   () => { drag = null; });
+ canvas.addEventListener("pointermove", event => {
+  const rect = canvas.getBoundingClientRect(), px = event.clientX - rect.left, py = event.clientY - rect.top;
+  if (drag) {
+   const shift = (event.clientX - drag.x) / (width - LEFT - RIGHT) * (drag.view.end - drag.view.start);
+   clampView(drag.view.start - shift, drag.view.end - shift);
+   recordView();
+  }
+  if (px < LEFT || px > width - RIGHT) { hover = null; tooltip.style.display = "none"; draw(); return; }
+  const t = time(px);
+  hover = { time: t, task: taskAt(t, py) };
+  draw();
+  if (!drag) showTooltip(event); else tooltip.style.display = "none";
+ });
+ canvas.addEventListener("pointerleave", () => { hover = null; tooltip.style.display = "none"; draw(); });
+ canvas.addEventListener("dblclick", () => { clampView(0, data.wallTime); recordView(); draw(); });
+ document.getElementById("reset").addEventListener("click", () => { clampView(0, data.wallTime); recordView(); draw(); });
+ window.addEventListener("resize", draw);
+ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+
+ // Legend and notes.
+ const legend = document.getElementById("legend");
+ data.kinds.forEach(kind => {
+  const span = document.createElement("span"), swatch = document.createElement("i");
+  swatch.style.background = css(kind); span.append(swatch, kind); legend.appendChild(span);
+ });
+ const limits = [];
+ if (data.jobs)          limits.push("the job limit (" + data.jobs + ")");
+ if (data.memoryLimitKB) limits.push("the machine's memory (" + (data.memoryLimitKB / GB).toFixed(0) + " GB)");
+ document.getElementById("timeline-note").textContent =
+  "Running: the mean number of tasks running (filled) and the most (line)" +
+  (limits.length ? "; dashed lines show " + limits.join(" and ") : "") + ". " +
+  "Memory: the sum of the peak memory of the tasks running (an upper bound). " +
+  "Tasks are packed into lanes. " + data.tasksDrawn + " of " + data.tasksTotal + " tasks are drawn: shell commands (kind \"other\") " +
+  "shorter than " + data.drawMinimum + " s are not, but are counted in the profiles above them.";
+ viewFromHash();
+ draw();
+})();
+</script>
+</body>
+</html>
+"""
 
 
 if __name__ == "__main__":

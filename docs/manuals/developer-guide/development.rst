@@ -545,19 +545,38 @@ with RFC 3339 start/stop times (with microseconds where ``date`` supports them, 
 
 .. code-block:: none
 
-   ./scripts/build/buildProfiler.py build.log profile.html --durationMinimum 10
+   ./scripts/build/buildProfiler.py build.log profile.html --durationMinimum 10 --jobs 4 --memoryLimit 16
 
-will parse timing data from ``build.log`` and generate a web page ``profile.html`` showing the results. In this case the ``--durationMinimum 10`` option specifies that only commands which took 10 or more seconds to run should be shown in the report. (Reducing this limit will lead to a very long report.) The limit affects only what is shown: the build's parallelism, the costs of commands, and its memory use are all found from every command.
+will parse timing data from ``build.log`` and generate a web page ``profile.html`` showing the results. The page is self-contained (its data are embedded in it, and it needs no external libraries), so it can be opened directly from disk. The options are:
 
-The profile report begins by listing the total time taken for the build, the number of commands, and the mean and greatest number of them running together, together with an estimate of the peak memory used by the build---the greatest sum of the peak memory of all commands running together (an upper bound, since their peaks need not coincide). Following that is a list of the commands shown, in the order they completed. Next to each command is a bar which extends from the start to the end time of the command. Each second of the bar is colored to indicate the degree of build parallelism at that time (the mean number of commands running during that second)---green shows maximum parallelism, while red shows no parallelism (i.e. a single command was running at that time).
+``--durationMinimum``
+   the shortest duration (in seconds) of the commands listed in the report's table of costliest commands. It affects only that list: the build's parallelism, the costs of commands, and its memory use are all found from every command;
 
-Finally, each command is assigned a "cost", :math:`\chi`. This is defined as:
+``--jobs``
+   the number of parallel make jobs (``-j``) of the build, drawn as a limit on the number of commands running;
+
+``--memoryLimit``
+   the memory (in GB) of the machine which ran the build, drawn as a limit on the memory used.
+
+The report begins by listing the total time taken for the build, the number of commands, the mean and greatest number of them running together, an estimate of the peak memory used by the build, and the costliest command (see below). The peak memory is the greatest sum of the peak memory of all commands running together, so is an upper bound, since their peaks need not coincide.
+
+Next is a timeline of the build, in three panels sharing a time axis:
+
+* the number of commands running: the mean over short intervals (filled) and the greatest (line), against the job limit;
+* the summed peak memory of the commands running, against the machine's memory;
+* the commands themselves, packed into lanes (as few as the most commands running together) and colored by kind. Shell commands of kind ``other`` shorter than 0.05 seconds (most of a build's commands) are not drawn, but are counted in the panels above.
+
+Scroll to zoom about the pointer, drag to pan, and double-click (or use the button) to reset. Hovering over a command shows its name, kind, times, cost, peak memory and (for commands of 1 second or more) its full command line; hovering elsewhere shows the number of commands running and the memory in use. The page's address records the time range shown (as ``#<start>-<end>``, in seconds), so a link can show a chosen part of the build.
+
+Each command is assigned a "cost", :math:`\chi`. This is defined as:
 
 .. math::
 
    \chi = \int_{t_\mathrm{start}}^{t_\mathrm{end}} \frac{\mathrm{d}t}{N(t)},
 
-where :math:`t_\mathrm{start}` and :math:`t_\mathrm{end}` are the start and end times of the command, and :math:`N(t)` is the number of commands running in parallel at time :math:`t`. The costs of all commands sum to the time during which any command was running, so a command's cost is its share of the build's wall time. Cost is therefore higher for commands which run longer and for commands which are executed with less parallelism. A ranked list of commands, from most to least costly is included in the report. The report also shows the peak memory used by each command, together with a ranking of commands from most to least memory-hungry, to help identify the largest memory consumers in the build.
+where :math:`t_\mathrm{start}` and :math:`t_\mathrm{end}` are the start and end times of the command, and :math:`N(t)` is the number of commands running in parallel at time :math:`t`. The costs of all commands sum to the time during which any command was running, so a command's cost is its share of the build's wall time. Cost is therefore higher for commands which run longer and for commands which are executed with less parallelism. The report ends with a table of the commands listed, from most to least costly, and of the 25 most memory-hungry commands. Peak memory is measured by GNU ``time``, so for a link using ``-flto=jobserver`` it is that of the largest single process, not the sum of its parallel jobs.
+
+The CI builds run the profiler with the limits of the runner. The report of each build of master is published at ``dev/bench/meta/buildProfile.html`` on the project's GitHub Pages site, and the report and raw log of every CI build are kept as the ``build-profile`` and ``build-log`` artifacts.
 
 A historical note
 ~~~~~~~~~~~~~~~~~

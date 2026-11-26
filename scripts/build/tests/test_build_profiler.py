@@ -139,24 +139,66 @@ def test_whole_second_times():
     assert profile['runningMaximum'] == 1
 
 
-def test_mean_running_per_second():
-    tasks   = [_task(0, 2), _task(0.5, 1.5), _task(1.5, 2.25)]
+def test_assign_lanes():
+    # Tasks are packed into as few lanes as the greatest number running together, and no lane holds overlapping tasks.
+    tasks = [_task(0, 10), _task(1, 3), _task(3, 5), _task(2, 4), _task(10, 12), _task(4.5, 6)]
+    buildProfiler.analyze_tasks(tasks)
+    lanes = buildProfiler.assign_lanes(tasks)
+    assert lanes == 3
+    for lane in range(lanes):
+        members = sorted((task for task in tasks if task['lane'] == lane), key=lambda task: task['start'])
+        assert all(earlier['end'] <= later['start'] for earlier, later in zip(members, members[1:]))
+    # A task starting as another ends reuses its lane.
+    assert tasks[4]['lane'] == tasks[0]['lane']
+
+
+def test_bin_profile_keeps_peaks():
+    # A brief burst of memory and concurrency, much shorter than a bin, must survive binning.
+    tasks   = [_task(0, 100, memory=1000), _task(50.00, 50.01, memory=5000), _task(50.00, 50.01, memory=5000)]
     profile = buildProfiler.analyze_tasks(tasks)
-    assert buildProfiler.mean_running_per_second(profile['steps'], profile['wallTime']) == pytest.approx([1.5, 2.0, 0.25])
+    binned  = buildProfiler.bin_profile(profile['steps'], profile['wallTime'], bins=10)
+    assert binned['width'] == pytest.approx(10)
+    assert max(binned['memoryMaximumKB']) == 11000
+    assert max(binned['runningMaximum'])  == 3
+    # Means are time-weighted: the burst adds only 2 x 0.01 s to its 10 s bin.
+    assert binned['runningMean'][5] == pytest.approx(1.002)
+    assert binned['runningMean'][0] == pytest.approx(1.0)
+
+
+def test_timeline_data_selection():
+    # Short shell commands are not drawn; everything else is, and commands are included only for longer tasks.
+    tasks = [_task(0, 5, name='long'), _task(1, 1.01, name='tiny')]
+    tasks.append(dict(_task(2, 2.01, name='tinyCompile'), kind='compile'))
+    tasks.append(dict(_task(3, 3.5, name='script'), kind='sourceDigests'))
+    profile = buildProfiler.analyze_tasks(tasks)
+    data    = buildProfiler.timeline_data(tasks, profile, 20, jobs=4, memoryLimitGB=16)
+    drawn   = {data['names'][row[data['columns'].index('name')]]: row for row in data['tasks']}
+    assert set(drawn) == {'long', 'tinyCompile', 'script'}
+    assert data['kinds'][drawn['script'][data['columns'].index('kind')]] == 'script'
+    assert list(data['commands'].values()) == ['long']
+    assert data['memoryLimitKB'] == 16 * 1024 * 1024
+    assert data['tasksTotal'] == 4 and data['tasksDrawn'] == 3
 
 
 def test_report_counts_all_tasks(tmp_path):
-    # End to end: the report's totals come from all tasks, not only those long enough to be shown.
-    lines = []
-    for task in [_task(0, 30, memory=1000, name='true')] + [_task(10 + i, 11 + i, memory=500, name='echo') for i in range(20)]:
-        lines.append(f"++Task: {{{task['startTime'].isoformat(' ')}|{task['endTime'].isoformat(' ')}|{task['memoryKB']}}} '{task['name']}'")
-    lines.append(f"++Task: {{{_task(40, 41)['startTime'].isoformat(' ')}|{_task(40, 41)['endTime'].isoformat(' ')}|-1}} 'true'")
+    # End to end: the report's totals come from all tasks, not only those long enough to be listed; and task names
+    # and commands are escaped, both in the page and in its embedded data.
+    def line(task, command):
+        return f"++Task: {{{task['startTime'].isoformat(' ')}|{task['endTime'].isoformat(' ')}|{task['memoryKB']}}} '{command}'"
+    lines = [line(_task(0, 30, memory=1000), 'true </script><b>x</b> & y')]
+    lines += [line(_task(10 + i, 11 + i, memory=500), 'echo') for i in range(20)]
+    lines += [line(_task(40, 41), 'true')]
     log = tmp_path / 'build.log'
     log.write_text('\n'.join(lines) + '\n')
     report = tmp_path / 'profile.html'
-    subprocess.run([sys.executable, buildProfiler.__file__, str(log), str(report), '--durationMinimum', '20'], check=True)
+    subprocess.run([sys.executable, buildProfiler.__file__, str(log), str(report), '--durationMinimum', '20', '--jobs', '4'],
+                   check=True)
     text = report.read_text()
-    assert 'Total build time = 41 seconds, over 22 tasks' in text
-    assert 'Estimated peak memory usage = 1.5 MB'          in text
+    assert '<div class="value">41 s</div>'     in text
+    assert '<div class="value">22</div>'       in text
     # The long task's cost: 10 s alone, 20 s beside one short task, 0 s further alone.
-    assert '<td>  20.00</td>'                               in text
+    assert '<td>20.0</td>'                     in text
+    # Escaping: no raw markup from the command reaches the page.
+    assert '<b>x</b>'  not in text
+    assert text.count('</script>') == 2
+    assert '&lt;b&gt;x&lt;/b&gt; &amp; y'      in text
