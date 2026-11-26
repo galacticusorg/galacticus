@@ -5,13 +5,13 @@ import xml.etree.ElementTree as ET
 import h5py
 import numpy as np
 
-# Check that the AxionCAMB transfer function accounts for the curvature and the dark energy equation of state of the cosmology.
-# Transfer functions are computed, using both AxionCAMB (with its fuzzy dark matter) and CLASS (with cold dark matter, as an
-# independent reference), for a flat, cosmological constant cosmology; for a non-flat cosmology with the same matter density but
-# less dark energy; and for dark energy with equation of state w=-0.8. On scales well above the fuzzy dark matter suppression
-# scale (k <= 1/Mpc), the ratio of each transfer function to that of the flat, cosmological constant cosmology, as computed by
-# AxionCAMB, must match that computed by CLASS: the median (over wavenumber) difference between the two must be less than a tenth
-# of the median size of the effect. (Medians are used because AxionCAMB's tabulated transfer function has a small, localized
+# Check that the AxionCAMB and CAMB transfer functions account for the curvature and the dark energy equation of state of the
+# cosmology. Transfer functions are computed, using AxionCAMB (with its fuzzy dark matter), CAMB (with cold dark matter), and CLASS
+# (with cold dark matter, as an independent reference), for a flat, cosmological constant cosmology; for a non-flat cosmology with
+# the same matter density but less dark energy; and for dark energy with equation of state w=-0.8. On scales well above the fuzzy
+# dark matter suppression scale (k <= 1/Mpc), the ratio of each transfer function to that of the flat, cosmological constant
+# cosmology, as computed by AxionCAMB or CAMB, must match that computed by CLASS: the median (over wavenumber) difference between
+# the two must be less than a tenth of the median size of the effect. (Medians are used because AxionCAMB's tabulated transfer function has a small, localized
 # defect around k=0.04/Mpc - its logarithmic slope jumps by about 0.1 over a few points, in every cosmology - which, falling at
 # slightly different wavenumbers for each cosmology, gives differences from CLASS of a few times 10^-4 there; elsewhere the codes
 # agree to about 10^-5.)
@@ -24,7 +24,7 @@ variants = {
     "darkEnergyW" : {"w0"             : "-0.8"},
 }
 transferFunctions = {}
-for code in ("AxionCAMB","CLASS"):
+for code in ("AxionCAMB","CAMB","CLASS"):
     for label, changes in variants.items():
         tree       = ET.parse("parameters/powerSpectrumAxionCAMB.xml")
         parameters = tree.getroot()
@@ -32,8 +32,15 @@ for code in ("AxionCAMB","CLASS"):
         task = parameters.find("task")
         task.find("wavenumberMinimum").set("value","1.0e-2")
         task.find("wavenumberMaximum").set("value","1.0e+0")
+        if code == "CAMB":
+            transferFunction = parameters.find("transferFunction")
+            transferFunction.set("value","CAMB")
+            for child in list(transferFunction):
+                transferFunction.remove(child)
+            ET.SubElement(transferFunction,"cambCountPerDecade",{"value": "100"})
         if code == "CLASS":
             parameters.find("transferFunction"  ).set("value","CLASSCDM")
+        if code in ("CAMB","CLASS"):
             darkMatterParticle = parameters.find("darkMatterParticle")
             for child in list(darkMatterParticle):
                 darkMatterParticle.remove(child)
@@ -59,13 +66,14 @@ for code in ("AxionCAMB","CLASS"):
             transferFunctions[(code,label)] = model["Outputs/Output1/transferFunction"][:]
 print("SUCCESS: models run")
 
-for label in ("curved","darkEnergyW"):
-    ratioAxionCAMB = transferFunctions[("AxionCAMB",label)]/transferFunctions[("AxionCAMB","flat")]
-    ratioCLASS     = transferFunctions[("CLASS"    ,label)]/transferFunctions[("CLASS"    ,"flat")]
-    effect         = np.median(np.abs(ratioCLASS-1.0))
-    difference     = np.median(np.abs(ratioAxionCAMB-ratioCLASS))
-    message        = f"transfer function ratio for the '{label}' cosmology: median difference between AxionCAMB and CLASS {difference:.3e}, median size of effect (CLASS) {effect:.3e}"
-    if effect > 1.0e-4 and difference < 0.1*effect:
-        print(f"SUCCESS: {message}")
-    else:
-        print(f"FAILED: {message}")
+for code in ("AxionCAMB","CAMB"):
+    for label in ("curved","darkEnergyW"):
+        ratio      = transferFunctions[(code   ,label)]/transferFunctions[(code   ,"flat")]
+        ratioCLASS = transferFunctions[("CLASS",label)]/transferFunctions[("CLASS","flat")]
+        effect     = np.median(np.abs(ratioCLASS-1.0))
+        difference = np.median(np.abs(ratio-ratioCLASS))
+        message    = f"transfer function ratio for the '{label}' cosmology: median difference between {code} and CLASS {difference:.3e}, median size of effect (CLASS) {effect:.3e}"
+        if effect > 1.0e-4 and difference < 0.1*effect:
+            print(f"SUCCESS: {message}")
+        else:
+            print(f"FAILED: {message}")
