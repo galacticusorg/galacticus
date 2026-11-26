@@ -135,8 +135,11 @@ jobs:
           # `unconsolidatedBuild.yml`, which checks weekly that the code still builds that way).
           make BUILDPROFILE=yes -j4 Galacticus.exe 2>&1 | tee build.log
           set +o pipefail
-          # Draw the job limit (the -j above) and the runner's memory as limits in the report.
-          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs 4 --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo)
+          # Draw the job limit (the -j above) and the runner's memory as limits in the report, and write a summary of the
+          # build for the build history (which "Push build profile" adds it to, for builds of master).
+          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs 4 \
+            --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo) \
+            --summary buildProfileSummary.json --commit "${GITHUB_SHA}" --runUrl "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
           grep -vqzi error:          build.log || (echo "FAIL: errors found in build.log"          && false)
           grep -vqzi warning:        build.log || (echo "FAIL: warnings found in build.log"        && false)
           grep -vqzi 'is up to date' build.log || (echo "FAIL: 'is up to date' found in build.log" && false)
@@ -149,7 +152,9 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-profile
-          path: 'buildProfile.html'
+          path: |
+            buildProfile.html
+            buildProfileSummary.json
       - name: Upload build log
         # The raw build log (with the `++Task:` records of every task), so that a build profile can be re-rendered or compared
         # later. Kept apart from `build-profile`, whose contents the "Push build profile" step downloads into the checkout.
@@ -2675,12 +2680,19 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
       - name: Push build profile
         run: |
+          # Publish the build's profile, and add its summary to the build history. The history's script and viewer page
+          # are copied from master first, since checking out gh-pages removes them.
+          tmp=$(mktemp -d)
+          cp scripts/build/buildProfileHistory.py scripts/build/buildProfileHistory.html "$tmp/"
           git checkout gh-pages
           mkdir -p dev/bench/meta
           mv buildProfile.html dev/bench/meta/buildProfile.html
+          python3 "$tmp/buildProfileHistory.py" dev/bench/meta/buildProfileHistory.json buildProfileSummary.json
+          rm -f buildProfileSummary.json
+          cp "$tmp/buildProfileHistory.html" dev/bench/meta/buildProfileHistory.html
           git config --local user.email "github@users.noreply.github.com"
           git config --local user.name "github-action-validate"
-          git add dev/bench/meta/buildProfile.html
+          git add dev/bench/meta/buildProfile.html dev/bench/meta/buildProfileHistory.json dev/bench/meta/buildProfileHistory.html
           git commit -m "Update build profile"
           git push --set-upstream origin gh-pages
           git checkout -

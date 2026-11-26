@@ -202,3 +202,26 @@ def test_report_counts_all_tasks(tmp_path):
     assert '<b>x</b>'  not in text
     assert text.count('</script>') == 2
     assert '&lt;b&gt;x&lt;/b&gt; &amp; y'      in text
+
+
+def test_build_summary():
+    # The summary's totals, per-kind sums and tracked tasks; its date is the build's start, in UTC.
+    tasks  = [dict(_task(0, 100, memory=2 * 1024 * 1024, name='big.o'), kind='compile')]
+    tasks += [dict(_task(i, i + 0.01, memory=1000, name=f'small{i}.o'), kind='compile') for i in range(40)]
+    tasks += [_task(50, 51, name='mkdir'), dict(_task(100, 160, name='Galacticus.exe'), kind='link')]
+    tasks += [dict(_task(1, 2, name='a/b.o'), kind='sourceDigests')]
+    profile = buildProfiler.analyze_tasks(tasks)
+    summary = buildProfiler.build_summary(tasks, profile, commit='abc', runUrl='https://example/run', jobs=4, memoryLimitGB=16)
+    assert summary['schema'] == 1 and summary['source'] == 'ci' and summary['commit'] == 'abc'
+    assert summary['date'] == '2026-11-26T12:00:00+00:00'
+    assert summary['wallTime'] == pytest.approx(160)
+    assert summary['tasks'] == 44
+    assert set(summary['kinds']) == {'compile', 'link', 'other', 'script'}
+    assert summary['kinds']['compile']['tasks'] == 41
+    assert sum(kind['cost'] for kind in summary['kinds'].values()) == pytest.approx(160, abs=0.1)
+    names = [row[0] for row in summary['taskList']]
+    # The costliest tasks come first; all tasks are within the 30 costliest, or long, or large, so 30 are tracked here.
+    assert names[:2] == ['big.o', 'Galacticus.exe']
+    assert len(names) == 30
+    row = dict(zip(summary['taskColumns'], summary['taskList'][0]))
+    assert row == {'name': 'big.o', 'kind': 'compile', 'duration': 100, 'cost': pytest.approx(row['cost']), 'memoryKB': 2 * 1024 * 1024}

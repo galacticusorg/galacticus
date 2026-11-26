@@ -6,7 +6,7 @@ import json
 import math
 import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 
 # Parse profiling information from a build log file.
 # Andrew Benson (21-June-2021)
@@ -285,6 +285,53 @@ def timeline_data(tasks, profile, durationMinimum, jobs=None, memoryLimitGB=None
     }
 
 
+# Version of the build summary record (see `build_summary`), to be incremented on any incompatible change.
+SUMMARY_SCHEMA = 1
+
+
+def build_summary(tasks, profile, commit=None, runUrl=None, jobs=None, memoryLimitGB=None, tracked=100):
+    """Return a compact summary of a build, as recorded in the build history (see `buildProfileHistory.py`).
+
+    The summary holds the build's totals, the number, task-seconds and cost of its tasks of each kind, and the
+    duration, cost and peak memory of the tasks worth following from build to build: those of 5 s or more, those of
+    1 GB or more, and the 30 costliest, up to `tracked` tasks in all (costliest first).
+    """
+    kinds = {}
+    for task in tasks:
+        kind = kinds.setdefault(drawn_kind(task['kind']), {'tasks': 0, 'taskSeconds': 0.0, 'cost': 0.0})
+        kind['tasks']       += 1
+        kind['taskSeconds'] += task['end'] - task['start']
+        kind['cost']        += task['cost']
+    by_cost  = sorted(tasks, key=lambda task: task['cost'], reverse=True)
+    selected = [
+        task for i, task in enumerate(by_cost)
+        if i < 30 or task['end'] - task['start'] >= 5.0 or task['memoryKB'] >= 1024 * 1024
+    ][:tracked]
+    return {
+        'schema':         SUMMARY_SCHEMA,
+        'source':         'ci' if runUrl else 'local',
+        'commit':         commit,
+        'date':           min(task['startTime'] for task in tasks).astimezone(timezone.utc).isoformat(timespec='seconds'),
+        'runUrl':         runUrl,
+        'jobs':           jobs,
+        'memoryLimitKB':  int(memoryLimitGB * 1024 * 1024) if memoryLimitGB else None,
+        'wallTime':       round(profile['wallTime'], 2),
+        'taskSeconds':    round(sum(task['end'] - task['start'] for task in tasks), 2),
+        'tasks':          len(tasks),
+        'runningMaximum': profile['runningMaximum'],
+        'memoryPeakKB':   profile['memoryPeakKB'],
+        'kinds':          {
+            name: {'tasks': kind['tasks'], 'taskSeconds': round(kind['taskSeconds'], 2), 'cost': round(kind['cost'], 2)}
+            for name, kind in sorted(kinds.items())
+        },
+        'taskColumns':    ['name', 'kind', 'duration', 'cost', 'memoryKB'],
+        'taskList':       [
+            [task['name'], task['kind'], round(task['end'] - task['start'], 2), round(task['cost'], 2), task['memoryKB']]
+            for task in selected
+        ],
+    }
+
+
 def format_memory(kilobytes):
     """Return a human-readable memory size, or 'n/a' if the size is unknown."""
     if kilobytes is None or kilobytes < 0:
@@ -307,6 +354,12 @@ def main():
                         help="The number of parallel make jobs (`-j`) of the build, drawn as a limit in the report")
     parser.add_argument('--memoryLimit', type=float, default=None,
                         help="The memory (in GB) of the machine which ran the build, drawn as a limit in the report")
+    parser.add_argument('--summary', default=None,
+                        help="Path to which to write a summary of the build (JSON), for the build history")
+    parser.add_argument('--commit', default=None,
+                        help="The commit (hash) built, shown in the report and recorded in the summary")
+    parser.add_argument('--runUrl', default=None,
+                        help="The URL of the CI run which made the build, linked from the report and recorded in the summary")
     args = parser.parse_args()
 
     # Parse profiling information from the file. All tasks are kept: concurrency, cost, memory and the
@@ -361,7 +414,22 @@ def main():
         ("Task", "Kind", "Peak memory"),
     ) if memory_available else "<p>No memory measurements are available.</p>"
 
+    if args.summary:
+        with open(args.summary, 'w') as out:
+            json.dump(build_summary(tasks, profile, args.commit, args.runUrl, args.jobs, args.memoryLimit), out,
+                      separators=(',', ':'))
+
+    # The context of the build: when, what, and where.
+    context = [f"Built {min(task['startTime'] for task in tasks).strftime('%Y-%m-%d %H:%M %Z').strip()}"]
+    if args.commit:
+        commit = html.escape(args.commit)
+        context.append(f"from commit <a href=\"{REPOSITORY_URL}/commit/{commit}\"><code>{commit[:10]}</code></a>")
+    if args.runUrl:
+        context.append(f"in <a href=\"{html.escape(args.runUrl)}\">this CI run</a>")
+    context = " ".join(context) + f". <a href=\"{HISTORY_URL}\">Build history</a>."
+
     page = PAGE_TEMPLATE
+    page = page.replace("@CONTEXT@", context)
     page = page.replace("@SUMMARY@", "".join(
         f"<div class=\"stat\"><div class=\"label\">{html.escape(label)}</div><div class=\"value\">{html.escape(value)}</div></div>"
         for label, value in summary
@@ -378,6 +446,10 @@ def main():
     with open(args.profileFile, 'w') as out:
         out.write(page)
 
+
+# The repository, and the build history page on its GitHub Pages site.
+REPOSITORY_URL = "https://github.com/galacticusorg/galacticus"
+HISTORY_URL    = "https://galacticusorg.github.io/galacticus/dev/bench/meta/buildProfileHistory.html"
 
 # The report page. The timeline is drawn on a canvas by the script below (no external libraries are needed).
 PAGE_TEMPLATE = r"""<!DOCTYPE html>
@@ -417,6 +489,7 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
  #tooltip .name { font-weight: 600; word-break: break-all; }
  #tooltip .command { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; margin-top: 4px; max-height: 8em; overflow: hidden; }
  .note { color: var(--muted); font-size: 12px; }
+ a { color: var(--compile); }
  .table-box { overflow-x: auto; }
  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
  th, td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
@@ -425,6 +498,7 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
 </head>
 <body>
 <h1>Galacticus build profile</h1>
+<p class="note">@CONTEXT@</p>
 <div class="stats">@SUMMARY@</div>
 
 <h2>Timeline</h2>

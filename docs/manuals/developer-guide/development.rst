@@ -389,6 +389,9 @@ Scripts (all under ``scripts/build/``):
 ``buildProfiler.py``
    Generates an HTML report from a ``compileprof`` build log (see Section :galacticus-ref:`buildProfiling`);
 
+``buildProfileHistory.py``, ``buildProfileHistory.html``
+   Add the summary of a build to the build history, and display the history (see Section :galacticus-ref:`buildProfiling`);
+
 ``codeDirectivesParse.py``
    Discovers and parses directives embedded in source files. Generates ``make`` rules for the resulting dependencies (in ``Makefile_Directives``) and a file providing a mapping of which files contain each directive (``directiveLocations.xml``);
 
@@ -577,6 +580,8 @@ Each command is assigned a "cost", :math:`\chi`. This is defined as:
 where :math:`t_\mathrm{start}` and :math:`t_\mathrm{end}` are the start and end times of the command, and :math:`N(t)` is the number of commands running in parallel at time :math:`t`. The costs of all commands sum to the time during which any command was running, so a command's cost is its share of the build's wall time. Cost is therefore higher for commands which run longer and for commands which are executed with less parallelism. The report ends with a table of the commands listed, from most to least costly, and of the 25 most memory-hungry commands. Peak memory is measured by GNU ``time``, so for a link using ``-flto=jobserver`` it is that of the largest single process, not the sum of its parallel jobs.
 
 The CI builds run the profiler with the limits of the runner. The report of each build of master is published at ``dev/bench/meta/buildProfile.html`` on the project's GitHub Pages site, and the report and raw log of every CI build are kept as the ``build-profile`` and ``build-log`` artifacts.
+
+The report also links to the build history, at ``dev/bench/meta/buildProfileHistory.html`` on the same site, which charts, over the builds of master, the build time, the estimated peak memory, the mean number of commands running, and the share of the build time taken by each kind of command. It lists the commands whose duration or peak memory changed most since the previous build, and charts the duration and peak memory of any one command over the builds. Its data are in ``buildProfileHistory.json`` beside it. With the ``--summary <file>`` option ``buildProfiler.py`` writes a summary of a build (its totals, its sums by kind of command, and the commands worth following from build to build: those of 5 seconds or more, of 1 GB or more, or among its 30 costliest), recording the commit and CI run given by the ``--commit`` and ``--runUrl`` options. For each build of master the CI/CD workflow adds this summary to the history with ``scripts/build/buildProfileHistory.py``, which keeps the most recent 1000 builds.
 
 A historical note
 ~~~~~~~~~~~~~~~~~
