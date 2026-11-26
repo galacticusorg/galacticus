@@ -40,7 +40,8 @@ Implements a transfer function class using the CAMB code.
      private
      logical                                            :: initialized
      class           (darkMatterParticleClass), pointer :: darkMatterParticle_      => null()
-     double precision                                   :: wavenumberMaximum
+     double precision                                   :: wavenumberMaximum                , equationOfState0, &
+          &                                                equationOfStateA
      logical                                            :: wavenumberMaximumReached
      integer                                            :: cambCountPerDecade
    contains
@@ -130,6 +131,7 @@ contains
     use :: Cosmology_Parameters , only : hubbleUnitsLittleH
     use :: Dark_Matter_Particles, only : darkMatterParticleCDM
     use :: Error                , only : Error_Report
+    use :: Interfaces_CLASS     , only : Interface_CLASS_Dark_Energy
     implicit none
     type            (transferFunctionCAMB               )                          :: self
     class           (darkMatterParticleClass            ), intent(in   ), target   :: darkMatterParticle_
@@ -170,6 +172,8 @@ contains
     self%factorWavenumberSmoothExtrapolation=2.0d0
     ! Set an empty file name - this will be generated when we run CAMB,
     self%fileName                           =  ""
+    ! Find the parameters of the dark energy equation of state to pass to CAMB.
+    call Interface_CLASS_Dark_Energy(self%cosmologyFunctions_,self%equationOfState0,self%equationOfStateA)
     return
   end function cambConstructorInternal
 
@@ -247,7 +251,7 @@ contains
        ! `cosmologicalMassVarianceFilteredPower`) may reach the maximum wavenumber anyway. The wavenumber required is set
        ! marginally below the maximum, by the same tolerance used to judge whether that maximum has been reached, so that a
        ! tabulation which ends a fraction short of it is accepted rather than recomputed on every run.
-       call Interface_CAMB_Transfer_Function(self%cosmologyParameters_,[self%redshift],self%wavenumberMaximum*exp(-0.01d0),self%wavenumberMaximum,self%cambCountPerDecade,self%fileName,self%wavenumberMaximumReached)
+       call Interface_CAMB_Transfer_Function(self%cosmologyParameters_,[self%redshift],self%wavenumberMaximum*exp(-0.01d0),self%wavenumberMaximum,self%cambCountPerDecade,self%fileName,self%wavenumberMaximumReached,equationOfState0=self%equationOfState0,equationOfStateA=self%equationOfStateA)
        ! Read the newly created file.
        call self%readFile(char(self%fileName),invalidateCache=.true.)
     end if
