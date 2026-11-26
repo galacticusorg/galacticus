@@ -1145,8 +1145,10 @@ contains
        \frac{-2\sqrt{\pi}\,\Gamma\left(\frac{3-\gamma}{2}\right)}{(1-\gamma)\Gamma\left(-\frac{\gamma}{2}\right)}
        + \frac{(1+x)^{\gamma-1}}{\sqrt{w}} \, {}_2F_1\left(-\frac{\gamma}{2},1;\frac{1}{2};w\right),
 
-    which is exact, not asymptotic. The series is used below :math:`x=1/10`, where it needs some twenty terms and
-    agrees with the direct evaluation to a part in :math:`10^{15}`; above that the direct evaluation is used, as
+    which is exact, not asymptotic. The series is used below :math:`x=1/10`. It is summed until a term falls below ``[precisionHypergeometric]``
+    times the sum: at :math:`x=1/10` that takes six to eight terms for the default tolerance of :math:`10^{-6}`, which then
+    agrees with the direct evaluation to about a part in :math:`10^7` (and some twenty terms, agreeing to a part in
+    :math:`10^{15}`, for a tolerance of :math:`10^{-15}`); above that the direct evaluation is used, as
     the series converges ever more slowly while the direct evaluation is at its most accurate.
 
     For :math:`\gamma_3 \ne 0` the first parameter is :math:`a=3/2-\gamma_3`, so that :math:`s \equiv c-a-b=\gamma_3-1/2`.
@@ -1180,8 +1182,8 @@ contains
          &                             gamma3                    , toleranceRelative
     ! Value of x below which the series in w is used in place of a direct evaluation.
     double precision, parameter     :: xSeriesMaximum    =0.1d+00
-    ! Maximum number of terms to accumulate in that series. Twenty are needed at the switch-over, so this is never
-    ! approached - it exists only to bound the loop.
+    ! Maximum number of terms to accumulate in that series. Some twenty are needed at the switch-over even for a tolerance of
+    ! 10⁻¹⁵, so this is never approached - it exists only to bound the loop.
     integer         , parameter     :: countTermsMaximum =1000
      ! Tolerance within which an argument of the Γ function is judged to sit on one of its poles.
     double precision, parameter     :: toleranceGammaPole=1.0d-12
