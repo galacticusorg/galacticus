@@ -230,14 +230,14 @@ contains
     ! defined before any node is evaluated: the guards in the rate and intervals functions read it even for zero-metallicity
     ! nodes, for which the factors depending on metallicity are not computed.)
     self%sigmaMolecularComplexNormalization=self%clumpingFactorMolecularComplex/mega**2
-    self%lastUniqueID               =-1_kind_int8
-    self%massGasPrevious            =-1.0d0
-    self%radiusPrevious             =-1.0d0
-    self%radiusCriticalPrevious     =-1.0d0
-    self%radiusMaximumPrevious      =-1.0d0
-    self%abundancesFuelPrevious     =-unitAbundances
-    self%surfaceDensityGasTruncation=-1.0d0
-    self%factorsComputed            =.false.
+    self%lastUniqueID                      =-1_kind_int8
+    self%massGasPrevious                   =-1.0d0
+    self%radiusPrevious                    =-1.0d0
+    self%radiusCriticalPrevious            =-1.0d0
+    self%radiusMaximumPrevious             =-1.0d0
+    self%abundancesFuelPrevious            =-unitAbundances
+    self%surfaceDensityGasTruncation       =-1.0d0
+    self%factorsComputed                   =.false.
     ! Set a pointer to the molecular hydrogen fraction fitting function to be used.
     select case (molecularFractionFast)
     case (.true.)
@@ -334,8 +334,8 @@ contains
     !!{RST
     Compute constant factors needed in the :cite:t:`krumholz_star_2009` star formation rule.
     !!}
-    use :: Abundances_Structure        , only : metallicityTypeLinearByMassSolar
-    use :: Galacticus_Nodes            , only : nodeComponentDisk               , treeNode
+    use :: Abundances_Structure, only : metallicityTypeLinearByMassSolar
+    use :: Galacticus_Nodes    , only : nodeComponentDisk               , treeNode
     implicit none
     class(starFormationRateSurfaceDensityDisksKrumholz2009), intent(inout) :: self
     type (treeNode                                        ), intent(inout) :: node
