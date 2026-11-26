@@ -131,7 +131,8 @@ contains
       <name>gamma3</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The exponent :math:`\gamma_3` of the factor :math:`(1-\sigma_\mathrm{p}^2/\sigma_\mathrm{c}^2)^{\gamma_3}` by which this class extends the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
+      The exponent :math:`\gamma_3` of the factor :math:`(1-\sigma_\mathrm{p}^2/\sigma_\mathrm{c}^2)^{\gamma_3}` by which this
+      class extends the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -139,7 +140,8 @@ contains
       <name>gamma4</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The exponent :math:`\gamma_4` of the factor :math:`(\mathrm{d}\log D/\mathrm{d}\log a)^{\gamma_4}` by which this class extends the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
+      The exponent :math:`\gamma_4` of the factor :math:`(\mathrm{d}\log D/\mathrm{d}\log a)^{\gamma_4}` by which this class
+      extends the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -147,7 +149,8 @@ contains
       <name>gamma5</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The exponent :math:`\gamma_5` of the factor :math:`|\alpha_\mathrm{p}|^{\gamma_5}` by which this class extends the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
+      The exponent :math:`\gamma_5` of the factor :math:`|\alpha_\mathrm{p}|^{\gamma_5}` by which this class extends the modified
+      merger rate expression of :cite:t:`parkinson_generating_2008`.
       </description>
       <source>parameters</source>
     </inputParameter>
