@@ -5,7 +5,9 @@ expands variables, but not shell substitutions, before passing a recipe line to 
 """
 
 import os
+import subprocess
 import sys
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -81,3 +83,80 @@ def test_parse_task_line_without_memory():
 
 def test_parse_other_lines():
     assert buildProfiler.parse_task_line("source=./work/build/a/b.p.F90; \\\n") is None
+
+
+def _task(start, end, memory=-1, name='task'):
+    """A task running from `start` to `end` seconds (after an arbitrary origin), with the given peak memory in kB."""
+    origin = datetime(2026, 11, 26, 12, 0, 0, tzinfo=timezone.utc)
+    return {
+        'name': name, 'kind': 'other', 'command': name, 'memoryKB': memory,
+        'startTime': origin + timedelta(seconds=start),
+        'endTime':   origin + timedelta(seconds=end),
+    }
+
+
+def test_concurrency_counts_short_tasks():
+    # A long task overlapped for half of its run by many short tasks, two at a time: during that half three tasks run,
+    # so the long task's cost is 50/1 + 50/3. A filter on duration must not change this, so it is applied after.
+    long  = _task(0, 100, name='long')
+    short = [_task(50 + i, 51 + i) for i in range(50)] + [_task(50 + i, 51 + i) for i in range(50)]
+    profile = buildProfiler.analyze_tasks([long] + short)
+    assert long['cost'] == pytest.approx(50 + 50 / 3)
+    assert profile['runningMaximum'] == 3
+    assert profile['wallTime']       == pytest.approx(100)
+
+
+def test_costs_sum_to_busy_time():
+    # Costs share out the time during which any task runs: here 0-10 and 20-30, with an idle gap between.
+    tasks   = [_task(0, 10), _task(5, 10), _task(2, 7), _task(20, 30), _task(25, 26)]
+    profile = buildProfiler.analyze_tasks(tasks)
+    assert sum(task['cost'] for task in tasks) == pytest.approx(20)
+    assert profile['wallTime'] == pytest.approx(30)
+
+
+def test_adjacent_tasks_do_not_overlap():
+    # A task which starts as another ends does not run beside it.
+    tasks   = [_task(0, 1, memory=100), _task(1, 2, memory=200), _task(2, 3, memory=300)]
+    profile = buildProfiler.analyze_tasks(tasks)
+    assert profile['runningMaximum'] == 1
+    assert profile['memoryPeakKB']   == 300
+    assert all(task['cost'] == pytest.approx(1) for task in tasks)
+
+
+def test_memory_peak_includes_short_tasks():
+    # The peak is the sum over all tasks running together, including those too short to be shown.
+    tasks   = [_task(0, 100, memory=1000), _task(40.0, 40.5, memory=500), _task(40.2, 40.3, memory=250), _task(60, 61, memory=-1)]
+    profile = buildProfiler.analyze_tasks(tasks)
+    assert profile['memoryPeakKB']   == 1750
+    assert profile['memoryPeakTime'] == pytest.approx(40.2)
+
+
+def test_whole_second_times():
+    # Logs with whole-second times give tasks of zero duration, which run beside nothing and cost nothing.
+    tasks   = [_task(0, 0), _task(0, 2), _task(1, 1)]
+    profile = buildProfiler.analyze_tasks(tasks)
+    assert [task['cost'] for task in tasks] == pytest.approx([0, 2, 0])
+    assert profile['runningMaximum'] == 1
+
+
+def test_mean_running_per_second():
+    tasks   = [_task(0, 2), _task(0.5, 1.5), _task(1.5, 2.25)]
+    profile = buildProfiler.analyze_tasks(tasks)
+    assert buildProfiler.mean_running_per_second(profile['steps'], profile['wallTime']) == pytest.approx([1.5, 2.0, 0.25])
+
+
+def test_report_counts_all_tasks(tmp_path):
+    # End to end: the report's totals come from all tasks, not only those long enough to be shown.
+    lines = []
+    for task in [_task(0, 30, memory=1000, name='true')] + [_task(10 + i, 11 + i, memory=500, name='echo') for i in range(20)]:
+        lines.append(f"++Task: {{{task['startTime'].isoformat(' ')}|{task['endTime'].isoformat(' ')}|{task['memoryKB']}}} '{task['name']}'")
+    lines.append(f"++Task: {{{_task(40, 41)['startTime'].isoformat(' ')}|{_task(40, 41)['endTime'].isoformat(' ')}|-1}} 'true'")
+    log = tmp_path / 'build.log'
+    log.write_text('\n'.join(lines) + '\n')
+    report = tmp_path / 'profile.html'
+    subprocess.run([sys.executable, buildProfiler.__file__, str(log), str(report), '--durationMinimum', '20'], check=True)
+    text = report.read_text()
+    assert 'Total build time = 41 seconds, over 22 tasks' in text
+    assert 'Estimated peak memory usage = 1.5 MB'          in text
+    # The long task's cost: 10 s alone, 20 s beside one short task, 0 s further alone.
+    assert '<td>  20.00</td>'                               in text

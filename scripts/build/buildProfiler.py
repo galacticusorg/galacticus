@@ -3,6 +3,7 @@ import argparse
 import colorsys
 import html
 import json
+import math
 import re
 import sys
 from datetime import datetime
@@ -104,6 +105,90 @@ def parse_task_line(line):
     }
 
 
+def analyze_tasks(tasks):
+    """Compute the concurrency, cost and memory profile of a build from all of its tasks.
+
+    Times are measured in seconds from the start of the earliest task, and each task is taken to run
+    over the half-open interval [start, end). Sets, for every task, `start` and `end` (times, in
+    seconds) and `cost`: the integral over the task's run of 1/N(t), where N(t) is the number of
+    tasks running at time t. The costs of all tasks sum to the time during which any task was
+    running, so a task's cost is its share of the build's wall time. Returns a dictionary holding:
+
+    `wallTime`
+        the time from the start of the earliest task to the end of the latest;
+    `steps`
+        the profile of the build, as a list of `(time, running, memoryKB)` tuples, each giving the
+        number of tasks running, and the sum of their peak resident set sizes, from that time until
+        the time of the next tuple;
+    `memoryPeakKB`, `memoryPeakTime`
+        the largest sum of peak resident set sizes of tasks running together, and when it occurred
+        (an upper bound on the memory in use, since the tasks' peaks need not coincide; tasks whose
+        memory was not measured contribute nothing);
+    `runningMaximum`
+        the largest number of tasks running together.
+    """
+    time_origin = min(task['startTime'] for task in tasks)
+    events      = []
+    for task in tasks:
+        task['start'] = (task['startTime'] - time_origin).total_seconds()
+        task['end']   = (task['endTime']   - time_origin).total_seconds()
+        memory        = max(task['memoryKB'], 0)
+        # A task which ends at the time another starts does not overlap it, so at equal times ends
+        # (sorting as 0) are processed before starts (sorting as 1).
+        events.append((task['start'], 1, +1, +memory))
+        events.append((task['end'  ], 0, -1, -memory))
+    events.sort(key=lambda event: (event[0], event[1]))
+    # Sweep through the events, building the step profile, and the cumulative integral of 1/N(t),
+    # from which the cost of each task is the difference of its values at the task's end and start.
+    steps            = []
+    cumulative       = {}
+    running          = 0
+    memory           = 0
+    integral         = 0.0
+    time_previous    = 0.0
+    memory_peak      = 0
+    memory_peak_time = 0.0
+    running_maximum  = 0
+    for time, _, change_running, change_memory in events:
+        if running > 0:
+            integral += (time - time_previous) / running
+        cumulative[time] = integral
+        running         += change_running
+        memory          += change_memory
+        time_previous    = time
+        if steps and steps[-1][0] == time:
+            steps[-1] = (time, running, memory)
+        else:
+            steps.append((time, running, memory))
+        if memory > memory_peak:
+            memory_peak      = memory
+            memory_peak_time = time
+        running_maximum = max(running_maximum, running)
+    for task in tasks:
+        task['cost'] = cumulative[task['end']] - cumulative[task['start']]
+    return {
+        'wallTime':       max(task['end'] for task in tasks),
+        'steps':          steps,
+        'memoryPeakKB':   memory_peak,
+        'memoryPeakTime': memory_peak_time,
+        'runningMaximum': running_maximum,
+    }
+
+
+def mean_running_per_second(steps, wall_time):
+    """Return the time-averaged number of tasks running during each whole second of the build."""
+    seconds = max(int(math.ceil(wall_time)), 1)
+    means   = [0.0] * seconds
+    for (time, running, _), (time_next, _, _) in zip(steps, steps[1:]):
+        # Spread this step over the seconds it covers.
+        while time < time_next:
+            second   = min(int(time), seconds - 1)
+            boundary = min(float(second + 1), time_next)
+            means[second] += running * (boundary - time)
+            time = boundary
+    return means
+
+
 def gradient_color(fraction, gradient):
     """Interpolate a color along a gradient and return a CSS hex string."""
     fracs = gradient['fraction']
@@ -137,97 +222,37 @@ def main():
                         help="The shortest duration task (in seconds) to include in the profile")
     args = parser.parse_args()
 
-    # Parse profiling information from the file.
-    tasks         = []
-    time_earliest = None
-    time_latest   = None
-
+    # Parse profiling information from the file. All tasks are kept: concurrency, cost, memory and the
+    # wall time are found from all of them, and the minimum duration applies only to what is shown.
     with open(args.buildLogFile) as f:
-        for line in f:
-            task = parse_task_line(line)
-            if task is None:
-                continue
-            duration = (task['endTime'] - task['startTime']).total_seconds()
-            # Process only tasks above the minimum duration.
-            if duration < args.durationMinimum:
-                continue
-            # Find earliest and latest times in the build.
-            if time_earliest is None or task['startTime'] < time_earliest:
-                time_earliest = task['startTime']
-            if time_latest is None or task['endTime'] > time_latest:
-                time_latest = task['endTime']
-            task['description'] = f"{task['name']} ({task['kind']})"
-            tasks.append(task)
-
+        tasks = [task for task in map(parse_task_line, f) if task is not None]
     if not tasks:
         print("No tasks found in build log.", file=sys.stderr)
         raise SystemExit(1)
+    for task in tasks:
+        task['description'] = f"{task['name']} ({task['kind']})"
 
     # Determine whether any memory usage information is available.
     memory_available = any(task['memoryKB'] > 0 for task in tasks)
 
-    # Find the maximum time (in seconds) for the build.
-    time_maximum = 0
-    for task in tasks:
-        task['start'] = int((task['startTime'] - time_earliest).total_seconds())
-        task['end']   = int((task['endTime']   - time_earliest).total_seconds())
-        if task['end'] > time_maximum:
-            time_maximum = task['end']
+    profile          = analyze_tasks(tasks)
+    wall_time        = profile['wallTime']
+    memory_peak      = profile['memoryPeakKB']
+    memory_peak_time = profile['memoryPeakTime']
+    task_seconds     = sum(task['end'] - task['start'] for task in tasks)
 
-    # Find the number of threads running during each second of the build.
-    thread_count_maximum = 0
-    thread_count = [0] * (time_maximum + 1)
-    # Use a sweep-line / difference-array approach to compute thread_count in O(tasks + seconds).
-    # diff[i] represents the change in thread count at time i.
-    diff = [0] * (time_maximum + 2)
-    for task in tasks:
-        start = task['start']
-        end = task['end']
-        if 0 <= start <= time_maximum:
-            diff[start] += 1
-        if end + 1 <= time_maximum:
-            diff[end + 1] -= 1
-    current = 0
-    for i in range(time_maximum + 1):
-        current += diff[i]
-        thread_count[i] = current
-        if thread_count[i] > thread_count_maximum:
-            thread_count_maximum = thread_count[i]
-
-    # Compute a cost for each task. This is the sum of the inverse of the number of threads running
-    # each second.
-    cost_maximum = 0.0
-    cost_total   = 0.0
-    task_maximum = None
-    for task in tasks:
-        task['cost']          = 0.0
+    # Select the tasks to show, and mark the costliest of them.
+    tasks_shown  = [task for task in tasks if task['end'] - task['start'] >= args.durationMinimum]
+    cost_shown   = sum(task['cost'] for task in tasks_shown)
+    for task in tasks_shown:
         task['isMaximumCost'] = False
-        for i in range(task['start'], task['end'] + 1):
-            task['cost'] += 1.0 / thread_count[i]
-        cost_total += task['cost']
-        if task['cost'] > cost_maximum:
-            cost_maximum = task['cost']
-            task_maximum = task
-    if task_maximum is not None:
-        task_maximum['isMaximumCost'] = True
+    if tasks_shown:
+        max(tasks_shown, key=lambda task: task['cost'])['isMaximumCost'] = True
 
-    # Estimate the peak memory usage of the build. For each second of the build, sum the peak resident
-    # set sizes of all tasks running at that time. This is an upper bound on the true concurrent memory
-    # usage, since the peak usage of each task need not occur simultaneously.
-    memory_peak      = 0
-    memory_peak_time = 0
-    if memory_available:
-        memory_diff = [0] * (time_maximum + 2)
-        for task in tasks:
-            if task['memoryKB'] > 0:
-                memory_diff[task['start']]     += task['memoryKB']
-                memory_diff[task['end']   + 1] -= task['memoryKB']
-        current = 0
-        for i in range(time_maximum + 1):
-            current += memory_diff[i]
-            if current > memory_peak:
-                memory_peak      = current
-                memory_peak_time = i
+    # Mean number of tasks running in each second of the build, to color the chart.
+    running_mean         = mean_running_per_second(profile['steps'], wall_time)
+    running_mean_maximum = max(max(running_mean), 1.0)
+    time_maximum         = len(running_mean) - 1
 
     # Create output.
     gradient = {
@@ -280,18 +305,21 @@ def main():
 
         # Table of build profile.
         out.write("<body>\n")
-        out.write(f"Total compile time = {time_maximum} seconds<p>\n")
+        out.write(
+            f"Total build time = {wall_time:.0f} seconds, over {len(tasks)} tasks "
+            f"({task_seconds:.0f} task-seconds: a mean of {task_seconds / max(wall_time, 1.0e-6):.2f} tasks "
+            f"running, and at most {profile['runningMaximum']})<p>\n"
+        )
         if memory_available:
             out.write(
                 f"Estimated peak memory usage = {format_memory(memory_peak)} "
-                f"(at {memory_peak_time} seconds, summed over tasks running for "
-                f"{args.durationMinimum} seconds or longer)<p>\n"
+                f"(at {memory_peak_time:.0f} seconds; the sum of the peak memory of all tasks running "
+                f"together, so an upper bound)<p>\n"
             )
-        # A build whose tasks all completed within one second has time_maximum=0; treat it as one
-        # second rather than dividing by zero.
         out.write(
-            f"Build profile (all tasks which ran for {args.durationMinimum} seconds or longer: "
-            f"{100.0 * cost_total / max(time_maximum, 1):5.2f}% of total time)<br>\n"
+            f"Build profile (the {len(tasks_shown)} tasks which ran for {args.durationMinimum} seconds or longer, "
+            f"with {100.0 * cost_shown / max(wall_time, 1.0e-6):5.2f}% of the total cost; the other "
+            f"{len(tasks) - len(tasks_shown)} tasks are not shown)<br>\n"
         )
         out.write("<div>\n")
         out.write("<table id=\"chart\" style=\"border-spacing: 0; border-collapse: separate; border-top: 1px\">\n")
@@ -299,7 +327,7 @@ def main():
         out.write("</div><p>\n")
 
         # Table of task costs.
-        tasks_ordered = sorted(tasks, key=lambda t: t['cost'], reverse=True)
+        tasks_ordered = sorted(tasks_shown, key=lambda t: t['cost'], reverse=True)
         out.write("Task costs (ordered)<br>\n")
         out.write("<table>\n")
         out.write("<tr><th>Task</th><th>Cost</th><th></th><th>Peak memory</th></tr>\n")
@@ -307,14 +335,14 @@ def main():
             out.write(
                 f"<tr><td>{html.escape(task['description'])}</td>"
                 f"<td>{task['cost']:7.2f}</td>"
-                f"<td>({100.0 * task['cost'] / max(time_maximum, 1):5.2f}%)</td>"
+                f"<td>({100.0 * task['cost'] / max(wall_time, 1.0e-6):5.2f}%)</td>"
                 f"<td>{format_memory(task['memoryKB'])}</td></tr>\n"
             )
         out.write("</table>\n")
 
         # Table of task memory usage, ordered from most to least memory-hungry.
         if memory_available:
-            tasks_by_memory = sorted(tasks, key=lambda t: t['memoryKB'], reverse=True)
+            tasks_by_memory = sorted(tasks_shown, key=lambda t: t['memoryKB'], reverse=True)
             out.write("<p>Task peak memory (ordered)<br>\n")
             out.write("<table>\n")
             out.write("<tr><th>Task</th><th>Peak memory</th></tr>\n")
@@ -324,10 +352,11 @@ def main():
                     f"<td>{format_memory(task['memoryKB'])}</td></tr>\n"
                 )
             out.write("</table>\n")
-        # One color per second of the build; shared across all task rows.
+        # One color per second of the build, shared across all task rows, from the mean number of tasks
+        # running in that second.
         colors = [
-            gradient_color(thread_count[i] / thread_count_maximum, gradient)
-            for i in range(time_maximum + 1)
+            gradient_color(running / running_mean_maximum, gradient)
+            for running in running_mean
         ]
         # Descriptions are inserted into the chart as HTML, so are escaped here. `<` is also escaped
         # in the JSON, so that no description can close the script element.
@@ -335,10 +364,10 @@ def main():
             {
                 'description':   html.escape(task['description']),
                 'isMaximumCost': task['isMaximumCost'],
-                'start':         task['start'],
-                'end':           task['end'],
+                'start':         min(int(task['start']), time_maximum),
+                'end':           min(max(int(math.ceil(task['end'])) - 1, int(task['start'])), time_maximum),
             }
-            for task in tasks
+            for task in tasks_shown
         ]
         out.write("  <script type=\"text/javascript\">\n")
         out.write(f"   var colors = {json.dumps(colors)};\n")
