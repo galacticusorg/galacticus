@@ -157,9 +157,11 @@ history has gaps where it was quick.</p>
   const builds = count === "all" ? all : all.slice(-parseInt(count, 10));
   const number = digits => value => value.toFixed(digits);
 
-  charts.push(lineChart("chartTime", builds, [
-   { label: "Build time", values: builds.map(b => b.wallTime / 60), color: css("series1") }
-  ], { unit: "minutes", format: value => value.toFixed(1) + " min" }));
+  // The critical path (the shortest time in which the build could finish, at any number of jobs), where recorded.
+  const timeSeries = [{ label: "Build time", values: builds.map(b => b.wallTime / 60), color: css("series1") }];
+  if (builds.some(b => b.criticalPath))
+   timeSeries.push({ label: "Critical path", values: builds.map(b => b.criticalPath ? b.criticalPath / 60 : null), color: css("series2") });
+  charts.push(lineChart("chartTime", builds, timeSeries, { unit: "minutes", format: value => value.toFixed(1) + " min" }));
 
   charts.push(lineChart("chartMemory", builds, [
    { label: "Peak memory", values: builds.map(b => b.memoryPeakKB > 0 ? b.memoryPeakKB / GB : null), color: css("series2") },

@@ -135,11 +135,15 @@ jobs:
           # `unconsolidatedBuild.yml`, which checks weekly that the code still builds that way).
           make BUILDPROFILE=yes -j4 Galacticus.exe 2>&1 | tee build.log
           set +o pipefail
+          # Print make's database (the rules, without running any), from which the report finds the critical path. It
+          # includes the environment, so it is deleted once read, and never uploaded.
+          make -pq Galacticus.exe > makeDatabase.txt 2> /dev/null || true
           # Draw the job limit (the -j above) and the runner's memory as limits in the report, and write a summary of the
           # build for the build history (which "Push build profile" adds it to, for builds of master).
           python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs 4 \
-            --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo) \
+            --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo) --makeDatabase makeDatabase.txt \
             --summary buildProfileSummary.json --commit "${GITHUB_SHA}" --runUrl "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          rm -f makeDatabase.txt
           grep -vqzi error:          build.log || (echo "FAIL: errors found in build.log"          && false)
           grep -vqzi warning:        build.log || (echo "FAIL: warnings found in build.log"        && false)
           grep -vqzi 'is up to date' build.log || (echo "FAIL: 'is up to date' found in build.log" && false)

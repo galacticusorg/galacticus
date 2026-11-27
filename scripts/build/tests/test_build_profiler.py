@@ -49,6 +49,9 @@ _OBJECT_RECIPE = (
                                                                                    'tasks/_class.F90',         'preprocess'),
     ("./scripts/build/sourceDigests.py `pwd` ./work/build/Galacticus.exe yes",    'Galacticus.exe',           'sourceDigests'),
     ("./scripts/build/useDependencies.py `pwd`",                                   'useDependencies',          'useDependencies'),
+    # A build script run after some shell set-up.
+    ("if echo \"-j4\" | grep -q -E -- ' -j1( |$)'; then useLocks=no; else useLocks=yes; fi; "
+     "./scripts/build/sourceDigests.py `pwd` Galacticus.exe $useLocks",            'Galacticus.exe',           'sourceDigests'),
     # Anything else.
     ("mkdir -p ./work/build ./work/build/moduleBuild",                             'mkdir -p ./work/build ./work/build/moduleBuild', 'other'),
 ])
@@ -225,3 +228,137 @@ def test_build_summary():
     assert len(names) == 30
     row = dict(zip(summary['taskColumns'], summary['taskList'][0]))
     assert row == {'name': 'big.o', 'kind': 'compile', 'duration': 100, 'cost': pytest.approx(row['cost']), 'memoryKB': 2 * 1024 * 1024}
+
+
+@pytest.mark.parametrize('command, output', [
+    (_OBJECT_RECIPE,                                                                         'work/build/nodes/operators/_class.o'),
+    ("./scripts/build/preprocess.py ./source/tasks/_class.F90 ./work/build/tasks/_class.p.F90", 'work/build/tasks/_class.p.F90'),
+    ("gfortran `cat ./work/build/Galacticus.d` -o Galacticus.exe -O3",                        'Galacticus.exe'),
+    ("./scripts/build/useDependencies.py `pwd`",                                               None),
+    ("mkdir -p ./work/build",                                                                  None),
+])
+def test_task_output(command, output):
+    assert buildProfiler.task_output(command) == output
+
+
+def test_solo_times():
+    # A task of no duration (whose end would sort before its start) must not count as running ever after.
+    tasks = [_task(0, 10, name='a'), _task(5, 20, name='b'), _task(12, 12, name='empty'), _task(30, 31, name='c')]
+    buildProfiler.analyze_tasks(tasks)
+    solo = buildProfiler.solo_times(tasks, jobs=2)
+    assert [task['solo'] for task in tasks] == pytest.approx([5, 10, 0, 1])
+    assert solo['soloSeconds']        == pytest.approx(16)
+    assert solo['underfilledSeconds'] == pytest.approx(16)
+    # Unused slots: 1 for 16 s with one task running, 2 for the 10 s with none.
+    assert solo['idleSlotSeconds']    == pytest.approx(16 + 20)
+
+
+def test_directory_costs():
+    tasks  = [dict(_task(0, 10, name='nodes/a/x.o'), kind='compile'), dict(_task(0, 10, name='nodes/y.o'), kind='compile')]
+    tasks += [dict(_task(10, 12, name='nodes/a/x.F90'), kind='preprocess'), dict(_task(12, 13, name='Galacticus.o'), kind='compile')]
+    tasks += [dict(_task(0, 13, name='Galacticus.exe'), kind='link')]
+    buildProfiler.analyze_tasks(tasks)
+    directories = buildProfiler.directory_costs(tasks)
+    assert [entry['directory'] for entry in directories] == ['nodes', '(top level)']
+    assert directories[0]['tasks'] == 3 and directories[0]['taskSeconds'] == pytest.approx(22)
+    assert [sub['directory'] for sub in directories[0]['subdirectories']] == ['nodes/a', 'nodes']
+
+
+# A make database, in the form printed by `make -pq`, for a build of three objects (b uses a module of a, c uses both)
+# and an executable. It holds a variable which looks like a rule, a target-specific variable, pattern rules, an
+# order-only prerequisite, and a second printing of the database (as after make restarts) adding a prerequisite.
+_MAKE_DATABASE = """\
+# Variables
+
+MAKEFILE_LIST := Makefile work/build/Makefile_Deps
+FOO = a: b
+
+# Implicit Rules
+
+work/build/%.o: work/build/%.p.F90 work/build/%.d
+#  recipe to execute (from 'Makefile', line 1):
+\tdiag=$@.diag.$$$$; gfortran -c $< -o $@
+
+work/build/%.p.F90: source/%.F90
+\t./scripts/build/preprocess.py $< $@
+
+# Files
+
+work/build/Makefile_Deps: scripts/build/moduleDependencies.py
+#  recipe to execute (from 'Makefile', line 2):
+\t./scripts/build/moduleDependencies.py `pwd`
+
+work/build/a.mod: work/build/a.o
+
+work/build/b.o: work/build/a.mod Makefile
+work/build/b.o: CFLAGS := -O3
+
+work/build/b.mod: work/build/b.o
+
+work/build/c.o: work/build/a.mod
+
+Galacticus.exe: work/build/Galacticus.d | work/build/c.o
+\t$(call LINK_EXECUTABLE,Galacticus,Galacticus)
+
+# Directories
+
+# Files
+
+work/build/c.o: work/build/b.mod
+"""
+
+
+def _build_tasks():
+    """The tasks of a build of the make database above: the makefile is remade (0-2 s), then the three sources are
+    preprocessed (2-3 s), then a, b and c compiled in turn (3-20 s), then the executable linked (20-32 s, including
+    the build scripts and compiles its recipe runs)."""
+    def task(start, end, command):
+        return dict(_task(start, end, name=command), command=command,
+                    **dict(zip(('name', 'kind'), buildProfiler.describe_command(command))))
+    tasks  = [task(0, 2, "./scripts/build/moduleDependencies.py `pwd`")]
+    tasks += [task(2, 3, f"./scripts/build/preprocess.py ./source/{x}.F90 ./work/build/{x}.p.F90") for x in 'abc']
+    tasks += [task(start, end, f"diag=./work/build/{x}.o.diag.$$; gfortran -c ./work/build/{x}.p.F90 -o ./work/build/{x}.o")
+              for x, start, end in (('a', 3, 13), ('b', 13, 18), ('c', 18, 20))]
+    tasks += [task(20, 21, "if true; then useLocks=no; fi; ./scripts/build/sourceDigests.py `pwd` Galacticus.exe $useLocks")]
+    tasks += [task(21, 22, "gfortran -c ./work/build/Galacticus.parameters.F90 -o ./work/build/Galacticus.parameters.o")]
+    tasks += [task(22, 32, "gfortran `cat ./work/build/Galacticus.d` ./work/build/Galacticus.parameters.o -o Galacticus.exe")]
+    tasks += [task(5, 5.01, "true")]
+    buildProfiler.analyze_tasks(tasks)
+    return tasks
+
+
+def test_parse_make_database():
+    database = buildProfiler.parse_make_database(_MAKE_DATABASE.splitlines(True))
+    rules    = database['rules']
+    assert database['makefiles'] == ['Makefile', 'work/build/Makefile_Deps']
+    assert rules['work/build/b.o'] == {'work/build/a.mod', 'Makefile'}
+    assert rules['work/build/c.o'] == {'work/build/a.mod', 'work/build/b.mod'}
+    assert rules['Galacticus.exe'] == {'work/build/Galacticus.d', 'work/build/c.o'}
+    assert 'FOO' not in rules and 'CFLAGS' not in rules
+    assert ('work/build/%.o', ['work/build/%.p.F90', 'work/build/%.d']) in database['patterns']
+    assert database['scripts'] == {'moduleDependencies': {'work/build/Makefile_Deps'}}
+
+
+def test_bottlenecks(tmp_path, monkeypatch):
+    (tmp_path / 'work' / 'build').mkdir(parents=True)
+    (tmp_path / 'work' / 'build' / 'Galacticus.d').write_text('./work/build/a.o\n./work/build/b.o\n./work/build/c.o\n')
+    tasks    = _build_tasks()
+    database = buildProfiler.parse_make_database(_MAKE_DATABASE.splitlines(True))
+    result   = buildProfiler.bottlenecks(tasks, database, jobs=2, root=str(tmp_path), simulated=(1, 16))
+    assert result['restart'] == pytest.approx(2)
+    # The chain: a preprocessed source, then a, b and c compiled, then the link with its recipe's other tasks.
+    assert [entry['node'] for entry in result['chain']] == [
+        'work/build/a.p.F90', 'work/build/a.o', 'work/build/b.o', 'work/build/c.o', 'Galacticus.exe']
+    assert result['chain'][-1]['duration'] == pytest.approx(12)
+    assert result['length'] == pytest.approx(32)
+    # Every task but the trivial `true` makes a target, or is in the prelude.
+    assert result['tasksMapped'] == len(tasks) - 1
+    simulated = {entry['jobs']: entry for entry in result['simulated']}
+    assert simulated[1 ]['make'] == pytest.approx(2 + 3 + 17 + 12)
+    assert simulated[2 ]['make'] == pytest.approx(32)
+    assert simulated[16]['critical'] == pytest.approx(32)
+    assert [task['name'] for task in tasks if task.get('critical')] == [
+        'a.F90', 'a.o', 'b.o', 'c.o', 'Galacticus.exe', 'Galacticus.parameters.o', 'Galacticus.exe']
+    # The report's section on bottlenecks names the critical path's length.
+    buildProfiler.solo_times(tasks, 2)
+    assert '<b>32 s</b>' in buildProfiler.bottleneck_html(result, buildProfiler.solo_times(tasks, 2), tasks, 32, 2)

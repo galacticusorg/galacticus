@@ -553,15 +553,18 @@ with RFC 3339 start/stop times (with microseconds where ``date`` supports them, 
 will parse timing data from ``build.log`` and generate a web page ``profile.html`` showing the results. The page is self-contained (its data are embedded in it, and it needs no external libraries), so it can be opened directly from disk. The options are:
 
 ``--durationMinimum``
-   the shortest duration (in seconds) of the commands listed in the report's table of costliest commands. It affects only that list: the build's parallelism, the costs of commands, and its memory use are all found from every command;
+   the shortest duration (in seconds) of the commands listed in the report's table of costliest commands. It affects only that list (where the shorter commands of each kind are gathered into one row): the build's parallelism, the costs of commands, and its memory use are all found from every command;
 
 ``--jobs``
    the number of parallel make jobs (``-j``) of the build, drawn as a limit on the number of commands running;
 
 ``--memoryLimit``
-   the memory (in GB) of the machine which ran the build, drawn as a limit on the memory used.
+   the memory (in GB) of the machine which ran the build, drawn as a limit on the memory used;
 
-The report begins by listing the total time taken for the build, the number of commands, the mean and greatest number of them running together, an estimate of the peak memory used by the build, and the costliest command (see below). The peak memory is the greatest sum of the peak memory of all commands running together, so is an upper bound, since their peaks need not coincide.
+``--makeDatabase``
+   make's database for the build, from which the dependencies between commands, and so the critical path (see below), are found. Print it once the build is done, from the same directory and with the same options, with ``make -pq Galacticus.exe > makeDatabase.txt`` (``-q`` runs no recipes). The database includes the environment, so do not publish it.
+
+The report begins by listing the total time taken for the build, the number of commands, the mean and greatest number of them running together, an estimate of the peak memory used by the build, the length of the critical path, the time for which a single command ran, and the costliest command (see below). The peak memory is the greatest sum of the peak memory of all commands running together, so is an upper bound, since their peaks need not coincide.
 
 Next is a timeline of the build, in three panels sharing a time axis:
 
@@ -569,7 +572,11 @@ Next is a timeline of the build, in three panels sharing a time axis:
 * the summed peak memory of the commands running, against the machine's memory;
 * the commands themselves, packed into lanes (as few as the most commands running together) and colored by kind. Shell commands of kind ``other`` shorter than 0.05 seconds (most of a build's commands) are not drawn, but are counted in the panels above.
 
-Scroll to zoom about the pointer, drag to pan, and double-click (or use the button) to reset. Hovering over a command shows its name, kind, times, cost, peak memory and (for commands of 1 second or more) its full command line; hovering elsewhere shows the number of commands running and the memory in use. The page's address records the time range shown (as ``#<start>-<end>``, in seconds), so a link can show a chosen part of the build.
+Scroll to zoom about the pointer, drag to pan, and double-click (or use the button) to reset. Hovering over a command shows its name, kind, times, cost, peak memory and (for commands of 1 second or more) its full command line; hovering elsewhere shows the number of commands running and the memory in use. The page's address records the time range shown (as ``#<start>-<end>``, in seconds), so a link can show a chosen part of the build. Where the critical path is known, a check box outlines its commands.
+
+A section on bottlenecks follows. With ``--makeDatabase`` it gives the critical path: the longest chain of commands each of which needs the one before, which, with commands taking as long as they did, sets the shortest time in which the build could finish however many jobs ran. Each target (an object, a preprocessed source, an executable, or a makefile made by a build script) is linked to the commands which make it (a link's recipe also runs build scripts, and compiles objects of its own, which are counted with it), and its dependencies are its nearest prerequisites made by commands, found by following the prerequisites which no command makes, such as module files. The build begins by remaking the makefiles which make reads, and then restarts: that prelude is taken to last as long as it did. The section also gives build times simulated at several numbers of jobs, in make's order (running first, of the commands ready, those which make started first) and critical path first, and lists the commands of the critical path, with how long each waited for a free job. Shell commands which make no known target (most of a build's commands, though little of its time) are left out of the graph and the simulation. The section then gives the time for which a single command ran and, with ``--jobs``, the time for which fewer commands than the job limit ran and the share of job slots left unused, and lists the commands which ran alone longest.
+
+Next, the cost of compiling and preprocessing the sources of each top-level source directory, with its costliest subdirectories, shows where in the code the build time goes.
 
 Each command is assigned a "cost", :math:`\chi`. This is defined as:
 
@@ -581,7 +588,7 @@ where :math:`t_\mathrm{start}` and :math:`t_\mathrm{end}` are the start and end 
 
 The CI builds run the profiler with the limits of the runner. The report of each build of master is published at ``dev/bench/meta/buildProfile.html`` on the project's GitHub Pages site, and the report and raw log of every CI build are kept as the ``build-profile`` and ``build-log`` artifacts.
 
-The report also links to the build history, at ``dev/bench/meta/buildProfileHistory.html`` on the same site, which charts, over the builds of master, the build time, the estimated peak memory, the mean number of commands running, and the share of the build time taken by each kind of command. It lists the commands whose duration or peak memory changed most since the previous build, and charts the duration and peak memory of any one command over the builds. Its data are in ``buildProfileHistory.json`` beside it. With the ``--summary <file>`` option ``buildProfiler.py`` writes a summary of a build (its totals, its sums by kind of command, and the commands worth following from build to build: those of 5 seconds or more, of 1 GB or more, or among its 30 costliest), recording the commit and CI run given by the ``--commit`` and ``--runUrl`` options. For each build of master the CI/CD workflow adds this summary to the history with ``scripts/build/buildProfileHistory.py``, which keeps the most recent 1000 builds.
+The report also links to the build history, at ``dev/bench/meta/buildProfileHistory.html`` on the same site, which charts, over the builds of master, the build time (and the critical path, where it was found), the estimated peak memory, the mean number of commands running, and the share of the build time taken by each kind of command. It lists the commands whose duration or peak memory changed most since the previous build, and charts the duration and peak memory of any one command over the builds. Its data are in ``buildProfileHistory.json`` beside it. With the ``--summary <file>`` option ``buildProfiler.py`` writes a summary of a build (its totals, its sums by kind of command and by source directory, the length of its critical path, the time for which a single command ran, and the commands worth following from build to build: those of 5 seconds or more, of 1 GB or more, or among its 30 costliest), recording the commit and CI run given by the ``--commit`` and ``--runUrl`` options. For each build of master the CI/CD workflow adds this summary to the history with ``scripts/build/buildProfileHistory.py``, which keeps the most recent 1000 builds.
 
 A historical note
 ~~~~~~~~~~~~~~~~~
