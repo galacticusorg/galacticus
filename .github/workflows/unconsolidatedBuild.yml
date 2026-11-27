@@ -58,7 +58,7 @@ jobs:
           make CONSOLIDATE_USES=no -pq Galacticus.exe > makeDatabase.txt 2> /dev/null || true
           # Draw the job limit (the -j above) and the runner's memory as limits in the report.
           python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs 2 --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo) \
-            --makeDatabase makeDatabase.txt
+            --makeDatabase makeDatabase.txt --detail "Compiler=$(${FCCOMPILER:-gfortran} --version | head -n 1)" --detail "Runner=ubuntu-latest, $(nproc) CPUs"
           rm -f makeDatabase.txt
           grep -vqzi error:   build.log || (echo "FAIL: errors found in build.log"   && false)
           grep -vqzi warning: build.log || (echo "FAIL: warnings found in build.log" && false)

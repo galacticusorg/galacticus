@@ -20,12 +20,19 @@ trap 'test -n "$memFile" && rm -f "$memFile"'           EXIT
 trap 'test -n "$memFile" && rm -f "$memFile"; exit 1'   HUP INT TERM
 
 # Print the current time, in RFC 3339 form with a space separating date and time. Microsecond
-# resolution is used where `date` supports it (GNU `%N`), since many build tasks take well under a
+# resolution is used where `date` supports it (`%N`), since many build tasks take well under a
 # second; otherwise whole seconds are reported. Both forms are accepted by `buildProfiler.py`.
+# The nanoseconds are asked for in full (`%N`) and cut to microseconds here, rather than with
+# `%6N`: the `date` of uutils coreutils (the default in recent Ubuntu releases) drops the leading
+# zeros of `%6N` (so 0.001467 s is printed as .146738), putting some stop times before their
+# start times. The cut is made by parameter expansion, so that no further process is started.
 timeStamp() {
-    stamp=`date '+%Y-%m-%d %H:%M:%S.%6N%:z' 2>/dev/null`
+    stamp=`date '+%Y-%m-%d %H:%M:%S.%N%:z' 2>/dev/null`
     case "$stamp" in
-        *.[0-9][0-9][0-9][0-9][0-9][0-9][+-][0-9][0-9]:[0-9][0-9]) echo "$stamp" ;;
+        *.[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9][+-][0-9][0-9]:[0-9][0-9])
+            zone=${stamp#"${stamp%??????}"}
+            stamp=${stamp%??????}
+            echo "${stamp%???}$zone" ;;
         *) date --rfc-3339=seconds ;;
     esac
 }

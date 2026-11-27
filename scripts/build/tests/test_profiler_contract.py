@@ -89,6 +89,18 @@ def test_task_times_have_subsecond_resolution():
     assert task['startTime'].microsecond != 0 or task['endTime'].microsecond != 0
 
 
+def test_times_cut_to_microseconds_keep_leading_zeros(tmp_path):
+    # The time is asked for in nanoseconds and cut to microseconds by profiler.sh, keeping leading zeros (the `%6N` of
+    # uutils' `date` drops them, putting some stop times before their start times). A stand-in `date` gives a time
+    # 1.467383 ms after a whole second.
+    fake = tmp_path / 'date'
+    fake.write_text('#!/bin/sh\ncase "$1" in *%N*) echo "2026-11-26 12:00:00.001467383-08:00" ;; *) exit 1 ;; esac\n')
+    fake.chmod(0o755)
+    result = subprocess.run([_PROFILER, '-c', 'true'], capture_output=True, text=True,
+                            env=dict(os.environ, PATH=f"{tmp_path}{os.pathsep}{os.environ['PATH']}"))
+    assert _task_line(result).startswith("++Task: {2026-11-26 12:00:00.001467-08:00|2026-11-26 12:00:00.001467-08:00|")
+
+
 def test_multiline_command_reported_on_one_line():
     # A recipe line continued with `\` reaches the shell with its newlines; its record must still be a
     # single line, holding the whole command, without the continuation backslashes.

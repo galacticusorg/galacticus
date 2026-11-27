@@ -127,12 +127,16 @@ def parse_task_line(line):
     # Peak resident set size of the task, in kilobytes. The profiler reports -1 (or, in older
     # build logs, omits the field entirely) when memory usage could not be measured.
     memory_str = m.group(3)
+    start      = datetime.fromisoformat(m.group(1).strip())
+    end        = datetime.fromisoformat(m.group(2).strip())
+    # Logs written by an older `profiler.sh` with the `date` of uutils coreutils have some stop times
+    # before their start times (by up to a second); such a task is taken to have taken no time.
     return {
         'command':   command,
         'name':      name,
         'kind':      kind,
-        'startTime': datetime.fromisoformat(m.group(1).strip()),
-        'endTime':   datetime.fromisoformat(m.group(2).strip()),
+        'startTime': start,
+        'endTime':   max(end, start),
         'memoryKB':  int(memory_str) if memory_str is not None else -1,
     }
 
@@ -691,14 +695,15 @@ SUMMARY_SCHEMA = 1
 
 
 def build_summary(tasks, profile, commit=None, runUrl=None, jobs=None, memoryLimitGB=None, tracked=100, solo=None,
-                  directories=None, bottleneck=None):
+                  directories=None, bottleneck=None, details=None):
     """Return a compact summary of a build, as recorded in the build history (see `buildProfileHistory.py`).
 
     The summary holds the build's totals, the number, task-seconds and cost of its tasks of each kind, and the
     duration, cost and peak memory of the tasks worth following from build to build: those of 5 s or more, those of
     1 GB or more, and the 30 costliest, up to `tracked` tasks in all (costliest first). Where given, it also holds the
     time for which a single task ran, and the job slots left unused (from `solo_times`), the cost of each top-level
-    source directory (from `directory_costs`), and the length of the critical path (from `bottlenecks`).
+    source directory (from `directory_costs`), the length of the critical path (from `bottlenecks`), and details of how
+    the build was made (from `build_details`).
     """
     kinds = {}
     for task in tasks:
@@ -736,6 +741,7 @@ def build_summary(tasks, profile, commit=None, runUrl=None, jobs=None, memoryLim
         'soloSeconds':     round(solo['soloSeconds'], 2) if solo else None,
         'idleSlotSeconds': round(solo['idleSlotSeconds'], 2) if solo and 'idleSlotSeconds' in solo else None,
         'criticalPath':    round(bottleneck['length'], 2) if bottleneck else None,
+        'details':         dict(details) if details else None,
         'directoryColumns': ['directory', 'tasks', 'taskSeconds', 'cost'],
         'directories':     [
             [entry['directory'], entry['tasks'], round(entry['taskSeconds'], 2), round(entry['cost'], 2)]
@@ -754,6 +760,66 @@ def format_memory(kilobytes):
 def script_json(data):
     """Serialize data as JSON for inclusion in a script element, escaping `<` so that no string can close it."""
     return json.dumps(data, separators=(',', ':')).replace('<', '\\u003c')
+
+
+_COMPILE_SEGMENT = re.compile(r"(?:^|[\s;])((?:\S*/)?(?:gfortran|mpif90)(?:-\d+)?)\s+-c\s+(.*)$")
+_LINK_SEGMENT    = re.compile(r"(?:^|[\s;])((?:\S*/)?(?:gfortran|mpif90)(?:-\d+)?)\s+(.*)$")
+
+
+def _flags(arguments):
+    """Return the options among a compiler's arguments, leaving out the search paths, libraries, preprocessor
+    definitions, and the output file, which describe where things are rather than how the code is built."""
+    flags = []
+    skip  = False
+    for argument in arguments:
+        if skip:
+            skip = False
+            continue
+        if argument in ('-o', '-J', '-I', '-L', '-fintrinsic-modules-path', '-isystem', '-include'):
+            skip = True
+            continue
+        if argument.startswith('-') and argument != '-c' and not argument.startswith(('-I', '-J', '-L', '-l', '-D')):
+            flags.append(argument)
+    return flags
+
+
+def build_details(tasks, details=()):
+    """Return details of how the build was made, as a list of `(label, value)`: the Fortran compiler, the options
+    given to every Fortran compile of an object, and the further options given to the link of the executable (all
+    found from the tasks' commands), followed by the `(label, value)` pairs given in `details` (which replace any
+    found from the tasks with the same label)."""
+    found     = []
+    compiler  = None
+    common    = None
+    for task in tasks:
+        # Only the object-file recipe, whose compile can be found in it once its lines are joined (logs written before
+        # they were joined hold only its first line), not the compiles which probe the configuration.
+        if task['kind'] != 'compile' or not _OBJECT.match(task['command']):
+            continue
+        for segment in task['command'].split(';'):
+            match = _COMPILE_SEGMENT.search(segment.split('>')[0])
+            if match and '.o' in segment:
+                compiler = compiler or match.group(1)
+                flags    = _flags(match.group(2).split())
+                common   = flags if common is None else [flag for flag in common if flag in flags]
+                break
+    links = [task for task in tasks if task['kind'] == 'link' and task['name'].endswith('.exe')]
+    link_flags = None
+    if links:
+        link = max(links, key=lambda task: task['endTime'] - task['startTime'])
+        for segment in link['command'].split(';'):
+            match = _LINK_SEGMENT.search(segment.split('>')[0])
+            if match:
+                link_flags = [flag for flag in _flags(match.group(2).split()) if flag not in (common or [])]
+                break
+    if compiler:
+        found.append(("Compiler", compiler))
+    if common is not None:
+        found.append(("Fortran options", " ".join(dict.fromkeys(common))))
+    if common is not None and link_flags is not None:
+        found.append(("Link options", " ".join(dict.fromkeys(link_flags)) or "(none further)"))
+    given = dict(details)
+    return [(label, given.pop(label, value)) for label, value in found] + list(given.items())
 
 
 class Raw(str):
@@ -880,7 +946,13 @@ def main():
     parser.add_argument('--makeDatabase', default=None,
                         help="Path to make's database for the build (the output of `make -pq <target>`, run in the same "
                              "directory as the build once it is done), from which to find the critical path")
+    parser.add_argument('--detail', action='append', default=[], metavar='LABEL=VALUE',
+                        help="A detail of how the build was made (e.g. `Runner=ubuntu-latest`), shown in the report and "
+                             "recorded in the summary; may be given more than once")
     args = parser.parse_args()
+    for detail in args.detail:
+        if '=' not in detail:
+            parser.error(f"--detail expects LABEL=VALUE, not '{detail}'")
 
     # Parse profiling information from the file. All tasks are kept: concurrency, cost, memory and the
     # wall time are found from all of them, and the minimum duration applies only to what is listed.
@@ -905,6 +977,7 @@ def main():
         with open(args.makeDatabase, errors='replace') as f:
             bottleneck = bottlenecks(tasks, parse_make_database(f), args.jobs)
     data         = timeline_data(tasks, profile, args.durationMinimum, args.jobs, args.memoryLimit)
+    details      = build_details(tasks, [tuple(detail.split('=', 1)) for detail in args.detail])
 
     # Summary statistics.
     summary = [
@@ -954,7 +1027,7 @@ def main():
     if args.summary:
         with open(args.summary, 'w') as out:
             json.dump(build_summary(tasks, profile, args.commit, args.runUrl, args.jobs, args.memoryLimit, solo=solo,
-                                    directories=directories, bottleneck=bottleneck), out, separators=(',', ':'))
+                                    directories=directories, bottleneck=bottleneck, details=details), out, separators=(',', ':'))
 
     # The context of the build: when, what, and where.
     context = [f"Built {min(task['startTime'] for task in tasks).strftime('%Y-%m-%d %H:%M %Z').strip()}"]
@@ -967,6 +1040,8 @@ def main():
 
     page = PAGE_TEMPLATE
     page = page.replace("@CONTEXT@", context)
+    page = page.replace("@DETAILS@", "".join(
+        f"<dt>{html.escape(label)}</dt><dd>{html.escape(value)}</dd>" for label, value in details))
     page = page.replace("@SUMMARY@", "".join(
         f"<div class=\"stat\"><div class=\"label\">{html.escape(label)}</div><div class=\"value\">{html.escape(value)}</div></div>"
         for label, value in summary
@@ -1021,12 +1096,12 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
  .legend span { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; }
  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
  button { font: inherit; color: var(--fg); background: var(--panel); border: 1px solid var(--grid); border-radius: 6px; padding: 2px 10px; cursor: pointer; }
- #timeline-box { position: relative; }
+ #timeline-box, #scatter-box { position: relative; }
  canvas { display: block; width: 100%; cursor: crosshair; touch-action: none; }
- #tooltip { position: absolute; pointer-events: none; display: none; max-width: 36em; background: var(--panel); border: 1px solid var(--grid);
+ .tooltip { position: absolute; pointer-events: none; display: none; max-width: 36em; background: var(--panel); border: 1px solid var(--grid);
             border-radius: 6px; padding: 6px 8px; font-size: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); white-space: normal; z-index: 1; }
- #tooltip .name { font-weight: 600; word-break: break-all; }
- #tooltip .command { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; margin-top: 4px; max-height: 8em; overflow: hidden; }
+ .tooltip .name { font-weight: 600; word-break: break-all; }
+ .tooltip .command { color: var(--muted); font-family: ui-monospace, monospace; font-size: 11px; word-break: break-all; margin-top: 4px; max-height: 8em; overflow: hidden; }
  .note { color: var(--muted); font-size: 12px; }
  a { color: var(--compile); }
  .table-box { overflow-x: auto; }
@@ -1036,6 +1111,9 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
  tr.muted td, .muted { color: var(--muted); }
  .bar { display: inline-block; height: 10px; background: var(--compile); border-radius: 2px; vertical-align: middle; }
  details { margin: 8px 0; }
+ dl.details { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0 0 12px; font-size: 12px; }
+ dl.details dt { color: var(--muted); }
+ dl.details dd { margin: 0; font-family: ui-monospace, monospace; word-break: break-word; }
  summary { cursor: pointer; }
  label { display: inline-flex; align-items: center; gap: 4px; }
 </style>
@@ -1043,6 +1121,7 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
 <body>
 <h1>Galacticus build profile</h1>
 <p class="note">@CONTEXT@</p>
+<dl class="details">@DETAILS@</dl>
 <div class="stats">@SUMMARY@</div>
 
 <h2>Timeline</h2>
@@ -1052,8 +1131,12 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
  <label id="critical-box" hidden><input type="checkbox" id="critical"> Show the critical path</label>
  <span>Scroll to zoom, drag to pan, double-click to reset. The address records the view shown.</span>
 </div>
-<div id="timeline-box"><canvas id="timeline"></canvas><div id="tooltip"></div></div>
+<div id="timeline-box"><canvas id="timeline"></canvas><div class="tooltip" id="tooltip"></div></div>
 <p class="note" id="timeline-note"></p>
+
+<h2>Memory and duration</h2>
+<div id="scatter-box"><canvas id="scatter"></canvas><div class="tooltip" id="scatter-tooltip"></div></div>
+<p class="note" id="scatter-note"></p>
 
 <h2>Bottlenecks</h2>
 @BOTTLENECKS@
@@ -1282,22 +1365,32 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
   tooltip.replaceChildren();
   const add = (text, cls) => { const div = document.createElement("div"); if (cls) div.className = cls; div.textContent = text; tooltip.appendChild(div); };
   if (hover.task !== null) {
-   const task = tasks[hover.task], start = task[COLUMN.start], duration = task[COLUMN.duration];
-   add(data.names[task[COLUMN.name]], "name");
-   add(data.kinds[task[COLUMN.kind]] + ": " + formatTime(start) + " to " + formatTime(start + duration) + " (" + duration.toFixed(2) + " s)");
-   add("Cost " + task[COLUMN.cost].toFixed(2) + " s" + (task[COLUMN.memoryKB] > 0 ? ", peak memory " + (task[COLUMN.memoryKB] / 1024).toFixed(0) + " MB" : ""));
-   if (data.commands[hover.task]) add(data.commands[hover.task], "command");
+   describeTask(tooltip, hover.task);
   } else {
    const bin = Math.min(Math.max(Math.floor(hover.time / prof.width), 0), prof.runningMean.length - 1);
    add(formatTime(hover.time), "name");
    add("Running: " + prof.runningMean[bin].toFixed(2) + " mean, " + prof.runningMaximum[bin] + " at most");
    add("Memory: " + (prof.memoryMaximumKB[bin] / GB).toFixed(2) + " GB at most");
   }
-  tooltip.style.display = "block";
-  const box = canvas.parentElement.getBoundingClientRect();
+  placeTooltip(tooltip, canvas, event);
+ }
+ // Fill a tooltip with the details of a task.
+ function describeTask(element, i) {
+  element.replaceChildren();
+  const add = (text, cls) => { const div = document.createElement("div"); if (cls) div.className = cls; div.textContent = text; element.appendChild(div); };
+  const task = tasks[i], start = task[COLUMN.start], duration = task[COLUMN.duration];
+  add(data.names[task[COLUMN.name]], "name");
+  add(data.kinds[task[COLUMN.kind]] + ": " + formatTime(start) + " to " + formatTime(start + duration) + " (" + duration.toFixed(2) + " s)");
+  add("Cost " + task[COLUMN.cost].toFixed(2) + " s" + (task[COLUMN.memoryKB] > 0 ? ", peak memory " + (task[COLUMN.memoryKB] / 1024).toFixed(0) + " MB" : ""));
+  if (data.commands[i]) add(data.commands[i], "command");
+ }
+ // Show a tooltip beside the pointer, within the box holding the canvas.
+ function placeTooltip(element, target, event) {
+  element.style.display = "block";
+  const box = target.parentElement.getBoundingClientRect();
   let left = event.clientX - box.left + 14, topPx = event.clientY - box.top + 14;
-  if (left + tooltip.offsetWidth > box.width) left = Math.max(event.clientX - box.left - tooltip.offsetWidth - 14, 0);
-  tooltip.style.left = left + "px"; tooltip.style.top = topPx + "px";
+  if (left + element.offsetWidth > box.width) left = Math.max(event.clientX - box.left - element.offsetWidth - 14, 0);
+  element.style.left = left + "px"; element.style.top = topPx + "px";
  }
 
  // Interaction: zoom with the wheel about the pointer, pan by dragging, reset by double-click.
@@ -1350,6 +1443,119 @@ PAGE_TEMPLATE = r"""<!DOCTYPE html>
  document.getElementById("reset").addEventListener("click", () => { clampView(0, data.wallTime); recordView(); draw(); });
  window.addEventListener("resize", draw);
  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", draw);
+
+ // A scatter plot of the peak memory of tasks against their duration (on a logarithmic axis), for those whose memory
+ // was measured. Clicking a task shows it on the timeline.
+ const scatter        = document.getElementById("scatter");
+ const scatterContext = scatter.getContext("2d");
+ const scatterTip     = document.getElementById("scatter-tooltip");
+ const SCATTER        = { left: 64, right: 12, top: 8, bottom: 34, height: 320 };
+ const measured       = [];
+ tasks.forEach((task, i) => { if (task[COLUMN.memoryKB] > 0) measured.push(i); });
+ const perJobKB       = data.jobs && data.memoryLimitKB ? data.memoryLimitKB / data.jobs : null;
+ const durationLow    = Math.max(Math.min(...measured.map(i => tasks[i][COLUMN.duration]), 1), 0.01);
+ const durationHigh   = Math.max(...measured.map(i => tasks[i][COLUMN.duration]), 1);
+ const scatterAxes    = {
+  x0: Math.log10(durationLow) - 0.1, x1: Math.log10(durationHigh) + 0.1,
+  y1: Math.max(...measured.map(i => tasks[i][COLUMN.memoryKB] / GB), perJobKB ? perJobKB / GB : 0, 0.1) * 1.05
+ };
+ let scatterWidth = 0, scatterHover = null;
+ function scatterX(duration) {
+  return SCATTER.left + (Math.log10(Math.max(duration, durationLow)) - scatterAxes.x0) / (scatterAxes.x1 - scatterAxes.x0) * (scatterWidth - SCATTER.left - SCATTER.right);
+ }
+ function scatterY(memoryGB) {
+  return SCATTER.top + (1 - memoryGB / scatterAxes.y1) * (SCATTER.height - SCATTER.top - SCATTER.bottom);
+ }
+ function drawScatter() {
+  const ratio = window.devicePixelRatio || 1;
+  scatterWidth = scatter.clientWidth;
+  scatter.width  = Math.round(scatterWidth * ratio);
+  scatter.height = Math.round(SCATTER.height * ratio);
+  scatter.style.height = SCATTER.height + "px";
+  const c = scatterContext;
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.clearRect(0, 0, scatterWidth, SCATTER.height);
+  const bottom = SCATTER.height - SCATTER.bottom;
+  c.font = "11px system-ui, sans-serif"; c.lineWidth = 1;
+  // Axes: decades of duration, and steps of memory.
+  c.fillStyle = css("panel"); c.fillRect(SCATTER.left, SCATTER.top, scatterWidth - SCATTER.left - SCATTER.right, bottom - SCATTER.top);
+  c.textAlign = "center"; c.textBaseline = "top";
+  for (let power = Math.ceil(scatterAxes.x0); power <= scatterAxes.x1; power++) {
+   const px = Math.round(scatterX(Math.pow(10, power))) + 0.5;
+   c.strokeStyle = css("grid"); c.beginPath(); c.moveTo(px, SCATTER.top); c.lineTo(px, bottom); c.stroke();
+   c.fillStyle = css("muted"); c.fillText(String(Number(Math.pow(10, power).toPrecision(1))) + " s", px, bottom + 4);
+  }
+  c.fillText("Duration", (SCATTER.left + scatterWidth - SCATTER.right) / 2, bottom + 18);
+  c.textAlign = "right"; c.textBaseline = "middle";
+  const step = niceStep(scatterAxes.y1 / 4);
+  for (let v = 0; v <= scatterAxes.y1 + 1e-9; v += step) {
+   const py = Math.round(scatterY(v)) + 0.5;
+   c.strokeStyle = css("grid"); c.beginPath(); c.moveTo(SCATTER.left, py); c.lineTo(scatterWidth - SCATTER.right, py); c.stroke();
+   c.fillStyle = css("muted"); c.fillText(formatValue(v) + " GB", SCATTER.left - 6, py);
+  }
+  c.save();
+  c.translate(12, (SCATTER.top + bottom) / 2); c.rotate(-Math.PI / 2);
+  c.textAlign = "center"; c.fillStyle = css("fg"); c.fillText("Peak memory", 0, 0);
+  c.restore();
+  // The memory per job: tasks above it could not all run at once at the job limit.
+  if (perJobKB) {
+   const py = Math.round(scatterY(perJobKB / GB)) + 0.5;
+   c.strokeStyle = css("limit"); c.setLineDash([5, 4]); c.lineWidth = 1.5;
+   c.beginPath(); c.moveTo(SCATTER.left, py); c.lineTo(scatterWidth - SCATTER.right, py); c.stroke();
+   c.setLineDash([]); c.lineWidth = 1;
+   c.fillStyle = css("limit"); c.textAlign = "right"; c.textBaseline = "bottom";
+   c.fillText("memory per job (" + formatValue(+(perJobKB / GB).toFixed(1)) + " GB)", scatterWidth - SCATTER.right - 2, py - 2);
+  }
+  // The tasks, with those of kind "other" first, so that the others are drawn over them.
+  const colors = data.kinds.map(kind => css(kind));
+  const order  = measured.slice().sort((a, b) => (data.kinds[tasks[b][COLUMN.kind]] === "other") - (data.kinds[tasks[a][COLUMN.kind]] === "other"));
+  c.globalAlpha = 0.7;
+  for (const i of order) {
+   const task = tasks[i];
+   c.fillStyle = colors[task[COLUMN.kind]];
+   c.beginPath(); c.arc(scatterX(task[COLUMN.duration]), scatterY(task[COLUMN.memoryKB] / GB), 2.5, 0, 2 * Math.PI); c.fill();
+  }
+  c.globalAlpha = 1;
+  if (scatterHover !== null) {
+   const task = tasks[scatterHover];
+   c.strokeStyle = css("fg"); c.lineWidth = 1.5;
+   c.beginPath(); c.arc(scatterX(task[COLUMN.duration]), scatterY(task[COLUMN.memoryKB] / GB), 5, 0, 2 * Math.PI); c.stroke();
+  }
+ }
+ function scatterTaskAt(px, py) {
+  let best = null, distance = 36;  // Within 6 pixels.
+  for (const i of measured) {
+   const dx = scatterX(tasks[i][COLUMN.duration]) - px, dy = scatterY(tasks[i][COLUMN.memoryKB] / GB) - py;
+   if (dx * dx + dy * dy < distance) { distance = dx * dx + dy * dy; best = i; }
+  }
+  return best;
+ }
+ scatter.addEventListener("pointermove", event => {
+  const rect = scatter.getBoundingClientRect();
+  scatterHover = scatterTaskAt(event.clientX - rect.left, event.clientY - rect.top);
+  drawScatter();
+  if (scatterHover === null) { scatterTip.style.display = "none"; return; }
+  describeTask(scatterTip, scatterHover);
+  scatterTip.append(Object.assign(document.createElement("div"), { textContent: "Click to show it on the timeline." }));
+  placeTooltip(scatterTip, scatter, event);
+ });
+ scatter.addEventListener("pointerleave", () => { scatterHover = null; scatterTip.style.display = "none"; drawScatter(); });
+ scatter.addEventListener("click", () => {
+  if (scatterHover === null) return;
+  const task = tasks[scatterHover], start = task[COLUMN.start], duration = task[COLUMN.duration];
+  clampView(start - Math.max(duration, 1), start + duration + Math.max(duration, 1));
+  hover = { time: start + duration / 2, task: scatterHover };
+  recordView(); draw();
+  canvas.scrollIntoView({ behavior: "smooth", block: "center" });
+ });
+ window.addEventListener("resize", drawScatter);
+ window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", drawScatter);
+ document.getElementById("scatter-note").textContent = measured.length
+  ? "Each of the " + measured.length + " tasks drawn on the timeline whose memory was measured, colored by kind. " +
+    (perJobKB ? "Tasks above the dashed line need more than an equal share of the machine's memory between the jobs, so " +
+                "could not all run at once at the job limit. " : "") + "Hover over a task for its details; click it to show it on the timeline."
+  : "No memory measurements are available.";
+ if (measured.length) drawScatter(); else scatter.hidden = true;
 
  // The critical path, if it was found.
  if (data.critical.length) {

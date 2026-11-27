@@ -124,7 +124,9 @@ history has gaps where it was quick.</p>
      legend: { display: series.length > 1, labels: { boxWidth: 12 } },
      tooltip: { callbacks: {
       title: items => { const b = builds[items[0].dataIndex]; return label(b) + (b.approximate ? " (imported, approximate)" : ""); },
-      label: item => item.dataset.label + ": " + (item.raw === null ? "n/a" : (options.format ? options.format(item.raw) : item.raw))
+      label: item => item.dataset.label + ": " + (item.raw === null ? "n/a" : (options.format ? options.format(item.raw) : item.raw)),
+      // The compiler, where recorded, since a new compiler can change the build's time and memory.
+      footer: items => { const details = builds[items[0].dataIndex].details; return details && details.Compiler ? details.Compiler : ""; }
      } }
     },
     onClick: (event, elements) => {

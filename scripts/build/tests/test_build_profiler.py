@@ -84,6 +84,12 @@ def test_parse_task_line_without_memory():
     assert task['memoryKB'] == -1
 
 
+def test_parse_task_line_stop_before_start():
+    # A stop time before the start time (from a `date` which drops leading zeros of `%6N`) is taken as no time at all.
+    task = buildProfiler.parse_task_line("++Task: {2026-11-26 12:00:00.930484-08:00|2026-11-26 12:00:00.122598-08:00|10} 'true'")
+    assert task['endTime'] == task['startTime']
+
+
 def test_parse_other_lines():
     assert buildProfiler.parse_task_line("source=./work/build/a/b.p.F90; \\\n") is None
 
@@ -362,3 +368,22 @@ def test_bottlenecks(tmp_path, monkeypatch):
     # The report's section on bottlenecks names the critical path's length.
     buildProfiler.solo_times(tasks, 2)
     assert '<b>32 s</b>' in buildProfiler.bottleneck_html(result, buildProfiler.solo_times(tasks, 2), tasks, 32, 2)
+
+
+def test_build_details():
+    # The compiler, the options common to every Fortran compile of an object (leaving out paths and definitions), and
+    # the link's further options are found from the commands; a detail given with the same label replaces one found.
+    def task(command, kind):
+        return dict(_task(0, 1, name=command), command=command, kind=kind,
+                    name=buildProfiler.describe_command(command)[0])
+    tasks = [
+        task(_OBJECT_RECIPE, 'compile'),
+        task(_OBJECT_RECIPE.replace('nodes/operators', 'tasks').replace('-O3', '-O3 -g -I./work/build -DX=1 -fintrinsic-modules-path /opt/mod'), 'compile'),
+        task("gfortran-16 `cat ./work/build/Galacticus.d` -o Galacticus.exe -ffree-line-length-none -O3 -flto=jobserver "
+             "-static -L/opt/lib -lgsl > ./work/build/Galacticus.link.diag 2>&1", 'link'),
+    ]
+    details = buildProfiler.build_details(tasks)
+    assert details == [("Compiler", "gfortran-16"), ("Fortran options", "-ffree-line-length-none -O3"),
+                       ("Link options", "-flto=jobserver -static")]
+    details = buildProfiler.build_details(tasks, [("Compiler", "GNU Fortran 16.0.1"), ("Runner", "ubuntu-latest")])
+    assert details[0] == ("Compiler", "GNU Fortran 16.0.1") and details[-1] == ("Runner", "ubuntu-latest")
