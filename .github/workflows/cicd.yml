@@ -179,6 +179,44 @@ jobs:
           cmp -s work/build/mass_distributions/spherical/Sersic.p.F90 work/build/mass_distributions/spherical/Sersic.p.F90.prev
       - run: echo "This job's status is ${{ job.status }}."
   ### Non-static executable
+  # Compare the build of a pull request with the build of master it was merged onto (from the build history on gh-pages),
+  # and report the comparison in a comment on the pull request, updated on each run.
+  Build-Profile-Report:
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    needs: [ Build-Executable-Linux ]
+    permissions:
+      contents:      read
+      actions:       read
+      pull-requests: write # required to post the comparison as a comment on the pull request
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2 # the first parent of the merge commit is the master commit which this run was built on
+      - name: Download the build profile
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: build-profile
+          path: buildProfile
+      - name: Compare with master
+        run: |
+          # Only the history is needed from gh-pages, so fetch its files on demand. Before the first build of master records
+          # a history, there is none, and the comment says so.
+          git fetch --filter=blob:none --no-tags --depth 1 origin gh-pages:refs/remotes/origin/gh-pages
+          git show origin/gh-pages:dev/bench/meta/buildProfileHistory.json > buildProfileHistory.json || true
+          python3 scripts/build/buildProfileCompare.py buildProfileHistory.json buildProfile/buildProfileSummary.json buildProfileComment.md \
+            --baseSha  "$(git rev-parse HEAD^1)" \
+            --prCommit "${{ github.event.pull_request.head.sha }}" \
+            --runUrl   "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          cat buildProfileComment.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment on the PR with the comparison
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3
+        with:
+          file-path:   buildProfileComment.md
+          comment-tag: build-profile
   Build-Executable-Linux-Non-Static:
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: ubuntu-latest
