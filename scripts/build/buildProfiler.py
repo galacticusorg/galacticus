@@ -634,11 +634,17 @@ def critical_path(graph):
     return {'length': max(finish.values()), 'chain': chain[::-1]}
 
 
-def simulate_schedule(graph, jobs, priority='make'):
-    """Simulate the build of the graph's tasks with `jobs` jobs at once, taking tasks to last as long as they did in
-    the build profiled, and return the time at which it would finish. Of the tasks ready to run, those which started
-    first in the build profiled are run first (`priority='make'`, approximating make's order), or those with the
-    longest chain of tasks depending on them (`priority='critical'`). The prelude is taken to last as it did."""
+def simulate_schedule(graph, jobs, priority='make', memoryLimitKB=None):
+    """Simulate the build of the graph's tasks with `jobs` jobs at once, taking tasks to last as long as they did, and
+    to use as much memory as they did, in the build profiled. Of the tasks ready to run, those which started first in
+    the build profiled are run first (`priority='make'`, approximating make's order), or those with the longest chain
+    of tasks depending on them (`priority='critical'`). The prelude is taken to last as it did.
+
+    With `memoryLimitKB`, a task is started only if the summed peak memory of the tasks running, with it, stays within
+    that limit (a task needing more than the limit by itself runs alone), and the next task which fits is started in
+    its place, as a memory-aware scheduler would (make is not one). Returns a dictionary holding `time`, the time at
+    which the build would finish, and `memoryPeakKB`, the greatest summed peak memory of tasks running together.
+    """
     nodes         = graph['nodes']
     order, users  = _topological_order(nodes)
     if priority == 'critical':
@@ -648,45 +654,71 @@ def simulate_schedule(graph, jobs, priority='make'):
         rank = {node: -remaining[node] for node in nodes}
     else:
         rank = {node: nodes[node]['start'] for node in nodes}
+    memory  = {node: max((max(task['memoryKB'], 0) for task in nodes[node]['tasks']), default=0) for node in nodes}
     count   = {node: len(nodes[node]['dependencies']) for node in nodes}
     ready   = [(rank[node], node) for node in nodes if count[node] == 0]
     heapq.heapify(ready)
     running = []
     now     = graph['restart']
+    used    = 0
+    peak    = 0
     while ready or running:
+        skipped = []
         while ready and len(running) < jobs:
-            _, node = heapq.heappop(ready)
+            entry = heapq.heappop(ready)
+            node  = entry[1]
+            if memoryLimitKB and running and used + memory[node] > memoryLimitKB:
+                skipped.append(entry)
+                continue
             heapq.heappush(running, (now + nodes[node]['duration'], node))
+            used += memory[node]
+            peak  = max(peak, used)
+        for entry in skipped:
+            heapq.heappush(ready, entry)
         now, node = heapq.heappop(running)
+        used -= memory[node]
         for user in users[node]:
             count[user] -= 1
             if count[user] == 0:
                 heapq.heappush(ready, (rank[user], user))
-    return now
+    return {'time': now, 'memoryPeakKB': peak}
 
 
-def bottlenecks(tasks, database, jobs=None, root='.', simulated=(1, 2, 4, 8, 16)):
-    """Return the critical path of a build, and simulated build times at various numbers of jobs, from make's
-    database (see `dependency_graph`). The tasks on the critical path are marked by setting `critical` on them."""
+def bottlenecks(tasks, database, jobs=None, root='.', simulated=(1, 2, 4, 8, 16), memoryLimitKB=None):
+    """Return the critical path of a build, and simulated build times (and peak memories) at various numbers of jobs,
+    from make's database (see `dependency_graph`); with `memoryLimitKB`, also the build times were tasks held back to
+    keep within that memory. The tasks on the critical path are marked by setting `critical` on them."""
     graph = dependency_graph(tasks, database, root)
     path  = critical_path(graph)
     for node in path['chain']:
         for task in graph['nodes'][node]['tasks']:
             task['critical'] = True
-    counts = sorted(set(simulated) | ({jobs} if jobs else set()))
+    counts    = sorted(set(simulated) | ({jobs} if jobs else set()))
+    schedules = []
+    for n in counts:
+        make     = simulate_schedule(graph, n, 'make')
+        schedule = {
+            'jobs':         n,
+            'make':         make['time'],
+            'memoryPeakKB': make['memoryPeakKB'],
+            'critical':     simulate_schedule(graph, n, 'critical')['time'],
+        }
+        if memoryLimitKB:
+            limited = simulate_schedule(graph, n, 'make', memoryLimitKB)
+            schedule['limited']             = limited['time']
+            schedule['limitedMemoryPeakKB'] = limited['memoryPeakKB']
+        schedules.append(schedule)
     return {
-        'restart':     graph['restart'],
-        'length':      path['length'],
-        'chain':       [
+        'restart':       graph['restart'],
+        'length':        path['length'],
+        'chain':         [
             {'node': node, 'duration': graph['nodes'][node]['duration'], 'start': graph['nodes'][node]['start']}
             for node in path['chain']
         ],
-        'nodes':       len(graph['nodes']),
-        'tasksMapped': graph['tasksMapped'],
-        'simulated':   [
-            {'jobs': n, 'make': simulate_schedule(graph, n, 'make'), 'critical': simulate_schedule(graph, n, 'critical')}
-            for n in counts
-        ],
+        'nodes':         len(graph['nodes']),
+        'tasksMapped':   graph['tasksMapped'],
+        'memoryLimitKB': memoryLimitKB,
+        'simulated':     schedules,
     }
 
 
@@ -855,17 +887,31 @@ def bottleneck_html(bottleneck, solo, tasks, wall_time, jobs):
             f"as they did here, no number of jobs could build faster. It begins with the prelude, in which make remakes "
             f"the makefiles it reads and restarts ({bottleneck['restart']:.1f} s here), and then passes through "
             f"{len(chain)} tasks. Check <i>Show the critical path</i> above to outline them on the timeline.</p>")
-        rows = []
+        rows   = []
+        limit  = bottleneck.get('memoryLimitKB')
+        gb     = lambda kilobytes: f"{kilobytes / 1024 / 1024:.1f}"
         for entry in bottleneck['simulated']:
             measured = f"{wall_time:.0f}" if jobs and entry['jobs'] == jobs else ""
-            rows.append((entry['jobs'], f"{entry['make']:.0f}", f"{entry['critical']:.0f}", measured))
-        parts.append("<div class=\"table-box\">" + html_table(rows, ("Jobs", "Make's order (s)", "Critical path first (s)", "Measured (s)")) + "</div>")
+            row      = [entry['jobs'], f"{entry['make']:.0f}", gb(entry['memoryPeakKB']), f"{entry['critical']:.0f}"]
+            if limit:
+                row.append(f"{entry['limited']:.0f}")
+            rows.append(tuple(row + [measured]))
+        columns = ["Jobs", "Make's order (s)", "Peak memory (GB)", "Critical path first (s)"]
+        if limit:
+            columns.append(f"Within {gb(limit)} GB (s)")
+        parts.append("<div class=\"table-box\">" + html_table(rows, tuple(columns + ["Measured (s)"])) + "</div>")
         parts.append(
             f"<p class=\"note\">Build times simulated from the dependencies among the {bottleneck['nodes']} targets made by "
             f"{bottleneck['tasksMapped']} of the build's {len(tasks)} tasks (the rest, mostly short shell commands, are left "
             f"out), with each task taking as long as it did here. <i>Make's order</i> runs the tasks which are ready in the "
             f"order in which make started them here; <i>critical path first</i> runs first those with the longest chain of "
-            f"tasks after them. The link (with <code>-flto=jobserver</code>) shares the job slots with its own parallel "
+            f"tasks after them. <i>Peak memory</i> is the greatest summed peak memory of the tasks running together in "
+            f"make's order (an upper bound, as on the timeline): make does not limit memory, so a build at that number of "
+            f"jobs could need this much. "
+            + (f"<i>Within {gb(limit)} GB</i> holds tasks back to keep the memory of those running within the machine's "
+               f"memory, as a memory-aware scheduler would. " if limit else "")
+            + f"The simulation assumes a free core for each job, so more jobs than the machine has cores will not be as fast "
+            f"as shown. The link (with <code>-flto=jobserver</code>) shares the job slots with its own parallel "
             f"jobs, so its time would change with the number of jobs; it is kept as measured.</p>")
         rows    = []
         classes = []
@@ -975,7 +1021,8 @@ def main():
     bottleneck   = None
     if args.makeDatabase:
         with open(args.makeDatabase, errors='replace') as f:
-            bottleneck = bottlenecks(tasks, parse_make_database(f), args.jobs)
+            bottleneck = bottlenecks(tasks, parse_make_database(f), args.jobs,
+                                     memoryLimitKB=int(args.memoryLimit * 1024 * 1024) if args.memoryLimit else None)
     data         = timeline_data(tasks, profile, args.durationMinimum, args.jobs, args.memoryLimit)
     details      = build_details(tasks, [tuple(detail.split('=', 1)) for detail in args.detail])
 

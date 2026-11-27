@@ -360,6 +360,7 @@ def test_bottlenecks(tmp_path, monkeypatch):
     # Every task but the trivial `true` makes a target, or is in the prelude.
     assert result['tasksMapped'] == len(tasks) - 1
     simulated = {entry['jobs']: entry for entry in result['simulated']}
+    assert 'limited' not in simulated[1]
     assert simulated[1 ]['make'] == pytest.approx(2 + 3 + 17 + 12)
     assert simulated[2 ]['make'] == pytest.approx(32)
     assert simulated[16]['critical'] == pytest.approx(32)
@@ -368,6 +369,10 @@ def test_bottlenecks(tmp_path, monkeypatch):
     # The report's section on bottlenecks names the critical path's length.
     buildProfiler.solo_times(tasks, 2)
     assert '<b>32 s</b>' in buildProfiler.bottleneck_html(result, buildProfiler.solo_times(tasks, 2), tasks, 32, 2)
+    # With a memory limit, the simulation is also made within it, and the report says so.
+    result = buildProfiler.bottlenecks(tasks, database, jobs=2, root=str(tmp_path), simulated=(1,), memoryLimitKB=1024 * 1024)
+    assert 'limited' in result['simulated'][0]
+    assert 'Within 1.0 GB' in buildProfiler.bottleneck_html(result, buildProfiler.solo_times(tasks, 2), tasks, 32, 2)
 
 
 def test_build_details():
@@ -387,3 +392,19 @@ def test_build_details():
                        ("Link options", "-flto=jobserver -static")]
     details = buildProfiler.build_details(tasks, [("Compiler", "GNU Fortran 16.0.1"), ("Runner", "ubuntu-latest")])
     assert details[0] == ("Compiler", "GNU Fortran 16.0.1") and details[-1] == ("Runner", "ubuntu-latest")
+
+
+def test_simulate_schedule_memory_limit():
+    # Two independent tasks of 6 GB each, then one which needs both: at two jobs they run together (12 GB), unless held
+    # to 8 GB, when they run in turn. A task needing more than the limit by itself still runs (alone).
+    GB = 1024 * 1024
+    def node(duration, memory, dependencies=()):
+        return {'tasks': [{'memoryKB': memory}], 'duration': duration, 'start': 0.0, 'dependencies': set(dependencies)}
+    graph = {'restart': 1.0, 'nodes': {'a': node(10, 6 * GB), 'b': node(10, 6 * GB), 'c': node(5, 20 * GB, ('a', 'b'))}}
+    free    = buildProfiler.simulate_schedule(graph, 2)
+    limited = buildProfiler.simulate_schedule(graph, 2, memoryLimitKB=8 * GB)
+    assert free    == {'time': pytest.approx(16), 'memoryPeakKB': 20 * GB}
+    assert limited == {'time': pytest.approx(26), 'memoryPeakKB': 20 * GB}
+    small = {'restart': 0.0, 'nodes': {'a': node(10, 6 * GB), 'b': node(10, 6 * GB), 'd': node(1, 1 * GB)}}
+    # Held back by memory, the next task which fits is started in its place.
+    assert buildProfiler.simulate_schedule(small, 2, memoryLimitKB=8 * GB) == {'time': pytest.approx(20), 'memoryPeakKB': 7 * GB}
