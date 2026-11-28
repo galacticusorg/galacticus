@@ -108,8 +108,8 @@ contains
     type (treeNode                 ), intent(inout) :: node
 
     if (node%isOnMainBranch()) then
-    else
        mainBranchOnlyRate=self%coolingRate_%rate(node)
+    else
        mainBranchOnlyRate=0.0d0
     end if
     return
