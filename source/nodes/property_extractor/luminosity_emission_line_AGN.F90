@@ -278,6 +278,33 @@ contains
          &      ]
     !! Reorder the table read from file into our internal table.
     self%luminosity=reshape(luminosity,shape(self%luminosity),order=permutation)
+    !! Ensure that every axis of the table is in ascending order, as the interpolators require. (The spectral index axis of the
+    !! bundled tables is descending.) A descending axis is reversed, along with the corresponding dimension of the table.
+    if (descending(self%spectralIndex      )) then
+       self%spectralIndex      =self%spectralIndex      (size(self%spectralIndex      ):1:-1)
+       self%luminosity         =self%luminosity         (size(self%spectralIndex      ):1:-1,:,:,:,:)
+    end if
+    if (descending(self%metallicity        )) then
+       self%metallicity        =self%metallicity        (size(self%metallicity        ):1:-1)
+       self%luminosity         =self%luminosity         (:,size(self%metallicity        ):1:-1,:,:,:)
+    end if
+    if (descending(self%ionizationParameter)) then
+       self%ionizationParameter=self%ionizationParameter(size(self%ionizationParameter):1:-1)
+       self%luminosity         =self%luminosity         (:,:,size(self%ionizationParameter):1:-1,:,:)
+    end if
+    if (descending(self%densityHydrogen    )) then
+       self%densityHydrogen    =self%densityHydrogen    (size(self%densityHydrogen    ):1:-1)
+       self%luminosity         =self%luminosity         (:,:,:,size(self%densityHydrogen    ):1:-1,:)
+    end if
+    if     (                                                     &
+         &  .not.ascending(self%spectralIndex      )             &
+         &  .or.                                                 &
+         &  .not.ascending(self%metallicity        )             &
+         &  .or.                                                 &
+         &  .not.ascending(self%ionizationParameter)             &
+         &  .or.                                                 &
+         &  .not.ascending(self%densityHydrogen    )             &
+         & ) call Error_Report('table axes must be strictly monotonic'//{introspection:location})
     ! Convert parameters and luminosities to logarithmic form.
     self%densityHydrogen    =log10(self%densityHydrogen    )
     self%ionizationParameter=log10(self%ionizationParameter)
@@ -297,6 +324,31 @@ contains
     end do
     self%countLines=size(lineNames)
     return
+
+  contains
+
+    logical function descending(x)
+      !!{RST
+      Return true if the given axis is in descending order.
+      !!}
+      implicit none
+      double precision, intent(in   ), dimension(:) :: x
+
+      descending=size(x) > 1 .and. x(1) > x(size(x))
+      return
+    end function descending
+
+    logical function ascending(x)
+      !!{RST
+      Return true if the given axis is in strictly ascending order.
+      !!}
+      implicit none
+      double precision, intent(in   ), dimension(:) :: x
+
+      ascending=all(x(2:size(x)) > x(1:size(x)-1))
+      return
+    end function ascending
+
   end function luminosityEmissionLineAGNConstructorInternal
 
   subroutine luminosityEmissionLineAGNDestructor(self)
