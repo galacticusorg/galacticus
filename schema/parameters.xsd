@@ -2806,6 +2806,7 @@
           <xs:enumeration value="inclination"/>
           <xs:enumeration value="indexBranchTip"/>
           <xs:enumeration value="indexLastHost"/>
+          <xs:enumeration value="indexPostprocessSource"/>
           <xs:enumeration value="indicesHost"/>
           <xs:enumeration value="indicesTree"/>
           <xs:enumeration value="integerList"/>
@@ -4287,6 +4288,7 @@
           <xs:enumeration value="multi"/>
           <xs:enumeration value="posteriorSample"/>
           <xs:enumeration value="postprocessForests"/>
+          <xs:enumeration value="postprocessOutputs"/>
           <xs:enumeration value="powerSpectra"/>
           <xs:enumeration value="radiativeTransfer"/>
           <xs:enumeration value="report"/>
@@ -4472,6 +4474,22 @@
          <xs:restriction base="xs:string">
           <xs:enumeration value="greaterThan"/>
           <xs:enumeration value="lessThan"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="burstCriterion">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="bulgeToTotal"/>
+          <xs:enumeration value="massRatio"/>
          </xs:restriction>
         </xs:simpleType>
        </xs:attribute>

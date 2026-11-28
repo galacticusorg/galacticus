@@ -1539,6 +1539,51 @@ def chandrasekhar_suppress_extended_mass(input_doc, parameters, is_grid):
     _suppress_extended_mass_disable(profile)
 
 
+def nuclear_star_cluster_star_formation_timescale(input_doc, parameters, is_grid):
+    """Retain the previous default star formation timescale of nuclear star clusters.
+
+    Commit 166c47742b changed the default `frequencyStarFormation` (the star formation timescale, in Gyr) of the
+    `krumholz2009` nuclear star cluster star formation rate from 2.36 to 2.6, the value used by Krumholz et al. (2009) and
+    Antonini et al. (2015). Parameter files predating that commit used the old default, so it is set explicitly wherever the
+    class is used without the parameter. Since `krumholz2009` is the default `starFormationRateNuclearStarClusters`, a file
+    which evolves nuclear star clusters (a `componentNSC` other than `null`, which is the default) but does not name a
+    `starFormationRateNuclearStarClusters` has one inserted so that the parameter can be attached.
+    """
+    def add_timescale(element):
+        if len(element.xpath("./frequencyStarFormation[@value]")) > 0:
+            return
+        print(f"   append frequencyStarFormation 2.36 to <{element.tag} value=\"{element.get('value')}\">")
+        timescale = etree.Element("frequencyStarFormation")
+        timescale.set("value", "2.36")
+        if len(element) > 0:
+            append_indented(element, timescale)
+        else:
+            # Indent the new child one level deeper than the element itself, and its closing tag as the element.
+            previous = element.getprevious()
+            whitespace = previous.tail if previous is not None else element.getparent().text
+            indent = whitespace[whitespace.rfind("\n"):] if whitespace is not None and "\n" in whitespace else "\n  "
+            element.text = indent + "  "
+            timescale.tail = indent
+            element.append(timescale)
+
+    for element in parameters.xpath(".//starFormationRateNuclearStarClusters[@value='krumholz2009']"):
+        add_timescale(element)
+    # If no star formation rate is named, the default (`krumholz2009`) is used, but only matters where nuclear star clusters
+    # are evolved - otherwise adding it would only add noise to every migrated file.
+    if len(parameters.xpath(".//starFormationRateNuclearStarClusters[@value]")) > 0:
+        return
+    components = parameters.xpath(".//componentNSC[@value]")
+    if len(components) == 0 or all(component.get("value") == "null" for component in components):
+        return
+    print("   insert starFormationRateNuclearStarClusters krumholz2009 (default) to carry frequencyStarFormation")
+    rate = etree.Element("starFormationRateNuclearStarClusters")
+    rate.set("value", "krumholz2009")
+    if is_grid:
+        rate.set("iterable", "no")
+    append_indented(parameters, rate)
+    add_timescale(rate)
+
+
 def dynamical_friction_gaseous(input_doc, parameters, is_grid):
     """Retain the collisionless treatment of dynamical friction from gaseous components.
 
@@ -1596,6 +1641,51 @@ def satellite_deferral_default(input_doc, parameters, is_grid):
             fraction.set("iterable", "no")
         append_indented(evolver, fraction)
 
+
+def _baugh2005_pin_default(parameters, is_grid, name, value, description):
+    """Set `name=value` explicitly in every `baugh2005` merger mass movements element which does not set `name`."""
+    for node in parameters.xpath(".//mergerMassMovements[@value='baugh2005']"):
+        # A model that stated its choice explicitly already means what it says - leave it alone.
+        if len(node.xpath(f"./{name}[@value]")) > 0:
+            continue
+        print(f"   insert {name} {value} into 'baugh2005' to retain {description}")
+        pin_node = etree.Element(name)
+        pin_node.set("value", value)
+        if is_grid:
+            pin_node.set("iterable", "no")
+        # Append as the final child, preserving the indentation of the existing children.
+        children = list(node)
+        if children:
+            pin_node.tail = children[-1].tail
+            children[-1].tail = node.text
+        else:
+            # The indentation of this node is carried by the whitespace which precedes it.
+            previous = node.getprevious()
+            indentation = (previous.tail if previous is not None else node.getparent().text) or "\n  "
+            pin_node.tail = indentation
+            node.text = indentation + "  "
+        node.append(pin_node)
+
+
+def baugh2005_burst_criterion_default(input_doc, parameters, is_grid):
+    """Retain the minor merger burst criterion of the Baugh (2005) merger mass movements across its introduction.
+
+    The `baugh2005` merger mass movements class previously decided whether a minor merger triggers a burst from the
+    bulge-to-total ratio of the central galaxy. It now uses, by default, the satellite-to-central mass ratio criterion of
+    Baugh et al. (2005), selected by the new `burstCriterion` parameter. Parameter files predating that change expect the
+    prior criterion, so we explicitly set `burstCriterion=bulgeToTotal` in any such class which does not set it.
+    """
+    _baugh2005_pin_default(parameters, is_grid, "burstCriterion", "bulgeToTotal", "the prior burst criterion")
+
+
+def baugh2005_major_merger_ratio_default(input_doc, parameters, is_grid):
+    """Retain the major merger mass ratio of the Baugh (2005) merger mass movements across the change of its default.
+
+    The default of `massRatioMajorMerger` in the `baugh2005` merger mass movements class changed from 0.25 to 0.3, the value
+    (f_ellip) used by Baugh et al. (2005). Parameter files predating that change expect the prior value, so we explicitly set
+    `massRatioMajorMerger=0.25` in any such class which does not set it.
+    """
+    _baugh2005_pin_default(parameters, is_grid, "massRatioMajorMerger", "0.25", "the prior default")
 
 def interstellar_medium_kinematics(input_doc, parameters, is_grid):
     """Retain the collisionless treatment of dynamical friction from the interstellar medium.
@@ -2297,9 +2387,12 @@ SPECIAL_FUNCTIONS = {
     "chandrasekhar_suppress_extended_mass": chandrasekhar_suppress_extended_mass,
     "dynamical_friction_gaseous": dynamical_friction_gaseous,
     "satellite_deferral_default": satellite_deferral_default,
+    "baugh2005_burst_criterion_default": baugh2005_burst_criterion_default,
+    "baugh2005_major_merger_ratio_default": baugh2005_major_merger_ratio_default,
     "interstellar_medium_kinematics": interstellar_medium_kinematics,
     "power_spectrum_normalizer": power_spectrum_normalizer,
     "supernovae_type_ii_mass_stellar_astrophysics": supernovae_type_ii_mass_stellar_astrophysics,
+    "nuclear_star_cluster_star_formation_timescale": nuclear_star_cluster_star_formation_timescale,
 }
 
 
