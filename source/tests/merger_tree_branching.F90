@@ -723,7 +723,7 @@ program Tests_Merger_Tree_Branching
   ! amount which, relative to the bound, tends to a finite limit rather than to zero - so the tabulation decides on which side of the
   ! probability the "bound" falls, and for some configurations it falls on the wrong one. The tree building algorithm draws
   ! branching events at the rate given by the upper bound and thins them using the exact rate, so an upper bound below the
-  ! probability silently lowers the branching rate of haloes just above twice the mass resolution, and a lower bound above it
+  ! probability silently lowers the branching rate of halos just above twice the mass resolution, and a lower bound above it
   ! raises the rate in the algorithm which uses that bound. Under the CDM assumptions and for constant α the bounds equal the
   ! probability exactly, so the comparisons are limited only by the accuracy of the integrator with which the probability itself is
   ! evaluated, and use the same tolerance as the identities above. Without the CDM assumptions (the last configuration) the bounds
