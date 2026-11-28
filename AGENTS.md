@@ -212,8 +212,10 @@ change that.
   add that label, build a rollup, or push to a PR whose full run is in progress
   or waiting to be queued, unless the user asked. A PR that changes the code
   generator, the build system, a workflow, `constraints/**` or `tutorials/**`
-  runs the full suite on every push: open it as a draft, which runs nothing, and
-  leave it for a rollup unless the user asked for a run of its own. **A new test
+  runs the full suite on every push unless it carries the `ci:rollup` label
+  ("include me in the next rollup"), with which it runs the cheap tier: open it
+  as a draft, add that label, then mark it ready, unless the user asked for a
+  full run of its own. **A new test
   runs in CI only if you add it to a job in `.github/workflows/cicd.yml`** (a
   unit test program to the `Codes-Quick` list; a test script to the matrix of
   the job that fits), and a slow one is also listed in
