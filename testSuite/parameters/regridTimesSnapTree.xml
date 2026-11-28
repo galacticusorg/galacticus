@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A fully-specified merger tree used by test-regridTimesSnap.py. Node 2 (at 9.98 Gyr) is closer to the grid time of 10 Gyr
+     than its child, node 3 (at 9.97 Gyr), and both lie within the snap tolerance of that time. So only node 2 should be snapped
+     to the grid time. Snapping node 3 instead leaves it later than its parent.
+  -->
+<tree>
+
+  <!-- The root. -->
+  <node>
+    <index>1</index>
+    <parent>-1</parent>
+    <firstChild>2</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>13.8</time>
+      <timeLastIsolated>13.8</timeLastIsolated>
+      <mass>1.0e12</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.031</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- The progenitor closest to the grid time. -->
+  <node>
+    <index>2</index>
+    <parent>1</parent>
+    <firstChild>3</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>9.98</time>
+      <timeLastIsolated>9.98</timeLastIsolated>
+      <mass>5.0e11</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.025</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- Its progenitor, also within the snap tolerance of the grid time, but further from it. -->
+  <node>
+    <index>3</index>
+    <parent>2</parent>
+    <firstChild>4</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>9.97</time>
+      <timeLastIsolated>9.97</timeLastIsolated>
+      <mass>4.0e11</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.024</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- A leaf, far from any grid time. -->
+  <node>
+    <index>4</index>
+    <parent>3</parent>
+    <firstChild>-1</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>5.0</time>
+      <timeLastIsolated>5.0</timeLastIsolated>
+      <mass>1.0e11</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.015</scale>
+    </darkMatterProfile>
+  </node>
+
+</tree>
