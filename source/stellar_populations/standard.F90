@@ -576,7 +576,7 @@ contains
           loopCount                  =   0
           self_                      =>  self
           instantaneousApproximation =   property%instantaneousApproximation
-          !$omp parallel private (iAge,iMetallicity,progressMessage,minimumMass,maximumMass,integrator_) copyin(self_,indexElement_)
+          !$omp parallel private (iAge,iMetallicity,progressMessage,minimumMass,maximumMass,integrator_) copyin(self_,indexElement_,instantaneousApproximation)
           allocate(stellarAstrophysics_,mold=self%stellarAstrophysics_)
           allocate(initialMassFunction_,mold=self%initialMassFunction_)
           allocate(stellarFeedback_    ,mold=self%stellarFeedback_    )
