@@ -510,7 +510,7 @@ contains
                         &                          *                interpolateFactor(l   ,4)  
                    luminosityEmissionLineAGNExtract(line)=+luminosityEmissionLineAGNExtract        (line  )  &
                         &                          +weight                                     &
-                        &                          *(radiusStromgren*hecto)**2                 & ! The quantity given by Cloudy is (4π*intensity in cm⁻²). Multiply by the Strömgren radius squared to convert to luminosity.
+                        &                          *4.0d0*Pi*(radiusStromgren*hecto)**2        & ! The tabulated quantity is the energy radiated by a unit area of cloud into 4π sr (erg cm⁻² s⁻¹). Multiply by the area of the Strömgren sphere, 4π r², to convert to luminosity.
                         &                          *10.0d0**(                                         &
                         &                                    +ionizationParameterLogarithmic          &
                         &                                    -ionizationParameterLogarithmicTruncated &
