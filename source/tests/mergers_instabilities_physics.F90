@@ -108,6 +108,8 @@ program Test_Mergers_Instabilities_Physics
   double precision                                              , dimension(2) :: estimatorTidal                                                                            , &
        &                                                                          estimatorTidalReference                                                                   , &
        &                                                                          timescaleTidal                                                                            , &
+       &                                                                          torqueTidal                                                                               , &
+       &                                                                          torqueTidalReference                                                                      , &
        &                                                                          timescaleTidalReference
   double precision                                                             :: stabilityThreshold                                                                        , &
        &                                                                          timescaleIsolated
@@ -206,6 +208,7 @@ program Test_Mergers_Instabilities_Physics
      call diskSatellite%velocitySet(velocityDiskTidal(i))
      estimatorTidal         (i)=galacticDynamicsBarInstabilityTidal_%estimator(nodeSatelliteTidal)
      call galacticDynamicsBarInstabilityTidal_%timescale(nodeSatelliteTidal,timescaleTidal(i),externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
+     torqueTidal            (i)=externalDrivingSpecificTorque
      estimatorTidalReference(i)=max(estimatorReference(3),estimatorReference(1)*velocityDiskTidal(i)/velocityDisk(1)/sqrt(2.0d0))
      timescaleTidalReference(i)=+MpcPerKmPerSToGyr                                                                &
           &                     *3.0d-3                                                                           &
@@ -215,6 +218,13 @@ program Test_Mergers_Instabilities_Physics
   call Assert("stability estimator"                                 ,estimatorTidal,estimatorTidalReference,relTol=1.0d-4)
   call Assert("bar formation timescale {stable in isolation}"       ,timescaleTidal(1),timescaleTidalReference(1),relTol=2.0d-3)
   call Assert("bar formation timescale {unstable in isolation}"     ,timescaleTidal(2),timescaleTidalReference(2),relTol=2.0d-3)
+  ! Both disks are unstable, so the external driving specific torque is F r_spheroid^2, converted from (km/s)^2 to Mpc km/s/Gyr
+  ! by the factor 1 km/s Gyr/Mpc=1.0227121650e-3 (for a Julian year and the IAU 2015 parsec; Galacticus' sidereal year differs by
+  ! 2.6e-5).
+  torqueTidalReference=+satelliteTidalField_%tidalTensorRadialFixed &
+       &               *1.0d-3**2                                   &
+       &               *1.0227121650d-3
+  call Assert("external driving specific torque"                    ,torqueTidal,torqueTidalReference,relTol=1.0d-4)
   ! An isolated node experiences no tidal field, so must give the same timescale as the efstathiou1982 class.
   call disk%velocitySet(velocityDisk(2))
   call galacticDynamicsBarInstabilityTidal_%timescale(node,timescaleIsolated,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)

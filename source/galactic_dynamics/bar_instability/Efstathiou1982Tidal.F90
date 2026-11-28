@@ -138,7 +138,8 @@ contains
     !!{RST
     Computes a timescale for depletion of a disk to a pseudo-bulge via bar instability based on the criterion of :cite:t:`efstathiou_stability_1982`.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentSpheroid, treeNode
+    use :: Galacticus_Nodes                , only : nodeComponentSpheroid, treeNode
+    use :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr
     implicit none
     class           (galacticDynamicsBarInstabilityEfstathiou1982Tidal), intent(inout) :: self
     type            (treeNode                                         ), intent(inout) :: node
@@ -150,11 +151,14 @@ contains
     ! "self%galacticDynamicsBarInstabilityEfstathiou1982%timescale()", would pass an object of the parent type, so the stability
     ! estimator used inside it would be that of the parent, without the tidal term.)
     call efstathiou1982Timescale(self,node,timescale,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
-    ! Compute the external torque.
+    ! Compute the external torque. The tidal tensor (in units of (km/s/Mpc)^2) multiplied by the radius squared has units of
+    ! (km/s)^2, so is divided by the conversion factor from Mpc/(km/s) to Gyr to give the specific torque in units of Mpc km/s
+    ! Gyr^-1, as required for the rate of change of angular momentum.
     if (timescale > 0.0d0) then
        spheroid                      =>  node    %spheroid         (    )
        externalDrivingSpecificTorque =  +self    %tidalTensorRadial(node)    &
-            &                           *spheroid%radius           (    )**2
+            &                           *spheroid%radius           (    )**2 &
+            &                           /MpcPerKmPerSToGyr
     end if
     return
   end subroutine efstathiou1982TidalTimescale
