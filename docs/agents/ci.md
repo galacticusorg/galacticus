@@ -166,6 +166,10 @@ one by accident (a label, a rollup, or a push to a PR that has one) matters.
   `ci:full`, then mark it ready (a rollup which itself changes a full-tier file, as #1877 did, runs the full suite without
   the label). Run the whole-repository `python -m pytest` on the merged tree first. Merging the rollup marks the PRs it
   contains as merged; verify on master as for a stack (see "A stacked PR's MERGED label does not mean it reached master").
+  `maintenance/buildRollup.py` in `galacticusDevTools` does all of this, if that repository is at hand: `list` and `build`
+  push nothing, `open` starts the run (and asks first), and `verify` makes the check after the merge. Where `gh pr ready`
+  is not allowed (a cloud session, say), `open` leaves the rollup's PR a draft labeled `ci:full`: mark it ready by other
+  means, as that is what starts the run.
 - *PRs from forks:* a fork's run cannot make a record (it runs the fork's copy of the workflow), so `ci:full` on a fork PR
   spends a full run that the queue will not accept. To land one, merge its branch into a rollup branch in this repository.
 - *A merge group that is refused:* read the `Plan` job's message. "No run of the full suite has passed" is not a flake:

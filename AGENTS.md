@@ -327,6 +327,14 @@ repository root. The ones most likely to be useful when working in this repo:
   PR's metric pages can be inspected before merge. Requires the `gh` CLI, and
   must be run from a directory with Galacticus' `gh-pages` branch checked out
   (not this working tree). It opens pages in a browser at the end.
+- **`maintenance/buildRollup.py`** — builds, opens and verifies a *rollup* PR
+  (several PRs merged onto master, so that they share one run of the full CI
+  suite; see [`docs/agents/ci.md`](docs/agents/ci.md)). `list` and `build` push
+  nothing: `build` merges the open PRs labeled `ci:rollup` in a separate
+  worktree and checks the result. `open` pushes it and starts about 100
+  runner-hours of tests, so run that (or pass it `--yes`) only when the user
+  asked for the rollup to be opened. `verify <PR>` checks, once it has merged,
+  that every PR in it reached master. Requires the `gh` CLI.
 - **`codeAudits/auditLoop/`** — tooling for a scheduled, unattended code audit.
   It provides a `galacticus-audit` Claude Code skill, which audits prioritized
   source files and stages verified fixes on local `audit/*` branches. It also

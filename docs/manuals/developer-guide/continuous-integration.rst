@@ -269,6 +269,12 @@ So, to land one pull request, or several together:
    combines as merged.
 #. The push to ``master`` which follows runs the **deploy** tier.
 
+The script ``maintenance/buildRollup.py`` of the ``galacticusDevTools``
+repository carries out these steps for several pull requests: it lists those
+which carry ``ci:rollup``, merges them into a new branch and checks the result,
+opens the pull request for that branch so that its first run is the full
+suite, and, once that has merged, checks that each of them reached ``master``.
+
 A pull request which changes no file that can affect the build or the tests
 needs none of this. Its content is the content already on ``master``, which has
 a record, so it can be queued as soon as its own checks have passed, and it
