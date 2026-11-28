@@ -215,13 +215,12 @@ change that.
   runs the full suite on every push unless it carries the `ci:rollup` label
   ("include me in the next rollup"), with which it runs the cheap tier: open it
   as a draft, add that label, then mark it ready, unless the user asked for a
-  full run of its own. **A new test
-  runs in CI only if you add it to a job in `.github/workflows/cicd.yml`** (a
-  unit test program to the `Codes-Quick` list; a test script to the matrix of
-  the job that fits), and a slow one is also listed in
-  `scripts/build/ciPlan.py`. Make no other edit to `cicd.yml` in the same PR:
-  adding tests keeps it in the cheap tier, while any other change to that file
-  sends every push to the full suite. See
+  full run of its own. **A new test runs in CI only if you add it to a job in
+  `.github/workflows/cicd.yml`** (a unit test program to the `Codes-Quick` list;
+  a test script to the matrix of the job that fits), and a slow one is also
+  listed in `scripts/build/ciPlan.py`. Make no other edit to `cicd.yml` in the
+  same PR: adding tests keeps it in the cheap tier, while any other change to
+  that file sends every push to the full suite. See
   [`docs/agents/ci.md`](docs/agents/ci.md) for each case.
 - **Three scripts are not run by any CI workflow** and are run manually (or via
   `test-all.py`) only: `testSuite/test-regressions.py` (superseded by the
