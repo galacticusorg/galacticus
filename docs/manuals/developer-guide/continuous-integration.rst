@@ -251,12 +251,13 @@ So, to land one pull request, or several together:
 
 #. Let each pull request pass its own checks in the **pr** tier. Give one which
    is ready to land the ``ci:rollup`` label: it says that the pull request is to
-   be included in the next rollup. A pull request which changes the build
-   system, the code generator, or a workflow would run the full suite at every
-   push; with this label it runs the **pr** tier instead, and leaves the full
-   suite to the rollup. The label is read when a run begins, and adding it does
-   not begin one: open such a pull request as a draft (which runs nothing), add
-   the label, and then mark it ready for review.
+   be included in the next *rollup*, a pull request which combines several (see
+   the next step). A pull request which changes the build system, the code
+   generator, or a workflow would run the full suite at every push; with this
+   label it runs the **pr** tier instead, and leaves the full suite to the
+   rollup. The label is read when a run begins, and adding it does not begin
+   one: open such a pull request as a draft (which runs nothing), add the
+   label, and then mark it ready for review.
 #. Choose what will run the full suite. For a single pull request, give it the
    ``ci:full`` label. For several, make a new branch from ``master``, merge
    each of their branches into it (those which carry ``ci:rollup``), and open a
