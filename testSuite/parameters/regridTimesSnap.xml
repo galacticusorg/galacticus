@@ -1,8 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Model used by test-regridTimesSnap.py. It reads a small fully-specified merger tree (regridTimesSnapTree.xml), snaps its
-     nodes to a time grid with the regridTimes operator, and then validates the tree structure. A node must be snapped only if it
-     is closer to the grid time than both its parent and its child, so the structure must remain valid (no node later than its
-     parent). Nodes not on the grid are retained, so that the snapping alone is tested.
+     nodes to a time grid with the regridTimes operator, and checks the result. A node must be snapped only if it
+     is closer to the grid time than its parent and all of its children. The structure (node times after snapping) is written to
+     the output file, and then validated (no node may be later than its parent). Nodes not on the grid are retained, so that the
+     snapping alone is tested.
   -->
 <parameters>
   <formatVersion>2</formatVersion>
@@ -43,7 +44,7 @@
     <fileName value="testSuite/parameters/regridTimesSnapTree.xml"/>
   </mergerTreeConstructor>
 
-  <!-- Snap nodes to the time grid, then check that the tree structure remains valid. -->
+  <!-- Snap nodes to the time grid, record the snapped structure, then check that it remains valid. -->
   <mergerTreeOperator value="sequence">
     <mergerTreeOperator value="regridTimes">
       <snapTolerance   value="0.01" />
@@ -51,6 +52,12 @@
       <outputTimes value="list">
         <times value="10.0 13.8"/>
       </outputTimes>
+    </mergerTreeOperator>
+    <mergerTreeOperator value="outputStructure">
+      <nodePropertyExtractor value="multi">
+        <nodePropertyExtractor value="nodeIndices"/>
+        <nodePropertyExtractor value="time"       />
+      </nodePropertyExtractor>
     </mergerTreeOperator>
     <mergerTreeOperator value="validateStructure"/>
   </mergerTreeOperator>

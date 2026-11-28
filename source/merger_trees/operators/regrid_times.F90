@@ -252,7 +252,7 @@ contains
              iNow    =  interpolator_%locate(timeNow,closest=.true.)
              ! Test how close the node is to this time.
              snap    =  Values_Agree(timeNow,self%timeGrid(iNow),relTol=self%snapTolerance)
-             ! Only snap if this node is closer to the output time than both its parent and its child.
+             ! Only snap if this node is closer to the output time than its parent and all of its children.
              if (snap) then
                 if (associated(node%parent    )) then
                    basicParent => node%parent    %basic()
@@ -260,12 +260,14 @@ contains
                         &         .or.                                                                                 &
                         &          .not.Values_Agree(basicParent%time(),self%timeGrid(iNow),relTol=self%snapTolerance)
                 end if
-                if (snap .and. associated(node%firstChild)) then
-                   basicChild  => node%firstChild%basic()
+                nodeChild => node%firstChild
+                do while (snap .and. associated(nodeChild))
+                   basicChild  => nodeChild%basic()
                    snap        =   abs(timeNow-self%timeGrid(iNow)) < abs(basicChild %time()-self%timeGrid(iNow))      &
                         &         .or.                                                                                 &
                         &          .not.Values_Agree(basicChild %time(),self%timeGrid(iNow),relTol=self%snapTolerance)
-                end if
+                   nodeChild   => nodeChild%sibling
+                end do
              end if
              ! If this node is to be snapped, do so now.
              if (snap) then
