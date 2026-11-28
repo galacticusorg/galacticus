@@ -32,7 +32,7 @@ program Test_Parameters
   use :: Cosmology_Functions       , only : cosmologyFunctions      , cosmologyFunctionsClass
   use :: Display                   , only : displayVerbositySet     , verbosityLevelStandard
   use :: IO_HDF5                   , only : hdf5File
-  use :: ISO_Varying_String        , only : assignment(=)           , var_str                      , varying_string
+  use :: ISO_Varying_String        , only : assignment(=)           , var_str                      , varying_string     , char
   use :: Input_Parameters          , only : inputParameters         , inputParameter
   use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Kind_Numbers              , only : kind_int8
@@ -45,6 +45,7 @@ program Test_Parameters
   class           (cosmologicalMassVarianceClass), pointer     :: cosmologicalMassVariance_
   type            (inputParameters              ), target      :: testParameters
   type            (inputParameters              ), allocatable :: wrapper1                 ,  wrapper2
+  type            (inputParameters              )              :: descriptor
   type            (inputParameter               ), pointer     :: testParameter
   double precision                                             :: valueNumerical
   integer                                                      :: valueInteger
@@ -148,6 +149,70 @@ program Test_Parameters
   call Assert('derived value [post-reset]'           ,valueNumerical,+2.468000000d1,absTol=1.0d-6)
   call testParameters%value('derivedValue2',valueNumerical)
   call Assert('derived value [recursive; post-reset]',valueNumerical,-1.344442852d2,absTol=1.0d-6)
+  call Unit_Tests_End_Group()
+  ! Test the model fact registry.
+  call Unit_Tests_Begin_Group("Model facts")
+  call Assert('fact not provided initially'                        ,testParameters%modelFactIsProvided('test:fact:a'),.false.)
+  ! Facts recorded through sub-parameters are recorded for the whole model (the registry is held by the shared document).
+  allocate(wrapper1)
+  wrapper1=testParameters%subParameters('wrapper1')
+  call wrapper1      %modelFactProvide('test:fact:a')
+  call wrapper1      %modelFactProvide('test:fact:a')
+  call Assert('fact provided through sub-parameters is seen by root',testParameters%modelFactIsProvided('test:fact:a'),.true. )
+  call Assert('fact provided through sub-parameters is seen by self',wrapper1      %modelFactIsProvided('test:fact:a'),.true. )
+  call Assert('other fact not provided'                            ,testParameters%modelFactIsProvided('test:fact:b'),.false.)
+  ! A requirement which is met passes validation (an unmet one would be a fatal error).
+  call testParameters%modelFactRequire('test:fact:a','a test requires fact a','provide fact a','test location')
+  call testParameters%modelFactRequire('test:fact:a','a test requires fact a','provide fact a','test location')
+  call testParameters%modelFactsValidate()
+  call Assert('met requirement passes validation'                  ,.true.                                            ,.true. )
+  ! Exclusive claims repeated from one location (as by each OpenMP thread), and single claims on distinct facts, pass validation
+  ! (two claims on one fact from different locations would be a fatal error).
+  call wrapper1      %modelFactExclusive('test:exclusive:a','claimant one','location one')
+  call testParameters%modelFactExclusive('test:exclusive:a','claimant one','location one')
+  call testParameters%modelFactExclusive('test:exclusive:b','claimant two','location two')
+  call testParameters%modelFactsValidate()
+  call Assert('repeated and distinct exclusive claims pass validation',.true.                                         ,.true. )
+  ! Identical values declared from different locations, and repeated from one location, pass validation (differing values for
+  ! one fact would be a fatal error). Values may be given directly, or as the descriptor of an object (here, the same object
+  ! twice, so the serialized descriptors agree).
+  call testParameters%modelFactConsistent('test:consistent:a','value one','declarer one','location one')
+  call testParameters%modelFactConsistent('test:consistent:a','value one','declarer one','location one')
+  call wrapper1      %modelFactConsistent('test:consistent:a','value one','declarer two','location two')
+  call testParameters%modelFactConsistent('test:consistent:b','value two','declarer one','location one')
+  descriptor=inputParameters()
+  call cosmologyParameters_%descriptor(descriptor,includeClass=.true.)
+  parameterValue=descriptor%serializeToString()
+  call Assert('descriptor serialization names the class'              ,index(char(parameterValue),'cosmologyParameters') > 0,.true.)
+  call testParameters%modelFactConsistentDescriptor('test:consistent:c',descriptor,'declarer one','location one')
+  call testParameters%modelFactConsistentDescriptor('test:consistent:c',descriptor,'declarer two','location two')
+  call descriptor%destroy()
+  call testParameters%modelFactsValidate()
+  call Assert('agreeing values pass validation'                       ,.true.                                         ,.true. )
+  ! Resetting the parameters (as is done at the end of each task) must not clear the facts, since a later task (e.g. in a
+  ! taskMulti) belongs to the same model.
+  deallocate(wrapper1)
+  call testParameters%reset()
+  call Assert('fact survives parameter reset'                      ,testParameters%modelFactIsProvided('test:fact:a'),.true. )
+  ! Resetting the facts (as is done between models built from the same document, e.g. by likelihoods) clears facts and
+  ! requirements, so that validation of the next model is not affected by the previous one.
+  call testParameters%modelFactsReset()
+  call Assert('fact cleared by fact reset'                         ,testParameters%modelFactIsProvided('test:fact:a'),.false.)
+  call testParameters%modelFactsValidate()
+  call Assert('requirement cleared by fact reset'                  ,.true.                                            ,.true. )
+  ! Exclusive claims are also cleared, so a claim on the same fact from a different location (as by a different object in the
+  ! next model) does not conflict.
+  call testParameters%modelFactExclusive('test:exclusive:a','claimant three','location three')
+  call testParameters%modelFactsValidate()
+  call Assert('exclusive claims cleared by fact reset'             ,.true.                                            ,.true. )
+  ! Declared values are also cleared, so a different value for the same fact (as declared in the next model) does not disagree.
+  call testParameters%modelFactConsistent('test:consistent:a','value three','declarer three','location three')
+  call testParameters%modelFactsValidate()
+  call Assert('declared values cleared by fact reset'              ,.true.                                            ,.true. )
+  ! Facts can be recorded again after a reset.
+  call testParameters%modelFactProvide('test:fact:a')
+  call Assert('fact can be provided again after reset'             ,testParameters%modelFactIsProvided('test:fact:a'),.true. )
+  call testParameters%modelFactsReset()
   call Unit_Tests_End_Group()
   ! End unit tests.
   call Unit_Tests_End_Group()
