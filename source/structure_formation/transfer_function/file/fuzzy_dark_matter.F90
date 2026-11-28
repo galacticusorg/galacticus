@@ -47,10 +47,6 @@
             DATATYPE  H5T_STD_I32LE
             DATASPACE  SCALAR
          }
-         ATTRIBUTE "redshift" {
-            DATATYPE  H5T_STD_I32LE
-            DATASPACE  SCALAR
-         }
          GROUP "extrapolation" {
             GROUP "wavenumber" {
                ATTRIBUTE "high" {
@@ -73,65 +69,41 @@
                }
             }
          }
+         GROUP "darkMatter" {
+            DATASET "transferFunctionZ0.0000" {
+               DATATYPE  H5T_IEEE_F64LE
+               DATASPACE  SIMPLE { ( 1000 ) / ( 1000 ) }
+            }
+         }
          GROUP "parameters" {
             ATTRIBUTE "HubbleConstant" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 4;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "OmegaBaryon" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 6;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "OmegaDarkEnergy" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 5;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "OmegaMatter" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 5;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
+               DATASPACE  SCALAR
+            }
+            ATTRIBUTE "temperatureCMB" {
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "fuzzyDMMass" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 6;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "fuzzyDMDensityFraction" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 6;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
-         }
-         DATASET "transferFunction" {
-            DATATYPE  H5T_IEEE_F64LE
-            DATASPACE  SIMPLE { ( 1000 ) / ( 1000 ) }
          }
          DATASET "wavenumber" {
             DATATYPE  H5T_IEEE_F64LE
@@ -139,6 +111,10 @@
          }
       }
       }
+
+   The transfer function at redshift :math:`z` is read from the dataset in the ``darkMatter`` group named ``transferFunctionZ``
+   followed by :math:`z` written with four decimal places (e.g. ``transferFunctionZ0.0000``). If ``[transferFunctionType]=total``, a ``baryons`` group holding
+   the matching baryon transfer function is also required. The ``fuzzyDMMass`` attribute is the particle mass in keV.
    </description>
   </transferFunction>
   !!]
@@ -252,8 +228,10 @@ contains
     !!]
 
     ! Transfer functions are created on the fly, so locking must be used.
-    self%useLock=.true.
-    self%time   =self%cosmologyFunctions_%cosmicTime(self%cosmologyFunctions_%expansionFactorFromRedshift(redshift))
+    self%useLock                           =.true.
+    ! No reference transfer function is used.
+    self%transferFunctionReferenceAvailable=.false.
+    self%time                              =self%cosmologyFunctions_%cosmicTime(self%cosmologyFunctions_%expansionFactorFromRedshift(redshift))
     call self%readFile(fileName)
     return
   end function fileFuzzyDarkMatterConstructorInternal
