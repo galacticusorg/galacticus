@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "d54d0b95905793ced6bbe3d27b14d3eab5769c3f",
-        "message": "Merge pull request #1873 from galacticusorg/ccr-d50f68e1-76vh9y\n\nci: fix what a review of the tiered workflow found\n",
-        "timestamp": "2026-11-28 03:46:12+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/d54d0b95905793ced6bbe3d27b14d3eab5769c3f"
+        "id": "558c6b5ed4f3a73544637613c7e5130b9126b2af",
+        "message": "Merge pull request #1877 from galacticusorg/ccr-d50f68e1-76vh9y\n\nchore(rollup): land #1874, #1875 and #1876, and remove the Deferred jobs\n",
+        "timestamp": "2026-11-28 14:32:56+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/558c6b5ed4f3a73544637613c7e5130b9126b2af"
     },
     "results": [
         {
