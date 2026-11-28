@@ -100,8 +100,11 @@ for model in models:
 # transfer function is the CDM transfer function of Bardeen et al. (1986), multiplied by a suppression of the fuzzy dark matter
 # component only, using the cut-off scale of Hu, Barkana & Gruzinov (2000). (A tabulation is used, rather than AxionCAMB, so that
 # the test is fast for any fuzzy dark matter fraction.) Each model must run, and must return the tabulated transfer function.
+# The mixed CDM and fuzzy dark matter model checks that the sigma_8 normalizer and the filteredPower mass variance, which ask for
+# the half-mode mass with a status argument, are told that it is undefined for a mixed model, rather than the model aborting.
 modelsFile = [
-    {"label": "FuzzyDarkMatterFile", "fractionFuzzy": 1.0},
+    {"label": "FuzzyDarkMatterFile"     , "fractionFuzzy": 1.0},
+    {"label": "FuzzyDarkMatterFileMixed", "fractionFuzzy": 0.5},
 ]
 massFuzzy22    = 1.0
 hubble         = 0.702
@@ -141,3 +144,16 @@ for model in modelsFile:
     errorMaximum     = np.max(np.abs(np.log(transferFunction) - transferExpected))
     statusFile       = "SUCCESS" if errorMaximum < 1.0e-3 and np.all(np.isfinite(sigma)) and np.all(sigma > 0.0) else "FAILED"
     print(f"{statusFile}: model '{model['label']}' runs and returns the tabulated transfer function (maximum |Δln T| = {errorMaximum:.1e})")
+
+# The haloMassFunction task also asks for the half- and quarter-mode masses (passing status arguments), and omits them from its
+# output when they are undefined. Run it on the mixed model's tabulation.
+status = subprocess.run("cd ..; ./Galacticus.exe testSuite/parameters/haloMassFunctionFuzzyDarkMatterFileMixed.xml", shell=True)
+if status.returncode != 0:
+    print("FAILED: failed to run model 'haloMassFunctionFuzzyDarkMatterFileMixed.xml'")
+else:
+    with h5py.File("outputs/haloMassFunctionFuzzyDarkMatterFileMixed.hdf5", "r") as galacticus:
+        massFunction        = galacticus["Outputs/Output1/haloMassFunctionLnM"][:]
+        attributesSpectrum  = list(galacticus["powerSpectrum"].attrs.keys())
+    massesModeAbsent = "massHalfMode" not in attributesSpectrum and "massQuarterMode" not in attributesSpectrum
+    statusMassFunction = "SUCCESS" if np.all(np.isfinite(massFunction)) and np.all(massFunction > 0.0) and massesModeAbsent else "FAILED"
+    print(f"{statusMassFunction}: halo mass function of the mixed CDM and fuzzy dark matter model is computed, without half- or quarter-mode masses")

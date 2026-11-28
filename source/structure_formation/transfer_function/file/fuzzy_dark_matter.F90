@@ -298,7 +298,7 @@ contains
     !!{RST
     Compute the mass corresponding to the wavenumber at which the transfer function is suppressed by a factor of two relative to a :term:`CDM` transfer function. Here the fitting function from :cite:t:`hu_fuzzy_2000` has been used. Note that: (1) In :cite:t:`hu_fuzzy_2000`, the half-mode wavenumber is defined as the scale at which the matter power spectrum, instead of the transfer function, is suppressed by a factor of two. A correction factor has been added in the calculations to be consistent with the common definition. (2) For a mixed :term:`CDM` and :term:`FDM` model, the half-mode wavenumber is not well defined.
     !!}
-    use :: Error                       , only : errorStatusSuccess
+    use :: Error                       , only : errorStatusFail, errorStatusSuccess
     use :: Numerical_Constants_Math    , only : Pi
     use :: Numerical_Constants_Prefixes, only : kilo
     implicit none
@@ -331,6 +331,11 @@ contains
                &                            /wavenumberHalfMode &
                &                           )**3
        else
+          ! The half-mode mass is not defined for a mixed model. Report this to the caller if a status was requested, otherwise abort.
+          if (present(status)) then
+             status=errorStatusFail
+             return
+          end if
           call Error_Report('half-mode mass is not well defined for a mixed CDM and fuzzy dark matter model'//{introspection:location})
        end if
     class default
@@ -344,7 +349,7 @@ contains
     !!{RST
     Compute the mass corresponding to the wavenumber at which the transfer function is suppressed by a factor of four relative to a :term:`CDM` transfer function.
     !!}
-    use :: Error                       , only : errorStatusSuccess
+    use :: Error                       , only : errorStatusFail, errorStatusSuccess
     use :: Numerical_Constants_Math    , only : Pi
     use :: Numerical_Constants_Prefixes, only : kilo
     implicit none
@@ -377,6 +382,11 @@ contains
                &                               /wavenumberQuarterMode &
                &                              )**3
        else
+          ! The quarter-mode mass is not defined for a mixed model. Report this to the caller if a status was requested, otherwise abort.
+          if (present(status)) then
+             status=errorStatusFail
+             return
+          end if
           call Error_Report('quarter-mode mass is not well defined for a mixed CDM and fuzzy dark matter model'//{introspection:location})
        end if
     class default
