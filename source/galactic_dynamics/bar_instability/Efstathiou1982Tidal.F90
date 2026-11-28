@@ -32,16 +32,17 @@
 
    .. math::
 
-      \epsilon \left( \equiv {V_\mathrm{peak} \over \sqrt{\G M_\mathrm{disk}/r_\mathrm{disk}} + \hbox{max}(\mathcal{T},0) }
-      \right) &lt; \epsilon_\mathrm{c},
+      \epsilon \left( \equiv {V_\mathrm{peak} \over \sqrt{\G M_\mathrm{disk}/r_\mathrm{disk} + \hbox{max}(\mathcal{T},0)}}
+      \right) &gt; \epsilon_\mathrm{c},
 
-   for stability, where :math:`V_\mathrm{peak}` is the peak velocity in the rotation curve (computed here assuming an isolated exponential disk), :math:`M_\mathrm{disk}` is the mass of the disk, :math:`r_\mathrm{disk}` is its scale length (assuming an exponential disk), :math:`\mathcal{T} = \mathcal{F} r_\mathrm{disk}^2` is the external driving specific torque, and :math:`\mathcal{F}` is the external tidal field (evaluated using the selected method; see :galacticus-class:`satelliteTidalField`). The value of :math:`\epsilon_\mathrm{c}` is linearly interpolated in the disk gas fraction between values for purely gaseous and stellar disks as specified by ``stabilityThresholdStellar`` and ``stabilityThresholdGaseous`` respectively. For disks which are judged to be unstable, the timescale for bar formation is estimated to be
+   for stability, where :math:`V_\mathrm{peak}` is the peak velocity in the rotation curve (computed here assuming an isolated exponential disk), :math:`M_\mathrm{disk}` is the mass of the disk, :math:`r_\mathrm{disk}` is its scale length (assuming an exponential disk), :math:`\mathcal{T} = \mathcal{F} r_\mathrm{disk}^2`, and :math:`\mathcal{F}` is the radial component of the external tidal field (evaluated using the selected method; see :galacticus-class:`satelliteTidalField`). The value of :math:`\epsilon_\mathrm{c}` is linearly interpolated in the disk gas fraction between values for purely stellar and gaseous disks as specified by ``stabilityThresholdStellar`` and ``stabilityThresholdGaseous`` respectively. For disks which are judged to be unstable, the timescale for bar formation is estimated to be
 
    .. math::
 
-      t_\mathrm{bar} = t_\mathrm{disk} {\epsilon_\mathrm{c} - \epsilon_\mathrm{iso} \over \epsilon_\mathrm{c} - \epsilon},
+      t_\mathrm{bar} = t_\mathrm{disk} \left( {\epsilon_\mathrm{c} - \epsilon_\mathrm{iso} \over \epsilon_\mathrm{c} - \epsilon}
+      \right)^2,
 
-   where :math:`\epsilon_\mathrm{iso}` is the value of :math:`\epsilon` for an isolated disk and :math:`t_\mathrm{disk}` is the disk dynamical time, defined as :math:`r/V`, at one scale length. This form gives an infinite timescale at the stability threshold, reducing to a dynamical time for highly unstable disks.
+   where :math:`\epsilon_\mathrm{iso}` is the value of :math:`\epsilon` for an isolated disk and :math:`t_\mathrm{disk}` is the disk dynamical time, defined as :math:`r/V`, at one scale length. This form gives an infinite timescale at the stability threshold, reducing to a dynamical time for highly unstable disks. For unstable disks, an external driving specific torque :math:`\mathcal{F} r_\mathrm{spheroid}^2` is also returned, where :math:`r_\mathrm{spheroid}` is the spheroid radius.
    </description>
   </galacticDynamicsBarInstability>
   !!]
@@ -145,7 +146,10 @@ contains
          &                                                                                fractionAngularMomentumRetainedDisk, fractionAngularMomentumRetainedSpheroid
     class           (nodeComponentSpheroid                            ), pointer       :: spheroid
 
-    call self%galacticDynamicsBarInstabilityEfstathiou1982%timescale(node,timescale,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
+    ! Call the parent timescale procedure directly, passing the polymorphic self. (Calling it through the parent component,
+    ! "self%galacticDynamicsBarInstabilityEfstathiou1982%timescale()", would pass an object of the parent type, so the stability
+    ! estimator used inside it would be that of the parent, without the tidal term.)
+    call efstathiou1982Timescale(self,node,timescale,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
     ! Compute the external torque.
     if (timescale > 0.0d0) then
        spheroid                      =>  node    %spheroid         (    )
@@ -168,33 +172,40 @@ contains
     ! appears in stability criterion.
     double precision                                                   , parameter     :: velocityBoostFactor=1.1800237580d0
     class           (nodeComponentDisk                                ), pointer       :: disk
-    double precision                                                                   :: massDisk
+    double precision                                                                   :: massDisk           , velocitySelf
 
+    ! Assume perfect stability by default.
+    efstathiou1982TidalEstimator=huge(0.0d0)
     ! Get the disk.
     disk => node%disk()
+    ! Check for a physically-plausible disk.
+    if (disk%radius() <= 0.0d0) return
     ! Compute the disk mass.
     massDisk=disk%massGas()+disk%massStellar()
-    ! Return perfect stability if there is no disk.
-    if (massDisk <= 0.0d0) then
-       efstathiou1982TidalEstimator=huge(0.0d0)
-    else
-       ! Compute the stability estimator for this node.
-       efstathiou1982TidalEstimator=max(                                             &
-            &                           +stabilityDiskIsolated                     , &
-            &                           +velocityBoostFactor                         &
-            &                           *           disk%velocity         (    )     &
-            &                           /sqrt(                                       &
-            &                                 +gravitationalConstant_internal        &
-            &                                 *massDisk                              &
-            &                                 /     disk%radius           (    )     &
-            &                                 +max(                                  &
-            &                                      +self%tidalTensorRadial(node)     &
-            &                                      *disk%radius           (    )**2, &
-            &                                      +0.0d0                            &
-            &                                     )                                  &
-            &                                )                                       &
-            &                          )
-    end if
+    if (massDisk <= 0.0d0) return
+    ! Compute the velocity due to the disk's self-gravity plus the (destabilizing part of the) tidal field.
+    velocitySelf=+sqrt(                                      &
+         &             +gravitationalConstant_internal       &
+         &             *massDisk                             &
+         &             /     disk%radius           (    )    &
+         &             +max(                                 &
+         &                  +self%tidalTensorRadial(node)    &
+         &                  *disk%radius           (    )**2 &
+         &                  ,0.0d0                           &
+         &                 )                                 &
+         &            )
+    if     (                                                                                           &
+         &                                                          velocitySelf  <=            0.0d0  &
+         &  .or.                                                                                       &
+         &   exponent(velocityBoostFactor*disk%velocity())-exponent(velocitySelf) > maxExponent(0.0d0) &
+         & ) return
+    ! Compute the stability estimator for this node.
+    efstathiou1982TidalEstimator=max(                            &
+         &                           +stabilityDiskIsolated    , &
+         &                           +     velocityBoostFactor   &
+         &                           *disk%velocity          ()  &
+         &                           /     velocitySelf          &
+         &                          )
     return
   end function efstathiou1982TidalEstimator
 

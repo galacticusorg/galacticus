@@ -44,12 +44,18 @@ program Test_Mergers_Instabilities_Physics
     2018/IAU 2015 (reference) values;
   * the merger remnant specific angular momentum: an absolute tolerance, since the progenitors here are given zero angular
     momentum and so the result must be exactly zero.
+
+  The :galacticus-class:`galacticDynamicsBarInstabilityEfstathiou1982Tidal` class is tested for a satellite in a fixed tidal
+  field chosen so that the tidal term equals the disk self-gravity term, reducing the stability estimator by exactly
+  :math:`\sqrt{2}`. Its reference values are derived from those above, with the same tolerances. For an isolated node (which
+  experiences no tidal field) the class must reproduce the timescale of the
+  :galacticus-class:`galacticDynamicsBarInstabilityEfstathiou1982` class.
   !!}
   use :: Display                                , only : displayVerbositySet                         , &
   &                                                      verbosityLevelStandard
   use :: Events_Hooks                           , only : eventsHooksInitialize
   use :: Functions_Global_Utilities             , only : Functions_Global_Set
-  use :: Galactic_Dynamics_Bar_Instabilities    , only : galacticDynamicsBarInstabilityEfstathiou1982
+  use :: Galactic_Dynamics_Bar_Instabilities    , only : galacticDynamicsBarInstabilityEfstathiou1982, galacticDynamicsBarInstabilityEfstathiou1982Tidal
   use :: Galacticus_Nodes                       , only : nodeClassHierarchyInitialize                , &
   &                                                      nodeComponentBasic                          , &
   &                                                      nodeComponentDisk                           , &
@@ -66,6 +72,8 @@ program Test_Mergers_Instabilities_Physics
   &                                                      mergerMassMovementsSimple
   use :: Satellite_Merging_Progenitor_Properties, only : mergerProgenitorPropertiesStandard
   use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCole2000
+  use :: Numerical_Constants_Astronomical      , only : MpcPerKmPerSToGyr                           , gravitationalConstant_internal
+  use :: Test_Bar_Instability_Tidal_Field       , only : satelliteTidalFieldFixedRadial
   use :: Unit_Tests                             , only : Assert                                      , &
   &                                                      Unit_Tests_Begin_Group                      , &
   &                                                      Unit_Tests_End_Group                        , &
@@ -87,6 +95,22 @@ program Test_Mergers_Instabilities_Physics
        &                                                                          fractionAngularMomentumRetainedDisk                                                       , &
        &                                                                          fractionAngularMomentumRetainedSpheroid
   integer                                                                      :: i
+  ! Objects and nodes used in testing the Efstathiou et al. (1982) bar instability model with a tidal field.
+  type            (galacticDynamicsBarInstabilityEfstathiou1982Tidal)          :: galacticDynamicsBarInstabilityTidal_
+  type            (satelliteTidalFieldFixedRadial              ), target       :: satelliteTidalField_
+  type            (treeNode                                    ), pointer      :: nodeHostTidal                                                                             , &
+       &                                                                          nodeSatelliteTidal
+  class           (nodeComponentDisk                           ), pointer      :: diskSatellite
+  class           (nodeComponentSpheroid                       ), pointer      :: spheroidSatelliteTidal
+  ! Disk velocities for the tidal tests: the first is stable in isolation, but unstable with the tidal field; the second is
+  ! unstable in both cases.
+  double precision                                              , dimension(2) :: velocityDiskTidal                      =[120.0d0,90.0d0]
+  double precision                                              , dimension(2) :: estimatorTidal                                                                            , &
+       &                                                                          estimatorTidalReference                                                                   , &
+       &                                                                          timescaleTidal                                                                            , &
+       &                                                                          timescaleTidalReference
+  double precision                                                             :: stabilityThreshold                                                                        , &
+       &                                                                          timescaleIsolated
   ! Objects and nodes used in testing merger remnant sizes.
   type            (mergerMassMovementsSimple                   )               :: mergerMassMovements_
   type            (mergerProgenitorPropertiesStandard          )               :: mergerProgenitorProperties_
@@ -144,6 +168,57 @@ program Test_Mergers_Instabilities_Physics
   call Assert("bar formation timescale {stable}"            ,timescale(1  ),timescaleReference(1  ),relTol=1.0d-8)
   call Assert("bar formation timescale {unstable}"          ,timescale(2  ),timescaleReference(2  ),relTol=2.0d-3)
   call Assert("bar formation timescale {maximally unstable}",timescale(3  ),timescaleReference(3  ),relTol=1.0d-4)
+  call Unit_Tests_End_Group()
+
+  ! Efstathiou et al. (1982) bar instability including a tidal field. The tidal field is chosen to have a radial component
+  ! F=G M_disk/r_disk^3, so that the tidal term, F r_disk^2, equals G M_disk/r_disk, and the stability estimator is reduced by a
+  ! factor of exactly sqrt(2) from its value for an isolated disk (but is never less than the value for an isolated exponential
+  ! disk, estimatorReference(3)). The estimator is linear in the disk velocity, so the isolated values follow from
+  ! estimatorReference(1). The bar formation timescale is then t_dyn ((ε_c-ε_iso)/(ε_c-ε))^2, where t_dyn=r_disk/V_disk, and
+  ! ε_c=0.98 is the threshold for a disk of gas fraction 0.3.
+  satelliteTidalField_%tidalTensorRadialFixed=+gravitationalConstant_internal &
+       &                                      *(3.0d9+7.0d9)                  &
+       &                                      /3.0d-3**3
+  !![
+  <referenceConstruct object="galacticDynamicsBarInstabilityTidal_">
+   <constructor>
+    galacticDynamicsBarInstabilityEfstathiou1982Tidal(stabilityThresholdStellar=1.1d0,stabilityThresholdGaseous=0.7d0,timescaleMinimum=1.0d-3,fractionAngularMomentumRetainedDisk_=1.0d0,fractionAngularMomentumRetainedSpheroid_=1.0d0,massThresholdHarrassment=0.0d0,satelliteTidalField_=satelliteTidalField_)
+   </constructor>
+  </referenceConstruct>
+  !!]
+  ! Create a satellite node (one which is not a child of its parent) in a host halo, with the same disk as above.
+  nodeHostTidal             => treeNode                 (                 )
+  nodeSatelliteTidal        => treeNode                 (                 )
+  nodeSatelliteTidal%parent => nodeHostTidal
+  basic                     => nodeHostTidal     %basic (autoCreate=.true.)
+  call basic%massSet(1.0d12)
+  basic                     => nodeSatelliteTidal%basic (autoCreate=.true.)
+  diskSatellite             => nodeSatelliteTidal%disk  (autoCreate=.true.)
+  spheroidSatelliteTidal    => nodeSatelliteTidal%spheroid(autoCreate=.true.)
+  call diskSatellite         %massGasSet        (3.0d9 )
+  call diskSatellite         %massStellarSet    (7.0d9 )
+  call diskSatellite         %radiusSet         (3.0d-3)
+  call diskSatellite         %angularMomentumSet(1.0d0 )
+  call spheroidSatelliteTidal%radiusSet         (1.0d-3)
+  stabilityThreshold=1.1d0*0.7d0+0.7d0*0.3d0
+  call Unit_Tests_Begin_Group("Efstathiou et al. (1982) bar instability with a tidal field")
+  do i=1,size(velocityDiskTidal)
+     call diskSatellite%velocitySet(velocityDiskTidal(i))
+     estimatorTidal         (i)=galacticDynamicsBarInstabilityTidal_%estimator(nodeSatelliteTidal)
+     call galacticDynamicsBarInstabilityTidal_%timescale(nodeSatelliteTidal,timescaleTidal(i),externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
+     estimatorTidalReference(i)=max(estimatorReference(3),estimatorReference(1)*velocityDiskTidal(i)/velocityDisk(1)/sqrt(2.0d0))
+     timescaleTidalReference(i)=+MpcPerKmPerSToGyr                                                                &
+          &                     *3.0d-3                                                                           &
+          &                     /velocityDiskTidal(i)                                                             &
+          &                     *((stabilityThreshold-estimatorReference(3))/(stabilityThreshold-estimatorTidalReference(i)))**2
+  end do
+  call Assert("stability estimator"                                 ,estimatorTidal,estimatorTidalReference,relTol=1.0d-4)
+  call Assert("bar formation timescale {stable in isolation}"       ,timescaleTidal(1),timescaleTidalReference(1),relTol=2.0d-3)
+  call Assert("bar formation timescale {unstable in isolation}"     ,timescaleTidal(2),timescaleTidalReference(2),relTol=2.0d-3)
+  ! An isolated node experiences no tidal field, so must give the same timescale as the efstathiou1982 class.
+  call disk%velocitySet(velocityDisk(2))
+  call galacticDynamicsBarInstabilityTidal_%timescale(node,timescaleIsolated,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
+  call Assert("bar formation timescale {isolated node}"             ,timescaleIsolated,timescale(2),relTol=1.0d-12)
   call Unit_Tests_End_Group()
 
   ! Cole et al. (2000) merger remnant sizes. Each galaxy is a Hernquist spheroid with no disk mass, and no dark matter profile
