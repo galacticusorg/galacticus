@@ -47,6 +47,7 @@ program Test_Stellar_Populations
   use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionChabrier2001
   use :: Supernovae_Population_III                 , only : supernovaePopulationIIIHegerWoosley2002
   use :: Supernovae_Type_Ia                        , only : supernovaeTypeIaNagashima2005
+  !$ use :: OMP_Lib                                , only : OMP_Get_Max_Threads                    , OMP_Set_Num_Threads
   use :: Unit_Tests                                , only : Assert                                 , Unit_Tests_Begin_Group , Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
   double precision                                         , parameter :: ageMinimum               =0.0d0, ageMaximum=10.0d0
@@ -219,7 +220,7 @@ program Test_Stellar_Populations
   ! massLongLived is treated as evolved at all ages, and Solar metallicity is assumed, so the cumulative recycled fraction and
   ! yield must be the same at every tabulated age and metallicity. The tables are built in an OpenMP parallel region: this
   ! checks that every thread, not just the one that started the tabulation, applies the approximation. It discriminates only when
-  ! more than one OpenMP thread is available.
+  ! more than one OpenMP thread is available, so at least two threads are requested here.
   stellarPopulationInstantaneous_=stellarPopulationStandard        (                                                                 &
        &                                                            instantaneousRecyclingApproximation  =.true.                   , &
        &                                                            instantaneousYieldApproximation      =.true.                   , &
@@ -232,6 +233,7 @@ program Test_Stellar_Populations
        &                                                            supernovaeTypeIa_                    =supernovaeTypeIa_        , &
        &                                                            stellarPopulationSpectra_            =stellarPopulationSpectra_  &
        &                                                           )
+  !$ call OMP_Set_Num_Threads(max(2,OMP_Get_Max_Threads()))
   call Unit_Tests_Begin_Group("Instantaneous approximation tables are independent of age and metallicity")
   recycledFractionInstantaneous=stellarPopulationInstantaneous_%recycledFractionInstantaneous()
   yieldInstantaneous           =stellarPopulationInstantaneous_%yieldInstantaneous           ()
