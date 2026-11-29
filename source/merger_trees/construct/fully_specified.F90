@@ -289,8 +289,9 @@ contains
     use            :: Galacticus_Nodes  , only : mergerTree                  , treeNode       , treeNodeList
     use            :: IO_XML            , only : XML_Get_Elements_By_Tag_Name
     use, intrinsic :: ISO_C_Binding     , only : c_size_t
-    use            :: ISO_Varying_String, only : var_str                     , operator(//)
+    use            :: ISO_Varying_String, only : var_str                     , operator(//)   , varying_string  , assignment(=)
     use            :: Kind_Numbers      , only : kind_int8
+    use            :: Sorting           , only : sort
     use            :: String_Handling   , only : operator(//)
     implicit none
     type   (mergerTree                         ), pointer                     :: tree
@@ -302,6 +303,7 @@ contains
     type   (xmlNodeList                        ), allocatable  , dimension(:) :: nodes
     logical                                     , allocatable  , dimension(:) :: nodeVisited
     integer                                     , allocatable  , dimension(:) :: nodeStack
+    integer(kind_int8                          ), allocatable  , dimension(:) :: nodeIndices
     integer                                                                   :: i             , nodeCount       , &
          &                                                                       j             , countStack
     integer(kind_int8                          )                              :: indexValue    , treeNumberActual
@@ -335,6 +337,21 @@ contains
           call nodeArray(i)%node%indexSet(indexNode(nodeDefinition,'index'))
        end do
        !$omp end critical (FoX_DOM_Access)
+       ! Check that node indices are unique. Links are resolved by index, so a duplicated index would leave links to all but one of
+       ! the nodes sharing it unresolvable.
+       allocate(nodeIndices(nodeCount))
+       do i=1,nodeCount
+          nodeIndices(i)=nodeArray(i)%node%index()
+       end do
+       call sort(nodeIndices)
+       do i=2,nodeCount
+          if (nodeIndices(i) == nodeIndices(i-1))                                                                     &
+               & call Error_Report(                                                                                   &
+               &                   var_str("index ")//nodeIndices(i)//" is given to more than one node in the merger" &
+               &                   //" tree file"//{introspection:location}                                           &
+               &                  )
+       end do
+       deallocate(nodeIndices)
        ! Initialize the tree root to null.
        tree%index             =  int(treeNumber)
        tree%volumeWeight      =  1.0d0
@@ -391,7 +408,10 @@ contains
        if (.not.associated(tree%nodeBase)) call Error_Report('no root node was found'//{introspection:location})
        ! Check that every node specified in the file is reachable from the root of the constructed tree. A node which is
        ! specified but which is not the first child, sibling, or first satellite of any other node is simply absent from the
-       ! tree - which, without this check, leaves the tree quietly incomplete.
+       ! tree - which, without this check, leaves the tree quietly incomplete. While walking the tree, also check that the links
+       ! are consistent: each node must be reached exactly once (a node linked from two places, or a cycle of links, would
+       ! otherwise send the tree walkers around it forever), and the parent of each node must be the node of which it is the
+       ! first child or first satellite (or, for a sibling, the parent of the node of which it is the sibling).
        allocate(nodeVisited(nodeCount))
        allocate(nodeStack  (nodeCount))
        nodeVisited=.false.
@@ -400,9 +420,9 @@ contains
        do while (countStack > 0)
           j         =nodeStack(countStack)
           countStack=countStack-1
-          call nodeMark(nodeArray(j)%node%firstChild    )
-          call nodeMark(nodeArray(j)%node%sibling       )
-          call nodeMark(nodeArray(j)%node%firstSatellite)
+          call nodeMark(nodeArray(j)%node%firstChild    ,nodeArray(j)%node,'firstChild'    ,nodeArray(j)%node       )
+          call nodeMark(nodeArray(j)%node%sibling       ,nodeArray(j)%node,'sibling'       ,nodeArray(j)%node%parent)
+          call nodeMark(nodeArray(j)%node%firstSatellite,nodeArray(j)%node,'firstSatellite',nodeArray(j)%node       )
        end do
        do i=1,nodeCount
           if (.not.nodeVisited(i))                                                                                     &
@@ -427,20 +447,54 @@ contains
 
   contains
 
-    subroutine nodeMark(node_)
+    subroutine nodeMark(node_,nodeFrom,link,parentExpected)
       !!{RST
       Mark a node as reachable from the root of a fully-specified merger tree, and push it onto the stack of nodes whose own
-      links have yet to be followed. Nodes already marked, and null pointers, are ignored.
+      links have yet to be followed. Null pointers are ignored. If ``nodeFrom`` is present, the node was reached as the ``link``
+      of ``nodeFrom``, and its parent must be ``parentExpected``. A node may be marked only once.
       !!}
       use :: Galacticus_Nodes, only : treeNode
       implicit none
-      type   (treeNode), intent(in   ), pointer :: node_
-      integer                                   :: k
+      type     (treeNode), intent(in   ), pointer            :: node_
+      type     (treeNode), intent(in   ), pointer , optional :: nodeFrom, parentExpected
+      character(len=*   ), intent(in   )          , optional :: link
+      integer                                                :: k
+      logical                                                :: parentMatches
+      type     (varying_string)                              :: parentDescription
 
       if (.not.associated(node_)) return
+      if (present(nodeFrom)) then
+         if (associated(parentExpected)) then
+            parentMatches=associated(node_%parent,parentExpected)
+         else
+            parentMatches=.not.associated(node_%parent)
+         end if
+         if (associated(parentExpected)) then
+            parentDescription=var_str("node ")//parentExpected%index()
+         else
+            parentDescription="absent (as that of the root node is)"
+         end if
+         if (.not.parentMatches)                                                                                              &
+              & call Error_Report(                                                                                           &
+              &                   var_str("node ")//node_%index()//" is the '"//link//"' of node "//nodeFrom%index()          &
+              &                   //" in the merger tree file, but its 'parent' is not "//parentDescription//char(10)//      &
+              &                   displayGreen()//"HELP:"//displayReset()//                                                  &
+              &                   " a first child or first satellite must name as its 'parent' the node which links to it,"  &
+              &                   //" and a sibling must name the same 'parent' as the node which links to it"//             &
+              &                   {introspection:location}                                                                   &
+              &                  )
+      end if
       do k=1,nodeCount
          if (associated(nodeArray(k)%node,node_)) then
-            if (nodeVisited(k)) return
+            if (nodeVisited(k))                                                                                               &
+                 & call Error_Report(                                                                                        &
+                 &                   var_str("node ")//node_%index()//" is reached more than once (as the '"//link//"' of node " &
+                 &                   //nodeFrom%index()//") in the merger tree file"//char(10)//                             &
+                 &                   displayGreen()//"HELP:"//displayReset()//                                               &
+                 &                   " check for a node named as the 'firstChild', 'sibling', or 'firstSatellite' of more"   &
+                 &                   //" than one node, or for a cycle of such links"//                                      &
+                 &                   {introspection:location}                                                                &
+                 &                  )
             nodeVisited(k         )=.true.
             countStack             =countStack+1
             nodeStack  (countStack)=k
