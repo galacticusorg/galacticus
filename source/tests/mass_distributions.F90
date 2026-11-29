@@ -55,6 +55,7 @@ program Test_Mass_Distributions
        &                                                                                                        massDistributionDisk                                                                                                    , massDistributionSpheroid        , &
        &                                                                                                        massDistributionDMO                                                                                                     , massDistributionWrappedSpherical, &
        &                                                                                                        massDistributionWrappedCylindrical
+  class           (massDistributionClass                  )                                    , allocatable :: massDistributionDMOTruncated
   ! Dedicated objects for the spherical scaler memoization tests, so that those tests do not disturb (or
   ! depend on the allocation state of) the shared objects above.
   class           (massDistributionClass                  )                                    , pointer     :: massDistributionMomentInner
@@ -1615,11 +1616,17 @@ program Test_Mass_Distributions
   deallocate(massDistribution_)
   ! The same profile truncated at its outer radius. Since the normalization is set at the shock radius, which is here the outer
   ! radius, the mass distribution inside the outer radius is unchanged by the truncation, and so differences in the potential
-  ! between radii inside the outer radius must match those of the untruncated profile.
+  ! between radii inside the outer radius must match those of the untruncated profile. The dark matter distribution is built
+  ! afresh, in a variable of its own, as the reference to the previous one was released along with the untruncated profile.
+  allocate(massDistributionNFW :: massDistributionDMOTruncated)
+  select type (massDistributionDMOTruncated)
+  type is (massDistributionNFW)
+     massDistributionDMOTruncated=massDistributionNFW(scaleLength=30.0d-3,radiusVirial=300.0d-3,mass=1.0d12,dimensionless=.false.)
+  end select
   allocate(massDistributionPatejLoeb2015 :: massDistribution_)
   select type (massDistribution_)
   type is (massDistributionPatejLoeb2015)
-     massDistribution_=massDistributionPatejLoeb2015(gamma=1.15d0,massDistribution_=massDistributionDMO,mass=1.0d11,radiusOuter=450.0d-3,radiusShock=450.0d-3,truncateAtOuterRadius=.true.)
+     massDistribution_=massDistributionPatejLoeb2015(gamma=1.15d0,massDistribution_=massDistributionDMOTruncated,mass=1.0d11,radiusOuter=450.0d-3,radiusShock=450.0d-3,truncateAtOuterRadius=.true.)
   end select
   do i=1,4
      radius                       =450.0d-3/2.0d0**(4-i)
@@ -1630,6 +1637,21 @@ program Test_Mass_Distributions
        &      "φ(r)-φ(rₛ) at r=[⅛,¼,½]rₛ, truncated"                                                    , &
        &      potentialPatejLoebTruncated(1:3)-potentialPatejLoebTruncated(4)                           , &
        &      potentialPatejLoeb         (1:3)-potentialPatejLoeb         (4)                           , &
+       &      relTol=1.0d-3                                                                               &
+       &     )
+  ! Absolute values, inside and outside the outer radius, from an independent numerical integration of the truncated profile
+  ! (scipy quad), which reproduces the untruncated reference values above to about 2×10⁻⁵.
+  call Assert(                                                                                            &
+       &      "φ(r) at r=[⅛,¼,½,1]rₛ, truncated"                                                        , &
+       &      potentialPatejLoebTruncated                                                               , &
+       &      [-3.51488d03,-2.62079d03,-1.71659d03,-9.55759d02]                                         , &
+       &      relTol=1.0d-3                                                                               &
+       &     )
+  position=[900.0d-3,0.0d0,0.0d0]
+  call Assert(                                                                                            &
+       &      "φ(r) at r=2rₛ, truncated"                                                                , &
+       &      massDistribution_%potential(position)                                                     , &
+       &      -4.7788d02                                                                                , &
        &      relTol=1.0d-3                                                                               &
        &     )
   deallocate(massDistribution_)
