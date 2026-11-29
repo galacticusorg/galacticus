@@ -73,8 +73,8 @@ contains
     Return the orbital period (in Gyr) of the satellite ``node``, :math:`T_\mathrm{orb} = 2\pi/\hbox{max}(\omega,v_\mathrm{r}/r)`, where
     :math:`\omega` is the angular velocity of the satellite, :math:`v_\mathrm{r}` is its radial velocity, and :math:`r` is its orbital
     radius. The larger of the angular and radial frequencies is used to avoid numerical problems for purely radial or purely
-    circular orbits. For a degenerate orbit, for which both frequencies vanish, the dynamical timescale of the host halo is
-    returned instead.
+    circular orbits. For a degenerate orbit, for which both frequencies vanish (or are undefined, for a satellite exactly at the
+    center of its host), the dynamical timescale of the host halo is returned instead.
     !!}
     use :: Dark_Matter_Halo_Scales         , only : darkMatterHaloScaleClass
     use :: Galacticus_Nodes                , only : nodeComponentSatellite
@@ -97,6 +97,13 @@ contains
     position  =  satellite%position (        )
     velocity  =  satellite%velocity (        )
     radius    =  Vector_Magnitude   (position)
+    ! Find the dynamical timescale of the host halo, used as the period of a degenerate orbit.
+    timescaleDynamical=darkMatterHaloScale_%timescaleDynamical(node%parent)
+    ! A satellite exactly at the center of its host has undefined angular and radial frequencies. Treat its orbit as degenerate.
+    if (radius <= 0.0d0) then
+       periodOrbital=+timescaleDynamical
+       return
+    end if
     ! Compute the angular and radial frequencies.
     frequencyAngular  =+Vector_Magnitude(Vector_Product(position,velocity)) &
          &             /radius**2                                           &
@@ -113,7 +120,6 @@ contains
          &                 frequencyRadial   &
          &                )
     ! Find the orbital period, falling back on the dynamical timescale of the host halo for a degenerate orbit.
-    timescaleDynamical=darkMatterHaloScale_%timescaleDynamical(node%parent)
     if (frequencyOrbital > frequencyFractionalTiny/timescaleDynamical) then
        periodOrbital=+2.0d0            &
             &        *Pi               &

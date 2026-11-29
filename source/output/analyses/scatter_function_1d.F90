@@ -258,7 +258,8 @@ contains
       <source>parameters</source>
       <variable>scatterLabel</variable>
       <description>
-      A label for the scatter.
+      A label for the scatter. It is the name of the dataset holding the scatter in the output group of the analysis, and, with
+      the suffixes ``Covariance``, ``Target``, and ``CovarianceTarget``, of the related datasets.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">

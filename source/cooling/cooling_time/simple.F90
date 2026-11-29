@@ -146,7 +146,6 @@ contains
     double precision                      , parameter     :: timeLarge              =1.0d10
     double precision                                      :: coolingFunctionValue          , energyDensityThermal , &
          &                                                   numberDensityAllSpecies       , numberDensityHydrogen
-    !$GLC attributes unused :: node
 
     ! Compute number density of hydrogen (in cm⁻³).
     numberDensityHydrogen  =  Hydrogen_Number_Density                  (           density                    ,gasAbundances                            )
@@ -189,7 +188,6 @@ contains
     type            (chemicalAbundances  ), intent(in   ) :: chemicalDensities
     class           (radiationFieldClass ), intent(inout) :: radiation
     double precision                                      :: numberDensityHydrogen
-    !$GLC attributes unused :: node
 
     ! Compute number density of hydrogen (in cm⁻³), as required by the cooling function.
     numberDensityHydrogen           =Hydrogen_Number_Density                              (           density                    ,gasAbundances                            )
@@ -213,7 +211,6 @@ contains
     type            (chemicalAbundances  ), intent(in   ) :: chemicalDensities
     class           (radiationFieldClass ), intent(inout) :: radiation
     double precision                                      :: numberDensityHydrogen
-    !$GLC attributes unused :: node
 
     ! Compute number density of hydrogen (in cm⁻³), as required by the cooling function.
     numberDensityHydrogen               =Hydrogen_Number_Density                                  (           density                    ,gasAbundances                            )

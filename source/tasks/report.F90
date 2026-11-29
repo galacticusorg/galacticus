@@ -20,7 +20,8 @@
   !![
   <task name="taskReport" docformat="rst">
    <description>
-   A task which reports on version and build information.
+   A task which reports the version and build information of Galacticus, and the executable, static data, dynamic data, and tools
+   paths that it is using. It writes no output file.
    </description>
   </task>
   !!]

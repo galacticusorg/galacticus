@@ -112,7 +112,10 @@ contains
     </inputParameter>
     <inputParameter docformat="rst">
       <name>correlationVelocityRadius</name>
-      <defaultValue>-1.0d0</defaultValue>
+      <defaultSource>
+      :cite:p:`benson_tidal_2022`
+      </defaultSource>
+      <defaultValue>-0.333d0</defaultValue>
       <source>parameters</source>
       <description>
       The velocity-position correlation function, :math:`\chi_\mathrm{r,v}`, as defined by :cite:t:`gnedin_self-consistent_1999` which controls the strength of the second order heating term.

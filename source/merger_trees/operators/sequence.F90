@@ -24,7 +24,9 @@ Implements a sequence of operators on merger trees.
   !![
   <mergerTreeOperator name="mergerTreeOperatorSequence" docformat="rst">
    <description>
-   Provides a sequence of operators on merger trees.
+   A merger tree operator which applies a sequence of other merger tree operators, given as multiple ``mergerTreeOperator``
+   parameters. Each operation (pre-construction, pre-initialization, pre-evolution, post-evolution, and finalization) is applied
+   by each operator in turn, in the order in which they appear in the parameter file.
    </description>
    <linkedList type="operatorList" variable="operators" next="next" object="operator_" objectType="mergerTreeOperatorClass"/>
   </mergerTreeOperator>

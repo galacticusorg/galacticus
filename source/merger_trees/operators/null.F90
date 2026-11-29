@@ -24,7 +24,7 @@ Implements a null operator on merger trees.
   !![
   <mergerTreeOperator name="mergerTreeOperatorNull" docformat="rst">
    <description>
-   Provides a null operator on merger trees.
+   A merger tree operator which does nothing: every operation leaves the tree unchanged.
    </description>
   </mergerTreeOperator>
   !!]

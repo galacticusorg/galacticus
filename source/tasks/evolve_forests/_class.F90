@@ -363,6 +363,7 @@ contains
              timeStepMinimum=min(self%outputTimes_%time(i)-self%outputTimes_%time(i-1),timeStepMinimum)
           end do
        end if
+       if (timeStepMinimum <= 0.0d0) call Error_Report('output times must be distinct, positive, and in increasing order'//{introspection:location})
        self%outputTimePrecision=max(2,-floor(log10(timeStepMinimum)))
        write (self%outputTimeFormat,'(a2,i2.2,a1,i2.2,a1)') "(f",self%outputTimePrecision+2+max(0,floor(log10(self%outputTimes_%time(self%outputTimes_%count())))),".",self%outputTimePrecision,")"
     else
