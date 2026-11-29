@@ -1659,6 +1659,7 @@ jobs:
         tests.debugging.exe
         tests.accretion_halo_isocurvature.exe
         tests.accretion_halo_cold_mode_chemicals.exe
+        tests.accretion_halo_Naoz_Barkana_2007.exe
     secrets: inherit
   #### The unit tests which take several minutes or more each get a job of their own, so that they run in parallel.
   Codes:
