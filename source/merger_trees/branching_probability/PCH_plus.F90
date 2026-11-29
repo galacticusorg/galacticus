@@ -28,7 +28,21 @@ Implements a merger tree branching probability class using the algorithm of :cit
   !![
   <mergerTreeBranchingProbability name="mergerTreeBranchingProbabilityPCHPlus" docformat="rst">
    <description>
-   Merger tree branching probabilities using the algorithm of :cite:t:`parkinson_generating_2008` plus an additional term.
+   Merger tree branching probabilities using the algorithm of :cite:t:`parkinson_generating_2008`, with the modifier of the
+   merger rate extended by three further factors. The modifier becomes
+
+   .. math::
+
+      G(\sigma_\mathrm{c},\sigma_\mathrm{p},\delta_\mathrm{p}) = G_0 \left(\frac{\sigma_\mathrm{c}}{\sigma_\mathrm{p}}\right)^{\gamma_1}
+      \left(\frac{\delta_\mathrm{p}}{\sigma_\mathrm{p}}\right)^{\gamma_2} \left(1-\frac{\sigma_\mathrm{p}^2}{\sigma_\mathrm{c}^2}\right)^{\gamma_3}
+      \left(\frac{\mathrm{d}\log D}{\mathrm{d}\log a}\right)^{\gamma_4} |\alpha_\mathrm{p}|^{\gamma_5},
+
+   where the first three factors are those of :cite:t:`parkinson_generating_2008`, :math:`\sigma_\mathrm{c}` and
+   :math:`\sigma_\mathrm{p}` are the root variances of the density field on the mass scales of the progenitor and the parent,
+   :math:`\delta_\mathrm{p}` is the critical overdensity of the parent, :math:`D` is the linear growth factor, :math:`a` is the
+   expansion factor, and :math:`\alpha_\mathrm{p}=\mathrm{d}\log\sigma/\mathrm{d}\log M` at the mass of the parent. The
+   exponents :math:`\gamma_3=`\ ``[gamma3]``, :math:`\gamma_4=`\ ``[gamma4]`` and :math:`\gamma_5=`\ ``[gamma5]`` are zero by
+   default, in which case the algorithm is that of :cite:t:`parkinson_generating_2008`.
    </description>
   </mergerTreeBranchingProbability>
   !!]
@@ -95,6 +109,7 @@ contains
       The parameter :math:`G_0` appearing in the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
       </description>
       <source>parameters</source>
+      <minimum inclusive="false">0.0</minimum>
     </inputParameter>
     <inputParameter docformat="rst">
       <name>gamma1</name>
@@ -116,7 +131,8 @@ contains
       <name>gamma3</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The parameter :math:`\gamma_3` appearing in the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
+      The exponent :math:`\gamma_3` of the factor :math:`(1-\sigma_\mathrm{p}^2/\sigma_\mathrm{c}^2)^{\gamma_3}` by which this
+      class extends the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -124,7 +140,8 @@ contains
       <name>gamma4</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The parameter :math:`\gamma_4` appearing in the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
+      The exponent :math:`\gamma_4` of the factor :math:`(\mathrm{d}\log D/\mathrm{d}\log a)^{\gamma_4}` by which this class
+      extends the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -132,7 +149,8 @@ contains
       <name>gamma5</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The parameter :math:`\gamma_5` appearing in the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
+      The exponent :math:`\gamma_5` of the factor :math:`|\alpha_\mathrm{p}|^{\gamma_5}` by which this class extends the modified
+      merger rate expression of :cite:t:`parkinson_generating_2008`.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -143,6 +161,7 @@ contains
       Limits the step in :math:`\delta_\mathrm{crit}` when constructing merger trees using the :cite:t:`parkinson_generating_2008` algorithm, so that it never exceeds ``accuracyFirstOrder``\ :math:`\sqrt{2[\sigma^2(M_2/2)-\sigma^2(M_2)]}`.
       </description>
       <source>parameters</source>
+      <minimum inclusive="false">0.0</minimum>
     </inputParameter>
     <inputParameter docformat="rst">
       <name>precisionHypergeometric</name>
