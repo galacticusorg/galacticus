@@ -36,6 +36,9 @@ module Virial_Orbits
    <descriptiveName>Virial Orbits</descriptiveName>
    <description>
    Class providing orbital parameters of satellite halos at the time when they first enter the virial radius of their host.
+   The methods returning means (of velocity, angular momentum, and energy) average over all orbits, unbound as well as bound.
+   The ``orbit`` method returns only bound orbits unless ``acceptUnboundOrbits`` is true, so the moments of orbits drawn with
+   ``acceptUnboundOrbits`` false are not those returned by these methods.
    </description>
    <default>benson2005</default>
    <method name="orbit" >
@@ -132,7 +135,7 @@ module Virial_Orbits
    </method>
    <method name="energyMean" >
     <description>
-    Returns the square root of the mean of the energy averaged over all orbits.
+    Returns the mean of the (specific) orbital energy averaged over all orbits.
     </description>
     <type>double precision</type>
     <pass>yes</pass>
