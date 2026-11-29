@@ -208,7 +208,9 @@ run a *tier*, and every other job runs only if the plan lists it:
   to the source runs the two default Linux builds, the unit tests, and the model
   tests which take no more than a few minutes each. A change to the test suite
   alone runs just the tests which it affects. Other build configurations, macOS,
-  MPI, validation, benchmarks, and profiling are left to the full suite.
+  MPI, validation, benchmarks, and profiling are left to the full suite. A pull
+  request which would be given the full suite for what it changes, but which
+  carries the ``ci:rollup`` label, is given the whole of this subset instead.
 * **deploy** — a push to ``master`` of content which has already passed the full
   suite. Nothing is tested again. What is published is built again from the
   commit on ``master``, because an executable records the commit from which it
@@ -247,17 +249,32 @@ affect the build or the tests has reached ``master`` in the meantime.
 
 So, to land one pull request, or several together:
 
-#. Let each pull request pass its own checks in the **pr** tier.
+#. Let each pull request pass its own checks in the **pr** tier. Give one which
+   is ready to land the ``ci:rollup`` label: it says that the pull request is to
+   be included in the next *rollup*, a pull request which combines several (see
+   the next step). A pull request which changes the build system, the code
+   generator, or a workflow would run the full suite at every push; with this
+   label it runs the **pr** tier instead, and leaves the full suite to the
+   rollup. The label is read when a run begins, and adding it does not begin
+   one: open such a pull request as a draft (which runs nothing), add the
+   label, and then mark it ready for review.
 #. Choose what will run the full suite. For a single pull request, give it the
    ``ci:full`` label. For several, make a new branch from ``master``, merge
-   each of their branches into it, and open a pull request for that branch with
-   the ``ci:full`` label. The label is read when a run begins: add it before
-   opening the pull request, or add it and then push.
+   each of their branches into it (those which carry ``ci:rollup``), and open a
+   pull request for that branch with the ``ci:full`` label and without
+   ``ci:rollup``. The label is read when a run begins: add it before opening
+   the pull request, or add it and then push.
 #. When that run has passed, add the pull request to the merge queue. Its merge
    group is verified against the record in about a minute. Merging the combined
    pull request with a merge commit also marks the pull requests which it
    combines as merged.
 #. The push to ``master`` which follows runs the **deploy** tier.
+
+The script ``maintenance/buildRollup.py`` of the ``galacticusDevTools``
+repository carries out these steps for several pull requests: it lists those
+which carry ``ci:rollup``, merges them into a new branch and checks the result,
+opens the pull request for that branch so that its first run is the full
+suite, and, once that has merged, checks that each of them reached ``master``.
 
 A pull request which changes no file that can affect the build or the tests
 needs none of this. Its content is the content already on ``master``, which has

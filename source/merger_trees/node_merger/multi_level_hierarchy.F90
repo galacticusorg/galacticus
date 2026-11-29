@@ -24,7 +24,11 @@
   !![
   <mergerTreeNodeMerger name="mergerTreeNodeMergerMultiLevelHierarchy" docformat="rst">
    <description>
-   A node merger class implementing a multi level hierarchy.
+   A merger tree node merger class which maintains a multi-level hierarchy of substructure, i.e. it tracks sub-substructures and
+   deeper levels. When a :term:`node` first becomes a satellite it is removed from the children of its host halo and appended to
+   the list of satellites of that host. Unlike :galacticus-class:`mergerTreeNodeMergerSingleLevelHierarchy`, any satellites of the
+   :term:`node` remain attached to it, as sub-satellites. It is an error for a primary progenitor to become a satellite (this can
+   happen if branch jumps are allowed and the tree is postprocessed to remove nodes).
    </description>
   </mergerTreeNodeMerger>
   !!]

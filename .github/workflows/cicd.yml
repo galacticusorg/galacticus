@@ -1616,6 +1616,7 @@ jobs:
         tests.mass_distributions.Zhao1996_dispersion.exe
         tests.mass_distributions.Einasto_Burkert.exe
         tests.mass_distributions.cusp_soliton_NFW_limits.exe
+        tests.mass_distributions.SIDM_isothermal_baryons.exe
         tests.dark_matter_profiles.fuzzy_dark_matter.exe
         tests.satellites.tidal_stripping.radius.soliton_limited.exe
         tests.satellites.tidal_stripping.radius.King1962.exe
@@ -1658,6 +1659,7 @@ jobs:
         tests.debugging.exe
         tests.accretion_halo_isocurvature.exe
         tests.accretion_halo_cold_mode_chemicals.exe
+        tests.accretion_halo_Naoz_Barkana_2007.exe
     secrets: inherit
   #### The unit tests which take several minutes or more each get a job of their own, so that they run in parallel.
   Codes:
@@ -1859,6 +1861,7 @@ jobs:
                 test-cooling-rate-Cole2000.py,
                 test-branchlessTrees.py,
                 test-branchSubsampling.py,
+                test-timestep-history.py,
                 test-CGM-mass-cooled.py,
                 test-concentration-Ludlow2016.py,
                 test-concentration-Ludlow2014.py,
@@ -1932,6 +1935,7 @@ jobs:
                 test-satellite-orbit-evolution.py,
                 test-satellite-tidal-heating-evolution.py,
                 test-satellite-granule.py,
+                test-satellite-tidal-mass-loss-soliton-order.py,
                 test-transferFunctionHalfModeSlope.py,
                 test-galacticStructureStateDeallocateBug.py,
                 test-inactiveNumerics.py,
@@ -1960,6 +1964,7 @@ jobs:
                 test-single-epoch-survey-volume.py,
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
+                test-black-hole-Eddington-limit.py,
                 test-critical-overdensity-tree-dependent.py,
                 test-SIDM-parametric.py,
                 test-decaying-dark-matter-halo-mass-function.py,

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Contains a module which implements advanced locks.
   !!}
@@ -209,6 +211,15 @@ module Locks
        integer(c_int)        :: pthread_mutex_unlock
        type   (c_ptr), value :: mutex
      end function pthread_mutex_unlock
+
+     function pthread_mutex_trylock(mutex) bind(c,name='pthread_mutex_trylock')
+       !!{RST
+       Interface to the ``pthread_mutex_trylock`` function.
+       !!}
+       import c_int, c_ptr
+       integer(c_int)        :: pthread_mutex_trylock
+       type   (c_ptr), value :: mutex
+     end function pthread_mutex_trylock
   end interface
 
   type :: mutex
@@ -220,15 +231,17 @@ module Locks
    contains
      !![
      <methods docformat="rst">
-       <method method="set"           description="Set the lock."  />
-       <method method="unset"         description="Unset the lock."/>
-       <method method="assignment(=)" description="Assign a mutex."/>
+       <method method="set"           description="Set the lock."                                                                                />
+       <method method="trySet"        description="Set the lock if it is not already held (without waiting), returning true if the lock was set."/>
+       <method method="unset"         description="Unset the lock."                                                                              />
+       <method method="assignment(=)" description="Assign a mutex."                                                                              />
      </methods>
      !!]
      final     ::                  mutexDestructor
      procedure ::                  mutexAssign
      generic   :: assignment(=) => mutexAssign
      procedure :: set           => mutexSet
+     procedure :: trySet        => mutexTrySet
      procedure :: unset         => mutexUnset
   end type mutex
 
@@ -755,6 +768,18 @@ contains
     return
   end subroutine mutexSet
   
+  logical function mutexTrySet(self)
+    !!{RST
+    Set a mutex lock if it is not already held, without waiting. Returns true if the lock was set (in which case it must later be
+    unset), and false if it is held elsewhere.
+    !!}
+    implicit none
+    class  (mutex), intent(inout) :: self
+
+    mutexTrySet=pthread_mutex_trylock(self%mutex) == 0
+    return
+  end function mutexTrySet
+
   subroutine mutexUnset(self)
     !!{RST
     Unset a mutex lock.

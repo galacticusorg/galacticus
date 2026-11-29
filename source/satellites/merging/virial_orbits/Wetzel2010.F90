@@ -131,7 +131,6 @@ contains
     <objectDestructor name="darkMatterHaloScale_"  />
     <objectDestructor name="cosmologyFunctions_"   />
     <objectDestructor name="criticalOverdensity_"  />
-    <objectDestructor name="darkMatterHaloScale_"  />
     <objectDestructor name="cosmologyParameters_"  />
     <objectDestructor name="darkMatterProfileDMO_" />
     <objectDestructor name="virialDensityContrast_"/>
