@@ -1952,6 +1952,7 @@ jobs:
                 test-soliton-satellite-merging.py,
                 test-promptCuspNFW.py,
                 test-postprocessing.py,
+                test-postprocessing-multiTree.py,
                 test-merger-tree-export.sh,
                 test-AGNSED.py,
                 test-IGM-thermal-evolution.py,

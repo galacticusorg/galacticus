@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a merger tree constructor class which constructs a merger tree by restoring state from file.
   !!}
@@ -478,16 +480,26 @@ contains
     end do
     ! Destroy the list of nodes.
     deallocate(nodes)
-    ! Restart the random number sequence.
-    allocate(tree%randomNumberGenerator_,mold=randomNumberGenerator_)
-    !$omp critical(mergerTreeStateRestoreDeepCopyReset)
-    !![
-    <deepCopyReset variables="randomNumberGenerator_"/>
-    <deepCopy source="randomNumberGenerator_" destination="tree%randomNumberGenerator_"/>
-    <deepCopyFinalize variables="tree%randomNumberGenerator_"/>
-    !!]
-    !$omp end critical(mergerTreeStateRestoreDeepCopyReset)
-    call mergerTreeSeeds_%set(tree)
+    ! Restart the random number sequence in every tree of the forest.
+    treeCurrent => tree
+    do while (associated(treeCurrent))
+       allocate(treeCurrent%randomNumberGenerator_,mold=randomNumberGenerator_)
+       !$omp critical(mergerTreeStateRestoreDeepCopyReset)
+       !![
+       <deepCopyReset variables="randomNumberGenerator_"/>
+       <deepCopy source="randomNumberGenerator_" destination="treeCurrent%randomNumberGenerator_"/>
+       <deepCopyFinalize variables="treeCurrent%randomNumberGenerator_"/>
+       !!]
+       !$omp end critical(mergerTreeStateRestoreDeepCopyReset)
+       if (associated(treeCurrent,tree)) then
+          call mergerTreeSeeds_%set(tree)
+       else
+          ! Seed later trees of the forest as the "read" merger tree constructor does, from the forest index and the index of
+          ! the tree's base node.
+          call treeCurrent%randomNumberGenerator_%seedSet(seed=tree%index+treeCurrent%nodeBase%index(),offset=.true.)
+       end if
+       treeCurrent => treeCurrent%nextTree
+    end do
     return
 
   contains
