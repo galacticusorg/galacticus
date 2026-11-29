@@ -144,7 +144,7 @@ program Test_Mass_Distributions
   double precision                                         , dimension(3  )                                  :: acceleration                                                                                                            , accelerationReference
   double precision                                         , dimension(4  )                                  :: massPatejLoeb                                                                                                           , densityPatejLoeb                                 , &
        &                                                                                                        densitySlopePatejLoeb                                                                                                   , densityMomentPatejLoeb                           , &
-       &                                                                                                        potentialPatejLoeb
+       &                                                                                                        potentialPatejLoeb                                , potentialPatejLoebTruncated
   double precision                                         , dimension(4  )                                  :: massIsothermal                                                                                                          , densityIsothermal                                , &
        &                                                                                                        densitySlopeIsothermal                                                                                                  , densityMomentIsothermal                          , &
        &                                                                                                        potentialIsothermal                                                                                                     , fourierTransformIsothermal                       , &
@@ -1611,6 +1611,26 @@ program Test_Mass_Distributions
        &      densityMomentPatejLoeb                                                                    , &
        &      [+3.765562121061061d11,+4.129007833522932d12,+5.196937885662541d13,+7.1052241045332330d14], &
        &      relTol=1.0d-6                                                                               &
+       &     )
+  deallocate(massDistribution_)
+  ! The same profile truncated at its outer radius. Since the normalization is set at the shock radius, which is here the outer
+  ! radius, the mass distribution inside the outer radius is unchanged by the truncation, and so differences in the potential
+  ! between radii inside the outer radius must match those of the untruncated profile.
+  allocate(massDistributionPatejLoeb2015 :: massDistribution_)
+  select type (massDistribution_)
+  type is (massDistributionPatejLoeb2015)
+     massDistribution_=massDistributionPatejLoeb2015(gamma=1.15d0,massDistribution_=massDistributionDMO,mass=1.0d11,radiusOuter=450.0d-3,radiusShock=450.0d-3,truncateAtOuterRadius=.true.)
+  end select
+  do i=1,4
+     radius                       =450.0d-3/2.0d0**(4-i)
+     position                     =[radius,0.0d0,0.0d0]
+     potentialPatejLoebTruncated(i)=massDistribution_%potential(position)
+  end do
+  call Assert(                                                                                            &
+       &      "φ(r)-φ(rₛ) at r=[⅛,¼,½]rₛ, truncated"                                                    , &
+       &      potentialPatejLoebTruncated(1:3)-potentialPatejLoebTruncated(4)                           , &
+       &      potentialPatejLoeb         (1:3)-potentialPatejLoeb         (4)                           , &
+       &      relTol=1.0d-3                                                                               &
        &     )
   deallocate(massDistribution_)
   call Unit_Tests_End_Group()
