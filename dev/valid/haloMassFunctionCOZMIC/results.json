@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "558c6b5ed4f3a73544637613c7e5130b9126b2af",
-        "message": "Merge pull request #1877 from galacticusorg/ccr-d50f68e1-76vh9y\n\nchore(rollup): land #1874, #1875 and #1876, and remove the Deferred jobs\n",
-        "timestamp": "2026-11-28 14:32:56+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/558c6b5ed4f3a73544637613c7e5130b9126b2af"
+        "id": "d63067367c889b68bde3146f5c1177805b5889cd",
+        "message": "Merge pull request #1905 from galacticusorg/rollup/2026-11-28\n\nchore(rollup): land #1878, #1879, #1880, #1881, #1882, #1883, #1884, #1885, #1886, #1887, #1888, #1889, #1890, #1891, #1892, #1893, #1894, #1895, #1896, #1897, #1898, #1899, #1901, #1902, #1903 and #1904\n",
+        "timestamp": "2026-11-29 16:45:02+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/d63067367c889b68bde3146f5c1177805b5889cd"
     },
     "results": [
         {
@@ -80,7 +80,7 @@ window.ANALYSES_DATA = {
         {
             "attributes": {
                 "name": "COZMIC MilkyWay IDM:1e-4GeV:envelope resolutionX8 z=0.000",
-                "logLikelihood": "-61.0722263711837",
+                "logLikelihood": "-61.072226371183675",
                 "xAxisLabel": "Mₕₐₗₒ [M☉]",
                 "yAxisLabel": "dn/dlnM [Mpc⁻³]",
                 "xAxisIsLog": "1",
@@ -109,8 +109,8 @@ window.ANALYSES_DATA = {
                     2.6506321160115576,
                     2.4050325935786536,
                     2.05440694367187,
-                    1.6525743629871714,
-                    1.2626433383126845
+                    1.6525743629871708,
+                    1.2626433383126843
                 ],
                 "yError": [
                     0.5988688321362057,
