@@ -33,7 +33,10 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: '3.x'
+          # Pinned, not '3.x': a new CPython release arrives before lxml publishes
+          # wheels for it, and pip then tries to build lxml from source, which fails
+          # without the libxml2/libxslt headers. Kept in step with cicd.yml.
+          python-version: '3.14'
       - name: Install tools
         run: |
            python -m pip install --upgrade pip
