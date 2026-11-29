@@ -34,12 +34,15 @@
    of :cite:t:`du_tidal_2018` provides a fitting function in terms of the ratio of the central density of the core to the mean
    density of the host within the orbital radius.
 
-   Note that this class assumes that the satellite has been stripped down to its solitonic core, such that its bound mass is the
-   total mass of the soliton. That total is taken to be four times the mass enclosed within the core radius, and it is therefore
-   four times the rate of loss of the core mass which is returned here, as this class must report the rate of loss of the *bound*
-   mass. The class is consequently not meaningful when applied to a satellite which retains an envelope around its core, and is
-   intended for use only through :galacticus-class:`nodeOperatorSatelliteTidalMassLossSoliton`, which applies it only in that
-   state.
+   Equation (17) of :cite:t:`du_tidal_2018` gives the fractional rate of loss of mass from the core,
+   :math:`\dot{M}_\mathrm{c}/M_\mathrm{c}=\mathrm{Im}(E)/2`. This class assumes that the satellite has been stripped down to
+   its solitonic core, such that its bound mass is proportional to the mass of the soliton, and so returns the rate of loss of
+   the bound mass as this same fractional rate multiplied by the bound mass. (If the bound mass were exactly the total mass of
+   the soliton this would be the rate of loss of the core mass multiplied by the ratio of the total to core masses of the
+   soliton, but the bound mass at the point at which a satellite is stripped to its soliton need not equal that total. Applying
+   the fractional rate keeps the bound mass positive, and consistent with the core mass, in either case.) The class is
+   consequently not meaningful when applied to a satellite which retains an envelope around its core, and is intended for use
+   only through :galacticus-class:`nodeOperatorSatelliteTidalMassLossSoliton`, which applies it only in that state.
    </description>
   </satelliteTidalStripping>
   !!]
@@ -49,7 +52,7 @@
      !!}
      private
      class  (darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
-     integer                                    :: massCoreID                    , densityCoreID
+     integer                                    :: densityCoreID
    contains
      final     ::                 du2018Destructor
      procedure :: massLossRate => du2018MassLossRate
@@ -95,8 +98,7 @@ contains
     class(darkMatterHaloScaleClass     ), intent(in   ), target :: darkMatterHaloScale_
     !![
     <constructorAssign variables="*darkMatterHaloScale_"/>
-    <addMetaProperty component="darkMatterProfile" name="solitonMassCore"       id="self%massCoreID"       isEvolvable="no"  isCreator="no"/>
-    <addMetaProperty component="darkMatterProfile" name="solitonDensityCore"    id="self%densityCoreID"    isEvolvable="no"  isCreator="no"/>
+    <addMetaProperty component="darkMatterProfile" name="solitonDensityCore" id="self%densityCoreID" isEvolvable="no" isCreator="no"/>
     !!]
     ! Ensure that required methods are supported.
     !![
@@ -122,39 +124,51 @@ contains
     !!{RST
     Return the rate of tidal mass loss from a satellite which has been stripped to its :term:`FDM` solitonic core, following the model of :cite:t:`du_tidal_2018`.
     !!}
-    use :: Galacticus_Nodes                    , only : nodeComponentDarkMatterProfile, nodeComponentSatellite, treeNode
-    use :: Mass_Distributions                  , only : massDistributionClass
-    use :: Mass_Distribution_Soliton_Schive2014, only : massTotalPerMassCore
-    use :: Numerical_Constants_Math            , only : Pi
-    use :: Satellite_Orbits                    , only : Satellite_Orbit_Period
-    use :: Vectors                             , only : Vector_Magnitude
+    use :: Galacticus_Nodes        , only : nodeComponentDarkMatterProfile, nodeComponentSatellite, treeNode
+    use :: Mass_Distributions      , only : massDistributionClass
+    use :: Numerical_Constants_Math, only : Pi
+    use :: Satellite_Orbits        , only : Satellite_Orbit_Period
+    use :: Vectors                 , only : Vector_Magnitude
     implicit none
     class           (satelliteTidalStrippingDu2018 ), intent   (inout):: self
     type            (treeNode                      ), intent   (inout):: node
     class           (nodeComponentSatellite        ), pointer         :: satellite
     class           (nodeComponentDarkMatterProfile), pointer         :: darkMatterProfile
-    class           (massDistributionClass         ), pointer         :: massDistribution_
+    class           (massDistributionClass         ), pointer         :: massDistribution_           , massDistributionSatellite_
     double precision                                , dimension(3    ):: position
     ! Parameters appearing in the fitting function for soliton energy from equation (7) of Du et al. (2018; PRD; 97; 3507;
     ! https://ui.adsabs.harvard.edu/abs/2018PhRvD..97f3507D).
-    double precision                                  , parameter        :: energyFitA     =5.89794d-5, energyFitB    =-8.72733d-2, &
-         &                                                                  energyFitC     =1.67740d+0, energyFitGamma=+1.50000d+0
-    double precision                                                     :: periodOrbital             , radius                    , &
-         &                                                                  massHost                  , densityHost               , &
-         &                                                                  densityCore               , densityRatio              , &
-         &                                                                  energyIm                  , massCore
+    double precision                                , parameter        :: energyFitA      =5.89794d-5, energyFitB                =-8.72733d-2, &
+         &                                                                energyFitC      =1.67740d+0, energyFitGamma            =+1.50000d+0
+    double precision                                                   :: periodOrbital              , radius                                , &
+         &                                                                massHost                   , densityHost                           , &
+         &                                                                densityCore                , densityRatio                          , &
+         &                                                                energyIm                   , massBound
 
     ! Get required quantities from the satellite node.
     satellite          =>  node     %satellite (        )
     position           =   satellite%position  (        )
     radius             =   Vector_Magnitude    (position)
+    ! A satellite exactly at the center of its host has no orbit, and the mean density of the host within its orbital radius is
+    ! undefined. Assume no mass loss in this case.
+    if (radius <= 0.0d0) then
+       du2018MassLossRate=0.0d0
+       return
+    end if
     ! Find the orbital period.
     periodOrbital      =   Satellite_Orbit_Period(node,self%darkMatterHaloScale_)
+    ! The core density of the satellite is a meta-property which the dark matter profile sets from the evolved core mass when it
+    ! constructs the satellite's mass distribution. Construct that distribution here, so that it corresponds to the
+    ! current state of the satellite, rather than relying on some other calculation having constructed it earlier in the same
+    ! evaluation. The distribution is memoized, so this adds no cost if it has already been constructed.
+    massDistributionSatellite_ => node%massDistribution()
+    !![
+    <objectDestructor name="massDistributionSatellite_"/>
+    !!]
     ! Get required quantities from the host node.
     darkMatterProfile  => node       %darkMatterProfile()
     massDistribution_  => node%parent%massDistribution ()
     massHost           =  max(0.0d0,massDistribution_%massEnclosedBySphere     (     radius       ))
-    massCore           =            darkMatterProfile%floatRank0MetaPropertyGet(self%   massCoreID)
     densityCore        =            darkMatterProfile%floatRank0MetaPropertyGet(self%densityCoreID)
     densityHost        =  +3.0d0       &
          &                /4.0d0       &
@@ -184,12 +198,14 @@ contains
     ! Compute the rate of loss of mass from the core. From equation (17) of Du et al. (2018; PRD; 97; 3507;
     ! https://ui.adsabs.harvard.edu/abs/2018PhRvD..97f3507D) the core mass obeys (1/M_c) dM_c/dt = (1/2) Im(E).
     !
-    ! This class must report the rate of loss of the *bound* mass, so scale to that. The satellite is assumed to have been
-    ! stripped to its core, such that its bound mass is the total mass of the soliton, and so the two rates differ by the ratio
-    ! of the total soliton mass to the core mass.
-    du2018MassLossRate=+massTotalPerMassCore &
-            &          *0.5d0                &
-            &          *energyIm             &
-            &          *massCore
+    ! This class must report the rate of loss of the *bound* mass. The satellite is assumed to have been stripped to its core,
+    ! such that its bound mass is proportional to the mass of the soliton, and so the bound mass decays at the same fractional
+    ! rate as the core mass. (Scaling the rate of loss of the core mass by the ratio of total to core masses of the soliton would
+    ! instead assume that the bound mass equals the total mass of the soliton. It need not at the point at which the satellite is
+    ! stripped to its soliton, and, if it is less, would then be driven negative before the core is destroyed.)
+    massBound         =+max(0.0d0,satellite%boundMass())
+    du2018MassLossRate=+0.5d0     &
+            &          *energyIm  &
+            &          *massBound
     return
   end function du2018MassLossRate

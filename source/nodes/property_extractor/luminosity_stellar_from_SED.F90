@@ -112,7 +112,10 @@ contains
       <name>filterNames</name>
       <source>parameters</source>
       <description>
-      The filters to select.
+      The names of the filters through which the SED is integrated, one luminosity being returned per filter. Each name selects a
+      filter response file (the name plus a ``.xml`` suffix) in the ``filters`` directory of the static data path, or failing that
+      of the dynamic data path. Names beginning ``fixedResolutionTopHat_``, ``adaptiveResolutionTopHat_``, or
+      ``emissionLineContinuum`` instead define top-hat filters constructed on the fly.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
