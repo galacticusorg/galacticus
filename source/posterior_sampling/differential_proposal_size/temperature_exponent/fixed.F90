@@ -24,7 +24,8 @@
   !![
   <posteriorSampleDffrntlEvltnPrpslSzTmpExp name="posteriorSampleDffrntlEvltnPrpslSzTmpExpFixed" docformat="rst">
    <description>
-   This class uses a fixed :math:`\alpha=`\ ``[alpha]``.
+   A differential evolution proposal size temperature exponent class in which the exponent, :math:`\alpha`, by which the proposal
+   size is scaled as :math:`\gamma \propto T^{\alpha}`, is fixed at ``[exponentValue]``.
    </description>
   </posteriorSampleDffrntlEvltnPrpslSzTmpExp>
   !!]

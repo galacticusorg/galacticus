@@ -356,7 +356,8 @@ contains
 	 <source>parameters</source>
 	 <variable>binWidth</variable>
 	 <description>
-	 The width of the bins.
+	 The width of the bin, in the same units as ``[binCenter]``. It is read only when a single bin center is given. Otherwise
+	 the bin boundaries are placed midway between consecutive bin centers.
 	 </description>
        </inputParameter>
        !!]
