@@ -163,6 +163,7 @@ PR_DEFERRED_ENTRIES = (
     "test-parallelTreeBuild.py",
     "test-luminosities-from-SFH-lightcone.py",
     "test-transfer-functions-axion.py",
+    "test-transfer-function-CAMB-cosmology.py",
     "test-power-spectrum-normalizer-amplitude-scalar.py",
     "test-luminosities-from-SED-lightcone.py",
     "test-promptCuspNFW.py",
