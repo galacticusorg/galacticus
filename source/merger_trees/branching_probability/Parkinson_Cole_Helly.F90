@@ -112,10 +112,18 @@ Implements a merger tree branching probability class using the algorithm of :cit
   !$omp threadprivate(self_)
 
   ! Branching probability integrand integration tolerance.
-  double precision                                                  , parameter :: toleranceIntegralRelative=1.0d-3
+  double precision                                                  , parameter :: toleranceIntegralRelative     =1.0d-3
 
   ! Limit on α for use in effective γ parameters.
-  double precision                                                  , parameter :: alphaMinimum             =5.0d-3
+  double precision                                                  , parameter :: alphaMinimum                  =5.0d-3
+  ! Ratio of parent mass to mass resolution below which bounds on the branching probability are always evaluated directly, rather
+  ! than interpolated from tabulations. As this ratio approaches two the exact bounds converge onto the branching probability, while
+  ! the error of linear interpolation in the tabulations does not shrink relative to them, so that interpolated bounds can fall on
+  ! the wrong side of the probability (by up to a few percent for typical parameters). Emulations of the tabulations for a CDM mass
+  ! variance found this to happen out to ratios of about 2.6 (over -1 ≤ γ₁ ≤ 0.8, 0 ≤ γ₃ ≤ 1, and mass resolutions from 10⁴ to
+  ! 10¹⁴M☉), while just above three the tabulated bounds bound the probability with a margin of 0.2-0.5%; the value used here leaves
+  ! a margin over the former. The tests in `source/tests/merger_tree_branching_CDM.F90` check the bounds on both sides of it.
+  double precision                                                  , parameter :: massRatioBoundTabulatedMinimum=3.0d0
 
 
 contains
@@ -759,7 +767,7 @@ contains
          &                                                                                       gammaEffective
     double precision                                                                          :: resolutionSigmaOverParentSigma
     integer         (c_int                                           )                        :: statusLower                                  , statusUpper
-    logical                                                                                   :: usingCDMAssumptions
+    logical                                                                                   :: usingCDMAssumptions                          , useTabulation
     integer                                                                                   :: iBound
     !$GLC attributes unused :: node
 
@@ -787,6 +795,9 @@ contains
        parkinsonColeHellyProbabilityBound=-1.0d0
        return
     end if
+    ! Determine whether tabulations may be used. Close to the resolution limit they are not, as interpolated bounds there may fail
+    ! to bound the probability - see `massRatioBoundTabulatedMinimum`.
+    useTabulation=self%hypergeometricTabulate .and. haloMass > massRatioBoundTabulatedMinimum*massResolution
     ! Iterative over available bounds.
     parkinsonColeHellyProbabilityBound=0.0d0
     do iBound=1,2
@@ -813,13 +824,13 @@ contains
        ! Compute probability factors. The logic here becomes complicated, as we use various optimizations and tabulations to
        ! speed up calculation.
        !
-       ! Tabulations will only be used if self%tabulateHypergeometric is true.
+       ! Tabulations will only be used if self%hypergeometricTabulate is true and the parent is not close to the resolution limit.
        !
        ! Set status to success by default.
        statusLower=GSL_Success
        statusUpper=GSL_Success
        ! First, check if CDM assumptions are not being used and we're allowed to tabulate hypergeometric factors,
-       if (.not.usingCDMAssumptions.and.self%hypergeometricTabulate) then
+       if (.not.usingCDMAssumptions.and.useTabulation) then
           ! CDM assumptions are not being used. In this case we can use the same table of hypergeometric factors as the
           ! subresolution merger fraction.
           call parkinsonColeHellySubresolutionHypergeometricTabulate(self,resolutionSigmaOverParentSigma)
@@ -831,7 +842,7 @@ contains
           ! requested is the upper bound.
           if     ( usingCDMAssumptions                    &
                &  .and.                                   &
-               &   self%hypergeometricTabulate            &
+               &   useTabulation                          &
                &  .and.                                   &
                &   bound == mergerTreeBranchingBoundUpper &
                & ) then
