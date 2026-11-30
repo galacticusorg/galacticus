@@ -31,7 +31,9 @@ module Johnson2021_Statistics
   positive energy. In that case :galacticus-class:`darkMatterProfileScaleRadiusJohnson2021` falls back to using the scale
   radius of the primary progenitor unchanged. The rate at which this happens depends on both the mass resolution and the
   power spectrum, and so is a bias in precisely the regime in which the model is calibrated. It is therefore counted here
-  and reported at the end of the run.
+  and reported at the end of the run. The counts are totals over the whole run, and are never reset, so a task which
+  evaluates many models within one process reports a single total over all of them. They are not reduced across MPI
+  processes: each process reports its own.
 
   These counters live in this module, rather than in the
   :galacticus-class:`darkMatterProfileScaleRadiusJohnson2021` class itself, for two reasons. First, they are properties of

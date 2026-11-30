@@ -24,7 +24,8 @@ Implements a merger tree processing time estimator that provides no estimates.
   !![
   <metaTreeProcessingTime name="metaTreeProcessingTimeNull" docformat="rst">
    <description>
-   A merger tree processing time class provides no estimates.
+   A merger tree processing time class which provides no estimates: the processing time of any tree, and the time remaining for
+   any tree, are returned as :math:`-1`, meaning that no estimate is available.
    </description>
   </metaTreeProcessingTime>
   !!]

@@ -781,14 +781,16 @@ contains
     type            (enumerationStructureErrorCodeType), intent(  out), optional :: status
     double precision                                   , parameter               :: toleranceRelative=1.0d-3
     type            (integrator                       )                          :: integrator_
+    double precision                                                             :: radius1                 , radius2
 
     if (present(status)) status=structureErrorCodeSuccess
+    ! Map the physical radii to the radius variable in which the potential integrand is written (which need not be the physical
+    ! radius - e.g. for heated profiles the integration is with respect to the initial radius).
+    radius1    =self%potentialSolverRadius(coordinates1%rSpherical())
+    radius2    =self%potentialSolverRadius(coordinates2%rSpherical())
     integrator_=integrator(integrandPotential,toleranceRelative=toleranceRelative)
     call self%solverSet  ()
-    potential =  integrator_%integrate(                           &
-         &                             coordinates1%rSpherical(), &
-         &                             coordinates2%rSpherical()  &
-         &                            )
+    potential  =integrator_%integrate(radius1,radius2)
     call self%solverUnset()
     ! Convert to dimensionful units.    
     if (.not.self%isDimensionless()) potential=+gravitationalConstant_internal &
@@ -1015,7 +1017,7 @@ contains
     return
   end function sphericalSurfaceDensity
 
-  function sphericalChandrasekharIntegral(self,massDistributionEmbedding,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_) result(integral)
+  function sphericalChandrasekharIntegral(self,massDistributionEmbedding,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_,componentsEmbedded) result(integral)
     !!{RST
     Compute the Chandrasekhar integral at the specified ``coordinates`` in a spherical mass distribution. For collisional
     (gaseous) distributions the drag is computed from the Mach number of the perturber using ``dynamicalFrictionGaseous_``.
@@ -1025,20 +1027,22 @@ contains
     use :: Galactic_Structure_Options, only : componentTypeAll     , massTypeAll
     use :: Error                     , only : Error_Report
     implicit none
-    type            (coordinateCartesian          )                :: integral
-    class           (massDistributionSpherical    ), intent(inout) :: self
-    class           (massDistributionClass        ), intent(inout) :: massDistributionEmbedding           , massDistributionPerturber
-    double precision                               , intent(in   ) :: massPerturber                       , logarithmCoulomb
-    class           (coordinate                   ), intent(in   ) :: coordinates
-    type            (coordinateCartesian          ), intent(in   ) :: velocity
-    class           (dynamicalFrictionGaseousClass), intent(inout) :: dynamicalFrictionGaseous_
-    double precision                               , dimension(3)  :: velocityCartesian_                  , integralVector
-    double precision                               , parameter     :: XvMaximum                    =10.0d0
-    type            (coordinateCartesian          )                :: velocityCartesian
-    double precision                                               :: radius                              , velocity_                , &
-         &                                                            density                             , velocityDispersion       , &
-         &                                                            factorSuppressionExtendedMass       , xV                       , &
-         &                                                            soundSpeed                          , machNumber
+    type            (coordinateCartesian          )                          :: integral
+    class           (massDistributionSpherical    ), intent(inout)           :: self
+    class           (massDistributionClass        ), intent(inout)           :: massDistributionEmbedding           , massDistributionPerturber
+    double precision                               , intent(in   )           :: massPerturber                       , logarithmCoulomb
+    class           (coordinate                   ), intent(in   )           :: coordinates
+    type            (coordinateCartesian          ), intent(in   )           :: velocity
+    class           (dynamicalFrictionGaseousClass), intent(inout)           :: dynamicalFrictionGaseous_
+    logical                                        , intent(in   ), optional :: componentsEmbedded
+    double precision                               , dimension(3)            :: velocityCartesian_                  , integralVector
+    double precision                               , parameter               :: XvMaximum                    =10.0d0
+    type            (coordinateCartesian          )                          :: velocityCartesian
+    double precision                                                         :: radius                              , velocity_                , &
+         &                                                                      density                             , velocityDispersion       , &
+         &                                                                      factorSuppressionExtendedMass       , xV                       , &
+         &                                                                      soundSpeed                          , machNumber
+    !$GLC attributes unused :: componentsEmbedded
 
     integralVector=0.0d0
     integral      =[0.0d0,0.0d0,0.0d0]
