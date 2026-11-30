@@ -8,7 +8,8 @@ name: 'Larger-Runner Build'
 #
 #   gh workflow run largerRunnerBuild.yml [-f ref=<branch>] [-f jobs=8] [-f target=libgalacticus.so -f options='LIBRARY=yes' -f static=false]
 #
-# or when called by another workflow (see `libraryRelease.yml`, which builds the library for each versioned release).
+# or when called by another workflow (none does at present: the library built with link-time optimization for each versioned
+# release, which once needed this, now fits on a standard runner - see `Build-Library-Linux` in `cicd.yml`).
 #
 # The branch (or tag, or commit) to build is given by the `ref` input, rather than by dispatching the workflow on that branch,
 # so that access to the runner can be limited to this workflow as it is on `master` - which is what a runner group's "workflow
