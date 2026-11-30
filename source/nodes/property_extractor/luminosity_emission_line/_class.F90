@@ -980,6 +980,7 @@ contains
     call self%starFormationHistory_        %descriptor(descriptor)
     call self%outputTimes_                 %descriptor(descriptor)
     call self%hiiRegionLuminosityFunction_ %descriptor(descriptor)
+    call self%hiiRegionMassFunction_       %descriptor(descriptor)
     call self%hiiRegionDensityDistribution_%descriptor(descriptor)
     call self%hiiRegionEscapeFraction_     %descriptor(descriptor)
     ! Add descriptors for star formation history tabulation.
