@@ -343,6 +343,33 @@ def test_label_runs_everything(workflow):
     assert outputs["tier"] == "full" and "Validation-Report" in jobs_of(outputs)
 
 
+def test_rollup_label_leaves_the_full_suite_to_the_rollup(workflow):
+    """A pull request offered to a rollup runs the whole pull request subset, whatever it changes, and never the full suite."""
+    source = pull_request(workflow, ["source/a.F90", "testSuite/test-x.py", "scripts/aux/x.py"])
+    for changed in (["scripts/build/x.py"], ["scripts/build/x.py", "source/a.F90"], [ciPlan.WORKFLOW_PATH], None):
+        assert pull_request(workflow, changed)["tier"] == "full"
+        outputs, reasons = ciPlan.plan(workflow, "pull_request", ref="refs/pull/1/merge", changed=changed, run_id="7",
+                                       labels=[ciPlan.LABEL_ROLLUP])
+        assert outputs["tier"] == "pr" and outputs["deploy"] == "false"
+        assert set(jobs_of(outputs)) == set(jobs_of(source)) and skipped_of(outputs) == skipped_of(source)
+        assert "Build-Library-MacOS" not in jobs_of(outputs) and skipped_of(outputs)
+        assert any(ciPlan.LABEL_ROLLUP in reason and "merge queue" in reason for reason in reasons)
+
+
+def test_rollup_label_changes_nothing_else(workflow):
+    rollup = [ciPlan.LABEL_ROLLUP]
+    # The label which asks for the full suite wins.
+    assert pull_request(workflow, ["scripts/build/x.py"], labels=rollup + [ciPlan.LABEL_FULL])["tier"] == "full"
+    assert pull_request(workflow, ["source/a.F90"], labels=rollup + [ciPlan.LABEL_FULL])["tier"] == "full"
+    # A pull request which would not have run the full suite runs what it would have run without the label.
+    for changed in (["source/a.F90"], ["testSuite/test-x.py"], ["docs/index.rst"], []):
+        assert pull_request(workflow, changed, labels=rollup) == pull_request(workflow, changed)
+    assert pull_request(workflow, ["scripts/build/x.py"], labels=rollup, draft=True)["tier"] == "skip"
+    assert pull_request(workflow, ["scripts/build/x.py"], labels=rollup, tested_run_id="42")["tier"] == "skip"
+    # Nor does it admit anything to the merge queue.
+    assert ciPlan.plan(workflow, "merge_group", ref=MERGE_GROUP, labels=rollup, content="abc", run_id="7")[0]["tier"] == "blocked"
+
+
 MERGE_GROUP = "refs/heads/gh-readonly-queue/master/pr-1-abc"
 
 

@@ -80,7 +80,8 @@ contains
     <inputParameter docformat="rst">
       <name>temperatureScale</name>
       <description>
-      The temperature scale.
+      The temperature scaling factor, :math:`\alpha`, in the chain temperature :math:`T = 1 + \alpha C
+      \sqrt{\sigma^2_\mathrm{current}+\sigma^2_\mathrm{proposed}}` (see the description of this class).
       </description>
       <source>parameters</source>
     </inputParameter>

@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
   !!{RST
-  Implements a dark matter profile scale radius class using a Weiner process random walk around the mean expectation.
+  Implements a dark matter profile scale radius class using a Wiener process random walk around the mean expectation.
   !!}
   
   use :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOClass
@@ -28,21 +28,29 @@
   !![
   <darkMatterProfileScaleRadius name="darkMatterProfileScaleRadiusRandomWalk" docformat="rst">
     <description>
-    A dark matter profile scale radius class that assigns dark matter profile scale radii using a Weiner process random walk around the mean expectation, and then interpolates linearly between child and parent nodes. For primary progenitor nodes :math:`\dot{r}_\mathrm{s} = (r_{\mathrm{s},i+1}-r_{\mathrm{s},i})/(t_{i+1}-t_i)`, where :math:`r_{\mathrm{s},i}` is the scale radius of the dark matter profile of the node in the initialized tree, :math:`r_{\mathrm{s},i+1}` is the spin of its parent node, and :math:`t_i` and :math:`t_{i+1}` are the corresponding times. For non-primary progenitors the rate of change is set to zero, i.e. :math:`\dot{r}_\mathrm{s}=0`.
-
-    The energy of each halo is set to the energy expected from the mean scale radius for halos of the mass and epoch, plus a perturbation given by:
+    A dark matter profile scale radius class in which the energy of each halo performs a Wiener process random walk around the
+    mean expectation. The mean expectation is the scale radius given by another dark matter profile scale radius class,
+    ``[darkMatterProfileScaleRadius]``, which is used unchanged for halos with no progenitors. For any other halo, the energy
+    perturbation, :math:`\Delta E`, of its primary progenitor (the energy of the progenitor's profile with its actual scale radius
+    minus that with the mean scale radius) is carried forward, and incremented:
 
     .. math::
 
-       \Delta E_\mathrm{i}(t_2) = \Delta E_\mathrm{i}(t_1) + \left[ \sigma^2 \left\{ E_\mathrm{v}^2(t_2) - E_\mathrm{v}^2(t_1) \right\} \right]^{1/2} N(0,1).
+       \Delta E(t_2) = \Delta E(t_1) + \left[ \sigma^2 \left\{ E_\mathrm{v}^2(t_2) - E_\mathrm{v}^2(t_1) \right\} \right]^{1/2} N(0,1),
 
-    where :math:`J_\mathrm{v}(t) = M_\mathrm{v}(t) V_\mathrm{v}(t) R_\mathrm{v}(t)` is the characteristic virial angular momentum, :math:`M_\mathrm{v}(t)`, :math:`V_\mathrm{v}(t)`, and :math:`R_\mathrm{v}(t)` are the virial mass, velocity, and radius respectively, :math:`\sigma^2` represents the variance in angular momentum per unit increase in :math:`J_\mathrm{v}^2`, and :math:`N(0,1)` is a random variable distributed as a standard normal.
+    where :math:`t_1` and :math:`t_2` are the times of the primary progenitor and of the halo, :math:`E_\mathrm{v}(t) = \mathrm{G}
+    M_\mathrm{v}^2(t)/R_\mathrm{v}(t)` is the characteristic virial energy, :math:`M_\mathrm{v}(t)` and :math:`R_\mathrm{v}(t)`
+    are the virial mass and radius respectively, :math:`\sigma^2=`\ ``[energyVarianceSpecific]`` is the variance in the energy per
+    unit increase in :math:`E_\mathrm{v}^2`, and :math:`N(0,1)` is a random variable distributed as a standard normal. (If
+    :math:`E_\mathrm{v}` does not increase, no increment is added.) The scale radius of the halo is then the one for which the
+    energy of its profile within the virial radius equals the energy with the mean scale radius plus :math:`\Delta E`.
     </description>
   </darkMatterProfileScaleRadius>
   !!]
   type, extends(darkMatterProfileScaleRadiusClass) :: darkMatterProfileScaleRadiusRandomWalk
      !!{RST
-     A dark matter profile scale radius class that assigns dark matter profile scale radii using a Weiner process random walk around the mean expectation.
+     A dark matter profile scale radius class that assigns dark matter profile scale radii using a Wiener process random walk
+     around the mean expectation.
      !!}
      private
      class           (darkMatterProfileScaleRadiusClass), pointer :: darkMatterProfileScaleRadius_ => null()
