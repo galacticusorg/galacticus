@@ -410,28 +410,28 @@ contains
      use            :: Numerical_ODE_Solvers           , only : odeSolver
      use            :: Units_MetaData                  , only : unitType
      implicit none
-     class           (universeEvent     ), intent(inout)            :: event
-     type            (universe          ), intent(inout)            :: universe_
-     type            (universeEvent     ), pointer                  :: newEvent
-     double precision                    , parameter                :: odeToleranceAbsolute =1.0d-3     ,                 &
-          &                                                            odeToleranceRelative =1.0d-3     ,                 &
-          &                                                            timeToleranceRelative=1.0d-6
-     type            (mergerTree        ), pointer                  :: tree
-     type            (mergerTreeList    ), pointer                  :: forest
-     type            (treeNode          ), pointer                  :: node
-     class           (nodeComponentBasic), pointer                  :: basic
-     integer         (c_size_t          ), parameter                :: propertyCount        =10_c_size_t
-     double precision                    , parameter                :: massFilteringScale   =1.0d+4
-     double precision                    , dimension(propertyCount) :: properties                       , propertyScales
-     type            (odeSolver         )                           :: solver
-     type            (varying_string    )                           :: message
-     character       (len=6             )                           :: label
-     type            (hdf5Group         )                           :: igmGroup
-     type            (hdf5Dataset       )                           :: igmDataset
-     integer         (c_size_t          )                           :: iNow
-     double precision                    , allocatable, dimension(:):: opticalDepthFromFinal
-     double precision                                               :: treetimeLatest                   , timeCurrent    , &
-          &                                                            timeMaximum
+     class           (universeEvent     ), intent(inout)                         :: event
+     type            (universe          ), intent(inout)                         :: universe_
+     type            (universeEvent     ), pointer                               :: newEvent
+     double precision                    , parameter                             :: odeToleranceAbsolute =1.0d-3     ,                 &
+          &                                                                         odeToleranceRelative =1.0d-3     ,                 &
+          &                                                                         timeToleranceRelative=1.0d-6
+     type            (mergerTree        ), pointer                               :: tree
+     type            (mergerTreeList    ), pointer                               :: forest
+     type            (treeNode          ), pointer                               :: node
+     class           (nodeComponentBasic), pointer                               :: basic
+     integer         (c_size_t          ), parameter                             :: propertyCount        =10_c_size_t
+     double precision                    , parameter                             :: massFilteringScale   =1.0d+4
+     double precision                    , dimension(propertyCount)              :: properties                       , propertyScales
+     type            (odeSolver         )                                        :: solver
+     type            (varying_string    )                                        :: message
+     character       (len=6             )                                        :: label
+     type            (hdf5Group         )                                        :: igmGroup
+     type            (hdf5Dataset       )                                        :: igmDataset
+     integer         (c_size_t          )                                        :: iNow
+     double precision                    , dimension(:            ), allocatable :: opticalDepthFromFinal
+     double precision                                                            :: treetimeLatest                   , timeCurrent    , &
+          &                                                                         timeMaximum
 
 #ifdef USEMPI
      call Error_Report('intergalactic medium state evolver not implemented under MPI'//{introspection:location})
