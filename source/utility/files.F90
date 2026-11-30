@@ -982,11 +982,11 @@ contains
              status=errorStatusFail
           else
              write (label,'(i8)') statusStat
-             call Error_Report(                                                                            &
-                  &            'unable to get the modification time of file "'//fileName//'" '//           &
-                  &            '(expanded to "'//fileNameExpanded//'"): stat() returned error '//          &
-                  &            trim(adjustl(label))                                            //          &
-                  &            {introspection:location}                                                    &
+             call Error_Report(                                                                   &
+                  &            'unable to get the modification time of file "'//fileName//'" ' // &
+                  &            '(expanded to "'//fileNameExpanded//'"): stat() returned error '// &
+                  &            trim(adjustl(label))                                            // &
+                  &            {introspection:location}                                           &
                   &           )
           end if
        end if
