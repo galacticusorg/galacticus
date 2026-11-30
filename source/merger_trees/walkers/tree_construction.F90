@@ -25,7 +25,10 @@
   !![
   <mergerTreeWalker name="mergerTreeWalkerTreeConstruction" docformat="rst">
    <description>
-   Provides a merger tree walker for trees under construction.
+   A merger tree walker for trees under construction. It visits, depth first, each node which has no children, i.e. the current
+   tips of a tree that is being grown backward in time. It starts from the base node if that has no children. If the caller gives
+   the returned node children before the next step, the walker descends into them, so branches added during the walk are
+   themselves walked.
    </description>
   </mergerTreeWalker>
   !!]

@@ -1435,7 +1435,16 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
         cls = non_abstract
         while cls is not None:
             if 'runTimeFileDependencies' in cls:
-                if not file_modification_added:
+                # The declaration nearest to the implementation overrides
+                # any inherited one. An implementation can so replace the
+                # dependencies of the implementation which it extends or,
+                # with an empty list of paths, remove them (e.g. for a file
+                # which is a cache generated from the parameters that the
+                # descriptor already includes).
+                paths = (
+                    cls['runTimeFileDependencies']
+                    .get('paths') or '').split()
+                if paths and not file_modification_added:
                     descriptor_code = (
                         "integer :: status\n"
                         "character(len=30) :: timeModification\n"
@@ -1448,13 +1457,11 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                     descriptor_modules['String_Handling'] = True
                     descriptor_modules['Error']           = True
                     file_modification_added = True
-                descriptor_code += (
-                    "if (includeFileModificationTimes_) then\n"
-                    "countRunTimeFileDependency=0\n"
-                )
-                paths = (
-                    cls['runTimeFileDependencies']
-                    .get('paths', '')).split()
+                if paths:
+                    descriptor_code += (
+                        "if (includeFileModificationTimes_) then\n"
+                        "countRunTimeFileDependency=0\n"
+                    )
                 for path in paths:
                     rank = 0
                     for declaration in potential_names.get(
@@ -1502,7 +1509,9 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                     if rank > 0:
                         for _ in range(rank):
                             descriptor_code += "end do\n"
-                descriptor_code += "end if\n"
+                if paths:
+                    descriptor_code += "end if\n"
+                break
             cls = (None if cls.get('extends') == directive['name']
                    else classes.get(cls.get('extends')))
         # Remember whether the parameter-loop section needs `parameterValues`
