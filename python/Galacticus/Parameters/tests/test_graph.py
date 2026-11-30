@@ -176,3 +176,36 @@ def test_changes_are_marked_against_the_base_model():
     assert sorted((node['class'], node['label']) for node in graph['nodes'] if node.get('changed')) == [
         ('cosmology', 'other'), ('operator', 'growth')]
     assert graph['model']['removed'] == [{'class': 'cosmology', 'label': 'simple', 'path': 'cosmology[simple]'}]
+
+
+def test_module_built_at_component_initialization_is_followed(tmp_path):
+    (tmp_path / 'objects' / 'luminosities').mkdir(parents=True)
+    (tmp_path / 'objects' / 'luminosities' / 'structure.F90').write_text(
+        "module Luminosities_Structure\n"
+        "  !!{\n"
+        "  Luminosities of nodes.\n"
+        "  !!}\n"
+        "contains\n"
+        "  !![\n"
+        "  <nodeComponentInitializationTask function=\"Luminosities_Initialize\"/>\n"
+        "  !!]\n"
+        "  subroutine Luminosities_Initialize(parameters)\n"
+        "    !![\n"
+        "    <objectBuilder class=\"unused\"    name=\"unused_\"    source=\"parameters\"/>\n"
+        "    <objectBuilder class=\"cosmology\" name=\"cosmology_\" source=\"parameters\"/>\n"
+        "    !!]\n"
+        "  end subroutine Luminosities_Initialize\n"
+        "end module Luminosities_Structure\n")
+    # A file which builds objects but registers no initialization task is not a module of this kind.
+    (tmp_path / 'objects' / 'other.F90').write_text(
+        "  !![\n"
+        "  <objectBuilder class=\"operator\" name=\"operator_\" source=\"parameters\"/>\n"
+        "  !!]\n")
+    root = etree.fromstring(b'<parameters><unused value="plain"/></parameters>')
+    graph = build_graph(root, CATALOG, source_root=str(tmp_path))
+    modules = [node for node in graph['nodes'] if node['kind'] == 'module']
+    assert [node['class'] for node in modules] == ['Luminosities_Structure']
+    assert modules[0]['description'] == 'Luminosities of nodes.'
+    # The object named at the root, and the class default it leaves out, are both built.
+    assert _uses(graph, modules[0]) == [('cosmology', 'simple'), ('unused', 'plain')]
+    assert _node(graph, 'unused', 'plain')['reached'] is True

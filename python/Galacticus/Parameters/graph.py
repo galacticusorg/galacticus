@@ -21,6 +21,15 @@ so are not in the catalog. Where a source tree is given, they are added from
 the ``<component>``, ``<objectBuilder>`` and ``<inputParameter>`` directives of
 `source/objects/nodes/components`.
 
+Some modules which are neither objects nor components build objects too, in
+the procedures they register (through ``<nodeComponentInitializationTask>`` and
+``<nodeComponentThreadInitializationTask>``) to run when the node components are
+initialized: the stellar luminosities module, for example, builds the
+postprocessors applied to every luminosity. Each such module is added as a node
+of its own, which builds its objects from the root parameters. Its builders are
+taken from the whole file, so one which runs only in some models (when
+luminosities are requested, say) is shown for every model.
+
 A few objects are built by a hand-written call rather than an
 ``<objectBuilder>`` (through ``Functions_Global``, where a direct dependence
 would make a cycle of modules). Those declare what they build in the
@@ -121,6 +130,7 @@ _GROUP_RULES = [(re.compile(pattern), group) for pattern, group in (
                                                                                       'starFormation'),
     (r'^(black_holes|accretion_disks)',                                               'blackHoles'),
     (r'^(stellar_populations|stellar_astrophysics|dust|hiiRegions)',                  'stellarPopulations'),
+    (r'^objects/stellar_luminosities',                                                'stellarPopulations'),
     (r'^(intergalactic_medium|radiation|radiative_transfer)',                         'radiation'),
     (r'^(tasks|universe|meta|computational_domains)',                                 'engine'),
     (r'^(output|galactic/filters|geometry|statistics/mass_function)',                 'output'),
@@ -245,6 +255,49 @@ def _scan_components(source_root):
                         'description': _plain(directive.get('description')),
                     })
     return components
+
+
+def _scan_initialization_modules(source_root):
+    """Return a list of the modules, outside the node components, which
+    register a procedure to run when the node components are initialized and
+    which build objects: each with its ``module`` name, ``sourceFile``,
+    ``description``, and the ``objects`` it builds from its parameters."""
+    from Galacticus.Build.Directives import extract_directives
+
+    tasks = ('nodeComponentInitializationTask', 'nodeComponentThreadInitializationTask')
+    components = os.path.join(source_root, _COMPONENTS_DIRECTORY)
+    modules = []
+    for path, directories, names in os.walk(source_root):
+        directories.sort()
+        if os.path.commonpath([path, components]) == components:
+            continue
+        for name in sorted(names):
+            if not name.endswith('.F90'):
+                continue
+            file_name = os.path.join(path, name)
+            with open(file_name, errors='replace') as handle:
+                text = handle.read()
+            if not any('<' + task in text for task in tasks) or '<objectBuilder' not in text:
+                continue
+            objects = []
+            for directive in extract_directives(file_name, ('objectBuilder',)):
+                if not directive.get('class') or directive.get('source') != 'parameters':
+                    continue
+                entry = {'class':         directive['class'],
+                         'parameterName': directive.get('parameterName') or directive['class']}
+                if entry not in objects:
+                    objects.append(entry)
+            if not objects:
+                continue
+            module = re.search(r'^\s*module\s+(\w+)\s*$', text, re.MULTILINE | re.IGNORECASE)
+            about = re.search(r'!!\{(?:RST)?\s*(.*?)!!\}', text, re.DOTALL)
+            modules.append({
+                'module':      module.group(1) if module else os.path.splitext(name)[0],
+                'sourceFile':  os.path.relpath(file_name, source_root).replace(os.sep, '/'),
+                'description': _plain(about.group(1)) if about else None,
+                'objects':     objects,
+            })
+    return modules
 
 
 def _scan_declared_objects(source_root, catalog):
@@ -531,6 +584,9 @@ def build_graph(root, catalog, source_root=None, name=None):
         }
         if element is not None and element.tag != class_name:
             node['element'] = element.tag
+        if inline:
+            # Built from a parameter set of its own, so recorded in no output file.
+            node['inline'] = True
         nodes[key] = node
         by_id[node['id']] = node
         order.append(node)
@@ -631,6 +687,36 @@ def build_graph(root, catalog, source_root=None, name=None):
                     targets = []
                 for target in targets:
                     add_edge(node['id'], target, obj['parameterName'])
+
+    # Modules which build objects when the node components are initialized.
+    if source_root is not None:
+        for module in _scan_initialization_modules(source_root):
+            node = {
+                'id':          f'n{len(order)}',
+                'kind':        'module',
+                'class':       module['module'],
+                'className':   'Initialization module',
+                'label':       module['module'].replace('_', ' '),
+                'type':        None,
+                'group':       group_of(module['sourceFile']),
+                'origin':      'module',
+                'reached':     True,
+                'path':        None,
+                'sourceFile':  module['sourceFile'],
+                'description': module['description'],
+                'parameters':  [],
+            }
+            by_id[node['id']] = node
+            order.append(node)
+            for obj in module['objects']:
+                found = locate(root, obj['parameterName'])
+                if found:
+                    target = visit(obj['class'], found[0], True)
+                elif obj['parameterName'] == obj['class']:
+                    target = visit(obj['class'], None, True)
+                else:
+                    target = None
+                add_edge(node['id'], target, obj['parameterName'])
 
     # Whatever remains in the file selects an object which nothing above was
     # seen to build: it is used by hand-written code, or not at all.

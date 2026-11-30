@@ -404,9 +404,10 @@ details > summary { cursor: pointer; list-style-position: outside; }
 
     // Masthead.
     var fromFile = nodes.filter(function (node) { return node.origin === 'file'; }).length;
+    var fromDefault = nodes.filter(function (node) { return node.origin === 'default'; }).length;
     document.getElementById('model-name').textContent = graph.model.name || 'Model';
     var stats = document.getElementById('model-stats');
-    [[nodes.length, 'objects'], [fromFile, 'named in the file'], [nodes.length - fromFile, 'class defaults'], [edges.length, 'links']]
+    [[nodes.length, 'objects'], [fromFile, 'named in the file'], [fromDefault, 'class defaults'], [edges.length, 'links']]
       .forEach(function (item, index) {
         if (index) stats.appendChild(document.createTextNode(' · '));
         stats.appendChild(el('b', null, item[0]));
@@ -734,7 +735,8 @@ details > summary { cursor: pointer; list-style-position: outside; }
 
       var shared = users(node.id).length;
       var states = el('ul', 'states');
-      states.appendChild(el('li', null, node.origin === 'default' ? 'Class default' : 'Named in the parameter file'));
+      states.appendChild(el('li', null, node.origin === 'default' ? 'Class default'
+        : node.origin === 'module' ? 'Built when the node components are initialized' : 'Named in the parameter file'));
       if (node.changed) states.appendChild(el('li', null, 'Changed by the change files'));
       if (shared > 1) states.appendChild(el('li', null, 'Shared by ' + shared + ' objects'));
       if (!node.reached) states.appendChild(el('li', null, 'No user found'));
@@ -753,7 +755,7 @@ details > summary { cursor: pointer; list-style-position: outside; }
       }
       if (node.description) {
         var about = el('details', 'about');
-        about.appendChild(el('summary', null, 'About this component'));
+        about.appendChild(el('summary', null, node.kind === 'module' ? 'About this module' : 'About this component'));
         about.appendChild(el('p', null, node.description));
         inspector.appendChild(about);
       }
@@ -794,14 +796,18 @@ details > summary { cursor: pointer; list-style-position: outside; }
       var outbound = el('p', 'outbound');
       // Link to the section for the implementation selected, not only to the
       // page for its class. Sphinx forms each section's id as `anchor` does.
-      var docs = el('a', null, node.kind === 'component' ? 'Component documentation' : 'Class documentation');
-      if (node.kind === 'component') {
+      var docs = node.kind === 'module' ? null : el('a', null, node.kind === 'component' ? 'Component documentation' : 'Class documentation');
+      if (docs === null) {
+        // A module is documented only in its source.
+      } else if (node.kind === 'component') {
         docs.href = DOCS + 'nodeComponents.html#' + anchor('component-' + node.class.replace(/^component/, '') + '-' + node.label);
       } else {
         docs.href = DOCS + 'physics/' + node.class + '.html' + (node.type ? '#' + anchor(node.type) : '');
       }
-      docs.target = '_blank'; docs.rel = 'noopener';
-      outbound.appendChild(docs);
+      if (docs !== null) {
+        docs.target = '_blank'; docs.rel = 'noopener';
+        outbound.appendChild(docs);
+      }
       if (node.sourceFile) {
         var source = el('a', null, 'Source file');
         source.href = SOURCE + node.sourceFile;
