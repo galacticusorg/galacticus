@@ -1858,6 +1858,7 @@ jobs:
                 test-Local-Group-database-update.py,
                 test-bar-instability-binding-energy.py,
                 test-transfer-functions-axion.py,
+                test-emission-lines-Panuzzo2003.py,
                 test-mass-definitions.py,
                 test-cooling-rate-Cole2000.py,
                 test-branchlessTrees.py,
