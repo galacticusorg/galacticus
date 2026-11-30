@@ -204,6 +204,24 @@ change that.
   ```
   A string literal that must contain a marker word without being one (a `grep`
   pattern, say) is exempted by ending its line with `# markers: exempt`.
+- **CI runs in tiers, so a green PR has usually not run the full suite.** A PR
+  that changes `source/**` runs the default builds and the quick tests only;
+  macOS, MPI, validations and the slow tests run in the *full* suite, which
+  content must pass before the merge queue admits it (on a PR labeled `ci:full`,
+  or on a rollup of several PRs). A full run costs about 95 runner-hours: do not
+  add that label, build a rollup, or push to a PR whose full run is in progress
+  or waiting to be queued, unless the user asked. A PR that changes the code
+  generator, the build system, a workflow, `constraints/**` or `tutorials/**`
+  runs the full suite on every push unless it carries the `ci:rollup` label
+  ("include me in the next rollup"), with which it runs the cheap tier: open it
+  as a draft, add that label, then mark it ready, unless the user asked for a
+  full run of its own. **A new test runs in CI only if you add it to a job in
+  `.github/workflows/cicd.yml`** (a unit test program to the `Codes-Quick` list;
+  a test script to the matrix of the job that fits), and a slow one is also
+  listed in `scripts/build/ciPlan.py`. Make no other edit to `cicd.yml` in the
+  same PR: adding tests keeps it in the cheap tier, while any other change to
+  that file sends every push to the full suite. See
+  [`docs/agents/ci.md`](docs/agents/ci.md) for each case.
 - **Three scripts are not run by any CI workflow** and are run manually (or via
   `test-all.py`) only: `testSuite/test-regressions.py` (superseded by the
   `testSuite/regressions/` matrix), `testSuite/validate-concentrationConvergence.py`
@@ -309,6 +327,14 @@ repository root. The ones most likely to be useful when working in this repo:
   PR's metric pages can be inspected before merge. Requires the `gh` CLI, and
   must be run from a directory with Galacticus' `gh-pages` branch checked out
   (not this working tree). It opens pages in a browser at the end.
+- **`maintenance/buildRollup.py`** — builds, opens and verifies a *rollup* PR
+  (several PRs merged onto master, so that they share one run of the full CI
+  suite; see [`docs/agents/ci.md`](docs/agents/ci.md)). `list` and `build` push
+  nothing: `build` merges the open PRs labeled `ci:rollup` in a separate
+  worktree and checks the result. `open` pushes it and starts about 100
+  runner-hours of tests, so run that (or pass it `--yes`) only when the user
+  asked for the rollup to be opened. `verify <PR>` checks, once it has merged,
+  that every PR in it reached master. Requires the `gh` CLI.
 - **`codeAudits/auditLoop/`** — tooling for a scheduled, unattended code audit.
   It provides a `galacticus-audit` Claude Code skill, which audits prioritized
   source files and stages verified fixes on local `audit/*` branches. It also
@@ -336,7 +362,7 @@ date it was last verified. Read the matching file before the task:
 | [`fortran.md`](docs/agents/fortran.md) | adding a class, parameter or directive; changing object copying, assignment, OpenMP or error handling |
 | [`committing.md`](docs/agents/committing.md) | committing, updating a branch, changing a parameter, pushing |
 | [`testing.md`](docs/agents/testing.md) | writing or trusting a test; comparing model outputs; benchmarking or profiling |
-| [`ci.md`](docs/agents/ci.md) | diagnosing a CI failure; editing a workflow; working with stacked PRs |
+| [`ci.md`](docs/agents/ci.md) | diagnosing a CI failure; judging what a green PR proves; adding a test or job to CI; landing a PR or building a rollup; editing a workflow; working with stacked PRs |
 
 A knowledge entry records what was true when it was written: if it names a
 file, flag or command, check that it still exists before relying on it.
