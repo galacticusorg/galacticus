@@ -14,8 +14,12 @@ Usage:
                                 [--dry-run] [--model MODEL] [--effort LEVEL]
 
 With --dry-run the collected history and the prompt are written out and no API
-request is made (so no ANTHROPIC_API_KEY is needed). Otherwise the key is read
-from the environment by the Anthropic SDK. If SLACK_WEBHOOK_WEEKLYDIGEST_URL is
+request is made (so no credential is needed). Otherwise the Anthropic SDK finds
+its credential in the environment: in CI, through Workload Identity Federation
+(ANTHROPIC_FEDERATION_RULE_ID, ANTHROPIC_ORGANIZATION_ID and
+ANTHROPIC_IDENTITY_TOKEN_FILE; see .github/workflows/weeklyDigest.yml), or
+locally from ANTHROPIC_API_KEY or an `ant auth login` profile. If
+SLACK_WEBHOOK_WEEKLYDIGEST_URL is
 set, the digest is also posted there, as the variables "report", "start" and
 "end" of a Slack workflow (as scripts/aux/slocReport.py does for its report).
 """
@@ -216,8 +220,8 @@ def request_digest(prompt, model, effort):
                 messages      =[{"role": "user", "content": prompt}],
         ) as stream:
             message = stream.get_final_message()
-    except anthropic.AuthenticationError:
-        print("Error: the Anthropic API rejected the API key.", file=sys.stderr)
+    except anthropic.AuthenticationError as e:
+        print(f"Error: the Anthropic API rejected the credential: {e.message}", file=sys.stderr)
         raise SystemExit(1)
     except anthropic.RateLimitError as e:
         print(f"Error: rate limited by the Anthropic API: {e.message}", file=sys.stderr)
