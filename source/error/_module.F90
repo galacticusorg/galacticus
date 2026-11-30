@@ -835,17 +835,50 @@ contains
 #ifndef UNCLEANEXIT
   subroutine closeHDF5()
     !!{RST
-    Close HDF5 functionality on error.
+    Close HDF5 functionality on error. This is called by the error and signal handlers, so must not wait indefinitely for the HDF5
+    lock: that lock may be held by another thread which is deadlocked, or which is itself waiting on the interrupted thread, in
+    which case waiting for it would block forever (and the process could then be stopped only by ``SIGKILL``). So, the lock is
+    waited for for a limited time (5 s) - long enough for another thread which is merely writing output to finish - and, if it is
+    still held by another thread after that, HDF5 is not closed here. (HDF5 will then attempt to close any open files itself when
+    the process exits, without the lock, so files open for writing may be left damaged.) The lock is recursive, so if it is held by
+    the interrupted thread itself it is obtained at once, and HDF5 is closed, as before. Once HDF5 is closed the lock is kept, so
+    that no other thread can make HDF5 calls before the process exits.
     !!}
-    use :: HDF5         , only : H5Close_F
-    use :: HDF5_Access  , only : hdf5Access, hdf5AccessInitialized
+    use, intrinsic :: ISO_C_Binding  , only : c_int
+    use, intrinsic :: ISO_Fortran_Env, only : error_unit
+    use            :: HDF5           , only : H5Close_F
+    use            :: HDF5_Access    , only : hdf5Access, hdf5AccessInitialized
     implicit none
-    integer :: error
-    
+    interface
+       function usleep(microseconds) bind(c,name='usleep')
+         !!{RST
+         Interface to the ``usleep`` function.
+         !!}
+         import c_int
+         integer(c_int)        :: usleep
+         integer(c_int), value :: microseconds
+       end function usleep
+    end interface
+    integer       , parameter :: countAttempts=500
+    integer(c_int), parameter :: timeWait     =10000_c_int ! Microseconds.
+    integer                   :: error                    , i
+    integer(c_int)            :: status
+    logical                   :: lockObtained
+
     !$ if (hdf5AccessInitialized) then
-    !$    call hdf5Access%set  (     )
-    call       H5Close_F       (error)
-    !$    call hdf5Access%unset(     )
+    !$    lockObtained=.false.
+    !$    do i=1,countAttempts
+    !$       lockObtained=hdf5Access%trySet()
+    !$       if (lockObtained) exit
+    !$       status=usleep(timeWait)
+    !$    end do
+    !$    if (.not.lockObtained) then
+    !$       write (error_unit,*) ' => HDF5 is still in use elsewhere after waiting 5s, so HDF5 is not being closed here - files open for writing may be left damaged'
+    !$       return
+    !$    end if
+    call H5Close_F(error)
+    ! The lock is deliberately not released: the process is about to exit, and releasing it would allow another thread to make
+    ! HDF5 calls after HDF5 has been closed.
     !$ end if
     return
   end subroutine closeHDF5

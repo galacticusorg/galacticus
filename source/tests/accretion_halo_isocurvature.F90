@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a program which tests the correction to halo accretion due to isocurvature perturbations from :cite:t:`jessop_ripples_2026`.
 !!}
@@ -27,7 +29,7 @@ program Tests_Accretion_Halo_Isocurvature
   !!}
   use :: Accretion_Halos                     , only : accretionHaloIsocurvature
   use :: Cosmology_Parameters                , only : cosmologyParametersSimple
-  use :: Cosmology_Functions                 , only : cosmologyFunctionsMatterLambda
+  use :: Cosmology_Functions                 , only : cosmologyFunctionsMatterLambda                              , cosmologyFunctionsMatterDarkEnergy
   use :: Cosmological_Density_Field          , only : criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt, cosmologicalMassVarianceFilteredPower
   use :: Dark_Matter_Particles               , only : darkMatterParticleCDM
   use :: Display                             , only : displayVerbositySet                                         , verbosityLevelStandard
@@ -54,7 +56,9 @@ program Tests_Accretion_Halo_Isocurvature
   ! are requested of it. These masses all lie above that used for the test against the published result, so that none of them
   ! requires the perturbations to be computed to a larger wavenumber than has already been reached.
   double precision                                                              , dimension(3), parameter :: massOrder=[1.0d11,2.0d11,5.0d11]
-  type            (accretionHaloIsocurvature                                   )                          :: accretionHaloAscending            , accretionHaloDescending
+  type            (accretionHaloIsocurvature                                   )                          :: accretionHaloAscending            , accretionHaloDescending, &
+       &                                                                                                     accretionHaloDarkEnergy
+  type            (cosmologyFunctionsMatterDarkEnergy                          ), pointer                 :: cosmologyFunctionsDarkEnergy_
   double precision                                                              , dimension(3)            :: fractionAscending                 , fractionDescending
   integer                                                                                                 :: i
   type            (cosmologyParametersSimple                                   ), pointer                 :: cosmologyParameters_
@@ -68,7 +72,7 @@ program Tests_Accretion_Halo_Isocurvature
   type            (powerSpectrumNormalizerSigma8                               ), pointer                 :: powerSpectrumNormalizer_
   type            (darkMatterParticleCDM                                       ), pointer                 :: darkMatterParticle_
   type            (criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt), pointer                 :: criticalOverdensity_
-  double precision                                                                                        :: fractionRelative
+  double precision                                                                                        :: fractionRelative                  , fractionRelativeDarkEnergy
   type            (inputParameters                                             )                          :: parameters
   type            (varying_string                                              )                          :: parameterFile
 
@@ -262,6 +266,40 @@ program Tests_Accretion_Halo_Isocurvature
      fractionDescending(i)=accretionHaloDescending%fraction(node)
   end do
   call Assert('Relative baryon fraction is independent of the order in which halo masses are requested',fractionAscending,fractionDescending,absTol=0.0d0)
+  ! Check that the dark energy equation of state is passed to CLASS when computing perturbations. With w=-0.8 (rather than a
+  ! cosmological constant) the perturbations, and so the relative baryon fraction, must differ. Only the CLASS calculation is
+  ! given the w=-0.8 cosmology - the critical overdensity and linear growth objects are deliberately left as for a cosmological
+  ! constant, so that only the CLASS perturbations differ. The linear growth to the present is then smaller (D₀=0.734 rather
+  ! than 0.783 for Ω_M=0.306), so the suppression, 1-f, of the baryon fraction is larger, by a factor of about 1.07.
+  allocate(cosmologyFunctionsDarkEnergy_)
+  !![
+  <referenceConstruct object="cosmologyFunctionsDarkEnergy_">
+   <constructor>
+    cosmologyFunctionsMatterDarkEnergy(                                                  &amp;
+     &amp;                             cosmologyParameters_       =cosmologyParameters_, &amp;
+     &amp;                             darkEnergyEquationOfStateW0=-0.8d0              , &amp;
+     &amp;                             darkEnergyEquationOfStateW1=+0.0d0                &amp;
+     &amp;                            )
+   </constructor>
+  </referenceConstruct>
+  !!]
+  accretionHaloDarkEnergy=accretionHaloIsocurvature(                                                    &
+       &                                            countPerDecade      =0                            , &
+       &                                            accretionHalo_      =accretionHaloNull            , &
+       &                                            cosmologyParameters_=cosmologyParameters_         , &
+       &                                            cosmologyFunctions_ =cosmologyFunctionsDarkEnergy_, &
+       &                                            criticalOverdensity_=criticalOverdensity_         , &
+       &                                            linearGrowth_       =linearGrowth_                  &
+       &                                           )
+  call basic%massSet(1.0d11)
+  fractionRelativeDarkEnergy=accretionHaloDarkEnergy%fraction(node)
+  call Assert(                                                                         &
+       &      'Relative baryon fraction depends on the dark energy equation of state', &
+       &      (1.0d0-fractionRelativeDarkEnergy)/(1.0d0-fractionRelative) > 1.02d0     &
+       &      .and.                                                                    &
+       &      (1.0d0-fractionRelativeDarkEnergy)/(1.0d0-fractionRelative) < 1.12d0   , &
+       &      .true.                                                                   &
+       &     )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
   ! Clean up.
@@ -271,6 +309,7 @@ program Tests_Accretion_Halo_Isocurvature
   <objectDestructor name="accretionHalo_"                     />
   <objectDestructor name="cosmologyParameters_"               />
   <objectDestructor name="cosmologyFunctions_"                />
+  <objectDestructor name="cosmologyFunctionsDarkEnergy_"      />
   <objectDestructor name="linearGrowth_"                      />
   <objectDestructor name="cosmologicalMassVariance_"          />
   <objectDestructor name="powerSpectrumWindowFunction_"       />

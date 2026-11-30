@@ -26,7 +26,11 @@
   !![
   <mergerTreeInitializor name="mergerTreeInitializorStandard" docformat="rst">
    <description>
-   The standard merger tree initializer.
+   The standard merger tree initializer. It initializes each node of the tree (not the whole forest) which exists after the time
+   to which the tree was previously initialized, and no later than the requested end time. Each node is passed first to the
+   ``nodeInitialize`` method of the ``nodeOperator`` object (so that, for example, spins are set before node components that need
+   them are initialized), and then to all functions hooked to the ``mergerTreeInitializeTask`` event. The end time is then
+   recorded, so that no node is initialized twice.
    </description>
   </mergerTreeInitializor>
   !!]

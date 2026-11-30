@@ -1248,6 +1248,15 @@ Functionality to store and restore the state (see :ref:`here <manual-sec-restart
      </stateStorable>
     </stellarAstrophysics>
 
+An implementation which reads data from a file named at run time can declare that file in a ``runTimeFileDependencies`` element, giving a space-separated list of the members holding file names in its ``paths`` attribute. When its descriptor is computed with ``includeFileModificationTimes=.true.`` the name and modification time of each such file which exists are then included, so that a cache file named from the descriptor (see :ref:`here <manual-sec-growingATabulation>`) changes when the file is modified. An implementation which extends another inherits that implementation's ``runTimeFileDependencies`` element, unless it gives its own, which then replaces the inherited one. An empty ``paths`` attribute removes the inherited dependencies. This is appropriate for a file which is itself a cache, named from a hash of everything that determines its contents (as for the transfer functions computed by CAMB, CLASS and AxionCAMB, which extend ``transferFunctionFile``): such a file adds nothing to the descriptor, may not exist until the object is first used, and is rewritten whenever it is extended. For example:
+
+.. code-block:: xml
+
+    <transferFunction name="transferFunctionCAMB">
+     <description>...</description>
+     <runTimeFileDependencies paths=""/>
+    </transferFunction>
+
 .. _manual-sec-capabilities:
 
 Capabilities

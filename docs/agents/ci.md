@@ -127,10 +127,16 @@ one by accident (a label, a rollup, or a push to a PR that has one) matters.
   python3 scripts/build/ciPlan.py plan --event pull_request --changed-files /tmp/changedFiles --base-workflow /tmp/baseWorkflow.yml | head -1
   ```
   If it prints `tier=full` (the code generator, the build system, a workflow, `constraints/**` or `tutorials/**` was
-  changed), every push to the PR runs the full suite. Open such a PR as a **draft**, which runs nothing, and tell the user
-  that it is waiting for a rollup, unless they asked for a run of its own. Do not mark it ready for review to get its
-  checks: PR #1875 was opened ready for review, and started a full run which was then canceled. A `pr`-tier PR can be
-  opened as usual: one for a change to `source/**` took 14 runner-hours and 1 h 42 min (run 46069455568).
+  changed), every push to the PR runs the full suite, unless the PR carries the `ci:rollup` label: it then runs the whole
+  `pr` tier instead, and its full suite is left to the rollup. Labels are read when a run starts, and adding one starts no
+  run, so open such a PR as a **draft** (which runs nothing), add `ci:rollup`, and then mark it ready for review; tell the
+  user that it is waiting for a rollup. Do not open it ready for review without the label: PR #1875 started a full run
+  that way, which was canceled. A `pr`-tier PR can be opened as usual: one for a change to `source/**` took 14
+  runner-hours and 1 h 42 min (run 46069455568).
+- *`ci:rollup` means "ready to land: include this PR in the next rollup".* Add it to your own PR when its checks are green
+  and the user has said it is ready, not before. It never goes on the rollup's own PR (which carries `ci:full`, and which
+  the label would stop from running the full suite if `ci:full` were missing), and a PR carrying it cannot be queued by
+  itself: no run of it makes a record.
 - *Reading a PR's checks:* look at the tier in the `Plan` summary before saying what a green PR proves. If the change
   plausibly affects something the `pr` tier skips (MPI, macOS, a validation, a deferred test), say so, and run that test
   locally where you can.
@@ -154,9 +160,16 @@ one by accident (a label, a rollup, or a push to a PR that has one) matters.
 - *Rollups and `ci:full`:* do not add the label, build a rollup, or push to a PR whose full run is in progress or has
   passed and is waiting to be queued, unless the user asked: each starts (or restarts) a run of about 95 runner-hours. (A
   push that changes only ignored files, after the full run has passed, runs nothing: the content already has a record.) When
-  asked for a rollup, branch from current master, merge each PR's branch with `git merge --no-ff` (never squash or
-  rebase: migrations are keyed to commit hashes), resolve conflicts in the rollup rather than in the PRs, and open its PR
-  with `ci:full` already set. Merging it marks the PRs it contains as merged; verify on master as for a stack (see "A stacked PR's MERGED label does not mean it reached master").
+  asked for a rollup, branch from current master, merge the branch of each PR labeled `ci:rollup` (or of those the user
+  names) with `git merge --no-ff` (never squash or rebase: migrations are keyed to commit hashes), resolve conflicts in
+  the rollup rather than in the PRs, and open its PR so that its first run is the full suite: as a draft, then add
+  `ci:full`, then mark it ready (a rollup which itself changes a full-tier file, as #1877 did, runs the full suite without
+  the label). Run the whole-repository `python -m pytest` on the merged tree first. Merging the rollup marks the PRs it
+  contains as merged; verify on master as for a stack (see "A stacked PR's MERGED label does not mean it reached master").
+  `maintenance/buildRollup.py` in `galacticusDevTools` does all of this, if that repository is at hand: `list` and `build`
+  push nothing, `open` starts the run (and asks first), and `verify` makes the check after the merge. Where `gh pr ready`
+  is not allowed (a cloud session, say), `open` leaves the rollup's PR a draft labeled `ci:full`: mark it ready by other
+  means, as that is what starts the run.
 - *PRs from forks:* a fork's run cannot make a record (it runs the fork's copy of the workflow), so `ci:full` on a fork PR
   spends a full run that the queue will not accept. To land one, merge its branch into a rollup branch in this repository.
 - *A merge group that is refused:* read the `Plan` job's message. "No run of the full suite has passed" is not a flake:

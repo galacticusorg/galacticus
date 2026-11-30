@@ -47,10 +47,6 @@
      module procedure scaleConstructorParameters
      module procedure scaleConstructorInternal
   end interface satelliteDynamicalFrictionScale
-
-  ! Submodule-scope variables used in root finding.
-  class(satelliteDynamicalFrictionScale), pointer :: self_
-  !$omp threadprivate(self_)
   
 contains
 
@@ -88,7 +84,6 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`satelliteDynamicalFrictionScale` satellite dynamical friction class.
     !!}
-    use :: Table_Labels, only : extrapolationTypeExtrapolate
     implicit none
     type (satelliteDynamicalFrictionScale)                     :: self
     class(satelliteDynamicalFrictionClass), intent(in), target :: satelliteDynamicalFriction_
