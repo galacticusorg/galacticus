@@ -128,7 +128,11 @@ main() {
         # Commit as whoever is running this, if git knows who that is.
         git -C "${pathPages}" config user.name  > /dev/null 2>&1 || git -C "${pathPages}" config user.name  "galacticus-validation"
         git -C "${pathPages}" config user.email > /dev/null 2>&1 || git -C "${pathPages}" config user.email "github@users.noreply.github.com"
-        git -C "${pathPages}" commit --quiet -m "Update validation results (${names[*]})"
+        # A clone can pick up git hooks from the user's `init.templateDir` (e.g. the Galacticus hooks, which enforce
+        # Conventional Commits and can run a review). They are meant for source changes, not for this data commit made by an
+        # unattended job, so they are skipped. The message follows Conventional Commits anyway.
+        git -C "${pathPages}" commit --quiet --no-verify -m "chore(validation): update validation results (${names[*]})" \
+            || { echo "FAILED: could not commit validation results to ${branch} (${names[*]})" >&2; exit 1; }
         if [[ "${dryRun}" == "yes" ]]; then
             git -C "${pathPages}" show --stat --format='Would push to %d:%n' HEAD
             echo "SUCCESS: dry run - nothing was pushed (${names[*]})"
