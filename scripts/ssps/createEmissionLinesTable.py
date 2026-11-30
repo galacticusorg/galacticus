@@ -439,6 +439,8 @@ def linesParse(job):
             os.remove(job['linesGrainFileName'  ])
             if job['reflectedFileName'] is not None:
                 os.remove(job['reflectedFileName'])
+            if job.get('fineTransmissionFileName') is not None:
+                os.remove(job['fineTransmissionFileName'])
             os.remove(job['launchFile'          ])
             os.remove(job['logOutput'           ])
             os.remove(job['cloudyScriptFileName'])
@@ -484,6 +486,40 @@ def readGrainLuminosity(fileName,attemptsMaximum):
             time.sleep(10)
     return None
 
+def fineTransmissionReduceCommand(jobNumber):
+    # Return shell commands which reduce Cloudy's fine continuum output (about 1.6 million rows) to the rows at which the
+    # transmission is below one, giving for each its energy (Ryd), transmission, and the interval in ln(energy) that it represents
+    # (half the distance between its neighbors, as the mesh is not exactly uniform). The full file is then removed. A header is
+    # always written, so that a reduced file with no rows means that nothing was absorbed.
+    fileFull    = "fine"            +str(jobNumber)+".out"
+    fileReduced = "fineTransmission"+str(jobNumber)+".out"
+    row         = 'printf \"%.7e\\t%.4e\\t%.6e\\n\", ep, tp, d'
+    reduce      = (
+        "awk -F'\\t' '"
+        "BEGIN {print \"#energy/Ryd\\ttransmission\\tlogEnergyInterval\"} "
+        "/^#/ {next} "
+        "{e=$1+0; t=$2+0; if (n >= 1 && tp < 1) {if (n >= 2) {d=(log(e)-log(epp))/2} else {d=log(e)-log(ep)}; "+row+"}; epp=ep; ep=e; tp=t; n++} "
+        "END {if (n >= 2 && tp < 1) {d=log(ep)-log(epp); "+row+"}}' "
+    )
+    return reduce+fileFull+" > "+fileReduced+".tmp && mv "+fileReduced+".tmp "+fileReduced+"\nrm -f "+fileFull+"\n"
+
+def readFineTransmission(fileName,attemptsMaximum):
+    # Read a reduced fine continuum transmission file (see `fineTransmissionReduceCommand`). Returns an array of (energy,
+    # transmission, logEnergyInterval) rows, which may be empty, or `None` if the file can not be read.
+    for attempt in range(attemptsMaximum):
+        if os.path.isfile(fileName):
+            try:
+                with open(fileName,"r") as fineFile:
+                    header = fineFile.readline()
+                    if header.startswith("#energy"):
+                        rows = [list(map(float,re.split(r'\t',line.strip()))) for line in fineFile if line.strip()]
+                        return np.array(rows).reshape(-1,3)
+            except ValueError:
+                pass
+        if attempt < attemptsMaximum-1:
+            time.sleep(10)
+    return None
+
 def establishContinuumGrid(grid,energy):
     # Establish the wavelength grid used for continuum tables, and allocate arrays to hold the continuum data. We keep Cloudy's own
     # energy mesh (which is the same for all models), restricted to the wavelength range of interest.
@@ -503,6 +539,7 @@ def establishContinuumGrid(grid,energy):
         "transmission"                 : np.zeros(dimensionsSpectral,dtype=np.float32),
         "luminosityAbsorbedIonizing"   : np.zeros(dimensions                         ),
         "luminosityAbsorbedNonIonizing": np.zeros(dimensions                         ),
+        "luminosityAbsorbedLines"      : np.zeros(dimensions                         ),
         "luminosityGrains"             : np.zeros(dimensions                         ),
         "luminosityLines"              : np.zeros(dimensions                         ),
         "luminosityContinuum"          : np.zeros(dimensions                         )
@@ -561,6 +598,31 @@ def continuumParse(job,attemptsMaximum):
     data              = grid['continuumData']
     data['luminosityAbsorbedIonizing'   ][indices] = np.sum((absorbed        *logEnergyInterval)[ ionizing])
     data['luminosityAbsorbedNonIonizing'][indices] = np.sum((absorbed        *logEnergyInterval)[~ionizing])
+    # Absorption in lines, measured from the transmission on Cloudy's fine energy mesh (needed only for spherical geometry, in which
+    # Cloudy's coarse transmitted continuum omits it). The light absorbed in each fine cell is the transmitted continuum
+    # (interpolated in log-log onto the fine mesh) times (1-T), where T is the fine-mesh transmission. This is summed onto the
+    # coarse mesh (each fine cell assigned to the nearest coarse energy) and removed from the transmitted continuum, so that the
+    # stored transmission includes it. Only non-ionizing energies are included.
+    if job.get('fineTransmissionFileName') is not None:
+        fine = readFineTransmission(job['fineTransmissionFileName'],attemptsMaximum)
+        if fine is None:
+            print("FAIL [unable to read Cloudy output fine continuum transmission file]: "+label+" see "+job['logOutput'])
+            grid['lineData']['status'][indices] = 5
+            return
+        energyFine, transmissionFine, logEnergyIntervalFine = np.transpose(fine)
+        selectFine    = wavelengthRydberg/energyFine >= wavelengthLymanContinuum
+        absorbedLines = np.zeros(energy.size)
+        if np.any(selectFine):
+            logEnergy          = np.log(energy)
+            transmittedFine    = np.exp(np.interp(np.log(energyFine[selectFine]),logEnergy,np.log(np.maximum(transmitted,np.finfo(float).tiny))))
+            absorbedFine       = transmittedFine*(1.0-transmissionFine[selectFine])*logEnergyIntervalFine[selectFine]
+            logEnergyMidpoints = 0.5*(logEnergy[1:]+logEnergy[:-1])
+            indexCoarse        = np.searchsorted(logEnergyMidpoints,np.log(energyFine[selectFine]))
+            absorbedLines      = np.bincount(indexCoarse,weights=absorbedFine,minlength=energy.size)
+            # Express as νLν on the coarse mesh, and remove from the transmitted continuum.
+            absorbedLines      = np.minimum(absorbedLines/logEnergyInterval,transmitted)
+            transmitted        = transmitted-absorbedLines
+        data['luminosityAbsorbedLines'][indices] = np.sum(absorbedLines*logEnergyInterval)
     data['luminosityLines'              ][indices] = np.sum( linesTotal      *logEnergyInterval            )
     data['luminosityContinuum'          ][indices] = np.sum( continuumNebular*logEnergyInterval            )
     data['luminosityGrains'             ][indices] = luminosityGrains
@@ -586,8 +648,14 @@ def readPreviousResults(grid,args):
     if 'continuum' in tableFile:
         continuumGroup = tableFile['continuum']
         establishContinuumGrid(grid,continuumGroup['energyCloudy'][:])
+        namesMissing = [name for name in grid['continuumData'] if name not in continuumGroup]
         for name in grid['continuumData']:
-            grid['continuumData'][name] = np.transpose(continuumGroup[name][:])
+            if name in continuumGroup:
+                grid['continuumData'][name] = np.transpose(continuumGroup[name][:])
+        if len(namesMissing) > 0:
+            # The file predates some continuum quantities. Mark successful models as lacking continuum data so that they are rerun.
+            print(colored('WARNING: previous output lacks continuum data ('+", ".join(namesMissing)+') - all models will be marked for rerunning','yellow'))
+            grid['lineData']['status'][grid['lineData']['status'] == 0] = 5
     else:
         # The file predates the continuum tables. Mark successful models as lacking continuum data so that they are rerun.
         print(colored('WARNING: previous output has no continuum data - all models will be marked for rerunning','yellow'))
@@ -632,6 +700,7 @@ def reprocessSSP(grid,args):
  	                    "continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
  	                    "linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
  	                    "reflectedFileName":    None                                                ,
+ 	                    "fineTransmissionFileName": args.workspace+"fineTransmission"+str(jobNumber)+".out",
  	                    "indices":              ( iAge, iMetallicity, iNormalization, iLogHydrogenDensity ),
                         }
 		    )
@@ -833,6 +902,14 @@ def generateJobSSP(grid,args):
     ## Output the continuum, for the final iteration only (without `last` one block is written per iteration). This provides the
     ## nebular continuum, and the transmission of the incident continuum through the cloud.
     cloudyScript += "save continuum last \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the transmission on Cloudy's fine energy mesh, which includes absorption of the incident continuum in lines. With
+    ## `sphere` Cloudy omits this from the transmitted continuum written by `save continuum` (it folds the fine opacity into the
+    ## coarse transmission only when scattering is on, and `sphere` turns scattering off), but the absorbed light is re-emitted
+    ## (as continuum-pumped lines and their cascades), so it is needed to close the energy budget. Only non-ionizing energies are
+    ## needed (ionizing light is already almost fully absorbed in the continuum). No fine cells are merged (the final argument),
+    ## as merging averages the optical depth, not the transmission. The file is large, so the job reduces it to the absorbing
+    ## cells (see `fineTransmissionReduceCommand`).
+    cloudyScript += "save fine continuum last \"fine"+str(jobNumber)+".out\" range "+str(energyFineContinuumMinimum)+" 1.0 1\n"
     ## Output the total heating of grains (the "GraT" line), which, in equilibrium, is equal to the luminosity emitted by grains.
     cloudyScript += "save lines list \"linesGrain"+str(jobNumber)+".out\" \"lineListGrain.txt\" column last absolute\n"
     ## Set line output options.
@@ -862,8 +939,10 @@ def generateJobSSP(grid,args):
  	"continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
  	"linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
  	"reflectedFileName":    None                                                ,
+ 	"fineTransmissionFileName": args.workspace+"fineTransmission"+str(jobNumber)+".out",
  	"indices":      	( iAge, iMetallicity, iNormalization, iLogHydrogenDensity ),
         "command":              "cd "+args.workspace+"; ulimit -c 0\n"+cloudyPath+"/source/cloudy.exe < "+cloudyScriptFileName+"\n"+"if [ $? != 0 ]; then\necho CLOUDY FAILED\nfi\n"
+                               +fineTransmissionReduceCommand(jobNumber)
     }
     ## Push job to job list.
     if not 'jobs' in grid:
@@ -1289,13 +1368,13 @@ def validateSSP(grid,args):
     validateEnergyBudget(grid)
 
 def validateEnergyBudget(grid):
-    # Validate energy conservation in successful models: the luminosity absorbed from the incident continuum should equal that
-    # emitted in lines and in the continuum (including thermal emission from grains).
+    # Validate energy conservation in successful models: the luminosity absorbed from the incident continuum (in the continuum and
+    # in lines) should equal that emitted in lines and in the continuum (including thermal emission from grains).
     if not 'continuumData' in grid:
         return
     data     = grid['continuumData']
     select   = grid['lineData']['status'] == 0
-    absorbed = data['luminosityAbsorbedIonizing'][select]+data['luminosityAbsorbedNonIonizing'][select]
+    absorbed = data['luminosityAbsorbedIonizing'][select]+data['luminosityAbsorbedNonIonizing'][select]+data['luminosityAbsorbedLines'][select]
     emitted  = data['luminosityLines'           ][select]+data['luminosityContinuum'          ][select]
     if absorbed.size == 0:
         return
@@ -1411,12 +1490,21 @@ def writeContinuum(tableFile,grid,unitsLuminosity,unitsLabel,isPerArea):
     )
     writeUnitsAttribute(datasetLuminosity,unitsLuminosity,description=unitsLabel+" Hz\u00af\u00b9",quantity=unitsLabel+" Hz\u00af\u00b9")
     datasetTransmission = continuumGroup.create_dataset('transmission',data=np.transpose(grid['continuumData']['transmission']))
-    datasetTransmission.attrs['description'] = "Fraction of the incident continuum transmitted through the cloud (Cloudy's transmitted/incident)."
+    datasetTransmission.attrs['description'] = (
+        "Fraction of the incident continuum transmitted through the cloud (Cloudy's transmitted/incident), including absorption in "
+        "lines (see luminosityAbsorbedLines)."
+    )
     writeUnitsAttribute(datasetTransmission,one,description="dimensionless",quantity="dimensionless")
     # Integrated luminosities.
     descriptions = {
         "luminosityAbsorbedIonizing"   : "Luminosity"+perArea+" of the incident continuum absorbed at hydrogen-ionizing wavelengths.",
-        "luminosityAbsorbedNonIonizing": "Luminosity"+perArea+" of the incident continuum absorbed at non-ionizing wavelengths (by grains).",
+        "luminosityAbsorbedNonIonizing": "Luminosity"+perArea+" of the incident continuum absorbed in the continuum at non-ionizing wavelengths (by grains).",
+        "luminosityAbsorbedLines"      : (
+            "Luminosity"+perArea+" of the incident continuum absorbed in lines at non-ionizing wavelengths. This light is re-emitted "
+            "(as continuum-pumped lines and their cascades), and so is part of the nebular emission. It is measured from Cloudy's fine "
+            "continuum for spherical geometries, in which Cloudy's transmitted continuum omits it. It is zero for open geometries, in "
+            "which Cloudy's transmitted continuum already includes it (so that it is part of luminosityAbsorbedNonIonizing)."
+        ),
         "luminosityGrains"             : "Luminosity"+perArea+" emitted by grains (equal to the total heating of grains, Cloudy's \"GraT\" line).",
         "luminosityLines"              : "Luminosity"+perArea+" emitted in all lines.",
         "luminosityContinuum"          : "Luminosity"+perArea+" emitted in the continuum at all wavelengths, including thermal emission from grains."
@@ -1636,6 +1724,7 @@ luminositySolar               = 3.8390000000000e+26 # W
 wavelengthLymanContinuum      = 9.1176000000000e+02 # Å
 wavelengthRydberg             = 9.1126705050000e+02 # Å; 1/R_∞, as used by Cloudy to convert energy in Rydbergs to wavelength
 wavelengthContinuumMaximum    = 3.0000000000000e+04 # Å; longest wavelength at which the nebular continuum is tabulated
+energyFineContinuumMinimum    = 1.0000000000000e-04 # Ryd; lowest energy at which absorption in lines is measured from Cloudy's fine continuum
 massSolar                     = 1.9900000000000e+30 # M☉
 one                           = 1.0000000000000e+00
 hecto                         = 1.0000000000000e+02
