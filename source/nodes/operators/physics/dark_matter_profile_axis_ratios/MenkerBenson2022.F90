@@ -91,7 +91,10 @@ contains
       </defaultSource>
       <source>parameters</source>
       <description>
-      A boost to the energy.
+      The fractional boost, :math:`\beta`, to the energy tensor contributed by each secondary progenitor (its own energy tensor,
+      randomly rotated, plus its orbital energy tensor). This contribution is multiplied by
+      :math:`(1+\beta)/(1+M_\mathrm{s}/M_\mathrm{p})^{\alpha}`, where :math:`M_\mathrm{s}/M_\mathrm{p}` is the
+      secondary-to-primary progenitor mass ratio and :math:`\alpha=`\ ``[exponentMass]``.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
