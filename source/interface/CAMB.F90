@@ -193,38 +193,38 @@ contains
     implicit none
     class           (cosmologyParametersClass        ), intent(inout)                   :: cosmologyParameters_
     double precision                                  , intent(in   ), dimension(:    ) :: redshifts
-    double precision                                  , intent(in   )                   :: wavenumberRequired                      , wavenumberMaximum
+    double precision                                  , intent(in   )                   :: wavenumberRequired                        , wavenumberMaximum
     integer                                           , intent(in   ), optional         :: countPerDecade
     type            (varying_string                  ), intent(  out), optional         :: fileName
-    type            (table1DGeneric                  ), intent(  out), optional         :: transferFunctionDarkMatter              , transferFunctionBaryons
+    type            (table1DGeneric                  ), intent(  out), optional         :: transferFunctionDarkMatter                , transferFunctionBaryons
     logical                                           , intent(inout), optional         :: wavenumberMaximumReached
-    double precision                                  , intent(in   ), optional         :: equationOfState0                        , equationOfStateA
-    double precision                                  , parameter                       :: toleranceEquationOfStateLambda          =1.0d-6
-    double precision                                  , allocatable  , dimension(:    ) :: wavenumbers                             , wavenumbersLogarithmic  , &
-         &                                                                                 transferFunctionLogarithmic             , redshiftsCombined
+    double precision                                  , intent(in   ), optional         :: equationOfState0                          , equationOfStateA
+    double precision                                  , parameter                       :: toleranceEquationOfStateLambda=1.0d-6
+    double precision                                  , allocatable  , dimension(:    ) :: wavenumbers                               , wavenumbersLogarithmic  , &
+         &                                                                                 transferFunctionLogarithmic               , redshiftsCombined
     double precision                                  , allocatable  , dimension(:,:,:) :: transferFunctions
-    character       (len= 9                          ), allocatable  , dimension(:    ) :: redshiftLabels                          , redshiftLabelsCombined
-    integer         (c_size_t                        ), allocatable  , dimension(:    ) :: redshiftRanks                           , redshiftRanksCombined
+    character       (len= 9                          ), allocatable  , dimension(:    ) :: redshiftLabels                            , redshiftLabelsCombined
+    integer         (c_size_t                        ), allocatable  , dimension(:    ) :: redshiftRanks                             , redshiftRanksCombined
     type            (varying_string                  ), allocatable  , dimension(:    ) :: datasetNames
     type            (enumerationExtrapolationTypeType)               , dimension(2    ) :: extrapolationType
-    integer         (hsize_t                         ), parameter                       :: chunkSize                   =100_hsize_t
+    integer         (hsize_t                         ), parameter                       :: chunkSize                     =100_hsize_t
     type            (lockDescriptor                  )                                  :: fileLock
     character       (len=255                         )                                  :: cambTransferLine
-    type            (varying_string                  )                                  :: cambPath                                , cambVersion             , &
-         &                                                                                 parameterFile                           , outputRoot
+    type            (varying_string                  )                                  :: cambPath                                  , cambVersion             , &
+         &                                                                                 parameterFile                             , outputRoot
     double precision                                                                    :: wavenumberCAMB
-    integer                                                                             :: status                                  , cambParameterFile       , &
-         &                                                                                 i                                       , cambTransferFile        , &
-         &                                                                                 j                                       , countRedshiftsUnique    , &
+    integer                                                                             :: status                                    , cambParameterFile       , &
+         &                                                                                 i                                         , cambTransferFile        , &
+         &                                                                                 j                                         , countRedshiftsUnique    , &
          &                                                                                 iLock
     integer         (c_size_t                        )                                  :: countWavenumber
-    character       (len=32                          )                                  :: parameterLabel                          , datasetName             , &
-         &                                                                                 redshiftLabel                           , indexLabel              , &
+    character       (len=32                          )                                  :: parameterLabel                            , datasetName             , &
+         &                                                                                 redshiftLabel                             , indexLabel              , &
          &                                                                                 extracted
-    type            (varying_string                  )                                  :: uniqueLabel                             , workPath                , &
-         &                                                                                 transferFileName                        , fileName_               , &
-         &                                                                                 escapedExecutable                       , escapedParameterFile    , &
-         &                                                                                 logFile                                 , escapedLogFile          , &
+    type            (varying_string                  )                                  :: uniqueLabel                               , workPath                , &
+         &                                                                                 transferFileName                          , fileName_               , &
+         &                                                                                 escapedExecutable                         , escapedParameterFile    , &
+         &                                                                                 logFile                                   , escapedLogFile          , &
          &                                                                                 helpMessage
     type            (inputParameters                 )                                  :: descriptor
     logical                                                                             :: allEpochsFound
@@ -238,10 +238,10 @@ contains
          & call Error_Report('both or neither of `equationOfState0` and `equationOfStateA` must be given'//{introspection:location})
     ! Treat a dark energy equation of state sufficiently close to that of a cosmological constant as exactly that, so that the
     ! model run by CAMB is the one identified by the descriptor (which omits the equation of state in that case).
-    if     (                                                                       &
-         &   abs(equationOfState0_+1.0d0) <= toleranceEquationOfStateLambda        &
-         &  .and.                                                                  &
-         &   abs(equationOfStateA_      ) <= toleranceEquationOfStateLambda        &
+    if     (                                                                &
+         &   abs(equationOfState0_+1.0d0) <= toleranceEquationOfStateLambda &
+         &  .and.                                                           &
+         &   abs(equationOfStateA_      ) <= toleranceEquationOfStateLambda &
          & ) then
        equationOfState0_=-1.0d0
        equationOfStateA_=+0.0d0
@@ -264,10 +264,10 @@ contains
     call descriptor%addParameter("countPerDecade",parameterLabel)
     ! Add the dark energy equation of state to the descriptor. This is done only if it is not a cosmological constant, so that the
     ! descriptor is unchanged in that (default) case.
-    if     (                                                                       &
-         &   abs(equationOfState0_+1.0d0) > toleranceEquationOfStateLambda         &
-         &  .or.                                                                   &
-         &   abs(equationOfStateA_      ) > toleranceEquationOfStateLambda         &
+    if     (                                                               &
+         &   abs(equationOfState0_+1.0d0) > toleranceEquationOfStateLambda &
+         &  .or.                                                           &
+         &   abs(equationOfStateA_      ) > toleranceEquationOfStateLambda &
          & ) then
        write (parameterLabel,'(e24.16)') equationOfState0_
        call descriptor%addParameter("w0",trim(adjustl(parameterLabel)))
@@ -415,18 +415,18 @@ contains
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'omk                          ', 1.0d0-cosmologyParameters_%OmegaMatter   ()-cosmologyParameters_%OmegaDarkEnergy()
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'omnuh2                       ',(0.0d0                                                                             )*cosmologyParameters_%HubbleConstant(hubbleUnitsLittleH)**2
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'hubble                       ',                                                                                     cosmologyParameters_%HubbleConstant(                  )
-             if     (                                                                       &
-                  &   abs(equationOfState0_+1.0d0) > toleranceEquationOfStateLambda         &
-                  &  .or.                                                                   &
-                  &   abs(equationOfStateA_      ) > toleranceEquationOfStateLambda         &
+             if     (                                                               &
+                  &   abs(equationOfState0_+1.0d0) > toleranceEquationOfStateLambda &
+                  &  .or.                                                           &
+                  &   abs(equationOfStateA_      ) > toleranceEquationOfStateLambda &
                   & ) then
                 ! CAMB's default (fluid) treatment of dark energy perturbations does not allow the equation of state to cross
                 ! w=-1, so use its parameterized post-Friedmann treatment (as used by CLASS and AxionCAMB) instead.
-                write (cambParameterFile,'(a,1x,"=",1x,a    )') 'dark_energy_model            ','ppf'
+                write (cambParameterFile,'(a,1x,"=",1x,a     )') 'dark_energy_model            ','ppf'
                 write (cambParameterFile,'(a,1x,"=",1x,e24.16)') 'w                            ',equationOfState0_
                 write (cambParameterFile,'(a,1x,"=",1x,e24.16)') 'wa                           ',equationOfStateA_
              else
-                write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'w                            ',-1.0d0
+                write (cambParameterFile,'(a,1x,"=",1x,e12.6 )') 'w                            ',-1.0d0
              end if
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'cs2_lam                      ',1.0d0
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'temp_cmb                     ',      cosmologyParameters_%temperatureCMB()

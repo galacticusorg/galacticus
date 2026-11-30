@@ -213,10 +213,10 @@ contains
          & call Error_Report('both or neither of `equationOfState0` and `equationOfStateA` must be given'//{introspection:location})
     ! Treat a dark energy equation of state sufficiently close to that of a cosmological constant as exactly that, so that the
     ! model run by AxionCAMB is the one identified by the descriptor (which omits the equation of state in that case).
-    if     (                                                                       &
-         &   abs(equationOfState0_+1.0d0) <= toleranceEquationOfStateLambda        &
-         &  .and.                                                                  &
-         &   abs(equationOfStateA_      ) <= toleranceEquationOfStateLambda        &
+    if     (                                                                &
+         &   abs(equationOfState0_+1.0d0) <= toleranceEquationOfStateLambda &
+         &  .and.                                                           &
+         &   abs(equationOfStateA_      ) <= toleranceEquationOfStateLambda &
          & ) then
        equationOfState0_=-1.0d0
        equationOfStateA_=+0.0d0
@@ -250,10 +250,10 @@ contains
     end select
     ! Add the dark energy equation of state to the descriptor. This is done only if it is not a cosmological constant, so that the
     ! descriptor is unchanged in that (default) case.
-    if     (                                                                       &
-         &   abs(equationOfState0_+1.0d0) > toleranceEquationOfStateLambda         &
-         &  .or.                                                                   &
-         &   abs(equationOfStateA_      ) > toleranceEquationOfStateLambda         &
+    if     (                                                               &
+         &   abs(equationOfState0_+1.0d0) > toleranceEquationOfStateLambda &
+         &  .or.                                                           &
+         &   abs(equationOfStateA_      ) > toleranceEquationOfStateLambda &
          & ) then
        write (parameterLabel,'(e24.16)') equationOfState0_
        call descriptor%addParameter("w0",trim(adjustl(parameterLabel)))
@@ -423,47 +423,47 @@ contains
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'omega_lambda                 ',cosmologyParameters_%OmegaDarkEnergy()
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'omega_neutrino               ',0.0d0
        ! AxionCAMB sets the density of dark energy from the curvature (and the other densities), so the curvature must be given.
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'omk                          ',1.0d0-cosmologyParameters_%OmegaMatter()-cosmologyParameters_%OmegaDarkEnergy()
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'hubble                       ',cosmologyParameters_%HubbleConstant ()
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'omk                          ',1.0d0-cosmologyParameters_%OmegaMatter()-cosmologyParameters_%OmegaDarkEnergy()
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'hubble                       ',cosmologyParameters_%HubbleConstant ()
        write (axionCambParameterFile,'(a,1x,"=",1x,e24.16)') 'w                            ',equationOfState0_
        write (axionCambParameterFile,'(a,1x,"=",1x,e24.16)') 'wa                           ',equationOfStateA_
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'cs2_lam                      ',1.0d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'temp_cmb                     ',cosmologyParameters_%temperatureCMB ()
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'helium_fraction              ',heliumByMassPrimordial
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'massless_neutrinos           ',2.046d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )') 'nu_mass_eigenstates          ',1
-       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )') 'massive_neutrinos            ',1
-       write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 'share_delta_neff             ','T'
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'nu_mass_fractions            ',1.0d0
-       write (axionCambParameterFile,'(a,1x,"=",1x      )') 'nu_mass_degeneracies         '
-       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )') 'initial_power_num            ',1
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'pivot_scalar                 ',0.05d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'pivot_tensor                 ',0.05d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'scalar_amp(1)                ',2.1d-9
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'scalar_spectral_index(1)     ',0.96d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'scalar_nrun(1)               ',0.0d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'tensor_spectral_index(1)     ',0.0d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'initial_ratio(1)             ',1.0d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 'reionization                 ','T'
-       write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 're_use_optical_depth         ','T'
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 're_optical_depth             ',0.09d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 're_redshift                  ',11.0d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 're_delta_redshift            ',1.5d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 're_ionization_frac           ',-1.0d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'RECFAST_fudge                ',1.14d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'RECFAST_fudge_He             ',0.86d0
-       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )') 'RECFAST_Heswitch             ',6
-       write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 'RECFAST_Hswitch              ','T'
-       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )') 'initial_condition            ',1
-       write (axionCambParameterFile,'(a,1x,"=",1x,5(i2))') 'initial_vector               ',-1,0,0,0,0
-       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )') 'vector_mode                  ',0
-       write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 'COBE_normalize               ','F'
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'CMB_outputscale              ',7.42835025d12
-       write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 'transfer_high_precision      ','T'
-       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)') 'transfer_kmax                ',wavenumberAxionCAMB/cosmologyParameters_%HubbleConstant(units=hubbleUnitsLittleH)
-       write (axionCambParameterFile,'(a,1x,"=",1x,i5   )') 'transfer_k_per_logint        ',countPerDecade_
-       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )') 'transfer_num_redshifts       ',countRedshiftsUnique
-       write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 'transfer_interp_matterpower  ','T'
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'cs2_lam                      ',1.0d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'temp_cmb                     ',cosmologyParameters_%temperatureCMB ()
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'helium_fraction              ',heliumByMassPrimordial
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'massless_neutrinos           ',2.046d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'nu_mass_eigenstates          ',1
+       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'massive_neutrinos            ',1
+       write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'share_delta_neff             ','T'
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'nu_mass_fractions            ',1.0d0
+       write (axionCambParameterFile,'(a,1x,"=",1x      )' ) 'nu_mass_degeneracies         '
+       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'initial_power_num            ',1
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'pivot_scalar                 ',0.05d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'pivot_tensor                 ',0.05d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'scalar_amp(1)                ',2.1d-9
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'scalar_spectral_index(1)     ',0.96d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'scalar_nrun(1)               ',0.0d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'tensor_spectral_index(1)     ',0.0d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'initial_ratio(1)             ',1.0d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'reionization                 ','T'
+       write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 're_use_optical_depth         ','T'
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 're_optical_depth             ',0.09d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 're_redshift                  ',11.0d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 're_delta_redshift            ',1.5d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 're_ionization_frac           ',-1.0d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'RECFAST_fudge                ',1.14d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'RECFAST_fudge_He             ',0.86d0
+       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'RECFAST_Heswitch             ',6
+       write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'RECFAST_Hswitch              ','T'
+       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'initial_condition            ',1
+       write (axionCambParameterFile,'(a,1x,"=",1x,5(i2))' ) 'initial_vector               ',-1,0,0,0,0
+       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'vector_mode                  ',0
+       write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'COBE_normalize               ','F'
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'CMB_outputscale              ',7.42835025d12
+       write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'transfer_high_precision      ','T'
+       write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'transfer_kmax                ',wavenumberAxionCAMB/cosmologyParameters_%HubbleConstant(units=hubbleUnitsLittleH)
+       write (axionCambParameterFile,'(a,1x,"=",1x,i5   )' ) 'transfer_k_per_logint        ',countPerDecade_
+       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'transfer_num_redshifts       ',countRedshiftsUnique
+       write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'transfer_interp_matterpower  ','T'
        do i=countRedshiftsUnique,1,-1
           write (indexLabel,'(i4)') countRedshiftsUnique+1-i
           write (axionCambParameterFile,'(a,a,a,1x,"=",1x,a    )') 'transfer_redshift('   ,trim(adjustl(indexLabel)),')'               ,trim(adjustl(redshiftLabelsCombined(i)))

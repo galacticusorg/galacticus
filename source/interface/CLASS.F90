@@ -429,7 +429,7 @@ contains
     use :: Numerical_Comparison, only : Values_Differ
     implicit none
     class           (cosmologyFunctionsClass), intent(inout)               :: cosmologyFunctions_
-    double precision                         , intent(  out)               :: equationOfState0          , equationOfStateA
+    double precision                         , intent(  out)               :: equationOfState0                   , equationOfStateA
     double precision                         , parameter                   :: expansionFactorOffset=1.0d-3
     double precision                         , parameter    , dimension(2) :: expansionFactorTest  =[0.5d0,0.1d0]
     integer                                                                :: i
