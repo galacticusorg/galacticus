@@ -1,0 +1,56 @@
+name: Weekly-Digest
+# Summarize the pull requests merged to master over the past week, using Claude (scripts/aux/weeklyDigest.py). The
+# digest is shown in the run's summary and kept as an artifact, and is also posted to Slack if the
+# SLACK_WEBHOOK_WEEKLYDIGEST_URL secret is set. The job does nothing (and succeeds) unless the ANTHROPIC_API_KEY secret
+# is set.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Length of the window to summarize, in days, ending now.'
+        required: false
+        default: '7'
+        type: string
+  schedule:
+    - cron: '41 13 * * 1'
+permissions:
+  contents: read
+jobs:
+  Weekly-Digest:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: weeklyDigest
+      cancel-in-progress: true
+    env:
+      apikey: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Check for an API key
+        if: ${{ env.apikey == '' }}
+        run: echo "The ANTHROPIC_API_KEY secret is not set; skipping the weekly digest."
+      - name: Check out repository code
+        if: ${{ env.apikey != '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Install the Anthropic SDK
+        if: ${{ env.apikey != '' }}
+        run: python3 -m pip install --user anthropic==2.14.0
+      - name: Write the digest
+        if: ${{ env.apikey != '' }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SLACK_WEBHOOK_WEEKLYDIGEST_URL: ${{ secrets.SLACK_WEBHOOK_WEEKLYDIGEST_URL }}
+          DAYS: ${{ github.event.inputs.days || '7' }}
+        run: |
+          export GALACTICUS_EXEC_PATH=$GITHUB_WORKSPACE
+          cd $GALACTICUS_EXEC_PATH
+          ./scripts/aux/weeklyDigest.py --ref origin/master --days "$DAYS" --output weeklyDigest.md
+          cat weeklyDigest.md >> $GITHUB_STEP_SUMMARY
+      - name: Keep the digest
+        if: ${{ env.apikey != '' && success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: weeklyDigest
+          path: weeklyDigest.md
+          retention-days: 90
