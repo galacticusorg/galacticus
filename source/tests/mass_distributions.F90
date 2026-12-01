@@ -145,7 +145,7 @@ program Test_Mass_Distributions
   double precision                                         , dimension(3  )                                  :: acceleration                                                                                                            , accelerationReference
   double precision                                         , dimension(4  )                                  :: massPatejLoeb                                                                                                           , densityPatejLoeb                                 , &
        &                                                                                                        densitySlopePatejLoeb                                                                                                   , densityMomentPatejLoeb                           , &
-       &                                                                                                        potentialPatejLoeb                                , potentialPatejLoebTruncated
+       &                                                                                                        potentialPatejLoeb                                                                                                      , potentialPatejLoebTruncated
   double precision                                         , dimension(4  )                                  :: massIsothermal                                                                                                          , densityIsothermal                                , &
        &                                                                                                        densitySlopeIsothermal                                                                                                  , densityMomentIsothermal                          , &
        &                                                                                                        potentialIsothermal                                                                                                     , fourierTransformIsothermal                       , &
@@ -1633,26 +1633,26 @@ program Test_Mass_Distributions
      position                     =[radius,0.0d0,0.0d0]
      potentialPatejLoebTruncated(i)=massDistribution_%potential(position)
   end do
-  call Assert(                                                                                            &
-       &      "φ(r)-φ(rₛ) at r=[⅛,¼,½]rₛ, truncated"                                                    , &
-       &      potentialPatejLoebTruncated(1:3)-potentialPatejLoebTruncated(4)                           , &
-       &      potentialPatejLoeb         (1:3)-potentialPatejLoeb         (4)                           , &
-       &      relTol=1.0d-3                                                                               &
+  call Assert(                                                                 &
+       &      "φ(r)-φ(rₛ) at r=[⅛,¼,½]rₛ, truncated"                         , &
+       &      potentialPatejLoebTruncated(1:3)-potentialPatejLoebTruncated(4), &
+       &      potentialPatejLoeb         (1:3)-potentialPatejLoeb         (4), &
+       &      relTol=1.0d-3                                                    &
        &     )
   ! Absolute values, inside and outside the outer radius, from an independent numerical integration of the truncated profile
   ! (scipy quad), which reproduces the untruncated reference values above to about 2×10⁻⁵.
   call Assert(                                                                                            &
-       &      "φ(r) at r=[⅛,¼,½,1]rₛ, truncated"                                                        , &
-       &      potentialPatejLoebTruncated                                                               , &
-       &      [-3.51488d03,-2.62079d03,-1.71659d03,-9.55759d02]                                         , &
-       &      relTol=1.0d-3                                                                               &
+       &      "φ(r) at r=[⅛,¼,½,1]rₛ, truncated"                             , &
+       &      potentialPatejLoebTruncated                                    , &
+       &      [-3.51488d03,-2.62079d03,-1.71659d03,-9.55759d02]              , &
+       &      relTol=1.0d-3                                                    &
        &     )
   position=[900.0d-3,0.0d0,0.0d0]
-  call Assert(                                                                                            &
-       &      "φ(r) at r=2rₛ, truncated"                                                                , &
-       &      massDistribution_%potential(position)                                                     , &
-       &      -4.7788d02                                                                                , &
-       &      relTol=1.0d-3                                                                               &
+  call Assert(                                                                 &
+       &      "φ(r) at r=2rₛ, truncated"                                     , &
+       &      massDistribution_%potential(position)                          , &
+       &      -4.7788d02                                                     , &
+       &      relTol=1.0d-3                                                    &
        &     )
   deallocate(massDistribution_)
   call Unit_Tests_End_Group()
