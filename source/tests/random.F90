@@ -76,8 +76,8 @@ program Test_Random
   do i=1,size(sequenceSecond)
      sequenceSecond(i)=randomRestored%uniformSample()
   end do
-  call Assert('restored state continues the sequence',sequenceSecond                       ,sequenceFirst,relTol=0.0d0)
-  call Assert('restored state retains the seed'      ,randomRestored%seed() == randomSequence%seed(),.true.              )
+  call Assert('restored state continues the sequence',sequenceSecond                                ,sequenceFirst,relTol=0.0d0)
+  call Assert('restored state retains the seed'      ,randomRestored%seed() == randomSequence%seed(),.true.                    )
 
   ! End unit tests.
   call Unit_Tests_End_Group()

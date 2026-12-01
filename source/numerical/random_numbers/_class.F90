@@ -114,7 +114,9 @@ module Numerical_Random_Numbers
    </method>
    <method name="serializeRaw" >
     <description>
-    Write the complete state of this random number generator to the binary file connected to ``fileUnit``, such that ``deserializeRaw`` can later restore it exactly, so that the restored generator continues the sequence from the point at which it was written.
+    Write the complete state of this random number generator to the binary file connected to ``fileUnit``, such that
+    ``deserializeRaw`` can later restore it exactly, so that the restored generator continues the sequence from the point at which
+    it was written.
     </description>
     <type>void</type>
     <pass>yes</pass>
@@ -122,7 +124,9 @@ module Numerical_Random_Numbers
    </method>
    <method name="deserializeRaw" >
     <description>
-    Restore the complete state of this random number generator from the binary file connected to ``fileUnit``, as written by ``serializeRaw``. The generator must be of the same class (and, for GSL generators, of the same type) as that whose state was written.
+    Restore the complete state of this random number generator from the binary file connected to ``fileUnit``, as written by
+    ``serializeRaw``. The generator must be of the same class (and, for GSL generators, of the same type) as that whose state was
+    written.
     </description>
     <type>void</type>
     <pass>yes</pass>

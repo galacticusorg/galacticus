@@ -450,9 +450,9 @@ contains
     class  (randomNumberGeneratorPhilox), intent(inout) :: self
     integer                             , intent(in   ) :: fileUnit
 
-    write (fileUnit) self%key            ,self%counter      ,self%buffer         ,self%bufferPosition, &
-         &           self%seed_          ,self%seed__       ,                                          &
-         &           self%ompThreadOffset,self%mpiRankOffset,                                          &
+    write (fileUnit) self%key            ,self%counter      ,self%buffer,self%bufferPosition, &
+         &           self%seed_          ,self%seed__       ,                                 &
+         &           self%ompThreadOffset,self%mpiRankOffset,                                 &
          &           self%normalAvailable,self%normalStored
     return
   end subroutine philoxSerializeRaw
@@ -465,9 +465,9 @@ contains
     class  (randomNumberGeneratorPhilox), intent(inout) :: self
     integer                             , intent(in   ) :: fileUnit
 
-    read  (fileUnit) self%key            ,self%counter      ,self%buffer         ,self%bufferPosition, &
-         &           self%seed_          ,self%seed__       ,                                          &
-         &           self%ompThreadOffset,self%mpiRankOffset,                                          &
+    read  (fileUnit) self%key            ,self%counter      ,self%buffer,self%bufferPosition, &
+         &           self%seed_          ,self%seed__       ,                                 &
+         &           self%ompThreadOffset,self%mpiRankOffset,                                 &
          &           self%normalAvailable,self%normalStored
     return
   end subroutine philoxDeserializeRaw

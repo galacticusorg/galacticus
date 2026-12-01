@@ -55,7 +55,9 @@
    #. Remove the code inserted above and recompile;
    #. Run Galacticus with an input parameter file identical to the one used previously except with ``[mergerTreeConstructor]``\ :math:`=`\ ``stateRestored``, ``[stateFileRoot]`` removed, ``[stateRetrieveFileRoot]`` set to the value previously used for ``[stateFileRoot]`` and ``[fileName]``\ :math:`=`\ ``storedTree.dat``.
 
-   This should restore the tree and the internal state of Galacticus precisely from the point where they were saved and produce the same subsequent evolution. (The random number generator of each tree in the forest is stored and restored along with the tree, so its sequence continues from the point at which it was stored.)
+   This should restore the tree and the internal state of Galacticus precisely from the point where they were saved and produce
+   the same subsequent evolution. (The random number generator of each tree in the forest is stored and restored along with the
+   tree, so its sequence continues from the point at which it was stored.)
 
    Note that currently this method does not support storing and restoring of trees which contain components that have more than one instance.
    </description>
@@ -369,26 +371,26 @@ contains
     use            :: Kind_Numbers    , only : kind_int8
     use            :: String_Handling , only : operator(//)
     implicit none
-    type     (mergerTree                ), intent(inout), target       :: tree
-    class    (randomNumberGeneratorClass), intent(inout)               :: randomNumberGenerator_
-    class    (mergerTreeSeedsClass      ), intent(inout)               :: mergerTreeSeeds_
-    integer                              , intent(in   )               :: fileUnit
-    integer                              , intent(  out), optional     :: status
-    type     (mergerTree                )               , pointer      :: treeCurrent
-    type     (treeNodeList              ), allocatable  , dimension(:) :: nodes
-    integer                              , allocatable  , dimension(:) :: nodeCountTree
-    class    (nodeEvent                 ), pointer                     :: event                 , eventPrevious
-    integer                                                            :: fileStatus            , firstChildIndex   , firstMergeeIndex   , &
-         &                                                                firstSatelliteIndex   , formationNodeIndex, iNode              , &
-         &                                                                mergeTargetIndex      , nodeArrayIndex    , nodeCount          , &
-         &                                                                parentIndex           , siblingIndex      , siblingMergeeIndex , &
-         &                                                                treeCount             , iTree             , iNodeTree          , &
-         &                                                                eventCount            , iEvent            , eventNodeIndex     , &
-         &                                                                status_
-    integer  (kind_int8                 )                              :: nodeIndex             , nodeUniqueID      , nodeUniqueIDMaximum
-    type     (varying_string            )                              :: message
-    character(len=len(mergerTreeStateFormat))                          :: formatIdentifier
-    logical                                                            :: hasRandomNumberGenerator
+    type     (mergerTree                    ), intent(inout), target       :: tree
+    class    (randomNumberGeneratorClass    ), intent(inout)               :: randomNumberGenerator_
+    class    (mergerTreeSeedsClass          ), intent(inout)               :: mergerTreeSeeds_
+    integer                                  , intent(in   )               :: fileUnit
+    integer                                  , intent(  out), optional     :: status
+    type     (mergerTree                    )               , pointer      :: treeCurrent
+    type     (treeNodeList                  ), allocatable  , dimension(:) :: nodes
+    integer                                  , allocatable  , dimension(:) :: nodeCountTree
+    class    (nodeEvent                     ), pointer                     :: event                 , eventPrevious
+    integer                                                                :: fileStatus            , firstChildIndex   , firstMergeeIndex   , &
+         &                                                                    firstSatelliteIndex   , formationNodeIndex, iNode              , &
+         &                                                                    mergeTargetIndex      , nodeArrayIndex    , nodeCount          , &
+         &                                                                    parentIndex           , siblingIndex      , siblingMergeeIndex , &
+         &                                                                    treeCount             , iTree             , iNodeTree          , &
+         &                                                                    eventCount            , iEvent            , eventNodeIndex     , &
+         &                                                                    status_
+    integer  (kind_int8                     )                              :: nodeIndex             , nodeUniqueID      , nodeUniqueIDMaximum
+    type     (varying_string                )                              :: message
+    character(len=len(mergerTreeStateFormat))                              :: formatIdentifier
+    logical                                                                :: hasRandomNumberGenerator
     !$GLC attributes unused :: mergerTreeSeeds_
 
     if (present(status)) status=errorStatusSuccess
@@ -402,12 +404,12 @@ contains
     if (status_ == 0) then
        if (formatIdentifier /= mergerTreeStateFormat) status_=1
     end if
-    if (status_ /= 0)                                                                                                              &
-         & call Error_Report(                                                                                                      &
-         &                   'failed to read the format identifier of a forest from the merger tree state file'//char(10)//        &
-         &                   displayGreen()//'HELP:'//displayReset()//                                                             &
-         &                   ' the file may have been written by an earlier version of Galacticus, which used a different format -'&
-         &                   //' regenerate it with this version'//{introspection:location}                                        &
+    if (status_ /= 0)                                                                                                               &
+         & call Error_Report(                                                                                                       &
+         &                   'failed to read the format identifier of a forest from the merger tree state file'//char(10)//         &
+         &                   displayGreen()//'HELP:'//displayReset()//                                                              &
+         &                   ' the file may have been written by an earlier version of Galacticus, which used a different format -' &
+         &                   //' regenerate it with this version'//{introspection:location}                                         &
          &                  )
     ! Read number of trees.
     read (fileUnit,iostat=status_) treeCount

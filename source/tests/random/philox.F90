@@ -157,8 +157,8 @@ program Test_Random_Philox
      normalSecond(2*i-1)=generatorRestored%standardNormalSample()
      normalSecond(2*i  )=generatorRestored%uniformSample       ()
   end do
-  call Assert('restored state continues the sequence',normalSecond                            ,normalFirst,relTol=0.0d0)
-  call Assert('restored state retains the seed'      ,generatorRestored%seed() == generatorSequence%seed(),.true.            )
+  call Assert('restored state continues the sequence',normalSecond                                        ,normalFirst,relTol=0.0d0)
+  call Assert('restored state retains the seed'      ,generatorRestored%seed() == generatorSequence%seed(),.true.                  )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
 end program Test_Random_Philox
