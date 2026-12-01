@@ -47,7 +47,8 @@ program Test_Mergers_Instabilities_Physics
 
   The :galacticus-class:`galacticDynamicsBarInstabilityEfstathiou1982Tidal` class is tested for a satellite in a fixed tidal
   field chosen so that the tidal term equals the disk self-gravity term, reducing the stability estimator by exactly
-  :math:`\sqrt{2}`. Its reference values are derived from those above, with the same tolerances. For an isolated node (which
+  :math:`\sqrt{2}`. Its reference values are derived from those above, with the same tolerances. A compressive tidal field must drive no
+  torque. For an isolated node (which
   experiences no tidal field) the class must reproduce the timescale of the
   :galacticus-class:`galacticDynamicsBarInstabilityEfstathiou1982` class.
   !!}
@@ -225,6 +226,13 @@ program Test_Mergers_Instabilities_Physics
        &               *1.0d-3**2                                   &
        &               *1.0227121650d-3
   call Assert("external driving specific torque"                    ,torqueTidal,torqueTidalReference,relTol=1.0d-4)
+  ! A compressive (negative) tidal field drives no torque. The disk of the second velocity is unstable even without the tidal
+  ! term, so the torque is evaluated.
+  satelliteTidalField_%tidalTensorRadialFixed=-satelliteTidalField_%tidalTensorRadialFixed
+  call diskSatellite%velocitySet(velocityDiskTidal(2))
+  call galacticDynamicsBarInstabilityTidal_%timescale(nodeSatelliteTidal,timescaleTidal(2),externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
+  call Assert("bar formation timescale {compressive tidal field}"   ,timescaleTidal(2) > 0.0d0        ,.true.)
+  call Assert("external driving specific torque {compressive tidal field}",externalDrivingSpecificTorque == 0.0d0,.true.)
   ! An isolated node experiences no tidal field, so must give the same timescale as the efstathiou1982 class.
   call disk%velocitySet(velocityDisk(2))
   call galacticDynamicsBarInstabilityTidal_%timescale(node,timescaleIsolated,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)

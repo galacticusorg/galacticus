@@ -42,7 +42,7 @@
       t_\mathrm{bar} = t_\mathrm{disk} \left( {\epsilon_\mathrm{c} - \epsilon_\mathrm{iso} \over \epsilon_\mathrm{c} - \epsilon}
       \right)^2,
 
-   where :math:`\epsilon_\mathrm{iso}` is the value of :math:`\epsilon` for an isolated disk and :math:`t_\mathrm{disk}` is the disk dynamical time, defined as :math:`r/V`, at one scale length. This form gives an infinite timescale at the stability threshold, reducing to a dynamical time for highly unstable disks. For unstable disks, an external driving specific torque :math:`\mathcal{F} r_\mathrm{spheroid}^2` is also returned, where :math:`r_\mathrm{spheroid}` is the spheroid radius.
+   where :math:`\epsilon_\mathrm{iso}` is the value of :math:`\epsilon` for an isolated disk and :math:`t_\mathrm{disk}` is the disk dynamical time, defined as :math:`r/V`, at one scale length. This form gives an infinite timescale at the stability threshold, reducing to a dynamical time for highly unstable disks. For unstable disks, an external driving specific torque :math:`\hbox{max}(\mathcal{F},0) r_\mathrm{spheroid}^2` is also returned, where :math:`r_\mathrm{spheroid}` is the spheroid radius (so that, as in the stability criterion, a compressive tidal field has no effect).
    </description>
   </galacticDynamicsBarInstability>
   !!]
@@ -153,11 +153,16 @@ contains
     call efstathiou1982Timescale(self,node,timescale,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
     ! Compute the external torque. The tidal tensor (in units of (km/s/Mpc)^2) multiplied by the radius squared has units of
     ! (km/s)^2, so is divided by the conversion factor from Mpc/(km/s) to Gyr to give the specific torque in units of Mpc km/s
-    ! Gyr^-1, as required for the rate of change of angular momentum.
+    ! Gyr^-1, as required for the rate of change of angular momentum. As in the stability estimator, only a stretching (positive)
+    ! tidal field contributes - a compressive tidal field (as found, for example, in the core of a cored host halo) drives no
+    ! torque.
     if (timescale > 0.0d0) then
        spheroid                      =>  node    %spheroid         (    )
-       externalDrivingSpecificTorque =  +self    %tidalTensorRadial(node)    &
-            &                           *spheroid%radius           (    )**2 &
+       externalDrivingSpecificTorque =  +max(                                  &
+            &                                +self    %tidalTensorRadial(node) &
+            &                                ,0.0d0                            &
+            &                               )                                  &
+            &                           *spheroid%radius           (    )**2   &
             &                           /MpcPerKmPerSToGyr
     end if
     return
