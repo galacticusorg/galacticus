@@ -124,6 +124,7 @@ jobs:
           JOBS: ${{ inputs.jobs }}
           TARGET: ${{ inputs.target }}
           OPTIONS: ${{ inputs.options }}
+          RUNNER_LABEL: ${{ inputs.runner }}
         run: |
           cd $GALACTICUS_EXEC_PATH
           git config --global --add safe.directory $GALACTICUS_EXEC_PATH
@@ -155,7 +156,13 @@ jobs:
           make BUILDPROFILE=yes -j${JOBS} "${options[@]}" "${TARGET}" 2>&1 | tee build.log
           set +o pipefail
           date +%s > build.timeEnd
-          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20
+          # Print make's database (the rules, without running any), from which the report finds the critical path. It
+          # includes the environment, so it is deleted once read, and never uploaded.
+          make "${options[@]}" -pq "${TARGET}" > makeDatabase.txt 2> /dev/null || true
+          # Draw the job limit and the runner's memory as limits in the report.
+          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs ${JOBS} --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo) \
+            --makeDatabase makeDatabase.txt --detail "Compiler=$(${FCCOMPILER:-gfortran} --version | head -n 1)" --detail "Runner=${RUNNER_LABEL}, $(nproc) CPUs"
+          rm -f makeDatabase.txt
       - name: Report the build
         # Runs even if the build failed, or was killed: the memory in use when it died is the most useful number of all.
         if: ${{ always() }}
