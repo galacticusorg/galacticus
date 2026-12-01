@@ -111,9 +111,9 @@ if status.returncode == 0:
     failures.append("the model with the bensonBower2010 time available for cooling ran to completion")
 else:
     for expected, description in (
-            ("claims exclusive responsibility for 'cooling:timeAvailable:growth'", "the conflicting fact"                         ),
-            ("by the `cole2000` cooling rate"                                    , "the cooling rate claimant"                    ),
-            ("by the `bensonBower2010` time available for cooling"               , "the time available for cooling claimant"      ),
+            ("claims exclusive responsibility for 'cooling:timeAvailable:growth'", "the conflicting fact"                   ),
+            ("by the `cole2000` cooling rate"                                    , "the cooling rate claimant"              ),
+            ("by the `bensonBower2010` time available for cooling"               , "the time available for cooling claimant"),
     ):
         if expected not in log:
             failures.append(f"the error report does not give {description}")

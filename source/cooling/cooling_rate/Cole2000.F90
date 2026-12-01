@@ -38,7 +38,10 @@
 
    where :math:`\rho(r)` is the density profile of the hot halo, and :math:`r_\mathrm{infall}` is the infall radius (see :galacticus-class:`coolingInfallRadius`).
 
-   The density profile of the hot halo is that at the most recent formation event, but the time available for cooling continues to grow with the current time between formation events. This class can therefore not be used with :galacticus-class:`coolingTimeAvailableBensonBower2010`, whose time available for cooling is evolved, rather than computed from the time, and so would remain frozen at its value at formation.
+   The density profile of the hot halo is that at the most recent formation event, but the time available for cooling continues to
+   grow with the current time between formation events. This class can therefore not be used with
+   :galacticus-class:`coolingTimeAvailableBensonBower2010`, whose time available for cooling is evolved, rather than computed from
+   the time, and so would remain frozen at its value at formation.
    </description>
   </coolingRate>
   !!]
