@@ -113,6 +113,14 @@ or merge master in when the recorded hash matters.
   written by preprocessing its `_class.F90` (hand-running `preprocess.py` on the implementation gives an invalid
   non-module file), and a missing `.up` can be satisfied by the `%.up: touch` fallback. Once a tree has been mangled
   this way, `rm -rf work/build<TAG>` and rebuild (2026-10-12).
+- **After renaming a function registered for a static event hook:** the call site (the file holding the
+  `<eventHookStatic name="...">` directive, e.g. `source/merger_trees/node_evolver/standard.F90`) gets its `call`
+  ladder and `use`s written when *it* is preprocessed, from the hooked files listed in `directiveLocations.xml`.
+  Editing only the hooked file does not re-preprocess the call site, so its `.p.F90` keeps calling the old name and
+  the build fails there, in a file you did not touch (2026-12-01, in incremental builds while renaming the hot halo
+  component's hooked procedures for PR #1936: the node evolver's `.p.F90` still called the old name). Deleting that
+  `.p.F90`, with or without its `.up`, hits the trap in the bullet above. What worked: `rm -rf` the call site's build
+  directory (`work/build/merger_trees/node_evolver`), `mkdir -p` it back, and rebuild.
 - Some bugs reproduce only with production `-O3 -flto`.
 
 **Why:** each of these symptoms looks like a bug in the code being changed.
