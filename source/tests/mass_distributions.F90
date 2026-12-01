@@ -33,23 +33,24 @@ program Test_Mass_Distributions
   use :: Error                         , only : Error_Report
   use :: Events_Hooks                  , only : eventsHooksInitialize
   use :: Galactic_Component_Truncations, only : galacticComponentTruncationClass     , galacticComponentTruncationExponential
-  use :: Galactic_Structure_Options    , only : componentTypeSpheroid                , componentTypeDisk                     , radiusLarge
+  use :: Galactic_Structure_Options    , only : componentTypeSpheroid                , componentTypeDisk                     , radiusLarge                                 , componentTypeDarkHalo                       , &
+       &                                        massTypeDark
   use :: IO_HDF5                       , only : ioHDF5AccessInitialize
   use :: Linear_Algebra                , only : assignment(=)                        , vector
-  use :: Mass_Distributions            , only : massDistributionBetaProfile          , massDistributionClass                 , massDistributionExponentialDisk        , massDistributionGaussianEllipsoid           , &
-       &                                        massDistributionHernquist            , massDistributionSersic                , massDistributionSpherical              , massDistributionComposite                   , &
-       &                                        massDistributionList                 , massDistributionSymmetryCylindrical   , enumerationMassDistributionSymmetryType, massDistributionSphericalScaler             , &
-       &                                        massDistributionCylindricalScaler    , massDistributionCylindrical           , massDistributionPatejLoeb2015          , massDistributionNFW                         , &
-       &                                        massDistributionSIDMParametricProfile, massDistributionBlackHole             , massDistributionSoliton                , massDistributionSolitonNFW                  , &
-       &                                        massDistributionIsothermal           , kinematicsDistributionSphericalScaler , kinematicsDistributionNFW              , kinematicsDistributionCollisionlessTabulated, &
-       &                                        kinematicsDistributionClass          , kinematicsDistributionLocal           , massDistributionSphericalHeated        , massDistributionHeatingTidal                , &
-       &                                        massDistributionHeatingClass         , massDistributionSphericalHeatedTracer , nonAnalyticSolversNumerical            , massDistributionSphericalAccelerator        , &
-       &                                        massDistributionDiemerKravtsov2014   , massDistributionSphericalAccretionFlow        , &
-       &                                        massDistributionSolitonNFWHeated     , kinematicsDistributionSolitonNFWHeated
+  use :: Mass_Distributions            , only : massDistributionBetaProfile          , massDistributionClass                 , massDistributionExponentialDisk             , massDistributionGaussianEllipsoid           , &
+       &                                        massDistributionHernquist            , massDistributionSersic                , massDistributionSpherical                   , massDistributionComposite                   , &
+       &                                        massDistributionList                 , massDistributionSymmetryCylindrical   , enumerationMassDistributionSymmetryType     , massDistributionSphericalScaler             , &
+       &                                        massDistributionCylindricalScaler    , massDistributionCylindrical           , massDistributionPatejLoeb2015               , massDistributionNFW                         , &
+       &                                        massDistributionSIDMParametricProfile, massDistributionBlackHole             , massDistributionSoliton                     , massDistributionSolitonNFW                  , &
+       &                                        massDistributionIsothermal           , kinematicsDistributionSphericalScaler , kinematicsDistributionNFW                   , kinematicsDistributionCollisionlessTabulated, &
+       &                                        kinematicsDistributionClass          , kinematicsDistributionLocal           , massDistributionSphericalHeated             , massDistributionHeatingTidal                , &
+       &                                        massDistributionHeatingClass         , massDistributionSphericalHeatedTracer , nonAnalyticSolversNumerical                 , massDistributionSphericalAccelerator        , &
+       &                                        massDistributionDiemerKravtsov2014   , massDistributionSphericalAccretionFlow, sphericalAdiabaticGnedin2004Initializor     , nonAnalyticSolversFallThrough               , &
+       &                                        massDistributionSolitonNFWHeated     , kinematicsDistributionSolitonNFWHeated, massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionUndecorator
   use :: Numerical_Constants_Math      , only : Pi                                   , e
   use :: Tensors                       , only : assignment(=)
-  use :: Unit_Tests                    , only : Assert                               , Unit_Tests_Begin_Group                , Unit_Tests_End_Group                   , Unit_Tests_Finish                           , &
-       &                                        compareEquals                        , compareNotEqual                       , compareLessThan
+  use :: Unit_Tests                    , only : Assert                               , Unit_Tests_Begin_Group                , Unit_Tests_End_Group                        , Unit_Tests_Finish                           , &
+       &                                        compareEquals                        , compareNotEqual                       , compareLessThan                             , compareGreaterThan
   implicit none
   class           (massDistributionClass                  )                                    , allocatable :: massDistribution_                                                                                                       , massDistributionRotated         , &
        &                                                                                                        massDistributionDisk                                                                                                    , massDistributionSpheroid        , &
@@ -2013,6 +2014,13 @@ program Test_Mass_Distributions
     !!]
   end block
   call Unit_Tests_End_Group()
+  ! Adiabatically-contracted (Gnedin et al. 2004) profile. Beyond the matching radius there is no contraction, so the profile is
+  ! the uncontracted dark matter profile, i.e. the initial (total matter) NFW profile scaled by the dark matter fraction. Methods
+  ! with no solution for the contracted profile fall through (by default) to that uncontracted dark matter profile, so must also
+  ! include the dark matter fraction.
+  call Unit_Tests_Begin_Group("Adiabatically-contracted (Gnedin et al. 2004) profile")
+  call adiabaticGnedin2004Test()
+  call Unit_Tests_End_Group()
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
@@ -2041,5 +2049,137 @@ contains
     !!]
     return
   end subroutine scalerReinitializeEvaluate
+
+  subroutine adiabaticGnedin2004Test()
+    !!{RST
+    Test the adiabatically-contracted (:cite:t:`gnedin_response_2004`) mass distribution.
+    !!}
+    implicit none
+    class           (massDistributionClass                  ), pointer                 :: nfwInitial_                          , baryonic_                           , &
+         &                                                                                contracted_
+    class           (kinematicsDistributionClass            ), pointer                 :: kinematicsNFW_                       , kinematicsScaler_                   , &
+         &                                                                                kinematicsUndecorator_               , kinematicsContracted_
+    procedure       (sphericalAdiabaticGnedin2004Initializor), pointer                 :: initializationFunction
+    class           (*                                      ), pointer                 :: initializationSelf                   , initializationArgument
+    type            (coordinateSpherical                    )                          :: coordinates_
+    double precision                                         , parameter               :: fractionDarkMatter     =0.833d0      , radiusVirial_        =0.3d0
+    double precision                                         , dimension(2), parameter :: radiiOuter             =[0.5d0,1.0d0], radiiInner           =[0.01d0,0.05d0]
+    ! Contracted masses within radiiInner, from the code prior to scaling the fall-through methods by the dark matter fraction
+    ! (which does not change the contracted profile).
+    double precision                                         , dimension(2), parameter :: massInnerReference     =[0.4250728006084563d11,0.2361595698678934d12]
+    double precision                                                                   :: massFractionInitial                  , massEnclosed_
+    character       (len=24                                 )                          :: labelRadius                          , labelMass
+    integer                                                                            :: i_
+
+    initializationFunction => null()
+    initializationSelf     => null()
+    initializationArgument => null()
+    allocate(massDistributionNFW       :: nfwInitial_   )
+    allocate(massDistributionHernquist :: baryonic_     )
+    allocate(kinematicsDistributionNFW :: kinematicsNFW_)
+    select type (nfwInitial_)
+    type is (massDistributionNFW)
+       !![
+       <referenceConstruct object="nfwInitial_" constructor="massDistributionNFW(mass=1.0d12,radiusVirial=radiusVirial_,scaleLength=0.03d0,dimensionless=.false.)"/>
+       !!]
+    end select
+    select type (baryonic_)
+    type is (massDistributionHernquist)
+       !![
+       <referenceConstruct object="baryonic_" constructor="massDistributionHernquist(mass=1.0d11,scaleLength=0.005d0,dimensionless=.false.)"/>
+       !!]
+    end select
+    select type (kinematicsNFW_)
+    type is (kinematicsDistributionNFW)
+       !![
+       <referenceConstruct object="kinematicsNFW_" constructor="kinematicsDistributionNFW(useSeriesApproximation=.false.)"/>
+       !!]
+    end select
+    call nfwInitial_%setKinematicsDistribution(kinematicsNFW_)
+    ! Initial mass fraction such that the solution joins continuously onto the unperturbed profile at the matching radius.
+    massFractionInitial=+fractionDarkMatter                              &
+         &              +baryonic_  %massEnclosedBySphere(radiusVirial_) &
+         &              /nfwInitial_%massEnclosedBySphere(radiusVirial_)
+    allocate(massDistributionSphericalAdiabaticGnedin2004 :: contracted_)
+    select type (contracted_)
+    type is (massDistributionSphericalAdiabaticGnedin2004)
+       select type (nfwInitial_)
+       class is (massDistributionSpherical)
+          !![
+          <referenceConstruct object="contracted_">
+           <constructor>
+            massDistributionSphericalAdiabaticGnedin2004(                                                             &amp;
+             &amp;                                       A                            =0.80d0                       , &amp;
+             &amp;                                       omega                        =0.77d0                       , &amp;
+             &amp;                                       radiusVirial                 =radiusVirial_                , &amp;
+             &amp;                                       radiusFractionalPivot        =1.0d0                        , &amp;
+             &amp;                                       darkMatterFraction           =fractionDarkMatter           , &amp;
+             &amp;                                       darkMatterDistributedFraction=fractionDarkMatter           , &amp;
+             &amp;                                       massFractionInitial          =massFractionInitial          , &amp;
+             &amp;                                       toleranceRelative            =1.0d-6                       , &amp;
+             &amp;                                       nonAnalyticSolver            =nonAnalyticSolversFallThrough, &amp;
+             &amp;                                       massDistribution_            =nfwInitial_                  , &amp;
+             &amp;                                       massDistributionBaryonic     =baryonic_                    , &amp;
+             &amp;                                       initializationFunction       =initializationFunction       , &amp;
+             &amp;                                       initializationSelf           =initializationSelf           , &amp;
+             &amp;                                       initializationArgument       =initializationArgument       , &amp;
+             &amp;                                       componentType                =componentTypeDarkHalo        , &amp;
+             &amp;                                       massType                     =massTypeDark                   &amp;
+             &amp;                                      )
+           </constructor>
+          </referenceConstruct>
+          !!]
+       end select
+    end select
+    ! Attach kinematics as done by the "adiabaticGnedin2004" dark matter profile class for the fall-through solver: the kinematics
+    ! of the uncontracted dark matter profile.
+    allocate(kinematicsDistributionSphericalScaler :: kinematicsScaler_     )
+    allocate(kinematicsDistributionUndecorator     :: kinematicsUndecorator_)
+    select type (kinematicsScaler_)
+    type is (kinematicsDistributionSphericalScaler)
+       !![
+       <referenceConstruct object="kinematicsScaler_" constructor="kinematicsDistributionSphericalScaler(factorScalingLength=1.0d0,factorScalingMass=fractionDarkMatter,kinematicsDistribution_=kinematicsNFW_)"/>
+       !!]
+    end select
+    select type (kinematicsUndecorator_)
+    type is (kinematicsDistributionUndecorator)
+       !![
+       <referenceConstruct object="kinematicsUndecorator_" constructor="kinematicsDistributionUndecorator(kinematicsScaler_)"/>
+       !!]
+    end select
+    call contracted_%setKinematicsDistribution(kinematicsUndecorator_)
+    ! Check that the profile is contracted at small radii, and that the contracted profile is unchanged.
+    do i_=1,size(radiiInner)
+       write (labelRadius,'(f5.3)') radiiInner(i_)
+       massEnclosed_=contracted_%massEnclosedBySphere(radiiInner(i_))
+       write (labelMass,'(e24.16)') massEnclosed_
+       call displayMessage('contracted mass within r='//trim(labelRadius)//' Mpc: '//trim(labelMass))
+       call Assert("r="//trim(labelRadius)//" Mpc: profile is contracted"            ,massEnclosed_,fractionDarkMatter*nfwInitial_%massEnclosedBySphere(radiiInner(i_)),compare=compareGreaterThan)
+       call Assert("r="//trim(labelRadius)//" Mpc: contracted mass matches reference",massEnclosed_,massInnerReference(i_)                                             ,relTol=1.0d-6             )
+    end do
+    ! Check the uncontracted region.
+    do i_=1,size(radiiOuter)
+       write (labelRadius,'(f5.3)') radiiOuter(i_)
+       coordinates_ =[radiiOuter(i_),0.0d0,0.0d0]
+       massEnclosed_=contracted_%massEnclosedBySphere(radiiOuter(i_))
+       call Assert("r="//trim(labelRadius)//" Mpc: mass enclosed is that of the dark matter"   ,            massEnclosed_                          ,fractionDarkMatter*nfwInitial_%massEnclosedBySphere(radiiOuter  (i_)),relTol=1.0d-12)
+       call Assert("r="//trim(labelRadius)//" Mpc: radius enclosing mass inverts mass enclosed",contracted_%radiusEnclosingMass(mass=massEnclosed_),                                                    radiiOuter  (i_) ,relTol=1.0d-06)
+       call Assert("r="//trim(labelRadius)//" Mpc: potential is that of the dark matter"       ,contracted_%potential          (     coordinates_ ),fractionDarkMatter*nfwInitial_%potential           (coordinates_    ),relTol=1.0d-12)
+       kinematicsContracted_ => contracted_%kinematicsDistribution()
+       call Assert("r="//trim(labelRadius)//" Mpc: velocity dispersion is that of the dark matter",kinematicsContracted_%velocityDispersion1D(coordinates_,contracted_,contracted_),sqrt(fractionDarkMatter)*kinematicsNFW_%velocityDispersion1D(coordinates_,nfwInitial_,nfwInitial_),relTol=1.0d-6)
+       !![
+       <objectDestructor name="kinematicsContracted_"/>
+       !!]
+    end do
+    !![
+    <objectDestructor name="contracted_"           />
+    <objectDestructor name="kinematicsUndecorator_"/>
+    <objectDestructor name="kinematicsScaler_"     />
+    <objectDestructor name="kinematicsNFW_"        />
+    <objectDestructor name="baryonic_"             />
+    <objectDestructor name="nfwInitial_"           />
+    !!]
+    return
+  end subroutine adiabaticGnedin2004Test
 
 end program Test_Mass_Distributions
