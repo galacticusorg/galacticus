@@ -155,6 +155,7 @@ contains
     self%transferFunctionType                =  transferFunctionTypeDarkMatter
     ! Do not permit negative values.
     self%acceptNegativeValues                =  .false.
+    self%acceptNegativeValuesIsParameter     =  .false.
     ! Set the epoch time for this transfer function.
     self%time                                =  +self%cosmologyFunctions_ %cosmicTime    (self%cosmologyFunctions_%expansionFactorFromRedshift(redshift))
     ! Set maximum wavenumber.
