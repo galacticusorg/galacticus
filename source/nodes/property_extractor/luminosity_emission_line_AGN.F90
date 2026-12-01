@@ -180,6 +180,7 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorLuminosityEmissionLineAGN` property extractor class.
     !!}
+    use            :: Array_Utilities    , only : Array_Is_Monotonic    , Array_Reverse     , directionDecreasing, directionIncreasing
     use            :: Error              , only : Error_Report
     use            :: Input_Paths        , only : inputPath             , pathTypeDataStatic
     use            :: HDF5_Access        , only : hdf5Access
@@ -280,6 +281,33 @@ contains
        order(permutation(i))=i
     end do
     self%luminosity=reshape(luminosity,shape(self%luminosity),order=order)
+    !! Ensure that every axis of the table is in ascending order, as the interpolators require. (The spectral index axis of the
+    !! bundled tables is descending.) A descending axis is reversed, along with the corresponding dimension of the table.
+    if (Array_Is_Monotonic(self%spectralIndex      ,direction=directionDecreasing)) then
+       self%spectralIndex      =Array_Reverse(self%spectralIndex      )
+       self%luminosity         =self%luminosity         (size(self%spectralIndex      ):1:-1,:,:,:,:)
+    end if
+    if (Array_Is_Monotonic(self%metallicity        ,direction=directionDecreasing)) then
+       self%metallicity        =Array_Reverse(self%metallicity        )
+       self%luminosity         =self%luminosity         (:,size(self%metallicity        ):1:-1,:,:,:)
+    end if
+    if (Array_Is_Monotonic(self%ionizationParameter,direction=directionDecreasing)) then
+       self%ionizationParameter=Array_Reverse(self%ionizationParameter)
+       self%luminosity         =self%luminosity         (:,:,size(self%ionizationParameter):1:-1,:,:)
+    end if
+    if (Array_Is_Monotonic(self%densityHydrogen    ,direction=directionDecreasing)) then
+       self%densityHydrogen    =Array_Reverse(self%densityHydrogen    )
+       self%luminosity         =self%luminosity         (:,:,:,size(self%densityHydrogen    ):1:-1,:)
+    end if
+    if     (                                                                                &
+         &  .not.Array_Is_Monotonic(self%spectralIndex      ,direction=directionIncreasing) &
+         &  .or.                                                                            &
+         &  .not.Array_Is_Monotonic(self%metallicity        ,direction=directionIncreasing) &
+         &  .or.                                                                            &
+         &  .not.Array_Is_Monotonic(self%ionizationParameter,direction=directionIncreasing) &
+         &  .or.                                                                            &
+         &  .not.Array_Is_Monotonic(self%densityHydrogen    ,direction=directionIncreasing) &
+         & ) call Error_Report('table axes must be strictly monotonic'//{introspection:location})
     ! Convert parameters and luminosities to logarithmic form.
     self%densityHydrogen    =log10(self%densityHydrogen    )
     self%ionizationParameter=log10(self%ionizationParameter)

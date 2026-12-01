@@ -10,7 +10,8 @@ L = Q T/(U n c), whatever the radius.
 The model here uses a tiny volume filling factor, which makes U fall below the smallest tabulated value for every AGN. The
 extractor then evaluates the table at that smallest U, U₀, and scales it by U/U₀, so that L = Q T(α,Z,U₀,n)/(U₀ n c). This test
 computes Q from the output black hole accretion rates and radiative efficiencies, and T by interpolating the table directly (in
-metallicity only: the spectral index and density used are table nodes), and compares the result with the model's luminosities.
+metallicity and spectral index; the density used is a table node), and compares the result with the model's luminosities.
+It does so for each spectral index tabulated, which checks that the extractor reads the table at the spectral index requested.
 
 Andrew Benson
 """
@@ -22,8 +23,9 @@ import numpy as np
 import h5py
 from lxml import etree
 
-# Spectral indices to test. Each must be a node of the table's spectral index axis.
-spectralIndices = [-1.4]
+# Spectral indices to test: each node of the table's spectral index axis, and one value between nodes. That axis is descending in
+# the bundled tables, so these also check that the extractor reads (and interpolates) the table at the spectral index requested.
+spectralIndices = [-1.2, -1.4, -1.55, -1.7, -2.0]
 densityHydrogen = 1.0e3
 lineNames = ["balmerAlpha6565", "balmerBeta4863", "oxygenIII5008"]
 tableFileName = "hiiRegions/emissionLineLuminosities:AGN:dustMetalsRatio0.4:factorMorphology2.0:abundanceAdjustS:0.2.hdf5"
@@ -81,13 +83,18 @@ def ionizingPhotonsPerUnitLuminosity(alpha):
 
 status = True
 for alpha in spectralIndices:
-    indexAlpha = np.flatnonzero(np.isclose(tableSpectralIndex, alpha, rtol=1.0e-6, atol=0.0))
-    if len(indexAlpha) != 1:
-        print(f"FAILED: spectral index {alpha} is not a node of the table")
+    # Find the table entries bracketing this spectral index, and their weights for linear interpolation in spectral index.
+    order = np.argsort(tableSpectralIndex)
+    spectralIndexSorted = tableSpectralIndex[order]
+    if alpha < spectralIndexSorted[0] or alpha > spectralIndexSorted[-1]:
+        print(f"FAILED: spectral index {alpha} is outside the table")
         sys.exit(0)
-    indexAlpha = indexAlpha[0]
+    i = min(np.searchsorted(spectralIndexSorted, alpha, side="right") - 1, len(spectralIndexSorted) - 2)
+    weightUpper = (alpha - spectralIndexSorted[i]) / (spectralIndexSorted[i + 1] - spectralIndexSorted[i])
+    indicesAlpha = [order[i], order[i + 1]]
+    weightsAlpha = [1.0 - weightUpper, weightUpper]
     # Build the parameter file from the quick test model.
-    label = f"emissionLinesAGN_alpha{abs(alpha):.1f}"
+    label = f"emissionLinesAGN_alpha{abs(alpha):.2f}"
     parameters = etree.parse(os.path.join(execPath, "parameters", "quickTest.xml"))
     root = parameters.getroot()
     for element in root.findall("outputFileName") + root.findall("nodePropertyExtractor") + root.findall("outputTimes"):
@@ -152,8 +159,10 @@ for alpha in spectralIndices:
     metallicityLogarithmic = np.clip(metallicityLogarithmic, logTableMetallicity[0], logTableMetallicity[-1])
     ionizationParameterMinimum = tableIonizationParameter[0]
     for name in lineNames:
-        tableMetallicityRow = tableLines[name][indexDensity, 0, :, indexAlpha]
-        emission = np.interp(metallicityLogarithmic, logTableMetallicity, tableMetallicityRow)  # erg cm⁻² s⁻¹
+        emission = sum(
+            weight * np.interp(metallicityLogarithmic, logTableMetallicity, tableLines[name][indexDensity, 0, :, index])
+            for index, weight in zip(indicesAlpha, weightsAlpha)
+        )  # erg cm⁻² s⁻¹
         luminosityExpected = rateIonizingPhotons * emission / (ionizationParameterMinimum * densityHydrogen * speedLight * 1.0e2)  # erg s⁻¹
         ratio = luminosities[name][select] / luminosityExpected
         if np.all(np.abs(ratio - 1.0) < 1.0e-3):
