@@ -20,7 +20,7 @@
   !![
   <universeOperator name="universeOperatorIdentity" docformat="rst">
    <description>
-   An identity operator on universes.
+   An identity operator on universes, which leaves the universe unchanged.
    </description>
   </universeOperator>
   !!]
