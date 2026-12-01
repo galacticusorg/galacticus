@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   use :: Cosmology_Functions, only : cosmologyFunctionsClass
 
   !![
@@ -140,14 +142,25 @@ contains
     !!{RST
     Constructor for the :galacticus-class:`outputTimesList` output times class which takes a parameter set as input.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (outputTimesList        )                              :: self
     double precision                         , intent(in   ), dimension(:) :: times
     class           (cosmologyFunctionsClass), intent(in   ), target       :: cosmologyFunctions_
     integer         (c_size_t               )                              :: i
+    character       (len=16                 )                              :: labelTime          , labelTimePrevious
     !![
     <constructorAssign variables="times, *cosmologyFunctions_"/>
     !!]
+    ! Validate that the times are strictly increasing. (The parameter constructor sorts its times, so only duplicates can
+    ! arise from it.)
+    do i=2,size(times)
+       if (times(i) <= times(i-1)) then
+          write (labelTime        ,'(f16.12)') times(i  )
+          write (labelTimePrevious,'(f16.12)') times(i-1)
+          call Error_Report('output times must be distinct and in increasing order, but time '//trim(adjustl(labelTime))//' Gyr follows time '//trim(adjustl(labelTimePrevious))//' Gyr (two times, or a time and a redshift, may specify the same output)'//{introspection:location})
+       end if
+    end do
     allocate(self%redshifts,mold=times)
     do i=1,size(times)
        self%redshifts(i)=self%cosmologyFunctions_%redshiftFromExpansionFactor(self%cosmologyFunctions_%expansionFactor(times(i)))

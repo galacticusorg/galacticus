@@ -112,10 +112,18 @@ Implements a merger tree branching probability class using the algorithm of :cit
   !$omp threadprivate(self_)
 
   ! Branching probability integrand integration tolerance.
-  double precision                                                  , parameter :: toleranceIntegralRelative=1.0d-3
+  double precision                                                  , parameter :: toleranceIntegralRelative     =1.0d-3
 
   ! Limit on α for use in effective γ parameters.
-  double precision                                                  , parameter :: alphaMinimum             =5.0d-3
+  double precision                                                  , parameter :: alphaMinimum                  =5.0d-3
+  ! Ratio of parent mass to mass resolution below which bounds on the branching probability are always evaluated directly, rather
+  ! than interpolated from tabulations. As this ratio approaches two the exact bounds converge onto the branching probability, while
+  ! the error of linear interpolation in the tabulations does not shrink relative to them, so that interpolated bounds can fall on
+  ! the wrong side of the probability (by up to a few percent for typical parameters). Emulations of the tabulations for a CDM mass
+  ! variance found this to happen out to ratios of about 2.6 (over -1 ≤ γ₁ ≤ 0.8, 0 ≤ γ₃ ≤ 1, and mass resolutions from 10⁴ to
+  ! 10¹⁴M☉), while just above three the tabulated bounds bound the probability with a margin of 0.2-0.5%; the value used here leaves
+  ! a margin over the former. The tests in `source/tests/merger_tree_branching_CDM.F90` check the bounds on both sides of it.
+  double precision                                                  , parameter :: massRatioBoundTabulatedMinimum=3.0d0
 
 
 contains
@@ -759,7 +767,7 @@ contains
          &                                                                                       gammaEffective
     double precision                                                                          :: resolutionSigmaOverParentSigma
     integer         (c_int                                           )                        :: statusLower                                  , statusUpper
-    logical                                                                                   :: usingCDMAssumptions
+    logical                                                                                   :: usingCDMAssumptions                          , useTabulation
     integer                                                                                   :: iBound
     !$GLC attributes unused :: node
 
@@ -787,6 +795,9 @@ contains
        parkinsonColeHellyProbabilityBound=-1.0d0
        return
     end if
+    ! Determine whether tabulations may be used. Close to the resolution limit they are not, as interpolated bounds there may fail
+    ! to bound the probability - see `massRatioBoundTabulatedMinimum`.
+    useTabulation=self%hypergeometricTabulate .and. haloMass > massRatioBoundTabulatedMinimum*massResolution
     ! Iterative over available bounds.
     parkinsonColeHellyProbabilityBound=0.0d0
     do iBound=1,2
@@ -813,13 +824,13 @@ contains
        ! Compute probability factors. The logic here becomes complicated, as we use various optimizations and tabulations to
        ! speed up calculation.
        !
-       ! Tabulations will only be used if self%tabulateHypergeometric is true.
+       ! Tabulations will only be used if self%hypergeometricTabulate is true and the parent is not close to the resolution limit.
        !
        ! Set status to success by default.
        statusLower=GSL_Success
        statusUpper=GSL_Success
        ! First, check if CDM assumptions are not being used and we're allowed to tabulate hypergeometric factors,
-       if (.not.usingCDMAssumptions.and.self%hypergeometricTabulate) then
+       if (.not.usingCDMAssumptions.and.useTabulation) then
           ! CDM assumptions are not being used. In this case we can use the same table of hypergeometric factors as the
           ! subresolution merger fraction.
           call parkinsonColeHellySubresolutionHypergeometricTabulate(self,resolutionSigmaOverParentSigma)
@@ -831,7 +842,7 @@ contains
           ! requested is the upper bound.
           if     ( usingCDMAssumptions                    &
                &  .and.                                   &
-               &   self%hypergeometricTabulate            &
+               &   useTabulation                          &
                &  .and.                                   &
                &   bound == mergerTreeBranchingBoundUpper &
                & ) then
@@ -1145,8 +1156,10 @@ contains
        \frac{-2\sqrt{\pi}\,\Gamma\left(\frac{3-\gamma}{2}\right)}{(1-\gamma)\Gamma\left(-\frac{\gamma}{2}\right)}
        + \frac{(1+x)^{\gamma-1}}{\sqrt{w}} \, {}_2F_1\left(-\frac{\gamma}{2},1;\frac{1}{2};w\right),
 
-    which is exact, not asymptotic. The series is used below :math:`x=1/10`, where it needs some twenty terms and
-    agrees with the direct evaluation to a part in :math:`10^{15}`; above that the direct evaluation is used, as
+    which is exact, not asymptotic. The series is used below :math:`x=1/10`. It is summed until a term falls below ``[precisionHypergeometric]``
+    times the sum: at :math:`x=1/10` that takes six to eight terms for the default tolerance of :math:`10^{-6}`, which then
+    agrees with the direct evaluation to about a part in :math:`10^7` (and some twenty terms, agreeing to a part in
+    :math:`10^{15}`, for a tolerance of :math:`10^{-15}`); above that the direct evaluation is used, as
     the series converges ever more slowly while the direct evaluation is at its most accurate.
 
     For :math:`\gamma_3 \ne 0` the first parameter is :math:`a=3/2-\gamma_3`, so that :math:`s \equiv c-a-b=\gamma_3-1/2`.
@@ -1180,8 +1193,8 @@ contains
          &                             gamma3                    , toleranceRelative
     ! Value of x below which the series in w is used in place of a direct evaluation.
     double precision, parameter     :: xSeriesMaximum    =0.1d+00
-    ! Maximum number of terms to accumulate in that series. Twenty are needed at the switch-over, so this is never
-    ! approached - it exists only to bound the loop.
+    ! Maximum number of terms to accumulate in that series. Some twenty are needed at the switch-over even for a tolerance of
+    ! 10⁻¹⁵, so this is never approached - it exists only to bound the loop.
     integer         , parameter     :: countTermsMaximum =1000
      ! Tolerance within which an argument of the Γ function is judged to sit on one of its poles.
     double precision, parameter     :: toleranceGammaPole=1.0d-12

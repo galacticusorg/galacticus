@@ -109,7 +109,7 @@ contains
 
   function massRatioThresholdAcceleration(self,node) result(acceleration)
     !!{RST
-    Return an acceleration for satellites due to dynamical, truncating to zero below a given satellite-to-host mass ratio.
+    Return an acceleration for satellites due to dynamical friction, truncating to zero below a given satellite-to-host mass ratio.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentSatellite
     implicit none
