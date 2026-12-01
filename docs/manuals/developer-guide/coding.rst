@@ -1311,7 +1311,16 @@ An implementation which holds an object as an unlimited polymorphic (``class(*)`
     </powerSpectrumPrimordialTransferred>
     !!]
 
-The parameter ``name``, read from the ``source`` parameters, is then allowed, and ``function`` (a global function, from ``module``) is called with the member ``variable`` to add the parameters which the held object allows. The global function takes the arguments of the ``allowedParameters`` method, preceded by the ``class(*)`` object, and calls that method on it. The ``allowedParameters`` element follows any ``assignment`` element.
+The parameter ``name``, read from the ``source`` parameters, is then allowed, and ``function`` (a global function, from ``module``) is called with the member ``variable`` to add the parameters which the held object allows. The global function takes the arguments of the ``allowedParameters`` method, preceded by the ``class(*)`` object, and calls that method on it. Several objects may be held in one member (a derived type which holds a set of objects, say): declare each, with the same ``variable`` and ``function``, and the function is called once, to add the parameters allowed by all of them. The ``allowedParameters`` element follows any ``assignment`` element.
+
+Where the implementation keeps no member which holds the object (it passes the object on to another which it builds by hand, say), omit ``variable``, ``function`` and ``module``. The name of the object is then allowed, but the parameters which the object itself allows are not added. The ``outputAnalysis`` implementations which build the objects of the ``percolation`` virial density contrast are examples:
+
+.. code-block:: none
+
+     <allowedParameters>
+      <object name="darkMatterProfileDMO" source="parameters"/>
+      ...
+     </allowedParameters>
 
 .. _manual-sec-deepCopy:
 

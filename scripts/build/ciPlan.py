@@ -117,6 +117,10 @@ DEPLOY_JOBS = DEPLOY_BUILD_JOBS + ("Validate",) + PUBLISH_JOBS
 # the full suite produces.
 PULL_REQUEST_JOBS = {"Watch-Updates": ("pr", "full"), "Validation-Report": ("full",)}
 
+# Jobs which report on a build made for a pull request, and so run only for one, and only where that build runs. Each is mapped to
+# the job which makes its build.
+BUILD_REPORT_JOBS = {"Build-Profile-Report": "Build-Executable-Linux"}
+
 # The jobs of the `pr` tier, in groups which the path rules below select. The builds are not listed: they are brought in by the
 # `needs` of whichever of these jobs are selected.
 PR_GROUPS = {
@@ -163,6 +167,7 @@ PR_DEFERRED_ENTRIES = (
     "test-parallelTreeBuild.py",
     "test-luminosities-from-SFH-lightcone.py",
     "test-transfer-functions-axion.py",
+    "test-transfer-function-CAMB-cosmology.py",
     "test-power-spectrum-normalizer-amplitude-scalar.py",
     "test-luminosities-from-SED-lightcone.py",
     "test-promptCuspNFW.py",
@@ -620,6 +625,10 @@ def plan(workflow, event, ref="", draft=False, labels=(), changed=None, tier=Non
                 if name not in PULL_REQUEST_JOBS or (event == "pull_request" and tier in PULL_REQUEST_JOBS[name])]
         jobs += [name for name, tiers in PULL_REQUEST_JOBS.items()
                  if event == "pull_request" and tier in tiers and name in workflow.jobs and name not in jobs]
+        jobs = [name for name in jobs
+                if name not in BUILD_REPORT_JOBS or (event == "pull_request" and BUILD_REPORT_JOBS[name] in jobs)]
+        jobs += [name for name, build in BUILD_REPORT_JOBS.items()
+                 if event == "pull_request" and build in jobs and name in workflow.jobs and name not in jobs]
     outputs = {
         "tier": tier,
         "jobs": json.dumps(jobs),

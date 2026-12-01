@@ -22,7 +22,7 @@ REPOSITORY = ciPlan.REPOSITORY
 # Jobs which follow the gate rather than being checked by it, with the job each must wait for.
 AFTER_GATE = {"Submit-Notarization-MacOS": "CI-Gate", "Deploy": "CI-Gate", "Update-Release-Tag": "Deploy"}
 # Jobs which only report, and whose failure must not block a merge.
-NOT_GATED = set(AFTER_GATE) | {"Validation-Report"}
+NOT_GATED = set(AFTER_GATE) | {"Validation-Report", "Build-Profile-Report"}
 
 # Unit test programs which no job runs. These predate the check below; a new test program must be added to a job instead.
 UNLISTED_TEST_PROGRAMS = {
@@ -186,6 +186,7 @@ def test_the_tables_name_only_what_exists(workflow):
         assert set(group) <= names
     assert set(ciPlan.DEPLOY_JOBS) <= names
     assert set(ciPlan.PULL_REQUEST_JOBS) <= names
+    assert set(ciPlan.BUILD_REPORT_JOBS) | set(ciPlan.BUILD_REPORT_JOBS.values()) <= names
     entries = {entry for name in names for entry in workflow.entries(name)}
     assert set(ciPlan.PR_DEFERRED_ENTRIES) <= entries
 
@@ -315,7 +316,8 @@ def test_source_change_runs_the_subset(workflow):
     jobs = set(jobs_of(outputs))
     assert outputs["tier"] == "pr"
     # Both default builds are brought in by the tests which need them, and nothing else is built.
-    assert {name for name in jobs if name.startswith("Build-")} == {"Build-Executable-Linux", "Build-Executable-Linux-Non-Static"}
+    assert ({name for name in jobs if name.startswith("Build-")} - set(ciPlan.BUILD_REPORT_JOBS)
+            == {"Build-Executable-Linux", "Build-Executable-Linux-Non-Static"})
     assert {"Test-Preprocessor", "Codes-Quick", "Model-Integration", "Miscellaneous", "Regressions", "Watch-Updates"} <= jobs
     # Slow and specialized jobs are left to the full suite, and nothing is published.
     assert not jobs & {"Codes", "Codes-MPI", "Codes-MacOS", "Validate", "Validation-Report", "Merger-Tree-Builder", "Python-Interface"}
@@ -416,7 +418,7 @@ def test_push_of_tested_content_rebuilds_and_deploys(workflow):
 def test_push_of_an_untested_commit_runs_everything_then_deploys(workflow):
     outputs = ciPlan.plan(workflow, "push", ref="refs/heads/master", run_id="7")[0]
     assert outputs["tier"] == "full"
-    assert set(jobs_of(outputs)) == set(workflow.names()) - set(ciPlan.PULL_REQUEST_JOBS)
+    assert set(jobs_of(outputs)) == set(workflow.names()) - set(ciPlan.PULL_REQUEST_JOBS) - set(ciPlan.BUILD_REPORT_JOBS)
     assert outputs["deploy"] == "true" and outputs["resultsRunId"] == "7"
 
 
@@ -429,11 +431,24 @@ def test_dispatch_deploys_only_from_master(workflow):
     assert subset["tier"] == "pr" and subset["deploy"] == "false" and "Deploy" not in jobs_of(subset)
 
 
+def test_build_report_runs_only_with_its_build_on_a_pull_request(workflow):
+    """The build profile's comparison comments on a pull request, so needs one, and the build which it reports on."""
+    withBuild = jobs_of(pull_request(workflow, ["source/a.F90"]))
+    withoutBuild = jobs_of(pull_request(workflow, ["python/Galacticus/tests/a.py"]))
+    full = jobs_of(pull_request(workflow, ["Makefile"]))
+    master = jobs_of(ciPlan.plan(workflow, "push", ref="refs/heads/master", run_id="7")[0])
+    assert "Build-Profile-Report" in withBuild and "Build-Executable-Linux" in withBuild
+    assert "Build-Executable-Linux" not in withoutBuild and "Build-Profile-Report" not in withoutBuild
+    assert "Build-Profile-Report" in full
+    assert "Build-Executable-Linux" in master and "Build-Profile-Report" not in master
+
+
 def test_changed_test_runs_alone(workflow):
     outputs = pull_request(workflow, ["testSuite/test-bar-instability.py"])
     jobs = set(jobs_of(outputs))
     assert outputs["tier"] == "pr"
-    assert jobs == {"Test-Preprocessor", "Python-Utils-Tests", "Build-Executable-Linux", "Miscellaneous", "Watch-Updates"}
+    assert jobs == {"Test-Preprocessor", "Python-Utils-Tests", "Build-Executable-Linux", "Miscellaneous", "Watch-Updates",
+                    "Build-Profile-Report"}
     enabled = set(workflow.entries("Miscellaneous")) - set(skipped_of(outputs))
     assert enabled == {"test-bar-instability.py"}
 
@@ -812,7 +827,7 @@ def test_a_test_added_to_the_workflow_alone_runs_alone(workflow):
     changed = edited(workflow, adding("Miscellaneous", "test-new.py"))
     outputs = pull_request(changed, [ciPlan.WORKFLOW_PATH, "docs/index.rst"], base=workflow)
     assert outputs["tier"] == "pr"
-    assert set(jobs_of(outputs)) == {"Miscellaneous", "Build-Executable-Linux", "Watch-Updates"}
+    assert set(jobs_of(outputs)) == {"Miscellaneous", "Build-Executable-Linux", "Watch-Updates", "Build-Profile-Report"}
     assert set(workflow.entries("Miscellaneous")) <= set(skipped_of(outputs)) and "test-new.py" not in skipped_of(outputs)
 
 
