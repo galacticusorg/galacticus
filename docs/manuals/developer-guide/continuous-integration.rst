@@ -161,9 +161,7 @@ jobs (for example ``linkCheck.yml``, ``bibliographyUpdater.yml``,
 One, ``largerRunnerBuild.yml``, runs only when dispatched manually or called by
 another workflow: it builds on a GitHub-hosted larger runner, which has the
 memory for a build at high parallelism but, unlike the standard runners, is
-billed by the minute. ``libraryRelease.yml`` calls it for each versioned
-release, to build the library with link-time optimization - which needs more
-memory than a standard runner has - and publish it to that release.
+billed by the minute.
 
 Pull-request checks (``prChecks.yml``)
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
