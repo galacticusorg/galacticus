@@ -86,5 +86,5 @@ Suppression of structure growth by baryonic physics.
 
 Compilation profiling and other build-time diagnostics.
 
-1 metric(s).
+2 metric(s).
 
