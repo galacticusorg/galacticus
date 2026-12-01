@@ -167,7 +167,8 @@ contains
       <name>redshift</name>
       <source>parameters</source>
       <description>
-      The redshift.
+      The redshift at which the orbital distribution of merging halos is computed. It sets the time of the host and satellite
+      halos, and of the halo mass function.
       </description>
       <type>real</type>
       <cardinality>1</cardinality>

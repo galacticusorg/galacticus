@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module of utilities needed by the ``percolation`` virial density contrast class.
 !!}
@@ -34,8 +36,8 @@ module Virial_Density_Contrast_Percolation_Utilities
   use :: Dark_Matter_Profiles_Shape        , only : darkMatterProfileShape        , darkMatterProfileShapeClass
   use :: Galacticus_Nodes                  , only : nodeComponentDarkMatterProfile, treeNode
   private
-  public :: Virial_Density_Contrast_Percolation_Solver, Virial_Density_Contrast_Percolation_Objects_Constructor, percolationObjects, percolationObjectsDeepCopy, &
-       &    percolationObjectsDeepCopyReset           , percolationObjectsDeepCopyFinalize
+  public :: Virial_Density_Contrast_Percolation_Solver, Virial_Density_Contrast_Percolation_Objects_Constructor, percolationObjects                                    , percolationObjectsDeepCopy, &
+       &    percolationObjectsDeepCopyReset           , percolationObjectsDeepCopyFinalize                     , Virial_Density_Contrast_Percolation_Allowed_Parameters
 
   ! Container type used to store state.
   type :: solverState
@@ -321,6 +323,44 @@ contains
     end select
     return
   end subroutine percolationObjectsDeepCopy
+
+  !![
+  <functionGlobal>
+   <unitName>Virial_Density_Contrast_Percolation_Allowed_Parameters</unitName>
+   <type>void</type>
+   <module>ISO_Varying_String, only : varying_string</module>
+   <arguments>class    (*             ), intent(inout)                            :: self             </arguments>
+   <arguments>type     (varying_string), intent(inout), dimension(:), allocatable :: allowedParameters</arguments>
+   <arguments>character(len=*         ), intent(in   )                            :: sourceName       </arguments>
+   <arguments>logical                  , intent(in   )                            :: objectsOnly      </arguments>
+  </functionGlobal>
+  !!]
+  subroutine Virial_Density_Contrast_Percolation_Allowed_Parameters(self,allowedParameters,sourceName,objectsOnly)
+    !!{RST
+    Add the names of parameters allowed for each object held by the given ``percolationObjects`` object to
+    ``allowedParameters``.
+    !!}
+    use :: Error             , only : Error_Report
+    use :: ISO_Varying_String, only : varying_string
+    implicit none
+    class    (*             ), intent(inout)                            :: self
+    type     (varying_string), intent(inout), dimension(:), allocatable :: allowedParameters
+    character(len=*         ), intent(in   )                            :: sourceName
+    logical                  , intent(in   )                            :: objectsOnly
+
+    select type (self)
+    type is (percolationObjects)
+       if (associated(self%darkMatterProfileDMO_          )) call self%darkMatterProfileDMO_          %allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%cosmologyParameters_           )) call self%cosmologyParameters_           %allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%cosmologyFunctions_            )) call self%cosmologyFunctions_            %allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%darkMatterHaloScale_           )) call self%darkMatterHaloScale_           %allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%darkMatterProfileConcentration_)) call self%darkMatterProfileConcentration_%allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%darkMatterProfileShape_        )) call self%darkMatterProfileShape_        %allowedParameters(allowedParameters,sourceName,objectsOnly)
+    class default
+       call Error_Report("self must be of 'percolationObjects' class"//{introspection:location})
+    end select
+    return
+  end subroutine Virial_Density_Contrast_Percolation_Allowed_Parameters
 
   !![
   <functionGlobal>

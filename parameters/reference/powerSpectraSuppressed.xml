@@ -98,6 +98,8 @@
 	<powerSpectrumPrimordialTransferred/>
 	<powerSpectrumWindowFunction       />
 	<transferFunction                  />
+	<powerSpectrumNormalizer           />
+	<haloEnvironment                   />
       </reference>
     </darkMatterProfileConcentration>
   </change>
@@ -127,6 +129,15 @@
   <change type  ="replaceWith"
 	  path  ="darkMatterProfileScaleRadius/darkMatterProfileScaleRadius/darkMatterProfileScaleRadius/darkMatterProfileConcentration/reference/transferFunction"
 	  target="transferFunction"                                                                                                                                                  />
+  <!-- The reference universe also needs its own power spectrum normalizer and halo environment. Without them, it would share
+       those at the top level, which are built on the transfer function and mass variance of the suppressed power spectrum
+       model. -->
+  <change type  ="replaceWith"
+	  path  ="darkMatterProfileScaleRadius/darkMatterProfileScaleRadius/darkMatterProfileScaleRadius/darkMatterProfileConcentration/reference/powerSpectrumNormalizer"
+	  target="powerSpectrumNormalizer"                                                                                                                                           />
+  <change type  ="replaceWith"
+	  path  ="darkMatterProfileScaleRadius/darkMatterProfileScaleRadius/darkMatterProfileScaleRadius/darkMatterProfileConcentration/reference/haloEnvironment"
+	  target="haloEnvironment"                                                                                                                                                   />
   <!-- Remove the temporary copy of the original concentration model. -->
   <change type="remove" path="concentrationTmp"/>
 

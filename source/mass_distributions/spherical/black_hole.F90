@@ -24,7 +24,10 @@
   !![
   <massDistribution name="massDistributionBlackHole" docformat="rst">
    <description>
-   A mass distribution class for point masses.
+   The mass distribution of a point mass (such as a black hole) of mass ``[mass]``. The density is zero everywhere except at the
+   origin. To avoid divergences, inside the gravitational radius, :math:`r_\mathrm{g}=GM/c^2`, the rotation curve is fixed at the
+   speed of light and the potential at its value at :math:`r_\mathrm{g}`. If ``[dimensionless]`` is true, the mass and
+   :math:`r_\mathrm{g}` are both set to unity.
    </description>
   </massDistribution>
   !!]
@@ -196,7 +199,7 @@ contains
 
   double precision function blackHoleDensity(self,coordinates)
     !!{RST
-    Return the density at the specified ``coordinates`` in a :math:`\beta`-profile mass distribution.
+    Return the density at the specified ``coordinates`` in a black hole (point mass) distribution.
     !!}
     implicit none
     class(massDistributionBlackHole), intent(inout) :: self

@@ -882,16 +882,21 @@ contains
              end if
           end if
           massFunctionMassFraction                      (iMass,iOutput)=+haloMassFunction_                 %massFraction                   (massLow=massHalo          (iMass),massHigh=haloMassEffectiveInfinity,time=outputTimes(iOutput),node=tree%nodeBase                        )
-          if     (                                                 &
-               &   massFunctionDifferential(iMass,iOutput) > 0.0d0 &
-               &  .and.                                            &
-               &   densityFieldRootVariance(iMass,iOutput) > 0.0d0 &
+          ! Compute νF(ν) = (M²/ρ̄) (dn/dM) / |dln ν/dln M|, with |dln ν/dln M| = |dln σ/dln M| for a mass-independent critical
+          ! overdensity. For a mass-dependent critical overdensity the mass dependence of δ_c is not included, so this is the
+          ! multiplicity function, (M²/ρ̄) (dn/dM) / |dln σ/dln M|, in which mass functions such as Press-Schechter and
+          ! Sheth-Tormen are constructed. The logarithmic gradient of σ can be zero (e.g. above the environment mass in a
+          ! peak-background split model), in which case νF(ν) is set to zero.
+          if     (                                                                     &
+               &   massFunctionDifferential                   (iMass,iOutput) >  0.0d0 &
+               &  .and.                                                                &
+               &   densityFieldRootVarianceGradientLogarithmic(iMass,iOutput) /= 0.0d0 &
                & ) then
              peakHeightMassFunction                     (iMass,iOutput)=+massHalo                                                          (                           iMass                                                                                                         )**2 &
                   &                                                     *massFunctionDifferential                                          (                           iMass                                    ,                 iOutput                                            )    &
                   &                                                     /cosmologyParameters_              %densityCritical                (                                                                                                                                         )    &
                   &                                                     /cosmologyParameters_              %OmegaMatter                    (                                                                                                                                         )    &
-                  &                                                     /abs(densityFieldRootVariance                                      (                           iMass                                    ,                 iOutput                                            ))
+                  &                                                     /abs(densityFieldRootVarianceGradientLogarithmic                   (                           iMass                                    ,                 iOutput                                            ))
           else
              peakHeightMassFunction                     (iMass,iOutput)=+0.0d0
           end if
