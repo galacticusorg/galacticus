@@ -221,6 +221,68 @@ def test_output_validate_rank_0_allowed_without_labels():
     Property_Output_Validate(build)
 
 
+def test_output_validate_allows_an_explicit_name():
+    """An `<output name="...">` that is a valid identifier is accepted."""
+    build = _build([{
+        'name':       'mass',
+        'attributes': {},
+        'data':       {'rank': 0},
+        'output':     {'name': 'hotHaloMass'},
+    }])
+    Property_Output_Validate(build)
+
+
+@pytest.mark.parametrize('name', ['bad name', '1mass', "mass'", ''])
+def test_output_validate_rejects_an_invalid_name(name):
+    """An explicit name must be a letter followed by letters, digits or
+    underscores, since it becomes an HDF5 dataset name inside a Fortran
+    string literal.  (The empty string is invalid too: the schema forbids it,
+    and silently falling back to the default name would hide the mistake.)"""
+    build = _build([{
+        'name':       'mass',
+        'attributes': {},
+        'data':       {'rank': 0},
+        'output':     {'name': name},
+    }])
+    with pytest.raises(ValueError, match=r"output name"):
+        Property_Output_Validate(build)
+
+
+def test_output_validate_rejects_an_explicit_name_that_collides_with_a_default():
+    """An explicit name equal to another property's default `<class><Property>`
+    name would write two datasets with the same name."""
+    build = _build([
+        {'name': 'mass',    'attributes': {}, 'data': {'rank': 0}, 'output': {}},
+        {'name': 'massHot', 'attributes': {}, 'data': {'rank': 0},
+         'output': {'name': 'darkMatterMass'}},
+    ])
+    with pytest.raises(ValueError, match=r"'mass' and 'massHot'.*both output as 'darkMatterMass'"):
+        Property_Output_Validate(build)
+
+
+def test_output_validate_rejects_two_equal_explicit_names():
+    build = _build([
+        {'name': 'mass',    'attributes': {}, 'data': {'rank': 0},
+         'output': {'name': 'gasMass'}},
+        {'name': 'massHot', 'attributes': {}, 'data': {'rank': 0},
+         'output': {'name': 'gasMass'}},
+    ])
+    with pytest.raises(ValueError, match=r"both output as 'gasMass'"):
+        Property_Output_Validate(build)
+
+
+def test_output_validate_ignores_properties_defined_in_the_parent():
+    """A property inherited from an extended implementation is output by the
+    parent, so it cannot collide with the child's own outputs."""
+    build = _build([
+        {'name': 'mass', 'attributes': {}, 'data': {'rank': 0}, 'output': {},
+         'definedInParent': True},
+        {'name': 'massHot', 'attributes': {}, 'data': {'rank': 0},
+         'output': {'name': 'darkMatterMass'}},
+    ])
+    Property_Output_Validate(build)
+
+
 # ---------------------------------------------------------------------------
 # Construct_Data
 #

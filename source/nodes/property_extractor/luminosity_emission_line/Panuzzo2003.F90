@@ -434,19 +434,19 @@ contains
     !! value we must then apply a multiplicative correction to the line luminosity to ensure
     !! that we correctly account for all ionizing photons produced.
     !!
-    !! For metallicity and the He/H and O/He ionizing flux ratios we truncate only at the
+    !! For metallicity and the He/H and O/He ionizing flux ratios we truncate here only at the
     !! upper extent of the tabulated range. The table is assumed to be tabulated up to the
-    !! maximum physically plausible extent for these quantities. Extrapolation to lower
-    !! values should be reasonably robust (and the table is assumed to extend to
-    !! sufficiently low values that the consequences of extrapolation are unlikely to be
-    !! observationally relevant anyway).
+    !! maximum physically plausible extent for these quantities. Values below the lower extent
+    !! of the tabulated range are not extrapolated: the interpolators fix them to the lowest
+    !! tabulated value (and the table is assumed to extend to sufficiently low values that the
+    !! consequences of this are unlikely to be observationally relevant anyway).
     where     (luminosityLymanContinuum        < self%ionizingFluxHydrogen        (                                     1 ))
        ionizingFluxMultiplier         =10.0d0**(                                                            &
             &                                   -self%ionizingFluxHydrogen(                             1 ) &
             &                                   +luminosityLymanContinuum                                   &
             &                                  )
        luminosityLymanContinuum       =self%ionizingFluxHydrogen(                                             1 )
-    elsewhere (luminosityLymanContinuum        < self%ionizingFluxHydrogen        (size(self%ionizingFluxHydrogen        )))
+    elsewhere (luminosityLymanContinuum        > self%ionizingFluxHydrogen        (size(self%ionizingFluxHydrogen        )))
        ionizingFluxMultiplier         =10.0d0**(                                                            &
             &                                   -self%ionizingFluxHydrogen(size(self%ionizingFluxHydrogen)) &
             &                                   +luminosityLymanContinuum                                   &
@@ -457,7 +457,7 @@ contains
     end where
     where     (densityHydrogen                 < self%densityHydrogen             (                                     1 ))
        densityHydrogen                =self%densityHydrogen             (                                     1 )
-    elsewhere (densityHydrogen                < self%densityHydrogen              (size(self%densityHydrogen             )))
+    elsewhere (densityHydrogen                > self%densityHydrogen              (size(self%densityHydrogen             )))
        densityHydrogen                =self%densityHydrogen             (size(self%densityHydrogen             ))
     end where
     where     (metallicityGas                  > self%metallicity                 (size(self%metallicity                 )))
@@ -578,10 +578,10 @@ contains
     !!}
     use :: Units_MetaData, only : unitType
     implicit none
-    type (unitType                                       )                :: units
+    type (unitType                                              )                :: units
     class(nodePropertyExtractorLuminosityEmissionLinePanuzzo2003), intent(inout) :: self
 
-    units=unitType(self%unitsInSI(),description='ergs',quantity='erg')
+    units=unitType(self%unitsInSI(),description='erg s⁻¹',quantity='erg/s')
     return
   end function luminosityEmissionLinePanuzzo2003Units
 
@@ -594,11 +594,11 @@ contains
     !!}
     implicit none
     class           (nodePropertyExtractorLuminosityEmissionLinePanuzzo2003), intent(inout), target         :: self
-    type            (treeNode                                       ), intent(inout), target         :: node
-    type            (multiCounter                                   ), intent(inout), optional       :: instance
-    double precision                                                 , allocatable  , dimension(:,:) :: luminosityLine
-    logical                                                          ,                dimension(2  ) :: isPhysical_
-    integer                                                                                          :: component
+    type            (treeNode                                              ), intent(inout), target         :: node
+    type            (multiCounter                                          ), intent(inout), optional       :: instance
+    double precision                                                        , allocatable  , dimension(:,:) :: luminosityLine
+    logical                                                                 ,                dimension(2  ) :: isPhysical_
+    integer                                                                                                 :: component
     !$GLC attributes unused :: instance
 
     call self%luminosities(node,luminosityLine,isPhysical_)

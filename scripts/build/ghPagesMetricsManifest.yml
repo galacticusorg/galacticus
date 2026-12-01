@@ -395,3 +395,11 @@ metrics:
     has_valid: false
     direct_path: dev/bench/meta/buildProfile.html
     aggregator: none
+
+  buildProfileHistory:
+    group: meta
+    display_name: "Build history"
+    has_bench: false
+    has_valid: false
+    direct_path: dev/bench/meta/buildProfileHistory.html
+    aggregator: none

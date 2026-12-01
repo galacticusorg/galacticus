@@ -341,3 +341,20 @@ def _component_properties(component: dict) -> list[dict]:
 
 def _ucfirst(text: str) -> str:
     return text[:1].upper() + text[1:] if text else text
+
+
+def output_name_stem(class_name: str, prop: dict) -> str:
+    """Return the dataset-name stem under which property `prop` of a
+    component of class `class_name` is output.
+
+    By default this is `<class><Property>` (e.g. `diskMassStellar`).  The
+    optional `name` attribute of the property's `<output>` element replaces
+    it, so that a dataset name can be kept fixed when a component class or
+    property is renamed.  Rank-1 labels are appended to the stem in either
+    case.
+    """
+    output = prop.get('output') if isinstance(prop.get('output'), dict) else {}
+    name = output.get('name')
+    if name:
+        return name
+    return class_name + _ucfirst(prop['name'])

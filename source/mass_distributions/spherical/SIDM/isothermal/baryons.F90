@@ -44,7 +44,14 @@
 
       \nabla^2 \phi(r) = 4 \pi \mathrm{G} \left[ \rho_0 \exp \left( - \frac{\phi(r)}{\sigma_0^2} \right) + \rho_\mathrm{b}(r) \right],
 
-   where :math:`\rho_\mathrm{b}(r)` is the density of the baryonic component. This second-order differential equation is solved using the boundary conditions :math:`\phi(r=0)=0` and :math:`r^2\mathrm{d}\phi/\mathrm{d}r \rightarrow 0` as :math:`r \rightarrow 0` (i.e. no central point mass). The central gradient, :math:`\mathrm{d}\phi/\mathrm{d}r(r=0)=\lim_{r\rightarrow 0} \mathrm{G} M_\mathrm{b}(&lt;r)/r^2`, is zero only if the baryons have a constant density core: for a cuspy baryon profile, such as the Hernquist profile used by :cite:t:`jiang_semi-analytic_2023`, it is finite. The values of :math:`\rho_0` and :math:`\sigma_0` are then found by minimizing a function
+   where :math:`\rho_\mathrm{b}(r)` is the density of the baryonic component averaged over a spherical shell of radius :math:`r`
+   (since the dark matter distribution is spherical only the monopole of the baryonic potential enters, so a non-spherical
+   component, such as a disk, contributes through its spherically-averaged density). This second-order differential equation is
+   solved using the boundary conditions :math:`\phi(r=0)=0` and :math:`r^2\mathrm{d}\phi/\mathrm{d}r \rightarrow 0` as :math:`r
+   \rightarrow 0` (i.e. no central point mass). The central gradient, :math:`\mathrm{d}\phi/\mathrm{d}r(r=0)=\lim_{r\rightarrow 0}
+   \mathrm{G} M_\mathrm{b}(&lt;r)/r^2`, is zero only if the baryons have a constant density core: for a cuspy baryon profile, such
+   as the Hernquist profile used by :cite:t:`jiang_semi-analytic_2023`, it is finite. The values of :math:`\rho_0` and
+   :math:`\sigma_0` are then found by minimizing a function
 
    .. math::
 
@@ -372,19 +379,20 @@ contains
       use :: Numerical_Constants_Math        , only : Pi
       use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
       implicit none
-      double precision                     , intent(in   )               :: radius
-      double precision                     , intent(in   ), dimension(:) :: properties
-      double precision                     , intent(  out), dimension(:) :: propertiesRateOfChange
-      double precision                                                   :: densityDarkMatter     , densityBaryons
-      type            (coordinateSpherical)                              :: coordinates
+      double precision, intent(in   )               :: radius
+      double precision, intent(in   ), dimension(:) :: properties
+      double precision, intent(  out), dimension(:) :: propertiesRateOfChange
+      double precision                              :: densityDarkMatter     , densityBaryons
       
-      coordinates                     =[radius,0.0d0,0.0d0]
       densityDarkMatter               =+densityCentral                    &
            &                           *exp(                              &
            &                                -max(properties(1),0.0d0)     &
            &                                /velocityDispersionCentral**2 &
            &                               )
-      densityBaryons                  =+self%massDistributionBaryonic%density(coordinates)
+      ! The dark matter distribution is spherical, so only the monopole of the baryonic potential enters. Its source is the
+      ! density of the baryons averaged over a spherical shell (which differs from the density at any one point for a
+      ! non-spherical component such as a disk).
+      densityBaryons                  =+self%massDistributionBaryonic%densitySphericalAverage(radius)
       propertiesRateOfChange       (1)=+properties(2)
       propertiesRateOfChange       (2)=+4.0d0                            &
            &                           *Pi                               &

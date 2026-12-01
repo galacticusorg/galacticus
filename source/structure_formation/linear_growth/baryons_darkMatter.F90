@@ -295,6 +295,7 @@ contains
     use    :: Error                , only : Error_Report
     use    :: Interface_GSL        , only : GSL_Success
     use    :: Interfaces_CAMB      , only : Interface_CAMB_Transfer_Function
+    use    :: Interfaces_CLASS     , only : Interface_CLASS_Dark_Energy
     use    :: Numerical_ODE_Solvers, only : odeSolver
     use    :: Numerical_Ranges     , only : Range_Pinned                    , Range_Lattice_Offset, gridSchemePerDecade
     !$ use :: OMP_Lib              , only : omp_lock_kind
@@ -331,6 +332,7 @@ contains
     integer                                                                      :: growthTableNumberPoints
     type            (table1DGeneric               )                              :: transferFunctionDarkMatter            , transferFunctionBaryons
     integer                                                                      :: countWavenumbers
+    double precision                                                             :: equationOfState0                      , equationOfStateA
     !$ integer      (omp_lock_kind                )                              :: lockBaryons                           , lockDarkMatter
 
     ! Check if we need to recompute our table.
@@ -408,10 +410,11 @@ contains
        redshiftsInitial(1)=self%cosmologyFunctions_%redshiftFromExpansionFactor(self%cosmologyFunctions_%expansionFactor(timesInitial(1)))
        redshiftsInitial(2)=redshiftsInitial(1)-self%redshiftInitialDelta
        timesInitial    (2)=self%cosmologyFunctions_%cosmicTime(self%cosmologyFunctions_%expansionFactorFromRedshift(redshiftsInitial(2)))
-       ! Get the initial conditions from CAMB.
+       ! Get the initial conditions from CAMB, for the dark energy equation of state of this cosmology.
+       call Interface_CLASS_Dark_Energy(self%cosmologyFunctions_,equationOfState0,equationOfStateA)
        call transferFunctionDarkMatter%destroy()
        call transferFunctionBaryons   %destroy()
-       call Interface_CAMB_Transfer_Function(self%cosmologyParametersInitialConditions_,redshiftsInitial,latticeWavenumber%maximum(),latticeWavenumber%maximum(),countPerDecade=self%cambCountPerDecade,transferFunctionDarkMatter=transferFunctionDarkMatter,transferFunctionBaryons=transferFunctionBaryons)
+       call Interface_CAMB_Transfer_Function(self%cosmologyParametersInitialConditions_,redshiftsInitial,latticeWavenumber%maximum(),latticeWavenumber%maximum(),countPerDecade=self%cambCountPerDecade,transferFunctionDarkMatter=transferFunctionDarkMatter,transferFunctionBaryons=transferFunctionBaryons,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
        ! Record the extent of the tabulation already in hand, so that the columns carried over into the extended one can be
        ! identified, and then extend onto the new lattices. Carrying over is possible only if the time axis still begins where
        ! it did, since a column is resumed from the top of its carried block and must therefore reach back to the initial
