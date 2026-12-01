@@ -310,7 +310,8 @@ contains
     !!{RST
     Return the units of the rotationCurve properties.
     !!}
-    use :: Units_MetaData, only : unitType
+    use :: Numerical_Constants_Astronomical, only : megaParsec
+    use :: Units_MetaData                  , only : unitType
     implicit none
     type            (unitType                          ), dimension(:) , allocatable :: units
     class           (nodePropertyExtractorRotationCurve), intent(inout)              :: self
@@ -323,5 +324,6 @@ contains
     do i=1,size(siValues)
        units(i)=unitType(siValues(i),description='km/s',quantity='km/s')
     end do
+    if (self%includeRadii) units(2)=unitType(megaParsec,description='Mpc',quantity='Mpc')
     return
   end function rotationCurveUnits

@@ -34,8 +34,9 @@ Two options:
    the setup cell finds everything automatically.
 
 2. **Download a binary distribution** — CI publishes
-   `libgalacticus.tar.bz2` with each
-   [bleeding-edge release](https://github.com/galacticusorg/galacticus/releases/tag/bleeding-edge),
+   `libgalacticus.tar.bz2`, built with link-time optimization, with each
+   [bleeding-edge release](https://github.com/galacticusorg/galacticus/releases/tag/bleeding-edge)
+   and each new versioned release,
    containing a `galacticus/` folder with `lib/libgalacticus.so` and
    `python/galacticus.py`. Unpack it anywhere and set
 

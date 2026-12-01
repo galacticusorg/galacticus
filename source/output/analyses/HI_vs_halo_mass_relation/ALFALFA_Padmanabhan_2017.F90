@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements an HI vs halo mass relation analysis class.
   !!}
@@ -29,6 +31,14 @@
    <description>
    Computes the HI gas mass to dark matter halo mass relation for comparison with the :cite:t:`padmanabhan_halo_2017` ALFALFA observational constraints, with systematic and random error polynomial coefficients and optional single-bin likelihood evaluation.
    </description>
+   <allowedParameters>
+    <object name="darkMatterProfileDMO"           source="parameters"/>
+    <object name="cosmologyParameters"            source="parameters"/>
+    <object name="cosmologyFunctions"             source="parameters"/>
+    <object name="darkMatterHaloScale"            source="parameters"/>
+    <object name="darkMatterProfileConcentration" source="parameters"/>
+    <object name="darkMatterProfileShape"         source="parameters"/>
+   </allowedParameters>
   </outputAnalysis>
   !!]
   type, extends(outputAnalysisMeanFunction1D) :: outputAnalysisHIVsHaloMassRelationPadmanabhan2017
@@ -113,7 +123,7 @@ contains
     percolationObjects_ => Virial_Density_Contrast_Percolation_Objects_Constructor_(parameters)
     self                =  outputAnalysisHIVsHaloMassRelationPadmanabhan2017(likelihoodBin,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_)
     !![
-    <inputParametersValidate source="parameters"/>
+    <inputParametersValidate source="parameters" extraAllowedNames="tolerateDefinitionConversionFailure"/>
     <objectDestructor name="cosmologyParameters_"         />
     <objectDestructor name="cosmologyFunctions_"          />
     <objectDestructor name="outputTimes_"                 />

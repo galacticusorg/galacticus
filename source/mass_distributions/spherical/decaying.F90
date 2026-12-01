@@ -26,7 +26,13 @@
   !![
   <massDistribution name="massDistributionSphericalDecaying" docformat="rst">
    <description>
-   Decaying dark matter halo profiles.
+   A decorator which modifies another spherical mass distribution to account for the decay of its dark matter particles, with the
+   lifetime, :math:`\tau`, mass splitting, :math:`\epsilon`, and velocity kick given by a ``darkMatterParticle`` object. By time
+   ``[time]`` a fraction :math:`f_\mathrm{d}=1-\exp(-t/\tau)` of particles have decayed, each losing a fraction :math:`\epsilon`
+   of its mass, and receiving a velocity kick. Decay products moving faster than the local escape velocity (found from the
+   potential difference to ``[radiusEscape]``) are lost. The density at each radius is multiplied by :math:`(1-f_\mathrm{d}) +
+   f_\mathrm{d} f_\mathrm{r} (1-\epsilon)`, where :math:`f_\mathrm{r}` is the fraction of decay products retained, found from the
+   local velocity dispersion of the distribution before decay.
    </description>
   </massDistribution>
   !!]

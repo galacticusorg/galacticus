@@ -147,9 +147,11 @@ contains
 
   end subroutine Interface_CLASS_Initialize
 
-  subroutine Interface_CLASS_Perturbations(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,perturbationsDarkMatter,perturbationsBaryons)
+  subroutine Interface_CLASS_Perturbations(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,perturbationsDarkMatter,perturbationsBaryons,equationOfState0,equationOfStateA)
     !!{RST
-    Run CLASS as necessary to compute perturbations.
+    Run CLASS as necessary to compute perturbations. If given, ``equationOfState0`` and ``equationOfStateA`` are the parameters,
+    :math:`w_0` and :math:`w_a`, of a CPL dark energy equation of state, :math:`w(a)=w_0+w_a(1-a)` (see
+    ``Interface_CLASS_Dark_Energy``); otherwise the dark energy is a cosmological constant.
     !!}
     use               :: Cosmology_Parameters            , only : cosmologyParametersClass    , hubbleUnitsLittleH
     use               :: Dependencies                    , only : dependencyVersion           , dependencyVersionLabel
@@ -184,6 +186,7 @@ contains
     type            (varying_string          ), intent(  out), optional         :: fileName
     type            (table1DGeneric          ), intent(  out), optional         :: perturbationsDarkMatter             , perturbationsBaryons
     logical                                   , intent(inout), optional         :: wavenumberMaximumReached
+    double precision                          , intent(in   ), optional         :: equationOfState0                    , equationOfStateA
     double precision                          , allocatable  , dimension(:    ) :: wavenumbers                         , wavenumbersLogarithmic      , &
          &                                                                         perturbations_                      , redshiftsCombined
     double precision                          , allocatable  , dimension(:,:,:) :: perturbations
@@ -199,8 +202,7 @@ contains
          &                                                                         extrapolationGroup                  , speciesGroup
     character       (len=32                  )                                  :: parameterLabel                      , datasetName                 , &
          &                                                                         redshiftLabel
-    type            (varying_string          )                                  :: uniqueLabel                         , fileName_    , &
-         &                                                                     versionClass                        , labelVersionClass
+    type            (varying_string          )                                  :: uniqueLabel                         , fileName_
     type            (inputParameters         )                                  :: descriptor
     logical                                                                     :: allEpochsFound
     !![
@@ -223,15 +225,23 @@ contains
     ! Add wavenumber resolution to descriptor.
     write (parameterLabel,'(i4)'  ) countPerDecade_
     call descriptor%addParameter("countPerDecade",parameterLabel)
+    ! Add the dark energy equation of state to the descriptor. This is done only if it is not a cosmological constant, so that the
+    ! descriptor is unchanged in that (default) case.
+    if (present(equationOfState0) .neqv. present(equationOfStateA)) &
+         & call Error_Report('both or neither of `equationOfState0` and `equationOfStateA` must be given'//{introspection:location})
+    if (present(equationOfState0)) then
+       if (.not.classDarkEnergyIsLambda(equationOfState0,equationOfStateA)) then
+          write (parameterLabel,'(e24.16)') equationOfState0
+          call descriptor%addParameter("w0_fld",trim(adjustl(parameterLabel)))
+          write (parameterLabel,'(e24.16)') equationOfStateA
+          call descriptor%addParameter("wa_fld",trim(adjustl(parameterLabel)))
+       end if
+    end if
     ! Add the unique label string to the descriptor.
-    ! Evaluate into a local first - gfortran leaks the temporary returned by a `varying_string`-valued
-    ! function when it is consumed directly by another function.
-    versionClass     =dependencyVersion     ("class")
-    labelVersionClass=dependencyVersionLabel("class")
     uniqueLabel=descriptor%serializeToString()        // &
          &      "_sourceDigest:"                      // &
          &      String_C_To_Fortran(classSourceDigest)// &
-         &      labelVersionClass
+         &      dependencyVersionLabel("class")
     call descriptor%destroy()
     ! Build the file name.
     fileName_=char(inputPath(pathTypeDataDynamic))                    // &
@@ -317,14 +327,14 @@ contains
           end if
        end do
        ! Run CLASS to get perturbations.
-       call Interface_CLASS_Run(cosmologyParameters_,redshiftsCombined,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,perturbations=perturbations)
+       call Interface_CLASS_Run(cosmologyParameters_,redshiftsCombined,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,perturbations=perturbations,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
        ! Construct the output HDF5 file.
        !$ call hdf5Access  %set()
        hdf5WriteScope: block
          classOutput=hdf5File(fileName_,objectsOverwritable=.true.)
          call    classOutput %writeAttribute('Perturbations created by CLASS.','description' )
          call    classOutput %writeAttribute(classFormatVersionCurrent        ,'fileFormat'  )
-         call    classOutput %writeAttribute(versionClass                     ,'versionCLASS')
+         call    classOutput %writeAttribute(dependencyVersion("class")       ,'versionCLASS')
          call    classOutput %writeDataset(wavenumbers ,'wavenumber'                               ,chunkSize=chunkSize,appendTo=.not. classOutput%hasDataset('wavenumber'))
          speciesGroup=classOutput%openGroup('darkMatter','Group containing perturbations for dark matter.')
          do i=1,countRedshiftsUnique
@@ -419,7 +429,7 @@ contains
     use :: Numerical_Comparison, only : Values_Differ
     implicit none
     class           (cosmologyFunctionsClass), intent(inout)               :: cosmologyFunctions_
-    double precision                         , intent(  out)               :: equationOfState0          , equationOfStateA
+    double precision                         , intent(  out)               :: equationOfState0                   , equationOfStateA
     double precision                         , parameter                   :: expansionFactorOffset=1.0d-3
     double precision                         , parameter    , dimension(2) :: expansionFactorTest  =[0.5d0,0.1d0]
     integer                                                                :: i
@@ -431,16 +441,16 @@ contains
          &            )                                                                                            &
          &           /expansionFactorOffset
     do i=1,size(expansionFactorTest)
-       if     (                                                                                                        &
-            &  Values_Differ(                                                                                          &
-            &                cosmologyFunctions_%equationOfStateDarkEnergy(expansionFactor=expansionFactorTest(i)),    &
-            &                equationOfState0+equationOfStateA*(1.0d0-expansionFactorTest(i))                     ,    &
-            &                absTol=toleranceEquationOfStateCPL                                                        &
-            &               )                                                                                          &
-            & )                                                                                                        &
-            & call Error_Report(                                                                                       &
-            &                   'CLASS supports only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a)'// &
-            &                   {introspection:location}                                                               &
+       if     (                                                                                                                            &
+            &  Values_Differ(                                                                                                              &
+            &                cosmologyFunctions_%equationOfStateDarkEnergy(expansionFactor=expansionFactorTest(i)),                        &
+            &                equationOfState0+equationOfStateA*(1.0d0-expansionFactorTest(i))                     ,                        &
+            &                absTol=toleranceEquationOfStateCPL                                                                            &
+            &               )                                                                                                              &
+            & )                                                                                                                            &
+            & call Error_Report(                                                                                                           &
+            &                   'CLASS, CAMB and AxionCAMB support only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a)'// &
+            &                   {introspection:location}                                                                                   &
             &                  )
     end do
     return
@@ -512,8 +522,7 @@ contains
          &                                                                         extrapolationGroup                      , speciesGroup
     character       (len=32                  )                                  :: parameterLabel                          , datasetName                 , &
          &                                                                         redshiftLabel
-    type            (varying_string          )                                  :: uniqueLabel                             , fileName_, &
-         &                                                                     versionClass                            , labelVersionClass
+    type            (varying_string          )                                  :: uniqueLabel                             , fileName_
     type            (inputParameters         )                                  :: descriptor
     logical                                                                     :: allEpochsFound
     !![
@@ -549,14 +558,10 @@ contains
        end if
     end if
     ! Add the unique label string to the descriptor.
-    ! Evaluate into a local first - gfortran leaks the temporary returned by a `varying_string`-valued
-    ! function when it is consumed directly by another function.
-    versionClass     =dependencyVersion     ("class")
-    labelVersionClass=dependencyVersionLabel("class")
     uniqueLabel=descriptor%serializeToString()        // &
          &      "_sourceDigest:"                      // &
          &      String_C_To_Fortran(classSourceDigest)// &
-         &      labelVersionClass
+         &      dependencyVersionLabel("class")
     call descriptor%destroy()
     ! Build the file name.
     fileName_=char(inputPath(pathTypeDataDynamic))                        // &
@@ -647,19 +652,19 @@ contains
        !$ call hdf5Access%set()
        hdf5WriteScope: block
          classOutput=hdf5File(fileName_,objectsOverwritable=.true.)
-         call classOutput %writeAttribute('Transfer functions created by CLASS.','description' )
-         call classOutput %writeAttribute(classFormatVersionCurrent             ,'fileFormat'  )
-         call classOutput %writeAttribute(versionClass                          ,'versionCLASS')
-         call classOutput %writeDataset(wavenumbers ,'wavenumber'                               ,chunkSize=chunkSize,appendTo=.not. classOutput%hasDataset('wavenumber'))
+         call classOutput%writeAttribute('Transfer functions created by CLASS.','description' )
+         call classOutput%writeAttribute(classFormatVersionCurrent             ,'fileFormat'  )
+         call classOutput%writeAttribute(dependencyVersion("class")            ,'versionCLASS')
+         call classOutput    %writeDataset(wavenumbers                                     ,'wavenumber',chunkSize=chunkSize,appendTo=.not. classOutput%hasDataset('wavenumber'))
          speciesGroup=classOutput%openGroup('darkMatter','Group containing transfer functions for dark matter.')
          do i=1,countRedshiftsUnique
             datasetName='transferFunctionZ'//trim(adjustl(redshiftLabelsCombined(i)))
-            call speciesGroup%writeDataset(transferFunctions(:,classSpeciesDarkMatter%ID,i),datasetName,chunkSize=chunkSize,appendTo=.not.speciesGroup%hasDataset(datasetName ))
+            call speciesGroup%writeDataset(transferFunctions(:,classSpeciesDarkMatter%ID,i),datasetName ,chunkSize=chunkSize,appendTo=.not.speciesGroup%hasDataset(datasetName ))
          end do
          speciesGroup=classOutput%openGroup('baryons'   ,'Group containing transfer functions for baryons.'    )
          do i=1,countRedshiftsUnique
             datasetName='transferFunctionZ'//trim(adjustl(redshiftLabelsCombined(i)))
-            call speciesGroup%writeDataset(transferFunctions(:,classSpeciesBaryons   %ID,i),datasetName,chunkSize=chunkSize,appendTo=.not.speciesGroup%hasDataset(datasetName ))
+            call speciesGroup%writeDataset(transferFunctions(:,classSpeciesBaryons   %ID,i),datasetName ,chunkSize=chunkSize,appendTo=.not.speciesGroup%hasDataset(datasetName ))
          end do
          parametersGroup=classOutput%openGroup('parameters')
          call parametersGroup%writeAttribute(cosmologyParameters_%HubbleConstant (),'HubbleConstant' )
@@ -855,8 +860,7 @@ contains
     type            (lockDescriptor          )                                  :: fileLock
     type            (hdf5File                )                                  :: classOutput
     character       (len=32                  )                                  :: parameterLabel
-    type            (varying_string          )                                  :: uniqueLabel         , fileName            , &
-         &                                                                         versionClass        , labelVersionClass
+    type            (varying_string          )                                  :: uniqueLabel         , fileName
     type            (inputParameters         )                                  :: descriptor
   
     ! Get a constructor descriptor for this object.
@@ -878,14 +882,10 @@ contains
     write (parameterLabel,'(e24.16)') equationOfStateA
     call descriptor%addParameter("wa_fld" ,trim(adjustl(parameterLabel)))
     ! Add the unique label string to the descriptor.
-    ! Evaluate into a local first - gfortran leaks the temporary returned by a `varying_string`-valued
-    ! function when it is consumed directly by another function.
-    versionClass     =dependencyVersion     ("class")
-    labelVersionClass=dependencyVersionLabel("class")
     uniqueLabel=descriptor%serializeToString()        // &
          &      "_sourceDigest:"                      // &
          &      String_C_To_Fortran(classSourceDigest)// &
-         &      labelVersionClass
+         &      dependencyVersionLabel("class")
     call descriptor%destroy()
     ! Build the file name.
     fileName=char(inputPath(pathTypeDataDynamic))                    // &
@@ -911,8 +911,8 @@ contains
        !$ call hdf5Access%set  ()
        hdf5WriteScope: block
          classOutput=hdf5File(fileName,objectsOverwritable=.true.)
-         call classOutput%writeAttribute(normalization,'normalization')
-         call classOutput%writeAttribute(versionClass ,'versionCLASS' )
+         call classOutput%writeAttribute(normalization             ,'normalization')
+         call classOutput%writeAttribute(dependencyVersion("class"),'versionCLASS' )
        end block hdf5WriteScope
        !$ call hdf5Access%unset()
     end if
@@ -1077,8 +1077,6 @@ contains
     escapedParameterFile=shellEscape(parameterFile         )
     escapedLogFile      =shellEscape(workPath//"/class.log")
     call System_Command_Do(escapedExecutable//" "//escapedParameterFile//" > "//escapedLogFile//" 2>&1",status)
-    ! Note that the log file name and message are built in assignments, not in the argument list below - `varying_string`
-    ! expressions passed directly as arguments are not finalized by gfortran, and so leak.
     if (status /= 0) then
        logFileName=workPath//"/class.log"
        helpMessage=var_str('CLASS most often fails because the cosmological parameters given to it are invalid. Its')// &

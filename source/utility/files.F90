@@ -349,7 +349,8 @@ contains
     implicit none
     character(len=*            ), intent(in   ) :: fileName
     integer                                     :: lengthParent
-    type     (varying_string   )                :: fileName_   , parentName
+    type     (varying_string   )                :: fileName_    , parentName, &
+         &                                         lastCharacter
     !$GLC attributes initialized ::  parentName
 
     ! Handle empty file names.
@@ -362,8 +363,18 @@ contains
     ! Find the name of the parent directory.
     parentName  =      fileName_
     lengthParent=len(parentName)
-    if (extract(parentName,lengthParent,lengthParent) == "/") &
-         & parentName=extract(parentName,1,lengthParent-1)
+    !![
+    <workaround type="gfortran" PR="128856" issue="1845" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=128856" docformat="rst">
+      <description>
+      A ``varying_string`` function result used in an operand of an expression in an ``if`` condition is not deallocated, so
+      the last character is extracted into a local variable first. Otherwise every call leaks one byte.
+      </description>
+    !!]
+    lastCharacter=extract(parentName,lengthParent,lengthParent)
+    if (lastCharacter == "/") parentName=extract(parentName,1,lengthParent-1)
+    !![
+    </workaround>
+    !!]
     parentName       =File_Path(parentName)
     ! Sync the parent directory to ensure that any file system caching is updated.
     call syncdir_C(char(parentName)//char(0))
@@ -942,19 +953,43 @@ contains
   
   function File_Modification_Time_Char(fileName,status) result(timeModification)
     !!{RST
-    Return the modification time of the named file.
+    Return the modification time of the named file. Placeholders for Galacticus paths in the name are expanded.
     !!}
-    use :: Error, only : Error_Report, errorStatusSuccess, errorStatusNotExist
+    use :: Error             , only : Error_Report, errorStatusSuccess, errorStatusNotExist, errorStatusFail
+    use :: ISO_Varying_String, only : char
     implicit none
     character(len=30)                          :: timeModification
     character(len=* ), intent(in   )           :: fileName
     integer          , intent(  out), optional :: status
     integer          , dimension(13)           :: statValues
+    integer                                    :: statusStat
+    character(len=8 )                          :: label
+    character(len=: ), allocatable             :: fileNameExpanded
 
     if (present(status)) status=errorStatusSuccess
-    if (File_Exists(fileName)) then       
-       call stat(fileName,statValues)
-       timeModification=ctime(statValues(10))
+    if (File_Exists(fileName)) then
+       ! File_Exists() expands placeholders in the name, so stat() must be given the expanded name too. Its status must be
+       ! checked, as on failure the values it returns are undefined. The name is passed in a variable: with gfortran 16, stat()
+       ! given an expression (e.g. char(File_Name_Expand(fileName))) for the name was found to fail with ENOENT for a file
+       ! which exists.
+       fileNameExpanded=char(File_Name_Expand(fileName))
+       call stat(fileNameExpanded,statValues,statusStat)
+       if (statusStat == 0) then
+          timeModification=ctime(statValues(10))
+       else
+          timeModification=""
+          if (present(status)) then
+             status=errorStatusFail
+          else
+             write (label,'(i8)') statusStat
+             call Error_Report(                                                                   &
+                  &            'unable to get the modification time of file "'//fileName//'" ' // &
+                  &            '(expanded to "'//fileNameExpanded//'"): stat() returned error '// &
+                  &            trim(adjustl(label))                                            // &
+                  &            {introspection:location}                                           &
+                  &           )
+          end if
+       end if
     else
        timeModification=""
        if (present(status)) then

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a cooling rate class in which the cooling rate scales with the peak circular velocity in the halo.
   !!}
@@ -40,10 +42,10 @@
 
       \tau_\mathrm{cool}=\hbox{max}\left[ \tau_\mathrm{infall} \left({V_\mathrm{max} \over 200
       \hbox{km/s}}\right)^{-\gamma_\mathrm{infall}} (1+z)^{\alpha_\mathrm{infall}} \left( 1 + \exp\left[
-      {\log_{10}(V_\mathrm{max}/(1+z)^{\delta_\mathrm{infall}}\mathcal{V}_\mathrm{infall})] \over \Delta \log_{10}
+      {\log_{10}(V_\mathrm{max}/(1+z)^{\delta_\mathrm{infall}}\mathcal{V}_\mathrm{infall}) \over \Delta \log_{10}
       \mathcal{V}_\mathrm{infall}}\right]\right)^{\beta_\mathrm{infall}}, \tau_\mathrm{infall,min} \right],
 
-   with :math:`\tau_\mathrm{infall}=`\ ``[timescale]``, :math:`\tau_\mathrm{infall,min}=`\ ``[timescaleMinimum]``, :math:`\alpha_\mathrm{infall}=`\ ``[exponentRedshift]``, :math:`\beta_\mathrm{infall}=`\ ``[exponentCutOff]``, :math:`\gamma_\mathrm{infall}=`\ ``[exponentVelocity]``, :math:`\delta_\mathrm{infall}=`\ ``[velocityCutOffExponentRedshift``, :math:`\mathcal{V}_\mathrm{infall}=`\ ``[velocityCutOff]``, and :math:`\Delta \log_{10} \mathcal{V}_\mathrm{infall}=`\ ``[widthCutOff]``.
+   with :math:`\tau_\mathrm{infall}=`\ ``[timescale]``, :math:`\tau_\mathrm{infall,min}=`\ ``[timescaleMinimum]``, :math:`\alpha_\mathrm{infall}=`\ ``[exponentRedshift]``, :math:`\beta_\mathrm{infall}=`\ ``[exponentCutOff]``, :math:`\gamma_\mathrm{infall}=`\ ``[exponentVelocity]``, :math:`\delta_\mathrm{infall}=`\ ``[velocityCutOffExponentRedshift]``, :math:`\mathcal{V}_\mathrm{infall}=`\ ``[velocityCutOff]``, and :math:`\Delta \log_{10} \mathcal{V}_\mathrm{infall}=`\ ``[widthCutOff]``.
    </description>
   </coolingRate>
   !!]

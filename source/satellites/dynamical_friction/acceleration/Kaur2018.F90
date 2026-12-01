@@ -166,7 +166,7 @@ contains
 
   subroutine kaur2018Destructor(self)
     !!{RST
-    Destructor for the simple cooling radius class.
+    Destructor for the :galacticus-class:`satelliteDynamicalFrictionKaur2018` satellite dynamical friction class.
     !!}
     implicit none
     type(satelliteDynamicalFrictionKaur2018), intent(inout) :: self
