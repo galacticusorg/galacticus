@@ -446,7 +446,7 @@ contains
             &                                   +luminosityLymanContinuum                                   &
             &                                  )
        luminosityLymanContinuum       =self%ionizingFluxHydrogen(                                             1 )
-    elsewhere (luminosityLymanContinuum        < self%ionizingFluxHydrogen        (size(self%ionizingFluxHydrogen        )))
+    elsewhere (luminosityLymanContinuum        > self%ionizingFluxHydrogen        (size(self%ionizingFluxHydrogen        )))
        ionizingFluxMultiplier         =10.0d0**(                                                            &
             &                                   -self%ionizingFluxHydrogen(size(self%ionizingFluxHydrogen)) &
             &                                   +luminosityLymanContinuum                                   &
@@ -457,7 +457,7 @@ contains
     end where
     where     (densityHydrogen                 < self%densityHydrogen             (                                     1 ))
        densityHydrogen                =self%densityHydrogen             (                                     1 )
-    elsewhere (densityHydrogen                < self%densityHydrogen              (size(self%densityHydrogen             )))
+    elsewhere (densityHydrogen                > self%densityHydrogen              (size(self%densityHydrogen             )))
        densityHydrogen                =self%densityHydrogen             (size(self%densityHydrogen             ))
     end where
     where     (metallicityGas                  > self%metallicity                 (size(self%metallicity                 )))
