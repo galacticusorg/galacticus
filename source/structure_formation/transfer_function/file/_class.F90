@@ -257,7 +257,10 @@ contains
       <source>parameters</source>
       <defaultValue>.false.</defaultValue>
       <description>
-      If true, negative values in the transfer function are allowed (and the absolute value is taken prior to interpolation). Otherwise, negative values result in an error. For a ``total`` transfer function this applies to the total: its dark matter and baryon components are combined with their signs, so a baryon component which passes through zero is accepted as long as the total stays positive.
+      If true, negative values in the transfer function are allowed (and the absolute value is taken prior to
+      interpolation). Otherwise, negative values result in an error. For a ``total`` transfer function this applies to the total:
+      its dark matter and baryon components are combined with their signs, so a baryon component which passes through zero is
+      accepted as long as the total stays positive.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
@@ -457,7 +460,7 @@ contains
              transfer=abs(transfer)
           else if (self%acceptNegativeValuesIsParameter) then
              call Error_Report(                                                                                                                                                                                           &
-                  &            'tabulated '//trim(label)//' transfer function contains points at which T(k) < 0 - all points must be positive'                                                       //char(10)          // &
+                  &            'tabulated '//trim(label)//' transfer function contains points at which T(k) < 0 - all points must be positive'                                                     //char(10)          // &
                   &            displayGreen()//"HELP: "//displayReset()//'set the highlighted option in your input parameter file as shown below:'                                                 //char(10)//char(10)// &
                   &            stringXMLFormat('<transferFunction value="'//char(self%objectType(short=.true.))//'">**B<acceptNegativeValues value="true"/>**C</transferFunction>',indentInitial=6)//char(10)//char(10)// &
                   &            'to interpolate in |T(k)| such that negative values are acceptable'                                                                                                                     // &
