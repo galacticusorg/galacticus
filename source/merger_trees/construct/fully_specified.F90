@@ -425,14 +425,14 @@ contains
           call nodeMark(nodeArray(j)%node%firstSatellite,nodeArray(j)%node,'firstSatellite',nodeArray(j)%node       )
        end do
        do i=1,nodeCount
-          if (.not.nodeVisited(i))                                                                                     &
-               & call Error_Report(                                                                                    &
+          if (.not.nodeVisited(i))                                                                                      &
+               & call Error_Report(                                                                                     &
                &                   var_str("node ")//nodeArray(i)%node%index()//" is specified in the merger tree file" &
                &                   //" but is not reachable from the root of the tree"//char(10)//                      &
-               &                   displayGreen()//"HELP:"//displayReset()//                                           &
+               &                   displayGreen()//"HELP:"//displayReset()//                                            &
                &                   " check that this node is named as the 'firstChild', 'sibling', or 'firstSatellite'" &
-               &                   //" of some other node"//                                                           &
-               &                   {introspection:location}                                                            &
+               &                   //" of some other node"//                                                            &
+               &                   {introspection:location}                                                             &
                &                  )
        end do
        deallocate(nodeVisited)
@@ -455,12 +455,12 @@ contains
       !!}
       use :: Galacticus_Nodes, only : treeNode
       implicit none
-      type     (treeNode), intent(in   ), pointer            :: node_
-      type     (treeNode), intent(in   ), pointer , optional :: nodeFrom, parentExpected
-      character(len=*   ), intent(in   )          , optional :: link
-      integer                                                :: k
-      logical                                                :: parentMatches
-      type     (varying_string)                              :: parentDescription
+      type     (treeNode      ), intent(in   ), pointer            :: node_
+      type     (treeNode      ), intent(in   ), pointer , optional :: nodeFrom         , parentExpected
+      character(len=*         ), intent(in   )          , optional :: link
+      integer                                                      :: k
+      logical                                                      :: parentMatches
+      type     (varying_string)                                    :: parentDescription
 
       if (.not.associated(node_)) return
       if (present(nodeFrom)) then
@@ -474,26 +474,26 @@ contains
          else
             parentDescription="absent (as that of the root node is)"
          end if
-         if (.not.parentMatches)                                                                                              &
-              & call Error_Report(                                                                                           &
-              &                   var_str("node ")//node_%index()//" is the '"//link//"' of node "//nodeFrom%index()          &
-              &                   //" in the merger tree file, but its 'parent' is not "//parentDescription//char(10)//      &
-              &                   displayGreen()//"HELP:"//displayReset()//                                                  &
-              &                   " a first child or first satellite must name as its 'parent' the node which links to it,"  &
-              &                   //" and a sibling must name the same 'parent' as the node which links to it"//             &
-              &                   {introspection:location}                                                                   &
+         if (.not.parentMatches)                                                                                            &
+              & call Error_Report(                                                                                          &
+              &                   var_str("node ")//node_%index()//" is the '"//link//"' of node "//nodeFrom%index()        &
+              &                   //" in the merger tree file, but its 'parent' is not "//parentDescription//char(10)//     &
+              &                   displayGreen()//"HELP:"//displayReset()//                                                 &
+              &                   " a first child or first satellite must name as its 'parent' the node which links to it," &
+              &                   //" and a sibling must name the same 'parent' as the node which links to it"//            &
+              &                   {introspection:location}                                                                  &
               &                  )
       end if
       do k=1,nodeCount
          if (associated(nodeArray(k)%node,node_)) then
-            if (nodeVisited(k))                                                                                               &
-                 & call Error_Report(                                                                                        &
+            if (nodeVisited(k))                                                                                                  &
+                 & call Error_Report(                                                                                            &
                  &                   var_str("node ")//node_%index()//" is reached more than once (as the '"//link//"' of node " &
-                 &                   //nodeFrom%index()//") in the merger tree file"//char(10)//                             &
-                 &                   displayGreen()//"HELP:"//displayReset()//                                               &
-                 &                   " check for a node named as the 'firstChild', 'sibling', or 'firstSatellite' of more"   &
-                 &                   //" than one node, or for a cycle of such links"//                                      &
-                 &                   {introspection:location}                                                                &
+                 &                   //nodeFrom%index()//") in the merger tree file"//char(10)//                                 &
+                 &                   displayGreen()//"HELP:"//displayReset()//                                                   &
+                 &                   " check for a node named as the 'firstChild', 'sibling', or 'firstSatellite' of more"       &
+                 &                   //" than one node, or for a cycle of such links"//                                          &
+                 &                   {introspection:location}                                                                    &
                  &                  )
             nodeVisited(k         )=.true.
             countStack             =countStack+1
