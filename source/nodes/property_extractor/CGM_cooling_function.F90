@@ -246,15 +246,15 @@ contains
     !!{RST
     Implement a ``cgmCoolingFunction`` property extractor.
     !!}
-    use :: Abundances_Structure                , only : abundances
-    use :: Chemical_Abundances_Structure       , only : chemicalAbundances
-    use :: Galactic_Structure_Options          , only : componentTypeHotHalo                 , massTypeGaseous
-    use :: Galactic_Structure_Radii_Definitions, only : radiusResolver, radiusUndefined
-    use :: Galacticus_Nodes                    , only : nodeComponentBasic                   , treeNode
-    use :: Mass_Distributions                  , only : massDistributionClass                , kinematicsDistributionClass
-    use :: Coordinates                         , only : coordinateSpherical                  , assignment(=)
-    use :: Error                               , only : Error_Report
-    use :: Hot_Halo_Composition                , only : Hydrogen_Number_Density              , Hot_Halo_Gas_Composition
+    use :: Abundances_Structure                 , only : abundances
+    use :: Chemical_Abundances_Structure        , only : chemicalAbundances
+    use :: Galactic_Structure_Options           , only : componentTypeHotHalo                 , massTypeGaseous
+    use :: Galactic_Structure_Radii_Definitions , only : radiusResolver, radiusUndefined
+    use :: Galacticus_Nodes                     , only : nodeComponentBasic                   , treeNode
+    use :: Mass_Distributions                   , only : massDistributionClass                , kinematicsDistributionClass
+    use :: Coordinates                          , only : coordinateSpherical                  , assignment(=)
+    use :: Error                                , only : Error_Report
+    use :: Circumgalactic_Medium_Composition    , only : Hydrogen_Number_Density              , Circumgalactic_Medium_Gas_Composition
     implicit none
     double precision                                         , dimension(:,:), allocatable :: cgmCoolingFunctionExtract
     class           (nodePropertyExtractorCGMCoolingFunction), intent(inout) , target      :: self
@@ -292,9 +292,9 @@ contains
        call self%radiation%timeSet(basic%time())
        ! Compute metal abundances and (if any are being tracked) the chemicals for this node.
        if (self%chemicalsCount > 0) then
-          call Hot_Halo_Gas_Composition(node,abundancesGas,fractionsChemical)
+          call Circumgalactic_Medium_Gas_Composition(node,abundancesGas,fractionsChemical)
        else
-          call Hot_Halo_Gas_Composition(node,abundancesGas                  )
+          call Circumgalactic_Medium_Gas_Composition(node,abundancesGas                  )
        end if
        ! Get density and temperature.
        coordinates             =  [radius,0.0d0,0.0d0]

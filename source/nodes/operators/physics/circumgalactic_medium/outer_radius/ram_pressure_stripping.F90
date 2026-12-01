@@ -21,12 +21,12 @@
   Implements a node operator class that evolves the :term:`CGM` outer radius in response to ram pressure stripping.
   !!}
 
-  use :: Cosmology_Parameters                      , only : cosmologyParametersClass
-  use :: Dark_Matter_Halo_Scales                   , only : darkMatterHaloScaleClass
-  use :: Hot_Halo_Outflows_Reincorporations        , only : hotHaloOutflowReincorporationClass
-  use :: Hot_Halo_Ram_Pressure_Stripping           , only : hotHaloRamPressureStrippingClass
-  use :: Hot_Halo_Ram_Pressure_Stripping_Timescales, only : hotHaloRamPressureTimescaleClass
-  use :: Hot_Halo_Outflows_Stripping               , only : hotHaloOutflowStrippingClass
+  use :: Cosmology_Parameters                                   , only : cosmologyParametersClass
+  use :: Dark_Matter_Halo_Scales                                , only : darkMatterHaloScaleClass
+  use :: Circumgalactic_Medium_Outflows_Reincorporations        , only : hotHaloOutflowReincorporationClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Stripping           , only : hotHaloRamPressureStrippingClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Stripping_Timescales, only : hotHaloRamPressureTimescaleClass
+  use :: Circumgalactic_Medium_Outflows_Stripping               , only : hotHaloOutflowStrippingClass
 
   !![
   <nodeOperator name="nodeOperatorCGMOuterRadiusRamPressureStripping" docformat="rst">

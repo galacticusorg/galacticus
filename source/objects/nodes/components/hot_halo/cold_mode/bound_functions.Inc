@@ -21,7 +21,7 @@
 Contains custom functions for the cold mode hot halo component.
 !!}
 
-double precision function Node_Component_Hot_Halo_Cole_Mode_Mass_Baryonic(self) result(massBaryonic)
+double precision function Node_Component_CGM_Cole_Mode_Mass_Baryonic(self) result(massBaryonic)
   !!{RST
   Return the baryonic mass for the very simple disk component.
   !!}
@@ -32,5 +32,5 @@ double precision function Node_Component_Hot_Halo_Cole_Mode_Mass_Baryonic(self) 
        &       +max(0.0d0,self%massCold     ()) &
        &       +max(0.0d0,self%outflowedMass())
   return
-end function Node_Component_Hot_Halo_Cole_Mode_Mass_Baryonic
+end function Node_Component_CGM_Cole_Mode_Mass_Baryonic
 
