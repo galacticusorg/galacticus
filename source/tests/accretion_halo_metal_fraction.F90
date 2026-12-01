@@ -50,7 +50,7 @@ program Tests_Accretion_Halo_Metal_Fraction
   class           (accretionHaloClass     ), pointer   :: accretionHalo_
   class           (cosmologyFunctionsClass), pointer   :: cosmologyFunctions_
   ! Gas mass [M☉] of the reservoirs.
-  double precision                         , parameter :: massGas      =1.0d8
+  double precision                         , parameter :: massGas            =1.0d8
   type            (inputParameters        )            :: parameters
   type            (varying_string         )            :: parameterFile
 
@@ -116,14 +116,14 @@ contains
     memoized results are reused.
     !!}
     implicit none
-    double precision                      , dimension(2)               :: fractions
-    class           (accretionHaloSimple ), intent(inout)              :: accretionHalo_
-    logical                               , intent(in   )              :: isHot
+    double precision                                     , dimension(2) :: fractions
+    class           (accretionHaloSimple ), intent(inout)               :: accretionHalo_
+    logical                               , intent(in   )               :: isHot
     double precision                      , intent(in   ), dimension(2) :: massesMetals
-    type            (treeNode            ), pointer                    :: node
-    class           (nodeComponentBasic  ), pointer                    :: basic
-    class           (nodeComponentHotHalo), pointer                    :: hotHalo
-    type            (abundances          )                             :: abundances_
+    type            (treeNode            ), pointer                     :: node
+    class           (nodeComponentBasic  ), pointer                     :: basic
+    class           (nodeComponentHotHalo), pointer                     :: hotHalo
+    type            (abundances          )                              :: abundances_
 
     node    => treeNode        (                 )
     basic   => node    %basic  (autoCreate=.true.)

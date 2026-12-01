@@ -539,12 +539,12 @@ contains
     !!}
     use :: Abundances_Structure, only : Abundances_Property_Count
     implicit none
-    type            (abundances)                                          :: fractionMetals
-    type            (abundances)                          , intent(in   ) :: massMetals
-    double precision                                      , intent(in   ) :: mass
+    type            (abundances)                                           :: fractionMetals
+    type            (abundances)                           , intent(in   ) :: massMetals
+    double precision                                       , intent(in   ) :: mass
     double precision            , allocatable, dimension(:), save          :: massesMetals
     !$omp threadprivate(massesMetals)
-    integer                                                               :: i
+    integer                                                                :: i
 
     if (.not.allocated(massesMetals)) allocate(massesMetals(Abundances_Property_Count()))
     call massMetals%serialize(massesMetals)
@@ -552,7 +552,7 @@ contains
        if (massesMetals(i) <= 0.0d0) then
           massesMetals(i)=0.0d0
        else
-          massesMetals(i)=+massesMetals(i)              &
+          massesMetals(i)=+         massesMetals(i)  &
                &          /max(mass,massesMetals(i))
        end if
     end do
@@ -573,8 +573,8 @@ contains
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
     class           (nodeComponentHotHalo        ), pointer       :: hotHalo
-    double precision                                              :: metallicityIGM    , rateReaccretionFractional, &
-         &                                                           rateMassReaccreted, rateMassFresh
+    double precision                                              :: metallicityIGM           , rateReaccretionFractional, &
+         &                                                           rateMassReaccreted       , rateMassFresh
 
     ! For the total accretion rate, sum over modes, so that gas lost from the CGM in each mode carries the metallicity of that mode's
     ! CGM.
