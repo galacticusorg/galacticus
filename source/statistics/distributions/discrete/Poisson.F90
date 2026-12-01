@@ -24,7 +24,8 @@
   !![
   <distributionFunctionDiscrete1D name="distributionFunctionDiscrete1DPoisson" docformat="rst">
    <description>
-   A Poisson 1D discrete distribution function class.
+   A Poisson distribution over the non-negative integers, with mean :math:`\lambda=`\ ``[mean]``, such that :math:`P(k) =
+   \lambda^k \mathrm{e}^{-\lambda}/k!`.
    </description>
   </distributionFunctionDiscrete1D>
   !!]

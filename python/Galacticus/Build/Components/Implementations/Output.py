@@ -11,6 +11,7 @@ from Galacticus.Build.Components.Utils import (
     is_output_intrinsic,
     output_type_map,
     _component_properties,
+    output_name_stem,
 )
 
 
@@ -276,14 +277,14 @@ def Implementation_Output_Names(build, class_dict, member):
         units_qty    = output.get('unitsQuantity')    or ''
         is_comoving  = output.get('isComoving')       or '.false.'
         comment      = output.get('comment', '')
+        stem         = output_name_stem(class_dict['name'], prop)
 
         if is_output_intrinsic(ptype):
             ot = output_type_map[ptype]
-            cap_prop = _ucfirst(prop['name'])
             if rank == 0:
                 function['content'] += (
                     f"{ot}Property                                   = {ot}Property+1\n"
-                    f"{ot}Properties({ot}Property)%name     ='{class_dict['name']}{cap_prop}'\n"
+                    f"{ot}Properties({ot}Property)%name     ='{stem}'\n"
                     f"{ot}Properties({ot}Property)%comment  ='{comment}'\n"
                     f"{ot}Properties({ot}Property)%units    ="
                     f"unitType(unitsInSI={units_in_si},"
@@ -298,7 +299,7 @@ def Implementation_Output_Names(build, class_dict, member):
                     for label in label_list:
                         function['content'] += (
                             f"{ot}Property                                   ={ot}Property+1\n"
-                            f"{ot}Properties({ot}Property)%name     ='{class_dict['name']}{cap_prop}{label}'\n"
+                            f"{ot}Properties({ot}Property)%name     ='{stem}{label}'\n"
                             f"{ot}Properties({ot}Property)%comment  ='{comment} [{label}]'\n"
                             f"{ot}Properties({ot}Property)%units    ="
                             f"unitType(unitsInSI={units_in_si},"
@@ -310,7 +311,7 @@ def Implementation_Output_Names(build, class_dict, member):
                     function['content'] += (
                         f"do i=1,{output['count']}\n"
                         f"   {ot}Property                                   ={ot}Property+1\n"
-                        f"   {ot}Properties({ot}Property)%name     ='{class_dict['name']}{cap_prop}'//{label}\n"
+                        f"   {ot}Properties({ot}Property)%name     ='{stem}'//{label}\n"
                         f"   {ot}Properties({ot}Property)%comment  ='{comment} [' //{label}//']'\n"
                         f"   {ot}Properties({ot}Property)%units    ="
                         f"unitType(unitsInSI={units_in_si},"
@@ -323,12 +324,11 @@ def Implementation_Output_Names(build, class_dict, member):
             units_desc_d   = output.get('unitsDescription', "''")
             units_qty_d    = output.get('unitsQuantity',    "''")
             cap_type       = _ucfirst(ptype)
-            cap_prop       = _ucfirst(prop['name'])
             function['content'] += (
                 f"output{cap_type}=self%{prop['name']}()\t\t\t   \n"
                 f"call output{cap_type}%outputNames(integerProperty,"
                 "integerProperties,doubleProperty,doubleProperties,time,"
-                f"'{class_dict['name']}{cap_prop}','{comment}',"
+                f"'{stem}','{comment}',"
                 f"{units_in_si_d},'{units_desc_d}','{units_qty_d}')\n"
             )
 

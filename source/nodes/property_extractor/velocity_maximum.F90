@@ -74,7 +74,8 @@ contains
       <defaultValue>var_str('VelocityMaximum')</defaultValue>
       <source>parameters</source>
       <description>
-      Name of the property.
+      The suffix of the name of the output property, which is named ``darkMatterProfileDMO`` followed by this suffix. Set it to
+      distinguish multiple instances of this extractor.
       </description>
     </inputParameter>
     <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" source="parameters"/>

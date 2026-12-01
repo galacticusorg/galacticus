@@ -11,6 +11,8 @@ workflow is given a *tier* by its ``Plan`` job, and every other job runs only if
     A subset chosen from the files a pull request changes: the two default Linux builds, the quick unit tests, and the model tests
     which run in a few minutes each. Tests too slow or too specialized for that (other build configurations, macOS, MPI,
     validation, benchmarks, profiling) are left to the full suite.
+    A pull request which would be given the full suite for what it changes, but carries the ``ci:rollup`` label, is given the
+    whole of this subset instead: its full suite is run by the rollup which will contain it.
 ``deploy``
     A push to ``master`` of content which has already passed the full suite. Nothing is retested: what is published is rebuilt
     from the commit on ``master`` (an executable records the commit it was built from) and published along with the validation
@@ -84,6 +86,8 @@ TIERS = ("skip", "pr", "full", "deploy", "blocked")
 
 # The label which runs the full suite on a pull request.
 LABEL_FULL = "ci:full"
+# The label by which a pull request is offered to the next rollup: its full suite is left to the rollup's own pull request.
+LABEL_ROLLUP = "ci:rollup"
 
 # Jobs which are not gated by the plan: the plan itself, and the gate which checks it.
 UNGATED_JOBS = ("Plan", "CI-Gate")
@@ -112,6 +116,10 @@ DEPLOY_JOBS = DEPLOY_BUILD_JOBS + ("Validate",) + PUBLISH_JOBS
 # Jobs which comment on a pull request, and so run only for one. `Validation-Report` needs the validation results, which only
 # the full suite produces.
 PULL_REQUEST_JOBS = {"Watch-Updates": ("pr", "full"), "Validation-Report": ("full",)}
+
+# Jobs which report on a build made for a pull request, and so run only for one, and only where that build runs. Each is mapped to
+# the job which makes its build.
+BUILD_REPORT_JOBS = {"Build-Profile-Report": "Build-Executable-Linux"}
 
 # The jobs of the `pr` tier, in groups which the path rules below select. The builds are not listed: they are brought in by the
 # `needs` of whichever of these jobs are selected.
@@ -159,6 +167,7 @@ PR_DEFERRED_ENTRIES = (
     "test-parallelTreeBuild.py",
     "test-luminosities-from-SFH-lightcone.py",
     "test-transfer-functions-axion.py",
+    "test-transfer-function-CAMB-cosmology.py",
     "test-power-spectrum-normalizer-amplitude-scalar.py",
     "test-luminosities-from-SED-lightcone.py",
     "test-promptCuspNFW.py",
@@ -448,6 +457,10 @@ def content_key(repository=REPOSITORY, revision="HEAD"):
     return digest.hexdigest()[:40]
 
 
+ROLLUP_REASON = (f"The pull request carries the `{LABEL_ROLLUP}` label, so the full suite is left to the rollup which will contain it: "
+                 "running the whole pull request subset instead. The merge queue will not admit this pull request by itself.")
+
+
 def plan(workflow, event, ref="", draft=False, labels=(), changed=None, tier=None, tested_run_id="", content="", run_id="",
          repository=REPOSITORY, base=None, lookup_failed=False, fork=False):
     """Return the plan for an event as a dictionary of the `Plan` job's outputs, plus a list of reasons for the summary.
@@ -508,6 +521,11 @@ def plan(workflow, event, ref="", draft=False, labels=(), changed=None, tier=Non
         elif LABEL_FULL in labels:
             tier = "full"
             reasons.append(f"The pull request carries the `{LABEL_FULL}` label.")
+        elif changed is None and LABEL_ROLLUP in labels:
+            tier = "pr"
+            groups = set(PR_GROUPS)
+            reasons.append("The files changed by this pull request could not be determined, which would select the full suite. "
+                           + ROLLUP_REASON)
         elif changed is None:
             tier = "full"
             reasons.append("The files changed by this pull request could not be determined; running the full suite.")
@@ -526,9 +544,16 @@ def plan(workflow, event, ref="", draft=False, labels=(), changed=None, tier=Non
                                       else ", and none was added."))
             forcing = sorted(file for file, selection in decisive.items() if selection == FULL)
             if forcing:
-                tier = "full"
                 reasons.append("Files whose effect can not be predicted from their path were changed: "
                                + ", ".join(f"`{file}`" for file in forcing[:10]) + (", ..." if len(forcing) > 10 else "") + ".")
+                if LABEL_ROLLUP in labels:
+                    # The pull request is to be tested by the full suite as part of a rollup. Until then it runs everything
+                    # that a pull request can run short of that, so that a rollup is not the first place it is built.
+                    tier = "pr"
+                    groups = set(PR_GROUPS)
+                    reasons.append(ROLLUP_REASON)
+                else:
+                    tier = "full"
             else:
                 for selection in decisive.values():
                     groups.update(selection)
@@ -600,6 +625,10 @@ def plan(workflow, event, ref="", draft=False, labels=(), changed=None, tier=Non
                 if name not in PULL_REQUEST_JOBS or (event == "pull_request" and tier in PULL_REQUEST_JOBS[name])]
         jobs += [name for name, tiers in PULL_REQUEST_JOBS.items()
                  if event == "pull_request" and tier in tiers and name in workflow.jobs and name not in jobs]
+        jobs = [name for name in jobs
+                if name not in BUILD_REPORT_JOBS or (event == "pull_request" and BUILD_REPORT_JOBS[name] in jobs)]
+        jobs += [name for name, build in BUILD_REPORT_JOBS.items()
+                 if event == "pull_request" and build in jobs and name in workflow.jobs and name not in jobs]
     outputs = {
         "tier": tier,
         "jobs": json.dumps(jobs),

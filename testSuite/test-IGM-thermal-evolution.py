@@ -13,6 +13,14 @@ requires the two temperatures to agree for 8 < z < 140. The atomic heating and c
 range. (Before October 2026 a mis-formed particle-number term, partly offset by spurious recombination cooling of the
 neutral gas, made the model's temperature too high by up to 70% at z=8.)
 
+It also checks the electron scattering optical depth written by the same model, which is measured from the final time (z=0
+here), against an independent integration of the model's own electron density history:
+
+    τ(z) = c σ_T ∫₀ᶻ n_e(z') / [(1+z') H(z')] dz'.
+
+(Before November 2026 the model integrated dτ/dz over time, rather than over redshift, and measured the optical depth
+from its earliest time while describing it as measured from z=0.)
+
 Andrew Benson, Claude
 """
 import os
@@ -27,6 +35,12 @@ from scipy.interpolate import interp1d
 
 # Relative tolerance on the temperature.
 TOLERANCE                   = 1.0e-3
+# Relative tolerance on the increment of the optical depth across each interval of the model's stored history (30 points per
+# decade of time), compared with a trapezoidal integration across that interval. Intervals across which the electron density
+# changes by more than JUMP_MAXIMUM (i.e. the abrupt switch-on of reionization, at which the trapezoidal rule fails) are
+# instead required only to lie within the bounds set by the integrand at the two ends of the interval.
+TOLERANCE_OPTICAL_DEPTH     = 1.0e-2
+JUMP_MAXIMUM                = 1.5
 # Range of redshifts over which the temperature is compared.
 REDSHIFT_MINIMUM            =   8.0
 REDSHIFT_MAXIMUM            = 140.0
@@ -111,4 +125,36 @@ if errorRelative[worst] > TOLERANCE:
     print(f"FAILED: IGM temperature differs from the adiabatic+Compton solution by {errorRelative[worst]:.2e} at z={compare[worst]:.2f} (model {temperatureModel[worst]:.4f} K, reference {temperatureReference[worst]:.4f} K)")
 else:
     print(f"SUCCESS: IGM temperature matches the adiabatic+Compton solution at {compare.size} redshifts in {REDSHIFT_MINIMUM:.0f} < z < {REDSHIFT_MAXIMUM:.0f} (maximum relative difference {errorRelative[worst]:.2e})")
+
+# Check the electron scattering optical depth. Compare its increment across each interval of the stored history with c σ_T
+# ∫ n_e/H d ln(1+z) across that interval, evaluated by the trapezoidal rule.
+opticalDepthModel     = igm["opticalDepth"][order]
+redshiftSorted        = redshift[order]
+densityElectronSorted = densityElectron[order]
+integrand             = SPEED_LIGHT*THOMSON_CROSS_SECTION*densityElectronSorted/hubble(redshiftSorted)
+step                  = np.diff(logOnePlusRedshift)
+incrementModel        = np.diff(opticalDepthModel)
+incrementReference    = 0.5*(integrand[1:]+integrand[:-1])*step
+jump                  = np.maximum(densityElectronSorted[1:]/densityElectronSorted[:-1],densityElectronSorted[:-1]/densityElectronSorted[1:])
+smooth                = jump < JUMP_MAXIMUM
+if opticalDepthModel[0] != 0.0:
+    print(f"FAILED: the optical depth at the final redshift (z={redshiftSorted[0]:.3f}) is {opticalDepthModel[0]:.3e}, not zero")
+    sys.exit(0)
+if np.any(incrementModel < 0.0):
+    print("FAILED: the optical depth does not increase with redshift")
+    sys.exit(0)
+if np.count_nonzero(smooth) < 0.9*smooth.size:
+    print(f"FAILED: too few intervals ({np.count_nonzero(smooth)} of {smooth.size}) are smooth enough to compare the optical depth")
+    sys.exit(0)
+errorOpticalDepth     = np.abs(incrementModel[smooth]/incrementReference[smooth]-1.0)
+worst                 = np.argmax(errorOpticalDepth)
+boundLower            = np.minimum(integrand[1:],integrand[:-1])*step
+boundUpper            = np.maximum(integrand[1:],integrand[:-1])*step
+outOfBounds           = ~smooth & ((incrementModel < boundLower*(1.0-TOLERANCE_OPTICAL_DEPTH)) | (incrementModel > boundUpper*(1.0+TOLERANCE_OPTICAL_DEPTH)))
+if errorOpticalDepth[worst] > TOLERANCE_OPTICAL_DEPTH:
+    print(f"FAILED: the increment of the IGM electron scattering optical depth differs from c σ_T ∫ n_e dt by {errorOpticalDepth[worst]:.2e} at z={redshiftSorted[1:][smooth][worst]:.2f}")
+elif np.any(outOfBounds):
+    print(f"FAILED: the increment of the IGM electron scattering optical depth across the interval ending at z={redshiftSorted[1:][outOfBounds][0]:.2f} lies outside the bounds set by the electron density at its ends")
+else:
+    print(f"SUCCESS: IGM electron scattering optical depth matches c σ_T ∫ n_e dt in {np.count_nonzero(smooth)} intervals (maximum relative difference {errorOpticalDepth[worst]:.2e}), and lies within bounds across {np.count_nonzero(~smooth)} (τ(z={redshiftSorted[-1]:.0f})={opticalDepthModel[-1]:.4f})")
 sys.exit(0)

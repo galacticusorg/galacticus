@@ -147,9 +147,11 @@ contains
 
   end subroutine Interface_CLASS_Initialize
 
-  subroutine Interface_CLASS_Perturbations(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,perturbationsDarkMatter,perturbationsBaryons)
+  subroutine Interface_CLASS_Perturbations(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,perturbationsDarkMatter,perturbationsBaryons,equationOfState0,equationOfStateA)
     !!{RST
-    Run CLASS as necessary to compute perturbations.
+    Run CLASS as necessary to compute perturbations. If given, ``equationOfState0`` and ``equationOfStateA`` are the parameters,
+    :math:`w_0` and :math:`w_a`, of a CPL dark energy equation of state, :math:`w(a)=w_0+w_a(1-a)` (see
+    ``Interface_CLASS_Dark_Energy``); otherwise the dark energy is a cosmological constant.
     !!}
     use               :: Cosmology_Parameters            , only : cosmologyParametersClass    , hubbleUnitsLittleH
     use               :: Dependencies                    , only : dependencyVersion           , dependencyVersionLabel
@@ -184,6 +186,7 @@ contains
     type            (varying_string          ), intent(  out), optional         :: fileName
     type            (table1DGeneric          ), intent(  out), optional         :: perturbationsDarkMatter             , perturbationsBaryons
     logical                                   , intent(inout), optional         :: wavenumberMaximumReached
+    double precision                          , intent(in   ), optional         :: equationOfState0                    , equationOfStateA
     double precision                          , allocatable  , dimension(:    ) :: wavenumbers                         , wavenumbersLogarithmic      , &
          &                                                                         perturbations_                      , redshiftsCombined
     double precision                          , allocatable  , dimension(:,:,:) :: perturbations
@@ -222,6 +225,18 @@ contains
     ! Add wavenumber resolution to descriptor.
     write (parameterLabel,'(i4)'  ) countPerDecade_
     call descriptor%addParameter("countPerDecade",parameterLabel)
+    ! Add the dark energy equation of state to the descriptor. This is done only if it is not a cosmological constant, so that the
+    ! descriptor is unchanged in that (default) case.
+    if (present(equationOfState0) .neqv. present(equationOfStateA)) &
+         & call Error_Report('both or neither of `equationOfState0` and `equationOfStateA` must be given'//{introspection:location})
+    if (present(equationOfState0)) then
+       if (.not.classDarkEnergyIsLambda(equationOfState0,equationOfStateA)) then
+          write (parameterLabel,'(e24.16)') equationOfState0
+          call descriptor%addParameter("w0_fld",trim(adjustl(parameterLabel)))
+          write (parameterLabel,'(e24.16)') equationOfStateA
+          call descriptor%addParameter("wa_fld",trim(adjustl(parameterLabel)))
+       end if
+    end if
     ! Add the unique label string to the descriptor.
     uniqueLabel=descriptor%serializeToString()        // &
          &      "_sourceDigest:"                      // &
@@ -312,7 +327,7 @@ contains
           end if
        end do
        ! Run CLASS to get perturbations.
-       call Interface_CLASS_Run(cosmologyParameters_,redshiftsCombined,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,perturbations=perturbations)
+       call Interface_CLASS_Run(cosmologyParameters_,redshiftsCombined,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,perturbations=perturbations,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
        ! Construct the output HDF5 file.
        !$ call hdf5Access  %set()
        hdf5WriteScope: block
@@ -414,7 +429,7 @@ contains
     use :: Numerical_Comparison, only : Values_Differ
     implicit none
     class           (cosmologyFunctionsClass), intent(inout)               :: cosmologyFunctions_
-    double precision                         , intent(  out)               :: equationOfState0          , equationOfStateA
+    double precision                         , intent(  out)               :: equationOfState0                   , equationOfStateA
     double precision                         , parameter                   :: expansionFactorOffset=1.0d-3
     double precision                         , parameter    , dimension(2) :: expansionFactorTest  =[0.5d0,0.1d0]
     integer                                                                :: i
@@ -426,16 +441,16 @@ contains
          &            )                                                                                            &
          &           /expansionFactorOffset
     do i=1,size(expansionFactorTest)
-       if     (                                                                                                        &
-            &  Values_Differ(                                                                                          &
-            &                cosmologyFunctions_%equationOfStateDarkEnergy(expansionFactor=expansionFactorTest(i)),    &
-            &                equationOfState0+equationOfStateA*(1.0d0-expansionFactorTest(i))                     ,    &
-            &                absTol=toleranceEquationOfStateCPL                                                        &
-            &               )                                                                                          &
-            & )                                                                                                        &
-            & call Error_Report(                                                                                       &
-            &                   'CLASS supports only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a)'// &
-            &                   {introspection:location}                                                               &
+       if     (                                                                                                                            &
+            &  Values_Differ(                                                                                                              &
+            &                cosmologyFunctions_%equationOfStateDarkEnergy(expansionFactor=expansionFactorTest(i)),                        &
+            &                equationOfState0+equationOfStateA*(1.0d0-expansionFactorTest(i))                     ,                        &
+            &                absTol=toleranceEquationOfStateCPL                                                                            &
+            &               )                                                                                                              &
+            & )                                                                                                                            &
+            & call Error_Report(                                                                                                           &
+            &                   'CLASS, CAMB and AxionCAMB support only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a)'// &
+            &                   {introspection:location}                                                                                   &
             &                  )
     end do
     return
