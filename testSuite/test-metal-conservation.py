@@ -122,6 +122,12 @@ def makeVariant(name, accretionHalo, metallicityVariable, perturbed=False, allow
             negativeAllowed = etree.SubElement(accretion, "accretionNegativeAllowed")
         negativeAllowed.set("value", "true")
         parameters.find(".//allowNegativeCGMMass").set("value", "true" if allowNegativeCGMMass else "false")
+        # Tighten the absolute ODE tolerance. The hot halo's abundances are integrated with the same absolute scale as its masses
+        # (a fraction of the halo mass), so their absolute errors can be large compared to the metal content of a small
+        # reservoir. When halos lose mass the unaccreted reservoir can be driven into deficit and then repaid to a small positive
+        # mass, at which point those errors (not any failure of conservation) gave metallicity errors of 1e-3 with the default
+        # tolerance. They fall to below 1e-7 with this tolerance.
+        parameters.find(".//mergerTreeNodeEvolver/odeToleranceAbsolute").set("value", "1.0e-12")
     parameterFile = f"outputs/{name}.xml"
     os.makedirs("outputs", exist_ok=True)
     parameters.write(parameterFile)
