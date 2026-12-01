@@ -6,10 +6,10 @@ window.PONOSV_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "7d816c3f644b67d2efded726ebef4387c4f64861",
-        "message": "Merge pull request #1907 from galacticusorg/rollup/2026-11-29\n\nchore(rollup): land #1900 and #1906\n",
-        "timestamp": "2026-11-30 14:18:22+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/7d816c3f644b67d2efded726ebef4387c4f64861"
+        "id": "6171b82819c72ae19673dec1ccbdb776668aa42b",
+        "message": "Merge pull request #1928 from galacticusorg/rollup/2026-11-30\n\nchore(rollup): land #1908, #1909, #1910, #1911, #1912, #1913, #1914, #1915, #1916, #1917, #1918, #1919, #1920, #1921, #1922, #1923, #1925, #1926 and #1927\n",
+        "timestamp": "2026-12-01 15:53:09+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/6171b82819c72ae19673dec1ccbdb776668aa42b"
     },
     "surfaceDensity": {
         "percentageBelow": 7.142857142857139,
