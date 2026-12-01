@@ -24,7 +24,8 @@ Implements a merger tree evolve profiler that does nothing.
   !![
   <mergerTreeEvolveProfiler name="mergerTreeEvolveProfilerNull" docformat="rst">
    <description>
-   A merger tree evolve profiler that does nothing.
+   A merger tree evolve profiler which records nothing: the data it is given for each evolution step are ignored. This is the
+   default profiler.
    </description>
   </mergerTreeEvolveProfiler>
   !!]

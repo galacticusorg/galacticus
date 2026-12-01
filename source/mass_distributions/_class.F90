@@ -27,17 +27,18 @@ module Mass_Distributions
   !!{RST
   Implements a class that provides mass distributions.
   !!}
-  use :: Coordinates                         , only : coordinate                     , coordinateCartesian
-  use :: Galactic_Structure_Options          , only : enumerationComponentTypeType   , enumerationMassTypeType, massTypeAll           , massTypeDark                     , &
-       &                                              massTypeBaryonic               , massTypeGalactic       , massTypeGaseous       , massTypeStellar                  , &
-       &                                              massTypeBlackHole              , componentTypeAll       , componentTypeUnknown  , massTypeUnknown                  , &
-       &                                              componentTypeDisk              , componentTypeSpheroid  , componentTypeBlackHole, enumerationStructureErrorCodeType, &
-       &                                              componentTypeNuclearStarCluster
-  use :: Numerical_Random_Numbers            , only : randomNumberGeneratorClass
-  use :: Tensors                             , only : tensorRank2Dimension3Symmetric
-  use :: Numerical_Interpolation             , only : interpolator
-  use :: Root_Finder                         , only : rootFinder
-  use :: Satellite_Dynamical_Friction_Gaseous, only : dynamicalFrictionGaseousClass
+  use, intrinsic :: ISO_C_Binding, only : c_intptr_t
+  use            :: Coordinates                         , only : coordinate                     , coordinateCartesian
+  use            :: Galactic_Structure_Options          , only : enumerationComponentTypeType   , enumerationMassTypeType, massTypeAll           , massTypeDark                     , &
+       &                                                         massTypeBaryonic               , massTypeGalactic       , massTypeGaseous       , massTypeStellar                  , &
+       &                                                         massTypeBlackHole              , componentTypeAll       , componentTypeUnknown  , massTypeUnknown                  , &
+       &                                                         componentTypeDisk              , componentTypeSpheroid  , componentTypeBlackHole, enumerationStructureErrorCodeType, &
+       &                                                         componentTypeNuclearStarCluster
+  use            :: Numerical_Random_Numbers            , only : randomNumberGeneratorClass
+  use            :: Tensors                             , only : tensorRank2Dimension3Symmetric
+  use            :: Numerical_Interpolation             , only : interpolator
+  use            :: Root_Finder                         , only : rootFinder
+  use            :: Satellite_Dynamical_Friction_Gaseous, only : dynamicalFrictionGaseousClass
   private
   public  :: massDistributionMatches_, massDistributionListAcquire, massDistributionListRelease
   
@@ -718,16 +719,20 @@ module Mass_Distributions
     ``velocity`` is a Cartesian velocity vector (a ``coordinateCartesian`` object); this is the only representation the
     implementations support and typing it explicitly avoids the silent, incorrect point-transformation of a velocity
     expressed in a non-Cartesian basis (see issue #75). For collisional (gaseous) distributions the drag is computed
-    using ``dynamicalFrictionGaseous_`` in place of the collisionless :cite:t:`chandrasekhar_dynamical_1943` formula.
+    using ``dynamicalFrictionGaseous_`` in place of the collisionless :cite:t:`chandrasekhar_dynamical_1943` formula. For a
+    composite distribution, if ``componentsEmbedded`` is true, the velocity distribution of each component is computed in the
+    potential of ``massDistributionEmbedding``. Otherwise (the default) each component is treated as self-gravitating, an
+    approximation which often avoids a numerical solution of the Jeans equation for each component.
     </description>
     <type>type(coordinateCartesian)</type>
     <pass>yes</pass>
-    <argument>class           (massDistributionClass        ), intent(inout) :: massDistributionEmbedding, massDistributionPerturber</argument>
-    <argument>double precision                               , intent(in   ) :: massPerturber                                       </argument>
-    <argument>class           (coordinate                   ), intent(in   ) :: coordinates                                         </argument>
-    <argument>type            (coordinateCartesian          ), intent(in   ) :: velocity                                            </argument>
-    <argument>double precision                               , intent(in   ) :: logarithmCoulomb                                    </argument>
-    <argument>class           (dynamicalFrictionGaseousClass), intent(inout) :: dynamicalFrictionGaseous_                           </argument>
+    <argument>class           (massDistributionClass        ), intent(inout)           :: massDistributionEmbedding, massDistributionPerturber</argument>
+    <argument>double precision                               , intent(in   )           :: massPerturber                                       </argument>
+    <argument>class           (coordinate                   ), intent(in   )           :: coordinates                                         </argument>
+    <argument>type            (coordinateCartesian          ), intent(in   )           :: velocity                                            </argument>
+    <argument>double precision                               , intent(in   )           :: logarithmCoulomb                                    </argument>
+    <argument>class           (dynamicalFrictionGaseousClass), intent(inout)           :: dynamicalFrictionGaseous_                           </argument>
+    <argument>logical                                        , intent(in   ), optional :: componentsEmbedded                                  </argument>
    </method>
    <method name="radiusFreefall" >
     <description>
@@ -1056,12 +1061,15 @@ module Mass_Distributions
       self%velocityDispersionRadialRadiusMinimum__=+huge(0.0d0)
       self%velocityDispersionRadialRadiusMaximum__=-huge(0.0d0)
       self%velocityDispersionRadialRadiusOuter__  =+huge(0.0d0)
+      self%velocityDispersionDistributionKey__    =0_c_intptr_t
+      self%velocityDispersionEmbeddingKey__       =0_c_intptr_t
     </code>
    </method>
    <data>type            (interpolator), allocatable               :: velocityDispersion1D__                                                                                       </data>
    <data>double precision              , allocatable, dimension(:) :: velocityDispersionRadialVelocity__                     , velocityDispersionRadialRadius__                    </data>
    <data>double precision                                          :: velocityDispersionRadialRadiusMinimum__   =+huge(0.0d0), velocityDispersionRadialRadiusMaximum__=-huge(0.0d0)</data>
    <data>double precision                                          :: velocityDispersionRadialRadiusOuter__     =+huge(0.0d0)                                                      </data>
+   <data>integer         (c_intptr_t  )                            :: velocityDispersionDistributionKey__       =0_c_intptr_t , velocityDispersionEmbeddingKey__      =0_c_intptr_t</data>
    <data>double precision                                          :: toleranceRelativeVelocityDispersion       =1.0d-6                                                            </data>
    <data>double precision                                          :: toleranceRelativeVelocityDispersionMaximum=1.0d-3                                                            </data>
    <data>logical                                                   :: tolerateVelocityDispersionFailure         =.false.                                                           </data>
@@ -1538,6 +1546,17 @@ contains
     type            (integrator                 )                             :: integrator_
     logical                                                                   :: remakeTable
 
+    ! The tabulated solution depends on both the mass distribution and the embedding mass distribution, so it can not be reused for
+    ! other mass distributions (for example, by a caller that requests the velocity dispersion of a self-gravitating distribution,
+    ! after another has requested it for the same distribution embedded in a total mass distribution). The table is keyed on the
+    ! addresses of the two mass distributions, and is discarded if either differs from those for which it was built.
+    if (allocated(self%velocityDispersionRadialVelocity__)) then
+       if     (                                                                            &
+            &   loc(massDistribution_        ) /= self%velocityDispersionDistributionKey__ &
+            &  .or.                                                                        &
+            &   loc(massDistributionEmbedding) /= self%velocityDispersionEmbeddingKey__    &
+            & ) call self%reset()
+    end if
     ! Determine if the table must be rebuilt.
     remakeTable=.false.
     if (.not.allocated(self%velocityDispersionRadialVelocity__)) then
@@ -1729,6 +1748,8 @@ contains
        self%velocityDispersionRadialRadiusMinimum__=radiusMinimum
        self%velocityDispersionRadialRadiusMaximum__=radiusMaximum
        self%velocityDispersionRadialRadiusOuter__  =radiusOuter_
+       self%velocityDispersionDistributionKey__    =loc(massDistribution_        )
+       self%velocityDispersionEmbeddingKey__       =loc(massDistributionEmbedding)
     end if
     return
   end subroutine jeansEquationSolver

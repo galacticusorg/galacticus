@@ -117,6 +117,7 @@ def test_stage_round_trip(workspace):
 
 
 def test_work(workspace):
+    pytest.importorskip('sklearn')  # The stage trains its emulators, which needs scikit-learn.
     root, executable = workspace
     components = [_component(root, 'first', executable, keywords={3: 'FAILEXIT'}), _component(root, 'second', executable)]
     stage = sg.Stage.create(str(root / 'stage.json'), components, training_processes=1)
@@ -144,6 +145,7 @@ def test_work(workspace):
 
 
 def test_killed_worker(workspace):
+    pytest.importorskip('sklearn')  # The stage trains its emulators, which needs scikit-learn.
     root, executable = workspace
     components = [_component(root, 'first', executable, keywords={0: 'SLEEP'})]
     stage = sg.Stage.create(str(root / 'stage.json'), components)
@@ -181,6 +183,7 @@ def test_killed_worker(workspace):
 
 
 def test_command_line(workspace, capsys):
+    pytest.importorskip('sklearn')  # The stage trains its emulators, which needs scikit-learn.
     sys.path.insert(0, os.path.join(os.environ['GALACTICUS_EXEC_PATH'], 'scripts', 'emulation'))
     import emulatorStageWorker
     root, executable = workspace

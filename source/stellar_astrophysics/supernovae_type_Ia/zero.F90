@@ -24,7 +24,7 @@
   !![
   <supernovaeTypeIa name="supernovaeTypeIaZero" docformat="rst">
    <description>
-   A supernovae type Ia class which produces zero supernovae.
+   A type Ia supernovae class in which no type Ia supernovae occur: the number of supernovae, and their yields, are always zero.
    </description>
   </supernovaeTypeIa>
   !!]

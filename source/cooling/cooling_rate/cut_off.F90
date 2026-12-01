@@ -17,8 +17,10 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
-  Implementation of a cooling rate class which modifies another cooling rate by cutting off cooling above some virial velocity.
+  Implementation of a cooling rate class which modifies another cooling rate by cutting off cooling below some virial velocity.
   !!}
 
   use :: Cosmology_Functions    , only : cosmologyFunctions , cosmologyFunctionsClass
@@ -47,7 +49,7 @@
   !!]
   type, extends(coolingRateClass) :: coolingRateCutOff
      !!{RST
-     Implementation of cooling rate class which modifies another cooling rate by cutting off cooling above some virial velocity.
+     Implementation of cooling rate class which modifies another cooling rate by cutting off cooling below some virial velocity.
      !!}
      private
      class           (cosmologyFunctionsClass  ), pointer :: cosmologyFunctions_  => null()
@@ -110,7 +112,8 @@ contains
       <defaultValue>0.0d0</defaultValue>
       <source>parameters</source>
       <description>
-      The redshift below which cooling is suppressed in the "cut-off" cooling rate modifier method.
+      The redshift below (for ``[whenCutOff]``\ :math:`=`\ ``after``) or above (for ``[whenCutOff]``\ :math:`=`\ ``before``) which
+      cooling is suppressed in the "cut-off" cooling rate modifier method.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
