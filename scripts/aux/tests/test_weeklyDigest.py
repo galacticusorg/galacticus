@@ -119,3 +119,29 @@ def test_markdown_to_slack():
         '*Merger trees*',
         '• Fixed *the* walker. <https://github.com/org/repo/pull/12|#12>',
     ]
+
+
+def test_split_for_slack():
+    sections = []
+    for i in range(6):
+        bullets = '\n'.join(f'- Change {i}.{j} described at some length. [#{j}](https://github.com/org/repo/pull/{j})'
+                            for j in range(8))
+        sections.append(f'### Section {i}\n{bullets}')
+    text     = '## Galacticus weekly digest\n\nAn overview.\n\n' + '\n\n'.join(sections)
+    limit    = 1000
+    messages = digest.split_for_slack(text, limit)
+    assert len(messages) > 1
+    assert all(len(message) <= limit for message in messages)
+    # Nothing is lost or reordered: the messages together hold every converted line, in order.
+    expected = [line for line in digest.markdown_to_slack(text).splitlines() if line.strip()]
+    actual   = [line for message in messages for line in message.splitlines() if line.strip()]
+    assert actual == expected
+    # Sections short enough to fit are never split across messages.
+    for i in range(6):
+        holders = [m for m in messages if f'Change {i}.' in m]
+        assert len(holders) == 1 and f'*Section {i}*' in holders[0]
+
+
+def test_split_for_slack_long_line():
+    messages = digest.split_for_slack('x' * 2500, 1000)
+    assert [len(m) for m in messages] == [1000, 1000, 500]
