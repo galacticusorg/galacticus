@@ -266,8 +266,8 @@ contains
     double precision                                                               :: fuzzyDMMass    , fuzzyDMDensityFraction
     type            (lockDescriptor                     )                          :: fileLock
     
-    ! Open and read the HDF5 data file.
-    call File_Lock(self%fileName,fileLock)
+    ! Open and read the HDF5 data file. The file is only read here, so a shared lock suffices.
+    call File_Lock(self%fileName,fileLock,lockIsShared=.true.)
     !$ call hdf5Access%set()
     hdf5ReadScope: block
       type(hdf5File ) :: fileObject
