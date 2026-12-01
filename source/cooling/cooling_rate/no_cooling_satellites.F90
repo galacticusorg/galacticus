@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a cooling rate class which modifies another cooling rate by cutting off cooling in satellites.
   !!}
@@ -42,7 +44,7 @@
 
   interface coolingRateNoCoolingSatellites
      !!{RST
-     Constructors for the cut off cooling rate class.
+     Constructors for the no cooling in satellites cooling rate class.
      !!}
      module procedure noCoolingSatellitesConstructorParameters
      module procedure noCoolingSatellitesConstructorInternal
@@ -52,7 +54,7 @@ contains
 
   function noCoolingSatellitesConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the cut off cooling rate class which builds the object from a parameter set.
+    Constructor for the no cooling in satellites cooling rate class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -73,7 +75,7 @@ contains
 
   function noCoolingSatellitesConstructorInternal(coolingRate_) result(self)
     !!{RST
-    Internal constructor for the cut off cooling rate class.
+    Internal constructor for the no cooling in satellites cooling rate class.
     !!}
     type (coolingRateNoCoolingSatellites)                        :: self
     class(coolingRateClass              ), intent(in   ), target :: coolingRate_
@@ -86,7 +88,7 @@ contains
 
   subroutine noCoolingSatellitesDestructor(self)
     !!{RST
-    Destructor for the cut off cooling rate class.
+    Destructor for the no cooling in satellites cooling rate class.
     !!}
     implicit none
     type(coolingRateNoCoolingSatellites), intent(inout) :: self

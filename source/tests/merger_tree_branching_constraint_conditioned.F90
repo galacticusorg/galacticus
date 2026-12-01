@@ -43,8 +43,10 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
   use            :: Galacticus_Nodes                    , only : mergerTree                                                  , &
   &                                                              treeNode
   use            :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
-  use            :: Merger_Tree_Branching               , only : mergerTreeBranchingProbabilityConstraintConditioned         , &
-  &                                                              mergerTreeBranchingProbabilityGeneralizedPressSchechter
+  use            :: Merger_Tree_Branching               , only : mergerTreeBranchingProbabilityClass                         , &
+  &                                                              mergerTreeBranchingProbabilityConstraintConditioned         , &
+  &                                                              mergerTreeBranchingProbabilityGeneralizedPressSchechter     , &
+  &                                                              mergerTreeBranchingProbabilityParkinsonColeHelly
   use            :: Merger_Tree_Branching_Modifiers     , only : mergerTreeBranchingProbabilityModifierIdentity
   use            :: Merger_Trees_Build_Mass_Resolution  , only : mergerTreeMassResolutionFixed
   use            :: Numerical_Constants_Math            , only : Pi
@@ -73,13 +75,20 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
   type            (excursionSetBarrierCriticalOverdensity                      )                                                             :: excursionSetBarrier_
   type            (excursionSetFirstCrossingLinearBarrier                      )                                                             :: excursionSetFirstCrossing_
   type            (mergerTreeBranchingProbabilityModifierIdentity              )                                                             :: modifier_
-  type            (mergerTreeBranchingProbabilityGeneralizedPressSchechter     )                                                             :: wrapped
+  type            (mergerTreeBranchingProbabilityGeneralizedPressSchechter     ), target                                                     :: wrapped                                                                 , &
+       &                                                                                                                                        wrappedLowerHalf
+  type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), target                                                     :: wrappedParkinsonColeHelly
+  class           (mergerTreeBranchingProbabilityClass                         ), pointer                                                    :: wrapped_
   type            (mergerTreeMassResolutionFixed                               )                                                             :: massResolution_
   type            (randomNumberGeneratorGSL                                    )                                                             :: randomNumberGenerator_
   type            (mergerTree                                                  ), target                                                     :: tree
   type            (treeNode                                                    ), target                                                     :: node
-  ! Cases use a wide window at two redshifts, and the default window, which needs a finer tabulation.
-  integer                                                                       , parameter                                                  :: countCase                          =3                                   , &
+  ! Cases use a wide window at two redshifts, and the default window, which needs a finer tabulation, all with a wrapped object
+  ! which uses the full range of its distribution function. Two further cases repeat the first, and two more the default window,
+  ! with wrapped objects which draw only the smaller member of each split: generalized Press-Schechter, and Parkinson-Cole-Helly
+  ! with G=1 (for which the rates are the same).
+  integer                                                                       , parameter                                                  :: countCase                          =7                                   , &
+       &                                                                                                                                        countCaseFullRange                 =3                                   , &
        &                                                                                                                                        countFine                          =20000                               , &
        &                                                                                                                                        countParent                        =3                                   , &
        &                                                                                                                                        countFraction                      =5                                   , &
@@ -89,14 +98,18 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
        &                                                                                                                                        massResolutionFixed                =1.0d10                              , &
        &                                                                                                                                        stepDelta                          =0.01d0                              , &
        &                                                                                                                                        massMinimum                        =1.0d6
-  double precision                                                              , dimension(              countCase             ), parameter :: redshiftConstraint                 =[1.00d0,3.00d0,1.000d0]             , &
-       &                                                                                                                                        windowsLogMass                     =[0.30d0,0.30d0,0.050d0]             , &
-       &                                                                                                                                        stepsLogMass                       =[0.02d0,0.02d0,0.005d0]
+  double precision                                                              , dimension(              countCase             ), parameter :: redshiftConstraint                 =[1.00d0,3.00d0,1.000d0,1.00d0,1.00d0,1.000d0,1.000d0], &
+       &                                                                                                                                        windowsLogMass                     =[0.30d0,0.30d0,0.050d0,0.30d0,0.30d0,0.050d0,0.050d0], &
+       &                                                                                                                                        stepsLogMass                       =[0.02d0,0.02d0,0.005d0,0.02d0,0.02d0,0.005d0,0.005d0]
   ! Offsets of the critical overdensity from the constraint at which the tabulation is checked. The largest comes first, so that
   ! the table is built only once.
   double precision                                                              , dimension(countOffset                         ), parameter :: deltaOffsets                       =[1.00d0,0.30d0]
-  ! For the default window the parents include masses just above the window, where the expectation is hardest to converge.
-  double precision                                                              , dimension(countParent  ,countCase             ), parameter :: massesParent                       =reshape([3.0d12,1.0d13,3.0d13,3.0d12,1.0d13,3.0d13,1.1d12,2.0d12,1.0d13],[countParent,countCase])
+  ! For the default window the parents include masses just above the window, where the expectation is hardest to converge, and
+  ! twice the mass of the constraint, where both members of an equal split lie in the window. If only the smaller member of a
+  ! split is drawn, the upper edge of the window is carried to larger masses by the sub-resolution mass loss alone, and so stays
+  ! sharp, as there are no small jumps to smooth it, and the backward equation can not be checked by finite differences near it.
+  ! The parent just above the window is then a little further from it.
+  double precision                                                              , dimension(countParent  ,countCase             ), parameter :: massesParent                       =reshape([3.0d12,1.0d13,3.0d13,3.0d12,1.0d13,3.0d13,1.1d12,2.0d12,1.0d13,3.0d12,1.0d13,3.0d13,3.0d12,1.0d13,3.0d13,1.2d12,2.0d12,1.0d13,1.2d12,2.0d12,1.0d13],[countParent,countCase])
   ! Each redshift has its own objects, rather than assigning a constructor result onto an object already in use.
   !![
   <workaround type="gfortran" PR="110626" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=110626" docformat="rst">
@@ -120,10 +133,11 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
   double precision                                                              , dimension(countParent+countNearTop            )            :: massesInitial
   double precision                                                              , dimension(countParent+countNearTop,countOffset)            :: expectationsInitial
   double precision                                                              , dimension(countFraction                       ), parameter :: fractionsSought                    =[1.0d-3,1.0d-2,0.25d0,0.50d0,0.75d0]
-  ! Tolerances. The largest deviations attained are 0.16% (first step), 0.57% (backward equation), 0.47% (grid convergence), and
-  ! 0.016% (inversion of the cumulative rate). A quadrature that does not resolve the default window fails the grid convergence
-  ! assertions by up to 7%. Omitting the growth factor from the tabulated rates fails 36 of these assertions, and omitting it
-  ! from only the sub-resolution mass loss fails 5 of them.
+  ! Tolerances. The largest deviations attained are 0.28% (first step), 0.57% (backward equation), 0.47% (grid convergence), and
+  ! 0.010% (inversion of the cumulative rate). A quadrature that does not resolve the default window fails the grid convergence
+  ! assertions by up to 7%. Omitting the draws of exactly half of the parent mass, for objects which draw only the smaller member
+  ! of a split, fails 8 of these assertions, by up to 4%. Omitting the growth factor from the tabulated rates fails 36 of these
+  ! assertions, and omitting it from only the sub-resolution mass loss fails 5 of them.
   double precision                                                              , parameter                                                  :: toleranceFirstStep                 =1.0d-2                              , &
        &                                                                                                                                        toleranceResidual                  =2.0d-2                              , &
        &                                                                                                                                        toleranceConvergence               =1.0d-2                              , &
@@ -151,6 +165,7 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
        &                                                                                                                                        windowLogMass                                                           , &
        &                                                                                                                                        stepLogMass
   double precision                                                              , dimension(countParent                         )            :: massParents
+  logical                                                                                                                                    :: lowerHalfOnly
   integer                                                                                                                                    :: i                                                                       , &
        &                                                                                                                                        j                                                                       , &
        &                                                                                                                                        k
@@ -175,6 +190,8 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
   excursionSetFirstCrossing_         =excursionSetFirstCrossingLinearBarrier        (fractionalTimeStep=1.0d-3,excursionSetBarrier_=excursionSetBarrier_,cosmologicalMassVariance_=cosmologicalMassVariance_)
   modifier_                          =mergerTreeBranchingProbabilityModifierIdentity()
   wrapped                            =mergerTreeBranchingProbabilityGeneralizedPressSchechter(deltaStepMaximum=1.0d-1,massMinimum=massMinimum,smoothAccretion=.true.,distributionFunctionLowerHalfOnly=.false.,distributionFunctionNormalize=.true.,cosmologyFunctions_=cosmologyFunctions_,criticalOverdensity_=criticalOverdensity_,cosmologicalMassVariance_=cosmologicalMassVariance_,excursionSetFirstCrossing_=excursionSetFirstCrossing_,mergerTreeBranchingProbabilityModifier_=modifier_)
+  wrappedLowerHalf                   =mergerTreeBranchingProbabilityGeneralizedPressSchechter(deltaStepMaximum=1.0d-1,massMinimum=massMinimum,smoothAccretion=.true.,distributionFunctionLowerHalfOnly=.true. ,distributionFunctionNormalize=.true.,cosmologyFunctions_=cosmologyFunctions_,criticalOverdensity_=criticalOverdensity_,cosmologicalMassVariance_=cosmologicalMassVariance_,excursionSetFirstCrossing_=excursionSetFirstCrossing_,mergerTreeBranchingProbabilityModifier_=modifier_)
+  wrappedParkinsonColeHelly          =mergerTreeBranchingProbabilityParkinsonColeHelly       (G0=1.0d0,gamma1=0.0d0,gamma2=0.0d0,accuracyFirstOrder=0.1d0,precisionHypergeometric=1.0d-6,hypergeometricTabulate=.false.,cdmAssumptions=.false.,tolerateRoundOffErrors=.false.,cosmologicalMassVariance_=cosmologicalMassVariance_,criticalOverdensity_=criticalOverdensity_)
   massResolution_                    =mergerTreeMassResolutionFixed                 (massResolution=massResolutionFixed)
   randomNumberGenerator_             =randomNumberGeneratorGSL                      (8213_c_long)
   node%hostTree => tree
@@ -184,16 +201,28 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
      windowLogMass=windowsLogMass(  i)
      stepLogMass  =stepsLogMass  (  i)
      massParents  =massesParent  (:,i)
+     lowerHalfOnly=i > countCaseFullRange
+     select case (i-countCaseFullRange)
+     case (1,3)
+        wrapped_ => wrappedLowerHalf
+        call Unit_Tests_Begin_Group("generalized Press-Schechter, lower half only")
+     case (2,4)
+        wrapped_ => wrappedParkinsonColeHelly
+        call Unit_Tests_Begin_Group("Parkinson-Cole-Helly, G = 1")
+     case default
+        wrapped_ => wrapped
+        call Unit_Tests_Begin_Group("generalized Press-Schechter, full range")
+     end select
      write (label,'(f4.1)') redshiftConstraint(i)
      call Unit_Tests_Begin_Group("z₁ = "//trim(adjustl(label)))
      write (label,'(f5.3)') windowLogMass
      call Unit_Tests_Begin_Group("window = ± "//trim(adjustl(label)))
      timeConstraint    =+cosmologyFunctions_      %cosmicTime(expansionFactor=1.0d0/(1.0d0+redshiftConstraint(i)))
-     deltaConstraint   =+criticalOverdensity_     %value     (time=timeConstraint,mass=massConstraint)             &
+     deltaConstraint   =+criticalOverdensity_     %value     (time=timeConstraint,mass=massConstraint)    &
           &             /linearGrowth_            %value     (time=timeConstraint                    )
      varianceConstraint=+cosmologicalMassVariance_%rootVariance(time=timePresent ,mass=massConstraint)**2
-     conditioned    (i)=mergerTreeBranchingProbabilityConstraintConditioned(deltaConstraint,varianceConstraint,windowLogMass,      stepLogMass,      stepDelta,0.1d0,wrapped,massResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,linearGrowth_)
-     conditionedFine(i)=mergerTreeBranchingProbabilityConstraintConditioned(deltaConstraint,varianceConstraint,windowLogMass,0.5d0*stepLogMass,0.5d0*stepDelta,0.1d0,wrapped,massResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,linearGrowth_)
+     conditioned    (i)=mergerTreeBranchingProbabilityConstraintConditioned(deltaConstraint,varianceConstraint,windowLogMass,      stepLogMass,      stepDelta,0.1d0,wrapped_,massResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,linearGrowth_)
+     conditionedFine(i)=mergerTreeBranchingProbabilityConstraintConditioned(deltaConstraint,varianceConstraint,windowLogMass,0.5d0*stepLogMass,0.5d0*stepDelta,0.1d0,wrapped_,massResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,linearGrowth_)
      ! One step away from the constraint the expectation is the step multiplied by the rate of producing a progenitor in the
      ! window, as nothing else has yet contributed. This fixes the normalization of the rates used in the tabulation, including
      ! the conversion to the present-day-scaled critical overdensity. Limited by the quadrature across the edges of the window.
@@ -212,25 +241,25 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
         write (label,'(f4.2)') deltaOffsets(k)
         call Unit_Tests_Begin_Group("δ₁ - δ = "//trim(adjustl(label)))
         do j=1,countParent
-           massParent=massParents(j)
-           H         =conditioned(i)%progenitorExpectation(massParent,delta,massResolutionFixed,node)
-           derivative=-(                                                                                                   &
-                &       +conditioned(i)%progenitorExpectation(massParent,delta+stepDelta,massResolutionFixed,node)         &
-                &       -conditioned(i)%progenitorExpectation(massParent,delta-stepDelta,massResolutionFixed,node)         &
-                &      )                                                                                                   &
-                &     /2.0d0                                                                                               &
-                &     /stepDelta
-           gradient  =+(                                                                                                   &
-                &       +conditioned(i)%progenitorExpectation(massParent*exp(+stepLogMass),delta,massResolutionFixed,node) &
-                &       -conditioned(i)%progenitorExpectation(massParent*exp(-stepLogMass),delta,massResolutionFixed,node) &
-                &      )                                                                                                   &
-                &     /2.0d0                                                                                               &
-                &     /stepLogMass
+           massParent  =massParents(j)
+           H           =conditioned(i)%progenitorExpectation(massParent,delta,massResolutionFixed,node)
+           derivative  =-(                                                                                                   &
+                &         +conditioned(i)%progenitorExpectation(massParent,delta+stepDelta,massResolutionFixed,node)         &
+                &         -conditioned(i)%progenitorExpectation(massParent,delta-stepDelta,massResolutionFixed,node)         &
+                &        )                                                                                                   &
+                &       /2.0d0                                                                                               &
+                &       /stepDelta
+           gradient    =+(                                                                                                   &
+                &         +conditioned(i)%progenitorExpectation(massParent*exp(+stepLogMass),delta,massResolutionFixed,node) &
+                &         -conditioned(i)%progenitorExpectation(massParent*exp(-stepLogMass),delta,massResolutionFixed,node) &
+                &        )                                                                                                   &
+                &       /2.0d0                                                                                               &
+                &       /stepLogMass
            growthFactor=+cosmologicalMassVariance_%rootVariance(time=time       ,mass=massParent) &
                 &       /cosmologicalMassVariance_%rootVariance(time=timePresent,mass=massParent)
-           drift     =+wrapped%fractionSubresolution(massParent,delta,time,massResolutionFixed,node) &
-                &     *growthFactor
-           expected  =-drift*gradient+integralBackward(massParent,delta)
+           drift       =+wrapped_%fractionSubresolution(massParent,delta,time,massResolutionFixed,node) &
+                &       *growthFactor
+           expected    =-drift*gradient+integralBackward(massParent,delta)
            write (label,'(e8.1)') massParent
            call Assert('backward equation, M = '//trim(adjustl(label)),derivative,expected,relTol=toleranceResidual)
            HFine=conditionedFine(i)%progenitorExpectation(massParent,delta,massResolutionFixed,node)
@@ -244,7 +273,7 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
      ! Halos can not gain mass going back in time, so masses below the window can never contribute.
      massParent=massConstraint*exp(-windowLogMass-3.0d0*stepLogMass)
      call Assert('expectation vanishes below the window',conditioned(i)%progenitorExpectation(massParent,deltaConstraint-deltaOffsets(1),massResolutionFixed,node),0.0d0)
-     ! The conditioned rate must be the symmetrized rate multiplied by the ratio of expectations.
+     ! The conditioned rate must be the rate at which the pair is drawn multiplied by the ratio of expectations.
      massParent=1.0d13
      do j=1,3
         select case (j)
@@ -255,27 +284,26 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
         case (3)
            massDrawn=massParent-0.5d0*massResolutionFixed ! Unresolved complement.
         end select
-        rateExpected=+wrapped%rate(massParent,delta,time,massDrawn           ,node)
-        if (massParent-massDrawn >= massResolutionFixed) rateExpected=rateExpected+wrapped%rate(massParent,delta,time,massParent-massDrawn,node)
-        rateExpected=+0.5d0                                                                  &
-             &       *rateExpected                                                           &
+        rateExpected=+rateWrapped(massParent,delta,time,massDrawn)
+        if (massParent-massDrawn >= massResolutionFixed) rateExpected=rateExpected+rateWrapped(massParent,delta,time,massParent-massDrawn)
+        rateExpected=+rateExpected                                                                    &
              &       *conditioned(i)%progenitorExpectation(massDrawn ,delta,massResolutionFixed,node) &
              &       /conditioned(i)%progenitorExpectation(massParent,delta,massResolutionFixed,node)
         call Assert('conditioned rate',conditioned(i)%rate(massParent,delta,time,massDrawn,node),rateExpected,relTol=toleranceExact)
      end do
      ! Quantities unaffected by the conditioning are forwarded unchanged.
-     call Assert('sub-resolution fraction forwarded',conditioned(i)%fractionSubresolution(massParent,delta,time,massResolutionFixed,node),wrapped%fractionSubresolution(massParent,delta,time,massResolutionFixed,node),relTol=toleranceExact)
+     call Assert('sub-resolution fraction forwarded',conditioned(i)%fractionSubresolution(massParent,delta,time,massResolutionFixed,node),wrapped_%fractionSubresolution(massParent,delta,time,massResolutionFixed,node),relTol=toleranceExact)
      ! The maximum step is that of the wrapped object, limited to a fraction (here 0.1) of the distance remaining to the
      ! constraint. Steps are in the critical overdensity at the current time, so that distance, which is scaled to the present
      ! day, is converted using the growth factor of the root variance. In this Einstein-de Sitter cosmology that factor is the
      ! linear growth factor, D(t)=(t/t₀)^⅔, independent of mass. Here the limit applies, so the step is reduced. Within a
      ! negligible distance of the constraint the limit is lifted, so that the constraint can be reached.
-     call Assert('maximum step limited near constraint',conditioned(i)%stepMaximum(massParent,delta,time,massResolutionFixed) < wrapped%stepMaximum(massParent,delta,time,massResolutionFixed),.true.)
+     call Assert('maximum step limited near constraint',conditioned(i)%stepMaximum(massParent,delta,time,massResolutionFixed) < wrapped_%stepMaximum(massParent,delta,time,massResolutionFixed),.true.)
      call Assert(                                                                       &
           &      'maximum step is a fraction of remaining distance'                   , &
           &      conditioned(i)%stepMaximum(massParent,delta,time,massResolutionFixed), &
           &      min(                                                                   &
-          &          wrapped%stepMaximum(massParent,delta,time,massResolutionFixed)   , &
+          &          wrapped_%stepMaximum(massParent,delta,time,massResolutionFixed)  , &
           &          +0.1d0                                                             &
           &          *(deltaConstraint-delta)                                           &
           &          *(time/timePresent)**(2.0d0/3.0d0)                                 &
@@ -285,7 +313,7 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
      call Assert(                                                                                                                                                                                                                 &
           &      'maximum step forwarded at constraint'                                                                                                                                                                         , &
           &      conditioned(i)%stepMaximum(massParent,deltaConstraint*(1.0d0-1.0d-7),criticalOverdensity_%timeOfCollapse(criticalOverdensity=deltaConstraint*(1.0d0-1.0d-7),mass=massConstraint,node=node),massResolutionFixed), &
-          &      wrapped       %stepMaximum(massParent,deltaConstraint*(1.0d0-1.0d-7),criticalOverdensity_%timeOfCollapse(criticalOverdensity=deltaConstraint*(1.0d0-1.0d-7),mass=massConstraint,node=node),massResolutionFixed), &
+          &      wrapped_      %stepMaximum(massParent,deltaConstraint*(1.0d0-1.0d-7),criticalOverdensity_%timeOfCollapse(criticalOverdensity=deltaConstraint*(1.0d0-1.0d-7),mass=massConstraint,node=node),massResolutionFixed), &
           &      relTol=toleranceExact                                                                                                                                                                                            &
           &     )
      ! The branch mass returned must invert the cumulative rate. The accuracy is limited by that of the integrals in the class.
@@ -296,12 +324,14 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
      end do
      call Unit_Tests_End_Group()
      call Unit_Tests_End_Group()
+     call Unit_Tests_End_Group()
   end do
   ! Extending the table, to larger masses and to lower critical overdensities, must leave the expectation exactly unchanged where
   ! it was previously tabulated, so that trees do not depend on the order in which they are built. A step in critical overdensity
   ! differing from those above gives this object a table of its own.
   call Unit_Tests_Begin_Group("table extension")
   i                 =1
+  lowerHalfOnly     =.false.
   windowLogMass     =windowsLogMass(i)
   timeConstraint    =+cosmologyFunctions_      %cosmicTime(expansionFactor=1.0d0/(1.0d0+redshiftConstraint(i)))
   deltaConstraint   =+criticalOverdensity_     %value     (time=timeConstraint,mass=massConstraint)             &
@@ -357,6 +387,48 @@ contains
     return
   end function rateDraw
 
+  double precision function rateDrawPair(massHalo,massDrawn)
+    !!{RST
+    The analytic rate per unit drawn mass and per unit present-day-scaled critical overdensity at which a split producing the given
+    mass and its complement is drawn through the given mass: half of the first crossing rate if either member of the pair may be
+    drawn, and all of it, for the smaller member only, otherwise.
+    !!}
+    implicit none
+    double precision, intent(in   ) :: massHalo, massDrawn
+
+    if (lowerHalfOnly) then
+       if (massDrawn > 0.5d0*massHalo) then
+          rateDrawPair=+0.0d0
+       else
+          rateDrawPair=+      rateDraw(massHalo,massDrawn)
+       end if
+    else
+       rateDrawPair   =+0.5d0*rateDraw(massHalo,massDrawn)
+    end if
+    return
+  end function rateDrawPair
+
+  double precision function rateWrapped(massHalo,delta,time,massDrawn)
+    !!{RST
+    The rate at which the wrapped object draws a split through the given mass, as in ``rateDrawPair``, but using the rate given by
+    the wrapped object.
+    !!}
+    implicit none
+    double precision, intent(in   ) :: massHalo, delta    , &
+         &                             time    , massDrawn
+
+    if (lowerHalfOnly) then
+       if (massDrawn > 0.5d0*massHalo) then
+          rateWrapped=+0.0d0
+       else
+          rateWrapped=+      wrapped_%rate(massHalo,delta,time,massDrawn,node)
+       end if
+    else
+       rateWrapped   =+0.5d0*wrapped_%rate(massHalo,delta,time,massDrawn,node)
+    end if
+    return
+  end function rateWrapped
+
   double precision function gainWindow(massHalo)
     !!{RST
     The rate of producing a progenitor in the window, by drawing it directly or as the complement of the drawn mass.
@@ -370,8 +442,7 @@ contains
     do k=1,countFine
        x         =massConstraint*exp(windowLogMass*(2.0d0*(dble(k)-0.5d0)/dble(countFine)-1.0d0))
        gainWindow=+gainWindow                                                                     &
-            &     +0.5d0                                                                          &
-            &     *(rateDraw(massHalo,x)+rateDraw(massHalo,massHalo-x))                           &
+            &     +(rateDrawPair(massHalo,x)+rateDrawPair(massHalo,massHalo-x))                   &
             &     *x                                                                              &
             &     *2.0d0*windowLogMass/dble(countFine)
     end do
@@ -392,7 +463,8 @@ contains
 
   double precision function integralBackward(massHalo,delta)
     !!{RST
-    The jump term of the backward equation: draws of mass in the lower half, integrated over the logarithm of the drawn mass, and in the upper half, integrated over the logarithm of the complement.
+    The jump term of the backward equation: draws of mass in the lower half, integrated over the logarithm of the drawn mass, and
+    in the upper half, integrated over the logarithm of the complement.
     !!}
     implicit none
     double precision, intent(in   ) :: massHalo, delta
@@ -408,8 +480,7 @@ contains
        do k=1,countFine
           x               =exp(logLower+(logUpper-logLower)*(dble(k)-0.5d0)/dble(countFine))
           integralBackward=+integralBackward                                                 &
-               &           +0.5d0                                                            &
-               &           *rateDraw(massHalo,x)                                             &
+               &           +rateDrawPair(massHalo,x)                                         &
                &           *(expectation(x,delta)+expectation(massHalo-x,delta)-H_)          &
                &           *x                                                                &
                &           *(logUpper-logLower)/dble(countFine)
@@ -420,8 +491,7 @@ contains
     do k=1,countFine
        x               =exp(logLower+(logUpper-logLower)*(dble(k)-0.5d0)/dble(countFine))
        integralBackward=+integralBackward                                                 &
-            &           +0.5d0                                                            &
-            &           *rateDraw(massHalo,massHalo-x)                                    &
+            &           +rateDrawPair(massHalo,massHalo-x)                                &
             &           *(expectation(massHalo-x,delta)+expectation(x,delta)-H_)          &
             &           *x                                                                &
             &           *(logUpper-logLower)/dble(countFine)

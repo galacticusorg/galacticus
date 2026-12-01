@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a cooling rate class which modifies another cooling rate by multiplying it by a constant factor.
   !!}
@@ -43,7 +45,7 @@
 
   interface coolingRateMultiplier
      !!{RST
-     Constructors for the cut off cooling rate class.
+     Constructors for the multiplier cooling rate class.
      !!}
      module procedure multiplierConstructorParameters
      module procedure multiplierConstructorInternal
@@ -53,7 +55,7 @@ contains
 
   function multiplierConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the cut off cooling rate class which builds the object from a parameter set.
+    Constructor for the multiplier cooling rate class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -66,9 +68,9 @@ contains
     <inputParameter docformat="rst">
      <name>multiplier</name>
      <source>parameters</source>
-     <defaultValue>0.0d0</defaultValue>
      <description>
-     A constant multiplicative factor applied to cooling rates computed by the wrapped cooling rate object, allowing uniform rescaling of all cooling rates (e.g. to model suppressed or enhanced cooling).
+     A constant multiplicative factor applied to cooling rates computed by the wrapped cooling rate object, allowing uniform
+     rescaling of all cooling rates (e.g. to model suppressed or enhanced cooling).
      </description>
     </inputParameter>
     <objectBuilder class="coolingRate" name="coolingRate_" source="parameters"/>
@@ -83,7 +85,7 @@ contains
 
   function multiplierConstructorInternal(multiplier,coolingRate_) result(self)
     !!{RST
-    Internal constructor for the cut off cooling rate class.
+    Internal constructor for the multiplier cooling rate class.
     !!}
     type            (coolingRateMultiplier)                        :: self
     class           (coolingRateClass     ), intent(in   ), target :: coolingRate_
@@ -97,7 +99,7 @@ contains
 
   subroutine multiplierDestructor(self)
     !!{RST
-    Destructor for the cut off cooling rate class.
+    Destructor for the multiplier cooling rate class.
     !!}
     implicit none
     type(coolingRateMultiplier), intent(inout) :: self
