@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <parameters>
-  <!-- Postprocessing of a forest containing more than one tree (two isolated roots read from orbitOnZAxis.hdf5): each tree of the restored forest must get a random number generator, seeded as in the original run. See test-postprocessing-multiTree.py. -->
+  <!-- Postprocessing of a forest containing more than one tree (two isolated roots read from orbitOnZAxis.hdf5): each tree of the restored forest must get its random number generator back, in the state in which it was stored. See test-postprocessing-multiTree.py. -->
   <formatVersion>2</formatVersion>
   <lastModified revision="558c6b5ed4f3a73544637613c7e5130b9126b2af" time="2026-11-28T16:00:00"/>
   <cosmologyFunctions value="matterLambda"/>

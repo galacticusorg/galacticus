@@ -28,6 +28,10 @@
 
   public :: mergerTreeStateStore, mergerTreeStateFromFile
 
+  ! Identifier written at the start of each forest stored to a merger tree state file. The version number must be changed whenever
+  ! the format of the file changes, so that a file written in an earlier format is rejected, rather than misread.
+  character(len=*), parameter :: mergerTreeStateFormat='Galacticus merger tree state: format version 2'
+
   !![
   <mergerTreeConstructor name="mergerTreeConstructorStateRestored" docformat="rst">
    <description>
@@ -51,7 +55,7 @@
    #. Remove the code inserted above and recompile;
    #. Run Galacticus with an input parameter file identical to the one used previously except with ``[mergerTreeConstructor]``\ :math:`=`\ ``stateRestored``, ``[stateFileRoot]`` removed, ``[stateRetrieveFileRoot]`` set to the value previously used for ``[stateFileRoot]`` and ``[fileName]``\ :math:`=`\ ``storedTree.dat``.
 
-   This should restore the tree and the internal state of Galacticus precisely from the point where they were saved and produce the same subsequent evolution.
+   This should restore the tree and the internal state of Galacticus precisely from the point where they were saved and produce the same subsequent evolution. (The random number generator of each tree in the forest is stored and restored along with the tree, so its sequence continues from the point at which it was stored.)
 
    Note that currently this method does not support storing and restoring of trees which contain components that have more than one instance.
    </description>
@@ -232,6 +236,8 @@ contains
     !$omp end critical (mergerTreeStateStore)
     ! Store the output index if provided.
     if (present(indexOutput)) write (fileUnit) indexOutput
+    ! Store the format identifier.
+    write (fileUnit) mergerTreeStateFormat
     ! Count trees and check for events attached to trees.
     treeCount   =  0
     treeCurrent => tree
@@ -268,6 +274,9 @@ contains
     treeCurrent => tree
     do while (associated(treeCurrent))
        write (fileUnit) treeCurrent%index,treeCurrent%volumeWeight,treeCurrent%initializedUntil,treeCurrent%isTreeInitialized,nodeArrayPosition(treeCurrent%nodeBase,nodeIndices)
+       ! Store the state of the random number generator of the tree, so that its sequence can be continued when the tree is restored.
+       write (fileUnit) associated(treeCurrent%randomNumberGenerator_)
+       if (associated(treeCurrent%randomNumberGenerator_)) call treeCurrent%randomNumberGenerator_%serializeRaw(fileUnit)
        treeCurrent => treeCurrent%nextTree
     end do
     ! Output nodes.
@@ -353,6 +362,7 @@ contains
     Read the state of a merger tree from file given the file unit.
     !!}
     use, intrinsic :: ISO_Fortran_Env , only : IOStat_End
+    use            :: Display         , only : displayGreen                  , displayReset
     use            :: Error           , only : Error_Report                  , errorStatusSuccess
     use            :: Galacticus_Nodes, only : Galacticus_Nodes_Unique_ID_Set, mergerTree        , nodeEvent, nodeEventBuildFromRaw, &
           &                                    treeNode                      , treeNodeList
@@ -377,17 +387,31 @@ contains
          &                                                                status_
     integer  (kind_int8                 )                              :: nodeIndex             , nodeUniqueID      , nodeUniqueIDMaximum
     type     (varying_string            )                              :: message
+    character(len=len(mergerTreeStateFormat))                          :: formatIdentifier
+    logical                                                            :: hasRandomNumberGenerator
+    !$GLC attributes unused :: mergerTreeSeeds_
 
     if (present(status)) status=errorStatusSuccess
+    ! Read and check the format identifier. A file written in an earlier format begins instead with the (shorter) record giving the
+    ! number of trees, so the read fails.
+    read (fileUnit,iostat=status_) formatIdentifier
+    if (status_ == IOStat_End .and. present(status)) then
+       status=status_
+       return
+    end if
+    if (status_ == 0) then
+       if (formatIdentifier /= mergerTreeStateFormat) status_=1
+    end if
+    if (status_ /= 0)                                                                                                              &
+         & call Error_Report(                                                                                                      &
+         &                   'failed to read the format identifier of a forest from the merger tree state file'//char(10)//        &
+         &                   displayGreen()//'HELP:'//displayReset()//                                                             &
+         &                   ' the file may have been written by an earlier version of Galacticus, which used a different format -'&
+         &                   //' regenerate it with this version'//{introspection:location}                                        &
+         &                  )
     ! Read number of trees.
     read (fileUnit,iostat=status_) treeCount
-    if (status_ /= 0) then
-       if (status_ == IOStat_End .and. present(status)) then
-          status=status_
-          return
-       end if
-       call Error_Report('failed to read forest from file'//{introspection:location})
-    end if
+    if (status_ /= 0) call Error_Report('failed to read forest from file'//{introspection:location})
     ! Create trees
     if (treeCount > 1) then
        treeCurrent => tree
@@ -408,6 +432,20 @@ contains
     do iTree=1,treeCount
        ! Read basic tree information.
        read (fileUnit,iostat=fileStatus) treeCurrent%index,treeCurrent%volumeWeight,treeCurrent%initializedUntil,treeCurrent%isTreeInitialized,nodeArrayIndex
+       ! Restore the random number generator of the tree, in the state in which it was stored, so that its sequence continues from
+       ! where it left off. A copy of the given generator provides an object of the correct class into which to read the state.
+       read (fileUnit) hasRandomNumberGenerator
+       if (hasRandomNumberGenerator) then
+          allocate(treeCurrent%randomNumberGenerator_,mold=randomNumberGenerator_)
+          !$omp critical(mergerTreeStateRestoreDeepCopyReset)
+          !![
+          <deepCopyReset variables="randomNumberGenerator_"/>
+          <deepCopy source="randomNumberGenerator_" destination="treeCurrent%randomNumberGenerator_"/>
+          <deepCopyFinalize variables="treeCurrent%randomNumberGenerator_"/>
+          !!]
+          !$omp end critical(mergerTreeStateRestoreDeepCopyReset)
+          call treeCurrent%randomNumberGenerator_%deserializeRaw(fileUnit)
+       end if
        ! Create nodes.
        do iNodeTree=1,nodeCountTree(iTree)
           iNode             =  iNode                         +1
@@ -480,26 +518,6 @@ contains
     end do
     ! Destroy the list of nodes.
     deallocate(nodes)
-    ! Restart the random number sequence in every tree of the forest.
-    treeCurrent => tree
-    do while (associated(treeCurrent))
-       allocate(treeCurrent%randomNumberGenerator_,mold=randomNumberGenerator_)
-       !$omp critical(mergerTreeStateRestoreDeepCopyReset)
-       !![
-       <deepCopyReset variables="randomNumberGenerator_"/>
-       <deepCopy source="randomNumberGenerator_" destination="treeCurrent%randomNumberGenerator_"/>
-       <deepCopyFinalize variables="treeCurrent%randomNumberGenerator_"/>
-       !!]
-       !$omp end critical(mergerTreeStateRestoreDeepCopyReset)
-       if (associated(treeCurrent,tree)) then
-          call mergerTreeSeeds_%set(tree)
-       else
-          ! Seed later trees of the forest as the "read" merger tree constructor does, from the forest index and the index of
-          ! the tree's base node.
-          call treeCurrent%randomNumberGenerator_%seedSet(seed=tree%index+treeCurrent%nodeBase%index(),offset=.true.)
-       end if
-       treeCurrent => treeCurrent%nextTree
-    end do
     return
 
   contains

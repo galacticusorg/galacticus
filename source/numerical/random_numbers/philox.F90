@@ -78,6 +78,8 @@
      procedure :: seed                 => philoxSeed
      procedure :: seedSet              => philoxSeedSet
      procedure :: counterSet           => philoxCounterSet
+     procedure :: serializeRaw         => philoxSerializeRaw
+     procedure :: deserializeRaw       => philoxDeserializeRaw
   end type randomNumberGeneratorPhilox
 
   interface randomNumberGeneratorPhilox
@@ -439,3 +441,33 @@ contains
     self%buffer               =0_c_int64_t
     return
   end subroutine philoxCounterSet
+
+  subroutine philoxSerializeRaw(self,fileUnit)
+    !!{RST
+    Write the complete state of this random number generator to the binary file connected to ``fileUnit``.
+    !!}
+    implicit none
+    class  (randomNumberGeneratorPhilox), intent(inout) :: self
+    integer                             , intent(in   ) :: fileUnit
+
+    write (fileUnit) self%key            ,self%counter      ,self%buffer         ,self%bufferPosition, &
+         &           self%seed_          ,self%seed__       ,                                          &
+         &           self%ompThreadOffset,self%mpiRankOffset,                                          &
+         &           self%normalAvailable,self%normalStored
+    return
+  end subroutine philoxSerializeRaw
+
+  subroutine philoxDeserializeRaw(self,fileUnit)
+    !!{RST
+    Restore the complete state of this random number generator from the binary file connected to ``fileUnit``.
+    !!}
+    implicit none
+    class  (randomNumberGeneratorPhilox), intent(inout) :: self
+    integer                             , intent(in   ) :: fileUnit
+
+    read  (fileUnit) self%key            ,self%counter      ,self%buffer         ,self%bufferPosition, &
+         &           self%seed_          ,self%seed__       ,                                          &
+         &           self%ompThreadOffset,self%mpiRankOffset,                                          &
+         &           self%normalAvailable,self%normalStored
+    return
+  end subroutine philoxDeserializeRaw

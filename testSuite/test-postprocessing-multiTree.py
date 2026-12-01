@@ -8,6 +8,9 @@ import numpy as np
 # Test postprocessing of forests containing more than one tree. The forest read from orbitOnZAxis.hdf5 has two isolated roots,
 # so is built as two trees. Restoring the forest from the full-state file once gave only the first tree a random number
 # generator, so outputting the second tree (which records its random number seed) dereferenced a null generator.
+# Each tree's generator is now stored, and restored, along with the tree, so the seeds of the postprocessed trees must match those
+# of the original run.
+# Andrew Benson, Claude (28-November-2026)
 
 def runModel(label,parameterFiles):
     """Run a model, returning True if it completed without errors."""
