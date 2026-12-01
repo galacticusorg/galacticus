@@ -43,9 +43,9 @@ module Node_Component_CGM_Standard
   use :: Radiation_Fields                                       , only : radiationFieldClass
   implicit none
   private
-  public :: Node_Component_CGM_Standard_Initialize              , Node_Component_CGM_Standard_Thread_Initialize, &
-       &    Node_Component_CGM_Standard_Scale_Set               , Node_Component_CGM_Standard_Post_Step             , &
-       &    Node_Component_CGM_Standard_State_Restore           , Node_Component_CGM_Standard_Pre_Evolve            , &
+  public :: Node_Component_CGM_Standard_Initialize         , Node_Component_CGM_Standard_Thread_Initialize, &
+       &    Node_Component_CGM_Standard_Scale_Set          , Node_Component_CGM_Standard_Post_Step        , &
+       &    Node_Component_CGM_Standard_State_Restore      , Node_Component_CGM_Standard_Pre_Evolve       , &
        &    Node_Component_CGM_Standard_Thread_Uninitialize, Node_Component_CGM_Standard_State_Store
 
   !![
@@ -218,21 +218,21 @@ module Node_Component_CGM_Standard
   !$omp threadprivate(cosmologyFunctions_,darkMatterHaloScale_,hotHaloMassDistribution_,hotHaloTemperatureProfile_,chemicalState_,hotHaloRamPressureStripping_,hotHaloRamPressureTimescale_,cosmologyParameters_,hotHaloOutflowReincorporation_,hotHaloOutflowStripping_,coolingInfallTorque_)
 
   ! Internal count of abundances and chemicals.
-  integer                                                                         :: abundancesCount                                             , chemicalsCount
+  integer                                                                    :: abundancesCount                                      , chemicalsCount
 
   ! Radiation structure.
-  class           (radiationFieldClass                               ), pointer   :: radiation
+  class           (radiationFieldClass                          ), pointer   :: radiation
   !$omp threadprivate(radiation)
 
   ! Parameters controlling absolute tolerance scales.
-  double precision                                                    , parameter :: scaleMassRelative                                  =1.0d-3
-  double precision                                                    , parameter :: scaleRadiusRelative                                =1.0d-1
+  double precision                                               , parameter :: scaleMassRelative                             =1.0d-3
+  double precision                                               , parameter :: scaleRadiusRelative                           =1.0d-1
 
   ! Procedure pointer to mass distribution function.
   procedure       (Node_Component_CGM_Standard_Mass_Distribution), pointer   :: Node_Component_CGM_Standard_Mass_Distribution_
   
   ! A threadprivate object used to track to which thread events are attached.
-  integer                                                                         :: thread
+  integer                                                                    :: thread
   !$omp threadprivate(thread)
 
 contains
@@ -244,14 +244,14 @@ contains
     !!{RST
     Initializes the standard hot halo component module.
     !!}
-    use :: Abundances_Structure                 , only : Abundances_Property_Count      , abundances
-    use :: Chemical_Abundances_Structure        , only : Chemicals_Property_Count
-    use :: Error                                , only : Error_Report
-    use :: Galacticus_Nodes                     , only : defaultHotHaloComponent        , nodeComponentHotHaloStandard
-    use :: ISO_Varying_String                   , only : var_str                        , varying_string              , char
-    use :: Input_Parameters                     , only : inputParameter                 , inputParameters
-    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation    , starveSatellites           , starveSatellitesOutflowed, &
-         &                                               angularMomentumAlwaysGrows
+    use :: Abundances_Structure            , only : Abundances_Property_Count      , abundances
+    use :: Chemical_Abundances_Structure   , only : Chemicals_Property_Count
+    use :: Error                           , only : Error_Report
+    use :: Galacticus_Nodes                , only : defaultHotHaloComponent        , nodeComponentHotHaloStandard
+    use :: ISO_Varying_String              , only : var_str                        , varying_string              , char
+    use :: Input_Parameters                , only : inputParameter                 , inputParameters
+    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation    , starveSatellites, starveSatellitesOutflowed, &
+         &                                          angularMomentumAlwaysGrows
     implicit none
     type(inputParameters             ), intent(inout) :: parameters
     type(nodeComponentHotHaloStandard)                :: hotHalo
@@ -327,16 +327,16 @@ contains
        </inputParameter>
        !!]
        ! Bind the outer radius get function.
-       call hotHalo%                  outerRadiusFunction(Node_Component_CGM_Standard_Outer_Radius                   )
+       call hotHalo%                  outerRadiusFunction(Node_Component_CGM_Standard_Outer_Radius              )
        ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-       call hotHalo%           outflowingMassRateFunction(Node_Component_CGM_Standard_Outflowing_Mass_Rate           )
-       call hotHalo%outflowingAngularMomentumRateFunction(Node_Component_CGM_Standard_Outflowing_Ang_Mom_Rate        )
+       call hotHalo%           outflowingMassRateFunction(Node_Component_CGM_Standard_Outflowing_Mass_Rate      )
+       call hotHalo%outflowingAngularMomentumRateFunction(Node_Component_CGM_Standard_Outflowing_Ang_Mom_Rate   )
        call hotHalo%     outflowingAbundancesRateFunction(Node_Component_CGM_Standard_Outflowing_Abundances_Rate)
        ! Bind the mass distribution function.
        Node_Component_CGM_Standard_Mass_Distribution_ => Node_Component_CGM_Standard_Mass_Distribution
-       call hotHalo%             massDistributionFunction(Node_Component_CGM_Standard_Mass_Distribution_             )
+       call hotHalo%             massDistributionFunction(Node_Component_CGM_Standard_Mass_Distribution_        )
        ! Bind the mass sink function.
-       call hotHalo%                 massSinkRateFunction(Node_Component_CGM_Standard_Mass_Sink                      )
+       call hotHalo%                 massSinkRateFunction(Node_Component_CGM_Standard_Mass_Sink                 )
     end if
     !$omp end critical (Node_Component_CGM_Standard_Initialize)
     return
@@ -442,12 +442,12 @@ contains
     selfHost     => self%host                        (        )
     radiusVirial =  darkMatterHaloScale_%radiusVirial(selfHost)
     Node_Component_CGM_Standard_Outer_Radius=max(                                      &
-         &                                            min(                                  &
-         &                                                self%outerRadiusValue()         , &
-         &                                                                    radiusVirial  &
-         &                                               )                                , &
-         &                                                scaleRadiusRelative*radiusVirial  &
-         &                                            )
+         &                                       min(                                  &
+         &                                           self%outerRadiusValue()         , &
+         &                                                               radiusVirial  &
+         &                                          )                                , &
+         &                                           scaleRadiusRelative*radiusVirial  &
+         &                                       )
     return
   end function Node_Component_CGM_Standard_Outer_Radius
 
@@ -912,12 +912,12 @@ contains
     !!{RST
     Updates the hot halo gas distribution at a formation event, if requested.
     !!}
-    use :: Abundances_Structure                 , only : abundances                          , zeroAbundances
-    use :: Chemical_Abundances_Structure        , only : chemicalAbundances                  , zeroChemicalAbundances
-    use :: Chemical_Reaction_Rates_Utilities    , only : Chemicals_Mass_To_Density_Conversion
-    use :: Galacticus_Nodes                     , only : nodeComponentBasic                  , nodeComponentHotHalo  , nodeComponentHotHaloStandard, treeNode
-    use :: Node_Component_CGM_Standard_Data, only : outflowReturnOnFormation
-    use :: Numerical_Constants_Atomic           , only : atomicMassHydrogen
+    use :: Abundances_Structure             , only : abundances                          , zeroAbundances
+    use :: Chemical_Abundances_Structure    , only : chemicalAbundances                  , zeroChemicalAbundances
+    use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Density_Conversion
+    use :: Galacticus_Nodes                 , only : nodeComponentBasic                  , nodeComponentHotHalo  , nodeComponentHotHaloStandard, treeNode
+    use :: Node_Component_CGM_Standard_Data , only : outflowReturnOnFormation
+    use :: Numerical_Constants_Atomic       , only : atomicMassHydrogen
     implicit none
     class           (*                   ), intent(inout) :: self
     type            (treeNode            ), intent(inout) :: node

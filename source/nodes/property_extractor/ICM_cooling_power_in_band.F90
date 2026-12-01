@@ -237,7 +237,7 @@ contains
     subroutine icmProperties(radius,numberDensityHydrogen,temperature,abundancesICM,densityChemicalICM)
       use :: Abundances_Structure             , only : abundances
       use :: Chemical_Abundances_Structure    , only : chemicalAbundances
-      use :: Coordinates                      , only : coordinateSpherical     , assignment(=)
+      use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
       use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition, Hydrogen_Number_Density
       implicit none
       double precision                      , intent(in   ) :: radius

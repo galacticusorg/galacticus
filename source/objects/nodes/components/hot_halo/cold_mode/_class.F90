@@ -30,8 +30,8 @@ module Node_Component_CGM_Cold_Mode
   use :: Circumgalactic_Medium_Cold_Mode_Mass_Distributions, only : hotHaloColdModeMassDistributionClass
   implicit none
   private
-  public :: Node_Component_CGM_Cold_Mode_Initialize            , Node_Component_CGM_Cold_Mode_State_Restore           , &
-       &    Node_Component_CGM_Cold_Mode_Scale_Set             , Node_Component_CGM_Cold_Mode_Tree_Initialize         , &
+  public :: Node_Component_CGM_Cold_Mode_Initialize       , Node_Component_CGM_Cold_Mode_State_Restore      , &
+       &    Node_Component_CGM_Cold_Mode_Scale_Set        , Node_Component_CGM_Cold_Mode_Tree_Initialize    , &
        &    Node_Component_CGM_Cold_Mode_Thread_Initialize, Node_Component_CGM_Cold_Mode_Thread_Uninitialize, &
        &    Node_Component_CGM_Cold_Mode_State_Store
 
@@ -293,9 +293,9 @@ contains
     !!{RST
     Remove any cold mode gas associated with ``node`` before it merges with its host halo.
     !!}
-    use :: Abundances_Structure                 , only : abundances          , zeroAbundances
-    use :: Galacticus_Nodes                     , only : nodeComponentHotHalo, nodeComponentHotHaloColdMode, nodeComponentSpin, nodeComponentBasic, &
-         &                                               treeNode
+    use :: Abundances_Structure            , only : abundances          , zeroAbundances
+    use :: Galacticus_Nodes                , only : nodeComponentHotHalo, nodeComponentHotHaloColdMode, nodeComponentSpin, nodeComponentBasic, &
+         &                                          treeNode
     use :: Node_Component_CGM_Standard_Data, only : starveSatellites
     implicit none
     class(*                   ), intent(inout) :: self
@@ -385,8 +385,8 @@ contains
     !!{RST
     Updates the hot halo gas distribution at a formation event, if requested.
     !!}
-    use :: Abundances_Structure                 , only : abundances              , zeroAbundances
-    use :: Galacticus_Nodes                     , only : nodeComponentHotHalo    , nodeComponentHotHaloColdMode, treeNode
+    use :: Abundances_Structure            , only : abundances              , zeroAbundances
+    use :: Galacticus_Nodes                , only : nodeComponentHotHalo    , nodeComponentHotHaloColdMode, treeNode
     use :: Node_Component_CGM_Standard_Data, only : outflowReturnOnFormation
     implicit none
     class(*                   ), intent(inout) :: self

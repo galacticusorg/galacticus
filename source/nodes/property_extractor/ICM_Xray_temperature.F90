@@ -182,7 +182,7 @@ contains
       use :: Numerical_Constants_Astronomical , only : megaParsec
       use :: Numerical_Constants_Math         , only : Pi
       use :: Numerical_Constants_Prefixes     , only : centi
-      use :: Coordinates                      , only : coordinateSpherical     , assignment(=)
+      use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
       use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition, Hydrogen_Number_Density
       implicit none
       double precision                      , intent(in   ) :: radius
