@@ -145,7 +145,13 @@ one by accident (a label, a rollup, or a push to a PR that has one) matters.
   `test-exec-<executable>`.
 - *Adding a test script or regression:* add it to the matrix of the job that fits (`Miscellaneous`, `Regressions`,
   `Methods`, ...). It then runs on PRs. If it takes more than about five minutes, also list it in `PR_DEFERRED_ENTRIES` in
-  `ciPlan.py`, which leaves it to the full suite.
+  `ciPlan.py`, which leaves it to the full suite. That list does not keep a test off the PR which adds it: a test which a
+  PR adds to the workflow always runs on that PR (see `plan()` in `ciPlan.py`), on a 4-core `ubuntu-latest` runner, in a
+  job stopped after 360 minutes (`Miscellaneous`; 180 by default in `testModel.yml`), and with no dynamic data cache unless
+  its job sets `cacheData` (`Miscellaneous` does not). So time a new slow test on 4 threads with a cold cache before
+  pushing it. PR #1910's CAMB/AxionCAMB/CLASS comparison took 2 h on 64 cores but was stopped at 6 h in CI (run
+  46469102656); its transfer functions were sampled at 100 points per decade out to k ~ 10⁴/Mpc, and at 20 it takes about
+  65 min on 4 threads.
 - *Adding a job:* make it need `Plan`, give it the same `if:` as its neighbors with its own name, and add it to the
   `needs` of `CI-Gate`. It runs only in the full tier unless you add it to a group in `PR_GROUPS`.
 - *Adding a file at a new kind of path:* give it a rule in `PATH_RULES`. A file matching no rule selects the full suite
