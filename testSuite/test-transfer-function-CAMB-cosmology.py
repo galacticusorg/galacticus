@@ -32,14 +32,24 @@ for code in ("AxionCAMB","CAMB","CLASS"):
         task = parameters.find("task")
         task.find("wavenumberMinimum").set("value","1.0e-2")
         task.find("wavenumberMaximum").set("value","1.0e+0")
+        # Set the sampling of the transfer functions. Each is tabulated to wavenumbers far beyond those tested here, so the
+        # sampling sets the cost of the test: 100 points per decade (as in powerSpectrumAxionCAMB.xml) takes more than six hours on
+        # a CI runner. Each tabulation is also normalized to unity at its smallest wavenumber, and for w≠-1 the transfer function
+        # still varies slightly near the horizon scale, so the effect of w depends at the 10^-3 level on where the tabulation starts.
+        # With 20 points per decade AxionCAMB and CAMB start at 5×10^-5/Mpc, as for 100 per decade, and agree with CLASS (which starts
+        # at about 7×10^-6/Mpc with its default sampling) to 1-2×10^-5 (with 10 per decade, interpolation between the coarser points
+        # leaves CAMB only 1.4 times below the limit for the curved cosmology); with their default sampling they start at
+        # about 10^-4/Mpc, and differ from CLASS by 1.2×10^-3, more than a tenth of the effect.
+        transferFunction = parameters.find("transferFunction")
+        for child in list(transferFunction):
+            transferFunction.remove(child)
+        if code == "AxionCAMB":
+            ET.SubElement(transferFunction,"countPerDecade"    ,{"value": "20"})
         if code == "CAMB":
-            transferFunction = parameters.find("transferFunction")
             transferFunction.set("value","CAMB")
-            for child in list(transferFunction):
-                transferFunction.remove(child)
-            ET.SubElement(transferFunction,"cambCountPerDecade",{"value": "100"})
+            ET.SubElement(transferFunction,"cambCountPerDecade",{"value": "20"})
         if code == "CLASS":
-            parameters.find("transferFunction"  ).set("value","CLASSCDM")
+            transferFunction.set("value","CLASSCDM")
         if code in ("CAMB","CLASS"):
             darkMatterParticle = parameters.find("darkMatterParticle")
             for child in list(darkMatterParticle):
