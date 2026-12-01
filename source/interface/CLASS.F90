@@ -429,7 +429,7 @@ contains
     use :: Numerical_Comparison, only : Values_Differ
     implicit none
     class           (cosmologyFunctionsClass), intent(inout)               :: cosmologyFunctions_
-    double precision                         , intent(  out)               :: equationOfState0          , equationOfStateA
+    double precision                         , intent(  out)               :: equationOfState0                   , equationOfStateA
     double precision                         , parameter                   :: expansionFactorOffset=1.0d-3
     double precision                         , parameter    , dimension(2) :: expansionFactorTest  =[0.5d0,0.1d0]
     integer                                                                :: i
@@ -441,16 +441,16 @@ contains
          &            )                                                                                            &
          &           /expansionFactorOffset
     do i=1,size(expansionFactorTest)
-       if     (                                                                                                         &
-            &  Values_Differ(                                                                                           &
-            &                cosmologyFunctions_%equationOfStateDarkEnergy(expansionFactor=expansionFactorTest(i)),     &
-            &                equationOfState0+equationOfStateA*(1.0d0-expansionFactorTest(i))                     ,     &
-            &                absTol=toleranceEquationOfStateCPL                                                         &
-            &               )                                                                                           &
-            & )                                                                                                         &
-            & call Error_Report(                                                                                        &
-            &                   'CLASS supports only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a)'// &
-            &                   {introspection:location}                                                                &
+       if     (                                                                                                                            &
+            &  Values_Differ(                                                                                                              &
+            &                cosmologyFunctions_%equationOfStateDarkEnergy(expansionFactor=expansionFactorTest(i)),                        &
+            &                equationOfState0+equationOfStateA*(1.0d0-expansionFactorTest(i))                     ,                        &
+            &                absTol=toleranceEquationOfStateCPL                                                                            &
+            &               )                                                                                                              &
+            & )                                                                                                                            &
+            & call Error_Report(                                                                                                           &
+            &                   'CLASS, CAMB and AxionCAMB support only dark energy equations of state of the CPL form, w(a)=w₀+wₐ(1-a)'// &
+            &                   {introspection:location}                                                                                   &
             &                  )
     end do
     return

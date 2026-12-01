@@ -2023,8 +2023,19 @@ def _build_allowed_parameters_method(directive, classes_ordered, methods):
                             f"call self%{obj_name}%allowedParameters"
                             f"(allowedParameters,'{src}',.true.)\n"
                         )
+                    held_calls = []
                     for held in slot.get('held') or []:
                         parameters_present = True
+                        # An object declared without a function only has its
+                        # name allowed: its holder keeps no member on which a
+                        # function could be called. Several objects held in one
+                        # member share one call.
+                        if not held.get('function'):
+                            continue
+                        held_call = (held['variable'], held['function'])
+                        if held_call in held_calls:
+                            continue
+                        held_calls.append(held_call)
                         code += (
                             f"  if (associated(self%{held['variable']})) "
                             f"call {held['function']}(self%{held['variable']},"

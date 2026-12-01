@@ -248,7 +248,16 @@ jobs:
           # `unconsolidatedBuild.yml`, which checks weekly that the code still builds that way).
           make BUILDPROFILE=yes -j4 Galacticus.exe 2>&1 | tee build.log
           set +o pipefail
-          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20
+          # Print make's database (the rules, without running any), from which the report finds the critical path. It
+          # includes the environment, so it is deleted once read, and never uploaded.
+          make -pq Galacticus.exe > makeDatabase.txt 2> /dev/null || true
+          # Draw the job limit (the -j above) and the runner's memory as limits in the report, and write a summary of the
+          # build for the build history (which "Push build profile" adds it to, for builds of master).
+          python3 ./scripts/build/buildProfiler.py build.log buildProfile.html --durationMinimum 20 --jobs 4 \
+            --memoryLimit $(awk '/^MemTotal:/ {printf "%.1f", $2 / 1048576}' /proc/meminfo) --makeDatabase makeDatabase.txt \
+            --detail "Compiler=$(${FCCOMPILER:-gfortran} --version | head -n 1)" --detail "Runner=ubuntu-latest, $(nproc) CPUs" \
+            --summary buildProfileSummary.json --commit "${GITHUB_SHA}" --runUrl "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          rm -f makeDatabase.txt
           grep -vqzi error:          build.log || (echo "FAIL: errors found in build.log"          && false)
           grep -vqzi warning:        build.log || (echo "FAIL: warnings found in build.log"        && false)
           grep -vqzi 'is up to date' build.log || (echo "FAIL: 'is up to date' found in build.log" && false)
@@ -261,7 +270,16 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: build-profile
-          path: 'buildProfile.html'
+          path: |
+            buildProfile.html
+            buildProfileSummary.json
+      - name: Upload build log
+        # The raw build log (with the `++Task:` records of every task), so that a build profile can be re-rendered or compared
+        # later. Kept apart from `build-profile`, whose contents the "Push build profile" step downloads into the checkout.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: build-log
+          path: 'build.log'
       - name: Test preprocessor determinism
         run: |
           # Test that the preprocessor produces deterministic output by re-preprocessing one file and checking that the results are unchanged.
@@ -274,6 +292,45 @@ jobs:
           cmp -s work/build/mass_distributions/spherical/Sersic.p.F90 work/build/mass_distributions/spherical/Sersic.p.F90.prev
       - run: echo "This job's status is ${{ job.status }}."
   ### Non-static executable
+  # Compare the build of a pull request with the build of master it was merged onto (from the build history on gh-pages),
+  # and report the comparison in a comment on the pull request, updated on each run.
+  Build-Profile-Report:
+    runs-on: ubuntu-latest
+    # Only reports, so is not needed by `CI-Gate`: a comparison which could not be made must not block a merge.
+    needs: [ Plan, Build-Executable-Linux ]
+    if: ${{ !cancelled() && contains(fromJSON(needs.Plan.outputs.jobs), 'Build-Profile-Report') && needs.Build-Executable-Linux.result == 'success' }}
+    permissions:
+      contents:      read
+      actions:       read
+      pull-requests: write # required to post the comparison as a comment on the pull request
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 2 # the first parent of the merge commit is the master commit which this run was built on
+      - name: Download the build profile
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: build-profile
+          path: buildProfile
+      - name: Compare with master
+        run: |
+          # Only the history is needed from gh-pages, so fetch its files on demand. Before the first build of master records
+          # a history, there is none, and the comment says so.
+          git fetch --filter=blob:none --no-tags --depth 1 origin gh-pages:refs/remotes/origin/gh-pages
+          git show origin/gh-pages:dev/bench/meta/buildProfileHistory.json > buildProfileHistory.json || true
+          python3 scripts/build/buildProfileCompare.py buildProfileHistory.json buildProfile/buildProfileSummary.json buildProfileComment.md \
+            --baseSha  "$(git rev-parse HEAD^1)" \
+            --prCommit "${{ github.event.pull_request.head.sha }}" \
+            --runUrl   "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          cat buildProfileComment.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment on the PR with the comparison
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        uses: thollander/actions-comment-pull-request@24bffb9b452ba05a4f3f77933840a6a841d1b32b # v3
+        with:
+          file-path:   buildProfileComment.md
+          comment-tag: build-profile
   Build-Executable-Linux-Non-Static:
     needs: [ Plan ]
     if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Build-Executable-Linux-Non-Static') }}
@@ -579,25 +636,20 @@ jobs:
         run: |
           cd $GALACTICUS_EXEC_PATH
           git config --global --add safe.directory $GALACTICUS_EXEC_PATH
-          # The library build exhausts the runner's ~16 GB of memory. The dominant consumer is link-time
-          # optimization (`-flto=auto`): each gfortran spawns its own auto-scaled LTO worker pool, and `-O3`
-          # on the large generated source units can take gigabytes in a single process. A `make -j` backoff
-          # cannot help here: the OOM killer sends SIGKILL (exit 137) to the whole step process group,
-          # including the shell, so `make` never returns a catchable nonzero exit; and lowering parallelism
-          # does not bound the peak of a single oversized compile. LTO on the library is only a performance
-          # optimization (the downstream Python-interface test just needs a working libgalacticus.so), so we
-          # disable it here to cut peak memory.
+          # Build with link-time optimization, the default, so that the library published to `bleeding-edge`, and mirrored
+          # from there onto each versioned release (see `publish.yml`), is fully optimized.
           # Preprocess first, at full parallelism: preprocessing needs only ~100 MB per process, so the -j cap
           # below, which protects the memory-hungry compiles, need not apply to it. Pass the same build options
           # as the build itself, since they select the build directory and configuration.
-          make -j$(nproc) LTO=disabled LIBRARY=yes preprocess
+          make -j$(nproc) LIBRARY=yes preprocess
           # Build at -j4, one job per core. With USE consolidation (`CONSOLIDATE_USES=yes`, the default) the
           # largest compile of the library peaks at ~5 GB (`libgalacticus/nodeOperator`; the `libgalacticus/*`
           # wrappers are external procedures, which consolidation leaves unchanged), and every other one at under
-          # ~3.5 GB: a -j4 build peaks at ~8 GB in all, against the runner's ~16 GB. (Without consolidation the
-          # largest compile peaks at ~14 GB, and the heaviest compiles must be built one at a time: see
-          # `scripts/build/buildLargeObjects.sh`.)
-          make -j4 LTO=disabled LIBRARY=yes libgalacticus.so
+          # ~3.5 GB. The link-time recompilation runs as part of make's jobserver (`-flto=jobserver`; see the
+          # `Makefile`), so it too is held to -j4, and the link peaks at ~3 GB. A -j4 build from scratch peaked at
+          # ~8 GB in all, against the runner's ~16 GB. (Without consolidation the largest compile peaks at ~14 GB,
+          # and building with link-time optimization needed ~39 GB at -j16, on a larger runner.)
+          make -j4 LIBRARY=yes libgalacticus.so
       - name: Package the code
         run: |
           cd $GALACTICUS_EXEC_PATH
@@ -1517,6 +1569,7 @@ jobs:
         tests.mass_distributions.exponential_disk_tidal.exe
         tests.kinematic_distributions.NFW.exe
         tests.kinematic_distributions.velocity_dispersion_gradient.exe
+        tests.kinematic_distributions.jeans_cache.exe
         tests.prompt_cusps.exe
         tests.math_special_functions.exe
         tests.math_distributions.exe
@@ -1858,6 +1911,8 @@ jobs:
                 test-Local-Group-database-update.py,
                 test-bar-instability-binding-energy.py,
                 test-transfer-functions-axion.py,
+                test-transfer-function-CAMB-cosmology.py,
+                test-emission-lines-Panuzzo2003.py,
                 test-mass-definitions.py,
                 test-cooling-rate-Cole2000.py,
                 test-branchlessTrees.py,
@@ -1874,6 +1929,8 @@ jobs:
                 test-dust-attenuation-parity.py,
                 test-luminosity-function-Halpha.py,
                 test-luminosity-function-Halpha-Sobral.py,
+                test-emission-line-extractors.py,
+                test-emission-line-template-cache.py,
                 test-dust-analyses-SDSS.py,
                 test-outputAnalysisLikelihoods.py,
                 test-progenitorMassFunctionLikelihood.py,
@@ -1946,6 +2003,7 @@ jobs:
                 test-parallelTreeBuild.py,
                 test-duplicatedOutputPropertyName.py,
                 test-fullySpecifiedTreeMalformedProperty.py,
+                test-emissionLinesAGN.py,
                 test-decayingDM-caustic.py,
                 test-decayingDM-profile.py,
                 test-decayingDM-shell-crossing-capture.py,
@@ -3032,12 +3090,19 @@ jobs:
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
       - name: Push build profile
         run: |
+          # Publish the build's profile, and add its summary to the build history. The history's script and viewer page
+          # are copied from master first, since checking out gh-pages removes them.
+          tmp=$(mktemp -d)
+          cp scripts/build/buildProfileHistory.py scripts/build/buildProfileHistory.html "$tmp/"
           git checkout gh-pages
           mkdir -p dev/bench/meta
           mv buildProfile.html dev/bench/meta/buildProfile.html
+          python3 "$tmp/buildProfileHistory.py" dev/bench/meta/buildProfileHistory.json buildProfileSummary.json
+          rm -f buildProfileSummary.json
+          cp "$tmp/buildProfileHistory.html" dev/bench/meta/buildProfileHistory.html
           git config --local user.email "github@users.noreply.github.com"
           git config --local user.name "github-action-validate"
-          git add dev/bench/meta/buildProfile.html
+          git add dev/bench/meta/buildProfile.html dev/bench/meta/buildProfileHistory.json dev/bench/meta/buildProfileHistory.html
           if ! git diff --cached --quiet; then
             git commit -m "Update build profile"
             git push --set-upstream origin gh-pages

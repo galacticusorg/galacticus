@@ -25,14 +25,16 @@
 
   use :: Numerical_Interpolation             , only : interpolator
   use :: ISO_Varying_String                  , only : varying_string
-  use :: Output_Times                        , only : outputTimesClass
   use :: Black_Hole_Accretion_Rates          , only : blackHoleAccretionRateClass
   use :: Accretion_Disks                     , only : accretionDisksClass
   use :: Atomic_Rates_Recombination_Radiative, only : atomicRecombinationRateRadiativeClass
   !![
   <nodePropertyExtractor name="nodePropertyExtractorLuminosityEmissionLineAGN" docformat="rst">
     <description>
-    An emission line luminosity property extractor class for AGN narrow line regions. The luminosity of the named emission lines (given by the ``lineNames`` parameter) are computed, largely following the model of :cite:t:`feltre_nuclear_2016`.
+    An emission line luminosity property extractor class for AGN narrow line regions. The luminosity of the named emission lines
+    (given by the ``lineNames`` parameter) are computed, largely following the model of :cite:t:`feltre_nuclear_2016`. A host
+    galaxy with no gas (a disk plus spheroid gas mass below :math:`10^{-6}\,\mathrm{M}_\odot`, or a size below :math:`1\,\mathrm{pc}`) has no
+    narrow line region, and so has zero emission line luminosities.
     </description>
     <runTimeFileDependencies paths="cloudyTableFileName"/>
   </nodePropertyExtractor>
@@ -44,7 +46,6 @@
      private
      class           (accretionDisksClass                  ), pointer                           :: accretionDisks_                   => null()
      class           (blackHoleAccretionRateClass          ), pointer                           :: blackHoleAccretionRate_           => null()
-     class           (outputTimesClass                     ), pointer                           :: outputTimes_                      => null()
      class           (atomicRecombinationRateRadiativeClass), pointer                           :: atomicRecombinationRateRadiative_ => null()
      type            (varying_string                       ), allocatable, dimension(:        ) :: lineNames                                  , names_                  , &
           &                                                                                        descriptions_
@@ -103,15 +104,14 @@ contains
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
     type            (nodePropertyExtractorLuminosityEmissionLineAGN)                              :: self
-    type            (inputParameters                        ), intent(inout)               :: parameters
-    type            (varying_string                         ), allocatable  , dimension(:) :: lineNames
-    class           (outputTimesClass                       ), pointer                     :: outputTimes_
-    class           (accretionDisksClass                    ), pointer                     :: accretionDisks_
-    class           (blackHoleAccretionRateClass            ), pointer                     :: blackHoleAccretionRate_
-    class           (atomicRecombinationRateRadiativeClass  ), pointer                     :: atomicRecombinationRateRadiative_
-    type            (varying_string                         )                              :: cloudyTableFileName
-    double precision                                                                       :: indexSpectralShortWavelength     , factorFillingVolume, &
-         &                                                                                    densityHydrogen                  , temperature
+    type            (inputParameters                               ), intent(inout)               :: parameters
+    type            (varying_string                                ), allocatable  , dimension(:) :: lineNames
+    class           (accretionDisksClass                           ), pointer                     :: accretionDisks_
+    class           (blackHoleAccretionRateClass                   ), pointer                     :: blackHoleAccretionRate_
+    class           (atomicRecombinationRateRadiativeClass         ), pointer                     :: atomicRecombinationRateRadiative_
+    type            (varying_string                                )                              :: cloudyTableFileName
+    double precision                                                                              :: indexSpectralShortWavelength     , factorFillingVolume, &
+         &                                                                                           densityHydrogen                  , temperature
 
     allocate(lineNames(parameters%count('lineNames')))
     !![
@@ -164,53 +164,51 @@ contains
     </inputParameter>
     <objectBuilder class="accretionDisks"                   name="accretionDisks_"                   source="parameters"/>
     <objectBuilder class="blackHoleAccretionRate"           name="blackHoleAccretionRate_"           source="parameters"/>
-    <objectBuilder class="outputTimes"                      name="outputTimes_"                      source="parameters"/>
     <objectBuilder class="atomicRecombinationRateRadiative" name="atomicRecombinationRateRadiative_" source="parameters"/>
     !!]
-    self=nodePropertyExtractorLuminosityEmissionLineAGN(cloudyTableFileName,accretionDisks_,blackHoleAccretionRate_,outputTimes_,atomicRecombinationRateRadiative_,lineNames,indexSpectralShortWavelength,factorFillingVolume,densityHydrogen,temperature)
+    self=nodePropertyExtractorLuminosityEmissionLineAGN(cloudyTableFileName,accretionDisks_,blackHoleAccretionRate_,atomicRecombinationRateRadiative_,lineNames,indexSpectralShortWavelength,factorFillingVolume,densityHydrogen,temperature)
     !![
     <inputParametersValidate source="parameters"              />
     <objectDestructor name="accretionDisks_"                  />
     <objectDestructor name="blackHoleAccretionRate_"          />
-    <objectDestructor name="outputTimes_"                     />
     <objectDestructor name="atomicRecombinationRateRadiative_"/>
     !!]
     return
   end function luminosityEmissionLineAGNConstructorParameters
 
-  function luminosityEmissionLineAGNConstructorInternal(cloudyTableFileName,accretionDisks_,blackHoleAccretionRate_,outputTimes_,atomicRecombinationRateRadiative_,lineNames,indexSpectralShortWavelength,factorFillingVolume,densityHydrogen_,temperature,outputMask) result(self)
+  function luminosityEmissionLineAGNConstructorInternal(cloudyTableFileName,accretionDisks_,blackHoleAccretionRate_,atomicRecombinationRateRadiative_,lineNames,indexSpectralShortWavelength,factorFillingVolume,densityHydrogen_,temperature,outputMask) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorLuminosityEmissionLineAGN` property extractor class.
     !!}
-    use            :: Error                         , only : Error_Report
-    use            :: Input_Paths                   , only : inputPath             , pathTypeDataStatic
-    use            :: HDF5_Access                   , only : hdf5Access
-    use            :: IO_HDF5                       , only : hdf5File              , hdf5Group         , hdf5Dataset
-    use, intrinsic :: ISO_C_Binding                 , only : c_size_t
-    use            :: Instruments_Filters           , only : Filter_Extent         , Filter_Get_Index
-    use            :: Output_Times                  , only : outputTimesClass
-    use            :: String_Handling               , only : String_Join           , char
-    use            :: Galacticus_Nodes              , only : nodeComponentBlackHole
-     use           :: Table_Labels                  , only : extrapolationTypeFix
+    use            :: Array_Utilities    , only : Array_Is_Monotonic    , Array_Reverse     , directionDecreasing, directionIncreasing
+    use            :: Error              , only : Error_Report
+    use            :: Input_Paths        , only : inputPath             , pathTypeDataStatic
+    use            :: HDF5_Access        , only : hdf5Access
+    use            :: IO_HDF5            , only : hdf5File              , hdf5Group         , hdf5Dataset
+    use, intrinsic :: ISO_C_Binding      , only : c_size_t
+    use            :: Instruments_Filters, only : Filter_Extent         , Filter_Get_Index
+    use            :: String_Handling    , only : String_Join           , char
+    use            :: Galacticus_Nodes   , only : nodeComponentBlackHole
+     use           :: Table_Labels       , only : extrapolationTypeFix
     implicit none
     type            (nodePropertyExtractorLuminosityEmissionLineAGN)                                                :: self
-    type            (varying_string                         ), intent(in   )                                 :: cloudyTableFileName
-    double precision                                         , intent(in   )                                 :: indexSpectralShortWavelength     , factorFillingVolume, &
-         &                                                                                                      densityHydrogen_                 , temperature
-    type            (varying_string                         ), intent(in   ), dimension(:        )           :: lineNames
-    logical                                                  , intent(in   ), dimension(:        ), optional :: outputMask
-    class           (accretionDisksClass                    ), intent(in   ), target                         :: accretionDisks_
-    class           (blackHoleAccretionRateClass            ), intent(in   ), target                         :: blackHoleAccretionRate_
-    class           (outputTimesClass                       ), intent(in   ), target                         :: outputTimes_
-    class           (atomicRecombinationRateRadiativeClass  ), intent(in   ), target                         :: atomicRecombinationRateRadiative_
-    type            (hdf5File                               )                                                :: emissionLinesFile
-    type            (hdf5Group                              )                                                :: lines
-    type            (hdf5Dataset                            )                                                :: lineDataset, dataset
-    integer                                                                                                  :: i
-    integer         (c_size_t)                                              , dimension(5        )           :: shapeLines                       , permutation
-    double precision                                         , allocatable  , dimension(:,:,:,:,:)           :: luminosity
+    type            (varying_string                                ), intent(in   )                                 :: cloudyTableFileName
+    double precision                                                , intent(in   )                                 :: indexSpectralShortWavelength     , factorFillingVolume, &
+         &                                                                                                             densityHydrogen_                 , temperature
+    type            (varying_string                                ), intent(in   ), dimension(:        )           :: lineNames
+    logical                                                         , intent(in   ), dimension(:        ), optional :: outputMask
+    class           (accretionDisksClass                           ), intent(in   ), target                         :: accretionDisks_
+    class           (blackHoleAccretionRateClass                   ), intent(in   ), target                         :: blackHoleAccretionRate_
+    class           (atomicRecombinationRateRadiativeClass         ), intent(in   ), target                         :: atomicRecombinationRateRadiative_
+    type            (hdf5File                                      )                                                :: emissionLinesFile
+    type            (hdf5Group                                     )                                                :: lines
+    type            (hdf5Dataset                                   )                                                :: lineDataset, dataset
+    integer                                                                                                         :: i
+    integer         (c_size_t)                                                     , dimension(5        )           :: shapeLines                       , permutation        , &
+         &                                                                                                             order
+    double precision                                                , allocatable  , dimension(:,:,:,:,:)           :: luminosity
     !![
-    <constructorAssign variables="cloudyTableFileName, lineNames, indexSpectralShortWavelength, factorFillingVolume, densityHydrogen_, temperature, *accretionDisks_, *blackHoleAccretionRate_, *outputTimes_, *atomicRecombinationRateRadiative_"/>
+    <constructorAssign variables="cloudyTableFileName, lineNames, indexSpectralShortWavelength, factorFillingVolume, densityHydrogen_, temperature, *accretionDisks_, *blackHoleAccretionRate_, *atomicRecombinationRateRadiative_"/>
     !!]
     
     ! Read the table of emission line luminosities.
@@ -268,7 +266,7 @@ contains
          &    size(self%lineNames          )  &
          &   )                                &
          &  )
-    !! Construct a permutation - mapping the indices of dimensions in the file into the order we want internally.
+    !! Construct a permutation - giving, for each dimension of our internal table, the corresponding dimension in the file.
     permutation=[                               &
          &       self%indexSpectralIndex      , &
          &       self%indexMetallicity        , &
@@ -276,8 +274,40 @@ contains
          &       self%indexDensityHydrogen    , &
          &       5_c_size_t                     &
          &      ]
-    !! Reorder the table read from file into our internal table.
-    self%luminosity=reshape(luminosity,shape(self%luminosity),order=permutation)
+    !! Reorder the table read from file into our internal table. The "order" argument of "reshape()" gives, for each dimension
+    !! of the source (i.e. the table read from file), the corresponding dimension of the result (i.e. our internal table). This
+    !! is the inverse of the permutation constructed above.
+    do i=1,5
+       order(permutation(i))=i
+    end do
+    self%luminosity=reshape(luminosity,shape(self%luminosity),order=order)
+    !! Ensure that every axis of the table is in ascending order, as the interpolators require. (The spectral index axis of the
+    !! bundled tables is descending.) A descending axis is reversed, along with the corresponding dimension of the table.
+    if (Array_Is_Monotonic(self%spectralIndex      ,direction=directionDecreasing)) then
+       self%spectralIndex      =Array_Reverse(self%spectralIndex      )
+       self%luminosity         =self%luminosity         (size(self%spectralIndex      ):1:-1,:,:,:,:)
+    end if
+    if (Array_Is_Monotonic(self%metallicity        ,direction=directionDecreasing)) then
+       self%metallicity        =Array_Reverse(self%metallicity        )
+       self%luminosity         =self%luminosity         (:,size(self%metallicity        ):1:-1,:,:,:)
+    end if
+    if (Array_Is_Monotonic(self%ionizationParameter,direction=directionDecreasing)) then
+       self%ionizationParameter=Array_Reverse(self%ionizationParameter)
+       self%luminosity         =self%luminosity         (:,:,size(self%ionizationParameter):1:-1,:,:)
+    end if
+    if (Array_Is_Monotonic(self%densityHydrogen    ,direction=directionDecreasing)) then
+       self%densityHydrogen    =Array_Reverse(self%densityHydrogen    )
+       self%luminosity         =self%luminosity         (:,:,:,size(self%densityHydrogen    ):1:-1,:)
+    end if
+    if     (                                                                                &
+         &  .not.Array_Is_Monotonic(self%spectralIndex      ,direction=directionIncreasing) &
+         &  .or.                                                                            &
+         &  .not.Array_Is_Monotonic(self%metallicity        ,direction=directionIncreasing) &
+         &  .or.                                                                            &
+         &  .not.Array_Is_Monotonic(self%ionizationParameter,direction=directionIncreasing) &
+         &  .or.                                                                            &
+         &  .not.Array_Is_Monotonic(self%densityHydrogen    ,direction=directionIncreasing) &
+         & ) call Error_Report('table axes must be strictly monotonic'//{introspection:location})
     ! Convert parameters and luminosities to logarithmic form.
     self%densityHydrogen    =log10(self%densityHydrogen    )
     self%ionizationParameter=log10(self%ionizationParameter)
@@ -309,7 +339,6 @@ contains
     !![
     <objectDestructor name="self%accretionDisks_"                  />
     <objectDestructor name="self%blackHoleAccretionRate_"          />
-    <objectDestructor name="self%outputTimes_"                     />
     <objectDestructor name="self%atomicRecombinationRateRadiative_"/>
     !!]
     return
@@ -320,87 +349,69 @@ contains
     Implement an emission line output analysis property extractor.
     !!}
     use            :: Atomic_Rates_Recombination_Radiative, only : recombinationCaseB
-    use            :: Abundances_Structure                , only : abundances           , max                  , metallicityTypeLogarithmicByMassSolar
-    use            :: Galacticus_Nodes                    , only : nodeComponentBasic   , nodeComponentDisk    , nodeComponentSpheroid                    , nodeComponentBlackHole, &
-         &                                                         treeNode
+    use            :: Abundances_Structure                , only : abundances                               , metallicityTypeLogarithmicByMassSolar
+    use            :: Galacticus_Nodes                    , only : nodeComponentDisk                        , nodeComponentSpheroid                    , nodeComponentBlackHole, treeNode
     use, intrinsic :: ISO_C_Binding                       , only : c_size_t
-    use            :: Numerical_Constants_Astronomical    , only : hydrogenByMassSolar  , luminosityZeroPointAB, massSolar                                , megaParsec            , &
-         &                                                         metallicitySolar     , parsec               , massSolar                                , gigaYear
-    use            :: Numerical_Constants_Atomic          , only : atomicMassHydrogen   , atomicMassUnit       , lymanSeriesLimitWavelengthHydrogen_atomic
+    use            :: Numerical_Constants_Astronomical    , only : massSolar                                , gigaYear
+    use            :: Numerical_Constants_Atomic          , only : lymanSeriesLimitWavelengthHydrogen_atomic
     use            :: Numerical_Constants_Math            , only : Pi
-    use            :: Numerical_Constants_Physical        , only : plancksConstant      , speedLight
-    use            :: Numerical_Constants_Prefixes        , only : centi                , hecto                , mega                                     , micro
+    use            :: Numerical_Constants_Physical        , only : plancksConstant                          , speedLight
+    use            :: Numerical_Constants_Prefixes        , only : hecto                                    , mega                                     , micro
     use            :: Numerical_Constants_Units           , only : metersToAngstroms
-    use            :: Galactic_Structure_Options          , only : massTypeStellar
     implicit none
-    double precision                                                 , dimension(:) , allocatable :: luminosityEmissionLineAGNExtract
-    class           (nodePropertyExtractorLuminosityEmissionLineAGN        ), intent(inout), target      :: self
-    type            (treeNode                                       ), intent(inout), target      :: node
-    double precision                                                 , intent(in   )              :: time
-    type            (multiCounter                                   ), intent(inout), optional    :: instance
-    class           (nodeComponentBasic                             ), pointer                    :: basic
-    class           (nodeComponentDisk                              ), pointer                    :: disk
-    class           (nodeComponentSpheroid                          ), pointer                    :: spheroid
-    class           (nodeComponentBlackHole                         ), pointer                    :: blackHole
-    double precision                                                 , parameter                  :: massMinimum              =+1.00d-06
-    double precision                                                 , parameter                  :: radiusMinimum            =+1.00d-06
-    double precision                                                 , parameter                  :: metallicityISMLocal      =+2.00d-02 ! Metallicity in the local ISM.
-    double precision                                                 , parameter                  :: wavelengthZeroPoint      =+5.50d+03 ! Angstroms.
-    double precision                                                 , parameter                  :: frequency0p001Microns    =speedLight/( 0.001d0*micro) ! Frequency at  0.001μm in Hz.
-    double precision                                                 , parameter                  :: frequency0p250Microns    =speedLight/( 0.250d0*micro) ! Frequency at  0.250μm in Hz.
-    double precision                                                 , parameter                  :: frequency10p00Microns    =speedLight/(10.000d0*micro) ! Frequency at 10.000μm in Hz.
-    double precision                                                 , parameter                  :: frequencyLymanLimit      =speedLight/(lymanSeriesLimitWavelengthHydrogen_atomic/metersToAngstroms) ! Frequency at the Lyman limit in Hz.
-    type            (abundances                                     ),                            :: abundancesGas
-    logical                                                          ,                            :: isPhysical
-    integer         (c_size_t                                       ), dimension(0:1,4)           :: interpolateIndex
-    double precision                                                 , dimension(0:1,4)           :: interpolateFactor
-    double precision                                                                              :: weight                                                 
-    double precision                                                                              :: luminosityBolometricUnnormalized       , recombinationCoefficient, &
-         &                                                                                           rateMassAccretionSpheroid              , rateMassAccretionHotHalo, &
-         &                                                                                           rateAccretionNuclearStarCluster        , luminosityBolometricAGN , &
-         &                                                                                           normalization                          ,  radiusStromgren        , &
-         &                                                                                           radiativeEfficiency                    , rateAccretionBlackHole  , &
-         &                                                                                           densityHydrogenLogarithmic             , rateIonizingPhotons     , &
-         &                                                                                           ionizationParameterLogarithmic         , massGas                 , &
-         &                                                                                           radiusGalaxy                           , metallicityGas          , &
-         &                                                                                           ionizationParameterLogarithmicTruncated, massHydrogen
-    integer         (c_size_t                                       )                             :: output
-    integer                                                                                       :: i                                      , j                       , &
-         &                                                                                           k                                      , l                       , &
-         &                                                                                           line
+    double precision                                                , dimension(:) , allocatable :: luminosityEmissionLineAGNExtract
+    class           (nodePropertyExtractorLuminosityEmissionLineAGN), intent(inout), target      :: self
+    type            (treeNode                                      ), intent(inout), target      :: node
+    double precision                                                , intent(in   )              :: time
+    type            (multiCounter                                  ), intent(inout), optional    :: instance
+    class           (nodeComponentDisk                             ), pointer                    :: disk
+    class           (nodeComponentSpheroid                         ), pointer                    :: spheroid
+    class           (nodeComponentBlackHole                        ), pointer                    :: blackHole
+    double precision                                                , parameter                  :: massMinimum          =+1.00d-06
+    double precision                                                , parameter                  :: radiusMinimum        =+1.00d-06
+    double precision                                                , parameter                  :: frequency0p001Microns=speedLight/( 0.001d0*micro) ! Frequency at  0.001μm in Hz.
+    double precision                                                , parameter                  :: frequency0p250Microns=speedLight/( 0.250d0*micro) ! Frequency at  0.250μm in Hz.
+    double precision                                                , parameter                  :: frequency10p00Microns=speedLight/(10.000d0*micro) ! Frequency at 10.000μm in Hz.
+    double precision                                                , parameter                  :: frequencyLymanLimit  =speedLight/(lymanSeriesLimitWavelengthHydrogen_atomic/metersToAngstroms) ! Frequency at the Lyman limit in Hz.
+    type            (abundances                                    ),                            :: abundancesGas
+    logical                                                         ,                            :: isPhysical
+    integer         (c_size_t                                      ), dimension(0:1,4)           :: interpolateIndex
+    double precision                                                , dimension(0:1,4)           :: interpolateFactor
+    double precision                                                                             :: weight                                                 
+    double precision                                                                             :: luminosityBolometricUnnormalized       , recombinationCoefficient, &
+         &                                                                                          rateMassAccretionSpheroid              , rateMassAccretionHotHalo, &
+         &                                                                                          rateAccretionNuclearStarCluster        , luminosityBolometricAGN , &
+         &                                                                                          normalization                          , radiusStromgren         , &
+         &                                                                                          radiativeEfficiency                    , rateAccretionBlackHole  , &
+         &                                                                                          densityHydrogenLogarithmic             , rateIonizingPhotons     , &
+         &                                                                                          ionizationParameterLogarithmic         , massGas                 , &
+         &                                                                                          radiusGalaxy                           , metallicityGas          , &
+         &                                                                                          ionizationParameterLogarithmicTruncated
+    integer                                                                                      :: i                                      , j                       , &
+         &                                                                                          k                                      , l                       , &
+         &                                                                                          line
     !$GLC attributes unused :: instance
 
     ! Initialize luminosities
     allocate(luminosityEmissionLineAGNExtract(self%countLines))
     luminosityEmissionLineAGNExtract=0.0d0
     ! Retrieve components.
-    basic     => node%basic    ()
     disk      => node%disk     ()
     spheroid  => node%spheroid ()
     blackHole => node%blackHole()
-    ! Determine output index.
-    output   =  self%outputTimes_%index(basic%time(),findClosest=.true.)
     ! Extract all required properties.
     abundancesGas  =(disk%abundancesGas()+spheroid%abundancesGas())
     massGas        =(disk%massGas      ()+spheroid%massGas      ())
     radiusGalaxy   =(disk%radius       ()+spheroid%radius       ())
-    ! Determine if component is physically reasonable.
+    ! Determine if the host galaxy is physically reasonable. A host with no gas has no narrow line region, so return zero
+    ! luminosities.
     isPhysical= massGas      > massMinimum   &
          &     .and.                         &
          &      radiusGalaxy > radiusMinimum
-    ! Convert radii to SI units.
-    radiusGalaxy=radiusGalaxy*megaParsec
-    ! Compute the logarithmic metallicity of the gas in each component in Solar units.
+    if (.not.isPhysical) return
+    ! Compute the logarithmic metallicity of the gas in Solar units.
     call abundancesGas%massToMassFraction(massGas)
-    if (isPhysical) then
-       metallicityGas=abundancesGas%metallicity(metallicityTypeLogarithmicByMassSolar)
-    else
-       metallicityGas=0.0d0
-    end if
-    ! Find the hydrogen mass in SI units.
-    massHydrogen=+              massGas                &
-         &       *              massSolar              &
-         &       *abundancesGas%hydrogenMassFraction()
+    metallicityGas=abundancesGas%metallicity(metallicityTypeLogarithmicByMassSolar)
     ! Compute the integral over all frequencies of the unnormalized AGN spectrum. The spectrum is taken from Feltre, Gutkin &
     ! Charlot (2016; MNRAS; 456; 3354; https://ui.adsabs.harvard.edu/abs/2016MNRAS.456.3354F), their equation 5.
     luminosityBolometricUnnormalized=+  frequency0p250Microns**(self%indexSpectralShortWavelength+0.50d0) & ! ⎫ Match normalization of piecewise-power-law at 10.0μm.
@@ -504,24 +515,24 @@ contains
           do j=0,1
              do k=0,1
                 do l=0,1
-                   weight                         =+                interpolateFactor(i   ,1)  &
-                        &                          *                interpolateFactor(j   ,2)  &
-                        &                          *                interpolateFactor(k   ,3)  &
-                        &                          *                interpolateFactor(l   ,4)  
-                   luminosityEmissionLineAGNExtract(line)=+luminosityEmissionLineAGNExtract        (line  )  &
-                        &                          +weight                                     &
-                        &                          *(radiusStromgren*hecto)**2                 & ! The quantity given by Cloudy is (4π*intensity in cm⁻²). Multiply by the Strömgren radius squared to convert to luminosity.
-                        &                          *10.0d0**(                                         &
-                        &                                    +ionizationParameterLogarithmic          &
-                        &                                    -ionizationParameterLogarithmicTruncated &
-                        &                                   )                                         &
-                        &                          *self%luminosity(                                  &
-                        &                                           interpolateIndex (l   ,4),        &
-                        &                                           interpolateIndex (k   ,3),        &
-                        &                                           interpolateIndex (j   ,2),        &
-                        &                                           interpolateIndex (i   ,1),        &
-                        &                                           line                              &
-                        &                                          )
+                   weight                                =+                interpolateFactor(i   ,1)         &
+                        &                                 *                interpolateFactor(j   ,2)         &
+                        &                                 *                interpolateFactor(k   ,3)         &
+                        &                                 *                interpolateFactor(l   ,4)  
+                   luminosityEmissionLineAGNExtract(line)=+luminosityEmissionLineAGNExtract (line  )         &
+                        &                                 +weight                                            &
+                        &                                 *4.0d0*Pi*(radiusStromgren*hecto)**2               & ! The tabulated quantity is the energy radiated by a unit area
+                        &                                 *10.0d0**(                                         & ! of cloud into 4π sr (erg cm⁻² s⁻¹). Multiply by the area of
+                        &                                           +ionizationParameterLogarithmic          & ! the Strömgren sphere, 4π r², to convert to luminosity.
+                        &                                           -ionizationParameterLogarithmicTruncated &
+                        &                                          )                                         &
+                        &                                 *self%luminosity(                                  &
+                        &                                                  interpolateIndex (l   ,4),        &
+                        &                                                  interpolateIndex (k   ,3),        &
+                        &                                                  interpolateIndex (j   ,2),        &
+                        &                                                  interpolateIndex (i   ,1),        &
+                        &                                                  line                              &
+                        &                                                 )
                 end do
              end do
           end do
@@ -621,7 +632,7 @@ contains
     siValues=self%unitsInSI(time)
     allocate(units(size(siValues)))
     do i=1,size(siValues)
-       units(i)=unitType(siValues(i),description='ergs',quantity='erg')
+       units(i)=unitType(siValues(i),description='erg s⁻¹',quantity='erg/s')
     end do
     return
   end function luminosityEmissionLineAGNUnits

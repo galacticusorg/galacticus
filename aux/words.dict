@@ -375,6 +375,7 @@ config
 conformal
 continuua
 convolved
+coreutils
 convolving
 coronae
 correlator
@@ -789,6 +790,7 @@ stochastically
 storable
 subclasses
 subdirectory
+subdirectories
 subfile
 subforests
 subhalo
@@ -887,6 +889,7 @@ unweight
 unweighted
 username
 uuid
+uutils
 valgrind
 validator
 variograms

@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<!--
+ The history of the Galacticus build: how long each build of master took, and how much memory it used, from build to build.
+ Published on the project's GitHub Pages site (dev/bench/meta/) beside `buildProfileHistory.json`, the history which it
+ displays; that is written by `scripts/build/buildProfileHistory.py` from the summaries of `scripts/build/buildProfiler.py`.
+ Andrew Benson (26-November-2026)
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Galacticus Build History</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+<style>
+ :root {
+  --bg: #ffffff; --fg: #1f2328; --muted: #656d76; --grid: #d8dee4; --panel: #f6f8fa; --limit: #cf222e; --better: #1a7f37; --worse: #cf222e;
+  --compile: #0072b2; --link: #d55e00; --preprocess: #009e73; --script: #cc79a7; --other: #8c959f;
+  --series1: #0072b2; --series2: #e69f00;
+ }
+ @media (prefers-color-scheme: dark) {
+  :root {
+   --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --grid: #30363d; --panel: #161b22; --limit: #ff7b72; --better: #3fb950; --worse: #ff7b72;
+   --compile: #56b4e9; --link: #e69f00; --preprocess: #2fc49a; --script: #e08cc0; --other: #6e7681;
+   --series1: #56b4e9; --series2: #f0c050;
+  }
+ }
+ body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg); font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+ h1 { font-size: 20px; margin: 0 0 4px; }
+ h2 { font-size: 16px; margin: 28px 0 8px; }
+ a { color: var(--compile); }
+ .note { color: var(--muted); font-size: 12px; }
+ .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 16px; }
+ .card { background: var(--panel); border: 1px solid var(--grid); border-radius: 6px; padding: 10px 12px; }
+ .card h3 { font-size: 14px; margin: 0 0 6px; }
+ .chart { position: relative; height: 240px; }
+ .table-box { overflow-x: auto; }
+ table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+ th, td { text-align: left; padding: 3px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+ th { color: var(--muted); font-weight: 600; }
+ td.number { text-align: right; }
+ .better { color: var(--better); } .worse { color: var(--worse); }
+ select { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--grid); border-radius: 6px; padding: 1px 4px; }
+ input { font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--grid); border-radius: 6px; padding: 3px 8px; width: min(100%, 36em); }
+ #error { color: var(--worse); }
+</style>
+</head>
+<body>
+<h1>Galacticus build history</h1>
+<p class="note">Each point is a build of master by the CI/CD workflow. Click a point to open its CI run (or, where there is none, its commit).
+The latest build's full profile is <a href="buildProfile.html">here</a>. Hollow points are builds imported from old profile pages, whose
+totals were found from long tasks only: their build times and peak memory are underestimates, and costs are not comparable.</p>
+<p id="error"></p>
+<p class="note"><label>Show <select id="range"><option value="50">the last 50 builds</option><option value="200">the last 200 builds</option><option value="all" selected>all builds</option></select></label></p>
+
+<div class="grid">
+ <div class="card"><h3>Build time</h3><div class="chart"><canvas id="chartTime"></canvas></div></div>
+ <div class="card"><h3>Peak memory (estimated)</h3><div class="chart"><canvas id="chartMemory"></canvas></div></div>
+ <div class="card"><h3>Mean number of tasks running</h3><div class="chart"><canvas id="chartRunning"></canvas></div></div>
+ <div class="card"><h3>Share of build time, by kind of task</h3><div class="chart"><canvas id="chartKinds"></canvas></div></div>
+</div>
+
+<h2>Changes since the previous build</h2>
+<p class="note" id="moversNote"></p>
+<div class="table-box" id="movers"></div>
+
+<h2>One task</h2>
+<p><input id="taskName" list="taskNames" placeholder="Type a task name, e.g. Galacticus.exe (link) or objects/nodes/_class.o (compile)"><datalist id="taskNames"></datalist></p>
+<div class="card"><div class="chart"><canvas id="chartTask"></canvas></div></div>
+<p class="note">Tasks are recorded in a build only if they took 5 s or more, used 1 GB or more, or were among its 30 costliest, so a task's
+history has gaps where it was quick.</p>
+
+<script>
+(function () {
+ "use strict";
+ const REPOSITORY = "https://github.com/galacticusorg/galacticus";
+ const KINDS      = ["compile", "link", "preprocess", "script", "other"];
+ const GB         = 1024 * 1024;
+ const css        = name => getComputedStyle(document.documentElement).getPropertyValue("--" + name).trim();
+ const error      = message => { document.getElementById("error").textContent = message; };
+
+ if (typeof Chart === "undefined") { error("The charting library could not be loaded."); return; }
+ Chart.defaults.color       = css("muted");
+ Chart.defaults.borderColor = css("grid");
+ Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', sans-serif";
+
+ fetch("buildProfileHistory.json", { cache: "no-cache" })
+  .then(response => { if (!response.ok) throw new Error("HTTP " + response.status); return response.json(); })
+  .then(render)
+  .catch(reason => error("The build history could not be loaded (" + reason.message + ")."));
+
+ function label(build) { return build.date.slice(0, 10) + (build.commit ? " " + build.commit.slice(0, 7) : ""); }
+ function link(build)  { return build.runUrl || (build.commit ? REPOSITORY + "/commit/" + build.commit : null); }
+ // The tasks recorded in a build, keyed by "<name> (<kind>)", since tasks of different kinds can share a name (e.g. the
+ // link of Galacticus.exe, and the computation of its source digests).
+ const taskKey = task => task.name + " (" + task.kind + ")";
+ function taskIndex(build) {
+  const index = {}, columns = build.taskColumns;
+  for (const row of build.taskList) {
+   const task = {}; columns.forEach((column, i) => task[column] = row[i]);
+   index[taskKey(task)] = task;
+  }
+  return index;
+ }
+
+ // A line chart of values over builds. Each series is {label, values, color}; points of approximate builds are hollow.
+ function lineChart(id, builds, series, options) {
+  options = options || {};
+  const datasets = series.map(s => ({
+   label: s.label, data: s.values, borderColor: s.color, backgroundColor: s.color,
+   pointBackgroundColor: builds.map(b => b.approximate ? "transparent" : s.color), pointBorderColor: s.color,
+   pointRadius: builds.length > 200 ? 1.5 : 2.5, borderWidth: s.dashed ? 1.5 : 2, borderDash: s.dashed ? [5, 4] : [],
+   pointHitRadius: 6, spanGaps: false, stepped: s.stepped || false, fill: s.fill || false, tension: 0
+  }));
+  return new Chart(document.getElementById(id), {
+   type: "line",
+   data: { labels: builds.map(label), datasets: datasets },
+   options: {
+    maintainAspectRatio: false, animation: false, interaction: { mode: "index", intersect: false },
+    scales: {
+     x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 8, callback: function (value) { return this.getLabelForValue(value).slice(0, 10); } } },
+     y: Object.assign({ beginAtZero: true, title: { display: !!options.unit, text: options.unit } }, options.y || {})
+    },
+    plugins: {
+     legend: { display: series.length > 1, labels: { boxWidth: 12 } },
+     tooltip: { callbacks: {
+      title: items => { const b = builds[items[0].dataIndex]; return label(b) + (b.approximate ? " (imported, approximate)" : ""); },
+      label: item => item.dataset.label + ": " + (item.raw === null ? "n/a" : (options.format ? options.format(item.raw) : item.raw)),
+      // The compiler, where recorded, since a new compiler can change the build's time and memory.
+      footer: items => { const details = builds[items[0].dataIndex].details; return details && details.Compiler ? details.Compiler : ""; }
+     } }
+    },
+    onClick: (event, elements) => {
+     if (!elements.length) return;
+     const url = link(builds[elements[0].index]);
+     if (url) window.open(url, "_blank", "noopener");
+    }
+   }
+  });
+ }
+
+ let all = [], charts = [];
+ const indexCache = new Map();
+ const tasksOf = build => { if (!indexCache.has(build)) indexCache.set(build, taskIndex(build)); return indexCache.get(build); };
+
+ function render(history) {
+  all = (history.builds || []).filter(b => b.schema === 1);
+  if (!all.length) { error("The build history is empty."); return; }
+  movers(all);
+  const range = document.getElementById("range");
+  range.addEventListener("change", () => draw(range.value));
+  setupTaskInput();
+  draw(range.value);
+ }
+
+ // Draw the charts for the most recent builds (`count`, or "all").
+ function draw(count) {
+  charts.forEach(chart => chart.destroy());
+  charts = [];
+  const builds = count === "all" ? all : all.slice(-parseInt(count, 10));
+  const number = digits => value => value.toFixed(digits);
+
+  // The critical path (the shortest time in which the build could finish, at any number of jobs), where recorded.
+  const timeSeries = [{ label: "Build time", values: builds.map(b => b.wallTime / 60), color: css("series1") }];
+  if (builds.some(b => b.criticalPath))
+   timeSeries.push({ label: "Critical path", values: builds.map(b => b.criticalPath ? b.criticalPath / 60 : null), color: css("series2") });
+  charts.push(lineChart("chartTime", builds, timeSeries, { unit: "minutes", format: value => value.toFixed(1) + " min" }));
+
+  charts.push(lineChart("chartMemory", builds, [
+   { label: "Peak memory", values: builds.map(b => b.memoryPeakKB > 0 ? b.memoryPeakKB / GB : null), color: css("series2") },
+   { label: "Machine memory", values: builds.map(b => b.memoryLimitKB ? b.memoryLimitKB / GB : null), color: css("limit"), dashed: true, stepped: true }
+  ], { unit: "GB", format: value => value.toFixed(2) + " GB" }));
+
+  charts.push(lineChart("chartRunning", builds, [
+   { label: "Mean running", values: builds.map(b => b.approximate ? null : b.taskSeconds / b.wallTime), color: css("series1") },
+   { label: "Job limit", values: builds.map(b => b.jobs || null), color: css("limit"), dashed: true, stepped: true }
+  ], { format: number(2) }));
+
+  // Each kind's share of the build's cost, which sums to the time during which any task ran. Imported builds have no
+  // costs by kind, so are left out.
+  const kindBuilds = builds.filter(b => !b.approximate && b.kinds);
+  const kindChart  = lineChart("chartKinds", kindBuilds, KINDS.map(kind => ({
+   label: kind, color: css(kind), fill: true,
+   values: kindBuilds.map(b => b.kinds[kind] ? b.kinds[kind].cost / 60 : 0)
+  })), { unit: "minutes", format: value => value.toFixed(1) + " min", y: { stacked: true } });
+  kindChart.data.datasets.forEach(dataset => {
+   dataset.backgroundColor = dataset.borderColor + "99";
+   dataset.pointRadius     = kindBuilds.length < 20 ? 3 : 0;
+  });
+  kindChart.update();
+  charts.push(kindChart);
+
+  taskChart(builds);
+ }
+
+ // The tasks whose duration or peak memory changed most between the two most recent builds.
+ function movers(builds) {
+  const box = document.getElementById("movers"), note = document.getElementById("moversNote");
+  if (builds.length < 2) { note.textContent = "There is only one build in the history."; return; }
+  const latest = builds[builds.length - 1], previous = builds[builds.length - 2];
+  const now = tasksOf(latest), before = tasksOf(previous);
+  // Compare only the tasks recorded in both builds: a task is recorded only when it is long, large or costly (and
+  // imported builds recorded only tasks of 20 s or more), so one missing from either build may simply have been quick.
+  const rows = [];
+  for (const name of Object.keys(now)) {
+   const a = before[name], b = now[name];
+   if (!a) continue;
+   rows.push({ name: b.name, kind: b.kind, durationBefore: a.duration, durationNow: b.duration, memoryBefore: a.memoryKB, memoryNow: b.memoryKB });
+  }
+  const onlyNow    = Object.keys(now   ).filter(name => !before[name]).length;
+  const onlyBefore = Object.keys(before).filter(name => !now   [name]).length;
+  // Rank by the larger of the change in duration (relative to the build time) and in memory (relative to the peak).
+  const score = row => Math.max(
+   Math.abs(row.durationNow - row.durationBefore) / latest.wallTime,
+   row.memoryNow >= 0 && row.memoryBefore >= 0 ? Math.abs(row.memoryNow - row.memoryBefore) / Math.max(latest.memoryPeakKB, 1) : 0
+  );
+  rows.sort((x, y) => score(y) - score(x));
+  const delta = (before, now, unit, scale, digits) => {
+   if (before < 0 || now < 0) return { text: "", cls: "" };
+   const change = (now - before) / scale;
+   return { text: (change >= 0 ? "+" : "") + change.toFixed(digits) + unit, cls: change > 0 ? "worse" : change < 0 ? "better" : "" };
+  };
+  note.textContent = "Build time " + (previous.wallTime / 60).toFixed(1) + " to " + (latest.wallTime / 60).toFixed(1) + " minutes, and peak memory " +
+   (previous.memoryPeakKB / GB).toFixed(2) + " to " + (latest.memoryPeakKB / GB).toFixed(2) + " GB, from " + label(previous) + " to " + label(latest) +
+   ". Of the " + rows.length + " tasks recorded in both builds, the " + Math.min(rows.length, 15) + " whose duration or peak memory changed most are below (" +
+   onlyNow + " tasks were recorded only in the later build, and " + onlyBefore + " only in the earlier)." +
+   (previous.approximate || latest.approximate ? " One of these builds was imported from an old profile page, so the comparison is approximate." : "");
+  const table = document.createElement("table");
+  const head  = table.createTHead().insertRow();
+  for (const title of ["Task", "Kind", "Duration (s)", "Change", "Peak memory (MB)", "Change"]) { const th = document.createElement("th"); th.textContent = title; head.appendChild(th); }
+  const body = table.createTBody();
+  for (const row of rows.slice(0, 15)) {
+   const tr = body.insertRow();
+   const cell = (text, cls) => { const td = tr.insertCell(); td.textContent = text; if (cls) td.className = cls; };
+   const duration = delta(row.durationBefore, row.durationNow, " s", 1, 1), memory = delta(row.memoryBefore, row.memoryNow, " MB", 1024, 0);
+   cell(row.name); cell(row.kind);
+   cell(row.durationNow.toFixed(1), "number"); cell(duration.text, "number " + duration.cls);
+   cell(row.memoryNow < 0 ? "" : (row.memoryNow / 1024).toFixed(0), "number"); cell(memory.text, "number " + memory.cls);
+  }
+  box.replaceChildren(table);
+ }
+
+ // The duration and peak memory of one task over the builds.
+ let taskState = null;
+ function setupTaskInput() {
+  const input = document.getElementById("taskName");
+  input.addEventListener("change", () => showTask(input.value));
+  input.addEventListener("input",  () => { if (taskState && taskState.counts[input.value]) showTask(input.value); });
+  // Start with the task which is costliest in the latest build.
+  const latest = all[all.length - 1];
+  if (latest.taskList.length) input.value = latest.taskList[0][0] + " (" + latest.taskList[0][1] + ")";
+ }
+ function taskChart(builds) {
+  const counts = {};
+  builds.forEach(build => Object.keys(tasksOf(build)).forEach(name => counts[name] = (counts[name] || 0) + 1));
+  const list = document.getElementById("taskNames");
+  list.replaceChildren();
+  for (const name of Object.keys(counts).sort((x, y) => counts[y] - counts[x] || x.localeCompare(y))) {
+   const option = document.createElement("option"); option.value = name; list.appendChild(option);
+  }
+  const chart = lineChart("chartTask", builds, [
+   { label: "Duration (s)", values: [], color: css("series1") },
+   { label: "Peak memory (GB)", values: [], color: css("series2") }
+  ], { y: { title: { display: true, text: "seconds" } } });
+  chart.data.datasets[1].yAxisID = "memory";
+  chart.options.scales.memory = { position: "right", beginAtZero: true, title: { display: true, text: "GB" }, grid: { drawOnChartArea: false } };
+  charts.push(chart);
+  taskState = { builds: builds, chart: chart, counts: counts };
+  showTask(document.getElementById("taskName").value);
+ }
+ function showTask(name) {
+  const chart = taskState.chart;
+  chart.data.datasets[0].data = taskState.builds.map(build => tasksOf(build)[name] ? tasksOf(build)[name].duration : null);
+  chart.data.datasets[1].data = taskState.builds.map(build => tasksOf(build)[name] && tasksOf(build)[name].memoryKB > 0 ? tasksOf(build)[name].memoryKB / GB : null);
+  chart.update();
+ }
+})();
+</script>
+</body>
+</html>
