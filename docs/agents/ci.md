@@ -90,7 +90,7 @@ and prefer a re-run to a day of investigation. Re-running needs the run to be co
 refuses while it is still in progress.
 
 ## CI/CD runs in tiers: a green PR has not run the full suite, and only fully tested content reaches master
-*Added 2026-11-27; verified 2026-11-28 (the `pr` tier ran for PR #1876 in run 46069455568; for PR #1873 the `full` tier ran in run 46060286046 and the merge-queue step in run 46104444115; for PR #1870 the `deploy` tier ran in run 46025228373)*
+*Added 2026-11-27; verified 2026-11-29 (the `pr` tier ran for PR #1876 in run 46069455568; rollup #1905, of 26 PRs chosen by their `ci:rollup` labels and built by `buildRollup.py`, ran the `full` tier in run 46232590496, passed the merge queue, and was deployed by run 46285839399; the effect of `ci:rollup` on the tier of a PR had not yet been checked on GitHub)*
 
 Since PR #1870 the first job of every `cicd.yml` run, `Plan`, gives the run a *tier* from the files changed, using the
 tables in `scripts/build/ciPlan.py`, and every other job runs only if the plan lists it. A PR that changes `source/**` gets
@@ -145,7 +145,13 @@ one by accident (a label, a rollup, or a push to a PR that has one) matters.
   `test-exec-<executable>`.
 - *Adding a test script or regression:* add it to the matrix of the job that fits (`Miscellaneous`, `Regressions`,
   `Methods`, ...). It then runs on PRs. If it takes more than about five minutes, also list it in `PR_DEFERRED_ENTRIES` in
-  `ciPlan.py`, which leaves it to the full suite.
+  `ciPlan.py`, which leaves it to the full suite. That list does not keep a test off the PR which adds it: a test which a
+  PR adds to the workflow always runs on that PR (see `plan()` in `ciPlan.py`), on a 4-core `ubuntu-latest` runner, in a
+  job stopped after 360 minutes (`Miscellaneous`; 180 by default in `testModel.yml`), and with no dynamic data cache unless
+  its job sets `cacheData` (`Miscellaneous` does not). So time a new slow test on 4 threads with a cold cache before
+  pushing it. PR #1910's CAMB/AxionCAMB/CLASS comparison took 2 h on 64 cores but was stopped at 6 h in CI (run
+  46469102656); its transfer functions were sampled at 100 points per decade out to k ~ 10⁴/Mpc, and at 20 it takes about
+  65 min on 4 threads.
 - *Adding a job:* make it need `Plan`, give it the same `if:` as its neighbors with its own name, and add it to the
   `needs` of `CI-Gate`. It runs only in the full tier unless you add it to a group in `PR_GROUPS`.
 - *Adding a file at a new kind of path:* give it a rule in `PATH_RULES`. A file matching no rule selects the full suite
@@ -161,15 +167,26 @@ one by accident (a label, a rollup, or a push to a PR that has one) matters.
   passed and is waiting to be queued, unless the user asked: each starts (or restarts) a run of about 95 runner-hours. (A
   push that changes only ignored files, after the full run has passed, runs nothing: the content already has a record.) When
   asked for a rollup, branch from current master, merge the branch of each PR labeled `ci:rollup` (or of those the user
-  names) with `git merge --no-ff` (never squash or rebase: migrations are keyed to commit hashes), resolve conflicts in
-  the rollup rather than in the PRs, and open its PR so that its first run is the full suite: as a draft, then add
-  `ci:full`, then mark it ready (a rollup which itself changes a full-tier file, as #1877 did, runs the full suite without
-  the label). Run the whole-repository `python -m pytest` on the merged tree first. Merging the rollup marks the PRs it
-  contains as merged; verify on master as for a stack (see "A stacked PR's MERGED label does not mean it reached master").
-  `maintenance/buildRollup.py` in `galacticusDevTools` does all of this, if that repository is at hand: `list` and `build`
-  push nothing, `open` starts the run (and asks first), and `verify` makes the check after the merge. Where `gh pr ready`
-  is not allowed (a cloud session, say), `open` leaves the rollup's PR a draft labeled `ci:full`: mark it ready by other
-  means, as that is what starts the run.
+  names) with `git merge --no-ff` (never squash or rebase: migrations are keyed to commit hashes), and open its PR so
+  that its first run is the full suite: as a draft, then add `ci:full`, then mark it ready (a rollup which itself changes a
+  full-tier file, as #1877 did, runs the full suite without the label). Run the whole-repository `python -m pytest` on the
+  merged tree first, and compile it where you can: PRs which merge without conflict can still fail to build together.
+  Merging the rollup marks the PRs it contains as merged; verify on master as for a stack (see "A stacked PR's MERGED
+  label does not mean it reached master"). `maintenance/buildRollup.py` in `galacticusDevTools` does all of this, if that
+  repository is at hand: `list` and `build` push nothing, `open` starts the run (and asks first), and `verify` makes the
+  check after the merge. Where `gh pr ready` is not allowed (a cloud session, say), `open` leaves the rollup's PR a draft
+  labeled `ci:full`: mark it ready by other means, as that is what starts the run.
+- *A conflict between two PRs of a rollup:* resolve a textual one in the rollup, not in the PRs. But where the resolution
+  needs a compile to be trusted (one PR removed something which the other still uses, as #1896 and #1900 did in
+  `Chandrasekhar1943.F90`), leave the later PR out (`buildRollup.py --exclude <PR>`), and have its own branch merge master
+  once the rollup has landed, so that its own `pr`-tier run builds the resolution. A wrong resolution fails the full run
+  for every PR in the rollup.
+- *A job which fails in a rollup's full run:* do not push while the run is in progress: a push cancels it, and with it
+  the results of every other job. Let it finish, so that one run shows every failure. If the cause is then shown not to
+  be the content (a timeout, a lost runner, noise in a statistical test), re-run the failed jobs, once: `CI-Gate` runs
+  again with them and, if they pass, makes the record without a second full run (run 46232590496, second attempt). If
+  the content is at fault, fix the PR responsible on its own branch, or leave it out, and build the rollup again: that is
+  a second full run, as is any change to what the rollup contains.
 - *PRs from forks:* a fork's run cannot make a record (it runs the fork's copy of the workflow), so `ci:full` on a fork PR
   spends a full run that the queue will not accept. To land one, merge its branch into a rollup branch in this repository.
 - *A merge group that is refused:* read the `Plan` job's message. "No run of the full suite has passed" is not a flake:
@@ -179,6 +196,49 @@ one by accident (a label, a rollup, or a push to a PR that has one) matters.
   of tests of which some were skipped as having succeeded (30 were in run 46069455568, whose gate passed).
 - A full run triggered by Dependabot has no secrets, so the tests that need them (IRATE validation) are skipped, yet its
   record is accepted.
+
+## `Model-Integration` is a statistical test: a failure may be a real shift, and a pass on re-run does not show there is none
+*Added 2026-11-30; verified 2026-11-29*
+
+`testSuite/test-model-integration.py` (the `Model-Integration` job, one instance for each of the `default` and `beta`
+models) runs a model with a random seed, and counts how many of 40 binned statistics (the halo, stellar and ISM gas mass
+functions, and median disk sizes) fall outside the 1st to 99th percentile band of a reference made from 1000 realizations
+(`testSuite/data/model-integration/`, with the settings and the command to repeat it in `calibrationSettings_*.json`). It
+warns at four and fails at five: five or more should happen in about 0.1% of runs of an unchanged model. In the full run of
+rollup #1905 (run 46232590496) the `default` model failed with exactly five, three of them in the ISM gas mass function.
+The rollup contained fixes to the physics which that model uses: #1890 (`krumholz2009` star formation), #1885 (the
+`standard` black hole accretion rate) and #1903 (`parkinsonColeHelly` branching). The job passed when re-run, with another
+seed. Which of the two it was, a shift or noise, was not established.
+
+**Why:** the test fails when the model's results move, which is what a fix to its physics is meant to do, so the failure
+is as likely to be news as noise. Re-running it until it passes lands a reference which no longer describes the model, and
+the test then fails at random in later full runs, each of about 95 runner-hours, for PRs which have nothing to do with it.
+
+**How to apply:** when it fails, look for PRs in the run which change a class named in `test-model-integration-<model>.xml`.
+If there are any, recalibrate from the same tree on a cluster (the `repeatWith` command of the settings file, run from
+`testSuite/`), and compare the new bands with the old ones. If they moved, commit the new references with the change which
+moved them (in a rollup, to the rollup: it is a change of content, and so a second full run). Only if they did not move is
+the failure noise, and a single re-run of the job in order. Say which it was when you report the failure.
+
+## Two jobs of the full suite run close to the six-hour limit
+*Added 2026-11-30; verified 2026-11-29*
+
+A job is canceled at 360 minutes (`timeoutMinutes: 360` for the jobs concerned in `cicd.yml`, which is also the most that
+GitHub allows a hosted runner). Two tests have come close, with nothing wrong with the code. The COZMIC WDM 6 keV
+validation at resolution X8 (`Validate-Dark-Matter-Only-Subhalos-COZMICWDM (WDM6keV, X8)`) took between 182 and 347 minutes
+in the sixteen full runs up to 2026-11-28 which were looked at, and 300 or more in nine of them; the 10 keV one took
+between 151 and about 300.
+`test-constraint-deterministic-spins.py` (in `Miscellaneous`) usually takes 180 to 210 minutes, but took 305 in run
+46060286046, at a steady rate of progress throughout: a slow runner, as far as could be told.
+
+**Why:** a job canceled at the limit fails `CI-Gate`, so the full run, of about 95 runner-hours, makes no record. It
+looks like a hang, or like a slowdown caused by the change under test.
+
+**How to apply:** compare the job's duration with its history before blaming the change: its log shows whether it was
+still progressing (trees finishing at a steady rate) when it was canceled. If it was, it is a timeout: once the run has
+finished, re-run the failed job, once, and the gate with it (see "A job which fails in a rollup's full run" above). A
+change which makes either test slower will push it over the limit, so say so in the PR. The lasting fix is to make these
+tests shorter, or to split them, rather than this entry.
 
 ## Master's CI/CD runs are almost always cancelled, by design
 *Added 2026-09-17; verified 2026-11-27*

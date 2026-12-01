@@ -17,7 +17,7 @@ number of galaxies within the range of the analysis is not conserved by the scat
 galaxy fainter than it is unattenuated, so galaxies are scattered out of the faint end---so conservation is tested instead,
 exactly, by the tests.output_analyses.attenuation_scatter unit test.)
 
-Black holes in the base model accrete too little for their H-alpha emission (at most ~1e38 erg/s) to move any galaxy
+Black holes in the base model accrete too little for their H-alpha emission (at most ~1e39 erg/s) to move any galaxy
 between luminosity bins, so Bondi-Hoyle accretion is made stronger (and not restricted to the hot mode), which makes it
 significant. This is applied to all three runs, which therefore differ only in the options of the analysis.
 

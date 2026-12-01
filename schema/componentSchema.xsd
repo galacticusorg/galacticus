@@ -76,6 +76,13 @@
 		    </xs:element>
 		    <xs:element name="output"                minOccurs="0" >
 		      <xs:complexType>
+			<xs:attribute name="name"                                            >
+			  <xs:simpleType>
+			    <xs:restriction base="xs:string">
+			      <xs:pattern value="[A-Za-z][A-Za-z0-9_]*" />
+			    </xs:restriction>
+			  </xs:simpleType>
+			</xs:attribute>
 			<xs:attribute name="unitsInSI"        type="xs:string"               />
 			<xs:attribute name="unitsDescription" type="xs:string"               />
 			<xs:attribute name="unitsQuantity"    type="xs:string"               />

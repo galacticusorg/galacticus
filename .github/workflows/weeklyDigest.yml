@@ -1,0 +1,80 @@
+name: Weekly-Digest
+# Summarize the pull requests merged to master over the past week, using Claude (scripts/aux/weeklyDigest.py). The
+# digest is shown in the run's summary and kept as an artifact, and is also posted to Slack if the
+# SLACK_WEBHOOK_WEEKLYDIGEST_URL secret is set.
+#
+# The job authenticates to the Anthropic API with Workload Identity Federation, not an API key: it exchanges the
+# run's GitHub OIDC token (audience https://api.anthropic.com) for a short-lived Anthropic token, under a federation
+# rule that admits only runs on master of this repository. The identifiers of that rule are not secret, and are read
+# from repository variables (or, failing those, from repository secrets of the same names):
+#   ANTHROPIC_FEDERATION_RULE_ID (fdrl_...)  - required; the job does nothing (and succeeds) if it is unset.
+#   ANTHROPIC_ORGANIZATION_ID    (a UUID)    - required.
+#   ANTHROPIC_WORKSPACE_ID       (wrkspc_...) - needed only if the rule covers more than one workspace.
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: 'Length of the window to summarize, in days, ending now.'
+        required: false
+        default: '7'
+        type: string
+  schedule:
+    - cron: '41 13 * * 1'
+permissions:
+  contents: read
+  # Required to request the GitHub OIDC token exchanged for an Anthropic token.
+  id-token: write
+jobs:
+  Weekly-Digest:
+    runs-on: ubuntu-latest
+    concurrency:
+      group: weeklyDigest
+      cancel-in-progress: true
+    env:
+      ruleid: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID || secrets.ANTHROPIC_FEDERATION_RULE_ID }}
+    steps:
+      - name: Check for a federation rule
+        if: ${{ env.ruleid == '' }}
+        run: echo "Neither a repository variable nor a secret ANTHROPIC_FEDERATION_RULE_ID is set; skipping the weekly digest."
+      - name: Check out repository code
+        if: ${{ env.ruleid != '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: master
+          fetch-depth: 0
+      - name: Install the Anthropic SDK
+        if: ${{ env.ruleid != '' }}
+        run: python3 -m pip install --user anthropic==2.14.0
+      - name: Write the digest
+        if: ${{ env.ruleid != '' }}
+        env:
+          ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID || secrets.ANTHROPIC_ORGANIZATION_ID }}
+          WORKSPACE_ID: ${{ vars.ANTHROPIC_WORKSPACE_ID || secrets.ANTHROPIC_WORKSPACE_ID }}
+          SLACK_WEBHOOK_WEEKLYDIGEST_URL: ${{ secrets.SLACK_WEBHOOK_WEEKLYDIGEST_URL }}
+          DAYS: ${{ github.event.inputs.days || '7' }}
+        run: |
+          set -euo pipefail
+          export GALACTICUS_EXEC_PATH=$GITHUB_WORKSPACE
+          cd $GALACTICUS_EXEC_PATH
+          export ANTHROPIC_FEDERATION_RULE_ID="$ruleid"
+          export ANTHROPIC_ORGANIZATION_ID="$ORGANIZATION_ID"
+          # An empty variable still takes its place in the SDK's credential order, so set the workspace only if given.
+          if [ -n "$WORKSPACE_ID" ]; then
+            export ANTHROPIC_WORKSPACE_ID="$WORKSPACE_ID"
+          fi
+          # Fetch the OIDC token immediately before use: GitHub's tokens expire about five minutes after issue, and
+          # each can be exchanged only once.
+          export ANTHROPIC_IDENTITY_TOKEN_FILE="$RUNNER_TEMP/github-oidc.jwt"
+          curl -sSf -H "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=https://api.anthropic.com" \
+            | jq -r .value > "$ANTHROPIC_IDENTITY_TOKEN_FILE"
+          ./scripts/aux/weeklyDigest.py --ref origin/master --days "$DAYS" --output weeklyDigest.md
+          rm -f "$ANTHROPIC_IDENTITY_TOKEN_FILE"
+          cat weeklyDigest.md >> $GITHUB_STEP_SUMMARY
+      - name: Keep the digest
+        if: ${{ env.ruleid != '' && success() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: weeklyDigest
+          path: weeklyDigest.md
+          retention-days: 90

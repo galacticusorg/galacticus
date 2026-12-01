@@ -3,8 +3,8 @@ name: 'Publish'
 # Cut a versioned release of Galacticus:
 #   * build the `galacticus` Python distribution (sdist + wheel) and publish it
 #     to PyPI via Trusted Publishing (OIDC -- no stored token); and
-#   * create a versioned GitHub Release carrying the same pre-built binary and
-#     tools assets that the CI/CD `Deploy` job publishes to `bleeding-edge`, so
+#   * create a versioned GitHub Release carrying the same pre-built binary,
+#     library and tools assets that the CI/CD `Deploy` job publishes to `bleeding-edge`, so
 #     that the launcher can fetch reproducible artifacts pinned to the version.
 #
 # Trigger by pushing a semantic-version tag, e.g.:
@@ -146,9 +146,13 @@ jobs:
           # keep their own copies, so existing installs are unaffected -- the launcher's fallback to a legacy
           # archive name (see `download._tools_archive`) is what keeps those tags installable, and it reads
           # each release's own assets, not this list.
+          #
+          # `libgalacticus.tar.bz2` is the Linux library, built with link-time optimization by `Build-Library-Linux` in
+          # `cicd.yml`. Releases cut before it was listed here carry no library.
           assets=(
             Galacticus.exe
             Galacticus_MacOS-M1.exe
+            libgalacticus.tar.bz2
             tools.tar.zst
             toolsMacOSM1.tar.zst
             datasets.tar.zst
