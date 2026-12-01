@@ -209,8 +209,8 @@ contains
     Construct a set of merger tree masses by sampling from a distribution.
     !!}
     use :: Calculations_Resets, only : Calculations_Reset
-    use :: Galacticus_Nodes   , only : nodeComponentBasic           , treeNode  , mergerTree
-    use :: Root_Finder        , only : rangeExpandMultiplicative    , rootFinder
+    use :: Galacticus_Nodes   , only : nodeComponentBasic       , treeNode  , mergerTree
+    use :: Root_Finder        , only : rangeExpandMultiplicative, rootFinder
     use :: Sorting            , only : sortIndex
     use, intrinsic :: ISO_C_Binding, only : c_size_t
     implicit none
@@ -284,7 +284,7 @@ contains
              cycle
           end if
        end if
-       distinctCount               =distinctCount            +1
+       distinctCount               =distinctCount           +1
        massDistinct (distinctCount)=massVirial    (order(i))
        countDistinct(distinctCount)=self%treeCount(order(i))
     end do
@@ -298,11 +298,11 @@ contains
        massMaximum(indexStart:indexStart+countDistinct(i)-1)=+massDistinct(i)*sqrt(1.0d0+self%massIntervalFractional)
        if (i > 1) then
           if (massMinimum(indexStart) < massMaximum(indexStart-1)) then
-             massMinimum(indexStart                   :indexStart+countDistinct(i)-1)=sqrt(                    &
+             massMinimum(indexStart                   :indexStart+countDistinct(i)-1)=sqrt(                   &
                   &                                                                        +massDistinct(i-1) &
                   &                                                                        *massDistinct(i  ) &
                   &                                                                       )
-             massMaximum(indexStart-countDistinct(i-1):indexStart                 -1)=sqrt(                    &
+             massMaximum(indexStart-countDistinct(i-1):indexStart                 -1)=sqrt(                   &
                   &                                                                        +massDistinct(i-1) &
                   &                                                                        *massDistinct(i  ) &
                   &                                                                       )
