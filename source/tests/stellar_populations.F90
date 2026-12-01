@@ -238,17 +238,17 @@ program Test_Stellar_Populations
   recycledFractionInstantaneous=stellarPopulationInstantaneous_%recycledFractionInstantaneous()
   yieldInstantaneous           =stellarPopulationInstantaneous_%yieldInstantaneous           ()
   do iAgeTest=1,size(agesTest)
-     call Assert(                                                                                                                                                 &
-          &      'recycled fraction at age '//trim(adjustl(ageLabel(agesTest(iAgeTest))))//' Gyr, metallicity of grid node'                                     , &
-          &      stellarPopulationInstantaneous_%rateRecycling(abundancesNode,ageMinimum=0.0d0,ageMaximum=agesTest(iAgeTest))*agesTest(iAgeTest)              , &
-          &      recycledFractionInstantaneous                                                                                                                  , &
-          &      relTol=1.0d-6                                                                                                                                    &
+     call Assert(                                                                                                                                 &
+          &      'recycled fraction at age '//trim(adjustl(ageLabel(agesTest(iAgeTest))))//' Gyr, metallicity of grid node'                     , &
+          &      stellarPopulationInstantaneous_%rateRecycling(abundancesNode,ageMinimum=0.0d0,ageMaximum=agesTest(iAgeTest))*agesTest(iAgeTest), &
+          &      recycledFractionInstantaneous                                                                                                  , &
+          &      relTol=1.0d-6                                                                                                                    &
           &     )
-     call Assert(                                                                                                                                                 &
-          &      'metal yield at age '      //trim(adjustl(ageLabel(agesTest(iAgeTest))))//' Gyr, metallicity of grid node'                                     , &
-          &      stellarPopulationInstantaneous_%rateYield    (abundancesNode,ageMinimum=0.0d0,ageMaximum=agesTest(iAgeTest))*agesTest(iAgeTest)              , &
-          &      yieldInstantaneous                                                                                                                             , &
-          &      relTol=1.0d-6                                                                                                                                    &
+     call Assert(                                                                                                                                 &
+          &      'metal yield at age '      //trim(adjustl(ageLabel(agesTest(iAgeTest))))//' Gyr, metallicity of grid node'                     , &
+          &      stellarPopulationInstantaneous_%rateYield    (abundancesNode,ageMinimum=0.0d0,ageMaximum=agesTest(iAgeTest))*agesTest(iAgeTest), &
+          &      yieldInstantaneous                                                                                                             , &
+          &      relTol=1.0d-6                                                                                                                    &
           &     )
   end do
   call Unit_Tests_End_Group  ()
