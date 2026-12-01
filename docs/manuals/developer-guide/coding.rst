@@ -1248,6 +1248,15 @@ Functionality to store and restore the state (see :ref:`here <manual-sec-restart
      </stateStorable>
     </stellarAstrophysics>
 
+An implementation which reads data from a file named at run time can declare that file in a ``runTimeFileDependencies`` element, giving a space-separated list of the members holding file names in its ``paths`` attribute. When its descriptor is computed with ``includeFileModificationTimes=.true.`` the name and modification time of each such file which exists are then included, so that a cache file named from the descriptor (see :ref:`here <manual-sec-growingATabulation>`) changes when the file is modified. An implementation which extends another inherits that implementation's ``runTimeFileDependencies`` element, unless it gives its own, which then replaces the inherited one. An empty ``paths`` attribute removes the inherited dependencies. This is appropriate for a file which is itself a cache, named from a hash of everything that determines its contents (as for the transfer functions computed by CAMB, CLASS and AxionCAMB, which extend ``transferFunctionFile``): such a file adds nothing to the descriptor, may not exist until the object is first used, and is rewritten whenever it is extended. For example:
+
+.. code-block:: xml
+
+    <transferFunction name="transferFunctionCAMB">
+     <description>...</description>
+     <runTimeFileDependencies paths=""/>
+    </transferFunction>
+
 .. _manual-sec-capabilities:
 
 Capabilities
@@ -1302,7 +1311,16 @@ An implementation which holds an object as an unlimited polymorphic (``class(*)`
     </powerSpectrumPrimordialTransferred>
     !!]
 
-The parameter ``name``, read from the ``source`` parameters, is then allowed, and ``function`` (a global function, from ``module``) is called with the member ``variable`` to add the parameters which the held object allows. The global function takes the arguments of the ``allowedParameters`` method, preceded by the ``class(*)`` object, and calls that method on it. The ``allowedParameters`` element follows any ``assignment`` element.
+The parameter ``name``, read from the ``source`` parameters, is then allowed, and ``function`` (a global function, from ``module``) is called with the member ``variable`` to add the parameters which the held object allows. The global function takes the arguments of the ``allowedParameters`` method, preceded by the ``class(*)`` object, and calls that method on it. Several objects may be held in one member (a derived type which holds a set of objects, say): declare each, with the same ``variable`` and ``function``, and the function is called once, to add the parameters allowed by all of them. The ``allowedParameters`` element follows any ``assignment`` element.
+
+Where the implementation keeps no member which holds the object (it passes the object on to another which it builds by hand, say), omit ``variable``, ``function`` and ``module``. The name of the object is then allowed, but the parameters which the object itself allows are not added. The ``outputAnalysis`` implementations which build the objects of the ``percolation`` virial density contrast are examples:
+
+.. code-block:: none
+
+     <allowedParameters>
+      <object name="darkMatterProfileDMO" source="parameters"/>
+      ...
+     </allowedParameters>
 
 .. _manual-sec-deepCopy:
 

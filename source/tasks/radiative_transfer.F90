@@ -28,7 +28,13 @@
   !![
   <task name="taskRadiativeTransfer" docformat="rst">
    <description>
-   A task which performs radiative transfer.
+   A task which performs Monte Carlo radiative transfer through a computational domain. Photon packets are emitted by a
+   ``radiativeTransferSource`` object in logarithmically spaced wavelength bins from ``[wavelengthMinimum]`` to
+   ``[wavelengthMaximum]``, and propagated until they are absorbed or leave the domain. After each iteration the state of the
+   matter in the domain is solved for, and tested for convergence. Iterations continue until the domain has converged, subject to
+   the limits ``[countIterationsMinimum]`` and ``[countIterationsMaximum]``. If ``[countPhotonsPerWavelengthFinalIteration]``
+   differs from ``[countPhotonsPerWavelength]``, a final iteration with that number of photon packets is then performed. The
+   domain is output to the group ``[outputGroupName]``.
    </description>
   </task>
   !!]

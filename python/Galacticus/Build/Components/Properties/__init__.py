@@ -20,6 +20,7 @@ from Galacticus.Build.Components.Utils import (
     register,
     apply_defaults,
     _component_properties,
+    output_name_stem,
 )
 
 logger = logging.getLogger(__name__)
@@ -78,6 +79,7 @@ def Data_Validate(build):
 
 
 _LABELS_BRACKET_RE = re.compile(r'^\[(.*)\]$')
+_OUTPUT_NAME_RE    = re.compile(r'^[A-Za-z][A-Za-z0-9_]*$')
 
 
 def Property_Output_Validate(build):
@@ -87,10 +89,33 @@ def Property_Output_Validate(build):
     `labels` and `modules` after validation.
     """
     for component in (build.get('components') or {}).values():
+        # Dataset-name stems already used by this implementation, mapped to the
+        # property that uses each.
+        stems = {}
         for prop in _component_properties(component):
             output = prop.get('output')
             if not isinstance(output, dict):
                 continue
+            # An explicit dataset name must be usable as an HDF5 dataset name
+            # and inside a Fortran string literal.
+            name = output.get('name')
+            if name is not None and not _OUTPUT_NAME_RE.match(str(name)):
+                raise ValueError(
+                    "Property_Output_Validate: output name "
+                    f"'{name}' of property '{prop.get('name')}' must be a "
+                    "letter followed by letters, digits or underscores"
+                )
+            if not prop.get('definedInParent'):
+                stem = output_name_stem(component.get('class', ''), prop)
+                if stem in stems:
+                    raise ValueError(
+                        "Property_Output_Validate: properties "
+                        f"'{stems[stem]}' and '{prop.get('name')}' of the "
+                        f"'{component.get('name')}' implementation of the "
+                        f"'{component.get('class')}' class are both output "
+                        f"as '{stem}'"
+                    )
+                stems[stem] = prop.get('name')
             attrs = prop.get('attributes') or {}
             if attrs.get('isVirtual') and not attrs.get('isGettable'):
                 raise ValueError(

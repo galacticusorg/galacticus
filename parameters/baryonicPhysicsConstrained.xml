@@ -19,10 +19,7 @@
   
   <!-- Component selection -->
   <componentBasic value="standard"/>
-  <componentBlackHole value="simple">
-    <efficiency value="0.00361121531459326"/>
-    <fractionJet value="0.0436415271218433"/>
-  </componentBlackHole>
+  <componentBlackHole value="simple"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk value="standard">
     <toleranceAbsoluteMass value="1.0e-6"/>
@@ -196,6 +193,7 @@
   <recycledFraction value="0.111679665936988"/> <!-- Used to allow setting of recycled fraction and stellar mass systematics as derived parameters -->
 
   <!-- AGN feedback options -->
+  <circumgalacticMediumHeating value="AGNFeedback"/>
   <blackHoleWind value="simple">
     <efficiencyWind value="0.00345361636349862"/>
   </blackHoleWind>
@@ -289,6 +287,8 @@
         <spin value="0"/>
       </blackHoleSeeds>
     </nodeOperator>
+    <nodeOperator value="blackHolesAccretion"/>
+    <nodeOperator value="blackHolesWinds"/>
     <!-- CGM physics -->
     <nodeOperator value="CGMAccretion">
       <allowNegativeCGMMass value="true"/>
