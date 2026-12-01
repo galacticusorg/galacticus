@@ -504,24 +504,24 @@ contains
           do j=0,1
              do k=0,1
                 do l=0,1
-                   weight                         =+                interpolateFactor(i   ,1)  &
-                        &                          *                interpolateFactor(j   ,2)  &
-                        &                          *                interpolateFactor(k   ,3)  &
-                        &                          *                interpolateFactor(l   ,4)  
-                   luminosityEmissionLineAGNExtract(line)=+luminosityEmissionLineAGNExtract        (line  )  &
-                        &                          +weight                                     &
-                        &                          *(radiusStromgren*hecto)**2                 & ! The quantity given by Cloudy is (4π*intensity in cm⁻²). Multiply by the Strömgren radius squared to convert to luminosity.
-                        &                          *10.0d0**(                                         &
-                        &                                    +ionizationParameterLogarithmic          &
-                        &                                    -ionizationParameterLogarithmicTruncated &
-                        &                                   )                                         &
-                        &                          *self%luminosity(                                  &
-                        &                                           interpolateIndex (l   ,4),        &
-                        &                                           interpolateIndex (k   ,3),        &
-                        &                                           interpolateIndex (j   ,2),        &
-                        &                                           interpolateIndex (i   ,1),        &
-                        &                                           line                              &
-                        &                                          )
+                   weight                                =+                interpolateFactor(i   ,1)         &
+                        &                                 *                interpolateFactor(j   ,2)         &
+                        &                                 *                interpolateFactor(k   ,3)         &
+                        &                                 *                interpolateFactor(l   ,4)  
+                   luminosityEmissionLineAGNExtract(line)=+luminosityEmissionLineAGNExtract (line  )         &
+                        &                                 +weight                                            &
+                        &                                 *4.0d0*Pi*(radiusStromgren*hecto)**2               & ! The tabulated quantity is the energy radiated by a unit area
+                        &                                 *10.0d0**(                                         & ! of cloud into 4π sr (erg cm⁻² s⁻¹). Multiply by the area of
+                        &                                           +ionizationParameterLogarithmic          & ! the Strömgren sphere, 4π r², to convert to luminosity.
+                        &                                           -ionizationParameterLogarithmicTruncated &
+                        &                                          )                                         &
+                        &                                 *self%luminosity(                                  &
+                        &                                                  interpolateIndex (l   ,4),        &
+                        &                                                  interpolateIndex (k   ,3),        &
+                        &                                                  interpolateIndex (j   ,2),        &
+                        &                                                  interpolateIndex (i   ,1),        &
+                        &                                                  line                              &
+                        &                                                 )
                 end do
              end do
           end do
