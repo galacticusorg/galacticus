@@ -830,12 +830,14 @@ contains
           end if
           ! If this is a new tree, perform any initialization and pre-evolution tasks on it.
           if (treeIsNew) then
-             ! Walk over all nodes and perform "node tree" initialization. This typically includes initialization related to
-             ! the static structure of the tree (e.g. assign scale radii, merging orbits, etc.). Initialization related to
-             ! evolution of the tree (e.g. growth rates of scale radii, baryonic component initialization) are typically handled
-             ! by the mergerTreeInitializor class, which is invoked by the mergerTreeEvolver class later.
-             call    mergerTreeOperator_%operatePreInitialization(tree)
+             ! Apply any pre-initialization operators, then walk over all nodes and perform "node tree" initialization. This
+             ! typically includes initialization related to the static structure of the tree (e.g. assign scale radii, merging
+             ! orbits, etc.). Initialization related to evolution of the tree (e.g. growth rates of scale radii, baryonic component
+             ! initialization) are typically handled by the mergerTreeInitializor class, which is invoked by the mergerTreeEvolver
+             ! class later. Both are skipped for a tree which is already initialized (e.g. by the filter merger tree constructor, or
+             ! restored from a saved state), as pre-initialization operators (e.g. scaleWeight) must be applied only once.
              if (.not.tree%isTreeInitialized) then
+                call mergerTreeOperator_%operatePreInitialization(tree)
                 treeWalkerAll=mergerTreeWalkerAllNodes(tree,spanForest=.true.)
                 do while (treeWalkerAll%next(node))
                    call nodeOperator_      %nodeTreeInitialize (node)
