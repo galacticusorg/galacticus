@@ -561,12 +561,12 @@ contains
           if (self%countTimeCollapsePerUnit <= 0.0d0) call Error_Report('`countTimeCollapsePerUnit` > 0 is required'//{introspection:location})
           if (self%countTimeCollapsePerUnit /= dble(nint(self%countTimeCollapsePerUnit))) call Error_Report('`countTimeCollapsePerUnit` must be an integer'//{introspection:location})
           ! Now extend the table if needed.
-          useTable   =  .true.
-          extendTable=  .not.self%collapseThresholdInitialized              &
-               &       .or.                                                 &
-               &        criticalOverdensity < self%collapseThresholdMinimum &
-               &       .or.                                                 &
-               &        criticalOverdensity > self%collapseThresholdMaximum
+          useTable   = .true.
+          extendTable= .not.self%collapseThresholdInitialized              &
+               &      .or.                                                 &
+               &       criticalOverdensity < self%collapseThresholdMinimum &
+               &      .or.                                                 &
+               &       criticalOverdensity > self%collapseThresholdMaximum
           if (extendTable) then
              ! Find the range to be spanned, and check that it does not require an excessive number of points. The check is made
              ! before the lattice is constructed, as an extreme request would overflow the integer lattice indices.
@@ -732,7 +732,7 @@ contains
       double precision                :: thresholdUpper, thresholdPrevious
 
       collapseReachable             =  .true.
-      self%criticalOverdensityTarget=  target
+      self%criticalOverdensityTarget=   target
       timeUpper                     =  min(self%timeNow,timeBigCrunch)
       thresholdUpper                =  +target                     &
            &                           -collapseTimeRoot(timeUpper)
@@ -744,13 +744,13 @@ contains
          end if
          timeUpper        =min(2.0d0*timeUpper,timeBigCrunch)
          thresholdPrevious=+thresholdUpper
-         thresholdUpper   =+target                     &
+         thresholdUpper   =+target                      &
               &            -collapseTimeRoot(timeUpper)
          ! Check if the collapsing density has decreased by some minimal amount as we doubled the time of collapse.
-         if     (                                                                                               &
-              &   thresholdPrevious-thresholdUpper < fractionTimeCollapseGrowthMinimum*thresholdPrevious         &
-              &  .and.                                                                                          &
-              &   collapseTimeRoot(timeUpper)      < 0.0d0                                                      &
+         if     (                                                                                        &
+              &   thresholdPrevious-thresholdUpper < fractionTimeCollapseGrowthMinimum*thresholdPrevious &
+              &  .and.                                                                                   &
+              &   collapseTimeRoot(timeUpper)      < 0.0d0                                               &
               & ) then
             ! It did not, suggesting that there is no solution for the collapse time.
             collapseReachable=.false.
