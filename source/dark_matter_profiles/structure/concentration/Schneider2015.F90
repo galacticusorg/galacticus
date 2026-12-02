@@ -157,17 +157,17 @@ contains
     use :: Numerical_Comparison, only : Values_Differ
     use :: Root_Finder         , only : rangeExpandMultiplicative
     implicit none
-    type            (darkMatterProfileConcentrationSchneider2015)                        :: self
-    class           (darkMatterProfileConcentrationClass        ), intent(in   ), target :: referenceConcentration
-    class           (criticalOverdensityClass                   ), intent(in   ), target :: referenceCriticalOverdensity           , criticalOverdensity_
-    class           (cosmologicalMassVarianceClass              ), intent(in   ), target :: referenceCosmologicalMassVariance      , cosmologicalMassvariance_
-    class           (cosmologyFunctionsClass                    ), intent(in   ), target :: referenceCosmologyFunctions            , cosmologyFunctions_
-    double precision                                             , intent(in   )         :: massFractionFormation
-    double precision                                             , parameter             :: toleranceAbsolute                =0.0d0, toleranceRelative        =1.0d-6
+    type            (darkMatterProfileConcentrationSchneider2015)                          :: self
+    class           (darkMatterProfileConcentrationClass        ), intent(in   ), target   :: referenceConcentration
+    class           (criticalOverdensityClass                   ), intent(in   ), target   :: referenceCriticalOverdensity                                       , criticalOverdensity_
+    class           (cosmologicalMassVarianceClass              ), intent(in   ), target   :: referenceCosmologicalMassVariance                                  , cosmologicalMassvariance_
+    class           (cosmologyFunctionsClass                    ), intent(in   ), target   :: referenceCosmologyFunctions                                        , cosmologyFunctions_
+    double precision                                             , intent(in   )           :: massFractionFormation
+    double precision                                             , parameter               :: toleranceAbsolute                =0.0d0                            , toleranceRelative        =1.0d-6
     ! Expansion factors at which the background cosmologies of the reference and target models are compared.
-    double precision                                             , parameter, dimension(5) :: expansionFactors=[0.05d0,0.1d0,0.25d0,0.5d0,1.0d0]
-    double precision                                             , parameter             :: toleranceCosmology               =1.0d-6
-    integer                                                                              :: i
+    double precision                                             , parameter, dimension(5) :: expansionFactors                 =[0.05d0,0.1d0,0.25d0,0.5d0,1.0d0]
+    double precision                                             , parameter               :: toleranceCosmology               =1.0d-6
+    integer                                                                                :: i
     !![
     <constructorAssign variables="massFractionFormation, *referenceConcentration, *referenceCriticalOverdensity, *referenceCosmologicalMassVariance, *referenceCosmologyFunctions, *criticalOverdensity_, *cosmologicalMassvariance_, *cosmologyFunctions_"/>
     !!]
@@ -177,21 +177,20 @@ contains
     ! so the virial density contrast and dark matter profile definitions of the reference model apply unchanged to the target.
     self%backgroundCosmologyMatches=.true.
     do i=1,size(expansionFactors)
-       if     (                                                                                                                       &
-            &   Values_Differ(                                                                                                        &
-            &                 self%referenceCosmologyFunctions%cosmicTime        (                expansionFactors(i)              ), &
-            &                 self%cosmologyFunctions_        %cosmicTime        (                expansionFactors(i)              ), &
-            &                 relTol=toleranceCosmology                                                                               &
-            &                )                                                                                                        &
-            &  .or.                                                                                                                   &
-            &   Values_Differ(                                                                                                        &
-            &                 self%referenceCosmologyFunctions%omegaMatterEpochal(expansionFactor=expansionFactors(i)              ), &
-            &                 self%cosmologyFunctions_        %omegaMatterEpochal(expansionFactor=expansionFactors(i)              ), &
-            &                 relTol=toleranceCosmology                                                                               &
-            &                )                                                                                                        &
+       if     (                                                                                                         &
+            &   Values_Differ(                                                                                          &
+            &                 self%referenceCosmologyFunctions%cosmicTime        (                expansionFactors(i)), &
+            &                 self%cosmologyFunctions_        %cosmicTime        (                expansionFactors(i)), &
+            &                 relTol=toleranceCosmology                                                                 &
+            &                )                                                                                          &
+            &  .or.                                                                                                     &
+            &   Values_Differ(                                                                                          &
+            &                 self%referenceCosmologyFunctions%omegaMatterEpochal(expansionFactor=expansionFactors(i)), &
+            &                 self%cosmologyFunctions_        %omegaMatterEpochal(expansionFactor=expansionFactors(i)), &
+            &                 relTol=toleranceCosmology                                                                 &
+            &                )                                                                                          &
             & ) self%backgroundCosmologyMatches=.false.
     end do
-
     self%finder=rootFinder(                                                            &
          &                 rootFunction       =schneider2015ReferenceCollapseMassRoot, &
          &                 toleranceAbsolute  =toleranceAbsolute                     , &
@@ -414,16 +413,16 @@ contains
     implicit none
     class(darkMatterProfileConcentrationSchneider2015), intent(in   ) :: self
 
-    if (.not.self%backgroundCosmologyMatches)                                                                                        &
-         & call Error_Report(                                                                                                         &
+    if (.not.self%backgroundCosmologyMatches)                                                                                       &
+         & call Error_Report(                                                                                                       &
          &                   'the definition of concentration (virial density contrast and dark matter profile) of the reference'// &
-         &                   ' model is required, but the reference and target models have different background cosmologies'//      &
-         &                   ' - the definition would be evaluated in the reference cosmology at the cosmic time of the target'//   &
-         &                   ' model, which corresponds to a different redshift'//char(10)//                                         &
-         &                   'HELP: use the same background cosmology (Hubble constant, matter and dark energy density'//           &
-         &                   ' parameters) in the reference and target models, or do not correct for the concentration'//          &
-         &                   ' definition (e.g. set [correctForConcentrationDefinition]=false)'//                                    &
-         &                   {introspection:location}                                                                                 &
+         &                   ' model is required, but the reference and target models have different background cosmologies'     // &
+         &                   ' - the definition would be evaluated in the reference cosmology at the cosmic time of the target'  // &
+         &                   ' model, which corresponds to a different redshift'//char(10)                                       // &
+         &                   'HELP: use the same background cosmology (Hubble constant, matter and dark energy density'          // &
+         &                   ' parameters) in the reference and target models, or do not correct for the concentration'          // &
+         &                   ' definition (e.g. set [correctForConcentrationDefinition]=false)'                                  // &
+         &                   {introspection:location}                                                                               &
          &                  )
     return
   end subroutine schneider2015DefinitionValidate
