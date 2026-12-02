@@ -28,10 +28,11 @@ program Tests_Accretion_Halo_Metal_Fraction
   !!{RST
   Tests the mass fractions of metals and of each tracked element (here, oxygen) in hot-mode :term:`CGM` gas and in unaccreted gas,
   as computed by the :galacticus-class:`accretionHaloSimple` class. These fractions set the metals carried by gas moved out of
-  those reservoirs. Each tracked quantity must be limited independently: its fraction is zero if its mass is non-positive, and is
-  limited to unity. In particular, an element must still be carried by the gas if the total metal mass is non-positive (otherwise
-  it can be left behind to grow without bound, as in issue #1924), must never be carried with a negative fraction, and must be
-  limited by its own mass, not by the total metal mass.
+  those reservoirs. Each fraction must be zero if the corresponding mass is non-positive, and no larger than unity. Where element and
+  total metal masses are consistent, metals must be carried in the proportions in which they are present, even if the metal mass
+  exceeds the gas mass (as can happen transiently in a nearly empty reservoir). Otherwise, an element must still be carried by the
+  gas if the total metal mass is non-positive (else it can be left behind to grow without bound, as in issue #1924), must never be
+  carried with a negative fraction, and must be limited by its own mass if that exceeds the total metal mass.
   !!}
   use :: Abundances_Structure      , only : abundances                  , Abundances_Property_Count
   use :: Accretion_Halos           , only : accretionHaloClass          , accretionHaloSimple              , accretionModeHot
@@ -103,6 +104,9 @@ contains
     call Assert('non-positive total metals: oxygen is still carried'            ,fractions(accretionHalo_,isHot,[-1.0d3,+5.0d5]),[0.0d0 ,5.0d-3],relTol=1.0d-12)
     ! Positive total metal mass, but negative oxygen mass: no (negative) oxygen is carried.
     call Assert('negative oxygen: no oxygen is carried'                         ,fractions(accretionHalo_,isHot,[+1.0d6,-1.0d3]),[1.0d-2,0.0d0 ],relTol=1.0d-12)
+    ! Consistent metal and element masses, with the total metal mass exceeding the gas mass: the total metal fraction is limited
+    ! to unity, and oxygen is carried in proportion to the total metals.
+    call Assert('metals exceeding the gas mass: proportions are preserved'      ,fractions(accretionHalo_,isHot,[+2.0d8,+8.0d7]),[1.0d0 ,4.0d-1],relTol=1.0d-12)
     ! Oxygen mass exceeding both the gas mass and the total metal mass: each fraction is limited to unity by its own mass.
     call Assert('oxygen exceeding the gas and metal masses: limited to unity'   ,fractions(accretionHalo_,isHot,[+2.0d8,+3.0d8]),[1.0d0 ,1.0d0 ],relTol=1.0d-12)
     call Unit_Tests_End_Group()
