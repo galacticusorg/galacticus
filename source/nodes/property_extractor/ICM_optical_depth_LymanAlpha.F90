@@ -204,10 +204,10 @@ contains
     end function crossSectionLymanAlphaLineCenter
     
     subroutine icmProperties(radius,numberDensityHydrogen,temperature,abundancesICM,densityChemicalICM)
-      use :: Abundances_Structure         , only : abundances
-      use :: Chemical_Abundances_Structure, only : chemicalAbundances
-      use :: Coordinates                  , only : coordinateSpherical     , assignment(=)
-      use :: Hot_Halo_Composition         , only : Hot_Halo_Gas_Composition, Hydrogen_Number_Density
+      use :: Abundances_Structure             , only : abundances
+      use :: Chemical_Abundances_Structure    , only : chemicalAbundances
+      use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
+      use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition, Hydrogen_Number_Density
       implicit none
       double precision                      , intent(in   ) :: radius
       double precision                      , intent(  out) :: numberDensityHydrogen, temperature
@@ -223,7 +223,7 @@ contains
       ! Get the temperature of the ICM.
       temperature     =  kinematicsDistribution_%temperature(coordinates)
       ! Get abundances and chemistry of the ICM (as number densities in cm⁻³), and the number density of hydrogen (in cm⁻³).
-      call Hot_Halo_Gas_Composition(node,abundancesICM,densityChemicalICM)
+      call Circumgalactic_Medium_Gas_Composition(node,abundancesICM,densityChemicalICM)
       densityChemicalICM   =densityChemicalICM*density
       numberDensityHydrogen=Hydrogen_Number_Density(density,abundancesICM)
       return

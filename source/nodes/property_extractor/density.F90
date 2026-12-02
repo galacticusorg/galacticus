@@ -23,6 +23,7 @@
   Implements a property extractor class for the density at a set of radii.
   !!}
   use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale, darkMatterHaloScaleClass
+  use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
 
   !![
@@ -57,6 +58,8 @@
      !!}
      private
      class           (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_ => null()
+     class           (cosmologyParametersClass), pointer                   :: cosmologyParameters_ => null()
+     double precision                                                      :: fractionDarkMatter
      integer                                                               :: radiiCount                    , elementCount_    , &
           &                                                                   anglesCount
      logical                                                               :: includeRadii                  , zeroRadiusIsFatal
@@ -95,6 +98,7 @@ contains
     type            (inputParameters                    ), intent(inout)               :: parameters
     type            (varying_string                     ), allocatable  , dimension(:) :: radiusSpecifiers
     class           (darkMatterHaloScaleClass           ), pointer                     :: darkMatterHaloScale_
+    class           (cosmologyParametersClass           ), pointer                     :: cosmologyParameters_
     logical                                                                            :: includeRadii        , zeroRadiusIsFatal
     double precision                                     , allocatable  , dimension(:) :: polarAngles
 
@@ -126,6 +130,7 @@ contains
       <source>parameters</source>
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
+    <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     !!]
     if (parameters%isPresent('polarAngles')) then
        allocate(polarAngles(parameters%count('polarAngles')))
@@ -144,15 +149,16 @@ contains
        allocate(polarAngles(1))
        polarAngles=90.0d0
     end if
-    self=nodePropertyExtractorDensityProfile(radiusSpecifiers,polarAngles,includeRadii,zeroRadiusIsFatal,darkMatterHaloScale_)
+    self=nodePropertyExtractorDensityProfile(radiusSpecifiers,polarAngles,includeRadii,zeroRadiusIsFatal,darkMatterHaloScale_,cosmologyParameters_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
+    <objectDestructor name="cosmologyParameters_"/>
     !!]
     return
   end function densityProfileConstructorParameters
 
-  function densityProfileConstructorInternal(radiusSpecifiers,polarAngles,includeRadii,zeroRadiusIsFatal,darkMatterHaloScale_) result(self)
+  function densityProfileConstructorInternal(radiusSpecifiers,polarAngles,includeRadii,zeroRadiusIsFatal,darkMatterHaloScale_,cosmologyParameters_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorDensityProfile` property extractor class.
     !!}
@@ -162,9 +168,10 @@ contains
     type            (varying_string                     ), intent(in   ), dimension(:) :: radiusSpecifiers
     double precision                                     , intent(in   ), dimension(:) :: polarAngles
     class           (darkMatterHaloScaleClass           ), intent(in   ), target       :: darkMatterHaloScale_
+    class           (cosmologyParametersClass           ), intent(in   ), target       :: cosmologyParameters_
     logical                                              , intent(in   )               :: includeRadii        , zeroRadiusIsFatal
     !![
-    <constructorAssign variables="radiusSpecifiers, polarAngles, includeRadii, zeroRadiusIsFatal, *darkMatterHaloScale_"/>
+    <constructorAssign variables="radiusSpecifiers, polarAngles, includeRadii, zeroRadiusIsFatal, *darkMatterHaloScale_, *cosmologyParameters_"/>
     !!]
 
     if (includeRadii) then
@@ -178,6 +185,12 @@ contains
     if (any(polarAngles < 0.0d0 .or. polarAngles > 180.0d0)) &
          & call Error_Report('polar angles must lie in the range [0,180] degrees'//{introspection:location})
     call self%radii%decode(radiusSpecifiers)
+    ! Fraction of the bound mass of a satellite which is in its dark matter, for resolving "satelliteBoundMassFraction" radii.
+    self%fractionDarkMatter=+(                                         &
+         &                    +self%cosmologyParameters_%OmegaMatter() &
+         &                    -self%cosmologyParameters_%OmegaBaryon() &
+         &                   )                                         &
+         &                  /  self%cosmologyParameters_%OmegaMatter()
     return
   end function densityProfileConstructorInternal
 
@@ -190,6 +203,7 @@ contains
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
+    <objectDestructor name="self%cosmologyParameters_"/>
     !!]
     return
   end subroutine densityProfileDestructor
@@ -245,7 +259,7 @@ contains
     !$GLC attributes unused :: time, instance
 
     allocate(densityProfileExtract(self%radiiCount*self%anglesCount,self%elementCount_))
-    resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_)
+    resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter)
     do i=1,self%radiiCount
        ! Columns are ordered with the radius varying fastest, so the column for radius i at angle j is i+(j-1)*radiiCount.
        call resolver%evaluate(i,radius)

@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Model used by test-regridTimesSnap.py. It reads a small fully-specified merger tree (regridTimesSnapTree.xml), snaps its
+     nodes to a time grid with the regridTimes operator, and checks the result. A node must be snapped only if it
+     is closer to the grid time than its parent and all of its children. The structure (node times after snapping) is written to
+     the output file, and then validated (no node may be later than its parent). Nodes not on the grid are retained, so that the
+     snapping alone is tested.
+  -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="558c6b5ed4f3a73544637613c7e5130b9126b2af" time="2026-11-28T08:00:00"/>
+
+  <!-- Cosmology. -->
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="67.36"  />
+    <OmegaMatter     value="0.3153" />
+    <OmegaDarkEnergy value="0.6847" />
+    <OmegaBaryon     value="0.0493" />
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
+  <cosmologyFunctions value="matterLambda"/>
+
+  <virialDensityContrast value="fixed">
+    <densityContrastValue value="200.0"/>
+    <densityType          value="mean" />
+  </virialDensityContrast>
+  <darkMatterHaloScale  value="virialDensityContrastDefinition"/>
+  <darkMatterProfileDMO value="NFW"                            />
+  <darkMatterProfile    value="darkMatterOnly"                 />
+
+  <!-- Node components. -->
+  <componentBasic             value="standard"/>
+  <componentDarkMatterProfile value="scale"   />
+  <componentSatellite         value="standard"/>
+  <componentBlackHole         value="null"    />
+  <componentDisk              value="null"    />
+  <componentHotHalo           value="null"    />
+  <componentSpheroid          value="null"    />
+  <componentSpin              value="null"    />
+  <hotHaloMassDistribution    value="null"    />
+  <mergerRemnantSize          value="null"    />
+
+  <!-- The tree. -->
+  <mergerTreeConstructor value="fullySpecified">
+    <fileName value="testSuite/parameters/regridTimesSnapTree.xml"/>
+  </mergerTreeConstructor>
+
+  <!-- Snap nodes to the time grid, record the snapped structure, then check that it remains valid. -->
+  <mergerTreeOperator value="sequence">
+    <mergerTreeOperator value="regridTimes">
+      <snapTolerance   value="0.01" />
+      <removeUngridded value="false"/>
+      <outputTimes value="list">
+        <times value="10.0 13.8"/>
+      </outputTimes>
+    </mergerTreeOperator>
+    <mergerTreeOperator value="outputStructure">
+      <nodePropertyExtractor value="multi">
+        <nodePropertyExtractor value="nodeIndices"/>
+        <nodePropertyExtractor value="time"       />
+      </nodePropertyExtractor>
+    </mergerTreeOperator>
+    <mergerTreeOperator value="validateStructure"/>
+  </mergerTreeOperator>
+
+  <nodeOperator value="cosmicTime"/>
+
+  <outputTimes value="list">
+    <times value="13.8"/>
+  </outputTimes>
+  <nodePropertyExtractor value="nodeIndices"/>
+  <outputFileName value="testSuite/outputs/regridTimesSnap.hdf5"/>
+
+</parameters>

@@ -23,8 +23,8 @@
   Implements a node operator class that accumulates the ram pressure history of orbiting satellites.
   !!}
 
-  use :: Dark_Matter_Halo_Scales     , only : darkMatterHaloScaleClass
-  use :: Hot_Halo_Ram_Pressure_Forces, only : hotHaloRamPressureForceClass
+  use :: Dark_Matter_Halo_Scales                  , only : darkMatterHaloScaleClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : hotHaloRamPressureForceClass
 
   !![
   <nodeOperator name="nodeOperatorRamPressureHistory" docformat="rst">

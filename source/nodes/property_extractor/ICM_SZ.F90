@@ -275,14 +275,14 @@ contains
       !!{RST
       Integrand function used for computing ICM SZ properties.
       !!}
-      use :: Abundances_Structure            , only : abundances
-      use :: Numerical_Constants_Astronomical, only : megaParsec
-      use :: Numerical_Constants_Physical    , only : boltzmannsConstant      , electronMass               , speedLight, thomsonCrossSection
-      use :: Numerical_Constants_Prefixes    , only : centi
-      use :: Mass_Distributions              , only : massDistributionClass   , kinematicsDistributionClass
-      use :: Coordinates                     , only : coordinateSpherical     , assignment(=)
-      use :: Galactic_Structure_Options      , only : componentTypeHotHalo    , massTypeGaseous
-      use :: Hot_Halo_Composition            , only : Hot_Halo_Gas_Composition, Hydrogen_Number_Density
+      use :: Abundances_Structure             , only : abundances
+      use :: Numerical_Constants_Astronomical , only : megaParsec
+      use :: Numerical_Constants_Physical     , only : boltzmannsConstant                   , electronMass               , speedLight, thomsonCrossSection
+      use :: Numerical_Constants_Prefixes     , only : centi
+      use :: Mass_Distributions               , only : massDistributionClass                , kinematicsDistributionClass
+      use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
+      use :: Galactic_Structure_Options       , only : componentTypeHotHalo                 , massTypeGaseous
+      use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition, Hydrogen_Number_Density
       implicit none
       double precision                             , intent(in   ) :: radius
       class           (massDistributionClass      ), pointer       :: massDistribution_
@@ -305,7 +305,7 @@ contains
       <objectDestructor name="kinematicsDistribution_"/>
       !!]          
       ! Get abundances of the ICM, and the number density of hydrogen (in cm⁻³).
-      call Hot_Halo_Gas_Composition(node,abundancesICM)
+      call Circumgalactic_Medium_Gas_Composition(node,abundancesICM)
       numberDensityHydrogen=Hydrogen_Number_Density(density,abundancesICM)
       ! Evaluate the integrand. This gives a result in units of Mpc² - we will divide by the angular diameter distance (in Mpc)
       ! squared later.

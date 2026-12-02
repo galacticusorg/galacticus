@@ -21,7 +21,7 @@
 Contains custom functions for the very simple hot halo component.
 !!}
 
-double precision function Node_Component_Hot_Halo_Very_Simple_Mass_Baryonic(self) result(massBaryonic)
+double precision function Node_Component_CGM_Very_Simple_Mass_Baryonic(self) result(massBaryonic)
   !!{RST
   Return the baryonic mass for the very simple hot halo component.
   !!}
@@ -30,4 +30,4 @@ double precision function Node_Component_Hot_Halo_Very_Simple_Mass_Baryonic(self
 
   massBaryonic=+max(0.0d0,self%mass())
   return
-end function Node_Component_Hot_Halo_Very_Simple_Mass_Baryonic
+end function Node_Component_CGM_Very_Simple_Mass_Baryonic
