@@ -61,7 +61,11 @@ module Supernovae_Type_Ia
    </method>
    <method name="massEjected" >
     <description>
-    Return the cumulative mass returned to the interstellar medium by Type Ia supernovae from a stellar population of the given ``initialMass``, ``age``, and ``metallicity``, excluding any mass already counted as ejected by the evolution of single stars (see :galacticus-class:`stellarAstrophysicsClass`). For example, in a single-degenerate binary the material accreted by the white dwarf from its companion is already counted as ejected by the companion, so only the mass of the white dwarf itself is included here. This is normalized in the same way as the ``number`` method.
+    Return the cumulative mass returned to the interstellar medium by Type Ia supernovae from a stellar population of the given
+    ``initialMass``, ``age``, and ``metallicity``, excluding any mass already counted as ejected by the evolution of single stars
+    (see :galacticus-class:`stellarAstrophysicsClass`). For example, in a single-degenerate binary the material accreted by the
+    white dwarf from its companion is already counted as ejected by the companion, so only the mass of the white dwarf itself is
+    included here. This is normalized in the same way as the ``number`` method.
     </description>
     <type>double precision</type>
     <pass>yes</pass>

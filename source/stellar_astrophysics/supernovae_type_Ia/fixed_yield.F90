@@ -242,7 +242,10 @@ contains
 
   double precision function fixedYieldMassEjected(self,initialMassFunction_,initialMass,age,metallicity) result(massEjected)
     !!{RST
-    Compute the cumulative mass returned to the interstellar medium by Type Ia supernovae originating per unit interval of secondary star mass with given ``initialMass`` and ``metallicity`` after a time ``age``. The ejecta of Type Ia supernovae consist entirely of metals, so the mass ejected per event is taken to be the total metal yield per event. With no model of the progenitor binaries, none of this mass is assumed to have already been counted as ejected by the evolution of single stars.
+    Compute the cumulative mass returned to the interstellar medium by Type Ia supernovae originating per unit interval of
+    secondary star mass with given ``initialMass`` and ``metallicity`` after a time ``age``. The ejecta of Type Ia supernovae
+    consist entirely of metals, so the mass ejected per event is taken to be the total metal yield per event. With no model of the
+    progenitor binaries, none of this mass is assumed to have already been counted as ejected by the evolution of single stars.
     !!}
     implicit none
     class           (supernovaeTypeIaFixedYield), intent(inout), target :: self
@@ -252,6 +255,6 @@ contains
 
     call self%initialize()
     massEjected=+self%number               (initialMassFunction_,initialMass,age,metallicity) &
-         &      *fixedYieldInterpolate(self%metallicity,self%totalYield        ,metallicity)
+         &      *     fixedYieldInterpolate(self%metallicity,self%totalYield,metallicity)
     return
   end function fixedYieldMassEjected

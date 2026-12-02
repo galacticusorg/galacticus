@@ -96,7 +96,11 @@
          &lt;ageEffective value="13.8"/&gt;
        &lt;/stellarPopulation&gt;
 
-    In this approximation: recycling and the yields of isolated stars are computed assuming that all stars with mass greater than ``massLongLived`` evolve instantaneously and that less massive stars never evolve; the yield from, and mass returned by, Type Ia supernovae are computed for a population of age ``ageEffective``; energy input (from stellar winds and supernovae) is computed assuming that stars with mass greater than ``massLongLived`` instantaneously reach an age of ``ageEffective``, while less massive stars contribute nothing; and all populations are treated as having Solar metallicity.
+    In this approximation: recycling and the yields of isolated stars are computed assuming that all stars with mass greater than
+    ``massLongLived`` evolve instantaneously and that less massive stars never evolve; the yield from, and mass returned by, Type
+    Ia supernovae are computed for a population of age ``ageEffective``; energy input (from stellar winds and supernovae) is
+    computed assuming that stars with mass greater than ``massLongLived`` instantaneously reach an age of ``ageEffective``, while
+    less massive stars contribute nothing; and all populations are treated as having Solar metallicity.
 
     Separately, the recycled fraction and metal yield of a population in the instantaneous approximation (as returned by the ``recycledFractionInstantaneous`` and ``yieldInstantaneous`` methods, used, for example, by :galacticus-class:`posteriorSampleLikelihoodSEDFit`) can be specified directly:
 
@@ -727,8 +731,8 @@ contains
        ! In the standard calculation simply use the current age.
        sneIaLifetime=lifetime_
     end if
-    standardIntegrandRecycledFraction=+standardIntegrandRecycledFraction                                                          &
-         &                            +initialMassFunction_%phi        (                     massInitial                          ) &
+    standardIntegrandRecycledFraction=+standardIntegrandRecycledFraction                                                             &
+         &                            +initialMassFunction_%phi        (                     massInitial                           ) &
          &                            *supernovaeTypeIa_   %massEjected(initialMassFunction_,massInitial,sneIaLifetime,metallicity_)
     return
   end function standardIntegrandRecycledFraction

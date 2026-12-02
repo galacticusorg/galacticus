@@ -39,8 +39,8 @@
      A supernovae type Ia class based on :cite:t:`nagashima_metal_2005`.
      !!}
      private
-     class(stellarAstrophysicsClass), pointer     :: stellarAstrophysics_   => null()
-     type (integrator              ), allocatable :: integrator_                     , integratorMassEjected_
+     class(stellarAstrophysicsClass), pointer     :: stellarAstrophysics_ => null()
+     type (integrator              ), allocatable :: integrator_                   , integratorMassEjected_
    contains
      final     ::                     nagashima2005Destructor
      procedure :: massInitialRange => nagashima2005MassInitialRange
@@ -238,7 +238,13 @@ contains
 
   double precision function nagashima2005MassEjected(self,initialMassFunction_,initialMass,age,metallicity) result(massEjected)
     !!{RST
-    Compute the cumulative mass returned to the interstellar medium by Type Ia supernovae originating per unit interval of secondary star mass with given ``initialMass`` and ``metallicity`` after a time ``age``, excluding mass already counted as ejected by the evolution of single stars. In the model of :cite:t:`nagashima_metal_2005` the white dwarf formed by the primary accretes material lost by the secondary. That material is already counted as ejected by the secondary (treated as a single star), so the mass returned is that of the white dwarf, :math:`m_1-m_\mathrm{ej}(m_1)`, where :math:`m_\mathrm{ej}(m_1)` is the mass ejected by a single star of the primary's initial mass, :math:`m_1`. As for the number of Type Ia supernovae, this function is expected to be integrated over the initial mass function of secondary stars.
+    Compute the cumulative mass returned to the interstellar medium by Type Ia supernovae originating per unit interval of
+    secondary star mass with given ``initialMass`` and ``metallicity`` after a time ``age``, excluding mass already counted as
+    ejected by the evolution of single stars. In the model of :cite:t:`nagashima_metal_2005` the white dwarf formed by the primary
+    accretes material lost by the secondary. That material is already counted as ejected by the secondary (treated as a single
+    star), so the mass returned is that of the white dwarf, :math:`m_1-m_\mathrm{ej}(m_1)`, where :math:`m_\mathrm{ej}(m_1)` is
+    the mass ejected by a single star of the primary's initial mass, :math:`m_1`. As for the number of Type Ia supernovae, this
+    function is expected to be integrated over the initial mass function of secondary stars.
     !!}
     implicit none
     class           (supernovaeTypeIaNagashima2005), intent(inout), target :: self

@@ -248,19 +248,19 @@ program Test_Stellar_Populations
      massWhiteDwarfMinimum=min(massWhiteDwarfMinimum,massWhiteDwarf)
      massWhiteDwarfMaximum=max(massWhiteDwarfMaximum,massWhiteDwarf)
   end do
-  call Assert('Type Ia supernovae occur'                                          ,numberTypeIa       > 0.0d0                ,.true.)
+  call Assert('Type Ia supernovae occur'                                              ,numberTypeIa       >  0.0d0                ,.true.)
   call Assert('mean mass returned per event is at least the least massive white dwarf',massPerEventTypeIa >= massWhiteDwarfMinimum,.true.)
   call Assert('mean mass returned per event is at most the most massive white dwarf'  ,massPerEventTypeIa <= massWhiteDwarfMaximum,.true.)
   call Assert('mean mass returned per event is less than the total ejected'           ,massPerEventTypeIa <  supernovaeTypeIa_%yield(initialMassFunction_,2.0d0,ageNode,metallicityNode)/supernovaeTypeIa_%number(initialMassFunction_,2.0d0,ageNode,metallicityNode),.true.)
   supernovaeTypeIaPowerLawDTD_=supernovaeTypeIaPowerLawDTD(40.0d-3,-1.07d0,0.21d-3,char(inputPath(pathTypeDataStatic))//'stellarAstrophysics/Supernovae_Type_Ia_Yields.xml')
-  call Assert(                                                                                                                       &
-       &      'power-law delay time distribution: mass returned is the total metal yield'                                         , &
-       &      supernovaeTypeIaPowerLawDTD_%massEjected(initialMassFunction_,2.0d0,ageNode,metallicityNode)                       , &
-       &      supernovaeTypeIaPowerLawDTD_%yield      (initialMassFunction_,2.0d0,ageNode,metallicityNode)                       , &
-       &      relTol=1.0d-12                                                                                                       &
+  call Assert(                                                                                              &
+       &      'power-law delay time distribution: mass returned is the total metal yield'                 , &
+       &      supernovaeTypeIaPowerLawDTD_%massEjected(initialMassFunction_,2.0d0,ageNode,metallicityNode), &
+       &      supernovaeTypeIaPowerLawDTD_%yield      (initialMassFunction_,2.0d0,ageNode,metallicityNode), &
+       &      relTol=1.0d-12                                                                                &
        &     )
-  call Unit_Tests_End_Group  ()
-  call Unit_Tests_Finish     ()
+  call Unit_Tests_End_Group()
+  call Unit_Tests_Finish   ()
 
 contains
 
@@ -279,8 +279,8 @@ contains
     else
        integrandRecycledFraction=+0.0d0
     end if
-    integrandRecycledFraction   =+integrandRecycledFraction                                                     &
-         &                       +initialMassFunction_%phi        (massInitial                                             ) &
+    integrandRecycledFraction   =+integrandRecycledFraction                                                                  &
+         &                       +initialMassFunction_%phi        (                     massInitial                        ) &
          &                       *supernovaeTypeIa_   %massEjected(initialMassFunction_,massInitial,ageNode,metallicityNode)
     return
   end function integrandRecycledFraction
