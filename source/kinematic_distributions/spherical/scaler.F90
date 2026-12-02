@@ -26,7 +26,11 @@
   !![
   <kinematicsDistribution name="kinematicsDistributionSphericalScaler" docformat="rst">
    <description>
-   A kinematic distribution decorator class that rescales the velocity dispersion of an underlying spherical kinematic distribution by applying independent scaling factors to the length and mass dimensions. The scale factors ``[factorScalingLength]`` and ``[factorScalingMass]`` allow the kinematic profile to be mapped between systems of different physical size or mass. If the underlying mass distribution is dimensionless its velocity dispersions are in units with :math:`\mathrm{G}=1`, and this class applies the factor of :math:`\sqrt{\mathrm{G}}` needed to make them dimensionful.
+   A kinematic distribution decorator class that rescales the velocity dispersion of an underlying spherical kinematic
+   distribution by applying independent scaling factors to the length and mass dimensions. The scale factors
+   ``[factorScalingLength]`` and ``[factorScalingMass]`` allow the kinematic profile to be mapped between systems of different
+   physical size or mass. If the underlying mass distribution is dimensionless its velocity dispersions are in units with
+   :math:`\mathrm{G}=1`, and this class applies the factor of :math:`\sqrt{\mathrm{G}}` needed to make them dimensionful.
    </description>
   </kinematicsDistribution>
   !!]
@@ -179,7 +183,7 @@ contains
                &             *self%kinematicsDistribution_%velocityDispersion1D(coordinatesScaled,massDistributionEmbedding%massDistribution_,massDistributionEmbedding%massDistribution_)
           ! The velocity dispersion of a dimensionless distribution is in units with G=1, so convert to dimensionful units.
           if (massDistributionEmbedding%massDistribution_%isDimensionless())  &
-               & velocityDispersion=+velocityDispersion                        &
+               & velocityDispersion=+velocityDispersion                       &
                &                    *sqrt(gravitationalConstant_internal)
        class default
           velocityDispersion=0.0d0

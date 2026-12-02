@@ -60,8 +60,8 @@
    contains
      !![
      <methods docformat="rst">
-       <method method="initialize"   description="(Re)initialize the scaling factors of the scaled mass distribution."                                  />
-       <method method="reinitialize" description="Re-point the scaled mass distribution (e.g. when re-used from a pool) and clear stale memoized state."/>
+       <method method="initialize"   description="(Re)initialize the scaling factors of the scaled mass distribution."                                             />
+       <method method="reinitialize" description="Re-point the scaled mass distribution (e.g. when re-used from a pool) and clear stale memoized state."           />
        <method method="timeScaling"  description="Return the factor by which times in the scaled mass distribution exceed those in the unscaled mass distribution."/>
      </methods>
      !!]
@@ -566,10 +566,10 @@ contains
     class           (massDistributionSphericalScaler), intent(inout) :: self
     double precision                                 , intent(in   ) :: time
 
-    radius=+self%massDistribution_%radiusFreefall(                       &
-         &                                        +     time             &
-         &                                        /self%timeScaling   () &
-         &                                       )                       &
+    radius=+self%massDistribution_%radiusFreefall(                            &
+         &                                        +     time                  &
+         &                                        /self%timeScaling        () &
+         &                                       )                            &
          & *                                       self%factorScalingLength
     return
   end function sphericalScalerRadiusFreefall
@@ -584,10 +584,10 @@ contains
     double precision                                                 :: timeScaling
 
     timeScaling       =+self%timeScaling()
-    radiusIncreaseRate=+self%massDistribution_%radiusFreefallIncreaseRate(                       &
-         &                                                                +time                  &
-         &                                                                /timeScaling           &
-         &                                                               )                       &
+    radiusIncreaseRate=+self%massDistribution_%radiusFreefallIncreaseRate(                          &
+         &                                                                +time                     &
+         &                                                                /timeScaling              &
+         &                                                               )                          &
          &             *                                                   self%factorScalingLength &
          &             /                                                   timeScaling
     return
@@ -603,11 +603,11 @@ contains
     implicit none
     class(massDistributionSphericalScaler), intent(inout) :: self
 
-    timeScaling=+sqrt(                              &
-         &            +self%factorScalingLength**3  &
-         &            /self%factorScalingMass       &
+    timeScaling=+sqrt(                             &
+         &            +self%factorScalingLength**3 &
+         &            /self%factorScalingMass      &
          &           )
-    if (self%massDistribution_%isDimensionless())   &
+    if (self%massDistribution_%isDimensionless())            &
          & timeScaling=+timeScaling                          &
          &             /sqrt(gravitationalConstant_internal) &
          &             *MpcPerKmPerSToGyr
@@ -765,8 +765,8 @@ contains
          &                              +self%factorScalingMass   &
          &                              *self%factorScalingLength &
          &                             )
-    if (self%massDistribution_%isDimensionless())                                &
-         & angularMomentumSpecificScaled=+angularMomentumSpecificScaled          &
+    if (self%massDistribution_%isDimensionless())                              &
+         & angularMomentumSpecificScaled=+angularMomentumSpecificScaled        &
          &                               /sqrt(gravitationalConstant_internal)
     radius=+self%massDistribution_%radiusFromSpecificAngularMomentum(angularMomentumSpecificScaled) &
          & *                                                         self%factorScalingLength

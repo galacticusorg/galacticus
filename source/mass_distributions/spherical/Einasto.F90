@@ -543,11 +543,11 @@ contains
     integer                                                                :: i
 
     if (angularMomentumSpecific > 0.0d0) then
-       angularMomentumSpecificScaleFree=+angularMomentumSpecific                 &
-            &                           /sqrt(                                   &
-            &                                 +self%densityNormalization         &
-            &                                )                                   &
-            &                           /      self%scaleLength              **2
+       angularMomentumSpecificScaleFree=+angularMomentumSpecific            &
+            &                           /sqrt(                              &
+            &                                 +self%densityNormalization    &
+            &                                )                              &
+            &                           /      self%scaleLength         **2
        if (.not.self%isDimensionless()) angularMomentumSpecificScaleFree=+angularMomentumSpecificScaleFree     &
             &                                                            /sqrt(gravitationalConstant_internal)
        do while (.not.self%angularMomentumSpecificScaleFree_%brackets(angularMomentumSpecificScaleFree))
@@ -675,14 +675,14 @@ contains
     double precision                         , intent(in   ) :: time
     double precision                                         :: timeScaleFree, timeScale
     
-    timeScale    =+1.0d0                                &
-         &        /sqrt(                                &
-         &              +self%densityNormalization      &
+    timeScale    =+1.0d0                           &
+         &        /sqrt(                           &
+         &              +self%densityNormalization &
          &             )
     if (.not.self%isDimensionless()) timeScale=+timeScale                            &
          &                                     /sqrt(gravitationalConstant_internal) &
          &                                     *MpcPerKmPerSToGyr
-    timeScaleFree=+time                                 &
+    timeScaleFree=+time      &
          &        /timeScale
     if (timeScaleFree <= self%timeFreefallMinimum()) then
        radius=0.0d0
@@ -704,14 +704,14 @@ contains
     double precision                         , intent(in   ) :: time
     double precision                                         :: timeScaleFree, timeScale
 
-    timeScale    =+1.0d0                                &
-         &        /sqrt(                                &
-         &              +self%densityNormalization      &
+    timeScale    =+1.0d0                           &
+         &        /sqrt(                           &
+         &              +self%densityNormalization &
          &             )
     if (.not.self%isDimensionless()) timeScale=+timeScale                            &
          &                                     /sqrt(gravitationalConstant_internal) &
          &                                     *MpcPerKmPerSToGyr
-    timeScaleFree=+time                                 &
+    timeScaleFree=+time      &
          &        /timeScale
     if (timeScaleFree <= self%timeFreefallMinimum()) then
        radiusIncreaseRate=0.0d0

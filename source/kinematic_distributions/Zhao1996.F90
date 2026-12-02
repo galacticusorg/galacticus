@@ -246,7 +246,7 @@ contains
                &                  )                                                &
                &                   *      massDistributionEmbedding%scaleLength
           ! Convert to dimensionful units.
-          if (.not.massDistributionEmbedding%isDimensionless())         &
+          if (.not.massDistributionEmbedding%isDimensionless())           &
                & velocityDispersion=+velocityDispersion                   &
                &                    *sqrt(gravitationalConstant_internal)
        class default

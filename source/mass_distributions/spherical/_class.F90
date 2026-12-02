@@ -1196,11 +1196,11 @@ contains
        ! For mass distributions with a constant density core, the potential in the center is harmonic. This means there is a
        ! minimum to the freefall time as a function of radius. Compute that minimum here so that we can return a zero radius for
        ! times less than this.
-       timeFreefallMinimum=+sqrt(                                &
-            &                    + 3.0d0                         &
-            &                    /16.0d0                         &
-            &                    *Pi                             &
-            &                    /self%density(coordinates)      &
+       timeFreefallMinimum=+sqrt(                           &
+            &                    + 3.0d0                    &
+            &                    /16.0d0                    &
+            &                    *Pi                        &
+            &                    /self%density(coordinates) &
             &                   )
        if (.not.self%isDimensionless()) timeFreefallMinimum=+timeFreefallMinimum                  &
             &                                               /sqrt(gravitationalConstant_internal) &

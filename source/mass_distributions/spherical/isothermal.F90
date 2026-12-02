@@ -558,11 +558,11 @@ contains
     class           (massDistributionIsothermal), intent(inout) :: self
     double precision                            , intent(in   ) :: time
 
-    radius=+sqrt(                   &
-         &       +2.0d0             &
-         &       /Pi                &
-         &      )                   &
-         & *self%velocityRotation   &
+    radius=+sqrt(                 &
+         &       +2.0d0           &
+         &       /Pi              &
+         &      )                 &
+         & *self%velocityRotation &
          & *     time
     if (.not.self%isDimensionless()) radius=+radius            &
          &                                  /MpcPerKmPerSToGyr
@@ -584,10 +584,10 @@ contains
     double precision                            , intent(in   ) :: time
     !$GLC attributes unused :: time
 
-    radiusIncreaseRate=+sqrt(                   &
-         &                   +2.0d0             &
-         &                   /Pi                &
-         &                  )                   &
+    radiusIncreaseRate=+sqrt(                 &
+         &                   +2.0d0           &
+         &                   /Pi              &
+         &                  )                 &
          &             *self%velocityRotation
     if (.not.self%isDimensionless()) radiusIncreaseRate=+radiusIncreaseRate &
          &                                              /MpcPerKmPerSToGyr
@@ -604,10 +604,10 @@ contains
     class           (massDistributionIsothermal), intent(inout) :: self
     double precision                            , intent(in   ) :: radiusOuter
 
-    energy=-16.0d0                                 &
-         & *Pi                                 **2 &
-         & *self%lengthReference               **4 &
-         & *self%densityNormalization          **2 &
+    energy=-16.0d0                       &
+         & *Pi                       **2 &
+         & *self%lengthReference     **4 &
+         & *self%densityNormalization**2 &
          & *     radiusOuter
     if (.not.self%isDimensionless()) energy=+gravitationalConstant_internal &
          &                                  *energy

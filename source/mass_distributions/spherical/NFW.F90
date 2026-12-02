@@ -636,11 +636,11 @@ contains
     integer                                                            :: i
 
     if (angularMomentumSpecific > 0.0d0) then
-       angularMomentumSpecificScaleFree=+angularMomentumSpecific                 &
-            &                           /sqrt(                                   &
-            &                                 +self%densityNormalization         &
-            &                                )                                   &
-            &                           /      self%scaleLength              **2
+       angularMomentumSpecificScaleFree=+angularMomentumSpecific            &
+            &                           /sqrt(                              &
+            &                                 +self%densityNormalization    &
+            &                                )                              &
+            &                           /      self%scaleLength         **2
        if (.not.self%isDimensionless()) angularMomentumSpecificScaleFree=+angularMomentumSpecificScaleFree     &
             &                                                            /sqrt(gravitationalConstant_internal)
        ! The enclosed specific angular momentum increases with radius.
@@ -840,13 +840,13 @@ contains
     double precision                                     :: timeScaleFree, timeScale
 
     if (time > 0.0d0) then
-       timeScale    =+1.0d0/sqrt(                                &
-            &                    +self%densityNormalization      &
+       timeScale    =+1.0d0/sqrt(                           &
+            &                    +self%densityNormalization &
             &                   )
        if (.not.self%isDimensionless()) timeScale=+timeScale                            &
             &                                     /sqrt(gravitationalConstant_internal) &
             &                                     *MpcPerKmPerSToGyr
-       timeScaleFree=+time                                       &
+       timeScaleFree=+time      &
             &        /timeScale
        call self%timeFreefallTabulate(timeScaleFree)
        radius=+timeFreefallScaleFree_%invert     (timeScaleFree) &
@@ -869,13 +869,13 @@ contains
     double precision                                     :: timeScaleFree, timeScale
 
     if (time > 0.0d0) then
-       timeScale    =+1.0d0/sqrt(                                &
-            &                    +self%densityNormalization      &
+       timeScale    =+1.0d0/sqrt(                           &
+            &                    +self%densityNormalization &
             &                   )
        if (.not.self%isDimensionless()) timeScale=+timeScale                            &
             &                                     /sqrt(gravitationalConstant_internal) &
             &                                     *MpcPerKmPerSToGyr
-       timeScaleFree=+time                                       &
+       timeScaleFree=+time      &
             &        /timeScale
        call self%timeFreefallTabulate(timeScaleFree)
        radiusIncreaseRate=+timeFreefallScaleFree_%derivative(timeScaleFree) &
@@ -942,8 +942,8 @@ contains
     
     radiusOuterScaleFree=+     radiusOuter                                                                                   &
          &               /self%scaleLength
-    energy=-self%scaleLength                           **5                                                                   &
-         & *self%densityNormalization                  **2                                                                   &
+    energy=-self%scaleLength         **5                                                                                     &
+         & *self%densityNormalization**2                                                                                     &
          & *8.0d0                                                                                                            &
          & *Pi**2                                                                                                            &
          & *(                                                                                                                &
@@ -985,8 +985,8 @@ contains
           analytic   =.true.
           radiusOuterScaleFree=+     radiusOuter                                                                      &
                &               /self%scaleLength          
-          energy              =+self%scaleLength                **5                                                   &
-               &               *self%densityNormalization       **2                                                   &
+          energy              =+self%scaleLength         **5                                                          &
+               &               *self%densityNormalization**2                                                          &
                &               *4.0d0                                                                                 &
                &               *Pi**2                                                                                 &
                &               *(                                                                                     &

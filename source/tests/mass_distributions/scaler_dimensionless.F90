@@ -50,17 +50,17 @@ program Test_Mass_Distributions_Scaler_Dimensionless
   :math:`\tau\dot{r}_\mathrm{ff}(t\tau)`, :math:`W/\mathrm{G}`, :math:`r(j\sqrt{\mathrm{G}})`, :math:`\sigma/\sqrt{\mathrm{G}}`, and
   :math:`K/\mathrm{G}` in terms of the dimensionful results.
   !!}
-  use :: Coordinates       , only : coordinateSpherical                 , assignment(=)
-  use :: Display           , only : displayVerbositySet                 , verbosityLevelStandard
-  use :: Error             , only : Error_Handler_Register
-  use :: Events_Hooks      , only : eventsHooksInitialize
-  use :: IO_HDF5           , only : ioHDF5AccessInitialize
-  use :: Mass_Distributions, only : massDistributionSpherical           , massDistributionNFW                  , massDistributionHernquist          , massDistributionSphericalScaler      , &
-       &                            massDistributionBurkert             , massDistributionEinasto              , massDistributionZhao1996           , massDistributionIsothermal           , &
-       &                            kinematicsDistributionClass         , kinematicsDistributionNFW            , kinematicsDistributionCollisionless, kinematicsDistributionSphericalScaler, &
-       &                            kinematicsDistributionBurkert       , kinematicsDistributionZhao1996
+  use :: Coordinates                     , only : coordinateSpherical           , assignment(=)
+  use :: Display                         , only : displayVerbositySet           , verbosityLevelStandard
+  use :: Error                           , only : Error_Handler_Register
+  use :: Events_Hooks                    , only : eventsHooksInitialize
+  use :: IO_HDF5                         , only : ioHDF5AccessInitialize
+  use :: Mass_Distributions              , only : massDistributionSpherical     , massDistributionNFW           , massDistributionHernquist          , massDistributionSphericalScaler      , &
+       &                                          massDistributionBurkert       , massDistributionEinasto       , massDistributionZhao1996           , massDistributionIsothermal           , &
+       &                                          kinematicsDistributionClass   , kinematicsDistributionNFW     , kinematicsDistributionCollisionless, kinematicsDistributionSphericalScaler, &
+       &                                          kinematicsDistributionBurkert , kinematicsDistributionZhao1996
   use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal, MpcPerKmPerSToGyr
-  use :: Unit_Tests        , only : Assert                              , Unit_Tests_Begin_Group               , Unit_Tests_End_Group               , Unit_Tests_Finish
+  use :: Unit_Tests                      , only : Assert                        , Unit_Tests_Begin_Group        , Unit_Tests_End_Group               , Unit_Tests_Finish
   implicit none
   ! Tolerances. Analytic and tabulated quantities of the scaled and reference profiles are evaluated at the same scale-free
   ! points, so agree closely. Numerical quantities are computed to relative tolerances of 10⁻³. Errors in the factor of G are
@@ -72,14 +72,14 @@ program Test_Mass_Distributions_Scaler_Dimensionless
   call eventsHooksInitialize (                      )
   call ioHDF5AccessInitialize(                      )
   call Unit_Tests_Begin_Group("Spherical scaler matches the equivalent dimensionful distribution")
-  call caseNFW            (                       )
-  call caseHernquist      (                       )
-  call caseNFWDimensionful(                       )
-  call Unit_Tests_End_Group  ()
+  call caseNFW               (                                     )
+  call caseHernquist         (                                     )
+  call caseNFWDimensionful   (                                     )
+  call Unit_Tests_End_Group  (                                     )
   call Unit_Tests_Begin_Group("Dimensionless distributions use G=1")
-  call conventionAll      (                       )
-  call Unit_Tests_End_Group  ()
-  call Unit_Tests_Finish     ()
+  call conventionAll         (                                     )
+  call Unit_Tests_End_Group  (                                     )
+  call Unit_Tests_Finish     (                                     )
 
 contains
 
@@ -88,9 +88,9 @@ contains
     A dimensionless NFW profile, scaled to a dimensionful one.
     !!}
     implicit none
-    double precision                             , parameter :: factorScalingLength=2.0d-2, factorScalingMass=1.0d10
-    class           (massDistributionSpherical  ), pointer   :: massDistributionUnscaled_    , massDistributionReference_
-    class           (kinematicsDistributionClass), pointer   :: kinematicsDistributionUnscaled_, kinematicsDistributionReference_
+    double precision                             , parameter :: factorScalingLength            =2.0d-2, factorScalingMass               =1.0d10
+    class           (massDistributionSpherical  ), pointer   :: massDistributionUnscaled_             , massDistributionReference_
+    class           (kinematicsDistributionClass), pointer   :: kinematicsDistributionUnscaled_       , kinematicsDistributionReference_
 
     allocate(massDistributionNFW       :: massDistributionUnscaled_       )
     allocate(massDistributionNFW       :: massDistributionReference_      )
@@ -135,9 +135,9 @@ contains
     A dimensionless Hernquist profile, scaled to a dimensionful one.
     !!}
     implicit none
-    double precision                             , parameter :: factorScalingLength=5.0d-3, factorScalingMass=1.0d10
-    class           (massDistributionSpherical  ), pointer   :: massDistributionUnscaled_    , massDistributionReference_
-    class           (kinematicsDistributionClass), pointer   :: kinematicsDistributionUnscaled_, kinematicsDistributionReference_
+    double precision                             , parameter :: factorScalingLength            =5.0d-3, factorScalingMass               =1.0d10
+    class           (massDistributionSpherical  ), pointer   :: massDistributionUnscaled_             , massDistributionReference_
+    class           (kinematicsDistributionClass), pointer   :: kinematicsDistributionUnscaled_       , kinematicsDistributionReference_
 
     allocate(massDistributionHernquist           :: massDistributionUnscaled_       )
     allocate(massDistributionHernquist           :: massDistributionReference_      )
@@ -182,10 +182,10 @@ contains
     A dimensionful NFW profile, scaled with :math:`f_\mathrm{M} \ne f_\mathrm{r}^3`.
     !!}
     implicit none
-    double precision                             , parameter :: factorScalingLength=2.0d0 , factorScalingMass   =3.0d0 , &
-         &                                                      scaleLength        =1.0d-2, densityNormalization=1.0d15
-    class           (massDistributionSpherical  ), pointer   :: massDistributionUnscaled_    , massDistributionReference_
-    class           (kinematicsDistributionClass), pointer   :: kinematicsDistributionUnscaled_, kinematicsDistributionReference_
+    double precision                             , parameter :: factorScalingLength            =2.0d+0, factorScalingMass              =3.0d00, &
+         &                                                      scaleLength                    =1.0d-2, densityNormalization           =1.0d15
+    class           (massDistributionSpherical  ), pointer   :: massDistributionUnscaled_             , massDistributionReference_
+    class           (kinematicsDistributionClass), pointer   :: kinematicsDistributionUnscaled_       , kinematicsDistributionReference_
 
     allocate(massDistributionNFW       :: massDistributionUnscaled_       )
     allocate(massDistributionNFW       :: massDistributionReference_      )
@@ -233,14 +233,14 @@ contains
     !!}
     implicit none
     character       (len=*                      ), intent(in   )          :: label
-    double precision                             , intent(in   )          :: factorScalingLength          , factorScalingMass, &
-         &                                                                   radius                       , time             , &
+    double precision                             , intent(in   )          :: factorScalingLength            , factorScalingMass               , &
+         &                                                                   radius                         , time                            , &
          &                                                                   tolerance
-    class           (massDistributionSpherical  ), intent(inout), pointer :: massDistributionUnscaled_    , massDistributionReference_
+    class           (massDistributionSpherical  ), intent(inout), pointer :: massDistributionUnscaled_      , massDistributionReference_
     class           (kinematicsDistributionClass), intent(inout), pointer :: kinematicsDistributionUnscaled_, kinematicsDistributionReference_
     class           (massDistributionSpherical  )               , pointer :: massDistributionScaled_
     class           (kinematicsDistributionClass)               , pointer :: kinematicsDistributionScaled_
-    type            (coordinateSpherical        )                         :: position                     , positionOuter
+    type            (coordinateSpherical        )                         :: position                       , positionOuter
     double precision                                                      :: angularMomentumSpecific
 
     call massDistributionUnscaled_ %setKinematicsDistribution(kinematicsDistributionUnscaled_ )
@@ -264,15 +264,15 @@ contains
     positionOuter=[2.0d0*radius,0.0d0,0.0d0]
     angularMomentumSpecific=+radius*massDistributionReference_%rotationCurve(radius)
     call Unit_Tests_Begin_Group(label)
-    call Assert('rotation curve (control)'               ,massDistributionScaled_%rotationCurve                (radius                        ),massDistributionReference_%rotationCurve                (radius                           ),relTol=tolerance)
+    call Assert('rotation curve (control)'               ,massDistributionScaled_%rotationCurve                    (radius                                                  ),massDistributionReference_%rotationCurve                (radius                           ),relTol=tolerance)
     call Assert('potential difference (control)'         ,massDistributionScaled_%potential(position)-massDistributionScaled_%potential(positionOuter),massDistributionReference_%potential(position)-massDistributionReference_%potential(positionOuter),relTol=tolerance)
-    call Assert('maximum rotation curve velocity'        ,massDistributionScaled_%velocityRotationCurveMaximum (                              ),massDistributionReference_%velocityRotationCurveMaximum (                                 ),relTol=tolerance)
+    call Assert('maximum rotation curve velocity'        ,massDistributionScaled_%velocityRotationCurveMaximum     (                                                        ),massDistributionReference_%velocityRotationCurveMaximum (                                 ),relTol=tolerance)
     call Assert('radius from specific angular momentum'  ,massDistributionScaled_%radiusFromSpecificAngularMomentum(angularMomentumSpecific),massDistributionReference_%radiusFromSpecificAngularMomentum(angularMomentumSpecific   ),relTol=tolerance)
-    call Assert('freefall radius'                        ,massDistributionScaled_%radiusFreefall               (time                          ),massDistributionReference_%radiusFreefall               (time                             ),relTol=tolerance)
-    call Assert('freefall radius increase rate'          ,massDistributionScaled_%radiusFreefallIncreaseRate   (time                          ),massDistributionReference_%radiusFreefallIncreaseRate   (time                             ),relTol=tolerance)
-    call Assert('potential energy'                       ,massDistributionScaled_%energyPotential              (radius                        ),massDistributionReference_%energyPotential              (radius                           ),relTol=tolerance)
-    call Assert('kinetic energy'                         ,massDistributionScaled_%energyKinetic                (radius,massDistributionScaled_),massDistributionReference_%energyKinetic                (radius,massDistributionReference_),relTol=tolerance)
-    call Assert('velocity dispersion'                    ,kinematicsDistributionScaled_%velocityDispersion1D   (position,massDistributionScaled_,massDistributionScaled_),kinematicsDistributionReference_%velocityDispersion1D(position,massDistributionReference_,massDistributionReference_),relTol=tolerance)
+    call Assert('freefall radius'                        ,massDistributionScaled_%radiusFreefall                   (time                                                    ),massDistributionReference_%radiusFreefall               (time                             ),relTol=tolerance)
+    call Assert('freefall radius increase rate'          ,massDistributionScaled_%radiusFreefallIncreaseRate       (time                                                    ),massDistributionReference_%radiusFreefallIncreaseRate   (time                             ),relTol=tolerance)
+    call Assert('potential energy'                       ,massDistributionScaled_%energyPotential                  (radius                                                  ),massDistributionReference_%energyPotential              (radius                           ),relTol=tolerance)
+    call Assert('kinetic energy'                         ,massDistributionScaled_%energyKinetic                    (radius  ,massDistributionScaled_                        ),massDistributionReference_%energyKinetic                (radius,massDistributionReference_),relTol=tolerance)
+    call Assert('velocity dispersion'                    ,kinematicsDistributionScaled_%velocityDispersion1D       (position,massDistributionScaled_,massDistributionScaled_),kinematicsDistributionReference_%velocityDispersion1D(position,massDistributionReference_,massDistributionReference_),relTol=tolerance)
     call Unit_Tests_End_Group()
     !![
     <objectDestructor name="massDistributionScaled_"      />
@@ -480,11 +480,11 @@ contains
     !!}
     implicit none
     character       (len=*                      ), intent(in   )                    :: label
-    class           (massDistributionSpherical  ), intent(inout), pointer           :: massDistributionDimensionless_      , massDistributionDimensionful_
+    class           (massDistributionSpherical  ), intent(inout), pointer           :: massDistributionDimensionless_            , massDistributionDimensionful_
     double precision                             , intent(in   )                    :: tolerance
-    class           (kinematicsDistributionClass), intent(inout), pointer, optional :: kinematicsDistributionDimensionless_, kinematicsDistributionDimensionful_
-    double precision                             , parameter                        :: radius                       =1.5d0, time                =1.0d0, &
-         &                                                                             angularMomentumSpecific      =0.7d0
+    class           (kinematicsDistributionClass), intent(inout), pointer, optional :: kinematicsDistributionDimensionless_      , kinematicsDistributionDimensionful_
+    double precision                             , parameter                        :: radius                              =1.5d0, time                               =1.0d0, &
+         &                                                                             angularMomentumSpecific             =0.7d0
     type            (coordinateSpherical        )                                   :: position
     double precision                                                                :: timeUnit
 

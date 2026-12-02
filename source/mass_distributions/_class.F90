@@ -1011,7 +1011,7 @@ module Mass_Distributions
              &amp;                                   /                                               radius      **2
         ! Convert to dimensionful units.
         if (.not.massDistributionEmbedding%isDimensionless())                                                        &amp;
-             &amp; kinematicsDistributionJeansEquationIntegrand=+gravitationalConstant_internal                          &amp;
+             &amp; kinematicsDistributionJeansEquationIntegrand=+gravitationalConstant_internal                      &amp;
              &amp;                                              *kinematicsDistributionJeansEquationIntegrand
       else
         kinematicsDistributionJeansEquationIntegrand=+0.0d0
@@ -1522,7 +1522,7 @@ contains
     potentialDifferenceIntegrand=-Dot_Product(acceleration,massSolvers(massSolversCount)%vectorUnit)
     ! Convert from acceleration units (km s⁻¹ Gyr⁻¹) to potential units (km² s⁻²) for dimensionful distributions. (Dimensionless
     ! distributions have accelerations and potentials in units with G=1.)
-    if (.not.massSolvers(massSolversCount)%self%isDimensionless())  &
+    if (.not.massSolvers(massSolversCount)%self%isDimensionless())    &
          & potentialDifferenceIntegrand=+potentialDifferenceIntegrand &
          &                              *MpcPerKmPerSToGyr
     return
