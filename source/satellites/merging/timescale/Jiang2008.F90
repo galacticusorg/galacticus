@@ -29,13 +29,22 @@
   !![
   <satelliteMergingTimescales name="satelliteMergingTimescalesJiang2008" docformat="rst">
    <description>
-   A satellite merging timescales class which computes merging timescales using the dynamical friction calibration of :cite:t:`jiang_fitting_2008`, in the form of their equation 8 which includes the dependence on the radius, :math:`r_\mathrm{c}`, of the circular orbit with the same energy as the satellite's orbit:
+   A satellite merging timescales class which computes merging timescales using the dynamical friction calibration of
+   :cite:t:`jiang_fitting_2008`, in the form of their equation 8 which includes the dependence on the radius,
+   :math:`r_\mathrm{c}`, of the circular orbit with the same energy as the satellite's orbit:
 
    .. math::
 
       T_\mathrm{merge} = \frac{0.90\epsilon^{0.47}+0.60}{2C} \frac{M_\mathrm{host}/M_\mathrm{sat}}{\ln(1+M_\mathrm{host}/M_\mathrm{sat})} \frac{\sqrt{r_\mathrm{vir} r_\mathrm{c}}}{V_\mathrm{vir}},
 
-   where :math:`\epsilon` is the orbital circularity, and :math:`C=0.43`. :cite:t:`jiang_fitting_2008` find that their fitting formula does not perfectly capture the results of N-body simulations, instead showing a scatter in the ratio :math:`T_\mathrm{fit}/T_\mathrm{sim}` where :math:`T_\mathrm{fit}` is the merging time from their fitting formula and :math:`T_\mathrm{sim}` is that measured from their N-body simulation. Furthermore, they show that the distribution of :math:`T_\mathrm{fit}/T_\mathrm{sim}` is well described by a log-normal with dispersion (in :math:`\log[T_\mathrm{fit}/T_\mathrm{sim}]`) of :math:`\sigma=0.4`. Random perturbations can be applied to the merger times returned by this implementation by setting :math:`\sigma=`\ ``[scatter]``\ :math:`&gt;0` which will cause the merger time to be drawn from a log-normal distribution of width :math:`\sigma` with median equal to :math:`T_\mathrm{fit}`.
+   where :math:`\epsilon` is the orbital circularity, and :math:`C=0.43`. :cite:t:`jiang_fitting_2008` find that their fitting
+   formula does not perfectly capture the results of N-body simulations, instead showing a scatter in the ratio
+   :math:`T_\mathrm{fit}/T_\mathrm{sim}` where :math:`T_\mathrm{fit}` is the merging time from their fitting formula and
+   :math:`T_\mathrm{sim}` is that measured from their N-body simulation. Furthermore, they show that the distribution of
+   :math:`T_\mathrm{fit}/T_\mathrm{sim}` is well described by a log-normal with dispersion (in
+   :math:`\log[T_\mathrm{fit}/T_\mathrm{sim}]`) of :math:`\sigma=0.4`. Random perturbations can be applied to the merger times
+   returned by this implementation by setting :math:`\sigma=`\ ``[scatter]``\ :math:`&gt;0` which will cause the merger time to be
+   drawn from a log-normal distribution of width :math:`\sigma` with median equal to :math:`T_\mathrm{fit}`.
    </description>
   </satelliteMergingTimescales>
   !!]

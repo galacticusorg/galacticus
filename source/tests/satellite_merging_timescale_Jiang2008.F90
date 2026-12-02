@@ -31,25 +31,25 @@ program Test_Satellite_Merging_Timescale_Jiang2008
   ``Satellite_Orbit_Equivalent_Circular_Orbit_Radius`` (as used by the class), while the orbital circularity is computed from
   the analytic NFW rotation curve at that radius.
   !!}
-  use :: Display                         , only : displayVerbositySet                   , verbosityLevelStandard
+  use :: Display                         , only : displayVerbositySet                             , verbosityLevelStandard
   use :: Error                           , only : Error_Handler_Register
   use :: Events_Hooks                    , only : eventsHooksInitialize
   use :: Functions_Global_Utilities      , only : Functions_Global_Set
   use :: Dark_Matter_Halo_Scales         , only : darkMatterHaloScaleClass
   use :: Dark_Matter_Profiles_DMO        , only : darkMatterProfileDMOClass
-  use :: Galacticus_Nodes                , only : nodeClassHierarchyFinalize            , nodeClassHierarchyInitialize     , nodeComponentBasic                 , nodeComponentDarkMatterProfile, &
+  use :: Galacticus_Nodes                , only : nodeClassHierarchyFinalize                      , nodeClassHierarchyInitialize     , nodeComponentBasic                 , nodeComponentDarkMatterProfile, &
        &                                          treeNode
   use :: Input_Parameters                , only : inputParameters
   use :: ISO_Varying_String              , only : var_str
   use :: Kepler_Orbits                   , only : keplerOrbit
-  use :: Node_Components                 , only : Node_Components_Initialize            , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
-  use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal        , MpcPerKmPerSToGyr
+  use :: Node_Components                 , only : Node_Components_Initialize                      , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
+  use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal                  , MpcPerKmPerSToGyr
   use :: Satellite_Merging_Timescales    , only : satelliteMergingTimescalesJiang2008
   use :: Satellite_Orbits                , only : Satellite_Orbit_Equivalent_Circular_Orbit_Radius
-  use :: Unit_Tests                      , only : Assert                                , Unit_Tests_Begin_Group           , Unit_Tests_End_Group               , Unit_Tests_Finish
+  use :: Unit_Tests                      , only : Assert                                          , Unit_Tests_Begin_Group           , Unit_Tests_End_Group               , Unit_Tests_Finish
   implicit none
   ! The host halo, and the parameters of the Jiang et al. (2008) fit (their equation 8).
-  double precision                                     , parameter :: massHost                    = 1.0d12, concentrationHost  =10.0d0, &
+  double precision                                     , parameter :: massHost                    = 1.0d12, concentrationHost  =10.00d0, &
        &                                                              timeNode                    =13.8d00
   double precision                                     , parameter :: C                           = 0.43d0, a                  = 0.90d0, &
        &                                                              b                           = 0.47d0, d                  = 0.60d0
@@ -70,10 +70,10 @@ program Test_Satellite_Merging_Timescale_Jiang2008
   type            (keplerOrbit                        )            :: orbit
   character       (len=128                            )            :: message
   integer                                                          :: iVelocity                           , iMass
-  double precision                                                 :: radiusVirial                        , velocityVirial            , &
-       &                                                              radiusCircular                      , radiusScaleFree           , &
-       &                                                              velocityCircular                    , circularity               , &
-       &                                                              massRatio                           , timeMergingReference      , &
+  double precision                                                 :: radiusVirial                        , velocityVirial             , &
+       &                                                              radiusCircular                      , radiusScaleFree            , &
+       &                                                              velocityCircular                    , circularity                , &
+       &                                                              massRatio                           , timeMergingReference       , &
        &                                                              timeMerging
 
   call displayVerbositySet              (verbosityLevelStandard)
@@ -110,28 +110,28 @@ program Test_Satellite_Merging_Timescale_Jiang2008
      massRatio=massHost/massSatellite(iMass)-1.0d0
      do iVelocity=1,countVelocities
         orbit=keplerOrbit()
-        call orbit%massesSet            (massSatellite(iMass),massHost                                    )
-        call orbit%radiusSet            (                     radiusVirial                                )
+        call orbit%massesSet            (massSatellite(iMass),massHost                                              )
+        call orbit%radiusSet            (                     radiusVirial                                          )
         call orbit%velocityRadialSet    (                     velocityRadialFractional    (iVelocity)*velocityVirial)
         call orbit%velocityTangentialSet(                     velocityTangentialFractional(iVelocity)*velocityVirial)
         timeMerging=satelliteMergingTimescales_%timeUntilMerging(nodeSatellite,orbit)
         ! Reference evaluation of Jiang et al. (2008) equation 8.
         radiusCircular      =Satellite_Orbit_Equivalent_Circular_Orbit_Radius(nodeHost,orbit,darkMatterHaloScale_,darkMatterProfileDMO_)
         radiusScaleFree     =concentrationHost*radiusCircular/radiusVirial
-        velocityCircular    =sqrt(                                                                       &
-             &                    +gravitationalConstant_internal                                        &
-             &                    *massHost                                                              &
+        velocityCircular    =sqrt(                                                                            &
+             &                    +gravitationalConstant_internal                                             &
+             &                    *massHost                                                                   &
              &                    *(log(1.0d0+radiusScaleFree  )-radiusScaleFree  /(1.0d0+radiusScaleFree  )) &
              &                    /(log(1.0d0+concentrationHost)-concentrationHost/(1.0d0+concentrationHost)) &
-             &                    /radiusCircular                                                        &
+             &                    /radiusCircular                                                             &
              &                   )
         circularity         =orbit%angularMomentum()/radiusCircular/velocityCircular
-        timeMergingReference=+(a*circularity**b+d)/2.0d0/C              &
-             &               *massRatio/log(1.0d0+massRatio)             &
-             &               *sqrt(radiusVirial*radiusCircular)          &
-             &               /velocityVirial                             &
+        timeMergingReference=+(a*circularity**b+d)/2.0d0/C      &
+             &               *massRatio/log(1.0d0+massRatio)    &
+             &               *sqrt(radiusVirial*radiusCircular) &
+             &               /velocityVirial                    &
              &               *MpcPerKmPerSToGyr
-        write (message,'(a,i1,a,f4.2,a,f4.2,a,e7.1)') 'velocity ',iVelocity,': eps=',circularity,', r_c/R_vir=',radiusCircular/radiusVirial,', M_sat=',massSatellite(iMass)
+        write (message,'(a,i1,a,f4.2,a,f4.2,a,e7.1)') 'velocity ',iVelocity,': ε=',circularity,', r_c/R_vir=',radiusCircular/radiusVirial,', M_sat=',massSatellite(iMass)
         call Assert(trim(message),timeMerging,timeMergingReference,relTol=1.0d-6)
      end do
      ! Detach before destroying, so that the host does not attempt to destroy the satellite a second time.
