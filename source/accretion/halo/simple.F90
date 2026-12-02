@@ -634,8 +634,17 @@ contains
 
   function simpleFractionMetalsLimited(massMetals,mass) result(fractionMetals)
     !!{RST
-    Returns the mass fraction of metals in gas of the given (positive) ``mass`` containing the given ``massMetals``. This is zero
-    if the metal mass is non-positive, and is limited to a total metallicity of unity.
+    Returns the mass fraction of metals in gas of the given (positive) ``mass`` containing the given ``massMetals``. The fraction of
+    each tracked quantity (the total metal mass, and the mass of each tracked element) is zero if its mass is non-positive, and is
+    otherwise its mass divided by the largest of the gas mass, the total metal mass, and its own mass. So:
+
+    * where element and total metal masses are consistent (each element non-negative and no larger than the total metal mass) every
+      fraction has the same denominator, and gas removed from a component carries metals in exactly the proportions in which they
+      are present in it, even if the metal mass exceeds the gas mass (as can happen transiently in a nearly empty reservoir);
+    * no fraction exceeds unity, and gas removed from a component never carries a negative element mass;
+    * an element whose mass has become inconsistent with the total metal mass (e.g. through accumulated truncation error), such
+      that the total metal mass is non-positive or less than the element's mass, is still removed along with the gas, rather than
+      being left behind to grow without bound.
 
     Gas of non-positive mass (possible if negative :term:`CGM` masses are allowed) has no meaningful metallicity, and callers
     decide what to assume for it. Where a negative mass persists (the cold-mode :term:`CGM` and the unaccreted reservoir) they
@@ -644,20 +653,29 @@ contains
     component at exactly the :term:`IGM` metallicity), and the error is otherwise bounded by the range of the :term:`IGM`
     metallicity.
     !!}
-    use :: Abundances_Structure, only : zeroAbundances
+    use :: Abundances_Structure, only : Abundances_Property_Count
     implicit none
-    type            (abundances)                :: fractionMetals
-    type            (abundances), intent(in   ) :: massMetals
-    double precision            , intent(in   ) :: mass
-    double precision                            :: massMetalsTotal
+    type            (abundances)                                           :: fractionMetals
+    type            (abundances)                           , intent(in   ) :: massMetals
+    double precision                                       , intent(in   ) :: mass
+    double precision            , allocatable, dimension(:), save          :: massesMetals
+    !$omp threadprivate(massesMetals)
+    integer                                                                :: i
+    double precision                                                       :: massMetalsTotal
 
-    massMetalsTotal=massMetals%metallicity()
-    if (massMetalsTotal <= 0.0d0) then
-       fractionMetals=zeroAbundances
-    else
-       fractionMetals=+massMetals                    &
-            &         /max(mass,massMetalsTotal)
-    end if
+    if (.not.allocated(massesMetals)) allocate(massesMetals(Abundances_Property_Count()))
+    call massMetals%serialize(massesMetals)
+    ! The first element of the serialized abundances is the total metal mass.
+    massMetalsTotal=massesMetals(1)
+    do i=1,size(massesMetals)
+       if (massesMetals(i) <= 0.0d0) then
+          massesMetals(i)=0.0d0
+       else
+          massesMetals(i)=+                         massesMetals(i)  &
+               &          /max(mass,massMetalsTotal,massesMetals(i))
+       end if
+    end do
+    call fractionMetals%deserialize(massesMetals)
     return
   end function simpleFractionMetalsLimited
 
@@ -674,8 +692,8 @@ contains
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
     class           (nodeComponentHotHalo        ), pointer       :: hotHalo
-    double precision                                              :: metallicityIGM    , rateReaccretionFractional, &
-         &                                                           rateMassReaccreted, rateMassFresh
+    double precision                                              :: metallicityIGM           , rateReaccretionFractional, &
+         &                                                           rateMassReaccreted       , rateMassFresh
 
     ! For the total accretion rate, sum over modes, so that gas lost from the CGM in each mode carries the metallicity of that mode's
     ! CGM.
