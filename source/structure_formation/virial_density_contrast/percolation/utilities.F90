@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module of utilities needed by the ``percolation`` virial density contrast class.
 !!}
@@ -34,8 +36,8 @@ module Virial_Density_Contrast_Percolation_Utilities
   use :: Dark_Matter_Profiles_Shape        , only : darkMatterProfileShape        , darkMatterProfileShapeClass
   use :: Galacticus_Nodes                  , only : nodeComponentDarkMatterProfile, treeNode
   private
-  public :: Virial_Density_Contrast_Percolation_Solver, Virial_Density_Contrast_Percolation_Objects_Constructor, percolationObjects, percolationObjectsDeepCopy, &
-       &    percolationObjectsDeepCopyReset           , percolationObjectsDeepCopyFinalize
+  public :: Virial_Density_Contrast_Percolation_Solver, Virial_Density_Contrast_Percolation_Objects_Constructor, percolationObjects                                    , percolationObjectsDeepCopy, &
+       &    percolationObjectsDeepCopyReset           , percolationObjectsDeepCopyFinalize                     , Virial_Density_Contrast_Percolation_Allowed_Parameters
 
   ! Container type used to store state.
   type :: solverState
@@ -64,6 +66,7 @@ module Virial_Density_Contrast_Percolation_Utilities
      class(darkMatterHaloScaleClass           ), pointer :: darkMatterHaloScale_            => null()
      class(darkMatterProfileConcentrationClass), pointer :: darkMatterProfileConcentration_ => null()
      class(darkMatterProfileShapeClass        ), pointer :: darkMatterProfileShape_         => null()
+     logical                                             :: tolerateDefinitionConversionFailure
    contains
      final :: percolationObjectsDestructor
   end type percolationObjects
@@ -96,6 +99,18 @@ contains
     <objectBuilder class="darkMatterHaloScale"            name="percolationObjects_%darkMatterHaloScale_"            source="parameters"/>
     <objectBuilder class="darkMatterProfileConcentration" name="percolationObjects_%darkMatterProfileConcentration_" source="parameters"/>
     <objectBuilder class="darkMatterProfileShape"         name="percolationObjects_%darkMatterProfileShape_"         source="parameters"/>
+    <inputParameter docformat="rst">
+      <name>tolerateDefinitionConversionFailure</name>
+      <variable>percolationObjects_%tolerateDefinitionConversionFailure</variable>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, then where the percolation calculation, which converts concentrations to the halo definition it is solving for,
+      finds no halo mass in the definition used by the concentration class corresponding to the mass of the halo (as can happen
+      for a definition profile with a finite central density, such as Einasto, at the high density contrasts it explores), a
+      warning is issued and the uncorrected concentration is used. Otherwise this is a fatal error.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     !!]
     self => percolationObjects_
     nullify(percolationObjects_)
@@ -203,6 +218,7 @@ contains
           nullify(destination%darkMatterHaloScale_           )
           nullify(destination%darkMatterProfileConcentration_)
           nullify(destination%darkMatterProfileShape_        )
+          destination%tolerateDefinitionConversionFailure=self%tolerateDefinitionConversionFailure
           if (associated(self%darkMatterProfileDMO_)) then
              if (associated(self%darkMatterProfileDMO_%copiedSelf)) then
                 select type(s => self%darkMatterProfileDMO_%copiedSelf)
@@ -310,6 +326,44 @@ contains
 
   !![
   <functionGlobal>
+   <unitName>Virial_Density_Contrast_Percolation_Allowed_Parameters</unitName>
+   <type>void</type>
+   <module>ISO_Varying_String, only : varying_string</module>
+   <arguments>class    (*             ), intent(inout)                            :: self             </arguments>
+   <arguments>type     (varying_string), intent(inout), dimension(:), allocatable :: allowedParameters</arguments>
+   <arguments>character(len=*         ), intent(in   )                            :: sourceName       </arguments>
+   <arguments>logical                  , intent(in   )                            :: objectsOnly      </arguments>
+  </functionGlobal>
+  !!]
+  subroutine Virial_Density_Contrast_Percolation_Allowed_Parameters(self,allowedParameters,sourceName,objectsOnly)
+    !!{RST
+    Add the names of parameters allowed for each object held by the given ``percolationObjects`` object to
+    ``allowedParameters``.
+    !!}
+    use :: Error             , only : Error_Report
+    use :: ISO_Varying_String, only : varying_string
+    implicit none
+    class    (*             ), intent(inout)                            :: self
+    type     (varying_string), intent(inout), dimension(:), allocatable :: allowedParameters
+    character(len=*         ), intent(in   )                            :: sourceName
+    logical                  , intent(in   )                            :: objectsOnly
+
+    select type (self)
+    type is (percolationObjects)
+       if (associated(self%darkMatterProfileDMO_          )) call self%darkMatterProfileDMO_          %allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%cosmologyParameters_           )) call self%cosmologyParameters_           %allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%cosmologyFunctions_            )) call self%cosmologyFunctions_            %allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%darkMatterHaloScale_           )) call self%darkMatterHaloScale_           %allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%darkMatterProfileConcentration_)) call self%darkMatterProfileConcentration_%allowedParameters(allowedParameters,sourceName,objectsOnly)
+       if (associated(self%darkMatterProfileShape_        )) call self%darkMatterProfileShape_        %allowedParameters(allowedParameters,sourceName,objectsOnly)
+    class default
+       call Error_Report("self must be of 'percolationObjects' class"//{introspection:location})
+    end select
+    return
+  end subroutine Virial_Density_Contrast_Percolation_Allowed_Parameters
+
+  !![
+  <functionGlobal>
    <unitName>Virial_Density_Contrast_Percolation_Solver</unitName>
    <type>double precision</type>
    <arguments>double precision   , intent(in   )         :: mass, time, linkingLength</arguments>
@@ -344,6 +398,7 @@ contains
     type            (rootFinder                         )                              :: finder
     double precision                                                                   :: radiusHalo
     integer                                                                            :: i
+    logical                                                                            :: tolerateDefinitionConversionFailure
 
     ! Increment the state stack.
     if (.not.allocated(state)) then
@@ -374,6 +429,7 @@ contains
        cosmologyParameters_                      => percolationObjects_%cosmologyParameters_
        darkMatterHaloScale_                      => percolationObjects_%darkMatterHaloScale_
        darkMatterProfileConcentration_           => percolationObjects_%darkMatterProfileConcentration_
+       tolerateDefinitionConversionFailure       =  percolationObjects_%tolerateDefinitionConversionFailure
     class default
        call Error_Report('percolationObjects_ must be of "percolationObjects" type'//{introspection:location})
     end select
@@ -392,7 +448,8 @@ contains
           &amp;                                    darkMatterHaloScale_             =                  darkMatterHaloScale_           , &amp;
           &amp;                                    darkMatterProfileDMO_            =state(stateCount)%darkMatterProfileDMO_          , &amp;
           &amp;                                    virialDensityContrast_           =                  virialDensityContrast_         , &amp;
-          &amp;                                    darkMatterProfileConcentration_  =                  darkMatterProfileConcentration_  &amp;
+          &amp;                                    darkMatterProfileConcentration_  =                  darkMatterProfileConcentration_, &amp;
+          &amp;                                    tolerateDefinitionConversionFailure=tolerateDefinitionConversionFailure                &amp;
           &amp;                                   )
         </constructor>
        </referenceConstruct>

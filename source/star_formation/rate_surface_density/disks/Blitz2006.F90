@@ -282,8 +282,11 @@ contains
     self%surfaceDensityCritical             =self%surfaceDensityCritical*(mega**2)                                                    ! Convert to M☉/Mpc².
     self%starFormationFrequencyNormalization=self%starFormationFrequencyNormalization*giga                                            ! Convert to Gyr⁻¹.
     self%pressureCharacteristic             =self%pressureCharacteristic*boltzmannsConstant*((hecto*megaParsec)**3)/massSolar/kilo**2 ! Convert to M☉(km/s)²/Mpc.
-    ! Build fast exponentiator.
-    self%pressureRatioExponentiator         =fastExponentiator(0.0d0,1.0d0,pressureExponent,1000.0d0,.false.)
+    ! Build fast exponentiator. The table is linearly interpolated, which is accurate (to 4×10⁻⁶ for α=0.92 at a spacing of
+    ! 10⁻³) only well away from zero, where P^α has unbounded derivative. It therefore begins at a pressure ratio of 0.05 -
+    ! smaller ratios, like those above unity, are computed exactly by the exponentiator. A table beginning at zero gave
+    ! R_mol ∝ P instead of P^α below a ratio of 10⁻³, biasing low the star formation rates of low surface density disks.
+    self%pressureRatioExponentiator         =fastExponentiator(0.05d0,1.0d0,pressureExponent,1000.0d0,.false.)
     ! Build root finder.
     self%finder=rootFinder(                                                             &
          &                 rootFunction                 =blitz2006CriticalDensityRoot , &
@@ -367,7 +370,7 @@ contains
     ! Compute factors.
     call self%computeFactors(node)
     ! Return zero rate for non-positive radius or negligible mass.
-    if (self%massGas <= massGasFloor .or. self%massStellar < 0.0d0 .or. self%radiusDisk <= 0.0d0) then
+    if (self%massGas <= massGasFloor .or. self%radiusDisk <= 0.0d0) then
        blitz2006Rate=0.0d0
        return
     end if
@@ -375,12 +378,8 @@ contains
     pressureRatio=self%pressureRatio(node,radius,surfaceDensityGas)
     ! Compute the ratio of molecular to atomic hydrogen, R_mol=Σ_H₂/Σ_HI=(P_ext/P₀)^α (eqn. 11 of Blitz & Rosolowsky 2006), and
     ! from it the molecular fraction, f_H₂=R_mol/(1+R_mol) (their eqn. 21). The fast exponentiator is tabulated over the range
-    ! [0,1] only, so is used only where the pressure ratio falls within that range.
-    if (pressureRatio >= 1.0d0) then
-       ratioMolecular   =+                                             pressureRatio **self%pressureExponent
-    else
-       ratioMolecular   =+self%pressureRatioExponentiator%exponentiate(pressureRatio)
-    end if
+    ! [0.05,1] only, and computes R_mol exactly outside that range.
+    ratioMolecular      =+self%pressureRatioExponentiator%exponentiate(pressureRatio)
     molecularFraction   =+       ratioMolecular  &
          &               /(1.0d0+ratioMolecular)
     ! Compute the star formation rate surface density. The frequency, following Leroy et al. (2008), is per unit mass of molecular
@@ -444,14 +443,20 @@ contains
     type (abundances                                   ), save          :: abundancesFuel
     !$omp threadprivate(abundancesFuel)
 
+    ! Factors computed for a different node must not be reused. This check is needed here (and not only in the rate function)
+    ! as the "unchanged" and "intervals" methods also use these factors, and may be called for successive nodes without any
+    ! intervening calculation reset - for example, for the two galaxies taking part in a merger.
+    if (node%uniqueID() /= self%lastUniqueID) call self%calculationReset(node,node%uniqueID())
     ! Check if factors have been precomputed.
     if (.not.self%factorsComputed) then
        ! Get the disk properties.
        disk         => node%disk   ()
        self%massGas =  disk%massGas()
        if (self%massGas > massGasFloor) then
-          self%massStellar=disk%massStellar()
-          self%radiusDisk =disk%radius     ()
+          ! A negative stellar mass (which can arise in trial states of the ODE solver, e.g. from an overshoot in stripping) is
+          ! treated as zero, so that the pressure is due to the gas alone, rather than suppressing star formation entirely.
+          self%massStellar=max(0.0d0,disk%massStellar())
+          self%radiusDisk =          disk%radius     ()
           ! Find the hydrogen fraction in the disk gas of the fuel supply.
           abundancesFuel=disk%abundancesGas()
           call abundancesFuel%massToMassFraction(self%massGas)
@@ -498,7 +503,7 @@ contains
           massDistributionDiskGaseous_ => massDistributionGaseous
           massDistributionDiskStellar_ => massDistributionStellar
           ! Properties required for exponential disks.
-          if (self%isExponentialDisk .and. self%massStellar >= 0.0d0 .and. self%radiusDisk > 0.0d0) then
+          if (self%isExponentialDisk .and. self%radiusDisk > 0.0d0) then
              self%pressureRatioCoefficient     =+gravitationalConstant_internal          &
                   &                             /8.0d0                                   &
                   &                             /Pi                                      &
@@ -570,7 +575,7 @@ contains
        ! Compute factors.
        call self%computeFactors(node)
        ! Set zero intervals for non-positive radius or negligible mass.
-       if (self%massGas <= massGasFloor .or. self%massStellar < 0.0d0 .or. self%radiusDisk <= 0.0d0) then
+       if (self%massGas <= massGasFloor .or. self%radiusDisk <= 0.0d0) then
           allocate(blitz2006Intervals(2,0))
           self%radiusCritical=-huge(0.0d0)          
        else
@@ -737,6 +742,9 @@ contains
           <objectDestructor name="massDistribution_"/>
           !!]
        end if
+       ! A negative stellar surface density (from a negative stellar mass in a trial state of the ODE solver) is treated as zero,
+       ! consistent with the treatment of the stellar mass in computeFactors.
+       surfaceDensityStellar=max(0.0d0,surfaceDensityStellar)
        factorBoostStellar   =+1.0d0                                &
             &                +self%velocityDispersionDiskGas       &
             &                /surfaceDensityGas_                   &

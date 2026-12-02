@@ -30,7 +30,7 @@
   !!]
   type, extends(satelliteDynamicalFrictionClass) :: satelliteDynamicalFrictionZero
      !!{RST
-     Implementation of a satellite dynamical fiction class in which the acceleration is always zero.
+     Implementation of a satellite dynamical friction class in which the acceleration is always zero.
      !!}
      private
    contains

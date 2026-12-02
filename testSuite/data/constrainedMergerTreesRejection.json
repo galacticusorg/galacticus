@@ -1,0 +1,53 @@
+{
+ "description": "Statistics of branches passing through a halo of mass 10^12 Msun (to within 0.05 in ln M) at z=4 in trees of 10^14 Msun at z=0, found by rejection in unconstrained trees (testSuite/parameters/constrainedMergerTreesRejection.xml) and made by test-constrained-merger-trees.py.",
+ "massConstraint": 1000000000000.0,
+ "redshiftConstraint": 4.0,
+ "countTrees": 2048,
+ "countBranches": 1628,
+ "redshifts": [
+  0.25,
+  0.5,
+  1.0,
+  1.5,
+  2.0,
+  3.0
+ ],
+ "binsMass": [
+  10.0,
+  10.5,
+  11.0,
+  11.5,
+  12.0,
+  15.0
+ ],
+ "massBranchMean": [
+  13.846463122482653,
+  13.665193685079405,
+  13.363576782373048,
+  13.062818351260425,
+  12.803397063336648,
+  12.368303142377052
+ ],
+ "massBranchError": [
+  0.00701434353865519,
+  0.009496305934417252,
+  0.010948252238296461,
+  0.010829025880815078,
+  0.010925061631012065,
+  0.008061752648502422
+ ],
+ "secondaryMean": [
+  89.61670761670761,
+  43.82739557739558,
+  21.914619164619165,
+  10.92137592137592,
+  9.775184275184275
+ ],
+ "secondaryError": [
+  0.8624371569507817,
+  0.4505043328789747,
+  0.25377398785228017,
+  0.1415316638438116,
+  0.1094196815725193
+ ]
+}

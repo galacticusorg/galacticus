@@ -27,7 +27,10 @@
   !![
   <radiativeTransferSource name="radiativeTransferSourceSummation" docformat="rst">
    <description>
-   A photon source class for summation sources.
+   A photon source class which combines several photon sources, given as multiple ``radiativeTransferSource`` parameters. The
+   spectrum and luminosity are the sums over all sources, and the source types of all sources are reported. Each photon packet is
+   assigned to one source, chosen at random with probability proportional to its luminosity in the wavelength range of the packet,
+   but carries the total luminosity of all sources, so that the expected luminosity is correct.
    </description>
    <linkedList type="radiativeTransferSourceList" variable="radiativeTransferSources" next="next" object="radiativeTransferSource" objectType="radiativeTransferSourceClass"/>
   </radiativeTransferSource>

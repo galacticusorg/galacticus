@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a spin parameter distribution output analysis class.
 !!}
@@ -28,6 +30,14 @@ Implements a spin parameter distribution output analysis class.
     <description>
     Computes the distribution of dark matter halo spin parameters for comparison with the :cite:t:`bett_spin_2007` N-body simulation data, accounting for N-body measurement errors via log-normal convolution with a truncation range ``logNormalRange``; ``errorTolerant`` controls behavior on integration failures.
     </description>
+   <allowedParameters>
+    <object name="darkMatterProfileDMO"           source="parameters"/>
+    <object name="cosmologyParameters"            source="parameters"/>
+    <object name="cosmologyFunctions"             source="parameters"/>
+    <object name="darkMatterHaloScale"            source="parameters"/>
+    <object name="darkMatterProfileConcentration" source="parameters"/>
+    <object name="darkMatterProfileShape"         source="parameters"/>
+   </allowedParameters>
   </outputAnalysis>
   !!]
   type, extends(outputAnalysisSpinDistribution) :: outputAnalysisSpinDistributionBett2007
@@ -100,7 +110,7 @@ contains
     percolationObjects_ => Virial_Density_Contrast_Percolation_Objects_Constructor_(parameters)
     self                =  outputAnalysisSpinDistributionBett2007(logNormalRange,errorTolerant,cosmologyParameters_,cosmologyFunctions_,nbodyHaloMassError_,haloMassFunction_,darkMatterHaloScale_,darkMatterProfileScaleRadius_,virialDensityContrast_,outputTimes_,percolationObjects_)
     !![
-    <inputParametersValidate source="parameters"/>
+    <inputParametersValidate source="parameters" extraAllowedNames="tolerateDefinitionConversionFailure"/>
     <objectDestructor name="cosmologyParameters_"         />
     <objectDestructor name="cosmologyFunctions_"          />
     <objectDestructor name="outputTimes_"                 />

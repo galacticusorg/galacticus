@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 program Tests_Merger_Tree_Branching_CDM
   !!{RST
   Tests of merger tree branching probability bounds for a :term:`CDM` power spectrum.
@@ -83,7 +85,19 @@ program Tests_Merger_Tree_Branching_CDM
   ! the precision lost to the cancellation between them would grow as the reciprocal of the offset, so any such loss shows up
   ! there first and most strongly.
   double precision                                                              , dimension(countOffset        ), parameter :: offsetPole                 =[-1.0d-1,-4.0d-3,-1.0d-4,-1.0d-5,0.0d0,+1.0d-5,+1.0d-4,+4.0d-3,+1.0d-1]
-  double precision                                                              , parameter     :: massResolutionFraction=1.0d-3
+  double precision                                                                                              , parameter :: massResolutionFraction     =1.0d-3
+  ! Ratios of parent mass to mass resolution close to the resolution limit, at which the bounds are checked against the probability.
+  ! They straddle three, below which the bounds are evaluated directly rather than interpolated from tabulations - see
+  ! `massRatioBoundTabulatedMinimum` in `Parkinson_Cole_Helly.F90` - so that lowering that limit far enough to let a tabulated
+  ! bound fail to bound would be caught.
+  integer                                                                                                       , parameter :: countNear                  =9
+  double precision                                                              , dimension(countNear          ), parameter :: ratioNear                  =[2.0005d0,2.005d0,2.05d0,2.2d0,2.4d0,2.6d0,2.9d0,3.1d0,3.5d0]
+  double precision                                                                                              , parameter :: massNear                   =1.0d12
+  ! Close to the resolution limit the exact bounds converge onto the probability, so the comparison there is limited by the
+  ! accuracy of the integrator used to evaluate the probability (a relative tolerance of 10⁻³).
+  double precision                                                                                              , parameter :: toleranceNear              =1.0d-3
+  double precision                                                              , dimension(countNear                 ) :: probabilityNear                       , boundLowerNear     , &
+       &                                                                                                                  boundUpperNear
   type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), dimension(countConfiguration        ) :: branchingConfiguration_
   type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), dimension(countPole*countOffset     ) :: branchingPole_
   type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), dimension(countPole*countOffset     ) :: branchingPolePrecise_
@@ -242,6 +256,41 @@ program Tests_Merger_Tree_Branching_CDM
      call Unit_Tests_End_Group  (         )
   end do
   call Unit_Tests_End_Group  (            )
+
+  ! ----------------------------------------------------------------------------------------------------------------------------------
+  ! The bounds must bound close to the resolution limit.
+  !
+  ! As the parent mass approaches twice the mass resolution the exact bounds converge onto the probability, while the error of a
+  ! bound interpolated linearly from a tabulation does not shrink relative to them. For the parameters used here an interpolated
+  ! upper bound under the CDM assumptions falls below the probability by up to about 4%, out to about 2.6 times the mass
+  ! resolution, which is why the bounds are evaluated directly there.
+  ! ----------------------------------------------------------------------------------------------------------------------------------
+  call Unit_Tests_Begin_Group("Bounds bracket the probability close to the resolution limit")
+  time          =cosmologyFunctionsMatterLambda_%cosmicTime(1.0d0)
+  deltaCritical_=criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt_%value(time=time,mass=massNear,node=node)
+  do iConfiguration=1,countConfiguration
+     do j=1,countNear
+        massResolution_   =massNear/ratioNear(j)
+        probabilityNear(j)=branchingConfiguration_(iConfiguration)%probability     (massNear,deltaCritical_,time,massResolution_                              ,node)
+        boundLowerNear (j)=branchingConfiguration_(iConfiguration)%probabilityBound(massNear,deltaCritical_,time,massResolution_,mergerTreeBranchingBoundLower,node)
+        boundUpperNear (j)=branchingConfiguration_(iConfiguration)%probabilityBound(massNear,deltaCritical_,time,massResolution_,mergerTreeBranchingBoundUpper,node)
+     end do
+     if (cdmAssumptionsConfiguration(iConfiguration)) then
+        label="CDM assumptions"
+     else
+        label="no CDM assumptions"
+     end if
+     if (tabulateConfiguration(iConfiguration)) then
+        label=trim(label)//"; tabulated ₂F₁"
+     else
+        label=trim(label)//"; computed ₂F₁"
+     end if
+     call Unit_Tests_Begin_Group(trim(label))
+     call Assert('lower bound ≤ probability',boundLowerNear *(1.0d0-toleranceNear),probabilityNear,compareLessThanOrEqual)
+     call Assert('probability ≤ upper bound',probabilityNear*(1.0d0-toleranceNear),boundUpperNear ,compareLessThanOrEqual)
+     call Unit_Tests_End_Group()
+  end do
+  call Unit_Tests_End_Group()
 
   ! ----------------------------------------------------------------------------------------------------------------------------------
   ! Tabulating the hypergeometric functions must not change the bound.
