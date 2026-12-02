@@ -109,6 +109,7 @@ contains
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
+    <objectDestructor name="cosmologyParameters_"/>
     !!]
     return
   end function massProfileConstructorParameters

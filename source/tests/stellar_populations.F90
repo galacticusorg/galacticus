@@ -47,6 +47,7 @@ program Test_Stellar_Populations
   use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionChabrier2001
   use :: Supernovae_Population_III                 , only : supernovaePopulationIIIHegerWoosley2002
   use :: Supernovae_Type_Ia                        , only : supernovaeTypeIaNagashima2005
+  !$ use :: OMP_Lib                                , only : OMP_Get_Max_Threads                    , OMP_Set_Num_Threads
   use :: Unit_Tests                                , only : Assert                                 , Unit_Tests_Begin_Group , Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
   double precision                                         , parameter :: ageMinimum               =0.0d0, ageMaximum=10.0d0
@@ -54,7 +55,7 @@ program Test_Stellar_Populations
   type            (abundances                             )            :: abundances_
   type            (initialMassFunctionChabrier2001        )            :: initialMassFunction_
   type            (stellarAstrophysicsFile                )            :: stellarAstrophysics_
-  type            (stellarPopulationStandard              )            :: stellarPopulation_
+  type            (stellarPopulationStandard              )            :: stellarPopulation_             , stellarPopulationInstantaneous_
   type            (stellarFeedbackStandard                )            :: stellarFeedback_
   type            (stellarTracksFile                      )            :: stellarTracks_
   type            (stellarWindsLeitherer1992              )            :: stellarWinds_
@@ -75,7 +76,10 @@ program Test_Stellar_Populations
        &                                                                  yieldTabulated                 , yieldIntegrated
   ! Per-element yields. `atomIndexElement` is the atomic index of the element currently being integrated, and is read by
   ! `integrandYieldElement` below; it mirrors the module-scope `indexElement_` that the class' own integrand uses.
-  integer                                                              :: atomIndexElement               , iElement
+  integer                                                              :: atomIndexElement               , iElement                  , &
+       &                                                                  iAgeTest
+  double precision                                         , parameter :: agesTest(7)                    =[1.0d-2,3.0d-2,1.0d-1,3.0d-1,1.0d0,3.0d0,1.0d1]
+  double precision                                                     :: recycledFractionInstantaneous  , yieldInstantaneous
   double precision                                                     :: yieldElementTabulated          , yieldElementIntegrated    , &
        &                                                                  yieldElementSum
   type            (varying_string                         )            :: nameElement                    , parameterFile
@@ -212,6 +216,42 @@ program Test_Stellar_Populations
   ! which would then be consistently wrong on both sides, could not detect.
   call Assert('tracked element yields sum to less than the total metal yield',yieldElementSum < yieldTabulated,.true.)
   call Unit_Tests_End_Group  ()
+  ! Tables built in the instantaneous recycling and yield approximations. In these approximations every star more massive than
+  ! massLongLived is treated as evolved at all ages, and Solar metallicity is assumed, so the cumulative recycled fraction and
+  ! yield must be the same at every tabulated age and metallicity. The tables are built in an OpenMP parallel region: this
+  ! checks that every thread, not just the one that started the tabulation, applies the approximation. It discriminates only when
+  ! more than one OpenMP thread is available, so at least two threads are requested here.
+  stellarPopulationInstantaneous_=stellarPopulationStandard        (                                                                 &
+       &                                                            instantaneousRecyclingApproximation  =.true.                   , &
+       &                                                            instantaneousYieldApproximation      =.true.                   , &
+       &                                                            instantaneousEnergyInputApproximation=.false.                  , &
+       &                                                            massLongLived                        =1.0d0                    , &
+       &                                                            ageEffective                         =1.0d1                    , &
+       &                                                            initialMassFunction_                 =initialMassFunction_     , &
+       &                                                            stellarAstrophysics_                 =stellarAstrophysics_     , &
+       &                                                            stellarFeedback_                     =stellarFeedback_         , &
+       &                                                            supernovaeTypeIa_                    =supernovaeTypeIa_        , &
+       &                                                            stellarPopulationSpectra_            =stellarPopulationSpectra_  &
+       &                                                           )
+  !$ call OMP_Set_Num_Threads(max(2,OMP_Get_Max_Threads()))
+  call Unit_Tests_Begin_Group("Instantaneous approximation tables are independent of age and metallicity")
+  recycledFractionInstantaneous=stellarPopulationInstantaneous_%recycledFractionInstantaneous()
+  yieldInstantaneous           =stellarPopulationInstantaneous_%yieldInstantaneous           ()
+  do iAgeTest=1,size(agesTest)
+     call Assert(                                                                                                                                 &
+          &      'recycled fraction at age '//trim(adjustl(ageLabel(agesTest(iAgeTest))))//' Gyr, metallicity of grid node'                     , &
+          &      stellarPopulationInstantaneous_%rateRecycling(abundancesNode,ageMinimum=0.0d0,ageMaximum=agesTest(iAgeTest))*agesTest(iAgeTest), &
+          &      recycledFractionInstantaneous                                                                                                  , &
+          &      relTol=1.0d-6                                                                                                                    &
+          &     )
+     call Assert(                                                                                                                                 &
+          &      'metal yield at age '      //trim(adjustl(ageLabel(agesTest(iAgeTest))))//' Gyr, metallicity of grid node'                     , &
+          &      stellarPopulationInstantaneous_%rateYield    (abundancesNode,ageMinimum=0.0d0,ageMaximum=agesTest(iAgeTest))*agesTest(iAgeTest), &
+          &      yieldInstantaneous                                                                                                             , &
+          &      relTol=1.0d-6                                                                                                                    &
+          &     )
+  end do
+  call Unit_Tests_End_Group  ()
   call Unit_Tests_Finish     ()
 
 contains
@@ -275,6 +315,18 @@ contains
          &                   *supernovaeTypeIa_   %yield(initialMassFunction_,massInitial,ageNode,metallicityNode,atomIndexElement)
     return
   end function integrandYieldElement
+
+  function ageLabel(age)
+    !!{RST
+    Format an age for use in an assertion label.
+    !!}
+    implicit none
+    character       (len=16)                :: ageLabel
+    double precision        , intent(in   ) :: age
+
+    write (ageLabel,'(f6.2)') age
+    return
+  end function ageLabel
 
 end program Test_Stellar_Populations
 

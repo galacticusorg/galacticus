@@ -32,6 +32,10 @@
   <coolingTimeAvailable name="coolingTimeAvailableBensonBower2010" docformat="rst">
    <description>
    A time available for cooling class implementing the model of :cite:t:`benson_galaxy_2010-1`. The time available for cooling is the energy radiated by the hot halo, :math:`\mathcal{E}`, divided by its current rate of increase, :math:`\dot{\mathcal{E}}`. The radiated energy is accumulated by the :galacticus-class:`nodeOperatorCoolingEnergyRadiated` node operator, which must therefore be included, and which limits it such that the time available for cooling does not exceed the cooling time of the hot halo gas at the outer radius of the hot halo.
+
+   As the time available for cooling is evolved, rather than computed from the time, it can not be used with
+   :galacticus-class:`coolingRateCole2000`, which requires the time available for cooling of the formation node to grow with the
+   current time.
    </description>
    <deepCopy>
     <functionClass variables="radiation"/>
@@ -80,7 +84,11 @@ contains
     class(coolingFunctionClass               ), pointer       :: coolingFunction_
     class(chemicalStateClass                 ), pointer       :: chemicalState_
 
+    ! The time available for cooling is evolved, so is known only at the time of the node on which it is evaluated. It can
+    ! therefore not grow with the current time if evaluated on another node (e.g. the formation node, as in the `cole2000`
+    ! cooling rate).
     !![
+    <modelExclusive name="cooling:timeAvailable:growth" description="growth of the time available for cooling through the evolved energy radiated by the hot halo, by the `bensonBower2010` time available for cooling (&lt;coolingTimeAvailable value=&quot;bensonBower2010&quot;/&gt;)"/>
     <objectBuilder class="coolingFunction"    name="coolingFunction_"    source="parameters"/>
     <objectBuilder class="cosmologyFunctions" name="cosmologyFunctions_" source="parameters"/>
     <objectBuilder class="chemicalState"      name="chemicalState_"      source="parameters"/>

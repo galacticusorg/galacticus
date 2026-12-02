@@ -37,6 +37,11 @@
       outer}, \end{array} \right.
 
    where :math:`\rho(r)` is the density profile of the hot halo, and :math:`r_\mathrm{infall}` is the infall radius (see :galacticus-class:`coolingInfallRadius`).
+
+   The density profile of the hot halo is that at the most recent formation event, but the time available for cooling continues to
+   grow with the current time between formation events. This class can therefore not be used with
+   :galacticus-class:`coolingTimeAvailableBensonBower2010`, whose time available for cooling is evolved, rather than computed from
+   the time, and so would remain frozen at its value at formation.
    </description>
   </coolingRate>
   !!]
@@ -71,7 +76,11 @@ contains
     type (inputParameters         ), intent(inout) :: parameters
     class(coolingInfallRadiusClass), pointer       :: coolingInfallRadius_
 
+    ! The infall radius is computed on the formation node, but at the current time, so the time available for cooling must grow
+    ! with the current time between formation events. A time available for cooling which is instead evolved (and so is known only
+    ! at the time of the node on which it is evaluated) would remain frozen at its value at formation, so can not be used.
     !![
+    <modelExclusive name="cooling:timeAvailable:growth" description="growth of the time available for cooling with the current time between halo formation events, by the `cole2000` cooling rate (&lt;coolingRate value=&quot;cole2000&quot;/&gt;)"/>
     <objectBuilder class="coolingInfallRadius" name="coolingInfallRadius_" source="parameters"/>
     !!]
     self=coolingRateCole2000(coolingInfallRadius_)

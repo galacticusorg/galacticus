@@ -21,7 +21,7 @@
   Implements a node operator class that implements reincorporation of outflowing gas into the :term:`CGM`.
   !!}
 
-  use :: Hot_Halo_Outflows_Reincorporations, only : hotHaloOutflowReincorporationClass
+  use :: Circumgalactic_Medium_Outflows_Reincorporations, only : hotHaloOutflowReincorporationClass
 
   !![
   <nodeOperator name="nodeOperatorCGMOutflowReincorporation" docformat="rst">

@@ -21,13 +21,13 @@
 Contains a module which implements a very simple hot halo node component.
 !!}
 
-module Node_Component_Hot_Halo_Very_Simple
+module Node_Component_CGM_Very_Simple
   !!{RST
   Implements a very simple hot halo node component.
   !!}
   implicit none
   private
-  public :: Node_Component_Hot_Halo_Very_Simple_Initialize, Node_Component_Hot_Halo_Very_Simple_Scale_Set
+  public :: Node_Component_CGM_Very_Simple_Initialize, Node_Component_CGM_Very_Simple_Scale_Set
 
   !![
   <component docformat="rst">
@@ -43,21 +43,21 @@ module Node_Component_Hot_Halo_Very_Simple
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
+      <output name="hotHaloMass" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
     </property>
     <property>
       <name>abundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the hot halo."/>
+      <output name="hotHaloAbundances" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the hot halo."/>
     </property>
     <property>
       <name>unaccretedMass</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas that failed to accrete into the hot halo."/>
+      <output name="hotHaloUnaccretedMass" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas that failed to accrete into the hot halo."/>
     </property>
     <property>
       <name>outflowingMass</name>
@@ -76,11 +76,11 @@ module Node_Component_Hot_Halo_Very_Simple
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="megaParsec" unitsDescription="Mpc" unitsQuantity="Mpc" comment="Outer radius of the hot halo."/>
+      <output name="hotHaloOuterRadius" unitsInSI="megaParsec" unitsDescription="Mpc" unitsQuantity="Mpc" comment="Outer radius of the hot halo."/>
     </property>
    </properties>
    <bindings>
-    <binding method="massBaryonic" function="Node_Component_Hot_Halo_Very_Simple_Mass_Baryonic"/>
+    <binding method="massBaryonic" function="Node_Component_CGM_Very_Simple_Mass_Baryonic"/>
    </bindings>
    <functions>objects/nodes/components/hot_halo/very_simple/bound_functions.inc</functions>
   </component>
@@ -89,9 +89,9 @@ module Node_Component_Hot_Halo_Very_Simple
 contains
 
   !![
-  <nodeComponentInitializationTask function="Node_Component_Hot_Halo_Very_Simple_Initialize"/>
+  <nodeComponentInitializationTask function="Node_Component_CGM_Very_Simple_Initialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Very_Simple_Initialize(parameters)
+  subroutine Node_Component_CGM_Very_Simple_Initialize(parameters)
     !!{RST
     Initializes the very simple hot halo component module.
     !!}
@@ -103,12 +103,12 @@ contains
     !$GLC attributes unused :: parameters
     
     ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-    call hotHalo%      outflowingMassRateFunction(Node_Component_Hot_Halo_Very_Simple_Outflowing_Mass_Rate      )
-    call hotHalo%outflowingAbundancesRateFunction(Node_Component_Hot_Halo_Very_Simple_Outflowing_Abundances_Rate)
+    call hotHalo%      outflowingMassRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate           )
+    call hotHalo%outflowingAbundancesRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate)
     return
-  end subroutine Node_Component_Hot_Halo_Very_Simple_Initialize
+  end subroutine Node_Component_CGM_Very_Simple_Initialize
 
-  subroutine Node_Component_Hot_Halo_Very_Simple_Outflowing_Mass_Rate(self,rate,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
     Accept outflowing gas from a galaxy and deposit it into very simple hot halo.
     !!}
@@ -123,9 +123,9 @@ contains
     ! Funnel the outflow gas into the hot halo.
     call self%massRate(rate)
     return
-  end subroutine Node_Component_Hot_Halo_Very_Simple_Outflowing_Mass_Rate
+  end subroutine Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate
 
-  subroutine Node_Component_Hot_Halo_Very_Simple_Outflowing_Abundances_Rate(self,rate,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
     Accept outflowing gas abundances from a galaxy and deposit them into very simple hot halo.
     !!}
@@ -141,12 +141,12 @@ contains
     ! Funnel the outflow gas abundances into the hot halo.
     call self%abundancesRate(rate)
     return
-  end subroutine Node_Component_Hot_Halo_Very_Simple_Outflowing_Abundances_Rate
+  end subroutine Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate
 
   !![
-  <scaleSetTask function="Node_Component_Hot_Halo_Very_Simple_Scale_Set"/>
+  <scaleSetTask function="Node_Component_CGM_Very_Simple_Scale_Set"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Very_Simple_Scale_Set(node)
+  subroutine Node_Component_CGM_Very_Simple_Scale_Set(node)
     !!{RST
     Set scales for properties of ``node``.
     !!}
@@ -177,6 +177,6 @@ contains
        call hotHalo%    abundancesScale(unitAbundances*massVirial*scaleMassRelative)
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Very_Simple_Scale_Set
+  end subroutine Node_Component_CGM_Very_Simple_Scale_Set
 
-end module Node_Component_Hot_Halo_Very_Simple
+end module Node_Component_CGM_Very_Simple

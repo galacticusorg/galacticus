@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a random number generator class which utilizes the :term:`GSL` random number generators.
   !!}
@@ -27,7 +29,7 @@
   ! Specify an explicit dependence on the gsl_rng_default.o object file.
   !: $(BUILDPATH)/system/gsl_rng_default.o
 
-  use, intrinsic :: ISO_C_Binding   , only : c_long         , c_ptr, c_null_ptr
+  use, intrinsic :: ISO_C_Binding   , only : c_long         , c_ptr, c_null_ptr, c_size_t
   use            :: Resource_Manager, only : resourceManager
 
   type :: gslRandomNumberGeneratorWrapper
@@ -69,6 +71,8 @@
      procedure :: deepCopy             => gslDeepCopy
      procedure :: stateStore           => gslStateStore
      procedure :: stateRestore         => gslStateRestore
+     procedure :: serializeRaw         => gslSerializeRaw
+     procedure :: deserializeRaw       => gslDeserializeRaw
   end type randomNumberGeneratorGSL
 
   interface randomNumberGeneratorGSL
@@ -183,6 +187,24 @@
        type(c_ptr)        :: gsl_rng_clone
        type(c_ptr), value :: r
      end function gsl_rng_clone
+
+     function gsl_rng_state(r) bind(c,name='gsl_rng_state')
+       !!{RST
+       Template for the GSL random number generator function which returns a pointer to the state of the generator.
+       !!}
+       import c_ptr
+       type(c_ptr)        :: gsl_rng_state
+       type(c_ptr), value :: r
+     end function gsl_rng_state
+
+     function gsl_rng_size(r) bind(c,name='gsl_rng_size')
+       !!{RST
+       Template for the GSL random number generator function which returns the size (in bytes) of the state of the generator.
+       !!}
+       import c_ptr, c_size_t
+       integer(c_size_t)        :: gsl_rng_size
+       type   (c_ptr   ), value :: r
+     end function gsl_rng_size
 
      function gsl_rng_fwrite(stream,r) bind(c,name='gsl_rng_fwrite')
        !!{RST
@@ -590,3 +612,50 @@ contains
     call displayUnindent('done',verbosity=verbosityLevelWorking)
     return
   end subroutine gslStateRestore
+
+  subroutine gslSerializeRaw(self,fileUnit)
+    !!{RST
+    Write the complete state of this random number generator to the binary file connected to ``fileUnit``.
+    !!}
+    use, intrinsic :: ISO_C_Binding, only : c_f_pointer, c_int8_t, c_size_t
+    implicit none
+    class  (randomNumberGeneratorGSL), intent(inout)               :: self
+    integer                          , intent(in   )               :: fileUnit
+    integer(c_int8_t                ), pointer      , dimension(:) :: state
+    integer(c_size_t                )                              :: sizeState
+
+    ! The state of the GSL generator is an opaque block of memory, of a size which depends on the type of generator. Store its
+    ! size, so that a mismatch in the type of generator can be detected on restore, followed by the block itself.
+    sizeState=GSL_Rng_Size(self%randomNumberGenerator%rng)
+    call c_f_pointer(GSL_Rng_State(self%randomNumberGenerator%rng),state,[sizeState])
+    write (fileUnit) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset,sizeState
+    write (fileUnit) state
+    return
+  end subroutine gslSerializeRaw
+
+  subroutine gslDeserializeRaw(self,fileUnit)
+    !!{RST
+    Restore the complete state of this random number generator from the binary file connected to ``fileUnit``.
+    !!}
+    use, intrinsic :: ISO_C_Binding, only : c_f_pointer , c_int8_t, c_size_t
+    use            :: Display      , only : displayGreen, displayReset
+    use            :: Error        , only : Error_Report
+    implicit none
+    class  (randomNumberGeneratorGSL), intent(inout)               :: self
+    integer                          , intent(in   )               :: fileUnit
+    integer(c_int8_t                ), pointer      , dimension(:) :: state
+    integer(c_size_t                )                              :: sizeState, sizeStateStored
+
+    read (fileUnit) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset,sizeStateStored
+    sizeState=GSL_Rng_Size(self%randomNumberGenerator%rng)
+    if (sizeStateStored /= sizeState)                                                                                                    &
+         & call Error_Report(                                                                                                            &
+         &                   'the stored state of the GSL random number generator does not match the type of this generator'//char(10)// &
+         &                   displayGreen()//'HELP:'//displayReset()//                                                                   &
+         &                   ' the type of GSL generator (set by the `GSL_RNG_TYPE` environment variable) must be the same as when'      &
+         &                   //' the state was stored'//{introspection:location}                                                         &
+         &                  )
+    call c_f_pointer(GSL_Rng_State(self%randomNumberGenerator%rng),state,[sizeState])
+    read (fileUnit) state
+    return
+  end subroutine gslDeserializeRaw

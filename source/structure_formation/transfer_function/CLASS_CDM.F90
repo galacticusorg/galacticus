@@ -159,6 +159,9 @@ contains
     end select
     ! Transfer functions are created on the fly, so locking must be used.
     self%useLock                            =  .true.
+    ! Do not permit negative values.
+    self%acceptNegativeValues               =  .false.
+    self%acceptNegativeValuesIsParameter    =  .false.
     ! Set initialization state.
     self%initialized                        =  .false.
     self%fileName                           =  ""

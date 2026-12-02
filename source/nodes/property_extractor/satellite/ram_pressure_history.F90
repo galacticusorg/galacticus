@@ -23,8 +23,8 @@
   Implements a property extractor class for the ram pressure history of satellites.
   !!}
 
-  use :: Hot_Halo_Ram_Pressure_Forces   , only : hotHaloRamPressureForceClass
-  use :: Hot_Halo_Ram_Pressure_Histories, only : hotHaloRamPressureHistoryClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Forces   , only : hotHaloRamPressureForceClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Histories, only : hotHaloRamPressureHistoryClass
 
   !![
   <nodePropertyExtractor name="nodePropertyExtractorRamPressureHistory" docformat="rst">

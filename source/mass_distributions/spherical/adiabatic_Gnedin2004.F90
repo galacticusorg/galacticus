@@ -100,6 +100,11 @@
    between initial and final radii, and therefore the enclosed mass, is then continuous at :math:`r_\mathrm{m}`. (Its derivative,
    and so the density, may be discontinuous there.)
 
+   The contraction is applied to the initial dark matter profile, :math:`(1-\Omega_\mathrm{b}/\Omega_\mathrm{M})
+   M_\mathrm{total,0}(r)`. Only the density and enclosed mass are computed for the contracted profile. Other properties (e.g. the
+   gravitational potential) are either found numerically from these, or (if ``[nonAnalyticSolver]=fallThrough``) are taken from the
+   initial dark matter profile, i.e. ignoring contraction.
+
    .. [#] In Galacticus the "node mass" refers to the total mass of the node, assuming it has the universal complement of
       baryons. Since some halos may contain less than the complete complement of baryons it is possible that
       :math:`f_\mathrm{i}&lt;1`.
@@ -112,6 +117,7 @@
      !!}
      private
      class           (massDistributionClass                  ), pointer                                                  :: massDistributionBaryonic      => null()
+     class           (massDistributionSpherical              ), pointer                                                  :: massDistributionInitial_      => null()
      ! Parameters of the adiabatic contraction algorithm.
      double precision                                                                                                    :: A                                      , omega                               , &
           &                                                                                                                 radiusFractionalPivot
@@ -123,8 +129,7 @@
           &                                                                                                                 darkMatterDistributedFraction          , massFractionInitial                 , &
           &                                                                                                                 radiusFinal                            , radiusFinalMean                     , &
           &                                                                                                                 darkMatterFraction                     , radiusVirial                        , &
-          &                                                                                                                 toleranceRelative                      , massTotal_                          , &
-          &                                                                                                                 radiusMatch
+          &                                                                                                                 toleranceRelative                      , radiusMatch
      ! Call-back function and arguments used for as-needed initialization of the baryonic component.
      logical                                                                                                              :: initialized
      procedure       (sphericalAdiabaticGnedin2004Initializor), pointer                                          , nopass :: initializationFunction
@@ -281,7 +286,9 @@ contains
       <defaultValue>var_str('fallThrough')</defaultValue>
       <source>parameters</source>
       <description>
-      Selects how solutions are computed when no analytic solution is available. If set to "``fallThrough``" then the solution ignoring heating is used, while if set to "``numerical``" then numerical solvers are used to find solutions.
+      Selects how solutions are computed when no analytic solution is available. If set to "``fallThrough``" then the solution
+      ignoring adiabatic contraction (i.e. that of the initial dark matter profile) is used, while if set to "``numerical``" then
+      numerical solvers are used to find solutions.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -305,7 +312,10 @@ contains
       <defaultValue>.true.</defaultValue>
       <source>parameters</source>
       <description>
-      If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor :math:`\min(1,M_\mathrm{sat}(&lt;r)/M_\mathrm{sat})`, where :math:`M_\mathrm{sat}(&lt;r)` is the mass of the perturbing subhalo within a distance :math:`r` (its distance from the center of the host) of its own center, to account for the finite extent of the subhalo. If false, no such suppression is applied.
+      If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor
+      :math:`\min(1,M_\mathrm{sat}(&lt;r)/M_\mathrm{sat})`, where :math:`M_\mathrm{sat}(&lt;r)` is the mass of the perturbing
+      subhalo within a distance :math:`r` (its distance from the center of the host) of its own center, to account for the finite
+      extent of the subhalo. If false, no such suppression is applied.
       </description>
     </inputParameter>
     <objectBuilder class="massDistribution" name="massDistribution_"                                                 source="parameters"/>
@@ -346,20 +356,66 @@ contains
     type            (enumerationComponentTypeType                ), intent(in   ), optional :: componentType
     type            (enumerationMassTypeType                     ), intent(in   ), optional :: massType
     logical                                                       , intent(in   ), optional :: chandrasekharIntegralSuppressExtendedMass
+    class           (massDistributionSpherical                   ), pointer                 :: massDistributionDarkMatter_
+    class           (kinematicsDistributionClass                 ), pointer                 :: kinematicsDistributionInitial_
+    type            (kinematicsDistributionSphericalScaler       ), pointer                 :: kinematicsDistributionDarkMatter_
     !![
-    <constructorAssign variables="A, omega, radiusVirial, radiusFractionalPivot, darkMatterFraction, darkMatterDistributedFraction, massFractionInitial, toleranceRelative, nonAnalyticSolver, chandrasekharIntegralSuppressExtendedMass, *massDistribution_, *massDistributionBaryonic, */initializationFunction, */initializationSelf, */initializationArgument, componentType, massType"/>
+    <constructorAssign variables="A, omega, radiusVirial, radiusFractionalPivot, darkMatterFraction, darkMatterDistributedFraction, massFractionInitial, toleranceRelative, nonAnalyticSolver, chandrasekharIntegralSuppressExtendedMass, *massDistributionBaryonic, */initializationFunction, */initializationSelf, */initializationArgument, componentType, massType"/>
     !!]
 
     ! Validate.
     if (.not.enumerationNonAnalyticSolversIsValid(nonAnalyticSolver)) call Error_Report('invalid non-analytic solver type'//{introspection:location})
-    ! Evaluate the original total mass.
-    self%massTotal_   =self%massDistribution_%massEnclosedBySphere(radiusVirial)
+    ! The given mass distribution is the initial, uncontracted profile of all matter. Retain it for use in solving for the
+    ! contraction. The decorated mass distribution is the initial, uncontracted profile of the dark matter, i.e. that of all matter
+    ! scaled by the dark matter fraction. This is the profile to which the contraction is applied, and is the profile used by any
+    ! methods which fall through to the undecorated solution (in which contraction is ignored).
+    self%massDistributionInitial_ => massDistribution_
+    !![
+    <referenceCountIncrement object="self%massDistributionInitial_"/>
+    !!]
+    allocate(massDistributionSphericalScaler :: massDistributionDarkMatter_)
+    select type (massDistributionDarkMatter_)
+    type is (massDistributionSphericalScaler)
+       !![
+       <referenceConstruct object="massDistributionDarkMatter_">
+        <constructor>
+         massDistributionSphericalScaler(                                                                                    &amp;
+          &amp;                         factorScalingLength                      =1.0d0                                    , &amp;
+          &amp;                         factorScalingMass                        =darkMatterFraction                       , &amp;
+          &amp;                         massDistribution_                        =massDistribution_                        , &amp;
+          &amp;                         chandrasekharIntegralSuppressExtendedMass=chandrasekharIntegralSuppressExtendedMass  &amp;
+          &amp;                        )
+        </constructor>
+       </referenceConstruct>
+       !!]
+       kinematicsDistributionInitial_ => self%massDistributionInitial_%kinematicsDistribution()
+       if (associated(kinematicsDistributionInitial_)) then
+          allocate(kinematicsDistributionDarkMatter_)
+          !![
+          <referenceConstruct object="kinematicsDistributionDarkMatter_">
+           <constructor>
+            kinematicsDistributionSphericalScaler(                                                       &amp;
+             &amp;                               factorScalingLength    =1.0d0                         , &amp;
+             &amp;                               factorScalingMass      =darkMatterFraction            , &amp;
+             &amp;                               kinematicsDistribution_=kinematicsDistributionInitial_  &amp;
+             &amp;                              )
+           </constructor>
+          </referenceConstruct>
+          !!]
+          call massDistributionDarkMatter_%setKinematicsDistribution(kinematicsDistributionDarkMatter_)
+          !![
+          <objectDestructor name="kinematicsDistributionDarkMatter_"/>
+          <objectDestructor name="kinematicsDistributionInitial_"   />
+          !!]
+       end if
+       self%massDistribution_ => massDistributionDarkMatter_
+    end select
     ! Find the matching radius, beyond which the initial and final radii are equal. This is the radius whose orbit-averaged radius
     ! equals the virial radius.
     self%radiusMatch  =+radiusFractionalPivot                    &
          &             *radiusVirial                             &
          &             /(A*radiusFractionalPivot)**(1.0d0/omega)
-    self%dimensionless=self%massDistribution_%isDimensionless()
+    self%dimensionless=self%massDistributionInitial_%isDimensionless()
     ! Initialize state.
     self%radiusPreviousIndex       = 0
     self%radiusPreviousIndexMaximum= 0
@@ -377,6 +433,7 @@ contains
     
     !![
     <objectDestructor name="self%massDistribution_"       />
+    <objectDestructor name="self%massDistributionInitial_"/>
     <objectDestructor name="self%massDistributionBaryonic"/>
     !!]
     return
@@ -413,16 +470,15 @@ contains
     double precision                                                              :: radiusInitial     , radiusInitialDerivative, &
          &                                                                           densityInitial
 
+    ! Note that the decorated mass distribution is the initial dark matter profile, so includes the dark matter fraction.
     radiusInitial     =self                  %radiusInitial(coordinates       %rSpherical())
     coordinatesInitial=[radiusInitial,0.0d0,0.0d0]
     densityInitial    =self%massDistribution_%density      (coordinatesInitial             )
     if (coordinates%rSpherical() == radiusInitial) then
-       density=+self%darkMatterFraction &
-            &  *     densityInitial
+       density=+densityInitial
     else
        radiusInitialDerivative=+self%radiusInitialDerivative(coordinates%rSpherical())
-       density                =+self%darkMatterFraction       &
-            &                  *densityInitial                &
+       density                =+densityInitial                &
             &                  *(                             &
             &                    +            radiusInitial   &
             &                    /coordinates%rSpherical   () &
@@ -440,8 +496,8 @@ contains
     class           (massDistributionSphericalAdiabaticGnedin2004), intent(inout), target :: self
     double precision                                              , intent(in   )         :: radius
     
-    mass   =+self                  %darkMatterFraction                               &
-         &  *self%massDistribution_%massEnclosedBySphere(self%radiusInitial(radius))
+    ! Note that the decorated mass distribution is the initial dark matter profile, so includes the dark matter fraction.
+    mass=+self%massDistribution_%massEnclosedBySphere(self%radiusInitial(radius))
     return
   end function sphericalAdiabaticGnedin2004MassEnclosedBySphere
 
@@ -522,7 +578,7 @@ contains
        ! approximation. Furthermore, since it will underestimate the actual mass within the initial mean radius it gives
        ! an overestimate of the initial radius. This means that we have a bracketing of the initial radius which we can
        ! use in the solver.
-       massEnclosed=+self%massDistribution_%massEnclosedBySphere(self%radiusOrbitalMean(self%radiusFinal))
+       massEnclosed=+self%massDistributionInitial_%massEnclosedBySphere(self%radiusOrbitalMean(self%radiusFinal))
        if (massEnclosed > 0.0d0) then
           radiusUpperBound=+(                                    &
                &             +self%baryonicFinalTerm             &
@@ -604,10 +660,10 @@ contains
     ! Find the initial mean orbital radius.
     radiusInitialMean              =self                  %radiusOrbitalMean          (radiusInitial         )
     coordinatesInitialMean         =[radiusInitialMean,0.0d0,0.0d0]
-    ! Get the mass of dark matter inside the initial radius.
-    massDarkMatterInitial          =self%massDistribution_%massEnclosedBySphere       (radiusInitialMean     )
-    ! Get the mass of dark matter inside the initial radius.
-    densityDarkMatterInitial       =self%massDistribution_%density                    (coordinatesInitialMean)    
+    ! Get the initial mass (of all matter, assumed to be distributed as the dark matter) inside the initial mean radius.
+    massDarkMatterInitial          =self%massDistributionInitial_%massEnclosedBySphere(radiusInitialMean     )
+    ! Get the initial density (of all matter, assumed to be distributed as the dark matter) at the initial mean radius.
+    densityDarkMatterInitial       =self%massDistributionInitial_%density             (coordinatesInitialMean)
     ! Find the solution for the derivative of the initial radius.
     numerator                      =+(                                                      &
          &                            +massDarkMatterInitial                                &
@@ -751,9 +807,9 @@ contains
     double precision                :: massDarkMatterInitial, radiusInitialMean
 
     ! Find the initial mean orbital radius.
-    radiusInitialMean    =self_                      %radiusOrbitalMean(radiusInitial    )
-    ! Get the mass of dark matter inside the initial radius.
-    massDarkMatterInitial=self_%massDistribution_%massEnclosedBySphere(radiusInitialMean)
+    radiusInitialMean    =self_                         %radiusOrbitalMean   (radiusInitial    )
+    ! Get the initial mass (of all matter, assumed to be distributed as the dark matter) inside the initial mean radius.
+    massDarkMatterInitial=self_%massDistributionInitial_%massEnclosedBySphere(radiusInitialMean)
     ! Compute the root function.
     sphericalAdiabaticGnedin2004Solver=+massDarkMatterInitial                                      &
          &                             *(                                                          &

@@ -23,30 +23,30 @@
 Contains a module which implements the standard hot halo node component.
 !!}
 
-module Node_Component_Hot_Halo_Standard
+module Node_Component_CGM_Standard
   !!{RST
   Implements the standard hot halo node component.
   !!}
-  use :: Chemical_Reaction_Rates                   , only : chemicalReactionRateClass
-  use :: Chemical_States                           , only : chemicalStateClass
-  use :: Cosmology_Functions                       , only : cosmologyFunctionsClass
-  use :: Cosmology_Parameters                      , only : cosmologyParametersClass
-  use :: Cooling_Infall_Torques                    , only : coolingInfallTorqueClass
-  use :: Dark_Matter_Halo_Scales                   , only : darkMatterHaloScaleClass
-  use :: Hot_Halo_Mass_Distributions               , only : hotHaloMassDistributionClass
-  use :: Hot_Halo_Temperature_Profiles             , only : hotHaloTemperatureProfileClass
-  use :: Hot_Halo_Outflows_Reincorporations        , only : hotHaloOutflowReincorporationClass
-  use :: Hot_Halo_Outflows_Stripping               , only : hotHaloOutflowStrippingClass
-  use :: Hot_Halo_Ram_Pressure_Stripping           , only : hotHaloRamPressureStrippingClass
-  use :: Hot_Halo_Ram_Pressure_Stripping_Timescales, only : hotHaloRamPressureTimescaleClass
-  use :: Kind_Numbers                              , only : kind_int8
-  use :: Radiation_Fields                          , only : radiationFieldClass
+  use :: Chemical_Reaction_Rates                                , only : chemicalReactionRateClass
+  use :: Chemical_States                                        , only : chemicalStateClass
+  use :: Cosmology_Functions                                    , only : cosmologyFunctionsClass
+  use :: Cosmology_Parameters                                   , only : cosmologyParametersClass
+  use :: Cooling_Infall_Torques                                 , only : coolingInfallTorqueClass
+  use :: Dark_Matter_Halo_Scales                                , only : darkMatterHaloScaleClass
+  use :: Circumgalactic_Medium_Mass_Distributions               , only : hotHaloMassDistributionClass
+  use :: Circumgalactic_Medium_Temperature_Profiles             , only : hotHaloTemperatureProfileClass
+  use :: Circumgalactic_Medium_Outflows_Reincorporations        , only : hotHaloOutflowReincorporationClass
+  use :: Circumgalactic_Medium_Outflows_Stripping               , only : hotHaloOutflowStrippingClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Stripping           , only : hotHaloRamPressureStrippingClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Stripping_Timescales, only : hotHaloRamPressureTimescaleClass
+  use :: Kind_Numbers                                           , only : kind_int8
+  use :: Radiation_Fields                                       , only : radiationFieldClass
   implicit none
   private
-  public :: Node_Component_Hot_Halo_Standard_Initialize         , Node_Component_Hot_Halo_Standard_Thread_Initialize, &
-       &    Node_Component_Hot_Halo_Standard_Scale_Set          , Node_Component_Hot_Halo_Standard_Post_Step        , &
-       &    Node_Component_Hot_Halo_Standard_State_Restore      , Node_Component_Hot_Halo_Standard_Pre_Evolve       , &
-       &    Node_Component_Hot_Halo_Standard_Thread_Uninitialize, Node_Component_Hot_Halo_Standard_State_Store
+  public :: Node_Component_CGM_Standard_Initialize         , Node_Component_CGM_Standard_Thread_Initialize, &
+       &    Node_Component_CGM_Standard_Scale_Set          , Node_Component_CGM_Standard_Post_Step        , &
+       &    Node_Component_CGM_Standard_State_Restore      , Node_Component_CGM_Standard_Pre_Evolve       , &
+       &    Node_Component_CGM_Standard_Thread_Uninitialize, Node_Component_CGM_Standard_State_Store
 
   !![
   <component docformat="rst">
@@ -68,56 +68,56 @@ module Node_Component_Hot_Halo_Standard
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
+      <output name="hotHaloMass" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
     </property>
     <property>
       <name>abundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the hot phase of the hot halo."/>
+      <output name="hotHaloAbundances" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the hot phase of the hot halo."/>
     </property>
     <property>
       <name>chemicals</name>
       <type>chemicalAbundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of chemicals in the hot phase of the hot halo."/>
+      <output name="hotHaloChemicals" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of chemicals in the hot phase of the hot halo."/>
     </property>
     <property>
       <name>angularMomentum</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of gas in the hot halo."/>
+      <output name="hotHaloAngularMomentum" unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of gas in the hot halo."/>
     </property>
     <property>
       <name>outflowedMass</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of outflowed gas in the hot halo."/>
+      <output name="hotHaloOutflowedMass" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of outflowed gas in the hot halo."/>
     </property>
     <property>
       <name>outflowedAngularMomentum</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of outflowed gas in the hot halo."/>
+      <output name="hotHaloOutflowedAngularMomentum" unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of outflowed gas in the hot halo."/>
     </property>
     <property>
       <name>outflowedAbundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the outflowed phase of the hot halo."/>
+      <output name="hotHaloOutflowedAbundances" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the outflowed phase of the hot halo."/>
     </property>
     <property>
       <name>outflowedChemicals</name>
       <type>chemicalAbundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of chemicals in the outflowed phase of the hot halo."/>
+      <output name="hotHaloOutflowedChemicals" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of chemicals in the outflowed phase of the hot halo."/>
     </property>
     <property>
       <name>outflowingMass</name>
@@ -142,21 +142,21 @@ module Node_Component_Hot_Halo_Standard
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas that failed to accrete into the hot halo."/>
+      <output name="hotHaloUnaccretedMass" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas that failed to accrete into the hot halo."/>
     </property>
     <property>
       <name>unaccretedAbundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals that failed to accrete into the hot halo."/>
+      <output name="hotHaloUnaccretedAbundances" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals that failed to accrete into the hot halo."/>
     </property>
     <property>
       <name>outerRadius</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isDeferred="get" isNonNegative="true" />
-      <output unitsInSI="megaParsec" unitsDescription="Mpc" unitsQuantity="Mpc" comment="Outer radius of the hot halo."/>
+      <output name="hotHaloOuterRadius" unitsInSI="megaParsec" unitsDescription="Mpc" unitsQuantity="Mpc" comment="Outer radius of the hot halo."/>
     </property>
     <property>
       <name>strippedMass</name>
@@ -197,7 +197,7 @@ module Node_Component_Hot_Halo_Standard
        <argument>integer                              , intent(in   ), optional :: weightIndex  </argument>
       </interface>
      </binding>
-     <binding method="massBaryonic" function="Node_Component_Hot_Halo_Standard_Mass_Baryonic"/>
+     <binding method="massBaryonic" function="Node_Component_CGM_Standard_Mass_Baryonic"/>
    </bindings>
    <functions>objects/nodes/components/hot_halo/standard/bound_functions.inc</functions>
   </component>
@@ -218,47 +218,47 @@ module Node_Component_Hot_Halo_Standard
   !$omp threadprivate(cosmologyFunctions_,darkMatterHaloScale_,hotHaloMassDistribution_,hotHaloTemperatureProfile_,chemicalState_,hotHaloRamPressureStripping_,hotHaloRamPressureTimescale_,cosmologyParameters_,hotHaloOutflowReincorporation_,hotHaloOutflowStripping_,coolingInfallTorque_)
 
   ! Internal count of abundances and chemicals.
-  integer                                                                         :: abundancesCount                                             , chemicalsCount
+  integer                                                                    :: abundancesCount                                      , chemicalsCount
 
   ! Radiation structure.
-  class           (radiationFieldClass                               ), pointer   :: radiation
+  class           (radiationFieldClass                          ), pointer   :: radiation
   !$omp threadprivate(radiation)
 
   ! Parameters controlling absolute tolerance scales.
-  double precision                                                    , parameter :: scaleMassRelative                                  =1.0d-3
-  double precision                                                    , parameter :: scaleRadiusRelative                                =1.0d-1
+  double precision                                               , parameter :: scaleMassRelative                             =1.0d-3
+  double precision                                               , parameter :: scaleRadiusRelative                           =1.0d-1
 
   ! Procedure pointer to mass distribution function.
-  procedure       (Node_Component_Hot_Halo_Standard_Mass_Distribution), pointer   :: Node_Component_Hot_Halo_Standard_Mass_Distribution_
+  procedure       (Node_Component_CGM_Standard_Mass_Distribution), pointer   :: Node_Component_CGM_Standard_Mass_Distribution_
   
   ! A threadprivate object used to track to which thread events are attached.
-  integer                                                                         :: thread
+  integer                                                                    :: thread
   !$omp threadprivate(thread)
 
 contains
 
   !![
-  <nodeComponentInitializationTask function="Node_Component_Hot_Halo_Standard_Initialize"/>
+  <nodeComponentInitializationTask function="Node_Component_CGM_Standard_Initialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Standard_Initialize(parameters)
+  subroutine Node_Component_CGM_Standard_Initialize(parameters)
     !!{RST
     Initializes the standard hot halo component module.
     !!}
-    use :: Abundances_Structure                 , only : Abundances_Property_Count      , abundances
-    use :: Chemical_Abundances_Structure        , only : Chemicals_Property_Count
-    use :: Error                                , only : Error_Report
-    use :: Galacticus_Nodes                     , only : defaultHotHaloComponent        , nodeComponentHotHaloStandard
-    use :: ISO_Varying_String                   , only : var_str                        , varying_string              , char
-    use :: Input_Parameters                     , only : inputParameter                 , inputParameters
-    use :: Node_Component_Hot_Halo_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation    , starveSatellites           , starveSatellitesOutflowed, &
-         &                                               angularMomentumAlwaysGrows
+    use :: Abundances_Structure            , only : Abundances_Property_Count      , abundances
+    use :: Chemical_Abundances_Structure   , only : Chemicals_Property_Count
+    use :: Error                           , only : Error_Report
+    use :: Galacticus_Nodes                , only : defaultHotHaloComponent        , nodeComponentHotHaloStandard
+    use :: ISO_Varying_String              , only : var_str                        , varying_string              , char
+    use :: Input_Parameters                , only : inputParameter                 , inputParameters
+    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation    , starveSatellites, starveSatellitesOutflowed, &
+         &                                          angularMomentumAlwaysGrows
     implicit none
     type(inputParameters             ), intent(inout) :: parameters
     type(nodeComponentHotHaloStandard)                :: hotHalo
     type(inputParameters             )                :: subParameters
 
     ! Initialize the module if necessary.
-    !$omp critical (Node_Component_Hot_Halo_Standard_Initialize)
+    !$omp critical (Node_Component_CGM_Standard_Initialize)
     if (defaultHotHaloComponent%standardIsActive()) then
 
        ! Get numbers of abundance and chemicals properties.
@@ -327,25 +327,25 @@ contains
        </inputParameter>
        !!]
        ! Bind the outer radius get function.
-       call hotHalo%                  outerRadiusFunction(Node_Component_Hot_Halo_Standard_Outer_Radius              )
+       call hotHalo%                  outerRadiusFunction(Node_Component_CGM_Standard_Outer_Radius              )
        ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-       call hotHalo%           outflowingMassRateFunction(Node_Component_Hot_Halo_Standard_Outflowing_Mass_Rate      )
-       call hotHalo%outflowingAngularMomentumRateFunction(Node_Component_Hot_Halo_Standard_Outflowing_Ang_Mom_Rate   )
-       call hotHalo%     outflowingAbundancesRateFunction(Node_Component_Hot_Halo_Standard_Outflowing_Abundances_Rate)
+       call hotHalo%           outflowingMassRateFunction(Node_Component_CGM_Standard_Outflowing_Mass_Rate      )
+       call hotHalo%outflowingAngularMomentumRateFunction(Node_Component_CGM_Standard_Outflowing_Ang_Mom_Rate   )
+       call hotHalo%     outflowingAbundancesRateFunction(Node_Component_CGM_Standard_Outflowing_Abundances_Rate)
        ! Bind the mass distribution function.
-       Node_Component_Hot_Halo_Standard_Mass_Distribution_ => Node_Component_Hot_Halo_Standard_Mass_Distribution
-       call hotHalo%             massDistributionFunction(Node_Component_Hot_Halo_Standard_Mass_Distribution_        )
+       Node_Component_CGM_Standard_Mass_Distribution_ => Node_Component_CGM_Standard_Mass_Distribution
+       call hotHalo%             massDistributionFunction(Node_Component_CGM_Standard_Mass_Distribution_        )
        ! Bind the mass sink function.
-       call hotHalo%                 massSinkRateFunction(Node_Component_Hot_Halo_Standard_Mass_Sink                 )
+       call hotHalo%                 massSinkRateFunction(Node_Component_CGM_Standard_Mass_Sink                 )
     end if
-    !$omp end critical (Node_Component_Hot_Halo_Standard_Initialize)
+    !$omp end critical (Node_Component_CGM_Standard_Initialize)
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Initialize
+  end subroutine Node_Component_CGM_Standard_Initialize
 
   !![
-  <nodeComponentThreadInitializationTask function="Node_Component_Hot_Halo_Standard_Thread_Initialize"/>
+  <nodeComponentThreadInitializationTask function="Node_Component_CGM_Standard_Thread_Initialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Standard_Thread_Initialize(parameters)
+  subroutine Node_Component_CGM_Standard_Thread_Initialize(parameters)
     !!{RST
     Initializes the tree node hot halo methods module.
     !!}
@@ -395,12 +395,12 @@ contains
        end if
     end if
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Thread_Initialize
+  end subroutine Node_Component_CGM_Standard_Thread_Initialize
 
   !![
-  <nodeComponentThreadUninitializationTask function="Node_Component_Hot_Halo_Standard_Thread_Uninitialize"/>
+  <nodeComponentThreadUninitializationTask function="Node_Component_CGM_Standard_Thread_Uninitialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Standard_Thread_Uninitialize()
+  subroutine Node_Component_CGM_Standard_Thread_Uninitialize()
     !!{RST
     Uninitializes the tree node hot halo methods module.
     !!}
@@ -427,9 +427,9 @@ contains
        if (haloFormationEvent%isAttached(thread,haloFormation)) call haloFormationEvent%detach(thread,haloFormation)
     end if
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Thread_Uninitialize
+  end subroutine Node_Component_CGM_Standard_Thread_Uninitialize
 
-  double precision function Node_Component_Hot_Halo_Standard_Outer_Radius(self)
+  double precision function Node_Component_CGM_Standard_Outer_Radius(self)
     !!{RST
     Return the outer radius in the standard hot halo.
     !!}
@@ -441,20 +441,20 @@ contains
 
     selfHost     => self%host                        (        )
     radiusVirial =  darkMatterHaloScale_%radiusVirial(selfHost)
-    Node_Component_Hot_Halo_Standard_Outer_Radius=max(                                      &
-         &                                            min(                                  &
-         &                                                self%outerRadiusValue()         , &
-         &                                                                    radiusVirial  &
-         &                                               )                                , &
-         &                                                scaleRadiusRelative*radiusVirial  &
-         &                                            )
+    Node_Component_CGM_Standard_Outer_Radius=max(                                      &
+         &                                       min(                                  &
+         &                                           self%outerRadiusValue()         , &
+         &                                                               radiusVirial  &
+         &                                          )                                , &
+         &                                           scaleRadiusRelative*radiusVirial  &
+         &                                       )
     return
-  end function Node_Component_Hot_Halo_Standard_Outer_Radius
+  end function Node_Component_CGM_Standard_Outer_Radius
 
   !![
-  <postStepTask function="Node_Component_Hot_Halo_Standard_Post_Step"/>
+  <postStepTask function="Node_Component_CGM_Standard_Post_Step"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Standard_Post_Step(node,status)
+  subroutine Node_Component_CGM_Standard_Post_Step(node,status)
     !!{RST
     Do processing of the node required after evolution.
     !!}
@@ -542,7 +542,7 @@ contains
        end if
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Post_Step
+  end subroutine Node_Component_CGM_Standard_Post_Step
 
   subroutine postEvolve(self,node)
     !!{RST
@@ -573,7 +573,7 @@ contains
              do while (nodeParent%isSatellite())
                 nodeParent => nodeParent%parent
              end do
-             call Node_Component_Hot_Halo_Standard_Create(nodeParent)
+             call Node_Component_CGM_Standard_Create(nodeParent)
              basicParent   => nodeParent%basic  (                 )
              hotHaloParent => nodeParent%hotHalo(autoCreate=.true.)
              spinParent    => nodeParent%spin   (                 )
@@ -610,7 +610,7 @@ contains
     return
   end subroutine postEvolve
 
-  subroutine Node_Component_Hot_Halo_Standard_Outflowing_Mass_Rate(self,rate,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_Standard_Outflowing_Mass_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
     Accept outflowing gas from a galaxy and deposit it into the outflowed and stripped reservoirs.
     !!}
@@ -680,9 +680,9 @@ contains
        end if
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Outflowing_Mass_Rate
+  end subroutine Node_Component_CGM_Standard_Outflowing_Mass_Rate
 
-  subroutine Node_Component_Hot_Halo_Standard_Outflowing_Ang_Mom_Rate(self,rate,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_Standard_Outflowing_Ang_Mom_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
     Accept outflowing gas angular momentum from a galaxy and deposit it into the outflowed reservoir.
     !!}
@@ -709,9 +709,9 @@ contains
             &                                )
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Outflowing_Ang_Mom_Rate
+  end subroutine Node_Component_CGM_Standard_Outflowing_Ang_Mom_Rate
 
-  subroutine Node_Component_Hot_Halo_Standard_Outflowing_Abundances_Rate(self,rate,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_Standard_Outflowing_Abundances_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
     Accept outflowing gas abundances from a galaxy and deposit them into the outflowed and stripped reservoirs.
     !!}
@@ -737,12 +737,12 @@ contains
        call        self%outflowedAbundancesRate(rate*(1.0d0-fractionOutflowStripped))
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Outflowing_Abundances_Rate
+  end subroutine Node_Component_CGM_Standard_Outflowing_Abundances_Rate
 
   !![
-  <preEvolveTask function="Node_Component_Hot_Halo_Standard_Pre_Evolve"/>
+  <preEvolveTask function="Node_Component_CGM_Standard_Pre_Evolve"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Standard_Pre_Evolve(node)
+  subroutine Node_Component_CGM_Standard_Pre_Evolve(node)
     !!{RST
     Ensure the standard hot halo has been initialized.
     !!}
@@ -759,12 +759,12 @@ contains
     select type (hotHalo)
     class is (nodeComponentHotHaloStandard)
        ! Initialize the hot halo.
-       call Node_Component_Hot_Halo_Standard_Initializor(hotHalo)
+       call Node_Component_CGM_Standard_Initializor(hotHalo)
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Pre_Evolve
+  end subroutine Node_Component_CGM_Standard_Pre_Evolve
 
-  subroutine Node_Component_Hot_Halo_Standard_Mass_Sink(self,setValue,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_Standard_Mass_Sink(self,setValue,interrupt,interruptProcedure)
     !!{RST
     Account for a sink of gaseous material in the standard hot halo hot gas.
     !!}
@@ -781,12 +781,12 @@ contains
        ! Trap cases where an attempt is made to add gas via this sink function.
        if (setValue > 0.0d0) call Error_Report('attempt to add mass via sink in hot halo'//{introspection:location})
        ! Proportionally adjust the rates of all components of the hot gas reservoir.
-       call Node_Component_Hot_Halo_Standard_Hot_Gas_All_Rate(self,setValue,interrupt,interruptProcedure)
+       call Node_Component_CGM_Standard_Hot_Gas_All_Rate(self,setValue,interrupt,interruptProcedure)
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Mass_Sink
+  end subroutine Node_Component_CGM_Standard_Mass_Sink
 
-  subroutine Node_Component_Hot_Halo_Standard_Hot_Gas_All_Rate(self,gasMassRate,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_Standard_Hot_Gas_All_Rate(self,gasMassRate,interrupt,interruptProcedure)
     !!{RST
     Adjusts the rates of all components of the hot gas reservoir under the assumption of uniformly distributed properties (e.g. fully-mixed metals).
     !!}
@@ -814,12 +814,12 @@ contains
        call self%      chemicalsRate(self%chemicals      ()*(gasMassRate/gasMass),interrupt,interruptProcedure)
     end if
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Hot_Gas_All_Rate
+  end subroutine Node_Component_CGM_Standard_Hot_Gas_All_Rate
 
   !![
-  <scaleSetTask function="Node_Component_Hot_Halo_Standard_Scale_Set"/>
+  <scaleSetTask function="Node_Component_CGM_Standard_Scale_Set"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Standard_Scale_Set(node)
+  subroutine Node_Component_CGM_Standard_Scale_Set(node)
     !!{RST
     Set scales for properties of ``node``.
     !!}
@@ -865,9 +865,9 @@ contains
        end if
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Scale_Set
+  end subroutine Node_Component_CGM_Standard_Scale_Set
 
-  subroutine Node_Component_Hot_Halo_Standard_Create(node)
+  subroutine Node_Component_CGM_Standard_Create(node)
     !!{RST
     Creates a hot halo component for ``node``.
     !!}
@@ -881,12 +881,12 @@ contains
     ! Initialize.
     select type (hotHalo)
     class is (nodeComponentHotHaloStandard)
-       call Node_Component_Hot_Halo_Standard_Initializor(hotHalo)
+       call Node_Component_CGM_Standard_Initializor(hotHalo)
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Create
+  end subroutine Node_Component_CGM_Standard_Create
 
-  subroutine Node_Component_Hot_Halo_Standard_Initializor(self,timeEnd)
+  subroutine Node_Component_CGM_Standard_Initializor(self,timeEnd)
     !!{RST
     Initializes a standard hot halo component.
     !!}
@@ -906,18 +906,18 @@ contains
     ! Record that the spheroid has been initialized.
     call self%isInitializedSet(.true.)
     return
-  end subroutine Node_Component_Hot_Halo_Standard_Initializor
+  end subroutine Node_Component_CGM_Standard_Initializor
 
   subroutine haloFormation(self,node)
     !!{RST
     Updates the hot halo gas distribution at a formation event, if requested.
     !!}
-    use :: Abundances_Structure                 , only : abundances                          , zeroAbundances
-    use :: Chemical_Abundances_Structure        , only : chemicalAbundances                  , zeroChemicalAbundances
-    use :: Chemical_Reaction_Rates_Utilities    , only : Chemicals_Mass_To_Density_Conversion
-    use :: Galacticus_Nodes                     , only : nodeComponentBasic                  , nodeComponentHotHalo  , nodeComponentHotHaloStandard, treeNode
-    use :: Node_Component_Hot_Halo_Standard_Data, only : outflowReturnOnFormation
-    use :: Numerical_Constants_Atomic           , only : atomicMassHydrogen
+    use :: Abundances_Structure             , only : abundances                          , zeroAbundances
+    use :: Chemical_Abundances_Structure    , only : chemicalAbundances                  , zeroChemicalAbundances
+    use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Density_Conversion
+    use :: Galacticus_Nodes                 , only : nodeComponentBasic                  , nodeComponentHotHalo  , nodeComponentHotHaloStandard, treeNode
+    use :: Node_Component_CGM_Standard_Data , only : outflowReturnOnFormation
+    use :: Numerical_Constants_Atomic       , only : atomicMassHydrogen
     implicit none
     class           (*                   ), intent(inout) :: self
     type            (treeNode            ), intent(inout) :: node
@@ -996,9 +996,9 @@ contains
   end subroutine haloFormation
 
   !![
-  <stateStoreTask function="Node_Component_Hot_Halo_Standard_State_Store"/>
+  <stateStoreTask function="Node_Component_CGM_Standard_State_Store"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Standard_State_Store(stateFile,gslStateFile,stateOperationID)
+  subroutine Node_Component_CGM_Standard_State_Store(stateFile,gslStateFile,stateOperationID)
     !!{RST
     Store object state,
     !!}
@@ -1014,12 +1014,12 @@ contains
     <stateStore variables="cosmologyFunctions_ darkMatterHaloScale_ hotHaloMassDistribution_ hotHaloTemperatureProfile_ chemicalState_ hotHaloRamPressureStripping_ hotHaloRamPressureTimescale_ cosmologyParameters_ hotHaloOutflowReincorporation_ hotHaloOutflowStripping_ coolingInfallTorque_"/>
     !!]
     return
-  end subroutine Node_Component_Hot_Halo_Standard_State_Store
+  end subroutine Node_Component_CGM_Standard_State_Store
 
   !![
-  <stateRetrieveTask function="Node_Component_Hot_Halo_Standard_State_Restore"/>
+  <stateRetrieveTask function="Node_Component_CGM_Standard_State_Restore"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Standard_State_Restore(stateFile,gslStateFile,stateOperationID)
+  subroutine Node_Component_CGM_Standard_State_Restore(stateFile,gslStateFile,stateOperationID)
     !!{RST
     Retrieve object state.
     !!}
@@ -1035,9 +1035,9 @@ contains
     <stateRestore variables="cosmologyFunctions_ darkMatterHaloScale_ hotHaloMassDistribution_ hotHaloTemperatureProfile_ chemicalState_ hotHaloRamPressureStripping_ hotHaloRamPressureTimescale_ cosmologyParameters_ hotHaloOutflowReincorporation_ hotHaloOutflowStripping_ coolingInfallTorque_"/>
     !!]
     return
-  end subroutine Node_Component_Hot_Halo_Standard_State_Restore
+  end subroutine Node_Component_CGM_Standard_State_Restore
 
-  function Node_Component_Hot_Halo_Standard_Mass_Distribution(self,componentType,massType,weightBy,weightIndex) result(massDistribution_)
+  function Node_Component_CGM_Standard_Mass_Distribution(self,componentType,massType,weightBy,weightIndex) result(massDistribution_)
     !!{RST
     Return the mass distribution associated with the hot halo.
     !!}
@@ -1068,6 +1068,6 @@ contains
        massDistribution_ => null()
     end if
     return
-  end function Node_Component_Hot_Halo_Standard_Mass_Distribution
+  end function Node_Component_CGM_Standard_Mass_Distribution
 
-end module Node_Component_Hot_Halo_Standard
+end module Node_Component_CGM_Standard
