@@ -133,7 +133,10 @@
       The electron density is held fixed at the value at the relevant limit.
 
    ``extrapolate``
-      The electron density is extrapolated as a power law beyond the relevant limit, with the logarithmic slope of the end interval of the table. At zero temperature (used to indicate that no temperature is defined), which a power law can not reach, the electron density is instead held fixed at its value at the lower limit. This option is only allowed if the electron density is everywhere positive.
+      Treated as ``fix``: the electron density (and the H i and H ii densities) are held fixed at their values at the relevant
+      limit. These densities relative to hydrogen are bounded, while a power-law extrapolation of them is not (far below the
+      table it can give more than one hydrogen atom per hydrogen nucleus), so they are not extrapolated. This option is only
+      allowed if the electron density is everywhere positive.
 
    If the electron density is everywhere positive the interpolation will be done in the logarithmic of temperature, metallicity\ [#]_ and electron density. Otherwise, interpolation is linear in these quantities. The electron density is scaled assuming a linear dependence on hydrogen density.
 
@@ -276,20 +279,16 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation
 
-    ! Handle out of range temperatures. For "extrapolate" the temperature is used unchanged - the interpolating factors then
-    ! extrapolate the (logarithmic) table linearly from its end interval, giving a power law.
+    ! Handle out of range temperatures. Densities relative to hydrogen are bounded, so are not extrapolated as power laws -
+    ! "extrapolate" is treated as "fix".
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
-       case (extrapolationTypeZero       %ID)
+       case (extrapolationTypeZero%ID)
           cieFileElectronDensity=0.0d0
           return
-       case (extrapolationTypeFix        %ID)
+       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
           temperatureUse=self%temperatureMinimum
-       case (extrapolationTypeExtrapolate%ID)
-          ! A power law can not be extrapolated to zero temperature (which is used to indicate that no temperature is defined) - the
-          ! value at the end of the table is used instead, as for "fix".
-          if (temperatureUse <= 0.0d0) temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
@@ -297,7 +296,7 @@ contains
        case (extrapolationTypeZero%ID)
           cieFileElectronDensity=0.0d0
           return
-       case (extrapolationTypeFix %ID)
+       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
           temperatureUse=self%temperatureMaximum
        end select
     end if
@@ -358,23 +357,19 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation, numberDensityHydrogen
 
-    ! Handle out of range temperatures. For "extrapolate" the temperature is used unchanged - the slope is then that of the end
-    ! interval of the table, consistent with the power-law extrapolation of the value.
+    ! Handle out of range temperatures. The electron density is held fixed beyond the table ("extrapolate" is treated as "fix"),
+    ! so its slope is zero there.
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
-       case (extrapolationTypeZero%ID,extrapolationTypeFix%ID)
+       case (extrapolationTypeZero%ID,extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
           cieFileElectronDensityTemperatureLogSlope=0.0d0
           return
-       case (extrapolationTypeExtrapolate%ID)
-          ! Zero temperature can not be located in the logarithmic table - but the slope is that of the end interval at any
-          ! temperature below the table.
-          if (temperatureUse <= 0.0d0) temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
        select case (self%extrapolateTemperatureHigh%ID)
-       case (extrapolationTypeZero%ID,extrapolationTypeFix%ID)
+       case (extrapolationTypeZero%ID,extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
           cieFileElectronDensityTemperatureLogSlope=0.0d0
           return
        end select
@@ -477,20 +472,16 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation
 
-    ! Handle out of range temperatures. For "extrapolate" the temperature is used unchanged - the interpolating factors then
-    ! extrapolate the (logarithmic) table linearly from its end interval, giving a power law.
+    ! Handle out of range temperatures. Densities relative to hydrogen are bounded, so are not extrapolated as power laws -
+    ! "extrapolate" is treated as "fix".
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
-       case (extrapolationTypeZero       %ID)
+       case (extrapolationTypeZero%ID)
           call chemicalDensities%reset()
           return
-       case (extrapolationTypeFix        %ID)
+       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
           temperatureUse=self%temperatureMinimum
-       case (extrapolationTypeExtrapolate%ID)
-          ! A power law can not be extrapolated to zero temperature (which is used to indicate that no temperature is defined) - the
-          ! value at the end of the table is used instead, as for "fix".
-          if (temperatureUse <= 0.0d0) temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
@@ -498,7 +489,7 @@ contains
        case (extrapolationTypeZero%ID)
           call chemicalDensities%reset()
           return
-       case (extrapolationTypeFix%ID)
+       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
           temperatureUse=self%temperatureMaximum
        end select
     end if

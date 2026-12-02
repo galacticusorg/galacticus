@@ -33,10 +33,11 @@ program Test_Cooling_Function_CIE_File
 
   Two properties are tested:
 
-  * temperature extrapolation: for the ``extrapolate`` option the tabulated quantity is extrapolated as a power law, with the
-    slope of the end interval, and its reported logarithmic slope agrees with a numerical derivative of the quantity itself; for
-    the ``fix`` option the quantity is held fixed at its end-point value, and its slope is zero. At zero temperature (used to
-    indicate that no temperature is defined), which a power law can not reach, ``extrapolate`` gives the end-point value;
+  * temperature extrapolation: for the ``extrapolate`` option the cooling function is extrapolated as a power law, with the
+    slope of the end interval, and its reported logarithmic slope agrees with a numerical derivative of the cooling function
+    itself; for the ``fix`` option the quantity is held fixed at its end-point value, and its slope is zero. At zero temperature
+    (used to indicate that no temperature is defined), which a power law can not reach, ``extrapolate`` gives the end-point
+    value. The electron density, being bounded, is held fixed beyond the table for both options;
   * that results do not depend on the order in which temperatures and metallicities are requested - the interpolating factors
     are memoized, and a request at one temperature or metallicity must not be answered with the factors computed for another.
   !!}
@@ -152,19 +153,20 @@ program Test_Cooling_Function_CIE_File
   call Unit_Tests_End_Group()
   ! Electron density.
   call Unit_Tests_Begin_Group("Electron density: extrapolate")
+  ! Densities relative to hydrogen are bounded, so "extrapolate" holds them fixed beyond the table, as for "fix".
   call Assert('value within the table'      ,chemicalStateExtrapolate  %electronDensity                   (     numberDensityHydrogen,temperatureWithin,gasAbundances,                  radiation),electronDensityTabulated(2)*(temperatureWithin/temperatures(2))**slopesElectron(2),relTol=1.0d-9)
-  call Assert('value below the table'       ,chemicalStateExtrapolate  %electronDensity                   (     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),electronDensityTabulated(1)*(temperatureLow   /temperatures(1))**slopesElectron(1),relTol=1.0d-9)
-  call Assert('slope below the table'       ,chemicalStateExtrapolate  %electronDensityTemperatureLogSlope(     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),                                                       slopesElectron(1),relTol=1.0d-9)
+  call Assert('value below the table'       ,chemicalStateExtrapolate  %electronDensity                   (     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),electronDensityTabulated(1)                                                       ,relTol=1.0d-9)
+  call Assert('slope below the table'       ,chemicalStateExtrapolate  %electronDensityTemperatureLogSlope(     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),0.0d0                                                                             ,absTol=1.0d-9)
   call Assert('slope is consistent below'   ,chemicalStateExtrapolate  %electronDensityTemperatureLogSlope(     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),slopeElectronNumerical(chemicalStateExtrapolate,temperatureLow ),absTol=1.0d-6)
-  call Assert('value above the table'       ,chemicalStateExtrapolate  %electronDensity                   (     numberDensityHydrogen,temperatureHigh  ,gasAbundances,                  radiation),electronDensityTabulated(4)*(temperatureHigh  /temperatures(4))**slopesElectron(3),relTol=1.0d-9)
-  call Assert('slope above the table'       ,chemicalStateExtrapolate  %electronDensityTemperatureLogSlope(     numberDensityHydrogen,temperatureHigh  ,gasAbundances,                  radiation),                                                       slopesElectron(3),relTol=1.0d-9)
+  call Assert('value above the table'       ,chemicalStateExtrapolate  %electronDensity                   (     numberDensityHydrogen,temperatureHigh  ,gasAbundances,                  radiation),electronDensityTabulated(4)                                                       ,relTol=1.0d-9)
+  call Assert('slope above the table'       ,chemicalStateExtrapolate  %electronDensityTemperatureLogSlope(     numberDensityHydrogen,temperatureHigh  ,gasAbundances,                  radiation),0.0d0                                                                             ,absTol=1.0d-9)
   call Assert('slope is consistent above'   ,chemicalStateExtrapolate  %electronDensityTemperatureLogSlope(     numberDensityHydrogen,temperatureHigh  ,gasAbundances,                  radiation),slopeElectronNumerical(chemicalStateExtrapolate,temperatureHigh),absTol=1.0d-6)
-  call Assert('value at zero temperature'   ,chemicalStateExtrapolate  %electronDensity                   (     numberDensityHydrogen,0.0d0            ,gasAbundances,                  radiation),electronDensityTabulated(1)                                                      ,relTol=1.0d-9)
-  call Assert('slope at zero temperature'   ,chemicalStateExtrapolate  %electronDensityTemperatureLogSlope(     numberDensityHydrogen,0.0d0            ,gasAbundances,                  radiation),                                                       slopesElectron(1),relTol=1.0d-9)
+  call Assert('value at zero temperature'   ,chemicalStateExtrapolate  %electronDensity                   (     numberDensityHydrogen,0.0d0            ,gasAbundances,                  radiation),electronDensityTabulated(1)                                                       ,relTol=1.0d-9)
+  call Assert('slope at zero temperature'   ,chemicalStateExtrapolate  %electronDensityTemperatureLogSlope(     numberDensityHydrogen,0.0d0            ,gasAbundances,                  radiation),0.0d0                                                                             ,absTol=1.0d-9)
   call Unit_Tests_End_Group()
   call Unit_Tests_Begin_Group("Electron density: fix")
-  call Assert('value below the table'       ,chemicalStateFix          %electronDensity                   (     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),electronDensityTabulated(1)                                                      ,relTol=1.0d-9)
-  call Assert('slope below the table'       ,chemicalStateFix          %electronDensityTemperatureLogSlope(     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),0.0d0                                                                            ,absTol=1.0d-9)
+  call Assert('value below the table'       ,chemicalStateFix          %electronDensity                   (     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),electronDensityTabulated(1)                                                       ,relTol=1.0d-9)
+  call Assert('slope below the table'       ,chemicalStateFix          %electronDensityTemperatureLogSlope(     numberDensityHydrogen,temperatureLow   ,gasAbundances,                  radiation),0.0d0                                                                             ,absTol=1.0d-9)
   call Unit_Tests_End_Group()
   ! Order independence. Each sequence first evaluates at a temperature in the first interval, then evaluates some other quantity
   ! in the last interval, then asks for a quantity at the first temperature again - which must be computed for the first interval.
