@@ -33,7 +33,7 @@ luminosities are requested, say) is shown for every model.
 A few objects are built by a hand-written call rather than an
 ``<objectBuilder>`` (through ``Functions_Global``, where a direct dependence
 would make a cycle of modules). Those declare what they build in the
-``<allowedParameters>`` of their class directive, which is read here too.
+``<allowedParameters>`` of their class directive, which the catalog records.
 
 An object is resolved as ``objectBuilder`` resolves it:
 
@@ -42,16 +42,15 @@ An object is resolved as ``objectBuilder`` resolves it:
   default, built once at the root (so seeing what is at the root, whatever
   built it);
 * one given a parameter name of its own has no class default: where no element
-  of that name is found it is not built, unless its builder carries an inline
-  ``<default>``. Those of node components are followed; those of the few
-  ``functionClass`` implementations which have one are not in the catalog, so
-  are not.
+  of that name is found it is not built;
+* one whose builder carries an inline ``<default>`` is looked for only in the
+  parameters of the object which builds it, and failing that is built from that
+  default.
 
 An implementation which extends another builds what that one builds only where
 its parameter constructor calls that of the other. Most do not: they build
 their own objects and call the internal constructor. So the objects of an
-extended implementation are followed only where that call is found in the
-source.
+extended implementation are followed only where the catalog records that call.
 
 The graph is static: it is what the directives say will be built. Objects
 constructed in hand-written code which declares nothing are not seen.
@@ -300,58 +299,6 @@ def _scan_initialization_modules(source_root):
     return modules
 
 
-def _scan_declared_objects(source_root, catalog):
-    """Return ``{type: [object, ...]}`` for the objects which implementations
-    build by a hand-written call, and so declare only in the
-    ``<allowedParameters>`` of their class directive."""
-    from Galacticus.Build.Directives import extract_directives
-
-    function_classes = catalog['functionClasses']
-    declared = {}
-    by_file = {}
-    for type_name, implementation in catalog['implementations'].items():
-        if implementation.get('sourceFile'):
-            by_file.setdefault(implementation['sourceFile'], []).append(type_name)
-    for source_file, type_names in sorted(by_file.items()):
-        path = os.path.join(source_root, source_file)
-        try:
-            with open(path, errors='replace') as handle:
-                if '<allowedParameters>' not in handle.read():
-                    continue
-        except OSError:
-            continue
-        class_names = {catalog['implementations'][type_name]['functionClass'] for type_name in type_names}
-        for directive in extract_directives(path, tuple(sorted(class_names))):
-            if directive.get('name') not in type_names:
-                continue
-            entries = (directive.get('allowedParameters') or {}).get('object') or []
-            for entry in entries if isinstance(entries, list) else [entries]:
-                if entry.get('name') in function_classes and entry.get('source') == 'parameters':
-                    declared.setdefault(directive['name'], []).append({
-                        'class': entry['name'], 'parameterName': entry['name'],
-                        'repeatable': False, 'source': 'parameters', 'sourceElement': None})
-    return declared
-
-
-def _scan_delegations(source_root, catalog):
-    """Return the types whose parameter constructor hands its parameters to
-    that of the implementation it extends, and so builds all that it builds."""
-    implementations = catalog['implementations']
-    delegating = set()
-    for type_name, implementation in implementations.items():
-        parent = implementation.get('parent')
-        if parent not in implementations or not implementation.get('sourceFile'):
-            continue
-        try:
-            with open(os.path.join(source_root, implementation['sourceFile']), errors='replace') as handle:
-                text = handle.read()
-        except OSError:
-            continue
-        if re.search(r'=\s*' + re.escape(parent) + r'\s*\(\s*parameters\s*\)', text, re.IGNORECASE):
-            delegating.add(type_name)
-    return delegating
-
-
 def _default_element(parameter_name, default):
     """An element holding the inline ``<default>`` of an object builder. It
     is attached to nothing, as the parameters built from such a default are."""
@@ -404,8 +351,7 @@ def build_graph(root, catalog, source_root=None, name=None):
         A parameter catalog, as built by `Galacticus.Parameters.catalog`.
     source_root : str, optional
         The `source/` directory. Where given, node components are included, as
-        are objects which are built by a hand-written call, and those which an
-        implementation builds through the one it extends.
+        are modules which build objects when those components are initialized.
     name : str, optional
         A name for the model, recorded in the result.
 
@@ -433,9 +379,6 @@ def build_graph(root, catalog, source_root=None, name=None):
                   for element in root.iter()
                   if isinstance(element.tag, str) and element.get('id') is not None}
 
-    declared = _scan_declared_objects(source_root, catalog) if source_root is not None else {}
-    delegating = _scan_delegations(source_root, catalog) if source_root is not None else set()
-
     nodes = {}
     by_id = {}
     order = []
@@ -448,7 +391,7 @@ def build_graph(root, catalog, source_root=None, name=None):
         chain, current = [], type_name
         while current in implementations and current not in chain:
             chain.append(current)
-            if current not in delegating:
+            if not implementations[current].get('delegates'):
                 break
             current = implementations[current].get('parent')
         return chain
@@ -458,7 +401,7 @@ def build_graph(root, catalog, source_root=None, name=None):
         objects = []
         for current in lineage(type_name):
             objects.extend(implementations[current].get('objects', []))
-            objects.extend(declared.get(current, []))
+            objects.extend(implementations[current].get('declaredObjects', []))
         return objects
 
     def dereference(element):
@@ -479,6 +422,15 @@ def build_graph(root, catalog, source_root=None, name=None):
                 return [element for element in map(dereference, found) if element is not None]
             current = parent_of.get(current)
         return []
+
+    def locate_own(element, parameter_name):
+        """The first element named `parameter_name` in `element` itself, as a
+        list (empty where there is none). An object with an inline default is
+        not looked for in enclosing elements."""
+        if element is None:
+            return []
+        found = [child for child in _elements(element) if child.tag == parameter_name][:1]
+        return [child for child in map(dereference, found) if child is not None]
 
     def path_of(element):
         """A readable path for an element: its ancestors' selections."""
@@ -594,16 +546,26 @@ def build_graph(root, catalog, source_root=None, name=None):
             return node['id']
         scope = root if element is None else element
         for obj in schema(type_name):
-            build(node['id'], scope, obj, reached)
+            build(node['id'], scope, obj, reached, element)
         return node['id']
 
-    def build(source_id, scope, obj, reached):
-        """Resolve the object `obj`, built from the parameters of `scope`."""
+    def build(source_id, scope, obj, reached, own):
+        """Resolve the object `obj`, built from the parameters of `scope`. The
+        object which builds it was itself selected by the element `own`, or is a
+        class default (with no parameters of its own) where that is None."""
         group = obj.get('sourceElement')
         if group:
             # Built from a named group of sub-parameters, where present.
             groups = [child for child in _elements(scope) if child.tag == group]
             scope = groups[0] if groups else scope
+            own = groups[0] if groups else None
+        if obj.get('default'):
+            found = locate_own(own, obj['parameterName'])
+            target = (visit(obj['class'], found[0], reached) if found else
+                      visit(obj['class'], _default_element(obj['parameterName'], obj['default']), reached,
+                            key=('inline', source_id, obj['parameterName'])))
+            add_edge(source_id, target, obj['parameterName'])
+            return
         found = locate(scope, obj['parameterName'], obj.get('repeatable', False))
         if not found and obj['parameterName'] != obj['class']:
             # Only an object named for its class has a class default.
@@ -675,7 +637,10 @@ def build_graph(root, catalog, source_root=None, name=None):
             order.append(node)
             for obj in objects:
                 scope = element if (obj['own'] and element is not None) else root
-                found = locate(scope, obj['parameterName'])
+                if obj['default']:
+                    found = locate_own(element if obj['own'] else root, obj['parameterName'])
+                else:
+                    found = locate(scope, obj['parameterName'])
                 if found:
                     targets = [visit(obj['class'], found[0], True)]
                 elif obj['parameterName'] == obj['class']:

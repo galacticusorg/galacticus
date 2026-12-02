@@ -373,6 +373,9 @@ details > summary { cursor: pointer; list-style-position: outside; }
     return node;
   }
   function anchor(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  // What kind of thing a node is, to show beside its label. A module's class is
+  // its own name, which its label already gives.
+  function kindOf(node) { return node.kind === 'module' ? node.className : node.class; }
   function plural(count, one, many) { return count + ' ' + (count === 1 ? one : many); }
 
   function start(graph) {
@@ -445,7 +448,7 @@ details > summary { cursor: pointer; list-style-position: outside; }
         var item = el('li');
         var slot = el('button', 'slot' + (node.origin === 'default' ? ' is-default' : ''));
         slot.type = 'button';
-        slot.appendChild(el('span', 'slot-class', node.class));
+        slot.appendChild(el('span', 'slot-class', kindOf(node)));
         slot.appendChild(el('span', 'slot-impl', node.label));
         var meta = el('span', 'slot-meta');
         var shared = users(node.id).length;
@@ -640,7 +643,7 @@ details > summary { cursor: pointer; list-style-position: outside; }
         var node = byId[id], item = el('li'), button = el('button', 'link');
         button.type = 'button';
         button.appendChild(el('b', null, node.label));
-        button.appendChild(el('span', null, describe ? describe(id) : node.class));
+        button.appendChild(el('span', null, describe ? describe(id) : kindOf(node)));
         button.addEventListener('click', function () { select('node', id, true); });
         item.appendChild(button);
         list.appendChild(item);
@@ -680,7 +683,7 @@ details > summary { cursor: pointer; list-style-position: outside; }
       var hubs = nodes.slice().sort(function (a, b) { return users(b.id).length - users(a.id).length; }).slice(0, 8);
       inspector.appendChild(heading('Most widely shared'));
       inspector.appendChild(linkList(hubs.map(function (n) { return n.id; }), function (id) {
-        return byId[id].class + ' · used ×' + users(id).length;
+        return kindOf(byId[id]) + ' · used ×' + users(id).length;
       }));
       var removed = graph.model.removed || [];
       if (removed.length) {
@@ -729,8 +732,11 @@ details > summary { cursor: pointer; list-style-position: outside; }
       inspector.appendChild(top(group ? group.title : 'Object'));
       inspector.appendChild(el('h2', null, node.label));
       var sub = el('p', 'sub');
-      sub.appendChild(document.createTextNode(node.className + ' · '));
-      sub.appendChild(el('code', null, node.class));
+      sub.appendChild(document.createTextNode(node.className));
+      if (kindOf(node) !== node.className) {
+        sub.appendChild(document.createTextNode(' · '));
+        sub.appendChild(el('code', null, node.class));
+      }
       inspector.appendChild(sub);
 
       var shared = users(node.id).length;
