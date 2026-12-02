@@ -86,6 +86,25 @@ running both sides under `threadpoolctl.threadpool_limits(1)` rather than by loo
 
 **How to apply:** pick the comparison method before diffing outputs.
 
+## Moving a component directory changes model output
+*Added 2026-12-01; verified 2026-12-01*
+
+Node component classes are generated in the order of their directories under `source/objects/nodes/components/`, not
+by class or procedure name. That order sets the layout of the ODE state vector and the order of every loop over
+component classes in the generated `objects/nodes/_class.p.F90`. So moving a component's directory, with no other
+change, changes the round-off and hence the output. On 2026-12-01 (issue #52, PR #1936), moving `components/hot_halo/`
+to `components/circumgalactic_medium/` placed `HotHalo` before `Spin`, `DarkMatterProfile` and `Disk`, and changed
+individual nodes by up to about 10% in `test-mass-conservation-standard` and `-coldMode`; with the directory left in
+place, single-threaded comparisons were bit-identical. Renaming procedures, which reorders the alphabetically sorted
+static event hook calls, changed nothing in the same comparison.
+
+**Why:** a pure rename looks as if it should leave output untouched, and the differences invite a hunt for a logic
+error in the renamed code.
+
+**How to apply:** keep a component directory move out of a change meant to be output-neutral, or expect round-off
+differences and judge them as such (see *Comparing outputs* above). To confirm the cause, normalize the renamed
+identifiers and diff the generated `objects/nodes/_class.p.F90` of the two builds.
+
 ## Reading Galacticus HDF5 outputs in test scripts
 *Added 2026-09-21; verified 2026-09-21*
 

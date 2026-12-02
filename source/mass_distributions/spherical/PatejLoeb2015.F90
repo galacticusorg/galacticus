@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of mass distribution for the :cite:t:`patej_simple_2015` model of the circumgalactic medium.
   !!}
@@ -400,7 +402,8 @@ contains
        potential       =-     gravitationalConstant_internal              &
             &           *self%massEnclosedBySphere          (radiusOuter) &
             &           /     radiusOuter
-       computePotential=radiusOuter < self%radiusOuter
+       ! The contribution from the mass distribution interior to the outer radius is needed only for points inside that radius.
+       computePotential=coordinates%rSpherical() < self%radiusOuter
     else
        radiusOuter     =huge(0.0d0)
        computePotential=.true.

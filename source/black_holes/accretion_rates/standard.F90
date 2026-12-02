@@ -23,11 +23,11 @@
   Implements the standard black hole accretion rate calculation.
   !!}
 
-  use :: Black_Hole_Binary_Separations, only : blackHoleBinarySeparationGrowthRateClass
-  use :: Accretion_Disks              , only : accretionDisksClass
-  use :: Hot_Halo_Temperature_Profiles, only : hotHaloTemperatureProfileClass
-  use :: Cooling_Radii                , only : coolingRadiusClass
-  use :: Dark_Matter_Halo_Scales      , only : darkMatterHaloScaleClass
+  use :: Black_Hole_Binary_Separations             , only : blackHoleBinarySeparationGrowthRateClass
+  use :: Accretion_Disks                           , only : accretionDisksClass
+  use :: Circumgalactic_Medium_Temperature_Profiles, only : hotHaloTemperatureProfileClass
+  use :: Cooling_Radii                             , only : coolingRadiusClass
+  use :: Dark_Matter_Halo_Scales                   , only : darkMatterHaloScaleClass
 
   !![
   <blackHoleAccretionRate name="blackHoleAccretionRateStandard" docformat="rst">

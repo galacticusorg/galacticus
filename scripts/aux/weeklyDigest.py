@@ -44,6 +44,11 @@ DEFAULT_EFFORT     = "medium"
 MAX_BODY_CHARS     = 2000
 MAX_FILES_LISTED   = 40
 MAX_HISTORY_CHARS  = 400000
+# The largest Slack message to post, in characters, and the pause between successive posts, in seconds. Slack does not
+# document the size limit on a message built from workflow variables, so this is kept well below Slack's 4,000
+# character guidance for message text; it can be changed with the SLACK_DIGEST_MESSAGE_CHARS environment variable.
+SLACK_MESSAGE_CHARS = int(os.environ.get("SLACK_DIGEST_MESSAGE_CHARS", "3000"))
+SLACK_POST_INTERVAL = 5
 # Prices (USD per million tokens) used only for the cost estimate printed at
 # the end; they do not affect the request.
 PRICES             = {
@@ -255,19 +260,54 @@ def report_usage(usage, model):
     print(line, file=sys.stderr)
 
 
+def markdown_to_slack_line(line):
+    """Convert one line of the GitHub-flavored Markdown of the digest to Slack mrkdwn."""
+    heading = re.match(r"^#{1,6}\s+(.*)$", line)
+    if heading:
+        line = "*" + heading.group(1).strip().replace("**", "") + "*"
+    else:
+        line = re.sub(r"\*\*(.+?)\*\*", r"*\1*", line)
+        line = re.sub(r"^(\s*)[-*]\s+", "\\1\u2022 ", line)
+    return re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"<\2|\1>", line)
+
+
 def markdown_to_slack(text):
     """Convert the GitHub-flavored Markdown of the digest to Slack mrkdwn."""
-    out = []
+    return "\n".join(markdown_to_slack_line(line) for line in text.splitlines())
+
+
+def split_for_slack(text, limit):
+    """Convert the digest to Slack mrkdwn, split into messages of at most `limit` characters.
+
+    Messages are split before a heading where possible, else between lines; only a single line longer than the limit
+    is itself cut."""
+    sections = []
     for line in text.splitlines():
-        heading = re.match(r"^#{1,6}\s+(.*)$", line)
-        if heading:
-            line = "*" + heading.group(1).strip().replace("**", "") + "*"
+        converted = markdown_to_slack_line(line)
+        if re.match(r"^#{1,6}\s", line) or not sections:
+            sections.append([converted])
         else:
-            line = re.sub(r"\*\*(.+?)\*\*", r"*\1*", line)
-            line = re.sub(r"^(\s*)[-*]\s+", "\\1\u2022 ", line)
-        line = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r"<\2|\1>", line)
-        out.append(line)
-    return "\n".join(out)
+            sections[-1].append(converted)
+    pieces = []
+    for section in sections:
+        block = "\n".join(section).strip("\n")
+        if not block:
+            continue
+        if len(block) <= limit:
+            pieces.append(block)
+            continue
+        for line in section:
+            while len(line) > limit:
+                pieces.append(line[:limit])
+                line = line[limit:]
+            pieces.append(line)
+    messages = []
+    for piece in pieces:
+        if messages and len(messages[-1]) + 2 + len(piece) <= limit:
+            messages[-1] += ("\n\n" if re.match(r"^\*", piece) else "\n") + piece
+        else:
+            messages.append(piece)
+    return [message.strip("\n") for message in messages if message.strip()]
 
 
 def post_to_slack(url, payload, max_retries=4):
@@ -340,8 +380,23 @@ def main(argv=None):
 
     slack_url = os.environ.get("SLACK_WEBHOOK_WEEKLYDIGEST_URL")
     if slack_url and not args.dry_run:
-        post_to_slack(slack_url, {"report": markdown_to_slack(digest), "start": start, "end": end})
-        print("Posted the digest to Slack.", file=sys.stderr)
+        # A Slack workflow limits the size of a message built from its variables, so post the digest as a sequence of
+        # messages, each of which runs the workflow once. Leave room for the part label and the link to the full digest.
+        messages = split_for_slack(digest, SLACK_MESSAGE_CHARS - 200)
+        run_url  = None
+        if os.environ.get("GITHUB_RUN_ID"):
+            run_url = (f"{os.environ.get('GITHUB_SERVER_URL', 'https://github.com')}/{repository}"
+                       f"/actions/runs/{os.environ['GITHUB_RUN_ID']}")
+        for index, message in enumerate(messages, start=1):
+            if len(messages) > 1:
+                message = f"({index}/{len(messages)}) {message}"
+            if index == len(messages) and run_url:
+                message += f"\n\n<{run_url}|Full digest in the workflow run>"
+            post_to_slack(slack_url, {"report": message, "start": start, "end": end})
+            if index < len(messages):
+                # Space the posts out so that the workflow runs, and so the messages, arrive in order.
+                time.sleep(SLACK_POST_INTERVAL)
+        print(f"Posted the digest to Slack in {len(messages)} message(s).", file=sys.stderr)
 
 
 if __name__ == "__main__":

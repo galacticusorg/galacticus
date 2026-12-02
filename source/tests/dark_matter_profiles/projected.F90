@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a program to test calculations of projected dark matter profiles.
 !!}
@@ -143,7 +145,8 @@ program Test_Dark_Matter_Profiles_Projected
     nodePropertyExtractorProjectedMass   (                                                            &amp;
      &amp;                                radiusSpecifiers                    =radiusSpecifiers     , &amp;
      &amp;                                includeRadii                        =.false.              , &amp;
-     &amp;                                darkMatterHaloScale_                =darkMatterHaloScale_   &amp;
+     &amp;                                darkMatterHaloScale_                =darkMatterHaloScale_ , &amp;
+     &amp;                                cosmologyParameters_                =cosmologyParameters_   &amp;
      &amp;                               )
    </constructor>
   </referenceConstruct>
@@ -154,7 +157,8 @@ program Test_Dark_Matter_Profiles_Projected
      &amp;                                includeRadii                        =.false.              , &amp;
      &amp;                                tolerateIntegrationFailures         =.false.              , &amp;
      &amp;                                zeroRadiusIsFatal                   =.true.               , &amp;
-     &amp;                                darkMatterHaloScale_                =darkMatterHaloScale_   &amp;
+     &amp;                                darkMatterHaloScale_                =darkMatterHaloScale_ , &amp;
+     &amp;                                cosmologyParameters_                =cosmologyParameters_   &amp;
      &amp;                               )
    </constructor>
   </referenceConstruct>

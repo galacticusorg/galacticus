@@ -21,13 +21,13 @@
 Contains a module which implements an extension to the very simple hot halo node component by including an outflowed reservoir with delayed reincorporation.
 !!}
 
-module Node_Component_Hot_Halo_VS_Delayed
+module Node_Component_CGM_VS_Delayed
   !!{RST
   Implements an extension to the very simple hot halo node component by including an outflowed reservoir with delayed reincorporation.
   !!}
   implicit none
   private
-  public :: Node_Component_Hot_Halo_VS_Delayed_Initialize, Node_Component_Hot_Halo_VS_Delayed_Scale_Set
+  public :: Node_Component_CGM_VS_Delayed_Initialize, Node_Component_CGM_VS_Delayed_Scale_Set
 
   !![
   <component docformat="rst">
@@ -47,18 +47,18 @@ module Node_Component_Hot_Halo_VS_Delayed
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
+      <output name="hotHaloOutflowedMass" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
     </property>
     <property>
       <name>outflowedAbundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the outflowed phase of the hot halo."/>
+      <output name="hotHaloOutflowedAbundances" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the outflowed phase of the hot halo."/>
     </property>
    </properties>
    <bindings>
-    <binding method="massBaryonic" function="Node_Component_Hot_Halo_Very_Simple_Delayed_Mass_Baryonic"/>
+    <binding method="massBaryonic" function="Node_Component_CGM_Very_Simple_Delayed_Mass_Baryonic"/>
    </bindings>
    <functions>objects/nodes/components/hot_halo/very_simple_delayed/bound_functions.inc</functions>
   </component>
@@ -70,9 +70,9 @@ module Node_Component_Hot_Halo_VS_Delayed
 contains
 
   !![
-  <nodeComponentInitializationTask function="Node_Component_Hot_Halo_VS_Delayed_Initialize"/>
+  <nodeComponentInitializationTask function="Node_Component_CGM_VS_Delayed_Initialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_VS_Delayed_Initialize(parameters)
+  subroutine Node_Component_CGM_VS_Delayed_Initialize(parameters)
     !!{RST
     Initializes the very simple hot halo component module.
     !!}
@@ -83,11 +83,11 @@ contains
     type(nodeComponentHotHaloVerySimpleDelayed)                :: hotHalo
     type(inputParameters                      )                :: subParameters
 
-    !$omp critical (Node_Component_Hot_Halo_Very_Simple_Delayed_Initialize)
+    !$omp critical (Node_Component_CGM_Very_Simple_Delayed_Initialize)
     if (defaultHotHaloComponent%verySimpleDelayedIsActive()) then
        ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-       call hotHalo%      outflowingMassRateFunction(Node_Component_Hot_Halo_VS_Delayed_Outflowing_Mass_Rate      )
-       call hotHalo%outflowingAbundancesRateFunction(Node_Component_Hot_Halo_VS_Delayed_Outflowing_Abundances_Rate)
+       call hotHalo%      outflowingMassRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate           )
+       call hotHalo%outflowingAbundancesRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Abundances_Rate)
        ! Find our parameters.
        subParameters=parameters%subParameters('componentHotHalo')
        ! Read parameters controlling the physical implementation.
@@ -102,11 +102,11 @@ contains
        </inputParameter>
        !!]
     end if
-    !$omp end critical (Node_Component_Hot_Halo_Very_Simple_Delayed_Initialize)
+    !$omp end critical (Node_Component_CGM_Very_Simple_Delayed_Initialize)
     return
-  end subroutine Node_Component_Hot_Halo_VS_Delayed_Initialize
+  end subroutine Node_Component_CGM_VS_Delayed_Initialize
 
-  subroutine Node_Component_Hot_Halo_VS_Delayed_Outflowing_Mass_Rate(self,rate,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
     Accept outflowing gas from a galaxy and deposit it into very simple hot halo.
     !!}
@@ -121,9 +121,9 @@ contains
     ! Funnel the outflowing gas into the outflowed reservoir.
     call self%outflowedMassRate(rate)
     return
-  end subroutine Node_Component_Hot_Halo_VS_Delayed_Outflowing_Mass_Rate
+  end subroutine Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate
 
-  subroutine Node_Component_Hot_Halo_VS_Delayed_Outflowing_Abundances_Rate(self,rate,interrupt,interruptProcedure)
+  subroutine Node_Component_CGM_VS_Delayed_Outflowing_Abundances_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
     Accept outflowing gas abundances from a galaxy and deposit them into very simple hot halo.
     !!}
@@ -139,12 +139,12 @@ contains
     ! Funnel the outflowing gas abundances into the outflowed reservoir.
     call self%outflowedAbundancesRate(rate)
     return
-  end subroutine Node_Component_Hot_Halo_VS_Delayed_Outflowing_Abundances_Rate
+  end subroutine Node_Component_CGM_VS_Delayed_Outflowing_Abundances_Rate
 
   !![
-  <scaleSetTask function="Node_Component_Hot_Halo_VS_Delayed_Scale_Set"/>
+  <scaleSetTask function="Node_Component_CGM_VS_Delayed_Scale_Set"/>
   !!]
-  subroutine Node_Component_Hot_Halo_VS_Delayed_Scale_Set(node)
+  subroutine Node_Component_CGM_VS_Delayed_Scale_Set(node)
     !!{RST
     Set scales for properties of ``node``.
     !!}
@@ -173,6 +173,6 @@ contains
        call hotHalo%outflowedAbundancesScale(unitAbundances*massVirial*scaleRelativeMass)
     end select
     return
-  end subroutine Node_Component_Hot_Halo_VS_Delayed_Scale_Set
+  end subroutine Node_Component_CGM_VS_Delayed_Scale_Set
 
-end module Node_Component_Hot_Halo_VS_Delayed
+end module Node_Component_CGM_VS_Delayed

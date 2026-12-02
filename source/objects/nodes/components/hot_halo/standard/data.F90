@@ -21,7 +21,7 @@
 Contains a module which provides data for the standard hot halo node component.
 !!}
 
-module Node_Component_Hot_Halo_Standard_Data
+module Node_Component_CGM_Standard_Data
   !!{RST
   Provides data for the standard hot halo node component.
   !!}
@@ -37,4 +37,4 @@ module Node_Component_Hot_Halo_Standard_Data
   ! Tolerances.
   double precision, parameter :: outerRadiusOverVirialRadiusMinimum=1.0d-3
 
-end module Node_Component_Hot_Halo_Standard_Data
+end module Node_Component_CGM_Standard_Data

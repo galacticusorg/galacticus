@@ -129,8 +129,8 @@ contains
     Return the abundances of gas in the hot atmosphere of ``node`` as mass fractions, and (if any chemicals are being tracked)
     its chemical abundances as number densities (in cm⁻³) per unit total mass density (in M☉ Mpc⁻³).
     !!}
-    use :: Galacticus_Nodes    , only : treeNode
-    use :: Hot_Halo_Composition, only : Hot_Halo_Gas_Composition
+    use :: Galacticus_Nodes                 , only : treeNode
+    use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition
     implicit none
     class(coolingRadiusCoolingTime), intent(in   ) :: self
     type (treeNode                ), intent(inout) :: node
@@ -138,9 +138,9 @@ contains
     type (chemicalAbundances      ), intent(  out) :: fractionsChemical
 
     if (self%chemicalsCount > 0) then
-       call Hot_Halo_Gas_Composition(node,abundancesGas,fractionsChemical)
+       call Circumgalactic_Medium_Gas_Composition(node,abundancesGas,fractionsChemical)
     else
-       call Hot_Halo_Gas_Composition(node,abundancesGas                  )
+       call Circumgalactic_Medium_Gas_Composition(node,abundancesGas                  )
     end if
     return
   end subroutine coolingTimeHotHaloComposition

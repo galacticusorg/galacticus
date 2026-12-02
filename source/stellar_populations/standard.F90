@@ -468,7 +468,7 @@ contains
     use            :: Display                         , only : displayCounter                   , displayCounterClear , displayIndent, displayUnindent, &
           &                                                    verbosityLevelWorking            , displayMessage
     use            :: File_Utilities                  , only : Directory_Make                   , File_Exists         , File_Lock    , File_Path      , &
-          &                                                    File_Unlock                      , lockDescriptor
+          &                                                    File_Unlock                      , lockDescriptor      , File_Remove
     use            :: Error                           , only : Error_Report
     use            :: Input_Paths                     , only : inputPath                        , pathTypeDataDynamic
     use            :: HDF5_Access                     , only : hdf5Access
@@ -518,11 +518,20 @@ contains
           hdf5FormatScope: block
             type(hdf5File  ) :: file
             file=hdf5File(fileName,readOnly=.true.)
-            call file%readAttribute('fileFormat',fileFormat)
+            if (file%hasAttribute('fileFormat')) then
+               call file%readAttribute('fileFormat',fileFormat)
+            else
+               fileFormat=-1
+            end if
+            ! A file lacking the property is treated as stale. (Earlier versions created the file before tabulating the
+            ! property, so left such a file if the run was interrupted during tabulation.)
+            if (.not.file%hasDataset(char(property%label))) fileFormat=-1
           end block hdf5FormatScope
           !$ call hdf5Access%unset()
           if (fileFormat /= fileFormatCurrent) then
+             ! The file is stale or incomplete - remove it so that it will be rebuilt.
              makeFile=.true.
+             call File_Remove(fileName)
              call displayUnindent('done',verbosityLevelWorking)
           end if
        else
@@ -547,27 +556,6 @@ contains
           property%metallicity(1                              )=0.0d0
           property%metallicity(2:tableMetallicityCount)=Make_Range(tableMetallicityMinimum,tableMetallicityMaximum,tableMetallicityCount-1,rangeType=rangeTypeLogarithmic)
           property%age                                 =Make_Range(tableAgeMinimum        ,tableAgeMaximum        ,tableAgeCount          ,rangeType=rangeTypeLogarithmic)
-          ! Open file to output the data to.
-          descriptor=inputParameters()
-          call self%descriptor(descriptor,includeClass=.true.)
-          descriptorString=descriptor%serializeToString()
-          call descriptor%destroy()
-          !$ call hdf5Access%set()
-          hdfWriteScope: block
-            type(hdf5File   ) :: file
-            type(hdf5Dataset) :: dataset
-            file=hdf5File(fileName)
-            call file   %writeAttribute(fileFormatCurrent                                                        ,'fileFormat'                         )
-            call file   %writeAttribute(char(property%label           )                                          ,'description'                        )
-            call file   %writeAttribute('Computed by Galacticus'                                                 ,'source'                             )
-            call file   %writeAttribute(char(Formatted_Date_and_Time())                                          ,'date'                               )
-            call file   %writeAttribute(char(descriptorString         )                                          ,'parameters'                         )
-            call file   %writeDataset  (property%age                                                             ,'age'        ,datasetReturned=dataset)
-            call dataset%writeAttribute('Age of the stellar population in Gyr'                                   ,'description'                        )
-            call file   %writeDataset  (property%metallicity                                                     ,'metallicity',datasetReturned=dataset)
-            call dataset%writeAttribute('Metallicity (fractional mass of total metals) of the stellar population','description'                        )
-          end block hdfWriteScope
-          !$ call hdf5Access%unset()
           ! Loop over ages and metallicities and compute the property.
           call displayIndent('Tabulating property: '//char(property%label),verbosityLevelWorking)
           call displayCounter(0,.true.,verbosityLevelWorking)
@@ -576,7 +564,7 @@ contains
           loopCount                  =   0
           self_                      =>  self
           instantaneousApproximation =   property%instantaneousApproximation
-          !$omp parallel private (iAge,iMetallicity,progressMessage,minimumMass,maximumMass,integrator_) copyin(self_,indexElement_)
+          !$omp parallel private (iAge,iMetallicity,progressMessage,minimumMass,maximumMass,integrator_) copyin(self_,indexElement_,instantaneousApproximation)
           allocate(stellarAstrophysics_,mold=self%stellarAstrophysics_)
           allocate(initialMassFunction_,mold=self%initialMassFunction_)
           allocate(stellarFeedback_    ,mold=self%stellarFeedback_    )
@@ -642,12 +630,28 @@ contains
           end do
           call displayCounterClear(           verbosityLevelWorking)
           call displayUnindent    ('finished',verbosityLevelWorking)
+          ! Write the tabulation to file. Everything is written only once the tabulation is complete, so that a run interrupted
+          ! during tabulation leaves no file.
+          descriptor=inputParameters()
+          call self%descriptor(descriptor,includeClass=.true.)
+          descriptorString=descriptor%serializeToString()
+          call descriptor%destroy()
           !$ call hdf5Access%set()
-          hdf5PropertyScope: block
-            type(hdf5File  ) :: file
+          hdfWriteScope: block
+            type(hdf5File   ) :: file
+            type(hdf5Dataset) :: dataset
             file=hdf5File(fileName)
-            call file%writeDataset(property%property,char(property%label))
-          end block hdf5PropertyScope
+            call file   %writeAttribute(fileFormatCurrent                                                        ,'fileFormat'                                )
+            call file   %writeAttribute(char(property%label           )                                          ,'description'                               )
+            call file   %writeAttribute('Computed by Galacticus'                                                 ,'source'                                    )
+            call file   %writeAttribute(char(Formatted_Date_and_Time())                                          ,'date'                                      )
+            call file   %writeAttribute(char(descriptorString         )                                          ,'parameters'                                )
+            call file   %writeDataset  (property%age                                                             ,'age'               ,datasetReturned=dataset)
+            call dataset%writeAttribute('Age of the stellar population in Gyr'                                   ,'description'                               )
+            call file   %writeDataset  (property%metallicity                                                     ,'metallicity'       ,datasetReturned=dataset)
+            call dataset%writeAttribute('Metallicity (fractional mass of total metals) of the stellar population','description'                               )
+            call file   %writeDataset  (property%property                                                        ,char(property%label)                        )
+          end block hdfWriteScope
           !$ call hdf5Access%unset()
           call displayMessage('Storing to file: '//fileName,verbosityLevelWorking)
        end if
