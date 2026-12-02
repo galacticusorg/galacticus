@@ -31,19 +31,28 @@
   !![
   <nodeOperator name="nodeOperatorCGMOuterRadiusRamPressureStripping" docformat="rst">
    <description>
-   A node operator class that evolves the :term:`CGM` outer radius in response to ram pressure stripping. The outer radius is driven toward the larger of the ram pressure stripping radius, :math:`r_\mathrm{rp}` (computed by a :galacticus-class:`hotHaloRamPressureStrippingClass` object), and a minimum radius, :math:`r_\mathrm{min}`, on the ram pressure stripping timescale, :math:`\tau_\mathrm{rp}` (computed by a :galacticus-class:`hotHaloRamPressureTimescaleClass` object):
+   A node operator class that evolves the :term:`CGM` outer radius in response to ram pressure stripping. The outer radius is
+   driven toward the larger of the ram pressure stripping radius, :math:`r_\mathrm{rp}` (computed by a
+   :galacticus-class:`hotHaloRamPressureStrippingClass` object), and a minimum radius, :math:`r_\mathrm{min}`, on the ram pressure
+   stripping timescale, :math:`\tau_\mathrm{rp}` (computed by a :galacticus-class:`hotHaloRamPressureTimescaleClass` object):
 
    .. math::
 
       \dot{r}_\mathrm{hot, outer} = \left\{ \begin{array}{ll} {\mathrm{max}(r_\mathrm{rp},r_\mathrm{min}) - r_\mathrm{hot, outer} \over \tau_\mathrm{rp}} &amp; \hbox{ if } \mathrm{max}(r_\mathrm{rp},r_\mathrm{min}) &lt; r_\mathrm{hot, outer} \\ 0 &amp; \hbox{ otherwise.} \end{array} \right.
 
-   That is, the outer radius shrinks when the stripping radius lies inside it, and is otherwise left unchanged---the radius is never allowed to grow back in response to a receding ram pressure. The minimum radius is a fraction of the virial radius given by the ``[outerRadiusOverVirialRadiusMinimum]`` parameter of the standard hot halo component, such that stripping (of both radius and mass) smoothly ceases as that minimum is approached. The corresponding rate of change of the :term:`CGM` gas mass is
+   That is, the outer radius shrinks when the stripping radius lies inside it, and is otherwise left unchanged---the radius is
+   never allowed to grow back in response to a receding ram pressure. The minimum radius is a fraction of the virial radius given
+   by the ``[outerRadiusOverVirialRadiusMinimum]`` parameter of the standard hot halo component, such that stripping (of both
+   radius and mass) smoothly ceases as that minimum is approached. The corresponding rate of change of the :term:`CGM` gas mass is
 
    .. math::
 
       \dot{M}_\mathrm{hot} = 4 \pi \rho_\mathrm{hot}(r_\mathrm{hot, outer}) r_\mathrm{hot, outer}^2 \dot{r}_\mathrm{hot, outer},
 
-   which is negative as the radius shrinks, with angular momentum, abundances, and chemicals removed in proportion to the mass. Where outflows from the halo are subject to stripping (see :galacticus-class:`hotHaloOutflowStrippingClass`) an equal and opposite rate is added to the stripped reservoir. Cold-mode gas, if tracked, is treated identically using the cold-mode density profile.
+   which is negative as the radius shrinks, with angular momentum, abundances, and chemicals removed in proportion to the
+   mass. Where outflows from the halo are subject to stripping (see :galacticus-class:`hotHaloOutflowStrippingClass`) an equal and
+   opposite rate is added to the stripped reservoir. Cold-mode gas, if tracked, is treated identically using the cold-mode density
+   profile.
 
    For nodes which are not satellites the outer radius instead tracks the growth of the virial radius.
    </description>
@@ -168,10 +177,10 @@ contains
     class           (nodeComponentHotHalo                          )               , pointer :: hotHalo
     class           (massDistributionClass                         )               , pointer :: massDistribution_
     type            (coordinateSpherical                           )                         :: coordinates
-    double precision                                                                         :: massReturnRate                           , radiusOuter         , &
-         &                                                                                      radiusVirial                             , densityAtOuterRadius, &
-         &                                                                                      densityMinimum                           , massGas             , &
-         &                                                                                      radiusRamPressure                        , massLossRate        , &
+    double precision                                                                         :: massReturnRate       , radiusOuter         , &
+         &                                                                                      radiusVirial         , densityAtOuterRadius, &
+         &                                                                                      densityMinimum       , massGas             , &
+         &                                                                                      radiusRamPressure    , massLossRate        , &
          &                                                                                      radiusOuterGrowthRate
     
     ! Get the hot halo component to work with.
@@ -231,10 +240,10 @@ contains
           ! For satellites, first compute the outer radius growth rate due to ram pressure stripping.
           ! Limit the ram pressure radius to the minimum allowed outer radius, such that stripping smoothly ceases as that minimum is
           ! approached.
-          radiusRamPressure=max(                                                         &
-               &                +self%hotHaloRamPressureStripping_%radiusStripped(node), &
-               &                +outerRadiusOverVirialRadiusMinimum                      &
-               &                *radiusVirial                                            &
+          radiusRamPressure=max(                                                                             &
+               &                +self%hotHaloRamPressureStripping_%radiusStripped                    (node), &
+               &                +                                  outerRadiusOverVirialRadiusMinimum        &
+               &                *                                  radiusVirial                              &
                &               )
           ! Test whether the ram pressure radius is smaller than the current outer radius of the hot gas profile.
           if     (                                           &

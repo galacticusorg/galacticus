@@ -248,9 +248,9 @@ contains
     use :: Chemical_Abundances_Structure        , only : Chemicals_Property_Count
     use :: Error                                , only : Error_Report
     use :: Galacticus_Nodes                     , only : defaultHotHaloComponent        , nodeComponentHotHaloStandard
-    use :: ISO_Varying_String                   , only : var_str                        , varying_string              , char
+    use :: ISO_Varying_String                   , only : var_str                        , varying_string                    , char
     use :: Input_Parameters                     , only : inputParameter                 , inputParameters
-    use :: Node_Component_Hot_Halo_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation          , starveSatellites           , starveSatellitesOutflowed, &
+    use :: Node_Component_Hot_Halo_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation          , starveSatellites, starveSatellitesOutflowed, &
          &                                               angularMomentumAlwaysGrows     , outerRadiusOverVirialRadiusMinimum
     implicit none
     type(inputParameters             ), intent(inout) :: parameters
@@ -326,14 +326,16 @@ contains
          <source>subParameters</source>
        </inputParameter>
        !!]
-
        ! Get the minimum allowed outer radius.
        !![
        <inputParameter docformat="rst">
          <name>outerRadiusOverVirialRadiusMinimum</name>
          <defaultValue>0.1d0</defaultValue>
          <description>
-         The minimum outer radius of the hot halo, in units of the virial radius. Ram pressure stripping does not reduce the outer radius below this limit. A non-zero limit is needed as, otherwise, the outer radius can become arbitrarily small (including below the tolerance of the ODE solver) while the hot halo still contains gas, resulting in a point-like concentration of mass.
+         The minimum outer radius of the hot halo, in units of the virial radius. Ram pressure stripping does not reduce the outer
+         radius below this limit. A non-zero limit is needed as, otherwise, the outer radius can become arbitrarily small
+         (including below the tolerance of the ODE solver) while the hot halo still contains gas, resulting in a point-like
+         concentration of mass.
          </description>
          <minimum inclusive="false">0.0</minimum>
          <maximum>1.0</maximum>
@@ -392,8 +394,8 @@ contains
        <objectBuilder class="hotHaloOutflowStripping"       name="hotHaloOutflowStripping_"       source="subParameters"/>
        !!]
        dependencies(1)=dependencyRegEx(dependencyDirectionAfter,'^remnantStructure:')
-       call postEvolveEvent     %attach(thread,postEvolve     ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard'                          )
-       call haloFormationEvent  %attach(thread,haloFormation  ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard'                          )
+       call postEvolveEvent   %attach(thread,postEvolve   ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard')
+       call haloFormationEvent%attach(thread,haloFormation,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard')
        if (parameters%isPresent('radiationFieldIntergalacticBackground')) then
           !![
           <objectBuilder class="radiationField" name="radiation" parameterName="radiationFieldIntergalacticBackground" source="parameters"/>
@@ -497,7 +499,7 @@ contains
     class is (nodeComponentHotHaloStandard)
        ! Note that "status" is not set to failure for the outer radius as this change in state of the hot halo does not change any
        ! calculation of differential evolution rates, as those see only the limited outer radius.
-       if (hotHalo%       mass() < 0.0d0) then
+       if (hotHalo%mass() < 0.0d0) then
           ! A negative mass is an overshoot by some process removing gas from the hot halo. That process removes metals and
           ! chemicals along with the gas, in proportion to their content, so these overshoot together. Reset them to zero
           ! together - the overshoot is then replaced by gas of the composition of the gas which was removed, rather than by
