@@ -50,34 +50,34 @@ program Test_Output_Analyses_Subhalo_Count_Likelihood
   call displayVerbositySet   (verbosityLevelStandard)
   call Error_Handler_Register(                      )
   call Unit_Tests_Begin_Group("Subhalo count likelihood")
-  call Assert(                                                                                                                                                               &
-       &      'mean over 47 hosts'                                                                                                                                         , &
+  call Assert(                                                                                                                                                                  &
+       &      'mean over 47 hosts'                                                                                                                                            , &
        &      Subhalo_Counts_Log_Likelihood([31.0d0,0.5d0,2.0d0,0.02d0],[1466.0d0/47.0d0,20.0d0/47.0d0,94.0d0/47.0d0,0.0d0],47,scatterFractional,ignoreEmptyModelBins=.false.), &
-       &      -3.098592433536261d-01                                                                                                                                       , &
-       &      relTol=toleranceRelative                                                                                                                                       &
+       &      -3.098592433536261d-01                                                                                                                                          , &
+       &      relTol=toleranceRelative                                                                                                                                          &
        &     )
-  call Assert(                                                                                                                                                               &
-       &      'single host'                                                                                                                                                , &
-       &      Subhalo_Counts_Log_Likelihood([2.5d0,0.1d0],[3.0d0,0.0d0],1,scatterFractional,ignoreEmptyModelBins=.false.)                                                  , &
-       &      +7.638894694204973d-01                                                                                                                                       , &
-       &      relTol=toleranceRelative                                                                                                                                       &
+  call Assert(                                                                                                                                                                  &
+       &      'single host'                                                                                                                                                   , &
+       &      Subhalo_Counts_Log_Likelihood([2.5d0,0.1d0],[3.0d0,0.0d0]                                                    , 1,scatterFractional,ignoreEmptyModelBins=.false.), &
+       &      +7.638894694204973d-01                                                                                                                                          , &
+       &      relTol=toleranceRelative                                                                                                                                          &
        &     )
-  call Assert(                                                                                                                                                               &
-       &      'empty model bin, non-zero target'                                                                                                                           , &
-       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0],34,scatterFractional,ignoreEmptyModelBins=.false.)                                   , &
-       &      logImpossible                                                                                                                                                  &
+  call Assert(                                                                                                                                                                  &
+       &      'empty model bin, non-zero target'                                                                                                                              , &
+       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0]                                      ,34,scatterFractional,ignoreEmptyModelBins=.false.), &
+       &      logImpossible                                                                                                                                                     &
        &     )
-  call Assert(                                                                                                                                                               &
-       &      'empty model bin, non-zero target, ignored'                                                                                                                  , &
-       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0],34,scatterFractional,ignoreEmptyModelBins=.true. )                                   , &
-       &      -1.904038553301292d+01                                                                                                                                       , &
-       &      relTol=toleranceRelative                                                                                                                                       &
+  call Assert(                                                                                                                                                                  &
+       &      'empty model bin, non-zero target, ignored'                                                                                                                     , &
+       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0]                                      ,34,scatterFractional,ignoreEmptyModelBins=.true. ), &
+       &      -1.904038553301292d+01                                                                                                                                          , &
+       &      relTol=toleranceRelative                                                                                                                                          &
        &     )
-  call Assert(                                                                                                                                                               &
-       &      'empty model bin, zero target'                                                                                                                               , &
-       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[0.0d0,5.0d0/34.0d0],34,scatterFractional,ignoreEmptyModelBins=.false.)                                          , &
-       &      -1.904038553301292d+01                                                                                                                                       , &
-       &      relTol=toleranceRelative                                                                                                                                       &
+  call Assert(                                                                                                                                                                  &
+       &      'empty model bin, zero target'                                                                                                                                  , &
+       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[0.0d0,5.0d0/34.0d0]                                             ,34,scatterFractional,ignoreEmptyModelBins=.false.), &
+       &      -1.904038553301292d+01                                                                                                                                          , &
+       &      relTol=toleranceRelative                                                                                                                                          &
        &     )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

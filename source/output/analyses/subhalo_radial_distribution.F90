@@ -29,7 +29,10 @@
   !![
   <outputAnalysis name="outputAnalysisSubhaloRadialDistribution" docformat="rst">
    <description>
-   Computes the radial distribution of subhalos as a function of fractional host-halo radius at a given redshift, with configurable mass threshold (absolute or as virial mass ratio), fractional radius bins, and negative binomial scatter in likelihood calculations. A target file gives the mean number of subhalos per bin per host, and must give the number of hosts over which that mean is taken as a ``countHosts`` attribute; the likelihood is that of the total number over those hosts.
+   Computes the radial distribution of subhalos as a function of fractional host-halo radius at a given redshift, with
+   configurable mass threshold (absolute or as virial mass ratio), fractional radius bins, and negative binomial scatter in
+   likelihood calculations. A target file gives the mean number of subhalos per bin per host, and must give the number of hosts
+   over which that mean is taken as a ``countHosts`` attribute; the likelihood is that of the total number over those hosts.
    </description>
    <deepCopy>
     <functionClass variables="volumeFunctionsSubHalos, volumeFunctionsHostHalos"/>
@@ -251,12 +254,12 @@ contains
     file=hdf5File(fileName,readOnly=.true.)
     call    file                   %readAttribute('label'                  ,         labelTarget                  )
     call    file                   %readAttribute('redshift'               ,         redshift_                    )
-    if (.not.file%hasAttribute('countHosts'))                                                                                                            &
-         & call Error_Report(                                                                                                                             &
-         &                   'target file "'//fileName//'" has no "countHosts" attribute'                                                         //char(10)// &
-         &                   displayGreen()//'HELP:'//displayReset()//' the attribute gives the number of hosts over which the subhalo counts are averaged - ' // &
-         &                   'update your datasets repository, or add the attribute to your file'                                                              // &
-         &                   {introspection:location}                                                                                                             &
+    if (.not.file%hasAttribute('countHosts'))                                                                                                                              &
+         & call Error_Report(                                                                                                                                              &
+         &                   'target file "'//fileName//'" has no "countHosts" attribute'                                                                     //char(10)// &
+         &                   displayGreen()//'HELP:'//displayReset()//' the attribute gives the number of hosts over which the subhalo counts are averaged - '          // &
+         &                   'update your datasets repository, or add the attribute to your file'                                                                       // &
+         &                   {introspection:location}                                                                                                                      &
          &                  )
     call    file                   %readAttribute('countHosts'             ,         countHostsTarget             )
     radialDistributionGroup=file                   %openGroup   ('radialDistribution')
@@ -662,7 +665,7 @@ contains
     call analysisGroup   %writeAttribute('radialDistribution'                     ,'yDataset'                                                                                                  )
     call analysisGroup   %writeAttribute('radialDistributionCovariance'           ,'yCovariance'                                                                                               )
     call analysisGroup   %writeDataset  (self%radiiFractional                     ,'radiusFractional'                   ,'Fractional radius at the bin center'         ,datasetReturned=dataset)
-    call dataset         %writeAttribute(unitType(1.0d0),'units'                                                                                                     )
+    call dataset         %writeAttribute(unitType(1.0d0),'units'                                                                                                                               )
     call analysisGroup   %writeDataset  (self%radialDistribution                  ,'radialDistribution'                ,'Subhalo number per bin [model]'                                       )
     call analysisGroup   %writeDataset  (self%covariance                          ,'radialDistributionCovariance'      ,'Subhalo number per bin [model; covariance]'                           )
     if (allocated(self%radialDistributionTarget)) then
@@ -670,7 +673,7 @@ contains
        call analysisGroup%writeAttribute('radialDistributionTarget'               ,'yDatasetTarget'                                                                                            )
        call analysisGroup%writeAttribute('radialDistributionCovarianceTarget'     ,'yCovarianceTarget'                                                                                         )
        call analysisGroup%writeAttribute(char(self%labelTarget)                   ,'targetLabel'                                                                                               )
-       call analysisGroup%writeAttribute(self%countHostsTarget                    ,'targetCountHosts'                                                                                    )
+       call analysisGroup%writeAttribute(self%countHostsTarget                    ,'targetCountHosts'                                                                                          )
        call analysisGroup%writeDataset  (self%radialDistributionTarget            ,'radialDistributionTarget'          ,'Subhalo number per bin [observed]'                                    )
        call analysisGroup%writeDataset  (self%radialDistributionCovarianceTarget  ,'radialDistributionCovarianceTarget','Subhalo number per bin [observed; covariance]'                        )
     end if

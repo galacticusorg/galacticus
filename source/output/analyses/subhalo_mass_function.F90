@@ -29,7 +29,10 @@
   !![
   <outputAnalysis name="outputAnalysisSubhaloMassFunction" docformat="rst">
    <description>
-   Computes the subhalo mass function (number of subhalos per unit mass ratio relative to the host halo) at a given redshift, reading bin configuration and target data from file, with options for empty-bin handling and negative binomial scatter in likelihood calculations. A target file gives the mean number of subhalos per bin per host, and must give the number of hosts over which that mean is taken as a ``countHosts`` attribute; the likelihood is that of the total number over those hosts.
+   Computes the subhalo mass function (number of subhalos per unit mass ratio relative to the host halo) at a given redshift,
+   reading bin configuration and target data from file, with options for empty-bin handling and negative binomial scatter in
+   likelihood calculations. A target file gives the mean number of subhalos per bin per host, and must give the number of hosts
+   over which that mean is taken as a ``countHosts`` attribute; the likelihood is that of the total number over those hosts.
    </description>
    <deepCopy>
     <functionClass variables="volumeFunctionsSubHalos, volumeFunctionsHostHalos"/>
@@ -242,12 +245,12 @@ contains
     massFunctionGroup=file    %openGroup('massFunction'          )
     call file             %readAttribute('label'            ,labelTarget            )
     call file             %readAttribute('redshift'         ,redshift_              )
-    if (.not.file%hasAttribute('countHosts'))                                                                                                            &
-         & call Error_Report(                                                                                                                             &
-         &                   'target file "'//fileName//'" has no "countHosts" attribute'                                                         //char(10)// &
-         &                   displayGreen()//'HELP:'//displayReset()//' the attribute gives the number of hosts over which the subhalo counts are averaged - ' // &
-         &                   'update your datasets repository, or add the attribute to your file'                                                              // &
-         &                   {introspection:location}                                                                                                             &
+    if (.not.file%hasAttribute('countHosts'))                                                                                                                              &
+         & call Error_Report(                                                                                                                                              &
+         &                   'target file "'//fileName//'" has no "countHosts" attribute'                                                                     //char(10)// &
+         &                   displayGreen()//'HELP:'//displayReset()//' the attribute gives the number of hosts over which the subhalo counts are averaged - '          // &
+         &                   'update your datasets repository, or add the attribute to your file'                                                                       // &
+         &                   {introspection:location}                                                                                                                      &
          &                  )
     call file             %readAttribute('countHosts'       ,countHostsTarget       )
     call massFunctionGroup%readDataset  ('massRatio'        ,massRatiosTarget       )
@@ -625,7 +628,7 @@ contains
     call analysisGroup   %writeAttribute('massFunction'                       ,'yDataset'                                                                                            )
     call analysisGroup   %writeAttribute('massFunctionCovariance'             ,'yCovariance'                                                                                         )
     call analysisGroup   %writeDataset  (self%massRatios                      ,'massRatio'                   ,'Mass ratio at the bin center'                 ,datasetReturned=dataset)
-    call dataset         %writeAttribute(unitType(1.0d0),'units'                                                                                               )
+    call dataset         %writeAttribute(unitType(1.0d0),'units'                                                                                                                     )
     call analysisGroup   %writeDataset  (self%massFunction                    ,'massFunction'                ,'Subhalo number per bin [model]'                                       )
     call analysisGroup   %writeDataset  (self%covariance                      ,'massFunctionCovariance'      ,'Subhalo number per bin [model; covariance]'                           )
     if (allocated(self%massFunctionTarget)) then

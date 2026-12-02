@@ -62,16 +62,16 @@ contains
     use :: Statistics_Distributions_Discrete, only : distributionFunctionDiscrete1DNegativeBinomial
     use :: String_Handling                  , only : operator(//)
     implicit none
-    double precision                                                , intent(in   ), dimension(:) :: countMean                        , countMeanTarget
+    double precision                                                , intent(in   ), dimension(:) :: countMean                               , countMeanTarget
     integer                                                         , intent(in   )               :: countHostsTarget
     double precision                                                , intent(in   )               :: negativeBinomialScatterFractional
     logical                                                         , intent(in   )               :: ignoreEmptyModelBins
     ! Tolerance used in checking that the target total count in each bin is an integer.
     double precision                                                , parameter                   :: toleranceInteger                 =1.0d-6
     type            (distributionFunctionDiscrete1DNegativeBinomial)                              :: distribution
-    integer                                                                                       :: i                                , countTotalTarget
-    double precision                                                                              :: countTotalTargetReal             , countEffective    , &
-         &                                                                                           variance                         , probabilitySuccess, &
+    integer                                                                                       :: i                                       , countTotalTarget
+    double precision                                                                              :: countTotalTargetReal                    , countEffective    , &
+         &                                                                                           variance                                , probabilitySuccess, &
          &                                                                                           countFailures
     character       (len=32                                        )                              :: label
     type            (varying_string                                )                              :: message
@@ -83,9 +83,9 @@ contains
     logLikelihood=+0.0d0
     do i=1,size(countMean)
        ! Find the total count in the target over all hosts.
-       countTotalTargetReal=+dble(countHostsTarget   ) &
-            &               *     countMeanTarget (i)
-       countTotalTarget    =nint(countTotalTargetReal)
+       countTotalTargetReal=+dble(countHostsTarget       ) &
+            &               *     countMeanTarget     (i)
+       countTotalTarget    = nint(countTotalTargetReal   )
        if (abs(countTotalTargetReal-dble(countTotalTarget)) > toleranceInteger*max(1.0d0,countTotalTargetReal)) then
           write (label,'(e16.10)') countMeanTarget(i)
           message=var_str('target mean count per host (')//trim(adjustl(label))//') in bin '//i//' is not a multiple of 1/'//countHostsTarget//' - it should be the mean over the number of hosts given in the target'
@@ -99,27 +99,27 @@ contains
           end if
        else
           countEffective    =+dble(max(1,countTotalTarget))
-          variance          =+      countEffective                         &
-               &             *(                                            &
-               &               +1.0d0                                      &
-               &               +negativeBinomialScatterFractional**2       &
-               &               *countEffective                             &
-               &               /dble(countHostsTarget)                     &
+          variance          =+      countEffective                   &
+               &             *(                                      &
+               &               +1.0d0                                &
+               &               +negativeBinomialScatterFractional**2 &
+               &               *countEffective                       &
+               &               /dble(countHostsTarget)               &
                &              )
-          probabilitySuccess=+1.0d0                                        &
-               &             /(                                            &
-               &               +1.0d0                                      &
-               &               +negativeBinomialScatterFractional**2       &
-               &               *countMean(i)                               &
+          probabilitySuccess=+1.0d0                                  &
+               &             /(                                      &
+               &               +1.0d0                                &
+               &               +negativeBinomialScatterFractional**2 &
+               &               *countMean(i)                         &
                &              )
           distribution      = distributionFunctionDiscrete1DNegativeBinomial(probabilitySuccess,countFailures)
-          logLikelihood     =+logLikelihood                                         &
-               &             +distribution%massLogarithmic(countTotalTarget)        &
-               &             +0.5d0                                                 &
-               &             *log(                                                  &
-               &                  +2.0d0                                            &
-               &                  *Pi                                               &
-               &                  *variance                                         &
+          logLikelihood     =+logLikelihood                                  &
+               &             +distribution%massLogarithmic(countTotalTarget) &
+               &             +0.5d0                                          &
+               &             *log(                                           &
+               &                  +2.0d0                                     &
+               &                  *Pi                                        &
+               &                  *variance                                  &
                &                 )
        end if
     end do
