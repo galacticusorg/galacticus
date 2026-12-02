@@ -23,15 +23,15 @@
   Implements a node operator class that implements inflow/outflow of gas from the :term:`CGM` due to cooling/heating.
   !!}
 
-  use :: Cooling_Rates                   , only : coolingRateClass
-  use :: Cooling_Infall_Radii            , only : coolingInfallRadiusClass
-  use :: Cooling_Infall_Torques          , only : coolingInfallTorqueClass
-  use :: Cooling_Specific_Angular_Momenta, only : coolingSpecificAngularMomentumClass
-  use :: Circumgalactic_Medium_Heating   , only : circumgalacticMediumHeatingClass
-  use :: Dark_Matter_Halo_Scales         , only : darkMatterHaloScaleClass
-  use :: Galactic_Structure_Options      , only : enumerationComponentTypeType
-  use :: Hot_Halo_Outflows_Stripping     , only : hotHaloOutflowStrippingClass
-  use :: Cooling_Options                 , only : enumerationCoolingFromType
+  use :: Cooling_Rates                           , only : coolingRateClass
+  use :: Cooling_Infall_Radii                    , only : coolingInfallRadiusClass
+  use :: Cooling_Infall_Torques                  , only : coolingInfallTorqueClass
+  use :: Cooling_Specific_Angular_Momenta        , only : coolingSpecificAngularMomentumClass
+  use :: Circumgalactic_Medium_Heating           , only : circumgalacticMediumHeatingClass
+  use :: Dark_Matter_Halo_Scales                 , only : darkMatterHaloScaleClass
+  use :: Galactic_Structure_Options              , only : enumerationComponentTypeType
+  use :: Circumgalactic_Medium_Outflows_Stripping, only : hotHaloOutflowStrippingClass
+  use :: Cooling_Options                         , only : enumerationCoolingFromType
 
   !![
   <nodeOperator name="nodeOperatorCGMCoolingHeating" docformat="rst">

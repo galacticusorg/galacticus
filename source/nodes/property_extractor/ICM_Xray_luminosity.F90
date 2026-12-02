@@ -163,13 +163,13 @@ contains
       !!{RST
       Integrand function used for computing ICM X-ray luminosities.
       !!}
-      use :: Abundances_Structure            , only : abundances
-      use :: Chemical_Abundances_Structure   , only : chemicalAbundances
-      use :: Numerical_Constants_Astronomical, only : megaParsec
-      use :: Numerical_Constants_Math        , only : Pi
-      use :: Numerical_Constants_Prefixes    , only : centi
-      use :: Coordinates                     , only : coordinateSpherical     , assignment(=)
-      use :: Hot_Halo_Composition            , only : Hot_Halo_Gas_Composition, Hydrogen_Number_Density
+      use :: Abundances_Structure             , only : abundances
+      use :: Chemical_Abundances_Structure    , only : chemicalAbundances
+      use :: Numerical_Constants_Astronomical , only : megaParsec
+      use :: Numerical_Constants_Math         , only : Pi
+      use :: Numerical_Constants_Prefixes     , only : centi
+      use :: Coordinates                      , only : coordinateSpherical     , assignment(=)
+      use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition, Hydrogen_Number_Density
       implicit none
       double precision                     , intent(in   ) :: radius
       double precision                                     :: density              , temperature, &
@@ -185,7 +185,7 @@ contains
       ! Get the temperature of the ICM.
       temperature     =  kinematicsDistribution_%temperature(coordinates)
       ! Get abundances and chemistry of the ICM, and the number density of hydrogen (in cm⁻³).
-      call Hot_Halo_Gas_Composition(node,abundancesICM,fractionChemicalICM)
+      call Circumgalactic_Medium_Gas_Composition(node,abundancesICM,fractionChemicalICM)
       numberDensityHydrogen=Hydrogen_Number_Density(density,abundancesICM)
       ! Evaluate the integrand.
       integrandLuminosityXray=+4.0d0                                                                                                                              &
