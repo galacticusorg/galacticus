@@ -34,7 +34,8 @@
 
       \sigma^2(M,t) \rightarrow \sigma^2(M,t) + \left(\frac{M}{M_0}\right)^\alpha D^{2\beta}(t),
 
-   where :math:`M_0=`\ ``[massZeroPoint]`` (the mass at which the variance due to artificial halos is 1 at :math:`z=0`), :math:`\alpha=`\ ``[exponentMass]``, :math:`\beta=`\ ``[exponentGrowthFactor]``.
+   where :math:`M_0=`\ ``[massZeroPoint]`` (the mass at which the variance due to artificial halos is 1 at :math:`z=0`),
+   :math:`\alpha=`\ ``[exponentMass]``, :math:`\beta=`\ ``[exponentGrowthFactor]``.
    </description>
   </cosmologicalMassVariance>
   !!]
@@ -46,7 +47,7 @@
      class           (cosmologicalMassVarianceClass), pointer :: cosmologicalMassVariance_ => null()
      class           (cosmologyFunctionsClass      ), pointer :: cosmologyFunctions_       => null()
      class           (linearGrowthClass            ), pointer :: linearGrowth_             => null()
-     double precision                                         :: massZeroPoint                      , exponentMass        , &
+     double precision                                         :: massZeroPoint                      , exponentMass, &
           &                                                      exponentGrowthFactor
    contains
      final     ::                                        artificialHalosDestructor
