@@ -545,10 +545,11 @@ contains
     if (angularMomentumSpecific > 0.0d0) then
        angularMomentumSpecificScaleFree=+angularMomentumSpecific                 &
             &                           /sqrt(                                   &
-            &                                 +gravitationalConstant_internal    &
-            &                                 *self%densityNormalization         &
+            &                                 +self%densityNormalization         &
             &                                )                                   &
             &                           /      self%scaleLength              **2
+       if (.not.self%isDimensionless()) angularMomentumSpecificScaleFree=+angularMomentumSpecificScaleFree     &
+            &                                                            /sqrt(gravitationalConstant_internal)
        do while (.not.self%angularMomentumSpecificScaleFree_%brackets(angularMomentumSpecificScaleFree))
           call self%angularMomentumSpecificScaleFree_%expand(angularMomentumSpecificScaleFree)
           radii=self%angularMomentumSpecificScaleFree_%abscissae()
@@ -676,10 +677,11 @@ contains
     
     timeScale    =+1.0d0                                &
          &        /sqrt(                                &
-         &              +gravitationalConstant_internal &
-         &              *self%densityNormalization      &
-         &             )                                &
-         &        *MpcPerKmPerSToGyr
+         &              +self%densityNormalization      &
+         &             )
+    if (.not.self%isDimensionless()) timeScale=+timeScale                            &
+         &                                     /sqrt(gravitationalConstant_internal) &
+         &                                     *MpcPerKmPerSToGyr
     timeScaleFree=+time                                 &
          &        /timeScale
     if (timeScaleFree <= self%timeFreefallMinimum()) then
@@ -704,10 +706,11 @@ contains
 
     timeScale    =+1.0d0                                &
          &        /sqrt(                                &
-         &              +gravitationalConstant_internal &
-         &              *self%densityNormalization      &
-         &             )                                &
-         &        *MpcPerKmPerSToGyr
+         &              +self%densityNormalization      &
+         &             )
+    if (.not.self%isDimensionless()) timeScale=+timeScale                            &
+         &                                     /sqrt(gravitationalConstant_internal) &
+         &                                     *MpcPerKmPerSToGyr
     timeScaleFree=+time                                 &
          &        /timeScale
     if (timeScaleFree <= self%timeFreefallMinimum()) then

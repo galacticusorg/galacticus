@@ -638,10 +638,11 @@ contains
     if (angularMomentumSpecific > 0.0d0) then
        angularMomentumSpecificScaleFree=+angularMomentumSpecific                 &
             &                           /sqrt(                                   &
-            &                                 +gravitationalConstant_internal    &
-            &                                 *self%densityNormalization         &
+            &                                 +self%densityNormalization         &
             &                                )                                   &
             &                           /      self%scaleLength              **2
+       if (.not.self%isDimensionless()) angularMomentumSpecificScaleFree=+angularMomentumSpecificScaleFree     &
+            &                                                            /sqrt(gravitationalConstant_internal)
        ! The enclosed specific angular momentum increases with radius.
        if (angularMomentumSpecificScaleFree_%pointsPerOctave == 0) call angularMomentumSpecificScaleFree_%reset(countRadiiPerOctave,increasing=.true.)
        do while (.not.angularMomentumSpecificScaleFree_%brackets(angularMomentumSpecificScaleFree))
@@ -840,10 +841,11 @@ contains
 
     if (time > 0.0d0) then
        timeScale    =+1.0d0/sqrt(                                &
-            &                    +gravitationalConstant_internal &
-            &                    *self%densityNormalization      &
-            &                   )                                &
-            &        *MpcPerKmPerSToGyr
+            &                    +self%densityNormalization      &
+            &                   )
+       if (.not.self%isDimensionless()) timeScale=+timeScale                            &
+            &                                     /sqrt(gravitationalConstant_internal) &
+            &                                     *MpcPerKmPerSToGyr
        timeScaleFree=+time                                       &
             &        /timeScale
        call self%timeFreefallTabulate(timeScaleFree)
@@ -868,10 +870,11 @@ contains
 
     if (time > 0.0d0) then
        timeScale    =+1.0d0/sqrt(                                &
-            &                    +gravitationalConstant_internal &
-            &                    *self%densityNormalization      &
-            &                   )                                &
-            &        *MpcPerKmPerSToGyr
+            &                    +self%densityNormalization      &
+            &                   )
+       if (.not.self%isDimensionless()) timeScale=+timeScale                            &
+            &                                     /sqrt(gravitationalConstant_internal) &
+            &                                     *MpcPerKmPerSToGyr
        timeScaleFree=+time                                       &
             &        /timeScale
        call self%timeFreefallTabulate(timeScaleFree)
@@ -939,8 +942,7 @@ contains
     
     radiusOuterScaleFree=+     radiusOuter                                                                                   &
          &               /self%scaleLength
-    energy=-gravitationalConstant_internal                                                                                   &
-         & *self%scaleLength                           **5                                                                   &
+    energy=-self%scaleLength                           **5                                                                   &
          & *self%densityNormalization                  **2                                                                   &
          & *8.0d0                                                                                                            &
          & *Pi**2                                                                                                            &
@@ -949,6 +951,8 @@ contains
          &   - log(1.0d0+radiusOuterScaleFree)**2                                                      /radiusOuterScaleFree &
          &   +(log(1.0d0+radiusOuterScaleFree)   -radiusOuterScaleFree/(1.0d0+radiusOuterScaleFree))**2/radiusOuterScaleFree &
          &  )
+    if (.not.self%isDimensionless()) energy=+gravitationalConstant_internal &
+         &                                  *energy
     return
   end function nfwEnergyPotential
 
@@ -981,8 +985,7 @@ contains
           analytic   =.true.
           radiusOuterScaleFree=+     radiusOuter                                                                      &
                &               /self%scaleLength          
-          energy              =+gravitationalConstant_internal                                                        &
-               &               *self%scaleLength                **5                                                   &
+          energy              =+self%scaleLength                **5                                                   &
                &               *self%densityNormalization       **2                                                   &
                &               *4.0d0                                                                                 &
                &               *Pi**2                                                                                 &
@@ -1019,6 +1022,9 @@ contains
                &                 *                                     Dilogarithm(     -radiusOuterScaleFree)        &
                &                )                                                                                     &
                &               /(1.0d0+radiusOuterScaleFree)
+          ! Convert to dimensionful units.
+          if (.not.massDistributionEmbedding%isDimensionless()) energy=+gravitationalConstant_internal &
+               &                                                       *energy
        end select
     end select
     if (.not.analytic) energy=self%energyKineticNumerical(radiusOuter,massDistributionEmbedding)

@@ -830,10 +830,11 @@ contains
     if (angularMomentumSpecific > 0.0d0) then
        angularMomentumSpecificScaleFree=+angularMomentumSpecific                 &
             &                           /sqrt(                                   &
-            &                                 +gravitationalConstant_internal    &
-            &                                 *self%densityNormalization         &
+            &                                 +self%densityNormalization         &
             &                                )                                   &
             &                           /      self%scaleLength              **2
+       if (.not.self%isDimensionless()) angularMomentumSpecificScaleFree=+angularMomentumSpecificScaleFree     &
+            &                                                            /sqrt(gravitationalConstant_internal)
        self_ => self
        do while (.not.self%angularMomentumSpecificScaleFree_%brackets(angularMomentumSpecificScaleFree))
           call self%angularMomentumSpecificScaleFree_%expand(angularMomentumSpecificScaleFree)
@@ -1092,10 +1093,11 @@ contains
     double precision                                          :: timeScaleFree, timeScale
     
     timeScale    =+1.0d0/sqrt(                                &
-         &                    +gravitationalConstant_internal &
-         &                    *self%densityNormalization      &
-         &                   )                                &
-         &        *MpcPerKmPerSToGyr
+         &                    +self%densityNormalization      &
+         &                   )
+    if (.not.self%isDimensionless()) timeScale=+timeScale                            &
+         &                                     /sqrt(gravitationalConstant_internal) &
+         &                                     *MpcPerKmPerSToGyr
     timeScaleFree=+time                                       &
          &        /timeScale
     if (self%specialCase == specialCaseCoredNFW .and. timeScaleFree <= timeFreefallScaleFreeMinimumCoredNFW) then
@@ -1119,10 +1121,11 @@ contains
     double precision                                          :: timeScaleFree, timeScale
 
     timeScale    =+1.0d0/sqrt(                                &
-         &                    +gravitationalConstant_internal &
-         &                    *self%densityNormalization      &
-         &                   )                                &
-         &        *MpcPerKmPerSToGyr
+         &                    +self%densityNormalization      &
+         &                   )
+    if (.not.self%isDimensionless()) timeScale=+timeScale                            &
+         &                                     /sqrt(gravitationalConstant_internal) &
+         &                                     *MpcPerKmPerSToGyr
     timeScaleFree=+time                                       &
          &        /timeScale
     if (self%specialCase == specialCaseCoredNFW .and. timeScaleFree <= timeFreefallScaleFreeMinimumCoredNFW) then
@@ -1340,9 +1343,11 @@ contains
     end select
     if (analytic) then
        energy =-energy                            &
-            &  *gravitationalConstant_internal    &
             &  *self%scaleLength              **5 &
             &  *self%densityNormalization     **2
+       ! Convert to dimensionful units.
+       if (.not.self%isDimensionless()) energy=+gravitationalConstant_internal &
+            &                                  *energy
     else
        energy =+self%energyPotentialNumerical(radiusOuter)
     end if
@@ -1479,9 +1484,11 @@ contains
     end select
     if (analytic) then
        energy=+energy                            &
-            & *gravitationalConstant_internal    &
             & *self%scaleLength              **5 &
             & *self%densityNormalization     **2
+       ! Convert to dimensionful units.
+       if (.not.massDistributionEmbedding%isDimensionless()) energy=+gravitationalConstant_internal &
+            &                                                       *energy
     else
        energy=+self%energyKineticNumerical(radiusOuter,massDistributionEmbedding)
      end if

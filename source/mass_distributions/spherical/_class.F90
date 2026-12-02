@@ -1200,10 +1200,11 @@ contains
             &                    + 3.0d0                         &
             &                    /16.0d0                         &
             &                    *Pi                             &
-            &                    /gravitationalConstant_internal &
             &                    /self%density(coordinates)      &
-            &                   )                                &
-            &              *MpcPerKmPerSToGyr
+            &                   )
+       if (.not.self%isDimensionless()) timeFreefallMinimum=+timeFreefallMinimum                  &
+            &                                               /sqrt(gravitationalConstant_internal) &
+            &                                               *MpcPerKmPerSToGyr
     else
        timeFreefallMinimum=+0.0d0
     end if   
@@ -1255,11 +1256,15 @@ contains
     coordinatesFreefall=[massSphericalSolvers(massSphericalSolversCount)%radiusFreefall,0.0d0,0.0d0]
     potentialDifference=+massSphericalSolvers(massSphericalSolversCount)%self%potentialDifference(coordinates,coordinatesFreefall)
     if (potentialDifference < 0.0d0) then
-       integrandTimeFreefall=+MpcPerKmPerSToGyr         &
+       integrandTimeFreefall=+1.0d0                     &
             &                /sqrt(                     &
             &                      -2.0d0               &
             &                      *potentialDifference &
             &                     )
+       ! Convert to dimensionful units.
+       if (.not.massSphericalSolvers(massSphericalSolversCount)%self%isDimensionless()) &
+            & integrandTimeFreefall=+integrandTimeFreefall                              &
+            &                       *MpcPerKmPerSToGyr
     else
        ! Avoid floating point errors arising from rounding errors.
        integrandTimeFreefall=0.0d0
@@ -1374,12 +1379,14 @@ contains
 
     integrator_= integrator(integrandEnergyPotential,toleranceRelative=1.0d-3)
     energy     =-0.5d0                                                    &
-         &      *gravitationalConstant_internal                           &
          &      *(                                                        &
          &        +integrator_%integrate           (0.0d0,radiusOuter)    &
          &        +self       %massEnclosedBySphere(      radiusOuter)**2 &
          &        /            radiusOuter                                &
          &       )
+    ! Convert to dimensionful units.
+    if (.not.self%isDimensionless()) energy=+gravitationalConstant_internal &
+         &                                  *energy
     return
 
   contains

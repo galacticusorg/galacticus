@@ -563,8 +563,9 @@ contains
          &       /Pi                &
          &      )                   &
          & *self%velocityRotation   &
-         & *     time               &
-         & /MpcPerKmPerSToGyr
+         & *     time
+    if (.not.self%isDimensionless()) radius=+radius            &
+         &                                  /MpcPerKmPerSToGyr
     return
   end function isothermalRadiusFreefall
   
@@ -587,8 +588,9 @@ contains
          &                   +2.0d0             &
          &                   /Pi                &
          &                  )                   &
-         &             *self%velocityRotation   &
-         &             /MpcPerKmPerSToGyr
+         &             *self%velocityRotation
+    if (.not.self%isDimensionless()) radiusIncreaseRate=+radiusIncreaseRate &
+         &                                              /MpcPerKmPerSToGyr
     return
   end function isothermalRadiusFreefallIncreaseRate
   
@@ -604,10 +606,11 @@ contains
 
     energy=-16.0d0                                 &
          & *Pi                                 **2 &
-         & *     gravitationalConstant_internal    &
          & *self%lengthReference               **4 &
          & *self%densityNormalization          **2 &
          & *     radiusOuter
+    if (.not.self%isDimensionless()) energy=+gravitationalConstant_internal &
+         &                                  *energy
     return
   end function isothermalEnergyPotential
 

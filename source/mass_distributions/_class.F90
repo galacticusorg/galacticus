@@ -161,7 +161,12 @@ module Mass_Distributions
    </method>
    <method name="isDimensionless" >
     <description>
-    Return true if the distribution is dimensionless.
+    Return true if the distribution is dimensionless. All gravitational quantities of a dimensionless distribution (potential,
+    rotation curve, acceleration, tidal tensor, potential and kinetic energies, freefall radii and their rates of increase,
+    specific angular momenta, and the velocity dispersions of its kinematics distribution) are computed in units with
+    :math:`\mathrm{G}=1`, and times are in the corresponding dimensionless units. A dimensionless distribution is made
+    dimensionful by wrapping it in a scaler (e.g. :galacticus-class:`massDistributionSphericalScaler`), which applies the
+    appropriate factors of :math:`\mathrm{G}`.
     </description>
     <type>logical</type>
     <pass>yes</pass>
@@ -953,14 +958,20 @@ module Mass_Distributions
     <argument>class           (massDistributionClass), intent(inout) :: massDistribution_, massDistributionEmbedding</argument>
     <argument>double precision                       , intent(in   ) :: velocityDispersion                          </argument>
     <code>
-      double precision :: radius
+      double precision :: radius, gravitationalConstant_
       !$GLC attributes unused :: self
       radius=coordinates%rSpherical()
       if (radius > 0.0d0 .and. velocityDispersion > 0.0d0) then
+         ! Use G=1 for dimensionless mass distributions.
+         if (massDistributionEmbedding%isDimensionless()) then
+            gravitationalConstant_=1.0d0
+         else
+            gravitationalConstant_=gravitationalConstant_internal
+         end if
          kinematicsDistributionJeansEquationGradientLogarithmic=-0.5d0                                                                           &amp;
               &amp;                                             *massDistribution_        %densityGradientRadial(coordinates,logarithmic=.true.) &amp;
               &amp;                                             -0.5d0                                                                           &amp;
-              &amp;                                             *gravitationalConstant_internal                                                  &amp;
+              &amp;                                             *gravitationalConstant_                                                          &amp;
               &amp;                                             *massDistributionEmbedding%massEnclosedBySphere (radius                        ) &amp;
               &amp;                                             /                                                radius                          &amp;
               &amp;                                             /velocityDispersion**2
@@ -995,10 +1006,13 @@ module Mass_Distributions
       type(coordinateSpherical) :: coordinates
       if (radius > 0.0d0) then
         coordinates                                 = [radius,0.0d0,0.0d0]
-        kinematicsDistributionJeansEquationIntegrand=+gravitationalConstant_internal                                 &amp;
-             &amp;                                   *massDistributionEmbedding%massEnclosedBySphere(radius     )    &amp;
+        kinematicsDistributionJeansEquationIntegrand=+massDistributionEmbedding%massEnclosedBySphere(radius     )    &amp;
              &amp;                                   *massDistribution_        %density             (coordinates)    &amp;
              &amp;                                   /                                               radius      **2
+        ! Convert to dimensionful units.
+        if (.not.massDistributionEmbedding%isDimensionless())                                                        &amp;
+             &amp; kinematicsDistributionJeansEquationIntegrand=+gravitationalConstant_internal                          &amp;
+             &amp;                                              *kinematicsDistributionJeansEquationIntegrand
       else
         kinematicsDistributionJeansEquationIntegrand=+0.0d0
       end if
@@ -1505,8 +1519,12 @@ contains
          &                       *                                  distance
     coordinates                 =                                   position
     acceleration                =massSolvers(massSolversCount)%self%acceleration(coordinates)
-    potentialDifferenceIntegrand=-Dot_Product(acceleration,massSolvers(massSolversCount)%vectorUnit) &
-         &                       *MpcPerKmPerSToGyr
+    potentialDifferenceIntegrand=-Dot_Product(acceleration,massSolvers(massSolversCount)%vectorUnit)
+    ! Convert from acceleration units (km s⁻¹ Gyr⁻¹) to potential units (km² s⁻²) for dimensionful distributions. (Dimensionless
+    ! distributions have accelerations and potentials in units with G=1.)
+    if (.not.massSolvers(massSolversCount)%self%isDimensionless())  &
+         & potentialDifferenceIntegrand=+potentialDifferenceIntegrand &
+         &                              *MpcPerKmPerSToGyr
     return
   end function potentialDifferenceIntegrand
   

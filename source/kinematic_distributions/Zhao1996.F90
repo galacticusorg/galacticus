@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Andrew Benson, Xiaolong Du.
+!+    Contributions to this file made by: Andrew Benson, Xiaolong Du, Claude.
 
   !!{RST
   Implementation of a kinematic distribution class for :cite:t:`zhao_analytical_1996` mass distributions.
@@ -242,10 +242,13 @@ contains
           end select
           velocityDispersion=+sqrt(                                                &
                &                   +velocityDispersion                             &
-               &                   *gravitationalConstant_internal                 &
                &                   *massDistributionEmbedding%densityNormalization &
                &                  )                                                &
                &                   *      massDistributionEmbedding%scaleLength
+          ! Convert to dimensionful units.
+          if (.not.massDistributionEmbedding%isDimensionless())         &
+               & velocityDispersion=+velocityDispersion                   &
+               &                    *sqrt(gravitationalConstant_internal)
        class default
           velocityDispersion=0.0d0
           call Error_Report('expecting a Zhao1996 mass distribution, but received '//char(massDistributionEmbedding%objectType())//{introspection:location})
