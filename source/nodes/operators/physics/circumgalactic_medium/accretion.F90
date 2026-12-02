@@ -28,7 +28,14 @@
   !![
   <nodeOperator name="nodeOperatorCGMAccretion" docformat="rst">
    <description>
-   A node operator class that drives the inflow of gas from the :term:`IGM` into the circumgalactic medium (:term:`CGM`) at each ODE timestep, using a :galacticus-class:`accretionHaloClass` object to compute the mass and angular momentum accretion rates. ``allowNegativeCGMMass`` controls whether the :term:`CGM` gas mass is permitted to go negative (rates driving it negative are optionally truncated to zero). ``angularMomentumAlwaysGrows`` forces :term:`CGM` angular momentum to only increase, preventing reversal from negative accretion rates.
+   A node operator class that drives the inflow of gas from the :term:`IGM` into the circumgalactic medium (:term:`CGM`) at each
+   ODE timestep, using a :galacticus-class:`accretionHaloClass` object to compute the mass and angular momentum accretion
+   rates. ``allowNegativeCGMMass`` controls whether the :term:`CGM` gas mass is permitted to go negative (rates driving it
+   negative are optionally truncated to zero). Gas accreted into the :term:`CGM` carries the specific angular momentum of material
+   accreted by the halo, limited to be non-negative, while gas removed from the :term:`CGM` carries the specific angular momentum
+   of the :term:`CGM` gas, so that the :term:`CGM` angular momentum can not become negative while its mass is
+   positive. ``angularMomentumAlwaysGrows`` instead forces :term:`CGM` angular momentum to only increase, treating all rates of
+   accretion of angular momentum as positive.
    </description>
   </nodeOperator>
   !!]
@@ -83,7 +90,9 @@ contains
       <name>angularMomentumAlwaysGrows</name>
       <defaultValue>.false.</defaultValue>
       <description>
-      Specifies whether or not negative rates of accretion of angular momentum into the hot halo will be treated as positive for the purposes of computing the hot halo angular momentum.
+      Specifies whether or not negative rates of accretion of angular momentum into the hot halo will be treated as positive for
+      the purposes of computing the hot halo angular momentum. If false, accreted gas carries non-negative specific angular
+      momentum and removed gas carries the specific angular momentum of the hot halo gas.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -269,7 +278,7 @@ contains
     Update the :term:`CGM` content of a node as a result of a merger.
     !!}
     use :: Abundances_Structure         , only : abundances        , zeroAbundances        , operator(*)
-    use :: Chemical_Abundances_Structure, only : chemicalAbundances, zeroChemicalAbundances, operator(*)      , operator(>)
+    use :: Chemical_Abundances_Structure, only : chemicalAbundances, operator(*)
     use :: Accretion_Halos              , only : accretionModeHot  , accretionModeTotal    , accretionModeCold
     use :: Galacticus_Nodes             , only : nodeComponentBasic, nodeComponentHotHalo  , nodeComponentSpin
     implicit none
@@ -360,7 +369,9 @@ contains
        !! First, find the chemicals mass that would be successfully accreted.
        massChemicalsAccreted=self%accretionHalo_%accretedMassChemicals(nodeParent,accretionModeHot)
        !! Find the mass fraction of chemicals that would be successfully accreted.
-       if (massChemicalsAccreted > zeroChemicalAbundances) then
+       !! (Gate on the hot-mode mass accreted, rather than on the chemical masses: the comparison operator for chemical abundances
+       !! requires all species to be larger, so a single species with zero mass would suppress reaccretion of all species.)
+       if (self%countChemicals > 0 .and. massAccretedHot > 0.0d0 .and. hotHaloParent%chemicalsIsSettable()) then
           if (.not.massTotalNonZero) call Error_Report('mass of hot-mode chemicals accreted is non-zero, but total mass is zero'//{introspection:location})
           fractionChemicalsAccreted=+  massChemicalsAccreted &
                &                    /(                       &
@@ -546,18 +557,26 @@ contains
          & rateChemicalsAccretionHot=   self%accretionHalo_%      accretionRateChemicals(node,accretionModeHot  )
     ! Get the rate of angular momentum accretion onto the halo.
     if (hotHalo%angularMomentumIsSettable()) then
-       spin                            =>  node%spin                           ()
-       rateAngularMomentumAccretionHot =  +spin%angularMomentumSpecificAccreted() &
-            &                             *     rateMassAccretionHot
-       rateAngularMomentumAccretionCold=  +spin%angularMomentumSpecificAccreted() &
-            &                             *     rateMassAccretionCold
+       spin => node%spin()
        if (self%angularMomentumAlwaysGrows) then
-          rateAngularMomentumAccretionHot =abs(rateAngularMomentumAccretionHot )
-          rateAngularMomentumAccretionCold=abs(rateAngularMomentumAccretionCold)
+          rateAngularMomentumAccretionHot =abs(spin%angularMomentumSpecificAccreted()*rateMassAccretionHot )
+          rateAngularMomentumAccretionCold=abs(spin%angularMomentumSpecificAccreted()*rateMassAccretionCold)
+       else
+          ! Gas accreted into the CGM carries the specific angular momentum of material accreted by the halo, limited to be
+          ! non-negative. (The specific angular momentum of accreted material can be negative if the halo's angular momentum
+          ! decreases as it grows, as can happen if its spin is redrawn. Gas carrying negative angular momentum could drive the
+          ! angular momentum of the CGM negative while its mass remains positive.) Gas removed from the CGM carries the specific
+          ! angular momentum of that gas, so that the CGM angular momentum is reduced in proportion to its mass.
+          rateAngularMomentumAccretionHot    =rateAngularMomentumCGM(rateMassAccretionHot ,hotHalo%mass    (),hotHalo%angularMomentum    ())
+          if (hotHalo%angularMomentumColdIsGettable()) then
+             rateAngularMomentumAccretionCold=rateAngularMomentumCGM(rateMassAccretionCold,hotHalo%massCold(),hotHalo%angularMomentumCold())
+          else
+             rateAngularMomentumAccretionCold=rateAngularMomentumCGM(rateMassAccretionCold,0.0d0             ,0.0d0                        )
+          end if
        end if
     else
-       rateAngularMomentumAccretionHot =  +0.0d0
-       rateAngularMomentumAccretionCold=  +0.0d0
+       rateAngularMomentumAccretionHot       =0.0d0
+       rateAngularMomentumAccretionCold      =0.0d0
     end if
     ! Apply accretion rates for the hot mode. If negative CGM masses are not allowed, rates that would drive a CGM mass negative are
     ! not applied - the corresponding metal rates are skipped also, so that metals can not be added to, or removed from, gas which
@@ -578,10 +597,41 @@ contains
        if (hotHalo%unaccretedAbundancesIsSettable())                                                           &
             & call hotHalo%unaccretedAbundancesRate(rateMetalsAccretionFailed    ,interrupt,functionInterrupt)
     end if
-    if (self%countChemicals > 0) &
-         & call hotHalo%           chemicalsRate(rateChemicalsAccretionHot       ,interrupt,functionInterrupt)
-    call        hotHalo%     angularMomentumRate(rateAngularMomentumAccretionHot ,interrupt,functionInterrupt)
-    call        hotHalo% angularMomentumColdRate(rateAngularMomentumAccretionCold,interrupt,functionInterrupt)
+    ! Rates of chemicals and angular momentum are subject to the same condition as the mass rate of their mode.
+    if (rateMassAccretionHot    > 0.0d0 .or. hotHalo%          mass() > 0.0d0 .or. self%allowNegativeCGMMass) then
+       if (self%countChemicals > 0) &
+            & call hotHalo%          chemicalsRate(rateChemicalsAccretionHot       ,interrupt,functionInterrupt)
+       call        hotHalo%    angularMomentumRate(rateAngularMomentumAccretionHot ,interrupt,functionInterrupt)
+    end if
+    if (rateMassAccretionCold   > 0.0d0 .or. hotHalo%      massCold() > 0.0d0 .or. self%allowNegativeCGMMass) then
+       call        hotHalo%angularMomentumColdRate(rateAngularMomentumAccretionCold,interrupt,functionInterrupt)
+    end if
     return
+
+  contains
+
+    double precision function rateAngularMomentumCGM(rateMass,mass,angularMomentum)
+      !!{RST
+      Return the rate of change of the angular momentum of a :term:`CGM` reservoir of the given ``mass`` and ``angularMomentum``
+      due to accretion of gas at rate ``rateMass``. Accreted gas (``rateMass``\ :math:`>0`) carries the specific angular momentum
+      of material accreted by the halo, limited to be non-negative. Removed gas (``rateMass``\ :math:`<0`) carries the specific
+      angular momentum of the reservoir, or none if the reservoir mass is non-positive.
+      !!}
+      implicit none
+      double precision, intent(in   ) :: rateMass, mass, angularMomentum
+
+      if      (rateMass > 0.0d0) then
+         rateAngularMomentumCGM=+max(0.0d0,spin%angularMomentumSpecificAccreted()) &
+              &                 *rateMass
+      else if (rateMass < 0.0d0 .and. mass > 0.0d0) then
+         rateAngularMomentumCGM=+angularMomentum                                   &
+              &                 /mass                                              &
+              &                 *rateMass
+      else
+         rateAngularMomentumCGM=+0.0d0
+      end if
+      return
+    end function rateAngularMomentumCGM
+
   end subroutine cgmAccretionDifferentialEvolution
   
