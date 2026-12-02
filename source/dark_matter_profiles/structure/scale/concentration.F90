@@ -189,13 +189,17 @@ contains
     <constructorAssign variables="correctForConcentrationDefinition, useMeanConcentration, *cosmologyParameters_, *cosmologyFunctions_, *darkMatterHaloScale_, *darkMatterProfileDMO_, *virialDensityContrast_, *darkMatterProfileConcentration_"/>
     !!]
 
-    ! Get definitions of virial density contrast and dark matter profile as used by the concentration definition.
-    allocate(self%darkMatterHaloScaleDefinition)
-    !![
-    <referenceAcquire   isResult="yes" owner="self" target="virialDensityContrastDefinition" source="self%darkMatterProfileConcentration_%     densityContrastDefinition()"/>
-    <referenceAcquire   isResult="yes" owner="self" target="darkMatterProfileDMODefinition"  source="self%darkMatterProfileConcentration_%darkMatterProfileDMODefinition()"/>
-    <referenceConstruct isResult="yes" owner="self" object="darkMatterHaloScaleDefinition"   constructor="darkMatterHaloScaleVirialDensityContrastDefinition(self%cosmologyParameters_,self%cosmologyFunctions_,self%virialDensityContrastDefinition)"/>
-    !!]
+    ! Get definitions of virial density contrast and dark matter profile as used by the concentration definition. These are needed
+    ! only if the concentration is to be corrected for its definition, and are not requested otherwise (as some concentration
+    ! classes can not supply definitions applicable to the target cosmology).
+    if (self%correctForConcentrationDefinition) then
+       allocate(self%darkMatterHaloScaleDefinition)
+       !![
+       <referenceAcquire   isResult="yes" owner="self" target="virialDensityContrastDefinition" source="self%darkMatterProfileConcentration_%     densityContrastDefinition()"/>
+       <referenceAcquire   isResult="yes" owner="self" target="darkMatterProfileDMODefinition"  source="self%darkMatterProfileConcentration_%darkMatterProfileDMODefinition()"/>
+       <referenceConstruct isResult="yes" owner="self" object="darkMatterHaloScaleDefinition"   constructor="darkMatterHaloScaleVirialDensityContrastDefinition(self%cosmologyParameters_,self%cosmologyFunctions_,self%virialDensityContrastDefinition)"/>
+       !!]
+    end if
     self%massRatioPrevious                  =2.0d0
     self%tolerateDefinitionConversionFailure=.false.
     if (present(tolerateDefinitionConversionFailure)) self%tolerateDefinitionConversionFailure=tolerateDefinitionConversionFailure

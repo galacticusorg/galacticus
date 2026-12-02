@@ -1922,6 +1922,7 @@ jobs:
                 test-concentration-Ludlow2016.py,
                 test-concentration-Ludlow2014.py,
                 test-concentration-Johnson2021.py,
+                test-schneider2015-concentration-definition-cosmology.py,
                 test-tidallyTruncatedNFWFit.py,
                 test-constraint-deterministic-spins.py,
                 test-constraint-mass-function.py,
