@@ -31,19 +31,19 @@
   !![
   <nodeOperator name="nodeOperatorCGMOuterRadiusRamPressureStripping" docformat="rst">
    <description>
-   A node operator class that evolves the :term:`CGM` outer radius in response to ram pressure stripping. The outer radius is driven toward the ram pressure stripping radius, :math:`r_\mathrm{rp}` (computed by a :galacticus-class:`hotHaloRamPressureStrippingClass` object), on the ram pressure stripping timescale, :math:`\tau_\mathrm{rp}` (computed by a :galacticus-class:`hotHaloRamPressureTimescaleClass` object):
+   A node operator class that evolves the :term:`CGM` outer radius in response to ram pressure stripping. The outer radius is driven toward the larger of the ram pressure stripping radius, :math:`r_\mathrm{rp}` (computed by a :galacticus-class:`hotHaloRamPressureStrippingClass` object), and a minimum radius, :math:`r_\mathrm{min}`, on the ram pressure stripping timescale, :math:`\tau_\mathrm{rp}` (computed by a :galacticus-class:`hotHaloRamPressureTimescaleClass` object):
 
    .. math::
 
-      \dot{r}_\mathrm{hot, outer} = \left\{ \begin{array}{ll} {r_\mathrm{rp} - r_\mathrm{hot, outer} \over \tau_\mathrm{rp}} &amp; \hbox{ if } r_\mathrm{rp} &lt; r_\mathrm{hot, outer} \\ 0 &amp; \hbox{ otherwise.} \end{array} \right.
+      \dot{r}_\mathrm{hot, outer} = \left\{ \begin{array}{ll} {\mathrm{max}(r_\mathrm{rp},r_\mathrm{min}) - r_\mathrm{hot, outer} \over \tau_\mathrm{rp}} &amp; \hbox{ if } \mathrm{max}(r_\mathrm{rp},r_\mathrm{min}) &lt; r_\mathrm{hot, outer} \\ 0 &amp; \hbox{ otherwise.} \end{array} \right.
 
-   That is, the outer radius shrinks when the stripping radius lies inside it, and is otherwise left unchanged---the radius is never allowed to grow back in response to a receding ram pressure. The corresponding rate of change of the :term:`CGM` gas mass is
+   That is, the outer radius shrinks when the stripping radius lies inside it, and is otherwise left unchanged---the radius is never allowed to grow back in response to a receding ram pressure. The minimum radius is a fraction of the virial radius given by the ``[outerRadiusOverVirialRadiusMinimum]`` parameter of the standard hot halo component, such that stripping (of both radius and mass) smoothly ceases as that minimum is approached. The corresponding rate of change of the :term:`CGM` gas mass is
 
    .. math::
 
       \dot{M}_\mathrm{hot} = 4 \pi \rho_\mathrm{hot}(r_\mathrm{hot, outer}) r_\mathrm{hot, outer}^2 \dot{r}_\mathrm{hot, outer},
 
-   which is negative as the radius shrinks, with angular momentum, abundances, and chemicals removed in proportion to the mass. Where outflows from the halo are subject to stripping (see :galacticus-class:`hotHaloOutflowStrippingClass`) an equal and opposite rate is added to the stripped reservoir. Cold-mode gas, if tracked, is treated identically using the cold-mode density profile. Stripping is not applied once the outer radius has shrunk below a small fixed fraction of the virial radius.
+   which is negative as the radius shrinks, with angular momentum, abundances, and chemicals removed in proportion to the mass. Where outflows from the halo are subject to stripping (see :galacticus-class:`hotHaloOutflowStrippingClass`) an equal and opposite rate is added to the stripped reservoir. Cold-mode gas, if tracked, is treated identically using the cold-mode density profile.
 
    For nodes which are not satellites the outer radius instead tracks the growth of the virial radius.
    </description>
@@ -152,11 +152,12 @@ contains
     !!{RST
     Compute the rate of change of the outer radius of the :term:`CGM` in response to ram pressure stripping (and return of gas).
     !!}
-    use :: Coordinates               , only : coordinateSpherical  , assignment(=)
-    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentHotHalo
-    use :: Galactic_Structure_Options, only : componentTypeHotHalo , componentTypeColdHalo, massTypeGaseous
-    use :: Mass_Distributions        , only : massDistributionClass
-    use :: Numerical_Constants_Math  , only : Pi
+    use :: Coordinates                          , only : coordinateSpherical               , assignment(=)
+    use :: Galacticus_Nodes                     , only : nodeComponentBasic                , nodeComponentHotHalo
+    use :: Galactic_Structure_Options           , only : componentTypeHotHalo              , componentTypeColdHalo, massTypeGaseous
+    use :: Mass_Distributions                   , only : massDistributionClass
+    use :: Node_Component_Hot_Halo_Standard_Data, only : outerRadiusOverVirialRadiusMinimum
+    use :: Numerical_Constants_Math             , only : Pi
     implicit none
     class           (nodeOperatorCGMOuterRadiusRamPressureStripping), intent(inout), target  :: self
     type            (treeNode                                      ), intent(inout), target  :: node
@@ -166,7 +167,6 @@ contains
     class           (nodeComponentBasic                            )               , pointer :: basic
     class           (nodeComponentHotHalo                          )               , pointer :: hotHalo
     class           (massDistributionClass                         )               , pointer :: massDistribution_
-    double precision                                                , parameter              :: radiusOuterOverRadiusVirialMinimum=1.0d-3
     type            (coordinateSpherical                           )                         :: coordinates
     double precision                                                                         :: massReturnRate                           , radiusOuter         , &
          &                                                                                      radiusVirial                             , densityAtOuterRadius, &
@@ -229,7 +229,13 @@ contains
        ! Now handle ram pressure stripping.
        if (node%isSatellite()) then
           ! For satellites, first compute the outer radius growth rate due to ram pressure stripping.
-          radiusRamPressure=self%hotHaloRamPressureStripping_%radiusStripped(node)
+          ! Limit the ram pressure radius to the minimum allowed outer radius, such that stripping smoothly ceases as that minimum is
+          ! approached.
+          radiusRamPressure=max(                                                         &
+               &                +self%hotHaloRamPressureStripping_%radiusStripped(node), &
+               &                +outerRadiusOverVirialRadiusMinimum                      &
+               &                *radiusVirial                                            &
+               &               )
           ! Test whether the ram pressure radius is smaller than the current outer radius of the hot gas profile.
           if     (                                           &
                &           radiusRamPressure   < radiusOuter &
@@ -247,12 +253,10 @@ contains
              radiusOuterGrowthRate=+0.0d0
           end if
           ! Now apply this growth rate and the associated rates of change of mass.
-          if     (                                                                                                           &
-               &   radiusOuterGrowthRate   /= 0.0d0                                                                          &
-               &  .and.                                                                                                      &
-               &   hotHalo%mass         () >  0.0d0                                                                          &
-               &  .and.                                                                                                      &
-               &   radiusOuter             > radiusOuterOverRadiusVirialMinimum*self%darkMatterHaloScale_%radiusVirial(node) &
+          if     (                                  &
+               &   radiusOuterGrowthRate   /= 0.0d0 &
+               &  .and.                             &
+               &   hotHalo%mass         () >  0.0d0 &
                & ) then
              coordinates          =  [radiusOuter,0.0d0,0.0d0]
              massDistribution_    => node             %massDistribution(componentTypeHotHalo,massTypeGaseous)
