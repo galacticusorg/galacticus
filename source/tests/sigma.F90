@@ -82,8 +82,9 @@ program Tests_Sigma
   integer                                                                                  , parameter :: massCountTime                               =3
   double precision                                          , dimension(massCountTime     ), parameter :: massTime(massCountTime)                     =[1.0d10,1.0d12,1.0d13]
   double precision                                                                         , parameter :: stepLogarithmicTime                         =1.0d-2
-  double precision                                          , dimension(massCountTime     )            :: gradientTimeAnalytic                                               , gradientTimeNumerical
-  type            (cosmologicalMassVarianceArtificialHalos )                                           :: cosmologicalMassVarianceArtificialHalos_
+  double precision                                          , dimension(massCountTime     )            :: gradientTimeAnalytic                                               , gradientTimeNumerical                    , &
+       &                                                                                                  growthArtificialHalos                                              , growthArtificialHalosUnity
+  type            (cosmologicalMassVarianceArtificialHalos )                                           :: cosmologicalMassVarianceArtificialHalos_                           , cosmologicalMassVarianceArtificialHalosUnity_
   type            (cosmologicalMassVariancePeakBackgroundSplit)                                        :: cosmologicalMassVariancePeakBackgroundSplit_
   type            (haloEnvironmentFixed                    )                                           :: haloEnvironmentFixed_
   double precision                                                                                     :: timeGradient
@@ -411,6 +412,27 @@ program Tests_Sigma
           &                       /stepLogarithmicTime
   end do
   call Assert('dlogσ/dlogt of the peak-background split conditional variance matches a finite difference',gradientTimeAnalytic,gradientTimeNumerical,relTol=1.0d-3)
+  ! Check that the artificial halos class reports mass-dependent growth of the variance exactly when the growth it computes is
+  ! mass-dependent. The decorated LCDM variance grows as D(t), independent of mass. The artificial term grows as D^β(t), so the
+  ! growth of the total variance, σ(M,t)/σ(M,t₀), depends on mass for β=2, but not for β=1.
+  cosmologicalMassVarianceArtificialHalosUnity_=cosmologicalMassVarianceArtificialHalos   (                                                                    &
+       &                                                                                   massZeroPoint            =1.0d13                                  , &
+       &                                                                                   exponentMass             =-0.8d0                                  , &
+       &                                                                                   exponentGrowthFactor     =+1.0d0                                  , &
+       &                                                                                   cosmologicalMassVariance_=cosmologicalMassVarianceLCDM_           , &
+       &                                                                                   cosmologyFunctions_      =cosmologyFunctions_                     , &
+       &                                                                                   linearGrowth_            =linearGrowth_                             &
+       &                                                                                  )
+  do iMass=1,massCountTime
+     growthArtificialHalos     (iMass)=+cosmologicalMassVarianceArtificialHalos_     %rootVariance(massTime(iMass),timeGradient                         ) &
+          &                            /cosmologicalMassVarianceArtificialHalos_     %rootVariance(massTime(iMass),cosmologyFunctions_%cosmicTime(1.0d0))
+     growthArtificialHalosUnity(iMass)=+cosmologicalMassVarianceArtificialHalosUnity_%rootVariance(massTime(iMass),timeGradient                         ) &
+          &                            /cosmologicalMassVarianceArtificialHalosUnity_%rootVariance(massTime(iMass),cosmologyFunctions_%cosmicTime(1.0d0))
+  end do
+  call Assert('artificial halos, β=1: growth of σ(M) is mass-independent'          ,growthArtificialHalosUnity                                                           ,spread(growthArtificialHalosUnity(1),1,massCountTime),relTol=1.0d-6)
+  call Assert('artificial halos, β=1: growth of σ(M) is reported mass-independent' ,cosmologicalMassVarianceArtificialHalosUnity_%growthIsMassDependent()               ,.false.                                                           )
+  call Assert('artificial halos, β=2: growth of σ(M) is mass-dependent'            ,abs(growthArtificialHalos(massCountTime)/growthArtificialHalos(1)-1.0d0) > 1.0d-2    ,.true.                                                            )
+  call Assert('artificial halos, β=2: growth of σ(M) is reported mass-dependent'   ,cosmologicalMassVarianceArtificialHalos_     %growthIsMassDependent()               ,.true.                                                            )
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

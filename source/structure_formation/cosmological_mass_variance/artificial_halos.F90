@@ -34,7 +34,7 @@
 
       \sigma^2(M,t) \rightarrow \sigma^2(M,t) + \left(\frac{M}{M_0}\right)^\alpha D^{2\beta}(t),
 
-   where :math:`M_0=`\ ``[massZeroPoint]`` (the mass at which the variance due is 1 at :math:`z=0`), :math:`\alpha=`\ ``[exponentMass]``, :math:`\beta=`\ ``[exponentGrowthFactor]``.
+   where :math:`M_0=`\ ``[massZeroPoint]`` (the mass at which the variance due to artificial halos is 1 at :math:`z=0`), :math:`\alpha=`\ ``[exponentMass]``, :math:`\beta=`\ ``[exponentGrowthFactor]``.
    </description>
   </cosmologicalMassVariance>
   !!]
@@ -46,8 +46,8 @@
      class           (cosmologicalMassVarianceClass), pointer :: cosmologicalMassVariance_ => null()
      class           (cosmologyFunctionsClass      ), pointer :: cosmologyFunctions_       => null()
      class           (linearGrowthClass            ), pointer :: linearGrowth_             => null()
-     double precision                                         :: nexponentGrowthFactor              , massZeroPoint       , &
-          &                                                      exponentMass                       , exponentGrowthFactor
+     double precision                                         :: massZeroPoint                      , exponentMass        , &
+          &                                                      exponentGrowthFactor
    contains
      final     ::                                        artificialHalosDestructor
      procedure :: sigma8                              => artificialHalosSigma8
@@ -283,11 +283,15 @@ contains
 
   logical function artificialHalosGrowthIsMassDependent(self)
     !!{RST
-    Return true if the growth rate of the variance is mass-dependent.
+    Return true if the growth rate of the variance is mass-dependent. The artificial term grows as :math:`D^{2\beta}(t)`, while the
+    variance of the decorated class (if its own growth is not mass-dependent) grows as :math:`D^2(t)`. As the two terms depend
+    differently on mass, the growth of their sum is mass-dependent unless :math:`\beta=1`.
     !!}
     implicit none
     class(cosmologicalMassVarianceArtificialHalos), intent(inout) :: self
 
-    artificialHalosGrowthIsMassDependent=self%cosmologicalMassVariance_%growthIsMassDependent()
+    artificialHalosGrowthIsMassDependent=     self%cosmologicalMassVariance_%growthIsMassDependent()        &
+         &                               .or.                                                               &
+         &                                    self                          %exponentGrowthFactor  /= 1.0d0
     return
   end function artificialHalosGrowthIsMassDependent
