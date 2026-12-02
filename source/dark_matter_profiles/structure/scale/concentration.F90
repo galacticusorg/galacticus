@@ -192,12 +192,18 @@ contains
     ! Get definitions of virial density contrast and dark matter profile as used by the concentration definition. These are needed
     ! only if the concentration is to be corrected for its definition, and are not requested otherwise (as some concentration
     ! classes can not supply definitions applicable to the target cosmology).
+    allocate(self%darkMatterHaloScaleDefinition)
     if (self%correctForConcentrationDefinition) then
-       allocate(self%darkMatterHaloScaleDefinition)
        !![
        <referenceAcquire   isResult="yes" owner="self" target="virialDensityContrastDefinition" source="self%darkMatterProfileConcentration_%     densityContrastDefinition()"/>
        <referenceAcquire   isResult="yes" owner="self" target="darkMatterProfileDMODefinition"  source="self%darkMatterProfileConcentration_%darkMatterProfileDMODefinition()"/>
        <referenceConstruct isResult="yes" owner="self" object="darkMatterHaloScaleDefinition"   constructor="darkMatterHaloScaleVirialDensityContrastDefinition(self%cosmologyParameters_,self%cosmologyFunctions_,self%virialDensityContrastDefinition)"/>
+       !!]
+    else
+       ! The definition halo scale is not used in this case, but is always built since its state is stored and restored
+       ! unconditionally. Use the virial density contrast of the target model for it.
+       !![
+       <referenceConstruct isResult="yes" owner="self" object="darkMatterHaloScaleDefinition"   constructor="darkMatterHaloScaleVirialDensityContrastDefinition(self%cosmologyParameters_,self%cosmologyFunctions_,self%virialDensityContrast_         )"/>
        !!]
     end if
     self%massRatioPrevious                  =2.0d0
