@@ -118,16 +118,22 @@
       }
       }
 
-   The ``temperature`` dataset should specify temperature (in Kelvin), while the ``metallicity`` dataset should give the logarithmic metallicity relative to Solar (a value of -999 or less is taken to imply zero metallicity). The ``electronDensity`` dataset should specify the number density of electrons relative to hydrogen at each temperature/metallicity pair. Optionally ``hiDensity`` and ``hiiDensity`` datasets may be added giving the number densities of H i and H ii relative to hydrogen respectively The ``extrapolateLow`` and ``extrapolateHigh`` attributes of the ``temperature`` and ``metallicity`` datasets specify how the cooling rate should be extrapolated in the low and high vale limits. Allowed options for these attributes are:
+   The ``temperature`` dataset should specify temperature (in Kelvin), while the ``metallicity`` dataset should give the
+   logarithmic metallicity relative to Solar (a value of -999 or less is taken to imply zero metallicity). The ``electronDensity``
+   dataset should specify the number density of electrons relative to hydrogen at each temperature/metallicity pair. Optionally
+   ``hiDensity`` and ``hiiDensity`` datasets may be added giving the number densities of H i and H ii relative to hydrogen
+   respectively The ``extrapolateLow`` and ``extrapolateHigh`` attributes of the ``temperature`` and ``metallicity`` datasets
+   specify how the electron density should be extrapolated in the low and high value limits. Allowed options for these attributes
+   are:
 
    ``zero``
       The electron density is set to zero beyond the relevant limit.
 
-   ``fixed``
+   ``fix``
       The electron density is held fixed at the value at the relevant limit.
 
-   ``power law``
-      The electron density is extrapolated assuming a power-law dependence beyond the relevant limit. This option is only allowed if the electron density is everywhere positive.
+   ``extrapolate``
+      The electron density is extrapolated as a power law beyond the relevant limit, with the logarithmic slope of the end interval of the table. At zero temperature (used to indicate that no temperature is defined), which a power law can not reach, the electron density is instead held fixed at its value at the lower limit. This option is only allowed if the electron density is everywhere positive.
 
    If the electron density is everywhere positive the interpolation will be done in the logarithmic of temperature, metallicity\ [#]_ and electron density. Otherwise, interpolation is linear in these quantities. The electron density is scaled assuming a linear dependence on hydrogen density.
 
@@ -161,7 +167,8 @@
           &                                                                             electronDensitySlopePrevious     , metallicitySlopePrevious   , &
           &                                                                             temperatureSlopePrevious         , metallicityChemicalPrevious, &
           &                                                                             temperatureChemicalPrevious      , hMetallicityPrevious       , &
-          &                                                                             hTemperaturePrevious
+          &                                                                             hTemperaturePrevious             , metallicityFactorsPrevious , &
+          &                                                                             temperatureFactorsPrevious
      integer         (c_size_t                        )                              :: iMetallicityPrevious             , iTemperaturePrevious
      type            (chemicalAbundances              )                              :: chemicalDensitiesPrevious
      double precision                                  , allocatable, dimension(:  ) :: metallicities                    , temperatures
@@ -269,15 +276,20 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation
 
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. For "extrapolate" the temperature is used unchanged - the interpolating factors then
+    ! extrapolate the (logarithmic) table linearly from its end interval, giving a power law.
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
-       case (extrapolationTypeZero%ID)
+       case (extrapolationTypeZero       %ID)
           cieFileElectronDensity=0.0d0
           return
-       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
+       case (extrapolationTypeFix        %ID)
           temperatureUse=self%temperatureMinimum
+       case (extrapolationTypeExtrapolate%ID)
+          ! A power law can not be extrapolated to zero temperature (which is used to indicate that no temperature is defined) - the
+          ! value at the end of the table is used instead, as for "fix".
+          if (temperatureUse <= 0.0d0) temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
@@ -285,7 +297,7 @@ contains
        case (extrapolationTypeZero%ID)
           cieFileElectronDensity=0.0d0
           return
-       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
+       case (extrapolationTypeFix %ID)
           temperatureUse=self%temperatureMaximum
        end select
     end if
@@ -346,7 +358,8 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation, numberDensityHydrogen
 
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. For "extrapolate" the temperature is used unchanged - the slope is then that of the end
+    ! interval of the table, consistent with the power-law extrapolation of the value.
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
@@ -354,7 +367,9 @@ contains
           cieFileElectronDensityTemperatureLogSlope=0.0d0
           return
        case (extrapolationTypeExtrapolate%ID)
-          temperatureUse=self%temperatureMinimum
+          ! Zero temperature can not be located in the logarithmic table - but the slope is that of the end interval at any
+          ! temperature below the table.
+          if (temperatureUse <= 0.0d0) temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
@@ -362,8 +377,6 @@ contains
        case (extrapolationTypeZero%ID,extrapolationTypeFix%ID)
           cieFileElectronDensityTemperatureLogSlope=0.0d0
           return
-       case (extrapolationTypeExtrapolate%ID)
-          temperatureUse=self%temperatureMaximum
        end select
     end if
     ! Handle out of range metallicities.
@@ -464,15 +477,20 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation
 
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. For "extrapolate" the temperature is used unchanged - the interpolating factors then
+    ! extrapolate the (logarithmic) table linearly from its end interval, giving a power law.
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
-       case (extrapolationTypeZero%ID)
+       case (extrapolationTypeZero       %ID)
           call chemicalDensities%reset()
           return
-       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
+       case (extrapolationTypeFix        %ID)
           temperatureUse=self%temperatureMinimum
+       case (extrapolationTypeExtrapolate%ID)
+          ! A power law can not be extrapolated to zero temperature (which is used to indicate that no temperature is defined) - the
+          ! value at the end of the table is used instead, as for "fix".
+          if (temperatureUse <= 0.0d0) temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
@@ -480,7 +498,7 @@ contains
        case (extrapolationTypeZero%ID)
           call chemicalDensities%reset()
           return
-       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
+       case (extrapolationTypeFix%ID)
           temperatureUse=self%temperatureMaximum
        end select
     end if
@@ -558,23 +576,24 @@ contains
     double precision                                      :: metallicityUse, temperatureUse
 
     ! Get interpolation in temperature.
-    if (temperature /= self%temperaturePrevious) then
+    if (temperature /= self%temperatureFactorsPrevious) then
        temperatureUse=temperature
        if (self%logarithmicTable) temperatureUse=log(temperatureUse)
-       self%iTemperaturePrevious=max(                                                         &
-            &                        min(                                                     &
-            &                            self%interpolatorTemperature%locate(temperatureUse), &
-            &                            self%temperatureCount-1                              &
-            &                           )                                                   , &
-            &                            1                                                    &
-            &                       )
-       self%hTemperaturePrevious=+(     temperatureUse                             -self%temperatures(self%iTemperaturePrevious)) &
-            &                    /(self%temperatures  (self%iTemperaturePrevious+1)-self%temperatures(self%iTemperaturePrevious))
+       self%iTemperaturePrevious      =max(                                                         &
+            &                              min(                                                     &
+            &                                  self%interpolatorTemperature%locate(temperatureUse), &
+            &                                  self%temperatureCount-1                              &
+            &                                 )                                                   , &
+            &                                  1                                                    &
+            &                             )
+       self%hTemperaturePrevious      =+(     temperatureUse                             -self%temperatures(self%iTemperaturePrevious)) &
+            &                          /(self%temperatures  (self%iTemperaturePrevious+1)-self%temperatures(self%iTemperaturePrevious))
+       self%temperatureFactorsPrevious=       temperature
     end if
     iTemperature=self%iTemperaturePrevious
     hTemperature=self%hTemperaturePrevious
     ! Get interpolation in metallicity.
-    if (metallicity /= self%metallicityPrevious) then
+    if (metallicity /= self%metallicityFactorsPrevious) then
        metallicityUse=max(metallicity,0.0d0)
        if     (                                               &
             &                    self%firstMetallicityIsZero  &
@@ -596,6 +615,7 @@ contains
           self%hMetallicityPrevious=+(     metallicityUse                             -self%metallicities(self%iMetallicityPrevious)) &
                &                    /(self%metallicities (self%iMetallicityPrevious+1)-self%metallicities(self%iMetallicityPrevious))
        end if
+       self%metallicityFactorsPrevious=metallicity
     end if
     iMetallicity=self%iMetallicityPrevious
     hMetallicity=self%hMetallicityPrevious
@@ -765,5 +785,8 @@ contains
     else
        self%atomicHydrogenCationChemicalIndex=-1
     end if
+    ! Reset the memoized interpolating factors, which refer to any previously read table.
+    self%temperatureFactorsPrevious=-1.0d0
+    self%metallicityFactorsPrevious=-1.0d0
     return
   end subroutine cieFileReadFile
