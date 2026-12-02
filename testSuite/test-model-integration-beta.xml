@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <parameters formatVersion="2" version="0.9.4">
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <lastModified/>
   <formatVersion>2</formatVersion>
@@ -76,9 +76,9 @@
     <toleranceAbsoluteMass value="1.0e-6"/>
     <scaleAbsoluteMass value="1.0e6"/>
   </componentDisk>
-  <componentHotHalo value="verySimpleDelayed">
+  <componentCGM value="verySimpleDelayed">
     <scaleRelativeMass value="1.0"/>
-  </componentHotHalo>
+  </componentCGM>
   <componentSatellite value="mergeTime"/>
   <componentSpheroid value="null"/>
   <componentSpin value="scalar"/>
@@ -161,12 +161,12 @@
     <timescaleMultiplier value="1.2044009774202384"/>
   </satelliteMergingTimescales>
   <!-- Hot atmosphere -->
-  <hotHaloOutflowReincorporation value="velocityMaximumScaling">
+  <circumgalacticMediumOutflowReincorporation value="velocityMaximum">
     <redshiftExponent value="-0.35071002436845261e+0"/>
     <timeScale value="+0.95502143265815487e+0"/>
     <timescaleMinimum value="+1.09920844058817300e-2"/>
     <velocityExponent value="-1.40599595975037690e-2"/>
-  </hotHaloOutflowReincorporation>
+  </circumgalacticMediumOutflowReincorporation>
 
   <!-- Accretion onto halos -->
   <accretionHaloTotal value="bertschinger"/>

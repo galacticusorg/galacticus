@@ -9,7 +9,7 @@
      after every accepted ODE step. -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f1fab6ba2b505dccf771da40f6acdc60ba758929" time="2026-11-03T01:20:53"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <!-- Task -->
   <task value="evolveForests"/>
@@ -19,7 +19,7 @@
   <componentBlackHole         value="null"    />
   <componentDarkMatterProfile value="scale"   />
   <componentDisk              value="standard"/>
-  <componentHotHalo           value="standard"/>
+  <componentCGM value="standard"/>
   <componentSatellite         value="orbiting"/>
   <componentSpheroid          value="null"    />
   <componentSpin              value="null"    />
@@ -61,10 +61,10 @@
   <accretionHalo value="zero"/>
 
   <!-- Hot halo gas model: a beta profile, with a finite central density. -->
-  <hotHaloMassDistribution value="betaProfile"/>
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
 
   <!-- Ram pressure: evaluated at the satellite's instantaneous orbital position. -->
-  <hotHaloRamPressureForce value="orbitalPosition"/>
+  <circumgalacticMediumRamPressureForce value="orbitalPosition"/>
 
   <!-- Galactic structure solver -->
   <galacticStructureSolver value="simple"/>
