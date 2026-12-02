@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of dark matter halo virial density contrasts based on the percolation analysis of :cite:t:`more_overdensity_2011`.
   !!}
@@ -31,6 +33,14 @@
    <description>
    A dark matter halo virial density contrast class based on the percolation analysis of :cite:t:`more_overdensity_2011`. The virial density contrast is computed to be consistent with a given friends-of-friends algorithm linking length using the percolation-theory-motivated calibration of :cite:t:`more_overdensity_2011`. Specifically, the friends-of-friends algorithm is assumed to link together particles forming an isodensity surface of density :math:`\rho = \bar{\rho} n_\mathrm{c}/b^3`, where :math:`\bar{\rho}` is the mean density of the universe, :math:`n_\mathrm{c}=0.652960` is a critical density for percolation as given by :cite:t:`more_overdensity_2011`, and :math:`b` is the linking length. Given this bounding density, the virial density contrast is found by requiring that the halo contain the required mass within such a bounding density, given the halo density profile.
    </description>
+   <allowedParameters>
+    <object variable="percolationObjects_" name="darkMatterProfileDMO"           source="parameters" function="Virial_Density_Contrast_Percolation_Allowed_Parameters_" module="Functions_Global"/>
+    <object variable="percolationObjects_" name="cosmologyParameters"            source="parameters" function="Virial_Density_Contrast_Percolation_Allowed_Parameters_" module="Functions_Global"/>
+    <object variable="percolationObjects_" name="cosmologyFunctions"             source="parameters" function="Virial_Density_Contrast_Percolation_Allowed_Parameters_" module="Functions_Global"/>
+    <object variable="percolationObjects_" name="darkMatterHaloScale"            source="parameters" function="Virial_Density_Contrast_Percolation_Allowed_Parameters_" module="Functions_Global"/>
+    <object variable="percolationObjects_" name="darkMatterProfileConcentration" source="parameters" function="Virial_Density_Contrast_Percolation_Allowed_Parameters_" module="Functions_Global"/>
+    <object variable="percolationObjects_" name="darkMatterProfileShape"         source="parameters" function="Virial_Density_Contrast_Percolation_Allowed_Parameters_" module="Functions_Global"/>
+   </allowedParameters>
   </virialDensityContrast>
   !!]
   type, extends(virialDensityContrastClass) :: virialDensityContrastPercolation
@@ -127,7 +137,7 @@ contains
     percolationObjects_ => Virial_Density_Contrast_Percolation_Objects_Constructor_(parameters)
     self=virialDensityContrastPercolation(linkingLength,cosmologyFunctions_,percolationObjects_)
     !![
-    <inputParametersValidate source="parameters"/>
+    <inputParametersValidate source="parameters" extraAllowedNames="tolerateDefinitionConversionFailure"/>
     <objectDestructor name="cosmologyFunctions_"/>
     !!]
     return

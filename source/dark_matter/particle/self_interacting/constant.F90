@@ -26,7 +26,10 @@ Contains a module which implements a self-interacting dark matter particle class
   !![
   <darkMatterParticle name="darkMatterParticleSelfInteractingDarkMatterConstant" docformat="rst">
    <description>
-   Provides a self-interacting dark matter particle.
+   A self-interacting dark matter particle with a constant (velocity-independent) self-interaction cross section per unit mass,
+   ``[crossSectionSelfInteraction]`` (in cm\ :math:`^2` g\ :math:`^{-1}`), and isotropic scattering. The total, momentum transfer,
+   viscosity, and effective cross sections all return this value. The particle mass is that of the ``darkMatterParticle`` object
+   which it wraps.
    </description>
   </darkMatterParticle>
   !!]

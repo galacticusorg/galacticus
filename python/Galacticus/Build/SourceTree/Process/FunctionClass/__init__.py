@@ -1435,7 +1435,16 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
         cls = non_abstract
         while cls is not None:
             if 'runTimeFileDependencies' in cls:
-                if not file_modification_added:
+                # The declaration nearest to the implementation overrides
+                # any inherited one. An implementation can so replace the
+                # dependencies of the implementation which it extends or,
+                # with an empty list of paths, remove them (e.g. for a file
+                # which is a cache generated from the parameters that the
+                # descriptor already includes).
+                paths = (
+                    cls['runTimeFileDependencies']
+                    .get('paths') or '').split()
+                if paths and not file_modification_added:
                     descriptor_code = (
                         "integer :: status\n"
                         "character(len=30) :: timeModification\n"
@@ -1448,13 +1457,11 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                     descriptor_modules['String_Handling'] = True
                     descriptor_modules['Error']           = True
                     file_modification_added = True
-                descriptor_code += (
-                    "if (includeFileModificationTimes_) then\n"
-                    "countRunTimeFileDependency=0\n"
-                )
-                paths = (
-                    cls['runTimeFileDependencies']
-                    .get('paths', '')).split()
+                if paths:
+                    descriptor_code += (
+                        "if (includeFileModificationTimes_) then\n"
+                        "countRunTimeFileDependency=0\n"
+                    )
                 for path in paths:
                     rank = 0
                     for declaration in potential_names.get(
@@ -1502,7 +1509,9 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                     if rank > 0:
                         for _ in range(rank):
                             descriptor_code += "end do\n"
-                descriptor_code += "end if\n"
+                if paths:
+                    descriptor_code += "end if\n"
+                break
             cls = (None if cls.get('extends') == directive['name']
                    else classes.get(cls.get('extends')))
         # Remember whether the parameter-loop section needs `parameterValues`
@@ -1574,6 +1583,10 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
     }
 
     # --- hashedDescriptor ---
+    # <workaround type="gfortran" PR="102845" url="https://gcc.gnu.org/bugzilla/show_bug.cgi?id=102845"/>
+    # The threadprivate cache of the previous descriptor and its hash is disabled (commented out
+    # in the generated code below) because of a memory leak with nested OpenMP parallelism, so
+    # the MD5 hash is recomputed on every call.
     directive_name = directive['name']
     hashed = (
         "logical                        :: includeSourceDigest_\n"
@@ -2010,8 +2023,19 @@ def _build_allowed_parameters_method(directive, classes_ordered, methods):
                             f"call self%{obj_name}%allowedParameters"
                             f"(allowedParameters,'{src}',.true.)\n"
                         )
+                    held_calls = []
                     for held in slot.get('held') or []:
                         parameters_present = True
+                        # An object declared without a function only has its
+                        # name allowed: its holder keeps no member on which a
+                        # function could be called. Several objects held in one
+                        # member share one call.
+                        if not held.get('function'):
+                            continue
+                        held_call = (held['variable'], held['function'])
+                        if held_call in held_calls:
+                            continue
+                        held_calls.append(held_call)
                         code += (
                             f"  if (associated(self%{held['variable']})) "
                             f"call {held['function']}(self%{held['variable']},"

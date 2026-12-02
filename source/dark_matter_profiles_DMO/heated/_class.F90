@@ -104,7 +104,7 @@ contains
       <defaultValue>.true.</defaultValue>
       <source>parameters</source>
       <description>
-      If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor accounting for the finite extent of the perturbing subhalo. If false, no such suppression is applied (restoring the behavior prior to the introduction of this factor).
+      If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor :math:`\min(1,M_\mathrm{sat}(&lt;r)/M_\mathrm{sat})`, where :math:`M_\mathrm{sat}(&lt;r)` is the mass of the perturbing subhalo within a distance :math:`r` (its distance from the center of the host) of its own center, to account for the finite extent of the subhalo. If false, no such suppression is applied (restoring the behavior prior to the introduction of this factor).
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
