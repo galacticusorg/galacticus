@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which implements an extension to the standard hot halo node component which supports a cold mode reservoir.
 !!}
@@ -202,16 +204,18 @@ contains
     !!{RST
     Set scales for properties of ``node``.
     !!}
-    use :: Abundances_Structure, only : unitAbundances
+    use :: Abundances_Structure, only : unitAbundances         , abs                 , max
     use :: Galacticus_Nodes    , only : nodeComponentBasic     , nodeComponentHotHalo, nodeComponentHotHaloColdMode, treeNode, &
          &                              defaultHotHaloComponent
     implicit none
     type            (treeNode            ), intent(inout), pointer :: node
     class           (nodeComponentHotHalo)               , pointer :: hotHalo
     class           (nodeComponentBasic  )               , pointer :: basic
-    double precision                      , parameter              :: scaleMassRelative   =1.0d-3
-    double precision                      , parameter              :: scaleRadiusRelative =1.0d+0
-    double precision                                               :: massVirial                 , radiusVirial, &
+    double precision                      , parameter              :: scaleMassRelative       =1.0d-3
+    double precision                      , parameter              :: scaleRadiusRelative     =1.0d+0
+    ! Absolute tolerance scale for abundances, relative to that for masses (see the standard hot halo component).
+    double precision                      , parameter              :: scaleMetallicityRelative=1.0d-2
+    double precision                                               :: massVirial                     , radiusVirial, &
          &                                                            velocityVirial
 
     ! Check if we are the default method.
@@ -227,9 +231,9 @@ contains
        massVirial    =basic%mass()
        radiusVirial  =darkMatterHaloScale_%radiusVirial  (node)
        velocityVirial=darkMatterHaloScale_%velocityVirial(node)
-       call    hotHalo%           massColdScale(               massVirial                            *scaleMassRelative)
-       call    hotHalo%     abundancesColdScale(unitAbundances*massVirial                            *scaleMassRelative)
-       call    hotHalo%angularMomentumColdScale(               massVirial*radiusVirial*velocityVirial*scaleMassRelative)
+       call    hotHalo%           massColdScale(                                                  massVirial                            *scaleMassRelative                           )
+       call    hotHalo%     abundancesColdScale(max(abs(hotHalo%abundancesCold()),unitAbundances*(massVirial                            *scaleMassRelative*scaleMetallicityRelative)))
+       call    hotHalo%angularMomentumColdScale(                                                  massVirial*radiusVirial*velocityVirial*scaleMassRelative                           )
     end select
     return
   end subroutine Node_Component_Hot_Halo_Cold_Mode_Scale_Set
