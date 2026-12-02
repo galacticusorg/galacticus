@@ -435,11 +435,11 @@ contains
     logical                                   , allocatable  , dimension(:)         :: isComputed
     double precision                                                                :: timeBigCrunch                               , timeGuess                     , &
          &                                                                             collapseThresholdMinimum                    , collapseThresholdMaximum      , &
-         &                                                                             collapseTimePrevious                        , collapseTimeUpperLimit        , &
-         &                                                                             timeUpperLimit                              , timePresent                   , &
-         &                                                                             overdensityPresent
+         &                                                                             collapseTimeUpperLimit                      , timeUpperLimit                , &
+         &                                                                             timePresent                                 , overdensityPresent
     type            (rangeLattice            )                                      :: lattice
-    logical                                                                         :: updateResult
+    logical                                                                         :: updateResult                                , useTable                      , &
+         &                                                                             extendTable
     integer                                                                         :: i
 
     ! Assume a successful calculation by default.
@@ -561,13 +561,13 @@ contains
           if (self%countTimeCollapsePerUnit <= 0.0d0) call Error_Report('`countTimeCollapsePerUnit` > 0 is required'//{introspection:location})
           if (self%countTimeCollapsePerUnit /= dble(nint(self%countTimeCollapsePerUnit))) call Error_Report('`countTimeCollapsePerUnit` must be an integer'//{introspection:location})
           ! Now extend the table if needed.
-          if     (                                                     &
-               &   .not.self%collapseThresholdInitialized              &
-               &  .or.                                                 &
-               &   criticalOverdensity < self%collapseThresholdMinimum &
-               &  .or.                                                 &
-               &   criticalOverdensity > self%collapseThresholdMaximum &
-               & ) then
+          useTable   =  .true.
+          extendTable=  .not.self%collapseThresholdInitialized              &
+               &       .or.                                                 &
+               &        criticalOverdensity < self%collapseThresholdMinimum &
+               &       .or.                                                 &
+               &        criticalOverdensity > self%collapseThresholdMaximum
+          if (extendTable) then
              ! Find the range to be spanned, and check that it does not require an excessive number of points. The check is made
              ! before the lattice is constructed, as an extreme request would overflow the integer lattice indices.
              if (self%collapseThresholdInitialized) then
@@ -591,6 +591,32 @@ contains
                   &               anchorEvery   =1                                              , &
                   &               latticeCurrent=self%collapseThreshold%lattice                   &
                   &              )
+             ! If the table is to be made, or extended to lower thresholds, check that its lowest threshold (the latest to collapse)
+             ! can be reached. In some cosmologies (e.g. those with a cosmological constant) there is a limit to how much the linear
+             ! growth factor can increase - and therefore some thresholds will never be reached, and the root finder would otherwise
+             ! extend its search to arbitrarily late times. As the lowest threshold lies below the requested one (by the margin
+             ! applied above), if it can not be reached but the requested one can, the requested one is solved for directly, without
+             ! extending the table.
+             if (.not.self%collapseThresholdInitialized .or. lattice%minimum() < self%collapseThresholdMinimum) then
+                if (.not.collapseReachable(lattice%minimum(),timeUpperLimit)) then
+                   if (collapseReachable(criticalOverdensity,timeUpperLimit)) then
+                      useTable=.false.
+                   else
+                      ! No solution for the collapse time exists. (The memoized collapse time is reset, so that a later call with
+                      ! the same arguments does not return a stale value.)
+                      self%criticalOverdensityPrevious=-huge(0.0d0)
+                      if (present(status)) then
+                         criticalOverdensityTimeOfCollapse=-huge(0.0d0)
+                         status                           =errorStatusOutOfRange
+                         return
+                      else
+                         call Error_Report('unable to bracket collapse time - this can happen in cosmologies with a upper bound to the linear growth (e.g. cosmological constant models)'//{introspection:location})
+                      end if
+                   end if
+                end if
+             end if
+          end if
+          if (useTable .and. extendTable) then
              call self%collapseThreshold%extend(lattice,isComputed)
              self%collapseThresholdMinimum=lattice%minimum()
              self%collapseThresholdMaximum=lattice%maximum()
@@ -622,7 +648,27 @@ contains
              self%criticalOverdensityTarget   =criticalOverdensity
              self%collapseThresholdInitialized=.true.
           end if
-          self%timeOfCollapsePrevious=self%collapseThreshold%interpolate(criticalOverdensity)
+          if (useTable) then
+             self%timeOfCollapsePrevious=self%collapseThreshold%interpolate(criticalOverdensity)
+          else
+             ! Solve directly for the requested threshold, with an initial guess constructed as for the tabulated points above, and
+             ! limited to the upper bound found when checking that the threshold can be reached.
+             self%criticalOverdensityTarget=+0.0d0
+             overdensityPresent            =-collapseTimeRoot(self%timeNow)
+             self%criticalOverdensityTarget=+criticalOverdensity
+             if (overdensityPresent > 0.0d0 .and. self%criticalOverdensityTarget > 0.0d0) then
+                timeGuess=+self%timeNow                     &
+                     &    *(                                &
+                     &      +overdensityPresent             &
+                     &      /self%criticalOverdensityTarget &
+                     &     )**1.5d0
+             else
+                timeGuess=+self%timeNow
+             end if
+             timeGuess=min(timeGuess,timeUpperLimit)
+             if (timeGuess >= timeBigCrunch) timeGuess=self%timeNow
+             self%timeOfCollapsePrevious=self%finderTimeOfCollapse%find(rootGuess=timeGuess)
+          end if
        else
           ! Check that we can find an upper bound to the collapse time. In some cosmologies (e.g. those with a cosmological
           ! constant) there is a limit to how much the linear growth factor can increase - and therefore some critical
@@ -646,28 +692,20 @@ contains
           else
              timeGuess=+timeUpperLimit
           end if
-          do while (collapseTimeRoot(timeUpperLimit) < 0.0d0)
-             timeUpperLimit        =+2.0d0                                          &
-                  &                 *                               timeUpperLimit
-             collapseTimePrevious  =+     collapseTimeUpperLimit
-             collapseTimeUpperLimit=+self%criticalOverdensityTarget                 &
-                  &                 -     collapseTimeRoot         (timeUpperLimit)
-             ! Check if the collapsing density has increased by some minimal amount as we doubled the time of collapse.
-             if     (                                                                                                      &
-                  &   collapseTimePrevious-collapseTimeUpperLimit < fractionTimeCollapseGrowthMinimum*collapseTimePrevious &
-                  &  .and.                                                                                                 &
-                  &   collapseTimeRoot(timeUpperLimit)            < 0.0d0                                                  &
-                  & ) then
-                ! It did not, suggesting that there is no solution for the collapse time.
-                if (present(status)) then
-                   criticalOverdensityTimeOfCollapse=-huge(0.0d0)
-                   status                           =errorStatusOutOfRange
-                   return
-                else
-                   call Error_Report('unable to bracket collapse time - this can happen in cosmologies with a upper bound to the linear growth (e.g. cosmological constant models)'//{introspection:location})
-                end if
+          ! The target is passed as an expression (i.e. a copy), as collapseReachable() assigns it to
+          ! self%criticalOverdensityTarget.
+          if (.not.collapseReachable((self%criticalOverdensityTarget),timeUpperLimit)) then
+             ! No solution for the collapse time exists. (The memoized collapse time is reset, so that a later call with the same
+             ! arguments does not return a stale value.)
+             self%criticalOverdensityPrevious=-huge(0.0d0)
+             if (present(status)) then
+                criticalOverdensityTimeOfCollapse=-huge(0.0d0)
+                status                           =errorStatusOutOfRange
+                return
+             else
+                call Error_Report('unable to bracket collapse time - this can happen in cosmologies with a upper bound to the linear growth (e.g. cosmological constant models)'//{introspection:location})
              end if
-          end do
+          end if
           ! Limit the guess to the upper bound found above (beyond which the root can not lie).
           timeGuess                  =min(timeGuess,timeUpperLimit)
           if (timeGuess >= timeBigCrunch) timeGuess=self%cosmologyFunctions_%cosmicTime(expansionFactor=1.0d0)
@@ -677,6 +715,51 @@ contains
     ! Return the memoized value.
     criticalOverdensityTimeOfCollapse=self%timeOfCollapsePrevious
     return
+
+  contains
+
+    logical function collapseReachable(target,timeUpper)
+      !!{RST
+      Return true if a perturbation of the given ``target`` linear theory overdensity (extrapolated to the present epoch) collapses
+      at some finite time (before any Big Crunch). Starting from the present epoch, the time is doubled until the perturbation
+      has collapsed, or until doubling the time no longer appreciably reduces the overdensity required for collapse (in which case
+      the linear growth factor is bounded, and the perturbation never collapses). If the perturbation collapses, ``timeUpper`` is
+      returned as an upper bound to its time of collapse. Sets the target overdensity used by the root function.
+      !!}
+      implicit none
+      double precision, intent(in   ) :: target
+      double precision, intent(  out) :: timeUpper
+      double precision                :: thresholdUpper, thresholdPrevious
+
+      collapseReachable             =  .true.
+      self%criticalOverdensityTarget=  target
+      timeUpper                     =  min(self%timeNow,timeBigCrunch)
+      thresholdUpper                =  +target                     &
+           &                           -collapseTimeRoot(timeUpper)
+      do while (collapseTimeRoot(timeUpper) < 0.0d0)
+         if (timeUpper >= timeBigCrunch) then
+            ! The perturbation does not collapse before the Big Crunch.
+            collapseReachable=.false.
+            exit
+         end if
+         timeUpper        =min(2.0d0*timeUpper,timeBigCrunch)
+         thresholdPrevious=+thresholdUpper
+         thresholdUpper   =+target                     &
+              &            -collapseTimeRoot(timeUpper)
+         ! Check if the collapsing density has decreased by some minimal amount as we doubled the time of collapse.
+         if     (                                                                                               &
+              &   thresholdPrevious-thresholdUpper < fractionTimeCollapseGrowthMinimum*thresholdPrevious         &
+              &  .and.                                                                                          &
+              &   collapseTimeRoot(timeUpper)      < 0.0d0                                                      &
+              & ) then
+            ! It did not, suggesting that there is no solution for the collapse time.
+            collapseReachable=.false.
+            exit
+         end if
+      end do
+      return
+    end function collapseReachable
+
   end function criticalOverdensityTimeOfCollapse
 
   double precision function collapseTimeRoot(time)
