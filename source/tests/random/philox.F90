@@ -26,7 +26,8 @@ Contains a program to test the Philox counter-based random number generator.
 program Test_Random_Philox
   !!{RST
   Tests the Philox counter-based random number generator. The raw sequence is compared with that of ``numpy.random.Philox``, and
-  the distributions of uniform, standard normal, Poisson, and bounded integer deviates are checked.
+  the distributions of uniform, standard normal, Poisson, and bounded integer deviates are checked, as is the restoration of a
+  serialized state.
   !!}
   use            :: Display                 , only : displayVerbositySet        , verbosityLevelStandard
   use, intrinsic :: ISO_C_Binding           , only : c_int64_t                  , c_long
@@ -35,13 +36,14 @@ program Test_Random_Philox
   implicit none
   integer                                      , parameter     :: countSamples         =4000000
   type            (randomNumberGeneratorPhilox)                :: generatorSequence                   , generatorCounter, &
-       &                                                          generatorDistribution
+       &                                                          generatorDistribution               , generatorRestored
   double precision                             , dimension(4)  :: uniform
   double precision                             , dimension(16) :: normalFirst                         , normalSecond
   double precision                                             :: x                                   , sum1            , &
        &                                                          sum2                                , sum4            , &
        &                                                          mean                                , variance
-  integer                                                      :: i                                   , k
+  integer                                                      :: i                                   , k               , &
+       &                                                          fileUnit
   integer         (c_long                     ), dimension(7)  :: countBins
   double precision                             , dimension(2)  :: meansPoisson         =[3.0d0,50.0d0]
 
@@ -133,6 +135,30 @@ program Test_Random_Philox
      countBins(k)=countBins(k)+1_c_long
   end do
   call Assert('bounded integers: uniform over [0,n-1]',dble(countBins)/dble(countSamples),spread(1.0d0/7.0d0,1,7),absTol=5.0d0*sqrt(6.0d0/49.0d0/dble(countSamples)))
+  ! Serialization: a generator (of a different seed) into which a stored state is read must continue the sequence exactly. An odd
+  ! number of normal deviates is drawn first, so that a deviate is held for the next call, and then a uniform deviate, so that the
+  ! current block of random bits is part used.
+  generatorSequence=randomNumberGeneratorPhilox(219_c_long)
+  generatorRestored=randomNumberGeneratorPhilox( 17_c_long)
+  do i=1,3
+     x=generatorSequence%standardNormalSample()
+  end do
+  x=generatorSequence%uniformSample()
+  open(newUnit=fileUnit,status='scratch',form='unformatted')
+  call generatorSequence%serializeRaw(fileUnit)
+  do i=1,8
+     normalFirst (2*i-1)=generatorSequence%standardNormalSample()
+     normalFirst (2*i  )=generatorSequence%uniformSample       ()
+  end do
+  rewind(fileUnit)
+  call generatorRestored%deserializeRaw(fileUnit)
+  close(fileUnit)
+  do i=1,8
+     normalSecond(2*i-1)=generatorRestored%standardNormalSample()
+     normalSecond(2*i  )=generatorRestored%uniformSample       ()
+  end do
+  call Assert('restored state continues the sequence',normalSecond                                        ,normalFirst,relTol=0.0d0)
+  call Assert('restored state retains the seed'      ,generatorRestored%seed() == generatorSequence%seed(),.true.                  )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
 end program Test_Random_Philox
