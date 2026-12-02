@@ -32,10 +32,10 @@
    ODE timestep, using a :galacticus-class:`accretionHaloClass` object to compute the mass and angular momentum accretion
    rates. ``allowNegativeCGMMass`` controls whether the :term:`CGM` gas mass is permitted to go negative (rates driving it
    negative are optionally truncated to zero). Gas accreted into the :term:`CGM` carries the specific angular momentum of material
-   accreted by the halo, limited to be non-negative, while gas removed from the :term:`CGM` carries the specific angular momentum
-   of the :term:`CGM` gas, so that the :term:`CGM` angular momentum can not become negative while its mass is
-   positive. ``angularMomentumAlwaysGrows`` instead forces :term:`CGM` angular momentum to only increase, treating all rates of
-   accretion of angular momentum as positive.
+   accreted by the halo---which may be negative, but then removes no more than the specific angular momentum of the :term:`CGM`
+   gas per unit mass accreted---while gas removed from the :term:`CGM` carries the specific angular momentum of the :term:`CGM`
+   gas, so that the :term:`CGM` angular momentum can not become negative while its mass is positive. ``angularMomentumAlwaysGrows``
+   instead forces :term:`CGM` angular momentum to only increase, treating all rates of accretion of angular momentum as positive.
    </description>
   </nodeOperator>
   !!]
@@ -91,8 +91,9 @@ contains
       <defaultValue>.false.</defaultValue>
       <description>
       Specifies whether or not negative rates of accretion of angular momentum into the hot halo will be treated as positive for
-      the purposes of computing the hot halo angular momentum. If false, accreted gas carries non-negative specific angular
-      momentum and removed gas carries the specific angular momentum of the hot halo gas.
+      the purposes of computing the hot halo angular momentum. If false, accreted gas carries the specific angular momentum of
+      material accreted by the halo (a negative value removing no more than the specific angular momentum of the hot halo gas per
+      unit mass accreted) and removed gas carries the specific angular momentum of the hot halo gas.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -562,11 +563,12 @@ contains
           rateAngularMomentumAccretionHot =abs(spin%angularMomentumSpecificAccreted()*rateMassAccretionHot )
           rateAngularMomentumAccretionCold=abs(spin%angularMomentumSpecificAccreted()*rateMassAccretionCold)
        else
-          ! Gas accreted into the CGM carries the specific angular momentum of material accreted by the halo, limited to be
-          ! non-negative. (The specific angular momentum of accreted material can be negative if the halo's angular momentum
-          ! decreases as it grows, as can happen if its spin is redrawn. Gas carrying negative angular momentum could drive the
-          ! angular momentum of the CGM negative while its mass remains positive.) Gas removed from the CGM carries the specific
-          ! angular momentum of that gas, so that the CGM angular momentum is reduced in proportion to its mass.
+          ! Gas accreted into the CGM carries the specific angular momentum of material accreted by the halo. (This can be
+          ! negative if the halo's angular momentum decreases as it grows, as can happen if its spin is redrawn. Gas carrying
+          ! negative angular momentum could drive the angular momentum of the CGM negative while its mass remains positive, so it
+          ! removes no more than the specific angular momentum of the CGM gas per unit mass accreted.) Gas removed from the
+          ! CGM carries the specific angular momentum of that gas, so that the CGM angular momentum is reduced in proportion to
+          ! its mass (subject to a numerical safeguard - see rateAngularMomentumCGM()).
           rateAngularMomentumAccretionHot    =rateAngularMomentumCGM(rateMassAccretionHot ,hotHalo%mass    (),hotHalo%angularMomentum    ())
           if (hotHalo%angularMomentumColdIsGettable()) then
              rateAngularMomentumAccretionCold=rateAngularMomentumCGM(rateMassAccretionCold,hotHalo%massCold(),hotHalo%angularMomentumCold())
@@ -614,19 +616,59 @@ contains
       !!{RST
       Return the rate of change of the angular momentum of a :term:`CGM` reservoir of the given ``mass`` and ``angularMomentum``
       due to accretion of gas at rate ``rateMass``. Accreted gas (``rateMass``\ :math:`>0`) carries the specific angular momentum
-      of material accreted by the halo, limited to be non-negative. Removed gas (``rateMass``\ :math:`<0`) carries the specific
-      angular momentum of the reservoir, or none if the reservoir mass is non-positive.
+      of material accreted by the halo. If that is negative it removes no more than the specific angular momentum of the
+      reservoir, :math:`\max(0,J)/M`, per unit mass accreted, so that the reservoir angular momentum decays smoothly towards zero
+      rather than being driven negative. (Switching negative accretion off abruptly when the reservoir angular momentum reaches
+      zero lets the ODE solver step past zero by an amount significant compared to the reservoir, while limiting the specific
+      angular momentum of accreted gas to be non-negative would bias that of the reservoir above that of the halo whenever the
+      halo's angular momentum decreases as it grows.) Removed gas (``rateMass``\ :math:`<0`) carries the specific angular momentum
+      of the reservoir, or none if the reservoir mass is non-positive.
+
+      The specific angular momentum of removed gas is limited to lie between zero and ``factorAngularMomentumSpecificMaximum``
+      times the larger of the mean specific angular momentum of the halo and that of material accreted by the halo. This limit is a
+      numerical safeguard, not physics: the rate of mass removal need not decrease as the reservoir empties, so as its mass passes
+      through zero the ratio of its angular momentum to its mass (both then dominated by numerical errors) can become arbitrarily
+      large, driving rates of change of angular momentum which the ODE solver can not follow. (In a quickTest model the specific
+      angular momentum of the hot-mode :term:`CGM` exceeds the mean of its halo by at most a factor of about 5, so the limit does
+      not bind for any reservoir of significant mass.)
       !!}
       implicit none
-      double precision, intent(in   ) :: rateMass, mass, angularMomentum
+      double precision, intent(in   ) :: rateMass                                   , mass, &
+           &                             angularMomentum
+      double precision, parameter     :: factorAngularMomentumSpecificMaximum=10.0d0
+      double precision                :: angularMomentumSpecificMaximum
 
       if      (rateMass > 0.0d0) then
-         rateAngularMomentumCGM=+max(0.0d0,spin%angularMomentumSpecificAccreted()) &
-              &                 *rateMass
+         if (spin%angularMomentumSpecificAccreted() >= 0.0d0) then
+            rateAngularMomentumCGM=+spin%angularMomentumSpecificAccreted()     &
+                 &                 *rateMass
+         else if (angularMomentum > 0.0d0 .and. mass > 0.0d0) then
+            if (-spin%angularMomentumSpecificAccreted()*mass < angularMomentum) then
+               rateAngularMomentumCGM=+spin%angularMomentumSpecificAccreted()  &
+                    &                 *rateMass
+            else
+               rateAngularMomentumCGM=-angularMomentum                         &
+                    &                 /mass                                    &
+                    &                 *rateMass
+            end if
+         else
+            rateAngularMomentumCGM=+0.0d0
+         end if
       else if (rateMass < 0.0d0 .and. mass > 0.0d0) then
-         rateAngularMomentumCGM=+angularMomentum                                   &
-              &                 /mass                                              &
-              &                 *rateMass
+         angularMomentumSpecificMaximum=+factorAngularMomentumSpecificMaximum          &
+              &                         *max(                                          &
+              &                              +spin %angularMomentum                ()  &
+              &                              /basic%mass                           (), &
+              &                              +spin %angularMomentumSpecificAccreted()  &
+              &                             )
+         if (max(0.0d0,angularMomentum) < angularMomentumSpecificMaximum*mass) then
+            rateAngularMomentumCGM=+max(0.0d0,angularMomentum)                         &
+                 &                 /mass                                               &
+                 &                 *rateMass
+         else
+            rateAngularMomentumCGM=+angularMomentumSpecificMaximum                     &
+                 &                 *rateMass
+         end if
       else
          rateAngularMomentumCGM=+0.0d0
       end if
