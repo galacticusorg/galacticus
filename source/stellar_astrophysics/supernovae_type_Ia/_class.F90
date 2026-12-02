@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which implements a class for calculations of Type Ia supernovae.
 !!}
@@ -50,6 +52,16 @@ module Supernovae_Type_Ia
    <method name="number" >
     <description>
     Return the cumulative number of Type Ia supernovae from a stellar population of the given ``initialMass``, ``age``, and ``metallicity``.
+    </description>
+    <type>double precision</type>
+    <pass>yes</pass>
+    <selfTarget>yes</selfTarget>
+    <argument>class           (initialMassFunctionClass), intent(inout), target :: initialMassFunction_                  </argument>
+    <argument>double precision                          , intent(in   )         :: initialMass         , age, metallicity</argument>
+   </method>
+   <method name="massEjected" >
+    <description>
+    Return the cumulative mass returned to the interstellar medium by Type Ia supernovae from a stellar population of the given ``initialMass``, ``age``, and ``metallicity``, excluding any mass already counted as ejected by the evolution of single stars (see :galacticus-class:`stellarAstrophysicsClass`). For example, in a single-degenerate binary the material accreted by the white dwarf from its companion is already counted as ejected by the companion, so only the mass of the white dwarf itself is included here. This is normalized in the same way as the ``number`` method.
     </description>
     <type>double precision</type>
     <pass>yes</pass>
