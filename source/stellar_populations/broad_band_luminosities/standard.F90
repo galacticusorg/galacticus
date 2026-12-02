@@ -402,10 +402,10 @@ contains
             mismatch=.false.
             do iLuminosity=1,size(luminosityIndex)
                if (luminosityIndex(iLuminosity) > size(table%isTabulated)) cycle
-               if (.not.table%isTabulated(luminosityIndex(iLuminosity))) cycle
-               if     (                                                                       &
+               if (.not.table%isTabulated(luminosityIndex(iLuminosity)))   cycle
+               if     (                                                                             &
                     &   table%filterIndex(luminosityIndex(iLuminosity)) /= filterIndex(iLuminosity) &
-                    &  .or.                                                                   &
+                    &  .or.                                                                         &
                     &   table%redshift   (luminosityIndex(iLuminosity)) /= redshift   (iLuminosity) &
                     & ) mismatch=.true.
             end do
@@ -414,14 +414,14 @@ contains
             ! Find the first mismatched index, and report it.
             do iLuminosity=1,size(luminosityIndex)
                if (luminosityIndex(iLuminosity) > size(table%isTabulated)) cycle
-               if (.not.table%isTabulated(luminosityIndex(iLuminosity))) cycle
-               if     (                                                                       &
+               if (.not.table%isTabulated(luminosityIndex(iLuminosity)))   cycle
+               if     (                                                                             &
                     &   table%filterIndex(luminosityIndex(iLuminosity)) == filterIndex(iLuminosity) &
-                    &  .and.                                                                  &
+                    &  .and.                                                                        &
                     &   table%redshift   (luminosityIndex(iLuminosity)) == redshift   (iLuminosity) &
                     & ) cycle
                 write (redshiftLabel,'(es16.9)') table%redshift(luminosityIndex(iLuminosity))
-                message=var_str('luminosity index ')//luminosityIndex(iLuminosity)                                                      // &
+                message=var_str('luminosity index ')//luminosityIndex(iLuminosity)                                 // &
                      &  ' was tabulated for filter "'//Filter_Name(table%filterIndex(luminosityIndex(iLuminosity)))// &
                      &  '" at redshift '//trim(adjustl(redshiftLabel))
                 write (redshiftLabel,'(es16.9)') redshift(iLuminosity)
