@@ -227,6 +227,10 @@ module Node_Component_Hot_Halo_Standard
   ! Parameters controlling absolute tolerance scales.
   double precision                                                    , parameter :: scaleMassRelative                                  =1.0d-3
   double precision                                                    , parameter :: scaleRadiusRelative                                =1.0d-1
+  ! Absolute tolerance scale for abundances, relative to that for masses. Abundances (total metals, and each element) are scaled by
+  ! their own magnitude, but by no less than this fraction of the mass scale. (Using the mass scale itself would allow errors in
+  ! metals and elements, which are a small fraction of the gas mass, that are large compared to their own mass.)
+  double precision                                                    , parameter :: scaleMetallicityRelative                           =1.0d-2
 
   ! Procedure pointer to mass distribution function.
   procedure       (Node_Component_Hot_Halo_Standard_Mass_Distribution), pointer   :: Node_Component_Hot_Halo_Standard_Mass_Distribution_
@@ -823,7 +827,7 @@ contains
     !!{RST
     Set scales for properties of ``node``.
     !!}
-    use :: Abundances_Structure         , only : unitAbundances
+    use :: Abundances_Structure         , only : abundances             , unitAbundances      , abs                         , max
     use :: Chemical_Abundances_Structure, only : unitChemicalAbundances
     use :: Galacticus_Nodes             , only : nodeComponentBasic     , nodeComponentHotHalo, nodeComponentHotHaloStandard, treeNode, &
          &                                       defaultHotHaloComponent
@@ -831,8 +835,10 @@ contains
     type            (treeNode            ), intent(inout), pointer :: node
     class           (nodeComponentHotHalo)               , pointer :: hotHalo
     class           (nodeComponentBasic  )               , pointer :: basic
-    double precision                                               :: massVirial    , radiusVirial, &
+    double precision                                               :: massVirial       , radiusVirial, &
          &                                                            velocityVirial
+    type            (abundances          ), save                   :: abundancesMinimum
+    !$omp threadprivate(abundancesMinimum)
 
     ! Check if we are the default method.
     if (.not.defaultHotHaloComponent%standardIsActive()) return
@@ -850,9 +856,10 @@ contains
        call    hotHalo%                    massScale(                        massVirial                               *scaleMassRelative   )
        call    hotHalo%           outflowedMassScale(                        massVirial                               *scaleMassRelative   )
        call    hotHalo%          unaccretedMassScale(                        massVirial                               *scaleMassRelative   )
-       call    hotHalo%              abundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-       call    hotHalo%    unaccretedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-       call    hotHalo%     outflowedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
+       abundancesMinimum=unitAbundances*(massVirial*scaleMassRelative*scaleMetallicityRelative)
+       call    hotHalo%              abundancesScale(max(abs(hotHalo%          abundances()),abundancesMinimum)                         )
+       call    hotHalo%    unaccretedAbundancesScale(max(abs(hotHalo%unaccretedAbundances()),abundancesMinimum)                         )
+       call    hotHalo%     outflowedAbundancesScale(max(abs(hotHalo% outflowedAbundances()),abundancesMinimum)                         )
        call    hotHalo%               chemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
        call    hotHalo%      outflowedChemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
        call    hotHalo%         angularMomentumScale(                        massVirial*radiusVirial*velocityVirial   *scaleMassRelative   )
@@ -860,7 +867,7 @@ contains
        call    hotHalo%             outerRadiusScale(                                   radiusVirial                  *scaleRadiusRelative )
        if (.not.hotHaloOutflowStripping_%neverStripped(node)) then
           call hotHalo%            strippedMassScale(                        massVirial                               *scaleMassRelative   )
-          call hotHalo%      strippedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
+          call hotHalo%      strippedAbundancesScale(max(abs(hotHalo%  strippedAbundances()),abundancesMinimum)                         )
           call hotHalo%       strippedChemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
        end if
     end select
