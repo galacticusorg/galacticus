@@ -23,9 +23,6 @@
   An implementation of cosmological density field mass variance which modifies another member of the class by offsetting for the peak-background split.
   !!}
 
-  use :: Cosmology_Functions , only : cosmologyFunctionsClass
-  use :: Cosmology_Parameters, only : cosmologyParametersClass
-
   !![
   <cosmologicalMassVariance name="cosmologicalMassVariancePeakBackgroundSplit" docformat="rst">
    <description>
@@ -39,9 +36,7 @@
      A cosmological mass variance class computing variance from a filtered power spectrum.
      !!}
      private
-     class           (cosmologyParametersClass     ), pointer :: cosmologyParameters_      => null()
      class           (cosmologicalMassVarianceClass), pointer :: cosmologicalMassVariance_ => null()
-     class           (cosmologyFunctionsClass      ), pointer :: cosmologyFunctions_       => null()
      class           (haloEnvironmentClass         ), pointer :: haloEnvironment_          => null()
      double precision                                         :: massBackground                     , factorMassEnvironment     , &
           &                                                      timePrevious                       , varianceBackgroundPrevious
@@ -82,8 +77,6 @@ contains
     type            (inputParameters                            ), intent(inout) :: parameters
     class           (haloEnvironmentClass                       ), pointer       :: haloEnvironment_
     class           (cosmologicalMassVarianceClass              ), pointer       :: cosmologicalMassVariance_
-    class           (cosmologyParametersClass                   ), pointer       :: cosmologyParameters_
-    class           (cosmologyFunctionsClass                    ), pointer       :: cosmologyFunctions_
     double precision                                                             :: factorMassEnvironment
 
     !![
@@ -97,21 +90,17 @@ contains
     </inputParameter>
     <objectBuilder class="haloEnvironment"          name="haloEnvironment_"          source="parameters"/>
     <objectBuilder class="cosmologicalMassVariance" name="cosmologicalMassVariance_" source="parameters"/>
-    <objectBuilder class="cosmologyParameters"      name="cosmologyParameters_"      source="parameters"/>
-    <objectBuilder class="cosmologyFunctions"       name="cosmologyFunctions_"       source="parameters"/>
     !!]
-    self=cosmologicalMassVariancePeakBackgroundSplit(factorMassEnvironment,haloEnvironment_,cosmologicalMassVariance_,cosmologyParameters_,cosmologyFunctions_)
+    self=cosmologicalMassVariancePeakBackgroundSplit(factorMassEnvironment,haloEnvironment_,cosmologicalMassVariance_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="haloEnvironment_"         />
     <objectDestructor name="cosmologicalMassVariance_"/>
-    <objectDestructor name="cosmologyParameters_"     />
-    <objectDestructor name="cosmologyFunctions_"      />
     !!]
     return
   end function variancePeakBackgroundSplitConstructorParameters
 
-  function variancePeakBackgroundSplitConstructorInternal(factorMassEnvironment,haloEnvironment_,cosmologicalMassVariance_,cosmologyParameters_,cosmologyFunctions_) result(self)
+  function variancePeakBackgroundSplitConstructorInternal(factorMassEnvironment,haloEnvironment_,cosmologicalMassVariance_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`cosmologicalMassVariancePeakBackgroundSplit` cosmological mass variance class.
     !!}
@@ -119,11 +108,9 @@ contains
     type            (cosmologicalMassVariancePeakBackgroundSplit)                        :: self
     class           (haloEnvironmentClass                       ), intent(in   ), target :: haloEnvironment_
     class           (cosmologicalMassVarianceClass              ), intent(in   ), target :: cosmologicalMassVariance_
-    class           (cosmologyParametersClass                   ), intent(in   ), target :: cosmologyParameters_
-    class           (cosmologyFunctionsClass                    ), intent(in   ), target :: cosmologyFunctions_
     double precision                                             , intent(in   )         :: factorMassEnvironment
     !![
-    <constructorAssign variables="factorMassEnvironment, *haloEnvironment_, *cosmologicalMassVariance_, *cosmologyParameters_, *cosmologyFunctions_"/>
+    <constructorAssign variables="factorMassEnvironment, *haloEnvironment_, *cosmologicalMassVariance_"/>
     !!]
 
     ! Evaluate and store the mass of the background.
@@ -145,37 +132,19 @@ contains
     !![
     <objectDestructor name="self%haloEnvironment_"         />
     <objectDestructor name="self%cosmologicalMassVariance_"/>
-    <objectDestructor name="self%cosmologyParameters_"     />
-    <objectDestructor name="self%cosmologyFunctions_"      />
     !!]
     return
   end subroutine variancePeakBackgroundSplitDestructor
 
   double precision function variancePeakBackgroundSplitSigma8(self)
     !!{RST
-    Return the value of :math:`\sigma_8`.
+    Return the value of :math:`\sigma_8`. This is the present-day, cosmological value, and so is left unchanged by the peak-background
+    split.
     !!}
-    use :: Cosmology_Parameters    , only : hubbleUnitsLittleH
-    use :: Numerical_Constants_Math, only : Pi
     implicit none
-    class           (cosmologicalMassVariancePeakBackgroundSplit), intent(inout) :: self
-    ! Radius for σ(M) normalization in Mpc/h.
-    double precision                                             , parameter     :: radiusNormalization=8.0d0
+    class(cosmologicalMassVariancePeakBackgroundSplit), intent(inout) :: self
 
-    variancePeakBackgroundSplitSigma8=self%rootVariance(                                                                  &
-         &                                              +(                                                                &
-         &                                                +4.0d0                                                          &
-         &                                                /3.0d0                                                          &
-         &                                                *Pi                                                             &
-         &                                               )                                                                &
-         &                                              *  self%cosmologyParameters_%OmegaMatter    (                  )  &
-         &                                              *  self%cosmologyParameters_%densityCritical(                  )  &
-         &                                              *(                                                                &
-         &                                                +radiusNormalization                                            &
-         &                                                /self%cosmologyParameters_%HubbleConstant (hubbleUnitsLittleH)  &
-         &                                               )**3                                                           , &
-         &                                                 self%cosmologyFunctions_ %cosmicTime     (1.0d0             )  &
-         &                                             )
+    variancePeakBackgroundSplitSigma8=self%cosmologicalMassVariance_%sigma8()
     return
   end function variancePeakBackgroundSplitSigma8
 
