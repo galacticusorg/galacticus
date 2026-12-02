@@ -171,8 +171,8 @@ program Test_Satellite_Virial_Orbit_Samplers
        &                                                                               darkMatterProfileDMO_ =darkMatterProfileDMO_         &
        &                                                                              )
   ! Build the nodes, and a random number generator for the tree from which the samplers draw.
-  call buildNode(host     ,massHost     )
-  call buildNode(satellite,massSatellite)
+  call buildNode(host            ,massHost            )
+  call buildNode(satellite       ,massSatellite       )
   call buildNode(hostMassive     ,massHostMassive     )
   call buildNode(satelliteMassive,massSatelliteMassive)
   tree%nodeBase => host
@@ -183,15 +183,15 @@ program Test_Satellite_Virial_Orbit_Samplers
   end select
   call tree%properties%initialize()
   ! Test each sampler in turn.
-  call Unit_Tests_Begin_Group("Benson (2005)")
+  call Unit_Tests_Begin_Group("Benson (2005)"             )
   virialOrbit_ => benson2005_
-  call sampleOrbits(satellite,host,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
-  call assertSample(satellite,host,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call sampleOrbits(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call assertSample(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
   call Unit_Tests_End_Group()
-  call Unit_Tests_Begin_Group("Jiang et al. (2015)")
+  call Unit_Tests_Begin_Group("Jiang et al. (2015)"       )
   virialOrbit_ => jiang2014_
-  call sampleOrbits(satellite,host,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
-  call assertSample(satellite,host,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call sampleOrbits(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call assertSample(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
   call Unit_Tests_End_Group()
   call Unit_Tests_Begin_Group("Jiang et al. (2015), γ < 0")
   call sampleOrbits(satelliteMassive,hostMassive,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
@@ -242,8 +242,8 @@ program Test_Satellite_Virial_Orbit_Samplers
   deallocate(benson2005Propagated_)
   call Unit_Tests_End_Group()
   ! Clean up.
-  call host     %destroy()
-  call satellite%destroy()
+  call host            %destroy()
+  call satellite       %destroy()
   call hostMassive     %destroy()
   call satelliteMassive%destroy()
   call Node_Components_Thread_Uninitialize()
@@ -295,7 +295,7 @@ contains
     ! d(√x)/dx = 1/(2√x), so the standard error of the root mean squared velocity is that of the mean squared velocity divided by
     ! twice the root mean squared velocity.
     errorVelocityTotalRootMeanSquared_=+sqrt(varianceTotalSquared/dble(countOrbits)) &
-         &                             /2.0d0                                       &
+         &                             /2.0d0                                        &
          &                             /velocityTotalRootMeanSquared_
     return
   end subroutine sampleOrbits
@@ -321,10 +321,10 @@ contains
     write (message,'(a,f9.4,a,f9.4,a,f7.4,a,f6.2,a)') '  √<V²>: sampled ',velocityTotalRootMeanSquared_,' km/s, distribution ',velocityTotalRootMeanSquaredReported,' km/s, standard error ',errorVelocityTotalRootMeanSquared_,' km/s, difference ',abs(velocityTotalRootMeanSquared_-velocityTotalRootMeanSquaredReported)/errorVelocityTotalRootMeanSquared_,'σ'
     call displayMessage(trim(message))
     ! Require the comparison to be sharp before making it, so that it can not pass by being imprecise.
-    call Assert('standard error of the mean tangential velocity is small'   ,errorVelocityTangential_          /velocityTangentialReported           < standardErrorMaximum,.true.)
-    call Assert('standard error of the root mean squared velocity is small' ,errorVelocityTotalRootMeanSquared_/velocityTotalRootMeanSquaredReported < standardErrorMaximum,.true.)
-    call Assert('sampled mean tangential velocity matches the distribution' ,abs(velocityTangentialMean_      -velocityTangentialReported          ) < widthBand*errorVelocityTangential_          ,.true.)
-    call Assert('sampled root mean squared velocity matches the distribution',abs(velocityTotalRootMeanSquared_-velocityTotalRootMeanSquaredReported) < widthBand*errorVelocityTotalRootMeanSquared_,.true.)
+    call Assert('standard error of the mean tangential velocity is small'    ,errorVelocityTangential_          /velocityTangentialReported            < standardErrorMaximum                        ,.true.)
+    call Assert('standard error of the root mean squared velocity is small'  ,errorVelocityTotalRootMeanSquared_/velocityTotalRootMeanSquaredReported  < standardErrorMaximum                        ,.true.)
+    call Assert('sampled mean tangential velocity matches the distribution'  ,abs(velocityTangentialMean_       -velocityTangentialReported          ) < widthBand*errorVelocityTangential_          ,.true.)
+    call Assert('sampled root mean squared velocity matches the distribution',abs(velocityTotalRootMeanSquared_ -velocityTotalRootMeanSquaredReported) < widthBand*errorVelocityTotalRootMeanSquared_,.true.)
     return
   end subroutine assertSample
 

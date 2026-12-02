@@ -34,9 +34,17 @@
   !![
   <virialOrbit name="virialOrbitJiang2014" docformat="rst">
    <description>
-   A virial orbits class which selects orbital parameters randomly from the distribution given by :cite:t:`jiang_orbital_2014`, including the mass and mass-ratio dependence of the distributions. If the virial density contrast definition differs from that used by :cite:t:`jiang_orbital_2014` then the orbit is assigned based on :cite:t:`jiang_orbital_2014`'s definition and then propagated to the virial radius relevant to the current definition of density contrast.
+   A virial orbits class which selects orbital parameters randomly from the distribution given by :cite:t:`jiang_orbital_2014`,
+   including the mass and mass-ratio dependence of the distributions. If the virial density contrast definition differs from that
+   used by :cite:t:`jiang_orbital_2014` then the orbit is assigned based on :cite:t:`jiang_orbital_2014`'s definition and then
+   propagated to the virial radius relevant to the current definition of density contrast.
 
-   The distribution of total velocity is a Voigt profile. Some of the fitted values of its Lorentzian width, :math:`\gamma`, given by :cite:t:`jiang_orbital_2014` are negative (e.g. the default for hosts above :math:`10^{13.5}\mathrm{M}_\odot` and mass ratios above :math:`0.05`). For :math:`\gamma &lt; 0` the Voigt function is negative in its wings, and so is not a probability density. In that case the density is clamped at zero, and renormalized to unit integral over the tabulated range, and both the sampled velocities and the reported moments (:math:`\langle V_\theta \rangle` and :math:`\sqrt{\langle V^2 \rangle}`) are computed from that clamped density.
+   The distribution of total velocity is a Voigt profile. Some of the fitted values of its Lorentzian width, :math:`\gamma`, given
+   by :cite:t:`jiang_orbital_2014` are negative (e.g. the default for hosts above :math:`10^{13.5}\mathrm{M}_\odot` and mass
+   ratios above :math:`0.05`). For :math:`\gamma &lt; 0` the Voigt function is negative in its wings, and so is not a probability
+   density. In that case the density is clamped at zero, and renormalized to unit integral over the tabulated range, and both the
+   sampled velocities and the reported moments (:math:`\langle V_\theta \rangle` and :math:`\sqrt{\langle V^2 \rangle}`) are
+   computed from that clamped density.
    </description>
    <deepCopy>
     <functionClass variables="virialDensityContrastDefinition_"/>
@@ -357,13 +365,13 @@ contains
                    ! then applied to the density when computing the moments below.
                    call self%voightDistributions(i,j)%populate(0.0d0,1)
                    do k=2,tableCount
-                      call self%voightDistributions(i,j)%populate(                                                                         &
-                           &                                      +self%voightDistributions(i,j)%y(k-1)                                    &
-                           &                                      +integratorDensity%integrate(                                            &
-                           &                                                                   self%voightDistributions(i,j)%x(k-1),       &
-                           &                                                                   self%voightDistributions(i,j)%x(k  )        &
-                           &                                                                  )                                          , &
-                           &                                      k                                                                        &
+                      call self%voightDistributions(i,j)%populate(                                                                    &
+                           &                                      +self%voightDistributions(i,j)%y(k-1)                               &
+                           &                                      +integratorDensity%integrate(                                       &
+                           &                                                                   self%voightDistributions(i,j)%x(k-1),  &
+                           &                                                                   self%voightDistributions(i,j)%x(k  )   &
+                           &                                                                  )                                     , &
+                           &                                      k                                                                   &
                            &                                     )
                    end do
                    densityNormalization=self%voightDistributions(i,j)%y(tableCount)
@@ -453,18 +461,18 @@ contains
       double precision, intent(in   ) :: velocityTotal
 
       jiang2014DistributionVelocityTangential=+jiang2014DistributionVelocityTotal(velocityTotal) &
-           &                                  *Pi                                        &
-           &                                  *                           velocityTotal  &
-           &                                  *(                                         &
-           &                                    +                         self%B(i,j)    &
-           &                                    -2.0d0*Bessel_Function_I1(self%B(i,j))   &
-           &                                    -2.0d0*Struve_Function_L1(self%B(i,j))   &
-           &                                   )                                         &
-           &                                  /4.0d0                                     &
-           &                                  /(                                         &
-           &                                    +1.0d0                                   &
-           &                                    +                         self%B(i,j)    &
-           &                                    -      exp               (self%B(i,j))   &
+           &                                  *Pi                                                &
+           &                                  *                                   velocityTotal  &
+           &                                  *(                                                 &
+           &                                    +                         self%B(i,j)            &
+           &                                    -2.0d0*Bessel_Function_I1(self%B(i,j))           &
+           &                                    -2.0d0*Struve_Function_L1(self%B(i,j))           &
+           &                                   )                                                 &
+           &                                  /4.0d0                                             &
+           &                                  /(                                                 &
+           &                                    +1.0d0                                           &
+           &                                    +                         self%B(i,j)            &
+           &                                    -      exp               (self%B(i,j))           &
            &                                  )
       return
     end function jiang2014DistributionVelocityTangential
@@ -477,7 +485,7 @@ contains
       double precision, intent(in   ) :: velocityTotal
 
       jiang2014DistributionVelocityTotalSquared=+jiang2014DistributionVelocityTotal(velocityTotal)    &
-           &                                    *                           velocityTotal **2
+           &                                    *                                   velocityTotal **2
       return
     end function jiang2014DistributionVelocityTotalSquared
 
@@ -491,10 +499,10 @@ contains
       double precision, intent(in   ) :: velocityTotal
 
       if (self%gamma(i,j) >= 0.0d0) then
-         jiang2014DistributionVelocityTotal=+voightDistribution%density(velocityTotal)
+         jiang2014DistributionVelocityTotal=+          voightDistribution%density             (velocityTotal)
       else
-         jiang2014DistributionVelocityTotal=+max(0.0d0,voightDistribution%density(velocityTotal)) &
-              &                             /densityNormalization
+         jiang2014DistributionVelocityTotal=+max(0.0d0,voightDistribution%density             (velocityTotal)) &
+              &                             /                             densityNormalization
       end if
       return
     end function jiang2014DistributionVelocityTotal
