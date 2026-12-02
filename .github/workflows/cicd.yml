@@ -1995,6 +1995,7 @@ jobs:
                 test-satellite-granule.py,
                 test-satellite-tidal-mass-loss-soliton-order.py,
                 test-transferFunctionHalfModeSlope.py,
+                test-transfer-function-negative-baryons.py,
                 test-galacticStructureStateDeallocateBug.py,
                 test-inactiveNumerics.py,
                 test-impulsiveHeating.py,

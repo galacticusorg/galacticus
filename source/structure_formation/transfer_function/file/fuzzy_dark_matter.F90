@@ -193,7 +193,10 @@ contains
       <source>parameters</source>
       <defaultValue>.false.</defaultValue>
       <description>
-      If true, negative values in the transfer function are allowed (and the absolute value is taken prior to interpolation). Otherwise, negative values result in an error.
+      If true, negative values in the transfer function are allowed (and the absolute value is taken prior to
+      interpolation). Otherwise, negative values result in an error. For a ``total`` transfer function this applies to the total:
+      its dark matter and baryon components are combined with their signs, so a baryon component which passes through zero is
+      accepted as long as the total stays positive.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
@@ -231,6 +234,8 @@ contains
     self%useLock                           =.true.
     ! No reference transfer function is used.
     self%transferFunctionReferenceAvailable=.false.
+    ! Negative values can be accepted through a parameter.
+    self%acceptNegativeValuesIsParameter   =.true.
     self%time                              =self%cosmologyFunctions_%cosmicTime(self%cosmologyFunctions_%expansionFactorFromRedshift(redshift))
     call self%readFile(fileName)
     return
