@@ -211,11 +211,11 @@ contains
     type            (treeNode            ), intent(inout), pointer :: node
     class           (nodeComponentHotHalo)               , pointer :: hotHalo
     class           (nodeComponentBasic  )               , pointer :: basic
-    double precision                      , parameter              :: scaleMassRelative   =1.0d-3
-    double precision                      , parameter              :: scaleRadiusRelative =1.0d+0
+    double precision                      , parameter              :: scaleMassRelative       =1.0d-3
+    double precision                      , parameter              :: scaleRadiusRelative     =1.0d+0
     ! Absolute tolerance scale for abundances, relative to that for masses (see the standard hot halo component).
     double precision                      , parameter              :: scaleMetallicityRelative=1.0d-2
-    double precision                                               :: massVirial                 , radiusVirial, &
+    double precision                                               :: massVirial                     , radiusVirial, &
          &                                                            velocityVirial
 
     ! Check if we are the default method.
@@ -231,9 +231,9 @@ contains
        massVirial    =basic%mass()
        radiusVirial  =darkMatterHaloScale_%radiusVirial  (node)
        velocityVirial=darkMatterHaloScale_%velocityVirial(node)
-       call    hotHalo%           massColdScale(               massVirial                            *scaleMassRelative)
-       call    hotHalo%     abundancesColdScale(max(abs(hotHalo%abundancesCold()),unitAbundances*(massVirial*scaleMassRelative*scaleMetallicityRelative)))
-       call    hotHalo%angularMomentumColdScale(               massVirial*radiusVirial*velocityVirial*scaleMassRelative)
+       call    hotHalo%           massColdScale(                                                  massVirial                            *scaleMassRelative                           )
+       call    hotHalo%     abundancesColdScale(max(abs(hotHalo%abundancesCold()),unitAbundances*(massVirial                            *scaleMassRelative*scaleMetallicityRelative)))
+       call    hotHalo%angularMomentumColdScale(                                                  massVirial*radiusVirial*velocityVirial*scaleMassRelative                           )
     end select
     return
   end subroutine Node_Component_Hot_Halo_Cold_Mode_Scale_Set
