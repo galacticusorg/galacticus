@@ -51,12 +51,13 @@ for i in range(len(haloIDs)):
     massParticles  = np.zeros(radius.shape[1])
     countParticles = np.zeros(radius.shape[1])
     for j in range(radius.shape[1]):
-        selectRadius     = r < radius[i,j]
-        massParticles[j] = np.count_nonzero(selectRadius)*float(massTable[0])
-    # Estimate the Poisson noise level.
-    noiseLevel = np.sqrt(mass[i,j]/float(massTable[0]))*float(massTable[0])
-    # Check that mass profiles agree with 0.1% and 3σ.
+        selectRadius      = r < radius[i,j]
+        countParticles[j] = np.count_nonzero(selectRadius)
+        massParticles [j] = countParticles[j]*float(massTable[0])
+    # Estimate the Poisson noise level at each radius.
+    noiseLevel = np.sqrt(mass[i,:]/float(massTable[0]))*float(massTable[0])
+    # Check that mass profiles agree within 0.1% or 3σ.
     if np.any((countParticles > 0.0) & (np.abs(massParticles-mass[i,:]) > 1.0e-3*mass[i,:]) & (np.abs(massParticles-mass[i,:]) > 3.0*noiseLevel)):
-        print(f"FAIL: mass profile does not match for halo {haloID}")
+        print(f"FAILED: mass profile does not match for halo {haloID}")
     else:
-        print(f"success: mass profile matches for halo {haloID}")
+        print(f"SUCCESS: mass profile matches for halo {haloID}")
