@@ -538,10 +538,10 @@ Additional methods for post-step tasks (i.e. things that should be done after ea
 .. code-block:: none
 
      !![
-     <postStepTask function="Node_Component_Hot_Halo_Standard_Post_Step"/>
+     <postStepTask function="Node_Component_CGM_Standard_Post_Step"/>
      !!]
 
-Here, ``Node_Component_Hot_Halo_Standard_Post_Step`` is the name of a subroutine which will be called to perform whatever tasks are required. The subroutine must have the following form:
+Here, ``Node_Component_CGM_Standard_Post_Step`` is the name of a subroutine which will be called to perform whatever tasks are required. The subroutine must have the following form:
 
 .. code-block:: none
 

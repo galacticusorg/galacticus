@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Modifications needed to change the original multi-tree postprocessing model into one that performs postprocessing. -->
+<changes>
+  <!-- Change the HDF5 output name. -->
+  <change type="update" path="outputFileName" value="testSuite/outputs/postprocessing-multiTree-postprocessed.hdf5"/>
+  <!-- Switch to the postprocessing task. -->
+  <change type="replaceOrAppend" path="task">
+    <task value="postprocessForests">
+      <fileName value="testSuite/outputs/postprocessing-multiTree-original.dat"/>
+    </task>
+  </change>
+  <!-- Remove the full-state output. -->
+  <change type="remove" path="mergerTreeOutputter/mergerTreeOutputter[@value='fullState']"/>
+</changes>

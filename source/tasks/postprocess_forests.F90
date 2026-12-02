@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   use :: Galacticus_Nodes          , only : nodeHierarchyWrapper
   use :: Node_Components           , only : nodeComponentsWrapper
   use :: Input_Parameters          , only : inputParameters
@@ -239,8 +241,9 @@ contains
     implicit none
     class           (taskPostprocessForests), intent(inout), target   :: self
     integer                                 , intent(  out), optional :: status
-    type            (mergerTree            ), pointer      , save     :: tree
-    !$omp threadprivate(tree)
+    type            (mergerTree            ), pointer      , save     :: tree            , treeCurrent, &
+         &                                                               treePrevious
+    !$omp threadprivate(tree,treeCurrent,treePrevious)
     type            (inputParameters       ), allocatable  , save     :: parameters
     !$omp threadprivate(parameters)
     type            (lockDescriptor        )               , save     :: fileLock
@@ -315,9 +318,14 @@ contains
        if (finished) cycle
        ! Postprocess the tree by calling the outputter.
        call mergerTreeOutputter_%outputTree(tree,indexOutput,self%outputTimes_%time(indexOutput))
-       ! Destroy the tree.
-       call tree%destroy()
-       deallocate(tree)
+       ! Destroy every tree of the forest.
+       treeCurrent => tree
+       do while (associated(treeCurrent))
+          treePrevious => treeCurrent
+          treeCurrent  => treeCurrent%nextTree
+          call treePrevious%destroy()
+          deallocate(treePrevious)
+       end do
        tree => null()
     end do
     !$omp barrier

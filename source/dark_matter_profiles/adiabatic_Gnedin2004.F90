@@ -128,7 +128,10 @@ contains
       <defaultValue>var_str('fallThrough')</defaultValue>
       <source>parameters</source>
       <description>
-      Selects how solutions are computed when no analytic solution is available. If set to "``fallThrough``" then the solution ignoring adiabatic contraction by baryons is used, while if set to "``numerical``" then numerical solvers are used to find solutions.
+      Selects how solutions are computed when no analytic solution is available. If set to "``fallThrough``" then the solution
+      ignoring adiabatic contraction by baryons (i.e. that of the dark matter-only profile scaled by the dark matter fraction,
+      :math:`1-\Omega_\mathrm{b}/\Omega_\mathrm{M}`) is used, while if set to "``numerical``" then numerical solvers are used to
+      find solutions.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -136,7 +139,11 @@ contains
       <defaultValue>.true.</defaultValue>
       <source>parameters</source>
       <description>
-      If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor :math:`\min(1,M_\mathrm{sat}(&lt;r)/M_\mathrm{sat})`, where :math:`M_\mathrm{sat}(&lt;r)` is the mass of the perturbing subhalo within a distance :math:`r` (its distance from the center of the host) of its own center, to account for the finite extent of the subhalo. If false, no such suppression is applied (restoring the behavior prior to the introduction of this factor).
+      If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor
+      :math:`\min(1,M_\mathrm{sat}(&lt;r)/M_\mathrm{sat})`, where :math:`M_\mathrm{sat}(&lt;r)` is the mass of the perturbing
+      subhalo within a distance :math:`r` (its distance from the center of the host) of its own center, to account for the finite
+      extent of the subhalo. If false, no such suppression is applied (restoring the behavior prior to the introduction of this
+      factor).
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters"  name="cosmologyParameters_"  source="parameters"/>
@@ -201,20 +208,21 @@ contains
     Return the dark matter mass distribution for the given ``node``.
     !!}
     use :: Galactic_Structure_Options, only : componentTypeDarkHalo                       , massTypeDark                       , massTypeBaryonic             , weightByMass
-    use :: Mass_Distributions        , only : massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionCollisionless, massDistributionSpherical    , kinematicsDistributionClass, &
-         &                                    sphericalAdiabaticGnedin2004Initializor     , kinematicsDistributionUndecorator  , nonAnalyticSolversFallThrough
+    use :: Mass_Distributions        , only : massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionCollisionless, massDistributionSpherical    , kinematicsDistributionClass          , &
+         &                                    sphericalAdiabaticGnedin2004Initializor     , kinematicsDistributionUndecorator  , nonAnalyticSolversFallThrough, kinematicsDistributionSphericalScaler
     implicit none
     class           (massDistributionClass                  ), pointer                 :: massDistribution_
-    class           (kinematicsDistributionClass            ), pointer                 :: kinematicsDistribution_      , kinematicsDistribution__
+    class           (kinematicsDistributionClass            ), pointer                 :: kinematicsDistribution_          , kinematicsDistribution__ , &
+         &                                                                                kinematicsDistributionDarkMatter_
     class           (darkMatterProfileAdiabaticGnedin2004   ), intent(inout), target   :: self
     type            (treeNode                               ), intent(inout), target   :: node
     type            (enumerationWeightByType                ), intent(in   ), optional :: weightBy
     integer                                                  , intent(in   ), optional :: weightIndex
-    class           (massDistributionClass                  ), pointer                 :: massDistributionDecorated    , massDistributionBaryonic
-    double precision                                                                   :: massBaryonicSelfTotal        , massBaryonicTotal        , &
-         &                                                                                darkMatterDistributedFraction, initialMassFraction
+    class           (massDistributionClass                  ), pointer                 :: massDistributionDecorated        , massDistributionBaryonic
+    double precision                                                                   :: massBaryonicSelfTotal            , massBaryonicTotal        , &
+         &                                                                                darkMatterDistributedFraction    , initialMassFraction
     procedure       (sphericalAdiabaticGnedin2004Initializor), pointer                 :: initializationFunction
-    class           (*                                      ), pointer                 :: initializationSelf           , initializationArgument
+    class           (*                                      ), pointer                 :: initializationSelf               , initializationArgument
     !![
     <optionalArgument name="weightBy" defaultsTo="weightByMass" />
     !!]
@@ -265,17 +273,37 @@ contains
           !!]
           kinematicsDistribution__ => massDistributionDecorated%kinematicsDistribution()
           if (self%nonAnalyticSolver == nonAnalyticSolversFallThrough) then
+             ! The undecorated solution is that of the initial, uncontracted dark matter profile - the dark matter-only profile
+             ! scaled by the dark matter fraction - so scale the kinematics distribution to match.
+             allocate(kinematicsDistributionSphericalScaler :: kinematicsDistributionDarkMatter_)
+             select type (kinematicsDistributionDarkMatter_)
+             type is (kinematicsDistributionSphericalScaler)
+                !![
+		<referenceConstruct object="kinematicsDistributionDarkMatter_">
+		  <constructor>
+		    kinematicsDistributionSphericalScaler(                                                      &amp;
+		     &amp;                               factorScalingLength    =     1.0d0                   , &amp;
+		     &amp;                               factorScalingMass      =self%darkMatterFraction      , &amp;
+		     &amp;                               kinematicsDistribution_=     kinematicsDistribution__  &amp;
+		     &amp;                              )
+		  </constructor>
+		</referenceConstruct>
+                !!]
+             end select
              allocate(kinematicsDistributionUndecorator :: kinematicsDistribution_)
              select type (kinematicsDistribution_)
              type is (kinematicsDistributionUndecorator  )
                 !![
 		<referenceConstruct object="kinematicsDistribution_">
 		  <constructor>
-		    kinematicsDistributionUndecorator(kinematicsDistribution__)
+		    kinematicsDistributionUndecorator(kinematicsDistributionDarkMatter_)
 		  </constructor>
 		</referenceConstruct>
              !!]
              end select
+             !![
+	     <objectDestructor name="kinematicsDistributionDarkMatter_"/>
+             !!]
           else
              allocate(kinematicsDistributionCollisionless :: kinematicsDistribution_)
              select type (kinematicsDistribution_)

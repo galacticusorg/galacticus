@@ -21,7 +21,7 @@
   Implementation of a simple ram pressure stripping for spherically-symmetric systems.
   !!}
 
-  use :: Hot_Halo_Ram_Pressure_Forces, only : hotHaloRamPressureForceClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : hotHaloRamPressureForceClass
 
   !![
   <ramPressureStripping name="ramPressureStrippingSimpleSpherical" docformat="rst">

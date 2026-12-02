@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import re
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
@@ -17,6 +18,10 @@ import numpy as np
 #    cooling function which does not depend on epoch). With the beta-profile (beta=2/3) density of the hot gas, rho = rho_0/(1+r^2/r_0^2),
 #    the cooling rate, 4 pi r_c^2 rho(r_c) dr_c/dt, is then K t_a^{1/2}/(1+B t_a) for constants K and B. So t_a^{1/2}/rate must be
 #    exactly linear in t_a between formation events - which holds only if t_a is measured from the most recent formation event.
+#
+# 3. The time available for cooling of the Benson & Bower (2010) model is evolved, so is known only at the time of the node on which
+#    it is evaluated, and would remain frozen at its value at formation. The model must therefore refuse to run with that time
+#    available for cooling, reporting the conflicting exclusive claims of the two classes before any tree is evolved.
 # Andrew Benson, Claude (19-November-2026)
 
 def mainBranch(fileName):
@@ -92,3 +97,31 @@ if intervals == 0:
     print("FAILED: no intervals between formation events with at least three outputs with cooling")
 elif not failed:
     print(f"SUCCESS: (time available)^1/2/(cooling rate) is linear in the time available since formation in all {intervals} intervals between formation events")
+
+# Model with the Benson & Bower (2010) time available for cooling, which must be rejected.
+tree       = ET.parse("parameters/coolingRateCole2000.xml")
+parameters = tree.getroot()
+parameters.find("coolingTimeAvailable").set("value","bensonBower2010")
+parameters.find("outputFileName").set("value","testSuite/outputs/coolingRateCole2000BensonBower2010.hdf5")
+tree.write("outputs/coolingRateCole2000BensonBower2010.xml")
+status   = subprocess.run("cd ..; ./Galacticus.exe testSuite/outputs/coolingRateCole2000BensonBower2010.xml",shell=True,capture_output=True)
+log      = status.stdout.decode()+status.stderr.decode()
+failures = []
+if status.returncode == 0:
+    failures.append("the model with the bensonBower2010 time available for cooling ran to completion")
+else:
+    for expected, description in (
+            ("claims exclusive responsibility for 'cooling:timeAvailable:growth'", "the conflicting fact"                   ),
+            ("by the `cole2000` cooling rate"                                    , "the cooling rate claimant"              ),
+            ("by the `bensonBower2010` time available for cooling"               , "the time available for cooling claimant"),
+    ):
+        if expected not in log:
+            failures.append(f"the error report does not give {description}")
+    if re.search(r"evolving (?:forest|tree)",log,re.IGNORECASE):
+        failures.append("the conflict was not reported before trees were evolved")
+if failures:
+    print(log[-3000:])
+    for failure in failures:
+        print(f"FAILED: {failure}")
+else:
+    print("SUCCESS: the bensonBower2010 time available for cooling is rejected before any tree is evolved")
