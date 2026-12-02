@@ -70,7 +70,8 @@
      class           (criticalOverdensityClass         ), pointer                   :: criticalOverdensity_         => null()
      class           (linearGrowthClass                ), pointer                   :: linearGrowth_                => null()
      type            (powerSpectrumWindowFunctionTopHat), pointer                   :: powerSpectrumWindowFunction_ => null()
-     double precision                                                               :: wavenumberMaximum                     , fractionBaryonsUniversal
+     double precision                                                               :: wavenumberMaximum                     , fractionBaryonsUniversal, &
+          &                                                                            equationOfState0                      , equationOfStateA
      logical                                                                        :: wavenumberMaximumReached              , initialized
      integer                                                                        :: countPerDecade
      type            (table1dGeneric                   )                            :: perturbationsDarkMatter               , perturbationsBaryons
@@ -165,6 +166,7 @@ contains
     Internal constructor for the :galacticus-class:`accretionHaloIsocurvature` halo accretion class.
     !!}
     use :: Cosmology_Parameters , only : hubbleUnitsLittleH
+    use :: Interfaces_CLASS     , only : Interface_CLASS_Dark_Energy
     implicit none
     type   (accretionHaloIsocurvature), target                :: self
     class  (accretionHaloClass       ), intent(in   ), target :: accretionHalo_
@@ -186,6 +188,8 @@ contains
     ! Compute mean baryon fraction.
     self%fractionBaryonsUniversal=+self%cosmologyParameters_%OmegaBaryon() &
          &                        /self%cosmologyParameters_%OmegaMatter()
+    ! Find the parameters of the dark energy equation of state to pass to CLASS.
+    call Interface_CLASS_Dark_Energy(self%cosmologyFunctions_,self%equationOfState0,self%equationOfStateA)
     ! Construct a window function.
     allocate(self%powerSpectrumWindowFunction_)
     !![
@@ -456,7 +460,9 @@ contains
                &                                                      self%countPerDecade          , &
                &                             wavenumberMaximumReached=self%wavenumberMaximumReached, &
                &                             perturbationsDarkMatter =self%perturbationsDarkMatter , &
-               &                             perturbationsBaryons    =self%perturbationsBaryons      &
+               &                             perturbationsBaryons    =self%perturbationsBaryons    , &
+               &                             equationOfState0        =self%equationOfState0        , &
+               &                             equationOfStateA        =self%equationOfStateA          &
                &                            )
        end if
        ! Extend the table of correlations onto the new lattice, preserving those already computed. Each is an integral over the

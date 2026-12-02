@@ -44,7 +44,7 @@
 
   interface coolingRateMainBranchOnly
      !!{RST
-     Constructors for the cut off cooling rate class.
+     Constructors for the main branch only cooling rate class.
      !!}
      module procedure mainBranchOnlyConstructorParameters
      module procedure mainBranchOnlyConstructorInternal
@@ -54,7 +54,7 @@ contains
 
   function mainBranchOnlyConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the cut off cooling rate class which builds the object from a parameter set.
+    Constructor for the main branch only cooling rate class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -75,7 +75,7 @@ contains
 
   function mainBranchOnlyConstructorInternal(coolingRate_) result(self)
     !!{RST
-    Internal constructor for the cut off cooling rate class.
+    Internal constructor for the main branch only cooling rate class.
     !!}
     type (coolingRateMainBranchOnly)                        :: self
     class(coolingRateClass         ), intent(in   ), target :: coolingRate_
@@ -88,7 +88,7 @@ contains
 
   subroutine mainBranchOnlyDestructor(self)
     !!{RST
-    Destructor for the cut off cooling rate class.
+    Destructor for the main branch only cooling rate class.
     !!}
     implicit none
     type(coolingRateMainBranchOnly), intent(inout) :: self

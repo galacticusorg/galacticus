@@ -26,6 +26,10 @@
    <description>
    A chemical state class that computes the chemical state using the  Cloudy code and under the assumption of collisional ionization equilibrium with no molecular contribution. Abundances are Solar, except for zero metallicity calculations which use  Cloudy's "primordial" metallicity. The helium abundance for non-zero metallicity is scaled between primordial and Solar values linearly with metallicity. The  Cloudy code will be downloaded and run to compute the cooling function as needed, which will then be stored for future use. As this process is slow, a precomputed table is provided with Galacticus. If metallicities outside the range tabulated in this file are required it will be regenerated with an appropriate range.
    </description>
+   <!-- The table is computed by Cloudy (or shipped precomputed in the static datasets) and is rewritten whenever its metallicity
+        range is extended, so it is not a run-time dependency. This class never sets the inherited fileName, so the descriptor
+        has never included the table in any case. -->
+   <runTimeFileDependencies paths=""/>
   </chemicalState>
   !!]
   type, extends(chemicalStateCIEFile) :: chemicalStateAtomicCIECloudy

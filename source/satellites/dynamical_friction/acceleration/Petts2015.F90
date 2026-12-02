@@ -70,7 +70,6 @@ contains
     implicit none
     type   (satelliteDynamicalFrictionPetts2015)                :: self
     type   (inputParameters                    ), intent(inout) :: parameters
-    class  (darkMatterHaloScaleClass           ), pointer       :: darkMatterHaloScale_
     class  (darkMatterProfileDMOClass          ), pointer       :: darkMatterProfileDMO_
     class  (cosmologyParametersClass           ), pointer       :: cosmologyParameters_
     class  (dynamicalFrictionGaseousClass      ), pointer       :: dynamicalFrictionGaseous_
@@ -86,14 +85,12 @@ contains
       <source>parameters</source>
     </inputParameter>
     <objectBuilder class="cosmologyParameters"      name="cosmologyParameters_"      source="parameters"/>
-    <objectBuilder class="darkMatterHaloScale"      name="darkMatterHaloScale_"      source="parameters"/>
     <objectBuilder class="darkMatterProfileDMO"     name="darkMatterProfileDMO_"     source="parameters"/>
     <objectBuilder class="dynamicalFrictionGaseous" name="dynamicalFrictionGaseous_" source="parameters"/>
     !!]
-    self=satelliteDynamicalFrictionPetts2015(logarithmCoulombApproximate,cosmologyParameters_,darkMatterHaloScale_,darkMatterProfileDMO_,dynamicalFrictionGaseous_)
+    self=satelliteDynamicalFrictionPetts2015(logarithmCoulombApproximate,cosmologyParameters_,darkMatterProfileDMO_,dynamicalFrictionGaseous_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="darkMatterHaloScale_"     />
     <objectDestructor name="darkMatterProfileDMO_"    />
     <objectDestructor name="cosmologyParameters_"     />
     <objectDestructor name="dynamicalFrictionGaseous_"/>
@@ -101,19 +98,18 @@ contains
     return
   end function petts2015ConstructorParameters
 
-  function petts2015ConstructorInternal(logarithmCoulombApproximate,cosmologyParameters_,darkMatterHaloScale_,darkMatterProfileDMO_,dynamicalFrictionGaseous_) result(self)
+  function petts2015ConstructorInternal(logarithmCoulombApproximate,cosmologyParameters_,darkMatterProfileDMO_,dynamicalFrictionGaseous_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`satelliteDynamicalFrictionPetts2015` satellite dynamical friction class.
     !!}
     implicit none
     type   (satelliteDynamicalFrictionPetts2015)                        :: self
     class  (cosmologyParametersClass           ), intent(in   ), target :: cosmologyParameters_
-    class  (darkMatterHaloScaleClass           ), intent(in   ), target :: darkMatterHaloScale_
     class  (darkMatterProfileDMOClass          ), intent(in   ), target :: darkMatterProfileDMO_
     class  (dynamicalFrictionGaseousClass      ), intent(in   ), target :: dynamicalFrictionGaseous_
     logical                                     , intent(in   )         :: logarithmCoulombApproximate
     !![
-    <constructorAssign variables="logarithmCoulombApproximate, *cosmologyParameters_, *darkMatterHaloScale_, *darkMatterProfileDMO_, *dynamicalFrictionGaseous_"/>
+    <constructorAssign variables="logarithmCoulombApproximate, *cosmologyParameters_, *darkMatterProfileDMO_, *dynamicalFrictionGaseous_"/>
     !!]
 
     ! Ensure that required methods are supported.
@@ -132,7 +128,6 @@ contains
 
     !![
     <objectDestructor name="self%cosmologyParameters_" />
-    <objectDestructor name="self%darkMatterHaloScale_" />
     <objectDestructor name="self%darkMatterProfileDMO_"/>
     !!]
     return
