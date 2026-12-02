@@ -39,8 +39,9 @@ import h5py
 import lxml.etree as etree
 import numpy as np
 
-parameterFile = "testSuite/parameters/luminosityFunctionHalpha.xml"
-analysisName  = "luminosityFunctionHalphaSobral2013HiZELSZ1"
+parameterFile  = "testSuite/parameters/luminosityFunctionHalpha.xml"
+analysisName   = "luminosityFunctionHalphaSobral2013HiZELSZ1"
+treesPerDecade = 20
 
 os.makedirs("outputs", exist_ok=True)
 
@@ -82,6 +83,10 @@ def run(label, analysisElement):
     for child in list(analyses):
         analyses.remove(child)
     analyses.append(analysisElement)
+    # More trees than the base model, so that the luminosity function does not rest on a few galaxies. (With the 2 trees per
+    # decade of the base model only one galaxy formed stars in its disk recently enough to emit in H-alpha, so small changes in the
+    # history of that one galaxy could empty the luminosity function.)
+    parameters.find("mergerTreeBuildMasses/treesPerDecade").set("value", str(treesPerDecade))
     # Outputs spanning the first HiZELS redshift interval (z=0.401+/-0.010).
     parameters.find("outputTimes/redshifts").set("value", "0.38 0.39 0.40 0.41 0.42")
     # More strongly accreting black holes, so that AGN emission is significant.
