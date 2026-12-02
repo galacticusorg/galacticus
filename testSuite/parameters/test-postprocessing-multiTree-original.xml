@@ -74,8 +74,6 @@
     <presetScaleRadii value="false"/>
     <presetAngularMomenta value="false"/>
     <presetAngularMomenta3D value="false"/>
-    <presetSpins value="false"/>
-    <presetSpins3D value="false"/>
   </mergerTreeConstructor>
   <mergerTreeImporter value="galacticus">
     <fatalMismatches value="false"/>
