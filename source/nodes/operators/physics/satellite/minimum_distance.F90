@@ -69,7 +69,7 @@
    contains
      !![
      <methods docformat="rst">
-       <method method="distanceRelative" description="Compute the distance to the center of the relevant host halo."/>
+       <method method="distanceRelative" description="Compute the distance to the center of the relevant host halo."                                                                                           />
        <method method="satellitesReset"  description="Reset the minimum distances of all satellites (at all levels of the hierarchy) of a node, given the position of that node relative to its isolated host."/>
      </methods>
      !!]
@@ -263,7 +263,7 @@ contains
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default
-       call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class'//{introspection:location})
+       call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class'                                              //{introspection:location})
     end select
     return
   end subroutine satelliteHostChange
@@ -294,7 +294,7 @@ contains
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default
-       call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class'//{introspection:location})
+       call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class'                                              //{introspection:location})
     end select
     return
   end subroutine satellitePreHostChange
@@ -345,7 +345,7 @@ contains
 
     satellite => node%satellite()
     if (satellite%longIntegerRank0MetaPropertyGet(self%isolatedHostID) /= 0_c_size_t) then
-       call satellite%      floatRank0MetaPropertySet(self%satelliteDistanceMinimumID,-1.0d0    )
+       call satellite%      floatRank0MetaPropertySet(self%satelliteDistanceMinimumID,-1.0d0     )
        call satellite%longIntegerRank0MetaPropertySet(self%            isolatedHostID, 0_c_size_t)
     end if
     nodeSatellite => node%firstSatellite
