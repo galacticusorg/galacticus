@@ -45,7 +45,17 @@
 
    where :math:`z_\mathrm{reionization}=`\ ``[redshiftReionization]`` is the redshift at which the Universe is reionized (alternatively, the optical depth to reionization can be specified via ``[opticalDepthReionization]`` and the corresponding redshift will be computed) and :math:`V_\mathrm{reionization}=`\ ``[velocitySuppressionReionization]`` is the virial velocity below which accretion is suppressed after reionization. Setting :math:`V_\mathrm{reionization}` to zero will effectively switch off the effects of reionization on the accretion of baryons. This algorithm attempts to offer a simple prescription for the effects of reionization and has been explored by multiple authors (e.g. :cite:author:`benson_effects_2002` :cite:year:`benson_effects_2002`). In particular, :cite:t:`font_modelingmilky_2010` show that it produces results in good agreement with more elaborate treatments of reionization. For halos below the accretion threshold, any accretion rate that would have otherwise occurred is instead placed into the "failed" accretion rate. For halos which can accrete, and which have some mass in their "failed" reservoir, that mass will be added to the regular accretion rate at a rate equal to the mass of the "failed" reservoir times the specific growth rate of the halo. Gas freshly accreted from the :term:`IGM` (and gas which fails to accrete) carries the :term:`IGM` metallicity given by the :galacticus-class:`intergalacticMediumState` class, with any tracked elements in solar proportions; gas reaccreted from the "failed" reservoir carries the abundances of that reservoir. Chemical abundances are computed from the chemical state functions (see :galacticus-class:`chemicalState`).
 
-   Note that, if :math:`\dot{M}_\mathrm{halo} &lt; 0` then negative accretion rates of gas into the node can result. This can be prevented by setting ``[accretionNegativeAllowed]``\ :math:`=`\ ``false``.
+   Note that, if :math:`\dot{M}_\mathrm{halo} &lt; 0` then negative accretion rates of gas into the node can result. This can be
+   prevented by setting ``[accretionNegativeAllowed]``\ :math:`=`\ ``false``. A shrinking halo loses baryons at a total rate
+   :math:`(\Omega_\mathrm{b}/\Omega_\mathrm{M}) \dot{M}_\mathrm{halo}`. Each reservoir of :term:`CGM` gas into which the halo
+   accretes loses gas at the fractional rate at which the halo loses mass, :math:`\dot{M}_\mathrm{CGM} = M_\mathrm{CGM}
+   \dot{M}_\mathrm{halo}/M_\mathrm{halo}` (so an empty reservoir loses nothing), carrying its own composition, and the remainder
+   of the loss is drawn from the "failed" reservoir. (The loss from the :term:`CGM` is limited to the total loss, so the "failed"
+   reservoir never gains gas from a shrinking halo.) No gas is reaccreted from the "failed" reservoir while the halo is
+   shrinking. The "failed" reservoir may therefore become negative, recording a deficit of baryons. While it is negative, a
+   growing halo accretes nothing into the :term:`CGM`: all baryons which would be accreted (carrying the :term:`IGM` metallicity)
+   instead repay the deficit, until the reservoir is no longer negative. (Without this, repeated loss and regrowth of mass would
+   steadily move baryons into the :term:`CGM`.)
 
    By default, gas is accreted whenever the halo is growing in total mass. However, setting ``[accretionNewGrowthOnly]``\ :math:`=`\ ``true`` causes accretion to occur only if the node mass is growing and exceeds the previous maximum node mass achieved along this branch of the merger tree. This requires use of a basic component which tracks the maximum mass along the branch (i.e. the ``massMaximum`` property).
    </description>
@@ -77,12 +87,15 @@
    contains
      !![
      <methods docformat="rst">
-       <method description="Returns the fraction of potential accretion onto a halo from the :term:`IGM` which fails." method="failedFraction"/>
-       <method description="Returns the velocity scale to use for ``node``."                     method="velocityScale" />
-       <method description="Compute masses of chemical species given a total mass."                                  method="chemicalMasses"/>
-       <method description="Returns the fractional rate (in Gyr\ :math:`^{-1}`) at which gas in the unaccreted reservoir is reaccreted onto the halo." method="rateReaccretionFractional"/>
-       <method description="Returns the mass fraction of metals in the unaccreted reservoir."                                                       method="fractionMetalsUnaccreted" />
-       <method description="Returns the mass fraction of metals in the :term:`CGM` gas from which gas lost from the halo is drawn."                   method="fractionMetalsHalo"       />
+       <method description="Returns the fraction of potential accretion onto a halo from the :term:`IGM` which fails."                                                                         method="failedFraction"           />
+       <method description="Returns the velocity scale to use for ``node``."                                                                                                                   method="velocityScale"            />
+       <method description="Compute masses of chemical species given a total mass."                                                                                                            method="chemicalMasses"           />
+       <method description="Returns the fractional rate (in Gyr\ :math:`^{-1}`) at which gas in the unaccreted reservoir is reaccreted onto the halo."                                         method="rateReaccretionFractional"/>
+       <method description="Returns the mass fraction of metals in the unaccreted reservoir."                                                                                                  method="fractionMetalsUnaccreted" />
+       <method description="Returns the mass fraction of metals in the :term:`CGM` gas from which gas lost from the halo is drawn."                                                            method="fractionMetalsHalo"       />
+       <method description="Returns the fractional rate (in Gyr\ :math:`^{-1}`, negative) at which a shrinking halo loses mass, or zero if the halo is not losing gas."                        method="rateLossFractional"       />
+       <method description="Returns the rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`, negative) at which a shrinking halo loses gas from the :term:`CGM` of the given accretion mode." method="rateMassLossCGM"          />
+       <method description="Returns true if a growing halo is repaying a deficit (negative mass) in its unaccreted reservoir, so that no gas is accreted into the :term:`CGM`."                method="deficitRepaying"          />
      </methods>
      !!]
      final     ::                              simpleDestructor
@@ -103,6 +116,9 @@
      procedure :: rateReaccretionFractional => simpleRateReaccretionFractional
      procedure :: fractionMetalsUnaccreted  => simpleFractionMetalsUnaccreted
      procedure :: fractionMetalsHalo        => simpleFractionMetalsHalo
+     procedure :: rateLossFractional        => simpleRateLossFractional
+     procedure :: rateMassLossCGM           => simpleRateMassLossCGM
+     procedure :: deficitRepaying           => simpleDeficitRepaying
   end type accretionHaloSimple
 
   interface accretionHaloSimple
@@ -313,6 +329,12 @@ contains
     if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) then
        ! Accretion rate is negative, and not allowed. Return zero accretion rate.
        simpleAccretionRate=0.0d0
+    else if (self%rateLossFractional(node) < 0.0d0) then
+       ! The halo is shrinking. Gas is lost from the CGM in proportion to its content.
+       simpleAccretionRate=self%rateMassLossCGM(node,accretionMode)
+    else if (self%deficitRepaying   (node)        ) then
+       ! The halo is growing, but repaying a deficit in its unaccreted reservoir. Nothing is accreted into the CGM.
+       simpleAccretionRate=0.0d0
     else
        ! Return the standard accretion rate.
        unaccretedMass=hotHalo%unaccretedMass()
@@ -370,6 +392,17 @@ contains
     ! Test for negative accretion.
     if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) then
        simpleFailedAccretionRate=(self%cosmologyParameters_%OmegaBaryon()/self%cosmologyParameters_%OmegaMatter())*self%accretionHaloTotal_%accretionRate(node)
+    else if (self%rateLossFractional(node) < 0.0d0) then
+       ! The halo is shrinking. Any loss of baryons not drawn from the CGM is drawn from the unaccreted reservoir.
+       simpleFailedAccretionRate=+self%cosmologyParameters_%OmegaBaryon    (                       ) &
+            &                    /self%cosmologyParameters_%OmegaMatter    (                       ) &
+            &                    *self%accretionHaloTotal_ %accretionRate  (node                   ) &
+            &                    -self                     %rateMassLossCGM(node,accretionModeTotal)
+    else if (self%deficitRepaying(node)) then
+       ! The halo is growing, but repaying a deficit in its unaccreted reservoir. All baryons go to that reservoir.
+       simpleFailedAccretionRate=+self%cosmologyParameters_%OmegaBaryon    (                       ) &
+            &                    /self%cosmologyParameters_%OmegaMatter    (                       ) &
+            &                    *self%accretionHaloTotal_ %accretionRate  (node                   )
     else
        hotHalo => node%hotHalo()
        simpleFailedAccretionRate=(self%cosmologyParameters_%OmegaBaryon()/self%cosmologyParameters_%OmegaMatter())*self%accretionHaloTotal_%accretionRate(node)*failedFraction
@@ -423,8 +456,10 @@ contains
     simpleRateReaccretionFractional=0.0d0
     if (accretionMode == accretionModeCold) return
     if (node%isSatellite()                ) return
-    ! No reaccretion occurs if the accretion rate is negative, and negative accretion is not allowed.
-    if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) return
+    ! No reaccretion occurs if the halo is losing mass (whether or not negative accretion is allowed), or if there is a deficit (a
+    ! negative mass) in the unaccreted reservoir, which is instead repaid.
+    if (self%accretionHaloTotal_%accretionRate(node) < 0.0d0) return
+    if (self%deficitRepaying(node)                          ) return
     ! If accretion is allowed only on new growth, no reaccretion occurs if growth is not new.
     if (self%accretionNewGrowthOnly) then
        basic => node%basic()
@@ -435,6 +470,82 @@ contains
          &                          *(1.0d0-self                    %failedFraction(node))
     return
   end function simpleRateReaccretionFractional
+
+  double precision function simpleRateLossFractional(self,node) result(rateLossFractional)
+    !!{RST
+    Returns the fractional rate (in Gyr\ :math:`^{-1}`) at which ``node`` loses mass, :math:`\dot{M}_\mathrm{halo}/M_\mathrm{halo}`, if
+    it is shrinking and negative accretion is allowed. Otherwise (including for satellites, which do not accrete, and if accretion is
+    suppressed because ``[accretionNewGrowthOnly]`` is set and the halo is below its previous maximum mass) zero is returned.
+    !!}
+    use :: Galacticus_Nodes, only : nodeComponentBasic
+    implicit none
+    class(accretionHaloSimple), intent(inout) :: self
+    type (treeNode           ), intent(inout) :: node
+    class(nodeComponentBasic ), pointer       :: basic
+
+    rateLossFractional=0.0d0
+    if (.not.self%accretionNegativeAllowed                        ) return
+    if (     node%isSatellite                      (    )         ) return
+    if (     self%accretionHaloTotal_%accretionRate(node) >= 0.0d0) return
+    if (     self%accretionHaloTotal_%accretedMass (node) <= 0.0d0) return
+    if (     self%accretionNewGrowthOnly                          ) then
+       basic => node%basic()
+       if (self%accretionHaloTotal_%accretedMass(node) < basic%floatRank0MetaPropertyGet(self%massProgenitorMaximumID)) return
+    end if
+    rateLossFractional=+self%accretionHaloTotal_%accretionRate(node) &
+         &             /self%accretionHaloTotal_%accretedMass (node)
+    return
+  end function simpleRateLossFractional
+
+  double precision function simpleRateMassLossCGM(self,node,accretionMode) result(rateMassLoss)
+    !!{RST
+    Returns the rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`, negative) at which a shrinking ``node`` loses gas from the
+    :term:`CGM` of the given ``accretionMode``. This class accretes only into the hot mode, so only hot-mode gas is lost: it is lost
+    at the fractional rate at which the halo loses mass, so that an empty reservoir loses nothing. The loss is limited to the total
+    rate of loss of baryons, :math:`(\Omega_\mathrm{b}/\Omega_\mathrm{M}) \dot{M}_\mathrm{halo}`, the remainder of which is drawn from
+    the unaccreted reservoir (see ``failedAccretionRate()``).
+    !!}
+    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    implicit none
+    class           (accretionHaloSimple         ), intent(inout) :: self
+    type            (treeNode                    ), intent(inout) :: node
+    type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
+    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    double precision                                              :: rateLossFractional
+
+    rateMassLoss      =0.0d0
+    rateLossFractional=self%rateLossFractional(node)
+    if (rateLossFractional >= 0.0d0 .or. accretionMode == accretionModeCold) return
+    hotHalo      => node%hotHalo()
+    rateMassLoss =  max(                                                &
+         &              +max(0.0d0,hotHalo%mass())                      &
+         &              *rateLossFractional                           , &
+         &              +self%cosmologyParameters_%OmegaBaryon  (    )  &
+         &              /self%cosmologyParameters_%OmegaMatter  (    )  &
+         &              *self%accretionHaloTotal_ %accretionRate(node)  &
+         &             )
+    return
+  end function simpleRateMassLossCGM
+
+  logical function simpleDeficitRepaying(self,node) result(deficitRepaying)
+    !!{RST
+    Returns true if ``node`` is growing and its unaccreted reservoir holds a deficit (a negative mass), as can result from loss of
+    mass by a shrinking halo. In that case all baryons which would be accreted instead repay the deficit, so that repeated loss and
+    regrowth of mass by a halo does not move baryons into the :term:`CGM`.
+    !!}
+    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    implicit none
+    class(accretionHaloSimple ), intent(inout) :: self
+    type (treeNode            ), intent(inout) :: node
+    class(nodeComponentHotHalo), pointer       :: hotHalo
+
+    deficitRepaying=.false.
+    if (node%isSatellite()                                   ) return
+    if (self%accretionHaloTotal_%accretionRate(node) <= 0.0d0) return
+    hotHalo         => node   %hotHalo       ()
+    deficitRepaying =  hotHalo%unaccretedMass() <  0.0d0
+    return
+  end function simpleDeficitRepaying
 
   function simpleFractionMetalsUnaccreted(self,node) result(fractionMetals)
     !!{RST
@@ -582,7 +693,8 @@ contains
     rateMassFresh             = +self   %accretionRate         (node,accretionMode) &
          &                      -rateMassReaccreted
     ! Gas freshly accreted from the IGM carries the IGM metallicity. If the halo is losing mass (possible if negative accretion is
-    ! allowed) this gas is instead lost from the CGM, and carries the CGM metallicity.
+    ! allowed) this gas is instead lost from the CGM (in proportion to its content - see rateMassLossCGM()), and carries the CGM
+    ! metallicity.
     if (rateMassFresh >= 0.0d0) then
        metallicityIGM=self%intergalacticMediumState_%metallicity(basic%time())
        call simpleAccretionRateMetals%metallicitySet(metallicityIGM,metallicityTypeLinearByMass,adjustElementsReset,self%abundancePatternSolar)
@@ -592,22 +704,16 @@ contains
        simpleAccretionRateMetals=+self%fractionMetalsHalo(node,accretionMode) &
             &                    *rateMassFresh
     end if
-    ! Gas reaccreted from the unaccreted reservoir carries the metallicity of that reservoir. If the halo is losing mass this flow
-    ! reverses, moving gas from the CGM into the unaccreted reservoir, and it then carries the CGM metallicity.
-    if (rateReaccretionFractional >= 0.0d0) then
-       if (hotHalo%unaccretedAbundancesIsGettable()) then
-          simpleAccretionRateMetals=+simpleAccretionRateMetals                              &
-               &                    +hotHalo%unaccretedAbundances      (              )     &
-               &                    *rateReaccretionFractional
-       else
-          simpleAccretionRateMetals=+simpleAccretionRateMetals                              &
-               &                    +self   %fractionMetalsUnaccreted  (node              ) &
-               &                    *rateMassReaccreted
-       end if
+    ! Gas reaccreted from the unaccreted reservoir carries the metallicity of that reservoir. (No gas is reaccreted while the halo
+    ! is losing mass, so this flow is never negative.)
+    if (hotHalo%unaccretedAbundancesIsGettable()) then
+       simpleAccretionRateMetals=+simpleAccretionRateMetals              &
+            &                    +hotHalo%unaccretedAbundances    (    ) &
+            &                    *rateReaccretionFractional
     else
-       simpleAccretionRateMetals   =+simpleAccretionRateMetals                              &
-            &                       +self   %fractionMetalsHalo        (node,accretionMode) &
-            &                       *rateMassReaccreted
+       simpleAccretionRateMetals=+simpleAccretionRateMetals              &
+            &                    +self   %fractionMetalsUnaccreted(node) &
+            &                    *rateMassReaccreted
     end if
     return
   end function simpleAccretionRateMetals
@@ -671,31 +777,16 @@ contains
        simpleFailedAccretionRateMetals=+self%fractionMetalsUnaccreted(node) &
             &                          *rateMassFresh
     end if
-    ! Gas reaccreted from the unaccreted reservoir carries the metallicity of that reservoir. If the halo is losing mass this flow
-    ! reverses, moving gas from the CGM into the unaccreted reservoir, and it then carries the CGM metallicity.
-    if (rateReaccretionFractional >= 0.0d0) then
-       if (hotHalo%unaccretedAbundancesIsGettable()) then
-          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals          &
-               &                          -hotHalo%unaccretedAbundances      ()     &
-               &                          *rateReaccretionFractional
-       else
-          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals          &
-               &                          -self   %fractionMetalsUnaccreted  (node) &
-               &                          *rateMassReaccreted
-       end if
-    else if (accretionMode == accretionModeTotal) then
-       ! Gas enters the unaccreted reservoir from the CGM of each mode, carrying the metallicity of that mode's CGM.
-       simpleFailedAccretionRateMetals   =+simpleFailedAccretionRateMetals                           &
-            &                             -self   %fractionMetalsHalo       (node,accretionModeHot ) &
-            &                             *hotHalo%unaccretedMass           (                      ) &
-            &                             *self   %rateReaccretionFractional(node,accretionModeHot ) &
-            &                             -self   %fractionMetalsHalo       (node,accretionModeCold) &
-            &                             *hotHalo%unaccretedMass           (                      ) &
-            &                             *self   %rateReaccretionFractional(node,accretionModeCold)
+    ! Gas reaccreted from the unaccreted reservoir carries the metallicity of that reservoir. (No gas is reaccreted while the halo
+    ! is losing mass, so this flow is never negative.)
+    if (hotHalo%unaccretedAbundancesIsGettable()) then
+       simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals          &
+            &                          -hotHalo%unaccretedAbundances      (    ) &
+            &                          *rateReaccretionFractional
     else
-       simpleFailedAccretionRateMetals   =+simpleFailedAccretionRateMetals                           &
-            &                             -self   %fractionMetalsHalo       (node,accretionMode    ) &
-            &                             *rateMassReaccreted
+       simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals          &
+            &                          -self   %fractionMetalsUnaccreted  (node) &
+            &                          *rateMassReaccreted
     end if
     return
   end function simpleFailedAccretionRateMetals
@@ -728,17 +819,29 @@ contains
     Computes the rate of mass of chemicals accretion (in :math:`\mathrm{M}_\odot/`\ Gyr) onto ``node`` from the intergalactic medium. Assumes a primordial mixture of hydrogen and helium and that accreted material is in collisional ionization equilibrium at the virial temperature.
     !!}
     use :: Chemical_Abundances_Structure, only : chemicalAbundances
+    use :: Galacticus_Nodes             , only : nodeComponentHotHalo
     implicit none
     type            (chemicalAbundances          )                :: simpleAccretionRateChemicals
     class           (accretionHaloSimple         ), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
+    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
     double precision                                              :: massAccretionRate
 
     ! Ensure that chemicals are reset to zero.
     call simpleAccretionRateChemicals%reset()
     ! Return immediately if no chemicals are being tracked.
     if (self%countChemicals == 0) return
+    ! If the halo is shrinking, gas is lost from the hot-mode CGM in proportion to its content, and carries the chemical composition
+    ! of that gas.
+    if (self%rateLossFractional(node) < 0.0d0) then
+       hotHalo => node%hotHalo()
+       if (accretionMode /= accretionModeCold .and. hotHalo%mass() > 0.0d0)                &
+            & simpleAccretionRateChemicals=+hotHalo%chemicals      (                     ) &
+            &                              *self   %rateMassLossCGM(node,accretionModeHot) &
+            &                              /hotHalo%mass           (                     )
+       return
+    end if
     ! Get the total mass accretion rate onto the halo.
     massAccretionRate=self%accretionRate(node,accretionMode)
     ! Get the mass accretion rates.

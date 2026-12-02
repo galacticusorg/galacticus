@@ -1,0 +1,32 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameter file used by tests.accretion_halo_shrinking to check the loss of gas from shrinking halos by the simple, -->
+<!-- naozBarkana2007, and coldMode halo accretion classes.                                                              -->
+<!-- Andrew Benson, Claude (30-November-2026)                                                                           -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="7d816c3f644b67d2efded726ebef4387c4f64861" time="2026-11-30T12:00:00"/>
+  <componentBasic   value="standard"/>
+  <!-- The cold mode hot halo component tracks cold-mode CGM gas, needed to test the coldMode class. -->
+  <componentHotHalo value="coldMode"/>
+  <elementsToTrack  value="O"/>
+  <chemicalsToTrack value="AtomicHydrogen AtomicHydrogenCation Electron"/>
+  <!-- Reionization suppression is switched off for the simple and coldMode classes, so that the small test halo can accrete. -->
+  <accretionHaloSimple          value="simple"         >
+    <velocitySuppressionReionization value="0.0"/>
+  </accretionHaloSimple>
+  <accretionHaloNaozBarkana2007 value="naozBarkana2007"/>
+  <accretionHaloColdMode        value="coldMode"       >
+    <widthTransitionStabilityShock   value="3.0"/>
+    <velocitySuppressionReionization value="0.0"/>
+  </accretionHaloColdMode>
+  <intergalacticMediumFilteringMass value="gnedin2000"/>
+  <intergalacticMediumState         value="simple"    />
+  <darkMatterProfileDMO             value="isothermal"/>
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="67.36"/>
+    <OmegaMatter     value=" 0.3153"/>
+    <OmegaDarkEnergy value=" 0.6847"/>
+    <OmegaBaryon     value=" 0.0493"/>
+    <temperatureCMB  value=" 2.72548"/>
+  </cosmologyParameters>
+</parameters>

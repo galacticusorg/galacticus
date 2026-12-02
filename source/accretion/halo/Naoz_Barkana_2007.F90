@@ -66,6 +66,14 @@
    of gas between the circumgalactic medium and the :term:`IGM`. Mass can be removed only from the hot gas, so when the flow is
    out of the halo it is multiplied by :math:`M_\mathrm{hot}/M_\mathrm{CGM}`, drawing it from the hot gas in proportion to its
    share of the circumgalactic gas.
+
+   If the halo is shrinking (and ``[accretionNegativeAllowed]``\ :math:`=`\ ``true``) it loses baryons at a total rate
+   :math:`(\Omega_\mathrm{b}/\Omega_\mathrm{M}) \dot{M}_\mathrm{total}`, in place of the rate given above. The hot gas is lost at
+   the fractional rate at which the halo loses mass, :math:`\dot{M}_\mathrm{hot} = M_\mathrm{hot} \dot{M}_\mathrm{total} /
+   M_\mathrm{total}` (so an empty hot halo loses nothing), carrying its own composition, and the remainder is drawn from the
+   unaccreted reservoir (see :galacticus-class:`accretionHaloSimple`), which may then hold a deficit (a negative mass). While it
+   does, a growing halo freshly accretes nothing into the hot halo: all freshly accreted baryons repay the deficit. The corrective
+   flow above applies as usual.
    </description>
   </accretionHalo>
   !!]
@@ -484,6 +492,13 @@ contains
        ! Accretion rate is negative, and not allowed. Return zero accretion rate.
        naozBarkana2007AccretionRate=+0.0d0
     else
+       ! If the halo is shrinking, gas is lost from the hot halo in proportion to its content. If it is growing, but repaying a
+       ! deficit in its unaccreted reservoir, no gas is freshly accreted into the hot halo.
+       if      (self%rateLossFractional(node) < 0.0d0) then
+          naozBarkana2007AccretionRate=self%rateMassLossCGM(node,accretionMode)
+       else if (self%deficitRepaying   (node)        ) then
+          naozBarkana2007AccretionRate=0.0d0
+       end if
        ! Adjust the rate to allow mass to flow back-and-forth from accreted to unaccreted reservoirs if the current mass fraction
        ! differs from that expected given the filtering mass.
        naozBarkana2007AccretionRate=+naozBarkana2007AccretionRate       &
@@ -542,17 +557,30 @@ contains
     filteredFractionRate=self%filteredFractionRate(node)
     ! Test for negative accretion.
     if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) then
-       naozBarkana2007FailedAccretionRate=+self%cosmologyParameters_%OmegaBaryon  (    ) &
-            &                             /self%cosmologyParameters_%OmegaMatter  (    ) &
-            &                             *self%accretionHaloTotal_ %accretionRate(node)
+       naozBarkana2007FailedAccretionRate=+self%cosmologyParameters_%OmegaBaryon       (                       ) &
+            &                             /self%cosmologyParameters_%OmegaMatter       (                       ) &
+            &                             *self%accretionHaloTotal_ %accretionRate     (node                   )
+    else if (self%rateLossFractional(node) < 0.0d0) then
+       ! The halo is shrinking. Any loss of baryons not drawn from the hot halo is drawn from the unaccreted reservoir.
+       naozBarkana2007FailedAccretionRate=+self%cosmologyParameters_%OmegaBaryon       (                       ) &
+            &                             /self%cosmologyParameters_%OmegaMatter       (                       ) &
+            &                             *self%accretionHaloTotal_ %accretionRate     (node                   ) &
+            &                             -self                     %rateMassLossCGM   (node,accretionModeTotal) &
+            &                             +self                     %rateMassCorrection(node                   )
+    else if (self%deficitRepaying(node)) then
+       ! The halo is growing, but repaying a deficit in its unaccreted reservoir. All freshly accreted baryons go to that reservoir.
+       naozBarkana2007FailedAccretionRate=+self%cosmologyParameters_%OmegaBaryon       (                       ) &
+            &                             /self%cosmologyParameters_%OmegaMatter       (                       ) &
+            &                             *self%accretionHaloTotal_ %accretionRate     (node                   ) &
+            &                             +self                     %rateMassCorrection(node                   )
     else
        ! Compute the rate of failed accretion.
-       naozBarkana2007FailedAccretionRate=+self%cosmologyParameters_%OmegaBaryon  (    ) &
-            &                             /self%cosmologyParameters_%OmegaMatter  (    ) &
-            &                             *self%accretionHaloTotal_ %accretionRate(node) &
-            &                             *(                                             &
-            &                               +1.0d0                                       &
-            &                               -filteredFractionRate                        &
+       naozBarkana2007FailedAccretionRate=+self%cosmologyParameters_%OmegaBaryon       (                       ) &
+            &                             /self%cosmologyParameters_%OmegaMatter       (                       ) &
+            &                             *self%accretionHaloTotal_ %accretionRate     (node                   ) &
+            &                             *(                                                                     &
+            &                               +1.0d0                                                               &
+            &                               -filteredFractionRate                                                &
             &                              )
        ! Adjust the rate to allow mass to flow back-and-forth from accreted to unaccreted reservoirs if the current mass fraction
        ! differs from that expected given the filtering mass.
@@ -628,7 +656,8 @@ contains
        rateMassCorrection=self%rateMassCorrection(node)
        ! Gas freshly accreted from the IGM (i.e. the accretion rate excluding the corrective flow - the `accretionRate` method
        ! already has the corrective flow subtracted from it) carries the IGM metallicity. If the halo is losing mass (possible if
-       ! negative accretion is allowed) this gas is instead lost from the hot halo, and carries its metallicity.
+       ! negative accretion is allowed) this gas is instead lost from the hot halo (in proportion to its content - see
+       ! rateMassLossCGM()), and carries its metallicity.
        rateMassFresh=+self%accretionRate     (node,accretionMode) &
             &        +     rateMassCorrection
        if (rateMassFresh >= 0.0d0) then
@@ -760,8 +789,20 @@ contains
          &            /self%cosmologyParameters_%OmegaMatter  (    ) &
          &            *self%accretionHaloTotal_ %accretionRate(node) &
          &            *filteredFractionRate
-    ! Get the mass accretion rates.
-    naozBarkana2007AccretionRateChemicals=self%chemicalMasses(node,massAccretionRate,accretionMode)
+    ! Get the mass accretion rates. If the halo is shrinking, gas is lost from the hot halo in proportion to its content, and carries
+    ! the chemical composition of that gas.
+    if      (self%rateLossFractional(node) < 0.0d0) then
+       call naozBarkana2007AccretionRateChemicals%reset()
+       if (hotHalo%mass() > massHotHaloMinimum)                                                         &
+            & naozBarkana2007AccretionRateChemicals=+hotHalo%chemicals      (                         ) &
+            &                                       *self   %rateMassLossCGM(node,accretionModeHot    ) &
+            &                                       /hotHalo%mass           (                         )
+    else if (self%deficitRepaying   (node)        ) then
+       ! The halo is growing, but repaying a deficit in its unaccreted reservoir, so no chemicals are freshly accreted.
+       call naozBarkana2007AccretionRateChemicals%reset()
+    else
+       naozBarkana2007AccretionRateChemicals=self%chemicalMasses(node,massAccretionRate,accretionMode)
+    end if
     ! Test for negative accretion.
     if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) then
        ! Accretion rate is negative, and not allowed. Return zero accretion rate.

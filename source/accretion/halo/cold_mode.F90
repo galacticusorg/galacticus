@@ -49,6 +49,9 @@
       r_\mathrm{s}^3} \left[ 1 + {(\alpha + 3) (10 + 9 \pi) \over 4} \right]^{-1},
 
    where :math:`M` is the total halo mass, :math:`\gamma(=5/3)` is the adiabatic index of the gas, and :math:`\alpha` is the exponent of the initial power-law density perturbation (:math:`\alpha=0` is assumed). The post-shock density and temperature are found assuming the strong-shock limit.
+
+   A shrinking halo (see :galacticus-class:`accretionHaloSimple`) loses gas from the hot-mode and cold-mode :term:`CGM` each in
+   proportion to its own content, not in proportion to the cold mode fraction, so that an empty reservoir loses nothing.
    </description>
   </accretionHalo>
   !!]
@@ -86,6 +89,7 @@
      procedure :: chemicalMasses            => coldModeChemicalMasses
      procedure :: coldModeFraction          => coldModeColdModeFraction
      procedure :: rateReaccretionFractional => coldModeRateReaccretionFractional
+     procedure :: rateMassLossCGM           => coldModeRateMassLossCGM
      ! The accretionRateMetals() and failedAccretionRateMetals() methods are inherited from the parent class. Through the polymorphic
      ! accretionRate(), failedAccretionRate(), and rateReaccretionFractional() methods they split each rate into terms scaled by the
      ! fraction of accretion in each mode, with gas lost from the CGM carrying the metallicity of the CGM of that mode.
@@ -232,8 +236,13 @@ contains
     type (treeNode                    ), intent(inout) :: node
     type (enumerationAccretionModeType), intent(in   ) :: accretionMode
 
-    coldModeAccretionRate=+self%accretionHaloSimple%accretionRate   (node,accretionModeTotal) &
-         &                *self                    %coldModeFraction(node,accretionMode     )
+    if (self%rateLossFractional(node) < 0.0d0) then
+       ! The halo is shrinking. Gas is lost from the CGM of each mode in proportion to its content.
+       coldModeAccretionRate=+self                    %rateMassLossCGM (node,accretionMode     )
+    else
+       coldModeAccretionRate=+self%accretionHaloSimple%accretionRate   (node,accretionModeTotal) &
+            &                *self                    %coldModeFraction(node,accretionMode     )
+    end if
     return
   end function coldModeAccretionRate
   
@@ -260,8 +269,20 @@ contains
     type (treeNode                    ), intent(inout) :: node
     type (enumerationAccretionModeType), intent(in   ) :: accretionMode
 
-    coldModeFailedAccretionRate=+self%accretionHaloSimple%failedAccretionRate(node,accretionModeTotal) &
-         &                      *self                    %coldModeFraction   (node,accretionMode     )
+    if (self%rateLossFractional(node) < 0.0d0) then
+       ! The halo is shrinking. Any loss of baryons not drawn from the CGM (of either mode) is drawn from the unaccreted reservoir.
+       ! (This is computed here, rather than by the parent class, so that the loss from the CGM includes that from the cold mode.)
+       coldModeFailedAccretionRate=+(                                                                       &
+            &                        +self%cosmologyParameters_%OmegaBaryon       (                       ) &
+            &                        /self%cosmologyParameters_%OmegaMatter       (                       ) &
+            &                        *self%accretionHaloTotal_ %accretionRate     (node                   ) &
+            &                        -self                     %rateMassLossCGM   (node,accretionModeTotal) &
+            &                       )                                                                       &
+            &                      *self                       %coldModeFraction  (node,accretionMode     )
+    else
+       coldModeFailedAccretionRate=+self%accretionHaloSimple  %failedAccretionRate(node,accretionModeTotal) &
+            &                      *self                       %coldModeFraction  (node,accretionMode     )
+    end if
     return
   end function coldModeFailedAccretionRate
   
@@ -324,22 +345,80 @@ contains
     return
   end function coldModeRateReaccretionFractional
 
+  double precision function coldModeRateMassLossCGM(self,node,accretionMode) result(rateMassLoss)
+    !!{RST
+    Returns the rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`, negative) at which a shrinking ``node`` loses gas from the
+    :term:`CGM` of the given ``accretionMode``. The hot-mode and cold-mode :term:`CGM` each lose gas at the fractional rate at which
+    the halo loses mass, so that an empty reservoir loses nothing. The total loss is limited to the total rate of loss of baryons,
+    :math:`(\Omega_\mathrm{b}/\Omega_\mathrm{M}) \dot{M}_\mathrm{halo}` (scaling the loss from each mode equally), the remainder of which
+    is drawn from the unaccreted reservoir (see ``failedAccretionRate()``).
+    !!}
+    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    implicit none
+    class           (accretionHaloColdMode       ), intent(inout) :: self
+    type            (treeNode                    ), intent(inout) :: node
+    type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
+    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    double precision                                              :: rateLossFractional, massHot      , &
+         &                                                           massCold          , rateLossTotal, &
+         &                                                           rateLossBaryons   , factorLimit
+
+    rateMassLoss      =0.0d0
+    rateLossFractional=self%rateLossFractional(node)
+    if (rateLossFractional >= 0.0d0) return
+    hotHalo  => node%hotHalo()
+    massHot  =  max(0.0d0,hotHalo%mass())
+    massCold =  0.0d0
+    if (hotHalo%massColdIsGettable()) massCold=max(0.0d0,hotHalo%massCold())
+    rateLossTotal  =+(massHot+massCold)                            &
+         &          *rateLossFractional
+    rateLossBaryons=+self%cosmologyParameters_%OmegaBaryon  (    ) &
+         &          /self%cosmologyParameters_%OmegaMatter  (    ) &
+         &          *self%accretionHaloTotal_ %accretionRate(node)
+    if (rateLossTotal < rateLossBaryons) then
+       factorLimit=rateLossBaryons/rateLossTotal
+    else
+       factorLimit=1.0d0
+    end if
+    select case (accretionMode%ID)
+    case (accretionModeTotal%ID)
+       rateMassLoss=(massHot+massCold)*rateLossFractional*factorLimit
+    case (accretionModeHot  %ID)
+       rateMassLoss= massHot          *rateLossFractional*factorLimit
+    case (accretionModeCold %ID)
+       rateMassLoss=         massCold *rateLossFractional*factorLimit
+    end select
+    return
+  end function coldModeRateMassLossCGM
+
   function coldModeAccretionRateChemicals(self,node,accretionMode)
     !!{RST
     Computes the rate of mass of chemicals accretion (in :math:`\mathrm{M}_\odot/`\ Gyr) onto ``node`` from the intergalactic medium. Assumes a primordial mixture of hydrogen and helium and that accreted material is in collisional ionization equilibrium at the virial temperature.
     !!}
     use :: Chemical_Abundances_Structure, only : chemicalAbundances
+    use :: Galacticus_Nodes             , only : nodeComponentHotHalo
     implicit none
     type            (chemicalAbundances          )                :: coldModeAccretionRateChemicals
     class           (accretionHaloColdMode       ), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
+    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
     double precision                                              :: massAccretionRate
 
     ! Ensure that chemicals are reset to zero.
     call coldModeAccretionRateChemicals%reset()
     ! Return immediately if no chemicals are being tracked.
     if (self%countChemicals == 0) return
+    ! If the halo is shrinking, gas is lost from the hot-mode CGM in proportion to its content, and carries the chemical composition
+    ! of that gas. (Chemicals are tracked only for the hot-mode CGM.)
+    if (self%rateLossFractional(node) < 0.0d0) then
+       hotHalo => node%hotHalo()
+       if (accretionMode /= accretionModeCold .and. hotHalo%mass() > 0.0d0)                       &
+            & coldModeAccretionRateChemicals=+hotHalo%chemicals      (                          ) &
+            &                                *self   %rateMassLossCGM(node,accretionModeHot     ) &
+            &                                /hotHalo%mass           (                          )
+       return
+    end if
     ! Get the total mass accretion rate onto the halo. This is the rate summed over all modes, as chemicalMasses() applies the
     ! fraction of that rate accreted in the requested mode.
     massAccretionRate=self%accretionRate(node,accretionModeTotal)
