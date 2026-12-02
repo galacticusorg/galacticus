@@ -1776,7 +1776,7 @@ contains
     if (.not.self%previousSet .or. x /= self%xLinearPrevious) then
        self%previousSet         =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
     end if
     Table_Logarithmic_1D_Interpolate=self%table1DLinearLinear%interpolate(self%xLogarithmicPrevious,table,status)
     return
@@ -1795,7 +1795,7 @@ contains
     if (.not.self%previousSet .or. x /= self%xLinearPrevious) then
        self%previousSet         =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
     end if
     Table_Logarithmic_1D_Interpolate_Gradient=self%table1DLinearLinear%interpolateGradient(self%xLogarithmicPrevious,table,status)/x
     return
@@ -2445,7 +2445,7 @@ contains
     if (.not.self%previousSet .or. x /= self%xLinearPrevious) then
        self%previousSet         =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
     end if
     Table_Logarithmic_CSpline_1D_Interpolate=self%table1DLinearCSpline%interpolate(self%xLogarithmicPrevious,table,status)
     return
@@ -2464,7 +2464,7 @@ contains
     if (.not.self%previousSet .or. x /= self%xLinearPrevious) then
        self%previousSet         =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
     end if
     Table_Logarithmic_CSpline_1D_Interpolate_Gradient=self%table1DLinearCSpline%interpolateGradient(self%xLogarithmicPrevious,table,status)/x
     return
@@ -2773,6 +2773,29 @@ contains
          &                     (x > self%xv(self%xCount) .and. (self%extrapolationType(2) == extrapolationTypeFix .or. self%extrapolationType(2) == extrapolationTypeZero))
     return
   end function Table1D_Gradient_Vanishes
+
+  double precision function Table_Logarithmic_Coordinate(x,abscissae)
+    !!{RST
+    Return :math:`\log x`, the internal coordinate of a table tabulated in :math:`\log x` with the given ``abscissae``. Where
+    :math:`x` itself lies within the range of the table (between the exponentials of the first and last abscissae) but rounding
+    places :math:`\log x` just beyond that range, the end abscissa is returned instead. This matters for :math:`x` precisely at an
+    end point of the table, :math:`x = \exp(x_\mathrm{i})`, for which :math:`\log(\exp(x_\mathrm{i}))` can differ from
+    :math:`x_\mathrm{i}` by one unit in the last place. Under "fix" extrapolation the gradient would then be (wrongly) zero, and
+    under "zero" extrapolation the value would be zero.
+    !!}
+    implicit none
+    double precision, intent(in   )               :: x
+    double precision, intent(in   ), dimension(:) :: abscissae
+
+    Table_Logarithmic_Coordinate=log(x)
+    ! The exponentials are needed only in the rare case that the logarithm is beyond the tabulated range.
+    if      (Table_Logarithmic_Coordinate < abscissae(              1)) then
+       if (x >= exp(abscissae(              1))) Table_Logarithmic_Coordinate=abscissae(              1)
+    else if (Table_Logarithmic_Coordinate > abscissae(size(abscissae))) then
+       if (x <= exp(abscissae(size(abscissae)))) Table_Logarithmic_Coordinate=abscissae(size(abscissae))
+    end if
+    return
+  end function Table_Logarithmic_Coordinate
 
   double precision function Table1D_Find_Effective_X(self,x,status)
     !!{RST
@@ -3465,14 +3488,14 @@ contains
     if (.not.self%xPreviousSet .or. x /= self%xLinearPrevious) then
        self%xPreviousSet        =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
        call Table_2DLogLogLin_Axis_Factors(self%xLogarithmicPrevious,self%xv,self%inverseDeltaX,self%latticeX,self%extrapolationTypeX,'x',self%i,self%hx,self%xClamped,self%xZeroed)
     end if
     ! Update interpolation factors for y if necessary.
     if (.not.self%yPreviousSet .or. y /= self%yLinearPrevious) then
        self%yPreviousSet        =.true.
        self%yLinearPrevious     =    y
-       self%yLogarithmicPrevious=log(y)
+       self%yLogarithmicPrevious=Table_Logarithmic_Coordinate(y,self%yv)
        call Table_2DLogLogLin_Axis_Factors(self%yLogarithmicPrevious,self%yv,self%inverseDeltaY,self%latticeY,self%extrapolationTypeY,'y',self%j,self%hy,self%yClamped,self%yZeroed)
     end if
     return
@@ -3852,7 +3875,7 @@ contains
     if (.not.self%previousSet .or. x /= self%xLinearPrevious) then
        self%previousSet         =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
     end if
     Table_Logarithmic_Monotone_CSpline_1D_Interpolate=self%table1DLinearMonotoneCSpline%interpolate(self%xLogarithmicPrevious,table,status)
     return
@@ -3871,7 +3894,7 @@ contains
     if (.not.self%previousSet .or. x /= self%xLinearPrevious) then
        self%previousSet         =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
     end if
     Table_Logarithmic_Monotone_CSpline_1D_Interpolate_Gradient=self%table1DLinearMonotoneCSpline%interpolateGradient(self%xLogarithmicPrevious,table,status)/x
     return
@@ -4341,7 +4364,7 @@ contains
     if (.not.self%previousSet .or. x /= self%xLinearPrevious) then
        self%previousSet         =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
     end if
     Table_Logarithmic_Monotone_QHermite_1D_Interpolate=self%table1DLinearMonotoneQuinticHermite%interpolate(self%xLogarithmicPrevious,table,status)
     return
@@ -4360,7 +4383,7 @@ contains
     if (.not.self%previousSet .or. x /= self%xLinearPrevious) then
        self%previousSet         =.true.
        self%xLinearPrevious     =    x
-       self%xLogarithmicPrevious=log(x)
+       self%xLogarithmicPrevious=Table_Logarithmic_Coordinate(x,self%xv)
     end if
     Table_Logarithmic_Monotone_QHermite_1D_Interpolate_Gradient=self%table1DLinearMonotoneQuinticHermite%interpolateGradient(self%xLogarithmicPrevious,table,status)/x
     return
