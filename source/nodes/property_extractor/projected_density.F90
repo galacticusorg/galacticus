@@ -250,9 +250,9 @@ contains
     !$GLC attributes unused :: time, instance
 
     allocate(densityProjected(self%radiiCount,self%elementCount_))
-    resolver                                                   =  radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter,radiusVirialRequired=.true.)
-    radiusVirial                                               =  resolver%radiusVirial
-    integrator_=integrator(projectedDensityIntegrand,toleranceRelative=1.0d-3,hasSingularities=.true.,integrationRule=GSL_Integ_Gauss15)
+    resolver    =radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter,radiusVirialRequired=.true.)
+    radiusVirial=resolver%radiusVirial
+    integrator_ =integrator(projectedDensityIntegrand,toleranceRelative=1.0d-3,hasSingularities=.true.,integrationRule=GSL_Integ_Gauss15)
     do i=1,self%radiiCount
        call resolver%evaluate(i,radius_)
        if (radius_ < 0.0d0) then

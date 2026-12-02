@@ -405,10 +405,9 @@ contains
     Constructor for the ``radiusResolver`` type. Gathers, once, all of the node components and halo scales which
     are required in order to evaluate the given set of radius definitions in the given node.
 
-    The optional ``fractionDarkMatter`` argument gives the fraction of the bound mass of a satellite which is
-    dark matter---it is required (and an error is reported if it is not given) only if radii are specified in units of the
-    satellite bound mass fraction. The optional
-    ``radiusVirialRequired`` argument forces the virial radius to be computed even if no radius definition
+    The optional ``fractionDarkMatter`` argument gives the fraction of the bound mass of a satellite which is dark matter---it is
+    required (and an error is reported if it is not given) only if radii are specified in units of the satellite bound mass
+    fraction. The optional ``radiusVirialRequired`` argument forces the virial radius to be computed even if no radius definition
     requires it---it is used by consumers which need the virial radius for their own purposes.
     !!}
     implicit none

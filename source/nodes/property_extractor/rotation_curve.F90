@@ -22,7 +22,7 @@
   !!{RST
   Implements a property extractor class for the rotation curve at a set of radii.
   !!}
-  use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale, darkMatterHaloScaleClass
+  use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale     , darkMatterHaloScaleClass
   use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
 
@@ -42,10 +42,10 @@
      A property extractor class for the rotation curve at a set of radii.
      !!}
      private
-     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_          => null()
-     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_          => null()
+     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_ => null()
+     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_ => null()
      double precision                                             :: fractionDarkMatter
-     integer                                                      :: radiiCount                             , elementCount_
+     integer                                                      :: radiiCount                    , elementCount_
      logical                                                      :: includeRadii
      type   (varying_string          ), allocatable, dimension(:) :: radiusSpecifiers
      type   (radiusDefinitions       )                            :: radii

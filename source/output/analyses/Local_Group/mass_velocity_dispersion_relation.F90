@@ -352,7 +352,7 @@ contains
     allocate(outputAnalysisWeightPropertyExtractor_                )
     radiusSpecifier(1)=var_str('stellarMassFraction{0.5}:all:galactic:lineOfSight:1.0')
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorVelocityDispersion        (radiusSpecifier,.false.,.false.,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_                           )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorVelocityDispersion        (radiusSpecifier,.false.,.false.,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_       )"/>
     !!]
     allocate(outputAnalysisWeightPropertyScalarizer_               )
     !![

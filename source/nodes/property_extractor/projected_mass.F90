@@ -44,10 +44,10 @@
      A property extractor class for the projected density at a set of radii.
      !!}
      private
-     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_          => null()
-     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_          => null()
+     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_ => null()
+     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_ => null()
      double precision                                             :: fractionDarkMatter
-     integer                                                      :: radiiCount                             , elementCount_
+     integer                                                      :: radiiCount                    , elementCount_
      logical                                                      :: includeRadii
      type   (varying_string          ), allocatable, dimension(:) :: radiusSpecifiers
      type   (radiusDefinitions       )                            :: radii

@@ -22,11 +22,11 @@
   !!{RST
   Implements a property extractor class for the velocity dispersion at a set of radii.
   !!}
-  use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale    , darkMatterHaloScaleClass
+  use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale     , darkMatterHaloScaleClass
   use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
-  use :: Galactic_Structure_Options          , only : enumerationMassTypeType, enumerationComponentTypeType, enumerationWeightByType
-  use :: Mass_Distributions                  , only : massDistributionClass  , kinematicsDistributionClass
+  use :: Galactic_Structure_Options          , only : enumerationMassTypeType , enumerationComponentTypeType, enumerationWeightByType
+  use :: Mass_Distributions                  , only : massDistributionClass   , kinematicsDistributionClass
   
   !![
   <nodePropertyExtractor name="nodePropertyExtractorVelocityDispersion" docformat="rst">
@@ -44,11 +44,11 @@
      A property extractor class for the velocity dispersion at a set of radii.
      !!}
      private
-     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_          => null()
-     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_          => null()
+     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_ => null()
+     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_ => null()
      double precision                                             :: fractionDarkMatter
-     integer                                                      :: radiiCount                             , elementCount_
-     logical                                                      :: includeRadii                           , integrationFailureIsFatal
+     integer                                                      :: radiiCount                    , elementCount_
+     logical                                                      :: includeRadii                  , integrationFailureIsFatal
      double precision                                             :: toleranceRelative
      type   (varying_string          ), allocatable, dimension(:) :: radiusSpecifiers
      type   (radiusDefinitions       )                            :: radii
