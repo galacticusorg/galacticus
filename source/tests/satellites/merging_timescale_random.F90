@@ -83,23 +83,23 @@ program Test_Satellite_Merging_Timescale_Random
   nodeFirst %parent     => nodeSecond
   call Unit_Tests_Begin_Group("Random satellite merging timescale")
   ! A satellite in a host at the same snapshot.
-  call testSatellite ("satellite"                                 ,nodeFirst ,timeFirst                ,timeFirst                  ,timeSecond-timeFirst )
+  call testSatellite ("satellite"                              ,nodeFirst ,timeFirst       ,timeFirst                ,timeSecond-timeFirst      )
   ! A satellite whose host has evolved ahead of it, by rounding error only.
-  call testSatellite ("satellite, host ahead by rounding error"   ,nodeFirst ,timeFirst                ,timeFirst*(1.0d0+1.0d-14)  ,timeSecond-timeFirst )
+  call testSatellite ("satellite, host ahead by rounding error",nodeFirst ,timeFirst       ,timeFirst*(1.0d0+1.0d-14),timeSecond-timeFirst      )
   ! A satellite which has evolved ahead of its host, but not beyond the next snapshot.
-  call testSatellite ("satellite, ahead of host"                  ,nodeFirst ,timeFirst+0.5d0          ,timeFirst                  ,timeSecond-timeFirst-0.5d0)
+  call testSatellite ("satellite, ahead of host"               ,nodeFirst ,timeFirst +0.5d0,timeFirst                ,timeSecond-timeFirst-0.5d0)
   ! A satellite which has evolved beyond the next snapshot of its host.
-  call testSatellite ("satellite, ahead of next snapshot"         ,nodeFirst ,timeSecond+0.5d0         ,timeFirst                  ,timeFinal-timeSecond-0.5d0)
+  call testSatellite ("satellite, ahead of next snapshot"      ,nodeFirst ,timeSecond+0.5d0,timeFirst                ,timeFinal-timeSecond-0.5d0)
   ! A satellite in a clone of the second snapshot, which (as in merger trees read from file) is slightly earlier than its parent.
-  call testSatellite ("satellite, host is a clone"                ,nodeFirst ,timeSecond               ,timeSecond*(1.0d0-1.0d-6)  ,timeFinal -timeSecond)
+  call testSatellite ("satellite, host is a clone"             ,nodeFirst ,timeSecond      ,timeSecond*(1.0d0-1.0d-6),timeFinal-timeSecond      )
   ! A satellite for which there is no later snapshot.
-  call testSatellite ("satellite, no later snapshot"              ,nodeFinal ,timeFinal                ,timeFinal                  ,satelliteMergeTimeInfinite)
+  call testSatellite ("satellite, no later snapshot"           ,nodeFinal ,timeFinal       ,timeFinal                ,satelliteMergeTimeInfinite)
   ! A node which is not yet a satellite, for which the interval must be that following infall, whether or not the node has yet
   ! evolved to the time of infall.
-  call testProgenitor("not yet a satellite"                       ,nodeSecond,timeFirst                                            ,timeFinal -timeSecond)
-  call testProgenitor("not yet a satellite, at infall"            ,nodeSecond,timeSecond                                           ,timeFinal -timeSecond)
+  call testProgenitor("not yet a satellite"                    ,nodeSecond,timeFirst                                 ,timeFinal -timeSecond     )
+  call testProgenitor("not yet a satellite, at infall"         ,nodeSecond,timeSecond                                ,timeFinal -timeSecond     )
   ! A node which is not yet a satellite, for which there is no snapshot after infall.
-  call testProgenitor("not yet a satellite, no later snapshot"    ,nodeFinal ,timeFirst                                            ,satelliteMergeTimeInfinite)
+  call testProgenitor("not yet a satellite, no later snapshot" ,nodeFinal ,timeFirst                                 ,satelliteMergeTimeInfinite)
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
   ! Detach nodes before destroying them.
@@ -154,7 +154,7 @@ contains
     implicit none
     character       (len=*             ), intent(in   )          :: label
     type            (treeNode          ), intent(inout), pointer :: nodeHost
-    double precision                    , intent(in   )          :: time     , timeHost, &
+    double precision                    , intent(in   )          :: time        , timeHost, &
          &                                                          interval
     class           (nodeComponentBasic)               , pointer :: basicHost
     double precision                                             :: timeOriginal
@@ -210,13 +210,13 @@ contains
     if (interval >= satelliteMergeTimeInfinite) then
        call Assert(label//": never merges",minval(timesMerging) >= satelliteMergeTimeInfinite,.true.)
     else
-       call Assert(label//": mean"        ,sum(timesMerging)/dble(countSamples),0.5d0*interval,absTol=5.0d0*interval/sqrt(12.0d0*dble(countSamples)))
-       call Assert(label//": range"       ,                                                                               &
-            &      [                                                                                                      &
-            &       minval(timesMerging) >= 0.0d0   , minval(timesMerging) < 0.01d0*interval ,                            &
-            &       maxval(timesMerging) <= interval, maxval(timesMerging) > 0.99d0*interval                              &
-            &      ]                                                                        ,                             &
-            &      spread(.true.,1,4)                                                                                     &
+       call Assert(label//": mean",sum(timesMerging)/dble(countSamples),0.5d0*interval,absTol=5.0d0*interval/sqrt(12.0d0*dble(countSamples)))
+       call Assert(label//": range",                                                           &
+            &      [                                                                           &
+            &       minval(timesMerging) >= 0.0d0   , minval(timesMerging) < 0.01d0*interval,  &
+            &       maxval(timesMerging) <= interval, maxval(timesMerging) > 0.99d0*interval   &
+            &      ]                                                                         , &
+            &      spread(.true.,1,4)                                                          &
             &     )
     end if
     return
