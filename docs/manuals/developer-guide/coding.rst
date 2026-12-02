@@ -1322,6 +1322,8 @@ Where the implementation keeps no member which holds the object (it passes the o
       ...
      </allowedParameters>
 
+Declaring such objects also lets the parameter tools see them: ``scripts/parameters/parametersGraph.py`` reads these declarations to find what an implementation builds.
+
 .. _manual-sec-deepCopy:
 
 Deep Copy Infrastructure
