@@ -566,6 +566,11 @@
     <translation function="baugh2005_major_merger_ratio_default"/>
   </migration>
 
+  <migration commit="3c101fd6c13849dcbf11b1e11391022c1d99ad33">
+    <!-- The hot halo component, functionClasses, and labels were renamed to circumgalactic medium (issue #52).                -->
+    <translation function="hot_halo_to_circumgalactic_medium"/>
+  </migration>
+
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
   <default parameter="componentDisk"                  value="standard"        />
