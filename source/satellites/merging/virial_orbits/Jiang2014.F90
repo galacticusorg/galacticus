@@ -35,6 +35,8 @@
   <virialOrbit name="virialOrbitJiang2014" docformat="rst">
    <description>
    A virial orbits class which selects orbital parameters randomly from the distribution given by :cite:t:`jiang_orbital_2014`, including the mass and mass-ratio dependence of the distributions. If the virial density contrast definition differs from that used by :cite:t:`jiang_orbital_2014` then the orbit is assigned based on :cite:t:`jiang_orbital_2014`'s definition and then propagated to the virial radius relevant to the current definition of density contrast.
+
+   The distribution of total velocity is a Voigt profile. Some of the fitted values of its Lorentzian width, :math:`\gamma`, given by :cite:t:`jiang_orbital_2014` are negative (e.g. the default for hosts above :math:`10^{13.5}\mathrm{M}_\odot` and mass ratios above :math:`0.05`). For :math:`\gamma &lt; 0` the Voigt function is negative in its wings, and so is not a probability density. In that case the density is clamped at zero, and renormalized to unit integral over the tabulated range, and both the sampled velocities and the reported moments (:math:`\langle V_\theta \rangle` and :math:`\sqrt{\langle V^2 \rangle}`) are computed from that clamped density.
    </description>
    <deepCopy>
     <functionClass variables="virialDensityContrastDefinition_"/>
@@ -263,9 +265,11 @@ contains
     type            (distributionFunction1DVoight)                                :: voightDistribution
     double precision                              , parameter                     :: toleranceAbsolute           =0.0d+0, toleranceRelative             =1.0d-3
     double precision                              , allocatable  , dimension(:,:) :: distribution_
-    double precision                                                              :: limitLower                         , limitUpper
+    double precision                                                              :: limitLower                         , limitUpper                           , &
+         &                                                                           densityNormalization
     logical                                                                       :: limitFound                         , success
-    type            (integrator                  )                                :: integratorTangential               , integratorTotal
+    type            (integrator                  )                                :: integratorTangential               , integratorTotal                      , &
+         &                                                                           integratorDensity
     type            (varying_string              )                                :: fileName
     type            (lockDescriptor              )                                :: fileLock
      !![
@@ -323,6 +327,7 @@ contains
           ! Tabulate Voight distribution functions for speed.
           integratorTangential=integrator(jiang2014DistributionVelocityTangential  ,toleranceRelative=1.0d-6,integrationRule=GSL_Integ_Gauss61)
           integratorTotal     =integrator(jiang2014DistributionVelocityTotalSquared,toleranceRelative=1.0d-6,integrationRule=GSL_Integ_Gauss61)
+          integratorDensity   =integrator(jiang2014DistributionVelocityTotal       ,toleranceRelative=1.0d-6,integrationRule=GSL_Integ_Gauss61)
           ! Build the distribution function for total velocity.
           do i=1,3
              do j=1,3
@@ -337,11 +342,35 @@ contains
                      &                                         )
                 ! Tabulate the cumulative distribution.
                 call self%voightDistributions(i,j)%create(limitLower,limitUpper,tableCount)
-                !$omp parallel do
-                do k=2,tableCount-1
-                   call self%voightDistributions(i,j)%populate(min(1.0d0,max(0.0d0,voightDistribution%cumulative(self%voightDistributions(i,j)%x(k)))),k)
-                end do
-                !$omp end parallel do
+                densityNormalization=1.0d0
+                if (self%gamma(i,j) >= 0.0d0) then
+                   ! For γ ≥ 0 the Voigt profile is a true probability density, so its cumulative distribution is found directly.
+                   !$omp parallel do
+                   do k=2,tableCount-1
+                      call self%voightDistributions(i,j)%populate(min(1.0d0,max(0.0d0,voightDistribution%cumulative(self%voightDistributions(i,j)%x(k)))),k)
+                   end do
+                   !$omp end parallel do
+                else
+                   ! For γ < 0 the Voigt profile is negative in its wings. The density is clamped at zero (in
+                   ! jiang2014DistributionVelocityTotal()), and its cumulative distribution is found by integrating it between
+                   ! successive table points, and then renormalized to reach unity at the upper limit. The same normalization is
+                   ! then applied to the density when computing the moments below.
+                   call self%voightDistributions(i,j)%populate(0.0d0,1)
+                   do k=2,tableCount
+                      call self%voightDistributions(i,j)%populate(                                                                         &
+                           &                                      +self%voightDistributions(i,j)%y(k-1)                                    &
+                           &                                      +integratorDensity%integrate(                                            &
+                           &                                                                   self%voightDistributions(i,j)%x(k-1),       &
+                           &                                                                   self%voightDistributions(i,j)%x(k  )        &
+                           &                                                                  )                                          , &
+                           &                                      k                                                                        &
+                           &                                     )
+                   end do
+                   densityNormalization=self%voightDistributions(i,j)%y(tableCount)
+                   do k=2,tableCount-1
+                      call self%voightDistributions(i,j)%populate(min(1.0d0,self%voightDistributions(i,j)%y(k)/densityNormalization),k)
+                   end do
+                end if
                 ! Ensure tabulation starts at 0 and reaches 1.
                 call self%voightDistributions(i,j)%populate(0.0d0,         1)
                 call self%voightDistributions(i,j)%populate(1.0d0,tableCount)
@@ -423,7 +452,7 @@ contains
       implicit none
       double precision, intent(in   ) :: velocityTotal
 
-      jiang2014DistributionVelocityTangential=+voightDistribution%density(velocityTotal) &
+      jiang2014DistributionVelocityTangential=+jiang2014DistributionVelocityTotal(velocityTotal) &
            &                                  *Pi                                        &
            &                                  *                           velocityTotal  &
            &                                  *(                                         &
@@ -447,10 +476,28 @@ contains
       implicit none
       double precision, intent(in   ) :: velocityTotal
 
-      jiang2014DistributionVelocityTotalSquared=+voightDistribution%density(velocityTotal)    &
+      jiang2014DistributionVelocityTotalSquared=+jiang2014DistributionVelocityTotal(velocityTotal)    &
            &                                    *                           velocityTotal **2
       return
     end function jiang2014DistributionVelocityTotalSquared
+
+    double precision function jiang2014DistributionVelocityTotal(velocityTotal)
+      !!{RST
+      The distribution function for total velocity. For :math:`\gamma \ge 0` this is the Voigt profile. For :math:`\gamma < 0`
+      the Voigt profile is negative in its wings, so it is clamped at zero, and divided by its integral (once that is known)
+      over the tabulated range.
+      !!}
+      implicit none
+      double precision, intent(in   ) :: velocityTotal
+
+      if (self%gamma(i,j) >= 0.0d0) then
+         jiang2014DistributionVelocityTotal=+voightDistribution%density(velocityTotal)
+      else
+         jiang2014DistributionVelocityTotal=+max(0.0d0,voightDistribution%density(velocityTotal)) &
+              &                             /densityNormalization
+      end if
+      return
+    end function jiang2014DistributionVelocityTotal
 
   end function jiang2014ConstructorInternal
 
