@@ -29,7 +29,7 @@
   !![
   <outputAnalysis name="outputAnalysisSubhaloRadialDistribution" docformat="rst">
    <description>
-   Computes the radial distribution of subhalos as a function of fractional host-halo radius at a given redshift, with configurable mass threshold (absolute or as virial mass ratio), fractional radius bins, and negative binomial scatter in likelihood calculations.
+   Computes the radial distribution of subhalos as a function of fractional host-halo radius at a given redshift, with configurable mass threshold (absolute or as virial mass ratio), fractional radius bins, and negative binomial scatter in likelihood calculations. A target file gives the mean number of subhalos per bin per host, and must give the number of hosts over which that mean is taken as a ``countHosts`` attribute; the likelihood is that of the total number over those hosts.
    </description>
    <deepCopy>
     <functionClass variables="volumeFunctionsSubHalos, volumeFunctionsHostHalos"/>
@@ -55,11 +55,12 @@
           &                                                                           radialDistributionTarget
      double precision                                , allocatable, dimension(:,:) :: covariance                                 , radialDistributionCovarianceTarget
      type            (varying_string                )                              :: labelTarget                                , fileName
-     double precision                                                              :: negativeBinomialScatterFractional          , countFailures                               , &
+     double precision                                                              :: negativeBinomialScatterFractional                                                        , &
           &                                                                           radiusFractionMinimum                      , radiusFractionMaximum                       , &
           &                                                                           time                                       , redshift                                    , &
           &                                                                           massThreshold
      integer         (c_size_t                      )                              :: countRadiiFractional 
+     integer                                                                       :: countHostsTarget
      logical                                                                       :: finalized                                  , thresholdIsRatio
    contains
      !![
@@ -219,6 +220,8 @@ contains
     use :: IO_HDF5                , only : hdf5File                  , hdf5Group
     use :: Output_Times           , only : outputTimesClass
     use :: Cosmology_Functions    , only : cosmologyFunctionsClass
+    use :: Display                , only : displayGreen              , displayReset
+    use :: Error                  , only : Error_Report
     use :: Virial_Density_Contrast, only : virialDensityContrastClass
     implicit none
     type            (outputAnalysisSubhaloRadialDistribution)                                :: self
@@ -237,6 +240,7 @@ contains
          &                                                                                      time                              , redshift_                        , &
          &                                                                                      massThreshold
     integer         (c_size_t                                 )                              :: countRadiiFractional              , i
+    integer                                                                                  :: countHostsTarget
     type            (varying_string                           )                              :: labelTarget
     type            (hdf5File                                 )                              :: file
     type            (hdf5Group                                )                              :: radialDistributionGroup
@@ -247,6 +251,14 @@ contains
     file=hdf5File(fileName,readOnly=.true.)
     call    file                   %readAttribute('label'                  ,         labelTarget                  )
     call    file                   %readAttribute('redshift'               ,         redshift_                    )
+    if (.not.file%hasAttribute('countHosts'))                                                                                                            &
+         & call Error_Report(                                                                                                                             &
+         &                   'target file "'//fileName//'" has no "countHosts" attribute'                                                         //char(10)// &
+         &                   displayGreen()//'HELP:'//displayReset()//' the attribute gives the number of hosts over which the subhalo counts are averaged - ' // &
+         &                   'update your datasets repository, or add the attribute to your file'                                                              // &
+         &                   {introspection:location}                                                                                                             &
+         &                  )
+    call    file                   %readAttribute('countHosts'             ,         countHostsTarget             )
     radialDistributionGroup=file                   %openGroup   ('radialDistribution')
     thresholdIsRatio       =radialDistributionGroup%hasAttribute('massRatioMinimum'  )
     call    radialDistributionGroup%readDataset  ('radiusFractional'       ,         radiiFractionalTarget        )
@@ -270,17 +282,18 @@ contains
     do i=1_c_size_t,countRadiiFractional
        radialDistributionCovarianceTarget(i,i)=radialDistributionErrorTarget(i)**2
     end do
-    self=outputAnalysisSubhaloRadialDistribution(darkMatterProfileDMO_,outputTimes_,virialDensityContrastDefinition_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,time,radiusFractionMinimum,radiusFractionMaximum,countRadiiFractional,massThreshold,thresholdIsRatio,negativeBinomialScatterFractional,radialDistributionTarget,radialDistributionCovarianceTarget,labelTarget)
+    self=outputAnalysisSubhaloRadialDistribution(darkMatterProfileDMO_,outputTimes_,virialDensityContrastDefinition_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,time,radiusFractionMinimum,radiusFractionMaximum,countRadiiFractional,massThreshold,thresholdIsRatio,negativeBinomialScatterFractional,radialDistributionTarget,radialDistributionCovarianceTarget,labelTarget,countHostsTarget)
     !![
     <constructorAssign variables="fileName, redshift"/>
     !!]
     return
   end function subhaloRadialDistributionConstructorFile
 
-  function subhaloRadialDistributionConstructorInternal(darkMatterProfileDMO_,outputTimes_,virialDensityContrastDefinition_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,time,radiusFractionMinimum,radiusFractionMaximum,countRadiiFractional,massThreshold,thresholdIsRatio,negativeBinomialScatterFractional,radialDistributionTarget,radialDistributionCovarianceTarget,labelTarget) result (self)
+  function subhaloRadialDistributionConstructorInternal(darkMatterProfileDMO_,outputTimes_,virialDensityContrastDefinition_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,time,radiusFractionMinimum,radiusFractionMaximum,countRadiiFractional,massThreshold,thresholdIsRatio,negativeBinomialScatterFractional,radialDistributionTarget,radialDistributionCovarianceTarget,labelTarget,countHostsTarget) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisSubhaloRadialDistribution` output analysis class for internal use.
     !!}
+    use :: Error                                   , only : Error_Report
     use :: Galactic_Filters                        , only : filterList                                  , galacticFilterAll                  , galacticFilterHaloIsolated, galacticFilterHaloNotIsolated     , &
           &                                                 galacticFilterHighPass
     use :: Node_Property_Extractors                , only : nodePropertyExtractorHostNode               , nodePropertyExtractorMassBound     , nodePropertyExtractorRatio, nodePropertyExtractorRadiusOrbital, &
@@ -309,6 +322,7 @@ contains
     double precision                                              , intent(in   ), dimension(:)  , optional :: radialDistributionTarget
     double precision                                              , intent(in   ), dimension(:,:), optional :: radialDistributionCovarianceTarget
     type            (varying_string                              ), intent(in   )                , optional :: labelTarget
+    integer                                                       , intent(in   )                , optional :: countHostsTarget
     type            (nodePropertyExtractorMassBound              )               , pointer                  :: nodePropertyExtractorMassBound_
     type            (nodePropertyExtractorHostNode               )               , pointer                  :: nodePropertyExtractorHost_                     , nodePropertyExtractorMassHost_
     type            (nodePropertyExtractorMassHalo               )               , pointer                  :: nodePropertyExtractorMassHalo_
@@ -331,15 +345,14 @@ contains
     double precision                                              , parameter                               :: massHostLogarithmicMaximum           =1.0d2
     integer         (c_size_t                                    )                                          :: i
     !![
-    <constructorAssign variables="massThreshold, thresholdIsRatio, negativeBinomialScatterFractional, countRadiiFractional, radiusFractionMinimum, radiusFractionMaximum, radialDistributionTarget, radialDistributionCovarianceTarget, labelTarget, *cosmologyFunctions_, *darkMatterProfileDMO_, *outputTimes_, *cosmologyParameters_, *virialDensityContrast_, *virialDensityContrastDefinition_"/>
+    <constructorAssign variables="massThreshold, thresholdIsRatio, negativeBinomialScatterFractional, countRadiiFractional, radiusFractionMinimum, radiusFractionMaximum, radialDistributionTarget, radialDistributionCovarianceTarget, labelTarget, countHostsTarget, *cosmologyFunctions_, *darkMatterProfileDMO_, *outputTimes_, *cosmologyParameters_, *virialDensityContrast_, *virialDensityContrastDefinition_"/>
     !!]
 
     ! Initialize.
+    if (present(radialDistributionTarget) .and. .not.present(countHostsTarget)) call Error_Report('the number of target hosts must be given with a target'//{introspection:location})
     self%finalized=.false.
     self%redshift =self%cosmologyFunctions_%redshiftFromExpansionFactor(self%cosmologyFunctions_%expansionFactor(time))
     self%fileName =''
-    ! Compute failure count for the negative binomial distribution used in likelihood calculations.
-    self%countFailures=1.0d0/negativeBinomialScatterFractional**2
     ! Construct mass bins.
     allocate(radiiFractional(self%countRadiiFractional))
     allocate(massesHosts    (                        2))
@@ -657,6 +670,7 @@ contains
        call analysisGroup%writeAttribute('radialDistributionTarget'               ,'yDatasetTarget'                                                                                            )
        call analysisGroup%writeAttribute('radialDistributionCovarianceTarget'     ,'yCovarianceTarget'                                                                                         )
        call analysisGroup%writeAttribute(char(self%labelTarget)                   ,'targetLabel'                                                                                               )
+       call analysisGroup%writeAttribute(self%countHostsTarget                    ,'targetCountHosts'                                                                                    )
        call analysisGroup%writeDataset  (self%radialDistributionTarget            ,'radialDistributionTarget'          ,'Subhalo number per bin [observed]'                                    )
        call analysisGroup%writeDataset  (self%radialDistributionCovarianceTarget  ,'radialDistributionCovarianceTarget','Subhalo number per bin [observed; covariance]'                        )
     end if
@@ -666,53 +680,19 @@ contains
 
   double precision function subhaloRadialDistributionLogLikelihood(self)
     !!{RST
-    Return the log-likelihood of a ``subhaloRadialDistribution`` output analysis. The likelihood function assumes that the model prediction for the number of subhalos in any given mass bin follows a negative binomial distribution as was found for dark matter subhalos :cite:p:`boylan-kolchin_theres_2010`. This has been confirmed by examining the results of many tree realizations, although it in principle could be model-dependent.
+    Return the log-likelihood of a ``subhaloRadialDistribution`` output analysis. The target is the mean number of subhalos per
+    bin per host over a number of hosts, and the likelihood of the total number over those hosts is computed assuming that the
+    number in any given radial bin in a single host follows a negative binomial distribution, as was found for dark matter
+    subhalos :cite:p:`boylan-kolchin_theres_2010` (see ``Subhalo_Counts_Log_Likelihood()``). This has been confirmed by
+    examining the results of many tree realizations, although it in principle could be model-dependent.
     !!}
-    use :: Numerical_Constants_Math         , only : Pi
-    use :: Models_Likelihoods_Constants     , only : logImpossible
-    use :: Statistics_Distributions_Discrete, only : distributionFunctionDiscrete1DNegativeBinomial
+    use :: Error                         , only : Error_Report
+    use :: Output_Analyses_Subhalo_Counts, only : Subhalo_Counts_Log_Likelihood
     implicit none
-    class           (outputAnalysisSubhaloRadialDistribution       ), intent(inout) :: self
-    type            (distributionFunctionDiscrete1DNegativeBinomial)                :: distribution
-    integer                                                                         :: i
-    double precision                                                                :: negativeBinomialProbabilitySuccess, countEffective, &
-         &                                                                             variance
+    class(outputAnalysisSubhaloRadialDistribution), intent(inout) :: self
 
+    if (.not.allocated(self%radialDistributionTarget)) call Error_Report('no target is available'//{introspection:location})
     call self%finalizeAnalysis()
-    subhaloRadialDistributionLogLikelihood=0.0d0
-    do i=1,size(self%radiiFractional)
-       if (self%radialDistribution(i) <= 0.0d0) then
-          if (nint(self%radialDistributionTarget(i)) > 0) then
-             subhaloRadialDistributionLogLikelihood=logImpossible
-             return
-          end if
-       else
-          ! Compute the likelihood assuming a negative binomial distribution. Note that we "de-normalize" the likelihood by
-          ! multiplying by √[2πσᵢ²] (the normalization term in the corresponding normal distribution). This is useful to allow
-          ! (-logℒ) to be used as a metric for significant shifts in the model results, without changing the relative
-          ! likelihood of models (as this de-normalization shift is a constant multiplicative factor).
-          countEffective                        = dble(max(1.0d0,self%radialDistributionTarget(i)))
-          variance                              =+       countEffective                       &
-               &                                 *(                                           &
-               &                                   +     1.0d0                                &
-               &                                   +self%negativeBinomialScatterFractional**2 &
-               &                                   *     countEffective                       &
-               &                                  )
-          negativeBinomialProbabilitySuccess    =+  1.0d0                                                                &
-               &                                 /(                                                                      &
-               &                                   +1.0d0                                                                &
-               &                                   +self%negativeBinomialScatterFractional**2*self%radialDistribution(i) &
-               &                                  )
-          distribution                          = distributionFunctionDiscrete1DNegativeBinomial                (negativeBinomialProbabilitySuccess,     self%countFailures               )
-          subhaloRadialDistributionLogLikelihood=+subhaloRadialDistributionLogLikelihood                                                                                                    &
-               &                                 +distribution                                  %massLogarithmic(                                   nint(self%radialDistributionTarget(i))) &
-                  &                              +0.50d0                                                                                                                                    &
-                  &                              *log(                                                                                                                                      &
-                  &                                   +2.0d0                                                                                                                                &
-                  &                                   *Pi                                                                                                                                   &
-                  &                                   *variance                                                                                                                             &
-                  &                                  )
-       end if
-    end do
+    subhaloRadialDistributionLogLikelihood=Subhalo_Counts_Log_Likelihood(self%radialDistribution,self%radialDistributionTarget,self%countHostsTarget,self%negativeBinomialScatterFractional,ignoreEmptyModelBins=.false.)
     return
   end function subhaloRadialDistributionLogLikelihood
