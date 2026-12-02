@@ -300,7 +300,7 @@ contains
     !!{RST
     Store various properties in global arrays.
     !!}
-    use            :: Galactic_Structure_Options, only : componentTypeDisk    , componentTypeHotHalo, componentTypeSpheroid, massTypeGaseous      , &
+    use            :: Galactic_Structure_Options, only : componentTypeDisk    , componentTypeCGM, componentTypeSpheroid, massTypeGaseous      , &
           &                                              massTypeStellar
     use            :: Error                     , only : Error_Report
     use            :: Galacticus_Nodes          , only : mergerTree           , nodeComponentBasic  , nodeComponentDisk    , nodeComponentSpheroid, &
@@ -372,9 +372,9 @@ contains
        <objectDestructor name="massDistributionStellarSpheroid_"/>
        !!]
        ! Hot gas density.
-       massDistributionHotHalo_                                 =>    node                            %massDistribution      (componentType=componentTypeHotHalo                          )
-       massHotGas                                               =  +  massDistributionHotHalo_        %massTotal             (                                                            )
-       self%densityHotHaloGas                       (timeIndex) =  +  self                            %densityHotHaloGas     (timeIndex                                                   ) &
+       massDistributionHotHalo_                                 =>    node                            %massDistribution      (componentType=componentTypeCGM                          )
+       massHotGas                                               =  +  massDistributionHotHalo_        %massTotal             (                                                        )
+       self%densityHotHaloGas                       (timeIndex) =  +  self                            %densityHotHaloGas     (timeIndex                                               ) &
             &                                                      +                                   massHotGas                                                                           &
             &                                                      *  tree                            %volumeWeight
        !![

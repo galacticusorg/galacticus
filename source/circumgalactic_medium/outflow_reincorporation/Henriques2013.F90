@@ -25,7 +25,7 @@ An implementation of the hot halo outflow reincorporation class in which impleme
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScale, darkMatterHaloScaleClass
 
   !![
-  <hotHaloOutflowReincorporation name="hotHaloOutflowReincorporationHenriques2013" docformat="rst">
+  <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationHenriques2013" docformat="rst">
    <description>
    An implementation of the hot halo outflow reincorporation class which implements the model of :cite:t:`henriques_simulations_2013`. Specifically, outflowed gas is returned at a rate:
 
@@ -33,9 +33,9 @@ An implementation of the hot halo outflow reincorporation class in which impleme
 
       \dot{M}_\mathrm{return} = \gamma (1+z)^{-\delta_1} \left({V_\mathrm{vir}\over 200\hbox{km/s}}\right)^{\delta_2} {M_\mathrm{outflowed} \over \tau_\mathrm{dyn}}
    </description>
-  </hotHaloOutflowReincorporation>
+  </circumgalacticMediumOutflowReincorporation>
   !!]
-  type, extends(hotHaloOutflowReincorporationClass) :: hotHaloOutflowReincorporationHenriques2013
+  type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationHenriques2013
      !!{RST
      An implementation of the hot halo outflow reincorporation class which implements the model of :cite:t:`henriques_simulations_2013`.
      !!}
@@ -47,30 +47,30 @@ An implementation of the hot halo outflow reincorporation class in which impleme
    contains
      final     ::         henriques2013Destructor
      procedure :: rate => henriques2013Rate
-  end type hotHaloOutflowReincorporationHenriques2013
+  end type circumgalacticMediumOutflowReincorporationHenriques2013
 
-  interface hotHaloOutflowReincorporationHenriques2013
+  interface circumgalacticMediumOutflowReincorporationHenriques2013
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloOutflowReincorporationHenriques2013` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` hot halo outflow reincorporation class.
      !!}
      module procedure henriques2013ConstructorParameters
      module procedure henriques2013ConstructorInternal
-  end interface hotHaloOutflowReincorporationHenriques2013
+  end interface circumgalacticMediumOutflowReincorporationHenriques2013
 
 contains
 
   function henriques2013ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloOutflowReincorporationHenriques2013` hot halo outflow reincorporation class which takes a parameter set as input.
+    Constructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` hot halo outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloOutflowReincorporationHenriques2013)                :: self
-    type            (inputParameters                           ), intent(inout) :: parameters
-    class           (cosmologyFunctionsClass                   ), pointer       :: cosmologyFunctions_
-    class           (darkMatterHaloScaleClass                  ), pointer       :: darkMatterHaloScale_
-    double precision                                                            :: gamma               , delta1, &
-          &                                                                        delta2
+    type            (circumgalacticMediumOutflowReincorporationHenriques2013)                :: self
+    type            (inputParameters                                        ), intent(inout) :: parameters
+    class           (cosmologyFunctionsClass                                ), pointer       :: cosmologyFunctions_
+    class           (darkMatterHaloScaleClass                               ), pointer       :: darkMatterHaloScale_
+    double precision                                                                         :: gamma               , delta1, &
+          &                                                                                     delta2
 
     !![
     <inputParameter docformat="rst">
@@ -106,7 +106,7 @@ contains
     <objectBuilder class="cosmologyFunctions"   name="cosmologyFunctions_"   source="parameters"/>
     <objectBuilder class="darkMatterHaloScale"  name="darkMatterHaloScale_"  source="parameters"/>
     !!]
-    self=hotHaloOutflowReincorporationHenriques2013(gamma,delta1,delta2,cosmologyFunctions_,darkMatterHaloScale_)
+    self=circumgalacticMediumOutflowReincorporationHenriques2013(gamma,delta1,delta2,cosmologyFunctions_,darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyFunctions_" />
@@ -120,7 +120,7 @@ contains
     Default constructor for the ``henriques2013`` hot halo outflow reincorporation class.
     !!}
     implicit none
-    type            (hotHaloOutflowReincorporationHenriques2013)                        :: self
+    type            (circumgalacticMediumOutflowReincorporationHenriques2013)           :: self
     double precision                                            , intent(in   )         :: gamma               , delta1, &
           &                                                                                delta2
     class           (cosmologyFunctionsClass                   ), intent(in   ), target :: cosmologyFunctions_
@@ -134,10 +134,10 @@ contains
 
   subroutine henriques2013Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloOutflowReincorporationHenriques2013` hot halo outflow reincorporation class.
+    Destructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` hot halo outflow reincorporation class.
     !!}
     implicit none
-    type(hotHaloOutflowReincorporationHenriques2013), intent(inout) :: self
+    type(circumgalacticMediumOutflowReincorporationHenriques2013), intent(inout) :: self
 
     !![
     <objectDestructor name="self%cosmologyFunctions_" />
@@ -150,17 +150,17 @@ contains
     !!{RST
     Return the rate of mass reincorporation for outflowed gas in the hot halo.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentCGM, treeNode
     implicit none
-    class           (hotHaloOutflowReincorporationHenriques2013), intent(inout) :: self
-    type            (treeNode                                  ), intent(inout) :: node
-    class           (nodeComponentBasic                        ), pointer       :: basic
-    class           (nodeComponentHotHalo                      ), pointer       :: hotHalo
-    double precision                                            , parameter     :: velocityNormalization=200.0d0 ! km/s.
+    class           (circumgalacticMediumOutflowReincorporationHenriques2013), intent(inout) :: self
+    type            (treeNode                                               ), intent(inout) :: node
+    class           (nodeComponentBasic                                     ), pointer       :: basic
+    class           (nodeComponentCGM                                       ), pointer       :: CGM
+    double precision                                                         , parameter     :: velocityNormalization=200.0d0 ! km/s.
 
-    basic             =>  node   %basic                                    (            )
-    hotHalo           =>  node   %hotHalo                                  (            )
-    henriques2013Rate =  +hotHalo%outflowedMass                            (            )              &
+    basic             =>  node%basic                                    (            )
+    CGM               =>  node%CGM                                      (            )
+    henriques2013Rate =  +CGM %outflowedMass                            (            )                 &
          &               *  self%gamma                                                                 &
          &               *  self%cosmologyFunctions_ %expansionFactor      (basic%time())**self%delta1 &
          &               *(                                                                            &

@@ -26,7 +26,7 @@ Contains a program which tests the fraction of outflowing gas stripped from the 
 program Test_Circumgalactic_Medium_Outflow_Stripping
   !!{RST
   Tests the fraction of outflowing gas stripped from the hot halos of satellites by the
-  :galacticus-class:`hotHaloOutflowStrippingStandard` class, against reference values. Following :cite:t:`font_colours_2008`
+  :galacticus-class:`circumgalacticMediumOutflowStrippingStandard` class, against reference values. Following :cite:t:`font_colours_2008`
   this fraction is :math:`\epsilon_\mathrm{strip}` times the fraction of the *unstripped* hot halo which lies beyond the outer
   radius of the stripped halo. For a :math:`\beta=2/3` profile with core radius :math:`r_\mathrm{c}` this is
 
@@ -52,8 +52,8 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   use :: Events_Hooks               , only : eventsHooksInitialize
   use :: Functions_Global_Utilities , only : Functions_Global_Set
   use :: Galacticus_Nodes           , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , &
-       &                                     nodeComponentHotHalo               , treeNode
-  use :: Circumgalactic_Medium_Outflows_Stripping, only : hotHaloOutflowStripping            , hotHaloOutflowStrippingClass
+       &                                     nodeComponentCGM                   , treeNode
+  use :: Circumgalactic_Medium_Outflows_Stripping, only : circumgalacticMediumOutflowStripping            , circumgalacticMediumOutflowStrippingClass
   use :: IO_HDF5                                 , only : ioHDF5AccessInitialize
   use :: ISO_Varying_String                      , only : assignment(=)                      , varying_string
   use :: Input_Parameters                        , only : inputParameters
@@ -62,14 +62,14 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   use :: Unit_Tests                 , only : Assert                             , Unit_Tests_Begin_Group           , &
        &                                     Unit_Tests_End_Group               , Unit_Tests_Finish
   implicit none
-  class           (cosmologyFunctionsClass     ), pointer                 :: cosmologyFunctions_
-  class           (darkMatterHaloScaleClass    ), pointer                 :: darkMatterHaloScale_
-  class           (hotHaloOutflowStrippingClass), pointer                 :: hotHaloOutflowStripping_
-  type            (treeNode                    ), pointer                 :: nodeHost                        , nodeSatellite
-  class           (nodeComponentBasic          ), pointer                 :: basic
-  class           (nodeComponentHotHalo        ), pointer                 :: hotHalo
-  type            (varying_string              )                          :: parameterFile
-  type            (inputParameters             )                          :: parameters
+  class           (cosmologyFunctionsClass                  ), pointer                 :: cosmologyFunctions_
+  class           (darkMatterHaloScaleClass                 ), pointer                 :: darkMatterHaloScale_
+  class           (circumgalacticMediumOutflowStrippingClass), pointer                 :: circumgalacticMediumOutflowStripping_
+  type            (treeNode                                 ), pointer                 :: nodeHost                        , nodeSatellite
+  class           (nodeComponentBasic                       ), pointer                 :: basic
+  class           (nodeComponentCGM                         ), pointer                 :: CGM
+  type            (varying_string                           )                          :: parameterFile
+  type            (inputParameters                          )                          :: parameters
   ! The stripping efficiency - must match that in the parameter file.
   double precision                              , parameter               :: efficiency               =0.25d0
   ! Properties of the test halo.
@@ -102,9 +102,9 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)
   !![
-  <objectBuilder class="cosmologyFunctions"      name="cosmologyFunctions_"      source="parameters"/>
-  <objectBuilder class="darkMatterHaloScale"     name="darkMatterHaloScale_"     source="parameters"/>
-  <objectBuilder class="hotHaloOutflowStripping" name="hotHaloOutflowStripping_" source="parameters"/>
+  <objectBuilder class="cosmologyFunctions"                   name="cosmologyFunctions_"                   source="parameters"/>
+  <objectBuilder class="darkMatterHaloScale"                  name="darkMatterHaloScale_"                  source="parameters"/>
+  <objectBuilder class="circumgalacticMediumOutflowStripping" name="circumgalacticMediumOutflowStripping_" source="parameters"/>
   !!]
   time=cosmologyFunctions_%cosmicTime(1.0d0)
   ! Build a host halo, and a satellite within it. A node is a satellite if it has a parent of which it is not a child.
@@ -119,23 +119,23 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   call basic%massSet            (      massHalo)
   call basic%timeSet            (time          )
   call basic%timeLastIsolatedSet(time          )
-  hotHalo      => nodeSatellite                     %hotHalo     (autoCreate=.true.)
-  radiusVirial =  darkMatterHaloScale_%radiusVirial(nodeSatellite                  )
-  call hotHalo%abundancesSet(zeroAbundances)
+  CGM          => nodeSatellite                     %CGM     (autoCreate=.true.)
+  radiusVirial =  darkMatterHaloScale_%radiusVirial(nodeSatellite              )
+  call CGM%abundancesSet(zeroAbundances)
   ! Stripped fractions for a range of outer radii.
-  call hotHalo%massSet(massHotFraction*massHalo)
+  call CGM%massSet(massHotFraction*massHalo)
   do i=1,countCases
-     call hotHalo%outerRadiusSet(radiusOuterFraction(i)*radiusVirial)
-     fractionStrippedComputed(i)=hotHaloOutflowStripping_%fractionStripped(nodeSatellite)/efficiency
+     call CGM%outerRadiusSet(radiusOuterFraction(i)*radiusVirial)
+     fractionStrippedComputed(i)=circumgalacticMediumOutflowStripping_%fractionStripped(nodeSatellite)/efficiency
   end do
   ! An empty hot halo.
-  call hotHalo%massSet       (                       0.0d0             )
-  call hotHalo%outerRadiusSet(radiusOuterFraction(3)*radiusVirial      )
-  fractionStrippedEmpty   =hotHaloOutflowStripping_%fractionStripped(nodeSatellite)/efficiency
+  call CGM%massSet       (                       0.0d0             )
+  call CGM%outerRadiusSet(radiusOuterFraction(3)*radiusVirial      )
+  fractionStrippedEmpty   =circumgalacticMediumOutflowStripping_%fractionStripped(nodeSatellite)/efficiency
   ! An isolated halo.
-  call hotHalo%massSet       (massHotFraction       *massHalo          )
+  call CGM%massSet       (massHotFraction       *massHalo          )
   nodeSatellite%parent => null()
-  fractionStrippedIsolated=hotHaloOutflowStripping_%fractionStripped(nodeSatellite)/efficiency
+  fractionStrippedIsolated=circumgalacticMediumOutflowStripping_%fractionStripped(nodeSatellite)/efficiency
   call Assert("stripped fraction"                ,fractionStrippedComputed,fractionStrippedReference   ,relTol=1.0d-6,absTol=1.0d-9)
   call Assert("stripped fraction (empty halo)"   ,fractionStrippedEmpty   ,fractionStrippedReference(3),relTol=1.0d-6              )
   call Assert("stripped fraction (isolated halo)",fractionStrippedIsolated,0.0d0                                     ,absTol=1.0d-9)
@@ -149,8 +149,8 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   call Node_Components_Thread_Uninitialize()
   call Node_Components_Uninitialize       ()
   !![
-  <objectDestructor name="cosmologyFunctions_"     />
-  <objectDestructor name="darkMatterHaloScale_"    />
-  <objectDestructor name="hotHaloOutflowStripping_"/>
+  <objectDestructor name="cosmologyFunctions_"                  />
+  <objectDestructor name="darkMatterHaloScale_"                 />
+  <objectDestructor name="circumgalacticMediumOutflowStripping_"/>
   !!]
 end program Test_Circumgalactic_Medium_Outflow_Stripping

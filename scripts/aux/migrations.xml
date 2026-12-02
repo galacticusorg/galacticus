@@ -569,7 +569,7 @@
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
   <default parameter="componentDisk"                  value="standard"        />
-  <default parameter="componentHotHalo"               value="standard"        />
+  <default parameter="componentCGM"                   value="standard"        />
   <default parameter="componentSpheroid"              value="standard"        />
   <default parameter="cosmologyParameters"            value="simple"          />
   <default parameter="mergerTreeBuilder"              value="cole2000"        />

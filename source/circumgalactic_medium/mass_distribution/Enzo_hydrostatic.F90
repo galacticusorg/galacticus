@@ -23,11 +23,11 @@
 An implementation of the hot halo mass distribution class which uses the "hydrostatic" profile used by the Enzo simulation code.
 !!}
 
-  use :: Circumgalactic_Medium_Mass_Distributions_Core_Radii, only : hotHaloMassDistributionCoreRadiusClass
-  use :: Circumgalactic_Medium_Temperature_Profiles         , only : hotHaloTemperatureProfile             , hotHaloTemperatureProfileClass
+  use :: Circumgalactic_Medium_Mass_Distributions_Core_Radii, only : circumgalacticMediumCoreRadiusClass
+  use :: Circumgalactic_Medium_Temperature_Profiles         , only : circumgalacticMediumTemperatureProfile             , circumgalacticMediumTemperatureProfileClass
 
   !![
-  <hotHaloMassDistribution name="hotHaloMassDistributionEnzoHydrostatic" docformat="rst">
+  <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionEnzoHydrostatic" docformat="rst">
    <description>
    A hot halo mass distribution class which adopts a spherically symmetric density profile for the hot halo motivated by the "hydrostatic" profile available in the :term:`ENZO` code. Specifically,
 
@@ -36,29 +36,29 @@ An implementation of the hot halo mass distribution class which uses the "hydros
       \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1} r^{-1} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}
       r_\mathrm{core}^{-1} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
 
-   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see :galacticus-class:`hotHaloMassDistributionCoreRadius`). The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO` hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
+   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see :galacticus-class:`circumgalacticMediumCoreRadius`). The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO` hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
    </description>
-  </hotHaloMassDistribution>
+  </circumgalacticMediumMassDistribution>
   !!]
-  type, extends(hotHaloMassDistributionClass) :: hotHaloMassDistributionEnzoHydrostatic
+  type, extends(circumgalacticMediumMassDistributionClass) :: circumgalacticMediumMassDistributionEnzoHydrostatic
      !!{RST
      An implementation of the hot halo mass distribution class which uses the "hydrostatic" profile used by the Enzo simulation code.
      !!}
      private
-     class(hotHaloTemperatureProfileClass        ), pointer :: hotHaloTemperatureProfile_         => null()
-     class(hotHaloMassDistributionCoreRadiusClass), pointer :: hotHaloMassDistributionCoreRadius_ => null()
+     class(circumgalacticMediumTemperatureProfileClass), pointer :: circumgalacticMediumTemperatureProfile_ => null()
+     class(circumgalacticMediumCoreRadiusClass        ), pointer :: circumgalacticMediumCoreRadius_         => null()
    contains
      final     ::        enzoHydrostaticDestructor
      procedure :: get => enzoHydrostaticGet
-  end type hotHaloMassDistributionEnzoHydrostatic
+  end type circumgalacticMediumMassDistributionEnzoHydrostatic
 
-  interface hotHaloMassDistributionEnzoHydrostatic
+  interface circumgalacticMediumMassDistributionEnzoHydrostatic
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloMassDistributionEnzoHydrostatic` hot halo mass distribution class.
+     Constructors for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` hot halo mass distribution class.
      !!}
      module procedure enzoHydrostaticConstructorParameters
      module procedure enzoHydrostaticConstructorInternal
-  end interface hotHaloMassDistributionEnzoHydrostatic
+  end interface circumgalacticMediumMassDistributionEnzoHydrostatic
 
 contains
 
@@ -68,34 +68,34 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type (hotHaloMassDistributionEnzoHydrostatic)                :: self
-    type (inputParameters                       ), intent(inout) :: parameters
-    class(hotHaloTemperatureProfileClass        ), pointer       :: hotHaloTemperatureProfile_
-    class(hotHaloMassDistributionCoreRadiusClass), pointer       :: hotHaloMassDistributionCoreRadius_
+    type (circumgalacticMediumMassDistributionEnzoHydrostatic)                :: self
+    type (inputParameters                                    ), intent(inout) :: parameters
+    class(circumgalacticMediumTemperatureProfileClass        ), pointer       :: circumgalacticMediumTemperatureProfile_
+    class(circumgalacticMediumCoreRadiusClass                ), pointer       :: circumgalacticMediumCoreRadius_
 
     !![
-    <objectBuilder class="hotHaloTemperatureProfile"         name="hotHaloTemperatureProfile_"         source="parameters"/>
-    <objectBuilder class="hotHaloMassDistributionCoreRadius" name="hotHaloMassDistributionCoreRadius_" source="parameters"/>
+    <objectBuilder class="circumgalacticMediumTemperatureProfile" name="circumgalacticMediumTemperatureProfile_" source="parameters"/>
+    <objectBuilder class="circumgalacticMediumCoreRadius"         name="circumgalacticMediumCoreRadius_"         source="parameters"/>
     !!]
-    self=hotHaloMassDistributionEnzoHydrostatic(hotHaloTemperatureProfile_,hotHaloMassDistributionCoreRadius_)
+    self=circumgalacticMediumMassDistributionEnzoHydrostatic(circumgalacticMediumTemperatureProfile_,circumgalacticMediumCoreRadius_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="hotHaloTemperatureProfile_"        />
-    <objectDestructor name="hotHaloMassDistributionCoreRadius_"/>
+    <objectDestructor name="circumgalacticMediumTemperatureProfile_"/>
+    <objectDestructor name="circumgalacticMediumCoreRadius_"        />
     !!]
     return
   end function enzoHydrostaticConstructorParameters
 
-  function enzoHydrostaticConstructorInternal(hotHaloTemperatureProfile_,hotHaloMassDistributionCoreRadius_) result(self)
+  function enzoHydrostaticConstructorInternal(circumgalacticMediumTemperatureProfile_,circumgalacticMediumCoreRadius_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloMassDistributionEnzoHydrostatic` hot halo mass distribution class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` hot halo mass distribution class.
     !!}
     implicit none
-    type (hotHaloMassDistributionEnzoHydrostatic)                        :: self
-    class(hotHaloTemperatureProfileClass        ), intent(in   ), target :: hotHaloTemperatureProfile_
-    class(hotHaloMassDistributionCoreRadiusClass), intent(in   ), target :: hotHaloMassDistributionCoreRadius_
+    type (circumgalacticMediumMassDistributionEnzoHydrostatic)                        :: self
+    class(circumgalacticMediumTemperatureProfileClass        ), intent(in   ), target :: circumgalacticMediumTemperatureProfile_
+    class(circumgalacticMediumCoreRadiusClass                ), intent(in   ), target :: circumgalacticMediumCoreRadius_
     !![
-    <constructorAssign variables="*hotHaloTemperatureProfile_, *hotHaloMassDistributionCoreRadius_"/>
+    <constructorAssign variables="*circumgalacticMediumTemperatureProfile_, *circumgalacticMediumCoreRadius_"/>
     !!]
 
     return
@@ -103,14 +103,14 @@ contains
 
   subroutine enzoHydrostaticDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloMassDistributionEnzoHydrostatic` hot halo mass distribution class.
+    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` hot halo mass distribution class.
     !!}
     implicit none
-    type(hotHaloMassDistributionEnzoHydrostatic), intent(inout) :: self
+    type(circumgalacticMediumMassDistributionEnzoHydrostatic), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%hotHaloTemperatureProfile_"        />
-    <objectDestructor name="self%hotHaloMassDistributionCoreRadius_"/>
+    <objectDestructor name="self%circumgalacticMediumTemperatureProfile_"/>
+    <objectDestructor name="self%circumgalacticMediumCoreRadius_"        />
     !!]
     return
   end subroutine enzoHydrostaticDestructor
@@ -119,19 +119,19 @@ contains
     !!{RST
     Return the Enzo hydrostatic hot halo mass distribution for the given ``node``.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentHotHalo           , treeNode
-    use :: Galactic_Structure_Options, only : componentTypeHotHalo           , massTypeGaseous, weightByMass
+    use :: Galacticus_Nodes          , only : nodeComponentCGM           , treeNode
+    use :: Galactic_Structure_Options, only : componentTypeCGM           , massTypeGaseous, weightByMass
     use :: Mass_Distributions        , only : massDistributionEnzoHydrostatic
     implicit none
-    class           (massDistributionClass                 ), pointer                 :: massDistribution_
-    class           (hotHaloMassDistributionEnzoHydrostatic), intent(inout)           :: self
-    type            (treeNode                              ), intent(inout)           :: node
-    type            (enumerationWeightByType               ), intent(in   ), optional :: weightBy
-    integer                                                 , intent(in   ), optional :: weightIndex
-    logical                                                 , intent(in   ), optional :: untruncated
-    class           (nodeComponentHotHalo                  ), pointer                 :: hotHalo
-    double precision                                                                  :: radiusScale      , radiusOuter, &
-         &                                                                               mass
+    class           (massDistributionClass                              ), pointer                 :: massDistribution_
+    class           (circumgalacticMediumMassDistributionEnzoHydrostatic), intent(inout)           :: self
+    type            (treeNode                                           ), intent(inout)           :: node
+    type            (enumerationWeightByType                            ), intent(in   ), optional :: weightBy
+    integer                                                              , intent(in   ), optional :: weightIndex
+    logical                                                              , intent(in   ), optional :: untruncated
+    class           (nodeComponentCGM                  )                 , pointer                 :: CGM
+    double precision                                                                               :: radiusScale      , radiusOuter, &
+         &                                                                                            mass
     !![
     <optionalArgument name="weightBy"    defaultsTo="weightByMass" />
     <optionalArgument name="untruncated" defaultsTo=".false."      />
@@ -142,10 +142,10 @@ contains
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
     ! Get properties of the hot halo.
-    radiusScale =  self   %hotHaloMassDistributionCoreRadius_%radius     (node)
-    hotHalo     => node                                      %hotHalo    (    )
-    radiusOuter =  hotHalo                                   %outerRadius(    )
-    mass        =  hotHalo                                   %mass       (    )
+    radiusScale =  self   %circumgalacticMediumCoreRadius_%radius     (node)
+    CGM         => node                                   %CGM        (    )
+    radiusOuter =  CGM                                    %outerRadius(    )
+    mass        =  CGM                                    %mass       (    )
     ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
@@ -162,7 +162,7 @@ contains
              &amp;                     radiusOuter          =     radiusOuter         , &amp;
              &amp;                     radiusScale          =     radiusScale         , &amp;
              &amp;                     truncateAtOuterRadius=.not.untruncated_        , &amp;
-             &amp;                     componentType        =     componentTypeHotHalo, &amp;
+             &amp;                     componentType        =     componentTypeCGM, &amp;
              &amp;                     massType             =     massTypeGaseous       &amp;
              &amp;                    )
 	 </constructor>

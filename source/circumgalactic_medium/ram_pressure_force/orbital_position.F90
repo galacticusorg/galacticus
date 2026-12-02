@@ -24,7 +24,7 @@
   !!}
 
   !![
-  <hotHaloRamPressureForce name="hotHaloRamPressureForceOrbitalPosition" docformat="rst">
+  <circumgalacticMediumRamPressureForce name="circumgalacticMediumRamPressureForceOrbitalPosition" docformat="rst">
    <description>
    A hot halo ram pressure force class which computes the force based on the current orbital position within the host halo. Specifically, the ram pressure force is
 
@@ -34,37 +34,37 @@
 
    where :math:`\rho_\mathrm{hot, host}(r)` is the hot halo density profile of the node's host halo, :math:`v(r)` is the orbital velocity of the node in that host, and :math:`r` is the instantaneous radius of the node's orbit.
    </description>
-  </hotHaloRamPressureForce>
+  </circumgalacticMediumRamPressureForce>
   !!]
-  type, extends(hotHaloRamPressureForceClass) :: hotHaloRamPressureForceOrbitalPosition
+  type, extends(circumgalacticMediumRamPressureForceClass) :: circumgalacticMediumRamPressureForceOrbitalPosition
      !!{RST
      Implementation of a hot halo ram pressure force class based on orbital position within the host halo.
      !!}
      private
    contains
      procedure :: force => orbitalPositionForce
-  end type hotHaloRamPressureForceOrbitalPosition
+  end type circumgalacticMediumRamPressureForceOrbitalPosition
 
-  interface hotHaloRamPressureForceOrbitalPosition
+  interface circumgalacticMediumRamPressureForceOrbitalPosition
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureForceOrbitalPosition` hot halo ram pressure force class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureForceOrbitalPosition` hot halo ram pressure force class.
      !!}
      module procedure orbitalPositionConstructorParameters
      module procedure orbitalPositionConstructorInternal
-  end interface hotHaloRamPressureForceOrbitalPosition
+  end interface circumgalacticMediumRamPressureForceOrbitalPosition
 
 contains
 
   function orbitalPositionConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureForceOrbitalPosition` hot halo ram pressure force class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceOrbitalPosition` hot halo ram pressure force class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type(hotHaloRamPressureForceOrbitalPosition)                :: self
-    type(inputParameters                       ), intent(inout) :: parameters
+    type(circumgalacticMediumRamPressureForceOrbitalPosition)                :: self
+    type(inputParameters                                    ), intent(inout) :: parameters
 
-    self=hotHaloRamPressureForceOrbitalPosition()
+    self=circumgalacticMediumRamPressureForceOrbitalPosition()
     !![
     <inputParametersValidate source="parameters"/>
     !!]
@@ -73,10 +73,10 @@ contains
 
   function orbitalPositionConstructorInternal() result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloRamPressureForceOrbitalPosition` hot halo ram pressure force class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceOrbitalPosition` hot halo ram pressure force class.
     !!}
     implicit none
-    type (hotHaloRamPressureForceOrbitalPosition) :: self
+    type (circumgalacticMediumRamPressureForceOrbitalPosition) :: self
 
     ! Ensure that required methods are supported.
     !![
@@ -92,16 +92,16 @@ contains
     use :: Galacticus_Nodes          , only : nodeComponentSatellite
     use :: Vectors                   , only : Vector_Magnitude
     use :: Mass_Distributions        , only : massDistributionClass
-    use :: Coordinates               , only : coordinateSpherical   , assignment(=)
-    use :: Galactic_Structure_Options, only : componentTypeHotHalo  , massTypeGaseous
+    use :: Coordinates               , only : coordinateSpherical  , assignment(=)
+    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
     implicit none
-    class           (hotHaloRamPressureForceOrbitalPosition), intent(inout) :: self
-    type            (treeNode                              ), intent(inout) :: node
-    class           (nodeComponentSatellite                ), pointer       :: satellite
-    type            (treeNode                              ), pointer       :: nodeHost
-    class           (massDistributionClass                 ), pointer       :: massDistribution_
-    type            (coordinateSpherical                   )                :: coordinates
-    double precision                                                        :: radiusOrbital, velocityOrbital
+    class           (circumgalacticMediumRamPressureForceOrbitalPosition), intent(inout) :: self
+    type            (treeNode                                           ), intent(inout) :: node
+    class           (nodeComponentSatellite                             ), pointer       :: satellite
+    type            (treeNode                                           ), pointer       :: nodeHost
+    class           (massDistributionClass                              ), pointer       :: massDistribution_
+    type            (coordinateSpherical                                )                :: coordinates
+    double precision                                                                     :: radiusOrbital, velocityOrbital
 
     ! Find the host node. This is deliberately the immediate host, rather than the host closest in time to the satellite (as
     ! returned by `node%hostContemporaneous()`). Satellites can evolve ahead of their hosts. Where satellite positions are known
@@ -119,8 +119,8 @@ contains
     velocityOrbital      =  +Vector_Magnitude(satellite%velocity())
     ! Find the ram pressure force this orbital radius.
     coordinates          =  [radiusOrbital,0.0d0,0.0d0]
-    massDistribution_    =>  nodeHost         %massDistribution(componentTypeHotHalo,massTypeGaseous)
-    orbitalPositionForce =  +massDistribution_%density         (coordinates                         )    &
+    massDistribution_    =>  nodeHost         %massDistribution(componentTypeCGM,massTypeGaseous)
+    orbitalPositionForce =  +massDistribution_%density         (coordinates                     )    &
          &                  *velocityOrbital                                                         **2
     !![
     <objectDestructor name="massDistribution_"/>

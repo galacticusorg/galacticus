@@ -25,7 +25,7 @@
 
   use :: Galactic_Component_Truncations              , only : galacticComponentTruncationClass
   use :: Kind_Numbers                                , only : kind_int8
-  use :: Circumgalactic_Medium_Ram_Pressure_Histories, only : hotHaloRamPressureHistoryClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Histories, only : circumgalacticMediumRamPressureHistoryClass
   use :: Mass_Distributions                          , only : massDistributionClass
   use :: Root_Finder                                 , only : rootFinder
 
@@ -34,7 +34,7 @@
    <description>
    A ram pressure stripping class for disks which follows :cite:t:`koppen_ram_2018`, in which the outcome of stripping depends on
    both the maximum ram pressure, :math:`P`, experienced by the satellite and its time integral, :math:`I` (both supplied by the
-   selected :galacticus-class:`hotHaloRamPressureHistoryClass`). Gas at radius :math:`r` in the disk is stripped by a long pulse
+   selected :galacticus-class:`circumgalacticMediumRamPressureHistoryClass`). Gas at radius :math:`r` in the disk is stripped by a long pulse
    of ram pressure if :math:`P` exceeds the maximum vertical restoring force per unit area,
 
    .. math::
@@ -90,14 +90,14 @@
      Implementation of a model of ram pressure stripping of disks following :cite:t:`koppen_ram_2018`.
      !!}
      private
-     class           (hotHaloRamPressureHistoryClass  ), pointer :: hotHaloRamPressureHistory_   => null()
-     class           (galacticComponentTruncationClass), pointer :: galacticComponentTruncation_ => null()
-     double precision                                            :: factorPeriodVertical                        , enhancementMolecular, &
-          &                                                         radiusEnhancementMolecular
-     integer                                                     :: truncationGasID
-     type            (rootFinder                      )          :: finder
-     integer         (kind_int8                       )          :: uniqueIDLast                 =  -1_kind_int8
-     double precision                                            :: radiusStrippingLast          =  -1.0d0
+     class           (circumgalacticMediumRamPressureHistoryClass), pointer :: circumgalacticMediumRamPressureHistory_ => null()
+     class           (galacticComponentTruncationClass           ), pointer :: galacticComponentTruncation_            => null()
+     double precision                                                       :: factorPeriodVertical                        , enhancementMolecular, &
+          &                                                                    radiusEnhancementMolecular
+     integer                                                     ::            truncationGasID
+     type            (rootFinder                      )          ::            finder
+     integer         (kind_int8                       )          ::            uniqueIDLast                 =  -1_kind_int8
+     double precision                                            ::            radiusStrippingLast          =  -1.0d0
    contains
      final     ::                 koppen2018Destructor
      procedure :: rateMassLoss => koppen2018RateMassLoss
@@ -135,12 +135,12 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (ramPressureStrippingKoppen2018  )                :: self
-    type            (inputParameters                 ), intent(inout) :: parameters
-    class           (hotHaloRamPressureHistoryClass  ), pointer       :: hotHaloRamPressureHistory_
-    class           (galacticComponentTruncationClass), pointer       :: galacticComponentTruncation_
-    double precision                                                  :: factorPeriodVertical        , enhancementMolecular, &
-         &                                                               radiusEnhancementMolecular
+    type            (ramPressureStrippingKoppen2018             )                :: self
+    type            (inputParameters                            ), intent(inout) :: parameters
+    class           (circumgalacticMediumRamPressureHistoryClass), pointer       :: circumgalacticMediumRamPressureHistory_
+    class           (galacticComponentTruncationClass           ), pointer       :: galacticComponentTruncation_
+    double precision                                                             :: factorPeriodVertical        , enhancementMolecular, &
+         &                                                                          radiusEnhancementMolecular
 
     !![
     <inputParameter docformat="rst">
@@ -171,33 +171,33 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="hotHaloRamPressureHistory"   name="hotHaloRamPressureHistory_"   source="parameters"/>
-    <objectBuilder class="galacticComponentTruncation" name="galacticComponentTruncation_" source="parameters"/>
+    <objectBuilder class="circumgalacticMediumRamPressureHistory" name="circumgalacticMediumRamPressureHistory_" source="parameters"/>
+    <objectBuilder class="galacticComponentTruncation"            name="galacticComponentTruncation_"            source="parameters"/>
     <modelConsistent name="disk:galacticComponentTruncation" object="galacticComponentTruncation_" description="the `galacticComponentTruncation` of the `koppen2018` ram pressure stripping class"/>
     !!]
-    self=ramPressureStrippingKoppen2018(factorPeriodVertical,enhancementMolecular,radiusEnhancementMolecular,hotHaloRamPressureHistory_,galacticComponentTruncation_)
+    self=ramPressureStrippingKoppen2018(factorPeriodVertical,enhancementMolecular,radiusEnhancementMolecular,circumgalacticMediumRamPressureHistory_,galacticComponentTruncation_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="hotHaloRamPressureHistory_"  />
-    <objectDestructor name="galacticComponentTruncation_"/>
+    <objectDestructor name="circumgalacticMediumRamPressureHistory_"/>
+    <objectDestructor name="galacticComponentTruncation_"           />
     !!]
     return
   end function koppen2018ConstructorParameters
 
-  function koppen2018ConstructorInternal(factorPeriodVertical,enhancementMolecular,radiusEnhancementMolecular,hotHaloRamPressureHistory_,galacticComponentTruncation_) result(self)
+  function koppen2018ConstructorInternal(factorPeriodVertical,enhancementMolecular,radiusEnhancementMolecular,circumgalacticMediumRamPressureHistory_,galacticComponentTruncation_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`ramPressureStrippingKoppen2018` model of ram pressure stripping of disks
     class.
     !!}
     use :: Error, only : Error_Report
     implicit none
-    type            (ramPressureStrippingKoppen2018  )                        :: self
-    double precision                                  , intent(in   )         :: factorPeriodVertical        , enhancementMolecular, &
-         &                                                                       radiusEnhancementMolecular
-    class           (hotHaloRamPressureHistoryClass  ), intent(in   ), target :: hotHaloRamPressureHistory_
-    class           (galacticComponentTruncationClass), intent(in   ), target :: galacticComponentTruncation_
+    type            (ramPressureStrippingKoppen2018  )                        ::            self
+    double precision                                  , intent(in   )         ::            factorPeriodVertical        , enhancementMolecular, &
+         &                                                                                  radiusEnhancementMolecular
+    class           (circumgalacticMediumRamPressureHistoryClass), intent(in   ), target :: circumgalacticMediumRamPressureHistory_
+    class           (galacticComponentTruncationClass           ), intent(in   ), target :: galacticComponentTruncation_
     !![
-    <constructorAssign variables="factorPeriodVertical, enhancementMolecular, radiusEnhancementMolecular, *hotHaloRamPressureHistory_, *galacticComponentTruncation_"/>
+    <constructorAssign variables="factorPeriodVertical, enhancementMolecular, radiusEnhancementMolecular, *circumgalacticMediumRamPressureHistory_, *galacticComponentTruncation_"/>
     !!]
 
     if (.not.self%galacticComponentTruncation_%isActive())                                                                        &
@@ -225,8 +225,8 @@ contains
     type(ramPressureStrippingKoppen2018), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%hotHaloRamPressureHistory_"  />
-    <objectDestructor name="self%galacticComponentTruncation_"/>
+    <objectDestructor name="self%circumgalacticMediumRamPressureHistory_"/>
+    <objectDestructor name="self%galacticComponentTruncation_"           />
     !!]
     return
   end subroutine koppen2018Destructor
@@ -281,10 +281,10 @@ contains
     if (massGas <= 0.0d0 .or. radiusDisk_ <= 0.0d0) return
     ! Get the maximum and time-integrated ram pressure. The time integral is converted to units of (km/s) M☉/Mpc², those of
     ! momentum per unit area.
-    forceMaximum_      =+self%hotHaloRamPressureHistory_%forceMaximum       (node) 
-    momentumIntegrated_=+self%hotHaloRamPressureHistory_%forceTimeIntegrated(node) &
-         &              *kilo                                                      &
-         &              *gigaYear                                                  &
+    forceMaximum_      =+self%circumgalacticMediumRamPressureHistory_%forceMaximum       (node) 
+    momentumIntegrated_=+self%circumgalacticMediumRamPressureHistory_%forceTimeIntegrated(node) &
+         &              *kilo                                                                   &
+         &              *gigaYear                                                               &
          &              /megaParsec
     if (forceMaximum_ <= 0.0d0 .or. momentumIntegrated_ <= 0.0d0) return
     ! Get the mass distributions of the satellite, and of the gas of its disk.

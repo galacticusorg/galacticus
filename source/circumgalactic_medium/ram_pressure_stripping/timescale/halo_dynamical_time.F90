@@ -24,13 +24,13 @@
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
 
   !![
-  <hotHaloRamPressureTimescale name="hotHaloRamPressureTimescaleHaloDynamicalTime" docformat="rst">
+  <circumgalacticMediumRamPressureTimescale name="circumgalacticMediumRamPressureTimescaleHaloDynamicalTime" docformat="rst">
    <description>
    A hot halo ram pressure timescale class in which the timescale is equal to the halo dynamical time of the associated halo.
    </description>
-  </hotHaloRamPressureTimescale>
+  </circumgalacticMediumRamPressureTimescale>
   !!]
-  type, extends(hotHaloRamPressureTimescaleClass) :: hotHaloRamPressureTimescaleHaloDynamicalTime
+  type, extends(circumgalacticMediumRamPressureTimescaleClass) :: circumgalacticMediumRamPressureTimescaleHaloDynamicalTime
      !!{RST
      Implementation of a hot halo ram pressure timescale class in which the timescale is equal to the halo dynamical time.
      !!}
@@ -39,33 +39,33 @@
    contains
      final     ::              haloDynamicalTimeDestructor
      procedure :: timescale => haloDynamicalTimeTimescale
-  end type hotHaloRamPressureTimescaleHaloDynamicalTime
+  end type circumgalacticMediumRamPressureTimescaleHaloDynamicalTime
 
-  interface hotHaloRamPressureTimescaleHaloDynamicalTime
+  interface circumgalacticMediumRamPressureTimescaleHaloDynamicalTime
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
      !!}
      module procedure haloDynamicalTimeConstructorParameters
      module procedure haloDynamicalTimeConstructorInternal
-  end interface hotHaloRamPressureTimescaleHaloDynamicalTime
+  end interface circumgalacticMediumRamPressureTimescaleHaloDynamicalTime
 
 contains
 
   function haloDynamicalTimeConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type (hotHaloRamPressureTimescaleHaloDynamicalTime)                :: self
-    type (inputParameters                             ), intent(inout) :: parameters
-    class(darkMatterHaloScaleClass                    ), pointer       :: darkMatterHaloScale_
+    type (circumgalacticMediumRamPressureTimescaleHaloDynamicalTime)                :: self
+    type (inputParameters                                          ), intent(inout) :: parameters
+    class(darkMatterHaloScaleClass                                 ), pointer       :: darkMatterHaloScale_
 
 
     !![
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     !!]
-    self=hotHaloRamPressureTimescaleHaloDynamicalTime(darkMatterHaloScale_)
+    self=circumgalacticMediumRamPressureTimescaleHaloDynamicalTime(darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -75,11 +75,11 @@ contains
 
   function haloDynamicalTimeConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
     !!}
     implicit none
-    type (hotHaloRamPressureTimescaleHaloDynamicalTime)                        :: self
-    class(darkMatterHaloScaleClass                    ), intent(in   ), target :: darkMatterHaloScale_
+    type (circumgalacticMediumRamPressureTimescaleHaloDynamicalTime)                        :: self
+    class(darkMatterHaloScaleClass                                 ), intent(in   ), target :: darkMatterHaloScale_
     !![
     <constructorAssign variables="*darkMatterHaloScale_"/>
     !!]
@@ -89,10 +89,10 @@ contains
 
   subroutine haloDynamicalTimeDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
     !!}
     implicit none
-    type(hotHaloRamPressureTimescaleHaloDynamicalTime), intent(inout) :: self
+    type(circumgalacticMediumRamPressureTimescaleHaloDynamicalTime), intent(inout) :: self
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
@@ -105,8 +105,8 @@ contains
     Return a ram pressure timescale due to the hot halo assuming that it equals the halo dynamical time.
     !!}
     implicit none
-    class(hotHaloRamPressureTimescaleHaloDynamicalTime), intent(inout) :: self
-    type (treeNode                                    ), intent(inout) :: node
+    class(circumgalacticMediumRamPressureTimescaleHaloDynamicalTime), intent(inout) :: self
+    type (treeNode                                                 ), intent(inout) :: node
 
     haloDynamicalTimeTimescale=self%darkMatterHaloScale_%timescaleDynamical(node)
     return

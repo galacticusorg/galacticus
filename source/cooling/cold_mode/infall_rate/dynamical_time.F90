@@ -102,7 +102,7 @@ contains
 
     ! Check that the properties we need are gettable.
     !![
-    <componentPropertyAssert class="hotHalo" properties="massCold" require="gettable"/>
+    <componentPropertyAssert class="CGM" properties="massCold" require="gettable"/>
     !!]
     return
   end function dynamicalTimeConstructorInternal
@@ -124,15 +124,15 @@ contains
     !!{RST
     Computes the cold mode infall rate as a fraction of the halo dynamical time.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentCGM, treeNode
     implicit none
     class(coldModeInfallRateDynamicalTime), intent(inout) :: self
     type (treeNode                       ), intent(inout) :: node
-    class(nodeComponentHotHalo           ), pointer       :: hotHalo
+    class(nodeComponentCGM               ), pointer       :: CGM
 
-    hotHalo                 =>  node                        %hotHalo              (    )
+    CGM                     =>  node                        %CGM              (    )
     dynamicalTimeInfallRate =  +self                        %dynamicalRateFraction       &
          &                     /self   %darkMatterHaloScale_%timescaleDynamical   (node) &
-         &                     *hotHalo                     %massCold             (    )
+         &                     *CGM                         %massCold             (    )
     return
   end function dynamicalTimeInfallRate

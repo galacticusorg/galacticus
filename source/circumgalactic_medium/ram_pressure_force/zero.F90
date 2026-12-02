@@ -22,40 +22,40 @@
   !!}
 
   !![
-  <hotHaloRamPressureForce name="hotHaloRamPressureForceZero" docformat="rst">
+  <circumgalacticMediumRamPressureForce name="circumgalacticMediumRamPressureForceZero" docformat="rst">
    <description>
    A hot halo ram pressure force class which assumes a zero ram pressure force due to the hot halo.
    </description>
-  </hotHaloRamPressureForce>
+  </circumgalacticMediumRamPressureForce>
   !!]
-  type, extends(hotHaloRamPressureForceClass) :: hotHaloRamPressureForceZero
+  type, extends(circumgalacticMediumRamPressureForceClass) :: circumgalacticMediumRamPressureForceZero
      !!{RST
      Implementation of a hot halo ram pressure force class which always returns zero force.
      !!}
      private
    contains
      procedure :: force => zeroForce
-  end type hotHaloRamPressureForceZero
+  end type circumgalacticMediumRamPressureForceZero
 
-  interface hotHaloRamPressureForceZero
+  interface circumgalacticMediumRamPressureForceZero
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureForceZero` hot halo ram pressure force class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureForceZero` hot halo ram pressure force class.
      !!}
      module procedure zeroConstructorParameters
-  end interface hotHaloRamPressureForceZero
+  end interface circumgalacticMediumRamPressureForceZero
 
 contains
 
   function zeroConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureForceZero` hot halo ram pressure force class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceZero` hot halo ram pressure force class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type(hotHaloRamPressureForceZero)                :: self
-    type(inputParameters            ), intent(inout) :: parameters
+    type(circumgalacticMediumRamPressureForceZero)                :: self
+    type(inputParameters                         ), intent(inout) :: parameters
 
-    self=hotHaloRamPressureForceZero()
+    self=circumgalacticMediumRamPressureForceZero()
     !![
     <inputParametersValidate source="parameters"/>
     !!]
@@ -67,8 +67,8 @@ contains
     Return a zero ram pressure force due to the hot halo.
     !!}
     implicit none
-    class(hotHaloRamPressureForceZero), intent(inout) :: self
-    type (treeNode                   ), intent(inout) :: node
+    class(circumgalacticMediumRamPressureForceZero), intent(inout) :: self
+    type (treeNode                                ), intent(inout) :: node
     !$GLC attributes unused :: self, node
 
     zeroForce=0.0d0

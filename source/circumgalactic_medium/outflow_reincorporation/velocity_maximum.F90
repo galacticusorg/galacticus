@@ -27,7 +27,7 @@ An implementation of the hot halo outflow reincorporation class which uses simpl
   use :: Math_Exponentiation     , only : fastExponentiator
 
   !![
-  <hotHaloOutflowReincorporation name="hotHaloOutflowReincorporationVelocityMaximumScaling" docformat="rst">
+  <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationVelocityMaximum" docformat="rst">
    <description>
    A hot halo outflow reincorporation class which uses simple scalings based on the halo maximum circular velocity. Specifically,
 
@@ -44,9 +44,9 @@ An implementation of the hot halo outflow reincorporation class which uses simpl
 
    where :math:`\tau_\mathrm{reincorporation}=`\ ``[timeScale]``, :math:`\alpha_\mathrm{reincorporation}=`\ ``[velocityExponent]``, and :math:`\beta_\mathrm{reincorporation}=`\ ``[redshiftExponent]``.
    </description>
-  </hotHaloOutflowReincorporation>
+  </circumgalacticMediumOutflowReincorporation>
   !!]
-  type, extends(hotHaloOutflowReincorporationClass) :: hotHaloOutflowReincorporationVelocityMaximumScaling
+  type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationVelocityMaximum
      !!{RST
      An implementation of the hot halo outflow reincorporation class which uses simple scalings based on the halo maximum circular velocity.
      !!}
@@ -68,37 +68,37 @@ An implementation of the hot halo outflow reincorporation class which uses simpl
        <method description="Reset memoized calculations." method="calculationReset" />
      </methods>
      !!]
-     final     ::                     velocityMaximumScalingDestructor
-     procedure :: autoHook         => velocityMaximumScalingAutoHook
-     procedure :: calculationReset => velocityMaximumScalingCalculationReset
-     procedure :: rate             => velocityMaximumScalingRate
-  end type hotHaloOutflowReincorporationVelocityMaximumScaling
+     final     ::                     velocityMaximumDestructor
+     procedure :: autoHook         => velocityMaximumAutoHook
+     procedure :: calculationReset => velocityMaximumCalculationReset
+     procedure :: rate             => velocityMaximumRate
+  end type circumgalacticMediumOutflowReincorporationVelocityMaximum
 
-  interface hotHaloOutflowReincorporationVelocityMaximumScaling
+  interface circumgalacticMediumOutflowReincorporationVelocityMaximum
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloOutflowReincorporationVelocityMaximumScaling` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationVelocityMaximum` hot halo outflow reincorporation class.
      !!}
-     module procedure velocityMaximumScalingConstructorParameters
-     module procedure velocityMaximumScalingConstructorInternal
-  end interface hotHaloOutflowReincorporationVelocityMaximumScaling
+     module procedure velocityMaximumConstructorParameters
+     module procedure velocityMaximumConstructorInternal
+  end interface circumgalacticMediumOutflowReincorporationVelocityMaximum
 
   ! Normalization parameter.
   double precision, parameter :: velocityNormalization=200.0d0
 
 contains
 
-  function velocityMaximumScalingConstructorParameters(parameters) result(self)
+  function velocityMaximumConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``velocityMaximumScaling`` hot halo outflow reincorporation class which takes a parameter set as input.
+    Default constructor for the ``velocityMaximum`` hot halo outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloOutflowReincorporationVelocityMaximumScaling)                :: self
-    type            (inputParameters                                    ), intent(inout) :: parameters
-    class           (cosmologyFunctionsClass                            ), pointer       :: cosmologyFunctions_
-    class           (darkMatterProfileDMOClass                          ), pointer       :: darkMatterProfileDMO_
-    double precision                                                                     :: timeScale            , velocityExponent, &
-         &                                                                                  redshiftExponent     , timeScaleMinimum
+    type            (circumgalacticMediumOutflowReincorporationVelocityMaximum)                :: self
+    type            (inputParameters                                          ), intent(inout) :: parameters
+    class           (cosmologyFunctionsClass                                  ), pointer       :: cosmologyFunctions_
+    class           (darkMatterProfileDMOClass                                ), pointer       :: darkMatterProfileDMO_
+    double precision                                                                           :: timeScale            , velocityExponent, &
+         &                                                                                        redshiftExponent     , timeScaleMinimum
 
     !![
     <inputParameter docformat="rst">
@@ -136,21 +136,21 @@ contains
     <objectBuilder class="cosmologyFunctions"   name="cosmologyFunctions_"   source="parameters"/>
     <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" source="parameters"/>
     !!]
-    self=hotHaloOutflowReincorporationVelocityMaximumScaling(timeScale,timescaleMinimum,velocityExponent,redshiftExponent,cosmologyFunctions_,darkMatterProfileDMO_)
+    self=circumgalacticMediumOutflowReincorporationVelocityMaximum(timeScale,timescaleMinimum,velocityExponent,redshiftExponent,cosmologyFunctions_,darkMatterProfileDMO_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyFunctions_"  />
     <objectDestructor name="darkMatterProfileDMO_"/>
     !!]
     return
-  end function velocityMaximumScalingConstructorParameters
+  end function velocityMaximumConstructorParameters
 
-  function velocityMaximumScalingConstructorInternal(timeScale,timeScaleMinimum,velocityExponent,redshiftExponent,cosmologyFunctions_,darkMatterProfileDMO_) result(self)
+  function velocityMaximumConstructorInternal(timeScale,timeScaleMinimum,velocityExponent,redshiftExponent,cosmologyFunctions_,darkMatterProfileDMO_) result(self)
     !!{RST
-    Default constructor for the velocityMaximumScaling hot halo outflow reincorporation class.
+    Default constructor for the velocityMaximum hot halo outflow reincorporation class.
     !!}
     implicit none
-    type            (hotHaloOutflowReincorporationVelocityMaximumScaling)                        :: self
+    type            (circumgalacticMediumOutflowReincorporationVelocityMaximum)                  :: self
     double precision                                                     , intent(in   )         :: timeScale            , velocityExponent, &
          &                                                                                          redshiftExponent     , timeScaleMinimum
     class           (cosmologyFunctionsClass                            ), intent(in   ), target :: cosmologyFunctions_
@@ -161,7 +161,7 @@ contains
 
     ! Validate.
     !![
-    <componentPropertyAssert class="hotHalo" properties="outflowedMass" require="gettable"/>
+    <componentPropertyAssert class="CGM" properties="outflowedMass" require="gettable"/>
     !!]
     ! Construct the object.
     self%timeScaleNormalization =timeScale/velocityNormalization**velocityExponent
@@ -176,45 +176,45 @@ contains
     self%velocityExponentiator       =fastExponentiator(1.0d+0,1.0d+3,self%velocityExponent,1.0d+1,abortOutsideRange=.false.)
     self%expansionFactorExponentiator=fastExponentiator(1.0d-3,1.0d+0,self%redshiftExponent,1.0d+3,abortOutsideRange=.false.)
     return
-  end function velocityMaximumScalingConstructorInternal
+  end function velocityMaximumConstructorInternal
 
-  subroutine velocityMaximumScalingAutoHook(self)
+  subroutine velocityMaximumAutoHook(self)
     !!{RST
     Attach to the calculation reset event.
     !!}
     use :: Events_Hooks, only : calculationResetEvent, openMPThreadBindingAllLevels
     implicit none
-    class(hotHaloOutflowReincorporationVelocityMaximumScaling), intent(inout) :: self
+    class(circumgalacticMediumOutflowReincorporationVelocityMaximum), intent(inout) :: self
 
-    call calculationResetEvent%attach(self,velocityMaximumScalingCalculationReset,openMPThreadBindingAllLevels,label='hotHaloOutflowReincorporationVelocityMaximumScaling')
+    call calculationResetEvent%attach(self,velocityMaximumCalculationReset,openMPThreadBindingAllLevels,label='circumgalacticMediumOutflowReincorporationVelocityMaximum')
     return
-  end subroutine velocityMaximumScalingAutoHook
+  end subroutine velocityMaximumAutoHook
 
-  subroutine velocityMaximumScalingDestructor(self)
+  subroutine velocityMaximumDestructor(self)
     !!{RST
     Destructor for the Galacticus format merger tree importer class.
     !!}
     use :: Events_Hooks, only : calculationResetEvent
     implicit none
-    type(hotHaloOutflowReincorporationVelocityMaximumScaling), intent(inout) :: self
+    type(circumgalacticMediumOutflowReincorporationVelocityMaximum), intent(inout) :: self
 
     !![
     <objectDestructor name="self%cosmologyFunctions_"  />
     <objectDestructor name="self%darkMatterProfileDMO_"/>
     !!]
-    if (calculationResetEvent%isAttached(self,velocityMaximumScalingCalculationReset)) call calculationResetEvent%detach(self,velocityMaximumScalingCalculationReset)
+    if (calculationResetEvent%isAttached(self,velocityMaximumCalculationReset)) call calculationResetEvent%detach(self,velocityMaximumCalculationReset)
     return
-  end subroutine velocityMaximumScalingDestructor
+  end subroutine velocityMaximumDestructor
 
-  subroutine velocityMaximumScalingCalculationReset(self,node,uniqueID)
+  subroutine velocityMaximumCalculationReset(self,node,uniqueID)
     !!{RST
     Reset the halo scales calculation.
     !!}
     use :: Kind_Numbers, only : kind_int8
     implicit none
-    class  (hotHaloOutflowReincorporationVelocityMaximumScaling), intent(inout) :: self
-    type   (treeNode                                           ), intent(inout) :: node
-    integer(kind_int8                                          ), intent(in   ) :: uniqueID
+    class  (circumgalacticMediumOutflowReincorporationVelocityMaximum), intent(inout) :: self
+    type   (treeNode                                                 ), intent(inout) :: node
+    integer(kind_int8                                                ), intent(in   ) :: uniqueID
     !$GLC attributes unused :: node
 
     self%velocityMaximumComputed=.false.
@@ -222,21 +222,21 @@ contains
     self%rateComputed           =.false.
     self%lastUniqueID           =uniqueID
     return
-  end subroutine velocityMaximumScalingCalculationReset
+  end subroutine velocityMaximumCalculationReset
 
-  double precision function velocityMaximumScalingRate(self,node)
+  double precision function velocityMaximumRate(self,node)
     !!{RST
     Return the rate of mass reincorporation for outflowed gas in the hot halo.
     !!}
-    use :: Galacticus_Nodes  , only : nodeComponentBasic   , nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes  , only : nodeComponentBasic   , nodeComponentCGM, treeNode
     use :: Mass_Distributions, only : massDistributionClass
     implicit none
-    class           (hotHaloOutflowReincorporationVelocityMaximumScaling), intent(inout) :: self
-    type            (treeNode                                           ), intent(inout) :: node
-    class           (nodeComponentBasic                                 ), pointer       :: basic
-    class           (nodeComponentHotHalo                               ), pointer       :: hotHalo
-    class           (massDistributionClass                              ), pointer       :: massDistribution_
-    double precision                                                                     :: timeScale
+    class           (circumgalacticMediumOutflowReincorporationVelocityMaximum), intent(inout) :: self
+    type            (treeNode                                                 ), intent(inout) :: node
+    class           (nodeComponentBasic                                       ), pointer       :: basic
+    class           (nodeComponentCGM                                         ), pointer       :: CGM
+    class           (massDistributionClass                                    ), pointer       :: massDistribution_
+    double precision                                                                           :: timeScale
 
     ! Check if node differs from previous one for which we performed calculations.
     if (node%uniqueID() /= self%lastUniqueID) call self%calculationReset(node,node%uniqueID())
@@ -258,18 +258,18 @@ contains
     end if
     ! Compute the rate.
     if (.not.self%rateComputed) then
-       hotHalo          =>      node%hotHalo               ()
+       CGM              =>      node%CGM               ()
        timeScale        =  max(                                &
             &                  +self%timeScaleNormalization    &
             &                  *self%velocityMaximumFactor     &
             &                  *self%expansionFactorFactor   , &
             &                   self%timeScaleMinimum          &
             &                 )
-       self%rateStored  =  +hotHalo %outflowedMass         ()  &
+       self%rateStored  =  +CGM %outflowedMass         ()  &
             &              /timeScale
        self%rateComputed=  .true.
     end if
     ! Return the rate.
-    velocityMaximumScalingRate=self%rateStored
+    velocityMaximumRate=self%rateStored
     return
-  end function velocityMaximumScalingRate
+  end function velocityMaximumRate

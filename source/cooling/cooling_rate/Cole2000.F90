@@ -123,18 +123,18 @@ contains
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for the
     :cite:t:`cole_hierarchical_2000` cooling rate model.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentCGM, treeNode
     use :: Numerical_Constants_Math  , only : Pi
     use :: Mass_Distributions        , only : massDistributionClass
-    use :: Coordinates               , only : coordinateSpherical  , assignment(=)
-    use :: Galactic_Structure_Options, only : componentTypeHotHalo , massTypeGaseous
+    use :: Coordinates               , only : coordinateSpherical , assignment(=)
+    use :: Galactic_Structure_Options, only : componentTypeCGM    , massTypeGaseous
     use :: Nodes_Formation_Node      , only : nodeFormationRequired
     implicit none
     class           (coolingRateCole2000  ), intent(inout) :: self
     type            (treeNode             ), intent(inout) :: node
     type            (treeNode             ), pointer       :: nodeFormation
     class           (nodeComponentBasic   ), pointer       :: basicFormation        , basic
-    class           (nodeComponentHotHalo ), pointer       :: hotHaloFormation
+    class           (nodeComponentCGM     ), pointer       :: CGMFormation
     class           (massDistributionClass), pointer       :: massDistribution_
     type            (coordinateSpherical  )                :: coordinates
     double precision                                       :: densityInfall         , radiusInfall, &
@@ -142,16 +142,16 @@ contains
     !$GLC attributes unused :: self
 
     ! Get formation node components.
-    nodeFormation    => nodeFormationRequired(node,'[coolingRate]=cole2000')
-    basicFormation   => nodeFormation%basic  (                             )
-    hotHaloFormation => nodeFormation%hotHalo(                             )
+    nodeFormation  => nodeFormationRequired(node,'[coolingRate]=cole2000')
+    basicFormation => nodeFormation%basic  (                             )
+    CGMFormation   => nodeFormation%CGM    (                             )
     ! Check for empty halos.
-    if (hotHaloFormation%mass() <= 0.0d0) then
+    if (CGMFormation%mass() <= 0.0d0) then
        cole2000Rate=0.0d0
        return
     end if
     ! Get the outer radius of the hot halo.
-    radiusOuter =hotHaloFormation%outerRadius()
+    radiusOuter =CGMFormation%outerRadius()
     ! Get the infall radius. Following Cole et al. (2000), the density profile of the hot gas is that of the halo at its formation
     ! (so the formation node is used), but the time available for cooling continues to grow (so the time of the current node is
     ! used).
@@ -163,8 +163,8 @@ contains
     else
        ! Find the density at the infall radius.
        coordinates              =  [radiusInfall,0.0d0,0.0d0]
-       massDistribution_        => nodeFormation                         %massDistribution  (componentTypeHotHalo,massTypeGaseous)
-       densityInfall            =  massDistribution_                     %density           (coordinates                         )
+       massDistribution_        => nodeFormation                         %massDistribution  (componentTypeCGM,massTypeGaseous)
+       densityInfall            =  massDistribution_                     %density           (coordinates                     )
        !![
        <objectDestructor name="massDistribution_"/>
        !!]          

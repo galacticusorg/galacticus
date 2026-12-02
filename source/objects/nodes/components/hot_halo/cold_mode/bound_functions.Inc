@@ -26,7 +26,7 @@ double precision function Node_Component_CGM_Cole_Mode_Mass_Baryonic(self) resul
   Return the baryonic mass for the very simple disk component.
   !!}
   implicit none
-  class(nodeComponentHotHaloColdMode), intent(inout) :: self
+  class(nodeComponentCGMColdMode), intent(inout) :: self
 
   massBaryonic=+max(0.0d0,self%mass         ()) &
        &       +max(0.0d0,self%massCold     ()) &

@@ -139,7 +139,7 @@ contains
     allocate(self%radiation)
     !![
     <referenceConstruct isResult="yes" owner="self" object="radiation" constructor="radiationFieldCosmicMicrowaveBackground(cosmologyFunctions_)"/>
-    <addMetaProperty component="hotHalo" name="energyRadiatedBensonBower2010" id="self%energyRadiatedID" isEvolvable="yes" isCreator="yes"/>
+    <addMetaProperty component="CGM" name="energyRadiatedBensonBower2010" id="self%energyRadiatedID" isEvolvable="yes" isCreator="yes"/>
     !!]
     return
   end function coolingEnergyRadiatedConstructorInternal
@@ -148,11 +148,11 @@ contains
     !!{RST
     Attach to various event hooks.
     !!}
-    use :: Events_Hooks, only : openMPThreadBindingAtLevel, hotHaloMassEjectionEvent
+    use :: Events_Hooks, only : openMPThreadBindingAtLevel, CGMMassEjectionEvent
     implicit none
     class(nodeOperatorCoolingEnergyRadiated), intent(inout) :: self
 
-    call hotHaloMassEjectionEvent%attach(self,coolingEnergyRadiatedHotHaloMassEjection,openMPThreadBindingAtLevel,label='coolingEnergyRadiated')
+    call CGMMassEjectionEvent%attach(self,coolingEnergyRadiatedCGMMassEjection,openMPThreadBindingAtLevel,label='coolingEnergyRadiated')
     return
   end subroutine coolingEnergyRadiatedAutoHook
 
@@ -160,7 +160,7 @@ contains
     !!{RST
     Destructor for the :galacticus-class:`nodeOperatorCoolingEnergyRadiated` node operator class.
     !!}
-    use :: Events_Hooks, only : hotHaloMassEjectionEvent
+    use :: Events_Hooks, only : CGMMassEjectionEvent
     implicit none
     type(nodeOperatorCoolingEnergyRadiated), intent(inout) :: self
 
@@ -172,7 +172,7 @@ contains
     <objectDestructor name="self%radiation"           />
     <objectDestructor name="self%coolingTime_"        />
     !!]
-    if (hotHaloMassEjectionEvent%isAttached(self,coolingEnergyRadiatedHotHaloMassEjection)) call hotHaloMassEjectionEvent%detach(self,coolingEnergyRadiatedHotHaloMassEjection)
+    if (CGMMassEjectionEvent%isAttached(self,coolingEnergyRadiatedCGMMassEjection)) call CGMMassEjectionEvent%detach(self,coolingEnergyRadiatedCGMMassEjection)
     return
   end subroutine coolingEnergyRadiatedDestructor
 
@@ -180,7 +180,7 @@ contains
     !!{RST
     Set absolute ODE solver scale for the energy radiated from the hot halo due to cooling following the model of :cite:t:`benson_galaxy_2010-1`.
     !!}
-    use :: Galacticus_Nodes                , only : nodeComponentHotHalo, nodeComponentBasic
+    use :: Galacticus_Nodes                , only : nodeComponentCGM, nodeComponentBasic
     use :: Numerical_Constants_Prefixes    , only : kilo
     use :: Numerical_Constants_Astronomical, only : gigaYear            , massSolar
     use :: Numerical_Constants_Units       , only : ergs
@@ -193,20 +193,20 @@ contains
          &                                                                                   *kilo     **2 &
          &                                                                                   /ergs         &
          &                                                                                   /gigaYear
-    double precision                                   , parameter     :: scaleRelative     =+1.0d-3
-    class           (nodeComponentHotHalo             ), pointer       :: hotHalo
-    class           (nodeComponentBasic               ), pointer       :: basic
-    double precision                                                   :: massVirial                      , velocityVirial
+    double precision                                 , parameter     :: scaleRelative     =+1.0d-3
+    class           (nodeComponentCGM               ), pointer       :: CGM
+    class           (nodeComponentBasic             ), pointer       :: basic
+    double precision                                                 :: massVirial                      , velocityVirial
    
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! Hot halo does not exist - nothing to do here.
     class default
        basic         => node                      %basic         (    )
        massVirial    =  basic                     %mass          (    )
        velocityVirial=  self %darkMatterHaloScale_%velocityVirial(node)
-       call hotHalo%floatRank0MetaPropertyScale(self%energyRadiatedID,unitEnergyRadiated*massVirial*velocityVirial**2*scaleRelative)
+       call CGM%floatRank0MetaPropertyScale(self%energyRadiatedID,unitEnergyRadiated*massVirial*velocityVirial**2*scaleRelative)
     end select
     return
   end subroutine coolingEnergyRadiatedDifferentialEvolutionScales
@@ -215,22 +215,22 @@ contains
     !!{RST
     Accumulates an estimate of the energy radiated from the hot halo due to cooling following the model of :cite:t:`benson_galaxy_2010-1`.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class    (nodeOperatorCoolingEnergyRadiated), intent(inout), target  :: self
     type     (treeNode                         ), intent(inout), target  :: node
     logical                                     , intent(inout)          :: interrupt
     procedure(interruptTask                    ), intent(inout), pointer :: functionInterrupt
     integer                                     , intent(in   )          :: propertyType
-    class    (nodeComponentHotHalo             )               , pointer :: hotHalo
+    class    (nodeComponentCGM             )               , pointer     :: CGM
     !$GLC attributes unused :: interrupt, functionInterrupt, propertyType
 
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! Hot halo does not exist - nothing to do here.
     class default
-       call hotHalo%floatRank0MetaPropertyRate(self%energyRadiatedID,coolingEnergyRadiatedRate(self,node))
+       call CGM%floatRank0MetaPropertyRate(self%energyRadiatedID,coolingEnergyRadiatedRate(self,node))
     end select
     return
   end subroutine coolingEnergyRadiatedDifferentialEvolution
@@ -240,19 +240,19 @@ contains
     Limit the energy radiated from the hot halo such that the time available for cooling does not exceed the cooling time of the hot
     halo gas at the outer radius of the hot halo.
     !!}
-    use :: Galacticus_Nodes                 , only : nodeComponentHotHalo                 , nodeComponentBasic
+    use :: Galacticus_Nodes                 , only : nodeComponentCGM                 , nodeComponentBasic
     use :: Abundances_Structure             , only : abundances
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances                   , Chemicals_Property_Count
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Fraction_Conversion
     use :: Mass_Distributions               , only : massDistributionClass                , kinematicsDistributionClass, massDistributionZero
     use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
-    use :: Galactic_Structure_Options       , only : componentTypeHotHalo                 , massTypeGaseous
+    use :: Galactic_Structure_Options       , only : componentTypeCGM                     , massTypeGaseous
     use :: Interface_GSL                    , only : GSL_Failure
     implicit none
     class           (nodeOperatorCoolingEnergyRadiated), intent(inout) :: self
     type            (treeNode                         ), intent(inout) :: node
     integer                                            , intent(inout) :: status
-    class           (nodeComponentHotHalo             ), pointer       :: hotHalo
+    class           (nodeComponentCGM                 ), pointer       :: CGM
     class           (nodeComponentBasic               ), pointer       :: basic
     class           (massDistributionClass            ), pointer       :: massDistribution_
     class           (kinematicsDistributionClass      ), pointer       :: kinematicsDistribution_
@@ -270,17 +270,17 @@ contains
     ! halo gas at the outer radius of the hot halo multiplied by the current rate of increase of the radiated energy. Once the entire
     ! hot halo is able to cool, the radiated energy therefore no longer accumulates an excess which would allow the halo to continue
     ! cooling should its cooling time subsequently increase.
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! Hot halo does not exist - nothing to do here.
     class default
-       if (hotHalo%mass() <= 0.0d0 .or. hotHalo%outerRadius() <= 0.0d0) return
+       if (CGM%mass() <= 0.0d0 .or. CGM%outerRadius() <= 0.0d0) return
        rate=coolingEnergyRadiatedRate(self,node)
        if (rate <= 0.0d0) return
        ! Find the density and temperature of the hot halo gas at the outer radius.
-       massDistribution_       => node             %massDistribution      (componentType=componentTypeHotHalo,massType=massTypeGaseous)
-       kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                           )
+       massDistribution_       => node             %massDistribution      (componentType=componentTypeCGM,massType=massTypeGaseous)
+       kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                       )
        select type (massDistribution_)
        type is (massDistributionZero)
           ! No mass distribution exists for the hot halo (most likely it is in an unphysical state).
@@ -290,7 +290,7 @@ contains
           !!]
           return
        end select
-       coordinates=[hotHalo%outerRadius(),0.0d0,0.0d0]
+       coordinates=[CGM%outerRadius(),0.0d0,0.0d0]
        density    =massDistribution_      %density    (coordinates)
        temperature=kinematicsDistribution_%temperature(coordinates)
        !![
@@ -299,20 +299,20 @@ contains
        !!]
        if (density <= 0.0d0 .or. temperature <= 0.0d0) return
        ! Get the composition of the hot halo gas, as is used by the cooling radius classes.
-       abundances_=hotHalo%abundances()
-       call abundances_%massToMassFraction(hotHalo%mass())
+       abundances_=CGM%abundances()
+       call abundances_%massToMassFraction(CGM%mass())
        if (Chemicals_Property_Count() > 0) then
-          chemicalMasses_=hotHalo%chemicals()
-          call chemicalMasses_  %massToNumber(densityChemicals_                                            )
-          call densityChemicals_%scale       (Chemicals_Mass_To_Fraction_Conversion(hotHalo%mass())*density)
+          chemicalMasses_=CGM%chemicals()
+          call chemicalMasses_  %massToNumber(densityChemicals_                                        )
+          call densityChemicals_%scale       (Chemicals_Mass_To_Fraction_Conversion(CGM%mass())*density)
        end if
        ! Find the maximum allowed radiated energy, and limit the radiated energy to this value.
        basic => node%basic()
        call self%radiation%timeSet(basic%time())
        energyMaximum=+self%coolingTime_%time(node,temperature,density,abundances_,densityChemicals_,self%radiation) &
             &        *rate
-       if (hotHalo%floatRank0MetaPropertyGet(self%energyRadiatedID) > energyMaximum) then
-          call hotHalo%floatRank0MetaPropertySet(self%energyRadiatedID,energyMaximum)
+       if (CGM%floatRank0MetaPropertyGet(self%energyRadiatedID) > energyMaximum) then
+          call CGM%floatRank0MetaPropertySet(self%energyRadiatedID,energyMaximum)
           ! The radiated energy determines the time available for cooling, and therefore the cooling rate. Mark ODE failure here
           ! to force derivatives to be recomputed.
           status=GSL_Failure
@@ -349,23 +349,23 @@ contains
     !!{RST
     Zero the radiated energy of the hot halo component of nodes about to merge.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class(nodeOperatorCoolingEnergyRadiated), intent(inout) :: self
     type (treeNode                         ), intent(inout) :: node
-    class(nodeComponentHotHalo             ), pointer       :: hotHalo, hotHaloParent
+    class(nodeComponentCGM                 ), pointer       :: CGM, CGMParent
 
     ! Update the energy radiated to include any energy radiated in the parent node.
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! Component has not yet been created - therefore we do not need to do anything here.
     class default
-       hotHaloParent => node%parent%hotHalo(autoCreate=.true.)
-       call hotHalo%floatRank0MetaPropertySet(                                                                &
+       CGMParent => node%parent%CGM(autoCreate=.true.)
+       call CGM%floatRank0MetaPropertySet(                                                                    &
             &                                                                          self%energyRadiatedID, &
-            &                                 +hotHalo      %floatRank0MetaPropertyGet(self%energyRadiatedID) &
-            &                                 +hotHaloParent%floatRank0MetaPropertyGet(self%energyRadiatedID) &
+            &                                 +CGM      %floatRank0MetaPropertyGet(self%energyRadiatedID)     &
+            &                                 +CGMParent%floatRank0MetaPropertyGet(self%energyRadiatedID)     &
             &                                )
     end select
     return
@@ -375,20 +375,20 @@ contains
     !!{RST
     Zero the radiated energy of the hot halo component of galaxies about to merge.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class(nodeOperatorCoolingEnergyRadiated), intent(inout) :: self
     type (treeNode                         ), intent(inout) :: node
-    class(nodeComponentHotHalo             ), pointer       :: hotHalo
+    class(nodeComponentCGM                 ), pointer       :: CGM
 
     ! We do not add the energy radiated from this node to that of its parent, as we assume that, on merging, the hot halo gas of
     ! this node is shock heated to the virial temperature of the parent, effectively negating the energy radiated.
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! Hot halo does not exist - nothing to do here.
     class default
-       call hotHalo%floatRank0MetaPropertySet(                        &
+       call CGM%floatRank0MetaPropertySet(                            &
             &                                  self%energyRadiatedID, &
             &                                 +0.0d0                  &
             &                                )
@@ -396,19 +396,19 @@ contains
     return
   end subroutine coolingEnergyRadiatedGalaxiesMerge
   
-  subroutine coolingEnergyRadiatedHotHaloMassEjection(self,hotHalo,massRate)
+  subroutine coolingEnergyRadiatedCGMMassEjection(self,CGM,massRate)
     !!{RST
     Respond to mass ejection from the hot halo component.
     !!}
     use :: Error                     , only : Error_Report
-    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentHotHalo
+    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentCGM
     use :: Galactic_Structure_Options, only : massTypeGalactic
     use :: Mass_Distributions        , only : massDistributionClass
     use :: ISO_Varying_String        , only : char
     use :: Function_Classes          , only : functionClass
     implicit none
-    class           (*                    ), intent(inout) :: self
-    class           (nodeComponentHotHalo ), intent(inout) :: hotHalo
+    class           (*                )    , intent(inout) :: self
+    class           (nodeComponentCGM )    , intent(inout) :: CGM
     double precision                       , intent(in   ) :: massRate
     class           (nodeComponentBasic   ), pointer       :: basic
     type            (treeNode             ), pointer       :: node
@@ -418,21 +418,21 @@ contains
     select type (self)
     class is (nodeOperatorCoolingEnergyRadiated)
        ! Compute the mass in the notional hot halo.
-       node              =>  hotHalo          %hostNode
+       node              =>  CGM              %hostNode
        basic             =>  node             %basic           (                         )
        massDistribution_ =>  node             %massDistribution(massType=massTypeGalactic)
-       massNotional      =  +hotHalo          %mass            (                         ) &
-            &               +hotHalo          %outflowedMass   (                         ) &
+       massNotional      =  +CGM              %mass            (                         ) &
+            &               +CGM              %outflowedMass   (                         ) &
             &               +massDistribution_%massTotal       (                         )
        !![
        <objectDestructor name="massDistribution_"/>
        !!]
        if (massNotional > 0.0d0) &
-            & call hotHalo%floatRank0MetaPropertyRate(self%energyRadiatedID,-hotHalo%floatRank0MetaPropertyGet(self%energyRadiatedID)*massRate/massNotional)
+            & call CGM%floatRank0MetaPropertyRate(self%energyRadiatedID,-CGM%floatRank0MetaPropertyGet(self%energyRadiatedID)*massRate/massNotional)
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorCoolingEnergyRadiated] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default
        call Error_Report('object is not of [nodeOperatorCoolingEnergyRadiated] class'//{introspection:location})
     end select
     return
-  end subroutine coolingEnergyRadiatedHotHaloMassEjection
+  end subroutine coolingEnergyRadiatedCGMMassEjection

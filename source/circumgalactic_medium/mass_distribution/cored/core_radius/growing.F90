@@ -29,13 +29,13 @@
   use :: Tables                 , only : table1D                 , table1DLogarithmicLinear
 
   !![
-  <hotHaloMassDistributionCoreRadius name="hotHaloMassDistributionCoreRadiusGrowing" docformat="rst">
+  <circumgalacticMediumCoreRadius name="circumgalacticMediumCoreRadiusGrowing" docformat="rst">
    <description>
    A hot halo mass distribution core radius class which implements a core radius equal to a fraction ``[coreRadiusOverScaleRadius]`` of the node's dark matter profile scale radius for nodes containing a mass of hot gas equal to the universal baryon fraction times their total mass. For nodes containing less hot gas mass, the core radius is expanded to maintain the same gas density at the virial radius, with a maximum core radius of ``[coreRadiusOverVirialRadiusMaximum]`` times the node's virial radius.
    </description>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   !!]
-  type, extends(hotHaloMassDistributionCoreRadiusClass) :: hotHaloMassDistributionCoreRadiusGrowing
+  type, extends(circumgalacticMediumCoreRadiusClass) :: circumgalacticMediumCoreRadiusGrowing
      !!{RST
      An implementation of the hot halo mass distribution core radius class in which the core grows as the hot halo content is depleted.
      !!}
@@ -54,15 +54,15 @@
    contains
      final     ::           growingDestructor
      procedure :: radius => growingRadius
-  end type hotHaloMassDistributionCoreRadiusGrowing
+  end type circumgalacticMediumCoreRadiusGrowing
 
-  interface hotHaloMassDistributionCoreRadiusGrowing
+  interface circumgalacticMediumCoreRadiusGrowing
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloMassDistributionCoreRadiusGrowing` hot halo mass distribution core radius class.
+     Constructors for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` hot halo mass distribution core radius class.
      !!}
      module procedure growingConstructorParameters
      module procedure growingConstructorInternal
-  end interface hotHaloMassDistributionCoreRadiusGrowing
+  end interface circumgalacticMediumCoreRadiusGrowing
 
   integer, parameter :: tablePointsPerDecade=100
 
@@ -73,15 +73,15 @@ contains
 
   function growingConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloMassDistributionCoreRadiusGrowing` hot halo mass distribution core radius class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` hot halo mass distribution core radius class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloMassDistributionCoreRadiusGrowing)                :: self
-    type            (inputParameters                         ), intent(inout) :: parameters
-    class           (darkMatterHaloScaleClass                ), pointer       :: darkMatterHaloScale_
-    class           (cosmologyParametersClass                ), pointer       :: cosmologyParameters_
-    double precision                                                          :: coreRadiusOverScaleRadius, coreRadiusOverVirialRadiusMaximum
+    type            (circumgalacticMediumCoreRadiusGrowing)                :: self
+    type            (inputParameters                      ), intent(inout) :: parameters
+    class           (darkMatterHaloScaleClass             ), pointer       :: darkMatterHaloScale_
+    class           (cosmologyParametersClass             ), pointer       :: cosmologyParameters_
+    double precision                                                       :: coreRadiusOverScaleRadius, coreRadiusOverVirialRadiusMaximum
 
     !![
     <inputParameter docformat="rst">
@@ -103,7 +103,7 @@ contains
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     !!]
-    self=hotHaloMassDistributionCoreRadiusGrowing(coreRadiusOverScaleRadius,coreRadiusOverVirialRadiusMaximum,darkMatterHaloScale_,cosmologyParameters_)
+    self=circumgalacticMediumCoreRadiusGrowing(coreRadiusOverScaleRadius,coreRadiusOverVirialRadiusMaximum,darkMatterHaloScale_,cosmologyParameters_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -117,7 +117,7 @@ contains
     Default constructor for the ``growing`` hot halo mass distribution core radius class.
     !!}
     implicit none
-    type            (hotHaloMassDistributionCoreRadiusGrowing)                        :: self
+    type            (circumgalacticMediumCoreRadiusGrowing)                           :: self
     double precision                                          , intent(in   )         :: coreRadiusOverScaleRadius, coreRadiusOverVirialRadiusMaximum
     class           (darkMatterHaloScaleClass                ), intent(in   ), target :: darkMatterHaloScale_
     class           (cosmologyParametersClass                ), intent(in   ), target :: cosmologyParameters_
@@ -139,10 +139,10 @@ contains
 
   subroutine growingDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloMassDistributionCoreRadiusGrowing` hot halo mass distribution core radius class.
+    Destructor for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` hot halo mass distribution core radius class.
     !!}
     implicit none
-    type(hotHaloMassDistributionCoreRadiusGrowing), intent(inout) :: self
+    type(circumgalacticMediumCoreRadiusGrowing), intent(inout) :: self
 
     if (self%coreRadiusTableInitialized) call self%coreRadiusTable%destroy()
     !![
@@ -156,25 +156,25 @@ contains
     !!{RST
     Return the core radius of the hot halo mass distribution.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentDarkMatterProfile, nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentDarkMatterProfile, nodeComponentCGM, treeNode
     use :: Numerical_Ranges, only : Range_Pinned      , gridSchemePerDecade
     implicit none
-    class           (hotHaloMassDistributionCoreRadiusGrowing), intent(inout) :: self
-    type            (treeNode                                ), intent(inout) :: node
-    class           (nodeComponentBasic                      ), pointer       :: basic
-    class           (nodeComponentHotHalo                    ), pointer       :: hotHalo
-    class           (nodeComponentDarkMatterProfile          ), pointer       :: darkMatterProfile
-    double precision                                                          :: hotGasFraction                   , coreRadiusOverVirialRadius, &
+    class           (circumgalacticMediumCoreRadiusGrowing), intent(inout) ::    self
+    type            (treeNode                             ), intent(inout) ::    node
+    class           (nodeComponentBasic                   ), pointer       ::    basic
+    class           (nodeComponentCGM                     ), pointer       ::    CGM
+    class           (nodeComponentDarkMatterProfile       ), pointer       ::    darkMatterProfile
+    double precision                                                       ::    hotGasFraction                   , coreRadiusOverVirialRadius, &
          &                                                                       coreRadiusOverVirialRadiusInitial, targetValue
     type            (rangeLattice                            )                :: lattice
     logical                                                                   :: makeTable
 
     ! Get components.
     basic             => node%basic            ()
-    hotHalo           => node%hotHalo          ()
+    CGM               => node%CGM              ()
     darkMatterProfile => node%darkMatterProfile()
     ! Find the fraction of gas in the hot halo relative to that expected from the universal baryon fraction.
-    hotGasFraction=+     hotHalo             %mass       () &
+    hotGasFraction=+     CGM                 %mass       () &
          &         /     basic               %mass       () &
          &         *self%cosmologyParameters_%OmegaMatter() &
          &         /self%cosmologyParameters_%OmegaBaryon()

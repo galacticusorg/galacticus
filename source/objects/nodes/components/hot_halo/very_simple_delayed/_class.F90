@@ -31,13 +31,13 @@ module Node_Component_CGM_VS_Delayed
 
   !![
   <component docformat="rst">
-   <class>hotHalo</class>
+   <class>CGM</class>
    <name>verySimpleDelayed</name>
    <description>
    Extends the ``verySimple`` hot halo by adding a reservoir of outflowed gas, from which the hot halo is gradually replenished. Outflows are directed into this reservoir rather than directly into the hot phase, delaying their return and thereby suppressing star formation in low mass halos.
    </description>
    <extends>
-    <class>hotHalo</class>
+    <class>CGM</class>
     <name>verySimple</name>
    </extends>
    <isDefault>false</isDefault>
@@ -76,20 +76,20 @@ contains
     !!{RST
     Initializes the very simple hot halo component module.
     !!}
-    use :: Galacticus_Nodes, only : defaultHotHaloComponent, nodeComponentHotHaloVerySimpleDelayed
-    use :: Input_Parameters, only : inputParameter         , inputParameters
+    use :: Galacticus_Nodes, only : defaultCGMComponent, nodeComponentCGMVerySimpleDelayed
+    use :: Input_Parameters, only : inputParameter     , inputParameters
     implicit none
-    type(inputParameters                      ), intent(inout) :: parameters
-    type(nodeComponentHotHaloVerySimpleDelayed)                :: hotHalo
-    type(inputParameters                      )                :: subParameters
+    type(inputParameters                  ), intent(inout) :: parameters
+    type(nodeComponentCGMVerySimpleDelayed)                :: CGM
+    type(inputParameters                  )                :: subParameters
 
     !$omp critical (Node_Component_CGM_Very_Simple_Delayed_Initialize)
-    if (defaultHotHaloComponent%verySimpleDelayedIsActive()) then
+    if (defaultCGMComponent%verySimpleDelayedIsActive()) then
        ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-       call hotHalo%      outflowingMassRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate           )
-       call hotHalo%outflowingAbundancesRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Abundances_Rate)
+       call CGM%      outflowingMassRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate           )
+       call CGM%outflowingAbundancesRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Abundances_Rate)
        ! Find our parameters.
-       subParameters=parameters%subParameters('componentHotHalo')
+       subParameters=parameters%subParameters('componentCGM')
        ! Read parameters controlling the physical implementation.
        !![
        <inputParameter docformat="rst">
@@ -110,9 +110,9 @@ contains
     !!{RST
     Accept outflowing gas from a galaxy and deposit it into very simple hot halo.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
-    class           (nodeComponentHotHalo), intent(inout)                    :: self
+    class           (nodeComponentCGM)    , intent(inout)                    :: self
     double precision                      , intent(in   )                    :: rate
     logical                               , intent(inout), optional          :: interrupt
     procedure       (                    ), intent(inout), optional, pointer :: interruptProcedure
@@ -128,10 +128,10 @@ contains
     Accept outflowing gas abundances from a galaxy and deposit them into very simple hot halo.
     !!}
     use :: Abundances_Structure, only : abundances
-    use :: Galacticus_Nodes    , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : nodeComponentCGM
     implicit none
-    class    (nodeComponentHotHalo), intent(inout)                    :: self
-    type     (abundances          ), intent(in   )                    :: rate
+    class    (nodeComponentCGM)    , intent(inout)                    :: self
+    type     (abundances      )    , intent(in   )                    :: rate
     logical                        , intent(inout), optional          :: interrupt
     procedure(                    ), intent(inout), optional, pointer :: interruptProcedure
     !$GLC attributes unused :: interrupt, interruptProcedure
@@ -149,28 +149,28 @@ contains
     Set scales for properties of ``node``.
     !!}
     use :: Abundances_Structure, only : unitAbundances
-    use :: Galacticus_Nodes    , only : nodeComponentBasic     , nodeComponentHotHalo, nodeComponentHotHaloVerySimpleDelayed, treeNode, &
-         &                              defaultHotHaloComponent
+    use :: Galacticus_Nodes    , only : nodeComponentBasic     , nodeComponentCGM, nodeComponentCGMVerySimpleDelayed, treeNode, &
+         &                              defaultCGMComponent
     implicit none
-    type            (treeNode            ), intent(inout), pointer :: node
-    class           (nodeComponentHotHalo)               , pointer :: hotHalo
-    class           (nodeComponentBasic  )               , pointer :: basic
-    double precision                                               :: massVirial
+    type            (treeNode          ), intent(inout), pointer :: node
+    class           (nodeComponentCGM  )               , pointer :: CGM
+    class           (nodeComponentBasic)               , pointer :: basic
+    double precision                                             :: massVirial
 
     ! Check if we are the default method.
-    if (.not.defaultHotHaloComponent%verySimpleDelayedIsActive()) return
+    if (.not.defaultCGMComponent%verySimpleDelayedIsActive()) return
     ! Get the hot halo component.
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     ! Ensure that it is of our class.
-    select type (hotHalo)
-    class is (nodeComponentHotHaloVerySimpleDelayed)
+    select type (CGM)
+    class is (nodeComponentCGMVerySimpleDelayed)
        ! The the basic component.
        basic      => node %basic()
        ! Get virial properties.
        massVirial =  basic%mass ()
        ! Set the scale.
-       call hotHalo%outflowedMassScale      (               massVirial*scaleRelativeMass)
-       call hotHalo%outflowedAbundancesScale(unitAbundances*massVirial*scaleRelativeMass)
+       call CGM%outflowedMassScale      (               massVirial*scaleRelativeMass)
+       call CGM%outflowedAbundancesScale(unitAbundances*massVirial*scaleRelativeMass)
     end select
     return
   end subroutine Node_Component_CGM_VS_Delayed_Scale_Set

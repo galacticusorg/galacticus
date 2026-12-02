@@ -705,15 +705,15 @@ contains
     !!}
     use :: Abundances_Structure, only : abundances   , operator(*)
     use :: Error               , only : Error_Report
-    use :: Galacticus_Nodes    , only : interruptTask, nodeComponentHotHalo, nodeComponentSpheroid, treeNode
+    use :: Galacticus_Nodes    , only : interruptTask, nodeComponentCGM, nodeComponentSpheroid, treeNode
     implicit none
     class           (nodeComponentSpheroid        ), intent(inout)                    :: self
     logical                                        , intent(inout), optional          :: interrupt
     procedure       (interruptTask                ), intent(inout), optional, pointer :: interruptProcedure
     double precision                               , intent(in   )                    :: rate
-    class           (nodeComponentHotHalo         )                         , pointer :: hotHalo
-    type            (treeNode                     )                         , pointer :: node
-    type            (abundances                   )                                   :: abundancesOutflowRate
+    class           (nodeComponentCGM         )                         , pointer     :: CGM
+    type            (treeNode                 )                         , pointer     :: node
+    type            (abundances               )                                       :: abundancesOutflowRate
     double precision                                                                  :: angularMomentumOutflowRate, gasMass         , &
          &                                                                               massOutflowRate           , spheroidVelocity, &
          &                                                                               stellarMass
@@ -743,11 +743,11 @@ contains
           call self%angularMomentumRate(-angularMomentumOutflowRate)
           call self%  abundancesGasRate(-     abundancesOutflowRate)
           ! Add outflowing rates to the hot halo component.
-          node    => self%host   ()
-          hotHalo => node%hotHalo()
-          call hotHalo%           outflowingMassRate(           massOutflowRate)
-          call hotHalo%outflowingAngularMomentumRate(angularMomentumOutflowRate)
-          call hotHalo%     outflowingAbundancesRate(     abundancesOutflowRate)
+          node => self%host()
+          CGM  => node%CGM ()
+          call CGM%           outflowingMassRate(           massOutflowRate)
+          call CGM%outflowingAngularMomentumRate(angularMomentumOutflowRate)
+          call CGM%     outflowingAbundancesRate(     abundancesOutflowRate)
        end if
     end if
     return
