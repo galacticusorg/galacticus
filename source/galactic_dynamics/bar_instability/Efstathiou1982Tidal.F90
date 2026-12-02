@@ -35,14 +35,24 @@
       \epsilon \left( \equiv {V_\mathrm{peak} \over \sqrt{\G M_\mathrm{disk}/r_\mathrm{disk} + \hbox{max}(\mathcal{T},0)}}
       \right) &gt; \epsilon_\mathrm{c},
 
-   for stability, where :math:`V_\mathrm{peak}` is the peak velocity in the rotation curve (computed here assuming an isolated exponential disk), :math:`M_\mathrm{disk}` is the mass of the disk, :math:`r_\mathrm{disk}` is its scale length (assuming an exponential disk), :math:`\mathcal{T} = \mathcal{F} r_\mathrm{disk}^2`, and :math:`\mathcal{F}` is the radial component of the external tidal field (evaluated using the selected method; see :galacticus-class:`satelliteTidalField`). The value of :math:`\epsilon_\mathrm{c}` is linearly interpolated in the disk gas fraction between values for purely stellar and gaseous disks as specified by ``stabilityThresholdStellar`` and ``stabilityThresholdGaseous`` respectively. For disks which are judged to be unstable, the timescale for bar formation is estimated to be
+   for stability, where :math:`V_\mathrm{peak}` is the peak velocity in the rotation curve (computed here assuming an isolated
+   exponential disk), :math:`M_\mathrm{disk}` is the mass of the disk, :math:`r_\mathrm{disk}` is its scale length (assuming an
+   exponential disk), :math:`\mathcal{T} = \mathcal{F} r_\mathrm{disk}^2`, and :math:`\mathcal{F}` is the radial component of the
+   external tidal field (evaluated using the selected method; see :galacticus-class:`satelliteTidalField`). The value of
+   :math:`\epsilon_\mathrm{c}` is linearly interpolated in the disk gas fraction between values for purely stellar and gaseous
+   disks as specified by ``stabilityThresholdStellar`` and ``stabilityThresholdGaseous`` respectively. For disks which are judged
+   to be unstable, the timescale for bar formation is estimated to be
 
    .. math::
 
       t_\mathrm{bar} = t_\mathrm{disk} \left( {\epsilon_\mathrm{c} - \epsilon_\mathrm{iso} \over \epsilon_\mathrm{c} - \epsilon}
       \right)^2,
 
-   where :math:`\epsilon_\mathrm{iso}` is the value of :math:`\epsilon` for an isolated disk and :math:`t_\mathrm{disk}` is the disk dynamical time, defined as :math:`r/V`, at one scale length. This form gives an infinite timescale at the stability threshold, reducing to a dynamical time for highly unstable disks. For unstable disks, an external driving specific torque :math:`\hbox{max}(\mathcal{F},0) r_\mathrm{spheroid}^2` is also returned, where :math:`r_\mathrm{spheroid}` is the spheroid radius (so that, as in the stability criterion, a compressive tidal field has no effect).
+   where :math:`\epsilon_\mathrm{iso}` is the value of :math:`\epsilon` for an isolated disk and :math:`t_\mathrm{disk}` is the
+   disk dynamical time, defined as :math:`r/V`, at one scale length. This form gives an infinite timescale at the stability
+   threshold, reducing to a dynamical time for highly unstable disks. For unstable disks, an external driving specific torque
+   :math:`\hbox{max}(\mathcal{F},0) r_\mathrm{spheroid}^2` is also returned, where :math:`r_\mathrm{spheroid}` is the spheroid
+   radius (so that, as in the stability criterion, a compressive tidal field has no effect).
    </description>
   </galacticDynamicsBarInstability>
   !!]
@@ -151,9 +161,9 @@ contains
     ! "self%galacticDynamicsBarInstabilityEfstathiou1982%timescale()", would pass an object of the parent type, so the stability
     ! estimator used inside it would be that of the parent, without the tidal term.)
     call efstathiou1982Timescale(self,node,timescale,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
-    ! Compute the external torque. The tidal tensor (in units of (km/s/Mpc)^2) multiplied by the radius squared has units of
-    ! (km/s)^2, so is divided by the conversion factor from Mpc/(km/s) to Gyr to give the specific torque in units of Mpc km/s
-    ! Gyr^-1, as required for the rate of change of angular momentum. As in the stability estimator, only a stretching (positive)
+    ! Compute the external torque. The tidal tensor (in units of (km/s/Mpc)²) multiplied by the radius squared has units of
+    ! (km/s)², so is divided by the conversion factor from Mpc/(km/s) to Gyr to give the specific torque in units of Mpc km/s
+    ! Gyr⁻¹, as required for the rate of change of angular momentum. As in the stability estimator, only a stretching (positive)
     ! tidal field contributes - a compressive tidal field (as found, for example, in the core of a cored host halo) drives no
     ! torque.
     if (timescale > 0.0d0) then
@@ -181,7 +191,7 @@ contains
     ! appears in stability criterion.
     double precision                                                   , parameter     :: velocityBoostFactor=1.1800237580d0
     class           (nodeComponentDisk                                ), pointer       :: disk
-    double precision                                                                   :: massDisk           , velocitySelf
+    double precision                                                                   :: massDisk                          , velocitySelf
 
     ! Assume perfect stability by default.
     efstathiou1982TidalEstimator=huge(0.0d0)
