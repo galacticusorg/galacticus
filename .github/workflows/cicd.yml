@@ -2005,6 +2005,7 @@ jobs:
                 test-duplicatedOutputPropertyName.py,
                 test-fullySpecifiedTreeMalformedProperty.py,
                 test-regridTimesSnap.py,
+                test-fixedMassTreeWeights.py,
                 test-emissionLinesAGN.py,
                 test-decayingDM-caustic.py,
                 test-decayingDM-profile.py,
