@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements an abstract spherical mass distribution decorator class.
   !!}
@@ -66,6 +68,7 @@
      procedure :: radiusFreefallIncreaseRate                   => sphericalDecoratorRadiusFreefallIncreaseRate
      procedure :: potentialIsAnalytic                          => sphericalDecoratorPotentialIsAnalytic
      procedure :: potential                                    => sphericalDecoratorPotential
+     procedure :: potentialDifference                          => sphericalDecoratorPotentialDifference
      procedure :: energy                                       => sphericalDecoratorEnergy
      procedure :: energyPotential                              => sphericalDecoratorEnergyPotential
      procedure :: energyKinetic                                => sphericalDecoratorEnergyKinetic
@@ -315,6 +318,42 @@ contains
     potential=self%potentialNonAnalytic(coordinates,status)
     return
   end function sphericalDecoratorPotential
+
+  double precision function sphericalDecoratorPotentialDifference(self,coordinates1,coordinates2,status) result(potentialDifference)
+    !!{RST
+    Return the difference in the potential between the specified ``coordinates1`` and ``coordinates2`` in a decorator spherical
+    mass distribution. If the undecorated solution is to be used, the potential difference is that of the undecorated
+    distribution, consistent with ``potential()`` (which then also falls through to the undecorated distribution).
+    Otherwise it is found from the potential (if that is analytic) or numerically. (The numerical solution integrates the
+    acceleration, which is computed from ``massEnclosedBySphere()``. Some decorators compute their own enclosed mass
+    even when using the undecorated solution, so the numerical solution would then not be that of the undecorated distribution.)
+    !!}
+    use :: Galactic_Structure_Options, only : structureErrorCodeSuccess
+    implicit none
+    class           (massDistributionSphericalDecorator), intent(inout), target   :: self
+    class           (coordinate                        ), intent(in   )           :: coordinates1, coordinates2
+    type            (enumerationStructureErrorCodeType ), intent(  out), optional :: status
+    double precision                                                              :: potential1  , potential2
+
+    potentialDifference=0.0d0
+    if (self%useUndecorated()) then
+       potentialDifference=self%massDistribution_%potentialDifference(coordinates1,coordinates2,status)
+    else if (self%potentialIsAnalytic()) then
+       potential1=self%potential(coordinates1,status)
+       if (present(status)) then
+          if (status /= structureErrorCodeSuccess) return
+       end if
+       potential2=self%potential(coordinates2,status)
+       if (present(status)) then
+          if (status /= structureErrorCodeSuccess) return
+       end if
+       potentialDifference=+potential1 &
+            &              -potential2
+    else
+       potentialDifference=self%potentialDifferenceNumerical(coordinates1,coordinates2,status)
+    end if
+    return
+  end function sphericalDecoratorPotentialDifference
 
   double precision function sphericalDecoratorPotentialNonAnalytic(self,coordinates,status) result(potential)
     !!{RST
