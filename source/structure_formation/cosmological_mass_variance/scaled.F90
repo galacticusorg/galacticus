@@ -84,6 +84,7 @@ contains
     !!]
     self=cosmologicalMassVarianceScaled(scale,cosmologicalMassVariance_)
     !![
+    <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologicalMassVariance_"/>
     !!]    
     return
