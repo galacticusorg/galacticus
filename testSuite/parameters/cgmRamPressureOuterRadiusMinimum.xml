@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Changes applied to cgmRamPressureOuterRadius.xml to test that ram pressure
+     stripping ceases at the minimum CGM outer radius. The node operator is made
+     to use the same virial radius as the hot halo component (it is deliberately
+     mismatched in the unchanged model). -->
+<changes>
+  <change type="remove" path="nodeOperator/nodeOperator[@value='CGMOuterRadiusRamPressureStripping']/darkMatterHaloScale"/>
+  <change type="update" path="mergerTreeConstructor/fileName" value="testSuite/outputs/cgmRamPressureOuterRadiusMinimumTree.xml"/>
+  <change type="update" path="outputFileName" value="testSuite/outputs/cgmRamPressureOuterRadiusMinimum.hdf5"/>
+</changes>
