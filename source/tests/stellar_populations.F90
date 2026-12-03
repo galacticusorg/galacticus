@@ -233,8 +233,13 @@ program Test_Stellar_Populations
   ! white dwarf masses left by the primaries, and below the total mass ejected per event (1.37 M☉ for the yields used here, which
   ! include the accreted material). For a delay time distribution model, which has no model of the progenitor binaries, the mass
   ! returned per event is the total mass of metals ejected.
+  !
+  ! The number of, and mass returned by, Type Ia supernovae are each evaluated by an integral over binary mass ratio accurate to
+  ! a relative 10⁻³, so the integrals over the initial mass function here can be no more accurate than that. Requesting a
+  ! tighter tolerance makes the integrator subdivide indefinitely. A relative tolerance of 10⁻² is ample for the assertions
+  ! below, which test bounds that the mean mass per event lies well within.
   call Unit_Tests_Begin_Group("Mass returned by Type Ia supernovae")
-  call integrator_%toleranceSet(1.0d-12,1.0d-6)
+  call integrator_%toleranceSet(1.0d-12,1.0d-2)
   call integrator_%integrandSet(integrandNumberTypeIa     )
   numberTypeIa         =integrator_%evaluate(initialMassFunction_%massMinimum(),initialMassFunction_%massMaximum())
   call integrator_%integrandSet(integrandMassEjectedTypeIa)
