@@ -17,25 +17,6 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-! Copyright 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018,
-!!           2019, 2020
-!!    Andrew Benson <abenson@carnegiescience.edu>
-!!
-!! This file is part of Galacticus.
-!!
-!!    Galacticus is free software: you can redistribute it and/or modify
-!!    it under the terms of the GNU General Public License as published by
-!!    the Free Software Foundation, either version 3 of the License, or
-!!    (at your option) any later version.
-!!
-!!    Galacticus is distributed in the hope that it will be useful,
-!!    but WITHOUT ANY WARRANTY; without even the implied warranty of
-!!    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-!!    GNU General Public License for more details.
-!!
-!!    You should have received a copy of the GNU General Public License
-!!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
-
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
@@ -58,7 +39,9 @@
    .. code-block:: none
 
       &lt;!-- Simple initial conditions test case --&gt;
-      &lt;initialConditions&gt;
+      &lt;trees&gt;
+
+       &lt;tree&gt;
 
         &lt;node&gt;
           &lt;index&gt;2&lt;/index&gt;
@@ -102,9 +85,11 @@
           &lt;/position&gt;
         &lt;/node&gt;
 
-      &lt;/initialConditions&gt;
+       &lt;/tree&gt;
 
-   The document consists of a set of ``node`` elements, each of which defines a single node in the merger tree. Each ``node`` element must specify the ``index`` of the node, along with the index of the node's ``parent``, ``firstChild``, and ``sibling``.
+      &lt;/trees&gt;
+
+   The document consists of one or more ``tree`` elements (which may be the root element of the document, as in a document containing a single tree, or may be contained within some other root element, such as ``trees`` in the above example), each of which defines a single merger tree. Each ``tree`` element contains a set of ``node`` elements, each of which defines a single node in that merger tree. Each ``node`` element must specify the ``index`` of the node, along with the index of the node's ``parent``, ``firstChild``, and ``sibling``, and may optionally specify the index of the node's ``firstSatellite``. An index of ``-1`` indicates that there is no such node.
 
    Each ``node`` element may contain elements which specify the properties of a component in the node. For example, a ``basic`` element will specify properties of the "basic" component. If multiple elements for a given component type are present, then multiple instances of that component will be created in the node.
 
@@ -230,6 +215,7 @@ contains
     <constructorAssign variables="fileName, countRealizations, *randomNumberGenerator_, *mergerTreeSeeds_"/>
     !!]
 
+    if (countRealizations <= 0_c_size_t) call Error_Report('[countRealizations] must be positive'//{introspection:location})
     !$omp critical (FoX_DOM_Access)
     if (.not.associated(self%document)) allocate(self%document)
     ! Parse the merger tree file.
@@ -353,7 +339,7 @@ contains
        end do
        deallocate(nodeIndices)
        ! Initialize the tree root to null.
-       tree%index             =  int(treeNumber)
+       tree%index             =  int(treeNumber,kind_int8)
        tree%volumeWeight      =  1.0d0
        tree%initializedUntil  =  0.0d0
        tree%isTreeInitialized =  .false.
