@@ -567,12 +567,13 @@ contains
     integer                                                                :: i
 
     if (angularMomentumSpecific > 0.0d0) then
-       angularMomentumSpecificScaleFree=+angularMomentumSpecific                 &
-            &                           /sqrt(                                   &
-            &                                 +gravitationalConstant_internal    &
-            &                                 *self%densityNormalization         &
-            &                                )                                   &
-            &                           /      self%scaleLength              **2
+       angularMomentumSpecificScaleFree=+angularMomentumSpecific            &
+            &                           /sqrt(                              &
+            &                                 +self%densityNormalization    &
+            &                                )                              &
+            &                           /      self%scaleLength         **2
+       if (.not.self%isDimensionless()) angularMomentumSpecificScaleFree=+angularMomentumSpecificScaleFree     &
+            &                                                            /sqrt(gravitationalConstant_internal)
        do while (.not.self%angularMomentumSpecificScaleFree_%brackets(angularMomentumSpecificScaleFree))
           call self%angularMomentumSpecificScaleFree_%expand(angularMomentumSpecificScaleFree)
           radii=self%angularMomentumSpecificScaleFree_%abscissae()
@@ -785,12 +786,13 @@ contains
     double precision                         , intent(in   ) :: time
     double precision                                         :: timeScaleFree, timeScale
     
-    timeScale    =+1.0d0/sqrt(                                &
-         &                    +gravitationalConstant_internal &
-         &                    *self%densityNormalization      &
-         &                   )                                &
-         &        *MpcPerKmPerSToGyr
-    timeScaleFree=+time                                       &
+    timeScale    =+1.0d0/sqrt(                           &
+         &                    +self%densityNormalization &
+         &                   )
+    if (.not.self%isDimensionless()) timeScale=+timeScale                            &
+         &                                     /sqrt(gravitationalConstant_internal) &
+         &                                     *MpcPerKmPerSToGyr
+    timeScaleFree=+time      &
          &        /timeScale
     if (timeScaleFree <= timeFreefallScaleFreeMinimum) then
        radius=0.0d0
@@ -812,12 +814,13 @@ contains
     double precision                         , intent(in   ) :: time
     double precision                                         :: timeScaleFree, timeScale
 
-    timeScale    =+1.0d0/sqrt(                                &
-         &                    +gravitationalConstant_internal &
-         &                    *self%densityNormalization      &
-         &                   )                                &
-         &        *MpcPerKmPerSToGyr
-    timeScaleFree=+time                                       &
+    timeScale    =+1.0d0/sqrt(                           &
+         &                    +self%densityNormalization &
+         &                   )
+    if (.not.self%isDimensionless()) timeScale=+timeScale                            &
+         &                                     /sqrt(gravitationalConstant_internal) &
+         &                                     *MpcPerKmPerSToGyr
+    timeScaleFree=+time      &
          &        /timeScale
     if (timeScaleFree <= timeFreefallScaleFreeMinimum) then
        radiusIncreaseRate=0.0d0
@@ -864,8 +867,7 @@ contains
     radiusOuterScaleFree=+     radiusOuter                                                                                                                                                                                         &
          &               /self%scaleLength
     energy              =real(                                                                                                                                                                                                     &
-         &                    -gravitationalConstant_internal                                                                                                                                                                      &
-         &                    *self%scaleLength               **5                                                                                                                                                                  &
+         &                    -self%scaleLength               **5                                                                                                                                                                  &
          &                    *self%densityNormalization      **2                                                                                                                                                                  &
          &                    *(                                                                                                                                                                                                   &
          &                      +Pi**2                                                                                                                                                                                             &
@@ -908,7 +910,10 @@ contains
          &                     )                                                                                                                                                                                                   &
          &                    /24.d0                                                                                                                                                                                               &
          &                   )
-         return
+    ! Convert to dimensionful units.
+    if (.not.self%isDimensionless()) energy=+gravitationalConstant_internal &
+         &                                  *energy
+    return
   end function burkertEnergyPotential
   
   subroutine burkertDescriptor(self,descriptor,includeClass,includeFileModificationTimes,parameterName)
