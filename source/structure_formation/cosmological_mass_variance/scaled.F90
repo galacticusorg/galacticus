@@ -26,7 +26,7 @@
   !![
   <cosmologicalMassVariance name="cosmologicalMassVarianceScaled" docformat="rst">
    <description>
-   The mass variance of cosmological density fields is computed by scaling that from another class by a factor of ``[scale]``.
+   The mass variance of cosmological density fields, :math:`\sigma^2(M,t)`, is computed by scaling that from another class by a factor of ``[scale]`` (so that the root-variance, :math:`\sigma(M,t)`, is scaled by the square root of ``[scale]``). The value of :math:`\sigma_8` reported by this class is that of the other class, without scaling.
    </description>
   </cosmologicalMassVariance>
   !!]
@@ -77,7 +77,7 @@ contains
       <source>parameters</source>
       <defaultValue>1.0d0</defaultValue>
       <description>
-      The multiplicative factor applied to the rms mass variance :math:`\sigma(M,t)` returned by the wrapped :galacticus-class:`cosmologicalMassVarianceClass` object, allowing renormalization of the power spectrum amplitude.
+      The factor by which the mass variance, :math:`\sigma^2(M,t)`, returned by the wrapped :galacticus-class:`cosmologicalMassVarianceClass` object is multiplied (so the root-variance, :math:`\sigma(M,t)`, is multiplied by its square root).
       </description>
     </inputParameter>
     <objectBuilder class="cosmologicalMassVariance" name="cosmologicalMassVariance_" source="parameters"/>
