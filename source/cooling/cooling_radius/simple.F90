@@ -33,7 +33,13 @@
   !![
   <coolingRadius name="coolingRadiusSimple" docformat="rst">
    <description>
-   A cooling radius class that computes the cooling radius by seeking the radius at which the time available for cooling (see :galacticus-class:`coolingTimeAvailable`) equals the cooling time (see :galacticus-class:`coolingTime`). The growth rate is determined consistently based on the slope of the density profile, the density dependence of the cooling function and the rate at which the time available for cooling is increasing. This method assumes that the cooling time is a monotonic function of radius: if the cooling time decreases with radius at the cooling radius, the cooling radius would shrink as the time available for cooling increases, and an error is reported. The hot halo mass distribution must provide a kinematics distribution, from which the temperature of the gas is found.
+   A cooling radius class that computes the cooling radius by seeking the radius at which the time available for cooling (see
+   :galacticus-class:`coolingTimeAvailable`) equals the cooling time (see :galacticus-class:`coolingTime`). The growth rate is
+   determined consistently based on the slope of the density profile, the density dependence of the cooling function and the rate
+   at which the time available for cooling is increasing. This method assumes that the cooling time is a monotonic function of
+   radius: if the cooling time decreases with radius at the cooling radius, the cooling radius would shrink as the time available
+   for cooling increases, and an error is reported. The hot halo mass distribution must provide a kinematics distribution, from
+   which the temperature of the gas is found.
    </description>
   </coolingRadius>
   !!]
