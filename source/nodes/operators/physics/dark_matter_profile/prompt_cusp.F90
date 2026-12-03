@@ -689,15 +689,17 @@ contains
              gamma=gammaYMaximum
           else
              ! Begin the search from the value of γ for an NFW profile, which is accurate for small y.
-             gammaNFW=+amplitude                                                         &
-                  &   /radiusMinus2**1.5d0                                               &
-                  &   /(                                                                 &
-                  &     +basic%mass()                                                    &
-                  &     /radiusMinus2**3                                                 &
-                  &     /4.0d0                                                           &
-                  &     /Pi                                                              &
-                  &     /factorMassCuspNFW( self%darkMatterHaloScale_%radiusVirial(node) &
-                  &                        /radiusMinus2,0.0d0)                          &
+             gammaNFW=+amplitude                                                          &
+                  &   /radiusMinus2**1.5d0                                                &
+                  &   /(                                                                  &
+                  &     +basic%mass()                                                     &
+                  &     /radiusMinus2**3                                                  &
+                  &     /4.0d0                                                            &
+                  &     /Pi                                                               &
+                  &     /factorMassCuspNFW( self%darkMatterHaloScale_%radiusVirial(node)  &
+                  &                        /                          radiusMinus2      , &
+                  &                         0.0d0                                         &
+                  &                       )                                               &
                   &    )
              gamma=finderGamma%find(rootRange=[0.5d0*min(gammaNFW,gammaYMaximum),gammaYMaximum])
           end if
