@@ -864,7 +864,8 @@ contains
          &                                                    particulateSmoothingIntegrationRangeLower       , particulateSmoothingIntegrationRangeUpper, &
          &                                                    radiusFactorAsymptote                           , integralAsymptotic                       , &
          &                                                    gradientDensityPotentialLower                   , gradientDensityPotentialUpper            , &
-         &                                                    densitySmoothedIntegralLower                    , densitySmoothedIntegralUpper
+         &                                                    densitySmoothedIntegralLower                    , densitySmoothedIntegralUpper             , &
+         &                                                    radiusAsymptote
     logical                                                :: tableRebuild
     integer                                                :: i                                               , j
     integer                                                :: radiusCount
@@ -1024,8 +1025,11 @@ contains
           ! Iteratively reduce the size of the region to be integrated analytically until the density vs. potential gradient is
           ! sufficiently constant across that range.
           do while (.true.)
-             gradientDensityPotentialUpper=+energyDistribution%interpolateGradient(radius_*radiusFactorAsymptote,table=energyDistributionTableDensity  ) &
-                  &                        /energyDistribution%interpolateGradient(radius_*radiusFactorAsymptote,table=energyDistributionTablePotential)
+             ! Find the outer radius of the region. This must not exceed the next tabulated radius - rounding in the product can
+             ! otherwise place it just beyond the end of the table for the final interval, where the gradients are zero.
+             radiusAsymptote              =min(radius_*radiusFactorAsymptote,energyDistribution%x(i+1))
+             gradientDensityPotentialUpper=+energyDistribution%interpolateGradient(radiusAsymptote,table=energyDistributionTableDensity  ) &
+                  &                        /energyDistribution%interpolateGradient(radiusAsymptote,table=energyDistributionTablePotential)
              if     (                                                                                           &
                   &                            abs(gradientDensityPotentialUpper-gradientDensityPotentialLower) &
                   &  <                                                                                          &
@@ -1034,22 +1038,22 @@ contains
              radiusFactorAsymptote=sqrt(radiusFactorAsymptote)
           end do
           ! Evaluate the asymptotic part of the integral analytically.
-          integralAsymptotic=+2.0d0                                                                                                      &
-               &             *gradientDensityPotentialLower                                                                              &
-               &             *sqrt(                                                                                                      &
-               &                   +energyDistribution%y          (i                            ,table=energyDistributionTablePotential) &
-               &                   -energyDistribution%interpolate(radius_*radiusFactorAsymptote,table=energyDistributionTablePotential) &
+          integralAsymptotic=+2.0d0                                                                                        &
+               &             *gradientDensityPotentialLower                                                                &
+               &             *sqrt(                                                                                        &
+               &                   +energyDistribution%y          (i              ,table=energyDistributionTablePotential) &
+               &                   -energyDistribution%interpolate(radiusAsymptote,table=energyDistributionTablePotential) &
                &                  )
           ! Evaluate the remainder of the integral numerically and add on the asymptotic part.
-          call energyDistribution%populate(                                                                                                     &
-               &                                                    +integratorEddington%integrate(                                             &
-               &                                                                                   +log(radiusTruncate_                      ), &
-               &                                                                                   +log(radius_        *radiusFactorAsymptote)  &
-               &                                                                                  )                                             &
-               &                                                    +integralAsymptotic                                                       , &
-               &                                                    i                                                                         , &
-               &                                      table        =energyDistributionTableDistribution                                       , &
-               &                                      computeSpline=i==radiusCount-1                                                            &
+          call energyDistribution%populate(                                                                               &
+               &                                                    +integratorEddington%integrate(                       &
+               &                                                                                   +log(radiusTruncate_), &
+               &                                                                                   +log(radiusAsymptote)  &
+               &                                                                                  )                       &
+               &                                                    +integralAsymptotic                                 , &
+               &                                                    i                                                   , &
+               &                                      table        =energyDistributionTableDistribution                 , &
+               &                                      computeSpline=i==radiusCount-1                                      &
                &                                     )
           ! Check that the distribution function is monotonically increasing.
           if     (                                                                      &
