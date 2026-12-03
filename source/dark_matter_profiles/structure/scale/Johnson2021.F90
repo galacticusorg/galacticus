@@ -39,7 +39,6 @@
      private
      integer         (kind_int8)                            :: uniqueID
      double precision           , allocatable, dimension(:) :: radiusOffsetLogarithmic
-     type            (branch   ), pointer                   :: next                    => null()
   end type branch
 
   !![
@@ -169,6 +168,10 @@
     .. [#] As scatter will be added directly by the present class.
     .. [#] These values were found by fitting to results from this class.
     </description>
+    <stateStorable>
+     <!-- Not stored: branches, indexForestBranches - radius offsets cached for sub-branches of the forest currently being processed. -->
+     <exclude variables="branches, indexForestBranches"/>
+    </stateStorable>
   </darkMatterProfileScaleRadius>
   !!]
   type, extends(darkMatterProfileScaleRadiusClass) :: darkMatterProfileScaleRadiusJohnson2021
@@ -184,7 +187,8 @@
      class           (darkMatterProfileDMOClass        ), pointer :: darkMatterProfileDMO_         => null()
      class           (virialOrbitClass                 ), pointer :: virialOrbit_                  => null()
      class           (mergerTreeMassResolutionClass    ), pointer :: mergerTreeMassResolution_     => null()
-     type            (branch                           ), pointer :: branches                      => null()
+     type            (branch                           ), allocatable, dimension(:) :: branches
+     integer         (kind_int8                        )                            :: indexForestBranches           =  -huge(0_kind_int8)
      double precision                                             :: massExponent                           , energyBoost                 , &
           &                                                          unresolvedEnergy                       , factorMassResolution        , &
           &                                                          scatter                                , scatterExcess               , &
@@ -472,13 +476,15 @@ contains
          &                                                                                    darkMatterProfileChild                          , darkMatterProfileUnresolved
     class           (nodeComponentSatellite                 )                , pointer     :: satelliteSibling                                , satelliteUnresolved
     class           (massDistributionClass                  )                , pointer     :: massDistribution_
-    type            (branch                                 )                , pointer     :: branch_                                         , branchLast
+    type            (branch                                 ), dimension(:  ), allocatable :: branchesTemporary
     double precision                                         , dimension(:  ), allocatable :: massLogarithmic                                 , deviates
     double precision                                         , dimension(:,:), allocatable :: covarianceNodes                                 , cholesky
     logical                                                  , dimension(:  ), allocatable :: independent
     double precision                                                         , parameter   :: energyInternalFormFactorSlopeLogarithmic=-0.02d0
     double precision                                                         , parameter   :: scatterFractionalMaximum                =+5.00d0
-    logical                                                                                :: haveBranch
+    logical                                                                                :: independentMass
+    integer                                                                                :: iBranch                                         , countBranches
+    integer         (kind_int8                              )                              :: indexForest
     integer         (c_size_t                               )                              :: countNodes                                     , indexAlongBranch                 , &
          &                                                                                    countNodesUniqueMasses
     integer         (kind_int8                              )                              :: indexBranch                                    , i                                , &
@@ -545,20 +551,18 @@ contains
        ! Walk up the branch to find its extent.
        countNodes =  indexAlongBranch-1_c_size_t
        nodeChild  => node
-       basicChild => nodeChild%basic()
-       do while (                                                                &
-            &     associated(nodeChild)                                          &
-            &    .and.                                                           &
-            &     (                                                              &
-            &       basicChild%mass() < self%factorMassResolution*massResolution &
-            &      .or.                                                          &
-            &       (self%mainBranchOnly .and. .not.node%isOnMainBranch())       &
-            &     )                                                              &
-            &   )
+       do while (associated(nodeChild))
+          ! The conditions are tested in separate statements, as Fortran does not guarantee short-circuit evaluation of logical
+          ! operators.
+          basicChild => nodeChild%basic()
+          if     (                                                                 &
+               &         basicChild%mass() >= self%factorMassResolution*massResolution &
+               &  .and.                                                            &
+               &   .not.(self%mainBranchOnly .and. .not.node%isOnMainBranch())     &
+               & ) exit
           countNodes=countNodes+1_c_size_t
           if (nodeChild%isPrimaryProgenitor()) then
-             nodeChild  => nodeChild%parent
-             basicChild => nodeChild%basic ()
+             nodeChild => nodeChild%parent
           else
              nodeChild => null()
           end if
@@ -567,13 +571,29 @@ contains
           ! With only a single node we can do simple sampling.
           radiusScale=self%darkMatterProfileScaleRadius_%radius(node)*10.0d0**(self%scatter*node%hostTree%randomNumberGenerator_%standardNormalSample())
        else
+          ! Radius offsets are cached only for sub-branches of the forest currently being processed. Offsets for a sub-branch are
+          ! normally discarded once its final node has been processed, but that node may never be passed to this function (for
+          ! example, if the scale radius is not recomputed for every node). Discard any offsets remaining from earlier forests so
+          ! that they do not accumulate.
+          if (associated(node%hostTree%firstTree)) then
+             indexForest=node%hostTree%firstTree%index
+          else
+             indexForest=node%hostTree          %index
+          end if
+          if (indexForest /= self%indexForestBranches) then
+             if (allocated(self%branches)) deallocate(self%branches)
+             self%indexForestBranches=indexForest
+          end if
+          if (.not.allocated(self%branches)) allocate(self%branches(0))
           ! Check if we have already computed radius offsets for this branch.
-          branch_ => self%branches
-          do while (associated(branch_) .and. branch_%uniqueID /= indexBranch)
-             branch_ => branch_%next
+          iBranch=0
+          do i=1,size(self%branches)
+             if (self%branches(i)%uniqueID == indexBranch) then
+                iBranch=int(i)
+                exit
+             end if
           end do
-          haveBranch=associated(branch_) .and. branch_%uniqueID == indexBranch
-          if (.not.haveBranch) then
+          if (iBranch == 0) then
              ! We have not - compute offsets for the entire branch now. Begin by construct the covariance matrix.
              allocate(massLogarithmic(countNodes))
              allocate(independent    (countNodes))
@@ -583,9 +603,13 @@ contains
                 basicChild         =>       nodeChild %basic ()
                 massLogarithmic(i) =  log10(basicChild%mass  ())
                 nodeChild          =>       nodeChild %parent
-                independent    (i) =                   i  == 1                    &
-                     &                .or.                                        &
-                     &                 massLogarithmic(i) >  massLogarithmic(i-1)
+                ! Tested in separate statements, as Fortran does not guarantee short-circuit evaluation of logical operators.
+                if (i == 1) then
+                   independentMass=.true.
+                else
+                   independentMass=massLogarithmic(i) > massLogarithmic(i-1)
+                end if
+                independent    (i) =  independentMass
                 if (independent(i)) countNodesUniqueMasses=+countNodesUniqueMasses &
                      &                                     +1_c_size_t
              end do
@@ -612,52 +636,50 @@ contains
                 end do
              end do
              ! Create a new branch to store this set of offsets.
-             allocate(branch_)
-             branch_%uniqueID =  indexBranch
-             branch_%next     => null()
-             allocate(branch_%radiusOffsetLogarithmic(countNodes))
+             countBranches=size(self%branches)
+             call move_alloc(self%branches,branchesTemporary)
+             allocate(self%branches(countBranches+1))
+             do i=1,countBranches
+                self%branches(i)%uniqueID=branchesTemporary(i)%uniqueID
+                call move_alloc(branchesTemporary(i)%radiusOffsetLogarithmic,self%branches(i)%radiusOffsetLogarithmic)
+             end do
+             deallocate(branchesTemporary)
+             iBranch                         =countBranches+1
+             self%branches(iBranch)%uniqueID =indexBranch
+             allocate(self%branches(iBranch)%radiusOffsetLogarithmic(countNodes))
              ! Generate random deviates for scale radii.
              cholesky_                      =covarianceNodes
              call cholesky_%choleskyDecomposition()
              cholesky                       =cholesky_
-             branch_%radiusOffsetLogarithmic=0.0d0
-             ii                             =0_c_size_t
+             self%branches(iBranch)%radiusOffsetLogarithmic=0.0d0
+             ii                                            =0_c_size_t
              do i=1,countNodes
                 if (independent(i)) ii=ii+1_c_size_t
                 jj=0_c_size_t
                 do j=1,i
                    if (.not.independent(j)) cycle
                    jj=jj+1_c_size_t
-                   branch_%radiusOffsetLogarithmic(i)=+branch_ %radiusOffsetLogarithmic(i    ) &
-                        &                             +cholesky                        (ii,jj) &
-                        &                             *deviates                        (   jj)
+                   self%branches(iBranch)%radiusOffsetLogarithmic(i)=+self%branches(iBranch)%radiusOffsetLogarithmic(i    ) &
+                        &                                            +cholesky                                     (ii,jj) &
+                        &                                            *deviates                                     (   jj)
                 end do
              end do
-             ! Store the branch.
-             if (associated(self%branches)) then
-                branchLast => self%branches
-                do while (associated(branchLast%next))
-                   branchLast => branchLast%next
-                end do
-                branchLast%next => branch_
-             else
-                self%branches => branch_
-             end if
           end if
           ! Set the radius for this node.
-          radiusScale=self%darkMatterProfileScaleRadius_%radius(node)*10.0d0**branch_%radiusOffsetLogarithmic(indexAlongBranch)
+          radiusScale=self%darkMatterProfileScaleRadius_%radius(node)*10.0d0**self%branches(iBranch)%radiusOffsetLogarithmic(indexAlongBranch)
           ! Remove the branch if we have reached the end of it.
           if (indexAlongBranch == countNodes) then
-             if (associated(self%branches,branch_)) then
-                self%branches => branch_%next
-             else
-                branchLast => self%branches
-                do while (.not.associated(branchLast%next,branch_))
-                   branchLast => branchLast%next
-                end do
-                branchLast%next => branch_%next
-             end if
-             deallocate(branch_)
+             countBranches=size(self%branches)
+             call move_alloc(self%branches,branchesTemporary)
+             allocate(self%branches(countBranches-1))
+             j=0
+             do i=1,countBranches
+                if (i == iBranch) cycle
+                j=j+1
+                self%branches(j)%uniqueID=branchesTemporary(i)%uniqueID
+                call move_alloc(branchesTemporary(i)%radiusOffsetLogarithmic,self%branches(j)%radiusOffsetLogarithmic)
+             end do
+             deallocate(branchesTemporary)
           end if
        end if
     else
