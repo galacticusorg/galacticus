@@ -431,7 +431,7 @@ contains
     call Calculations_Reset(state_(stateCount)%nodeWork)
     ! Find the non-alt density. The density contrast is evaluated at the mass of the node (not at the trial definition mass), as
     ! that is the mass to which this density contrast applies.
-    densityOuter=+state_(stateCount)%self%cosmologyFunctions_   %matterDensityEpochal(                         state_(stateCount)%basic%time()) &
+    densityOuter=+state_(stateCount)%self%cosmologyFunctions_   %matterDensityEpochal(                        state_(stateCount)%basic%time()) &
          &       *state_(stateCount)%self%virialDensityContrast_%densityContrast     (state_(stateCount)%mass,state_(stateCount)%basic%time())
     ! Get the current mass distribution.
     massDistribution_ => state_(stateCount)%self%darkMatterProfileDMODefinition%get(state_(stateCount)%nodeWork)
