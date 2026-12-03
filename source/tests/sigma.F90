@@ -33,9 +33,11 @@ program Tests_Sigma
   use :: Numerical_Constants_Math            , only : Pi
   use :: Numerical_Ranges                    , only : Make_Range                              , rangeTypeLogarithmic
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
-  use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple
+  use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple, powerSpectrumPrimordialTransferredFile
   use :: Functions_Global_Utilities          , only : Functions_Global_Set
-  use :: Power_Spectrum_Normalizers          , only : powerSpectrumNormalizerSigma8
+  use :: IO_HDF5                             , only : hdf5File                                , hdf5Group
+  use :: ISO_Varying_String                  , only : var_str
+  use :: Power_Spectrum_Normalizers          , only : powerSpectrumNormalizerSigma8           , powerSpectrumNormalizerIdentity
   use :: Power_Spectrum_Window_Functions     , only : powerSpectrumWindowFunctionSharpKSpace  , powerSpectrumWindowFunctionTopHat
   use :: Transfer_Functions                  , only : transferFunctionIdentity                , transferFunctionEisensteinHu1999
   use :: Unit_Tests                          , only : Assert                                  , Unit_Tests_Begin_Group                 , Unit_Tests_End_Group                       , Unit_Tests_Finish
@@ -90,6 +92,19 @@ program Tests_Sigma
   integer                                                                                              :: iMass
   double precision                                                                                     :: mass8                                                              , radius8                                  , &
        &                                                                                                  sigma8                                                             , sigmaForce
+  ! A power spectrum tabulated in a file as a function of wavenumber and redshift. For such a power spectrum the growth of σ(M)
+  ! is treated as mass-dependent, so σ(M) is tabulated at a set of times.
+  integer                                                                                  , parameter :: countWavenumberFile                         =141                   , countRedshiftFile                        =6
+  double precision                                          , dimension(countRedshiftFile ), parameter :: redshiftFile(countRedshiftFile)             =[0.0d0,1.0d0,3.0d0,1.0d1,3.0d1,1.0d2]
+  double precision                                          , dimension(countWavenumberFile)           :: wavenumberFile
+  double precision                                          , dimension(countWavenumberFile,countRedshiftFile) :: powerFile
+  type            (powerSpectrumNormalizerIdentity         )                                           :: powerSpectrumNormalizerIdentity_
+  type            (powerSpectrumPrimordialTransferredFile  )                                           :: powerSpectrumPrimordialTransferredFile_
+  type            (cosmologicalMassVarianceFilteredPower   )                                           :: cosmologicalMassVarianceFileReference_                             , cosmologicalMassVarianceFileEarly_
+  double precision                                                                                     :: timePresent                                                        , timeEarly                                , &
+       &                                                                                                  rootVarianceTarget                                                 , rootVarianceEarly                        , &
+       &                                                                                                  massFromRootVarianceFile
+  integer                                                                                              :: iRedshift
 
   ! Initialize error handling.
   call Error_Handler_Register()
@@ -411,6 +426,93 @@ program Tests_Sigma
           &                       /stepLogarithmicTime
   end do
   call Assert('dlogσ/dlogt of the peak-background split conditional variance matches a finite difference',gradientTimeAnalytic,gradientTimeNumerical,relTol=1.0d-3)
+  ! Check M(σ) for a mass-dependent growth of σ(M), where σ(M) is tabulated at a set of times, for a σ which lies beyond the
+  ! tabulated range of masses at the requested time, but not at the earliest tabulated time. Since σ(M) grows with time, the
+  ! earliest table has the smallest σ at the maximum tabulated mass, so this requires that the tabulation be extended to higher
+  ! mass based on the tables at the requested time, not on the earliest table.
+  !
+  ! Write the LCDM power spectrum to a file at a set of redshifts. A power spectrum read from a file is treated as having
+  ! mass-dependent growth.
+  wavenumberFile=Make_Range(1.0d-6,1.0d4,countWavenumberFile,rangeTypeLogarithmic)
+  do iRedshift=1,countRedshiftFile
+     do iMass=1,countWavenumberFile
+        powerFile(iMass,iRedshift)=powerSpectrumPrimordialTransferredLCDM_%power(                                                                                                    &
+             &                                                                   wavenumberFile(iMass)                                                                             , &
+             &                                                                   cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(redshiftFile(iRedshift)))  &
+             &                                                                  )
+     end do
+  end do
+  ! The file and group are closed when they are finalized at the end of this block.
+  block
+    type(hdf5File ) :: fileObject
+    type(hdf5Group) :: groupParameters
+    fileObject     =hdf5File('testSuite/outputs/sigmaPowerSpectrumFile.hdf5',overWrite=.true.,readOnly=.false.)
+    call fileObject     %writeAttribute(1                                     ,'fileFormat'             )
+    call fileObject     %writeAttribute('extrapolate'                         ,'extrapolationWavenumber')
+    call fileObject     %writeAttribute('extrapolate'                         ,'extrapolationRedshift'  )
+    call fileObject     %writeDataset  (wavenumberFile                        ,'wavenumber'             )
+    call fileObject     %writeDataset  (redshiftFile                          ,'redshift'               )
+    call fileObject     %writeDataset  (powerFile                             ,'power'                  )
+    groupParameters=fileObject%openGroup('parameters')
+    call groupParameters%writeAttribute(cosmologyParameters_%OmegaMatter    (),'OmegaMatter'            )
+    call groupParameters%writeAttribute(cosmologyParameters_%OmegaDarkEnergy(),'OmegaDarkEnergy'        )
+    call groupParameters%writeAttribute(cosmologyParameters_%OmegaBaryon    (),'OmegaBaryon'            )
+    call groupParameters%writeAttribute(cosmologyParameters_%HubbleConstant (),'HubbleConstant'         )
+    call groupParameters%writeAttribute(cosmologyParameters_%temperatureCMB (),'temperatureCMB'         )
+  end block
+  ! Build two mass variance objects using this power spectrum. Tabulations are not stored to file, and the two objects use
+  ! different tolerances, so that they do not share a tabulation through the in-memory cache (which is keyed by a descriptor of
+  ! the object): neither can then see a tabulation extended by the other.
+  powerSpectrumNormalizerIdentity_       =powerSpectrumNormalizerIdentity      (                                                                                                 )
+  powerSpectrumPrimordialTransferredFile_=powerSpectrumPrimordialTransferredFile(                                                                                                  &
+       &                                                                        fileName                                =var_str('testSuite/outputs/sigmaPowerSpectrumFile.hdf5'), &
+       &                                                                        cosmologyParameters_                    =cosmologyParameters_                                    , &
+       &                                                                        cosmologyFunctions_                     =cosmologyFunctions_                                     , &
+       &                                                                        powerSpectrumNormalizer_                =powerSpectrumNormalizerIdentity_                          &
+       &                                                                       )
+  cosmologicalMassVarianceFileReference_ =cosmologicalMassVarianceFilteredPower (                                                                                                  &
+       &                                                                        tolerance                               =2.0000d-4                                               , &
+       &                                                                        toleranceTopHat                         =1.0000d-4                                               , &
+       &                                                                        rootVarianceLogarithmicGradientTolerance=1.0d-9                                                  , &
+       &                                                                        integrationFailureIsFatal               =.true.                                                  , &
+       &                                                                        storeTabulations                        =.false.                                                 , &
+       &                                                                        nonMonotonicIsFatal                     =.true.                                                  , &
+       &                                                                        monotonicInterpolation                  =.false.                                                 , &
+       &                                                                        truncateAtParticleHorizon               =.false.                                                 , &
+       &                                                                        cosmologyParameters_                    =cosmologyParameters_                                    , &
+       &                                                                        cosmologyFunctions_                     =cosmologyFunctions_                                     , &
+       &                                                                        linearGrowth_                           =linearGrowth_                                           , &
+       &                                                                        powerSpectrumPrimordialTransferred_     =powerSpectrumPrimordialTransferredFile_                 , &
+       &                                                                        powerSpectrumWindowFunction_            =powerSpectrumWindowFunctionLCDM_                          &
+       &                                                                       )
+  cosmologicalMassVarianceFileEarly_     =cosmologicalMassVarianceFilteredPower (                                                                                                  &
+       &                                                                        tolerance                               =1.0000d-4                                               , &
+       &                                                                        toleranceTopHat                         =1.0000d-4                                               , &
+       &                                                                        rootVarianceLogarithmicGradientTolerance=1.0d-9                                                  , &
+       &                                                                        integrationFailureIsFatal               =.true.                                                  , &
+       &                                                                        storeTabulations                        =.false.                                                 , &
+       &                                                                        nonMonotonicIsFatal                     =.true.                                                  , &
+       &                                                                        monotonicInterpolation                  =.false.                                                 , &
+       &                                                                        truncateAtParticleHorizon               =.false.                                                 , &
+       &                                                                        cosmologyParameters_                    =cosmologyParameters_                                    , &
+       &                                                                        cosmologyFunctions_                     =cosmologyFunctions_                                     , &
+       &                                                                        linearGrowth_                           =linearGrowth_                                           , &
+       &                                                                        powerSpectrumPrimordialTransferred_     =powerSpectrumPrimordialTransferredFile_                 , &
+       &                                                                        powerSpectrumWindowFunction_            =powerSpectrumWindowFunctionLCDM_                          &
+       &                                                                       )
+  ! The reference object gives σ at z=0 for a mass of 10²¹M☉. This is above the maximum mass of the initial tabulation, which
+  ! (with its safety margin) extends to 10²⁰M☉.
+  timePresent       =cosmologyFunctions_%cosmicTime(1.0d0)
+  timeEarly         =cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(5.0d1))
+  rootVarianceTarget=cosmologicalMassVarianceFileReference_%rootVariance(1.0d21,timePresent)
+  ! First evaluate the second object at z=50, so that its tabulation extends to early times (its earliest tabulated time is
+  ! t≈0.02 Gyr). At the maximum tabulated mass, 10²⁰M☉, σ is then 6×10⁻⁵ in the earliest table and 4×10⁻³ at z=0. Since σ ∝
+  ! M^{-2/3} at these masses, σ(10²¹M☉,z=0)≈9×10⁻⁴ lies between the two: it is beyond the tabulated range at z=0, but not in
+  ! the earliest table.
+  rootVarianceEarly =cosmologicalMassVarianceFileEarly_    %rootVariance(1.0d12,timeEarly  )
+  ! Now find the mass corresponding to the target σ at z=0. This must be the mass from which the target was computed.
+  massFromRootVarianceFile=cosmologicalMassVarianceFileEarly_%mass(rootVarianceTarget,timePresent)
+  call Assert('M(σ) with mass-dependent growth, beyond the tabulated range at the requested time only',massFromRootVarianceFile,1.0d21,relTol=1.0d-2)
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
