@@ -36,9 +36,12 @@
 
    where :math:`M(r)` is the mass enclosed within a radius :math:`r`, and :math:`\epsilon(r)` represents the specific heating in the shell initially at radius :math:`r`. Primes indicate values after heating, while unprimed variables indicate quantities prior to heating. With the assumption of no shell crossing, :math:`M^\prime(r^\prime)=M(r)` and this equation can be solved for :math:`r` given :math:`r^\prime` and :math:`\epsilon(r)`.
 
-   If no shell initially inside :math:`r^\prime` remains bound inside it (as can happen in the center of a strongly heated cored profile), the profile is treated as destroyed within :math:`r^\prime`: the enclosed mass and density there are zero.
+   If no shell initially inside :math:`r^\prime` remains bound inside it (as can happen in the center of a strongly heated cored
+   profile), the profile is treated as destroyed within :math:`r^\prime`: the enclosed mass and density there are zero.
 
-   Not all methods have analytic solutions for this profile. If ``[nonAnalyticSolver]``\ :math:`=`\ ``fallThrough`` then attempts to call these methods in heated profiles will simply return the result from the unheated profile, otherwise a numerical calculation is performed.
+   Not all methods have analytic solutions for this profile. If ``[nonAnalyticSolver]``\ :math:`=`\ ``fallThrough`` then attempts
+   to call these methods in heated profiles will simply return the result from the unheated profile, otherwise a numerical
+   calculation is performed.
    </description>
   </massDistribution>
   !!]

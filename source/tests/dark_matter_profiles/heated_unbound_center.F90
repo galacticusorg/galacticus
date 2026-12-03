@@ -38,22 +38,22 @@ program Test_Dark_Matter_Profiles_Heated_Unbound_Center
   Wherever the profile is not destroyed, the initial radius must satisfy the energy relation of the class, and the enclosed mass
   must be that of the unheated profile within the initial radius.
   !!}
-  use :: Coordinates                     , only : coordinateSpherical               , assignment(=)
-  use :: Display                         , only : displayVerbositySet               , verbosityLevelStandard
+  use :: Coordinates                     , only : coordinateSpherical           , assignment(=)
+  use :: Display                         , only : displayVerbositySet           , verbosityLevelStandard
   use :: Error                           , only : Error_Handler_Register
   use :: Events_Hooks                    , only : eventsHooksInitialize
   use :: IO_HDF5                         , only : ioHDF5AccessInitialize
-  use :: Mass_Distributions              , only : massDistributionBetaProfile       , massDistributionHeatingTidal, massDistributionSphericalHeated, kinematicsDistributionCollisionless, &
+  use :: Mass_Distributions              , only : massDistributionBetaProfile   , massDistributionHeatingTidal, massDistributionSphericalHeated, kinematicsDistributionCollisionless, &
        &                                          nonAnalyticSolversNumerical
   use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
   use :: Numerical_Constants_Math        , only : Pi
-  use :: Unit_Tests                      , only : Assert                            , Unit_Tests_Begin_Group      , Unit_Tests_End_Group           , Unit_Tests_Finish
+  use :: Unit_Tests                      , only : Assert                        , Unit_Tests_Begin_Group      , Unit_Tests_End_Group           , Unit_Tests_Finish
   implicit none
   ! The core radius [Mpc] and central density [M☉/Mpc³] of the profile.
-  double precision                                     , parameter :: radiusCore              =1.0d-3, densityCentral=1.0d16
+  double precision                                     , parameter :: radiusCore              =1.0d-3, densityCentral           =1.0d16
   ! The radius, as a fraction of the core radius, at which the second order term equals the net binding energy (to leading order
   ! at small radii), and the first order heating as a fraction of the critical value for which the center is unbound.
-  double precision                                     , parameter :: radiusUnboundFractional =3.0d-2, fractionHeating=0.1d0
+  double precision                                     , parameter :: radiusUnboundFractional =3.0d-2, fractionHeating          =0.1d00
   ! Tolerance on the energy relation, relative to the binding energy of the shell.
   double precision                                     , parameter :: toleranceEnergy         =1.0d-4
   type            (massDistributionBetaProfile        ), pointer   :: massDistributionCored_
@@ -61,7 +61,7 @@ program Test_Dark_Matter_Profiles_Heated_Unbound_Center
   type            (massDistributionHeatingTidal       ), pointer   :: massDistributionHeating_
   type            (massDistributionSphericalHeated    ), pointer   :: massDistributionHeated_
   type            (coordinateSpherical                )            :: coordinates
-  double precision                                                 :: heatingCritical                , velocityDispersionCentral, &
+  double precision                                                 :: heatingCritical                , velocityDispersionCentral       , &
        &                                                              coefficientSecondOrder
 
   call displayVerbositySet   (verbosityLevelStandard)
@@ -74,7 +74,7 @@ program Test_Dark_Matter_Profiles_Heated_Unbound_Center
   allocate(kinematicsDistribution_)
   !![
   <referenceConstruct object="massDistributionCored_"  constructor="massDistributionBetaProfile(beta=2.0d0/3.0d0,densityNormalization=densityCentral,radiusCore=radiusCore)"/>
-  <referenceConstruct object="kinematicsDistribution_" constructor="kinematicsDistributionCollisionless()"                                                                    />
+  <referenceConstruct object="kinematicsDistribution_" constructor="kinematicsDistributionCollisionless()"                                                                  />
   !!]
   call massDistributionCored_%setKinematicsDistribution(kinematicsDistribution_)
   ! The critical first order heating above which the center is unbound.
@@ -101,12 +101,12 @@ program Test_Dark_Matter_Profiles_Heated_Unbound_Center
   call Unit_Tests_Begin_Group("Second order heating, innermost shells unbound")
   coordinates              =[1.0d-3*radiusUnboundFractional*radiusCore,0.0d0,0.0d0]
   velocityDispersionCentral=kinematicsDistribution_%velocityDispersion1D(coordinates,massDistributionCored_,massDistributionCored_)
-  coefficientSecondOrder   =+radiusUnboundFractional                          &
-       &                    *radiusCore                                       &
-       &                    *(1.0d0-fractionHeating)                          &
-       &                    *heatingCritical                                  &
-       &                    /sqrt(2.0d0)                                      &
-       &                    /velocityDispersionCentral                        &
+  coefficientSecondOrder   =+radiusUnboundFractional               &
+       &                    *radiusCore                            &
+       &                    *(1.0d0-fractionHeating)               &
+       &                    *heatingCritical                       &
+       &                    /sqrt(2.0d0)                           &
+       &                    /velocityDispersionCentral             &
        &                    /sqrt(fractionHeating*heatingCritical)
   call heatedConstruct(fractionHeating*heatingCritical,coefficientSecondOrder)
   call checkDestroyed(radiusCore*[1.0d-2*radiusUnboundFractional,1.0d-1*radiusUnboundFractional])
@@ -132,7 +132,7 @@ contains
     allocate(massDistributionHeating_)
     allocate(massDistributionHeated_ )
     !![
-    <referenceConstruct object="massDistributionHeating_" constructor="massDistributionHeatingTidal(heatingNormalized,coefficientSecondOrder0,0.0d0,0.0d0,0.0d0)"                                                   />
+    <referenceConstruct object="massDistributionHeating_" constructor="massDistributionHeatingTidal(heatingNormalized,coefficientSecondOrder0,0.0d0,0.0d0,0.0d0)"                                                          />
     <referenceConstruct object="massDistributionHeated_"  constructor="massDistributionSphericalHeated(nonAnalyticSolversNumerical,.false.,.false.,.false.,1.0d-12,1.0d-3,massDistributionCored_,massDistributionHeating_)"/>
     !!]
     return
@@ -156,10 +156,10 @@ contains
     Check that the heated profile is destroyed within each of the given ``radii``.
     !!}
     implicit none
-    double precision            , dimension(:), intent(in   ) :: radii
-    integer                                                   :: i
-    character       (len=64    )                              :: label
-    type            (coordinateSpherical)                     :: coordinates
+    double precision                     , dimension(:), intent(in   ) :: radii
+    integer                                                            :: i
+    character       (len=64             )                              :: label
+    type            (coordinateSpherical)                              :: coordinates
 
     do i=1,size(radii)
        write (label,'(a,es8.2,a)') 'r/r_c = ',radii(i)/radiusCore,': '
@@ -176,11 +176,11 @@ contains
     the enclosed mass is that of the unheated profile within the initial radius.
     !!}
     implicit none
-    double precision                     , dimension(:), intent(in   ) :: radii
-    integer                                                            :: i
-    character       (len=64             )                              :: label
-    double precision                                                   :: radiusInitial, massInitial, &
-         &                                                                energyBinding, energy
+    double precision        , dimension(:), intent(in   ) :: radii
+    integer                                               :: i
+    character       (len=64)                              :: label
+    double precision                                      :: radiusInitial, massInitial, &
+         &                                                   energyBinding, energy
     
     do i=1,size(radii)
        write (label,'(a,es8.2,a)') 'r/r_c = ',radii(i)/radiusCore,': '
@@ -198,8 +198,8 @@ contains
             &        *massInitial                                                                   &
             &        /radii(i)                                                                      &
             &        -energyBinding
-       call Assert(trim(label)//' energy relation'                     ,energy/energyBinding                                    ,0.0d0      ,absTol=toleranceEnergy)
-       call Assert(trim(label)//' enclosed mass'                       ,massDistributionHeated_%massEnclosedBySphere(radii(i))  ,massInitial,relTol=1.0d-6         )
+       call Assert(trim(label)//' energy relation',energy/energyBinding                                  ,0.0d0      ,absTol=toleranceEnergy)
+       call Assert(trim(label)//' enclosed mass'  ,massDistributionHeated_%massEnclosedBySphere(radii(i)),massInitial,relTol=1.0d-6         )
     end do
     return
   end subroutine checkBound
