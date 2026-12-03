@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a merger tree halo mass function sampling class in which the sampling rate is proportional to the halo mass function.
   !!}
@@ -27,12 +29,12 @@
   !![
   <mergerTreeBuildMassDistribution name="mergerTreeBuildMassDistributionHaloMassFunction" docformat="rst">
    <description>
-   A merger tree build mass distribution class in which the sampling density function equal to the halo mass function,
+   A merger tree build mass distribution class in which the sampling density function is equal to the halo mass function (optionally modified),
 
    .. math::
 
-      \gamma(M) = \hbox{minmax}(\phi_\mathrm{min},\phi_\mathrm{max},\mathrm{d} n(M)/\mathrm{d}\log M [1 + p_1
-      \log_{10}(M/10^{13}\mathrm{M}_\odot) + p_2 \log_{10}^2(M/10^{13}\mathrm{M}_\odot)),
+      \gamma(M) = \hbox{minmax}(\phi_\mathrm{min},\phi_\mathrm{max},[\mathrm{d} n(M)/\mathrm{d}\ln M]\, 10^{p_1
+      \log_{10}(M/10^{13}\mathrm{M}_\odot) + p_2 \log_{10}^2(M/10^{13}\mathrm{M}_\odot)}),
 
    where :math:`\phi_\mathrm{min}=`\ ``[abundanceMinimum]``, :math:`\phi_\mathrm{max}=`\ ``[abundanceMaximum]``, :math:`p_1=`\ ``[modifier1]``, :math:`p_2=`\ ``[modifier2]``, and
 
@@ -103,7 +105,7 @@ contains
       <name>modifier1</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      Coefficient of the polynomial modifier applied to the halo mass function when sampling halo masses for tree construction.
+      Coefficient, :math:`p_1`, of the linear term in the modifier, :math:`10^{p_1 \log_{10}(M/10^{13}\mathrm{M}_\odot) + p_2 \log_{10}^2(M/10^{13}\mathrm{M}_\odot)}`, applied to the halo mass function when sampling halo masses for tree construction.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -111,7 +113,7 @@ contains
       <name>modifier2</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      Coefficient of the polynomial modifier applied to the halo mass function when sampling halo masses for tree construction.
+      Coefficient, :math:`p_2`, of the quadratic term in the modifier, :math:`10^{p_1 \log_{10}(M/10^{13}\mathrm{M}_\odot) + p_2 \log_{10}^2(M/10^{13}\mathrm{M}_\odot)}`, applied to the halo mass function when sampling halo masses for tree construction.
       </description>
       <source>parameters</source>
     </inputParameter>

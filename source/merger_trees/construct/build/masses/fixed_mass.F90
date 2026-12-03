@@ -36,7 +36,7 @@
   !!]
   type, extends(mergerTreeBuildMassesClass) :: mergerTreeBuildMassesFixedMass
      !!{RST
-     Implementation of a merger tree masses class which samples masses from a distribution.
+     Implementation of a merger tree masses class which assigns fixed, user-specified halo masses.
      !!}
      private
      class           (cosmologyParametersClass  ), pointer                   :: cosmologyParameters_   => null()
@@ -122,7 +122,7 @@ contains
       <name>massTree</name>
       <defaultValue>spread(1.0d12,1,fixedHalosCount)</defaultValue>
       <description>
-      Specifies the masses of halos to use when building halos.
+      Specifies the masses (in :math:`\mathrm{M}_\odot`) of halos to use when building halos.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -138,7 +138,7 @@ contains
       <name>radiusTree</name>
       <defaultValue>spread(-1.0d0,1,fixedHalosCount)</defaultValue>
       <description>
-      Specifies the radii within which halo masses are specified when building halos.
+      The radii (in physical Mpc) within which the corresponding ``[massTree]`` are defined. Each such mass is the total (dark matter plus baryonic, assuming the universal baryon fraction) mass enclosed within that radius, and is converted to the virial mass of the halo. A non-positive value (the default) means that the corresponding ``[massTree]`` is the virial mass.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -206,7 +206,7 @@ contains
 
   subroutine fixedMassConstruct(self,time,mass,massMinimum,massMaximum,weight)
     !!{RST
-    Construct a set of merger tree masses by sampling from a distribution.
+    Construct a set of merger tree masses from the fixed, user-specified halo masses.
     !!}
     use :: Calculations_Resets, only : Calculations_Reset
     use :: Galacticus_Nodes   , only : nodeComponentBasic       , treeNode  , mergerTree
