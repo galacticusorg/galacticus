@@ -1036,7 +1036,7 @@ contains
     class           (dynamicalFrictionGaseousClass), intent(inout)           :: dynamicalFrictionGaseous_
     logical                                        , intent(in   ), optional :: componentsEmbedded
     double precision                               , dimension(3)            :: velocityCartesian_                  , integralVector
-    double precision                               , parameter               :: XvMaximum                    =10.0d0
+    double precision                               , parameter               :: XvMaximum                    =10.0d0, XvSeries                  =1.0d-2
     type            (coordinateCartesian          )                          :: velocityCartesian
     double precision                                                         :: radius                              , velocity_                , &
          &                                                                      density                             , velocityDispersion       , &
@@ -1046,6 +1046,8 @@ contains
 
     integralVector=0.0d0
     integral      =[0.0d0,0.0d0,0.0d0]
+    ! A perturber of zero mass experiences no drag (and the extended-mass suppression factor below is then undefined).
+    if (massPerturber <= 0.0d0) return
     velocity_     =velocity%rSpherical()
     if (velocity_ <= 0.0d0) return
     radius =coordinates%rSpherical(           )
@@ -1080,15 +1082,33 @@ contains
        end if
        integralVector    =+integralVector     &
             &             *logarithmCoulomb
-       if (Xv <= XvMaximum)                   &
-            & integralVector=+integralVector  &
-            &             *(                  &
-            &               +erf ( xV   )     &
-            &               -2.0d0            &
-            &               *      xV         &
-            &               *exp (-xV**2)     &
-            &               /sqrt( Pi   )     &
-            &              )
+       if      (Xv <= XvSeries ) then
+          ! For small X the two terms of erf(X)-2X exp(-X²)/√π cancel, losing precision as ~10⁻¹⁶/X². Use the series expansion
+          ! (4/3√π) X³ (1-3X²/5+3X⁴/14) instead, whose truncation error is below 10⁻¹³ for X<10⁻².
+          integralVector=+integralVector      &
+               &         *4.0d0               &
+               &         /3.0d0               &
+               &         /sqrt(Pi)            &
+               &         *xV**3               &
+               &         *(                   &
+               &           +1.0d0             &
+               &           -3.0d0             &
+               &           /5.0d0             &
+               &           *xV**2             &
+               &           +3.0d0             &
+               &           /14.0d0            &
+               &           *xV**4             &
+               &          )
+       else if (Xv <= XvMaximum) then
+          integralVector=+integralVector      &
+               &         *(                   &
+               &           +erf ( xV   )      &
+               &           -2.0d0             &
+               &           *      xV          &
+               &           *exp (-xV**2)      &
+               &           /sqrt( Pi   )      &
+               &          )
+       end if
     end if
     ! Compute suppression factor due to satellite being an extended mass distribution. This is largely untested - it is meant to
     ! simply avoid extremely large accelerations for subhalo close to the center of its host when that subhalo is much more
