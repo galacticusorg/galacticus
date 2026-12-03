@@ -216,7 +216,7 @@ contains
     implicit none
     class           (mergerTreeBuildMassesFixedMass), intent(inout)                            :: self
     double precision                                , intent(in   )                            :: time
-    double precision                                , intent(  out), allocatable, dimension(:) :: mass         , weight       , &
+    double precision                                , intent(  out), allocatable, dimension(:) :: mass         , weight      , &
          &                                                                                        massMinimum  , massMaximum
     double precision                                               , allocatable, dimension(:) :: massVirial   , massDistinct
     integer         (c_size_t                      )               , allocatable, dimension(:) :: order
@@ -225,7 +225,7 @@ contains
     type            (mergerTree                    )                                           :: tree
     type            (treeNode                      ), pointer                                  :: node
     class           (nodeComponentBasic            ), pointer                                  :: basic
-    integer                                                                                    :: indexStart   , i            , &
+    integer                                                                                    :: indexStart   , i           , &
          &                                                                                        distinctCount
     !$GLC attributes unused :: weight
 
