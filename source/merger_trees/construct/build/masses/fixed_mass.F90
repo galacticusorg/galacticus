@@ -240,7 +240,7 @@ contains
          &            rangeExpandDownward=0.5d+0                   , &
          &            rangeExpandType    =rangeExpandMultiplicative  &
          &           )
-    ! Restart the random number sequence.
+    ! Create a random number generator for the temporary tree. Its sequence is restarted on each evaluation of the root function.
     tree%index=1
     allocate(tree%randomNumberGenerator_,mold=self%randomNumberGenerator_)
     !$omp critical(mergerTreeConstructBuildMassesFixedDeepCopyReset)
@@ -250,7 +250,6 @@ contains
     <deepCopyFinalize variables="tree%randomNumberGenerator_"/>
     !!]
     !$omp end critical(mergerTreeConstructBuildMassesFixedDeepCopyReset)
-    call tree%randomNumberGenerator_%seedSet(seed=tree%index,offset=.true.)
     node          => treeNode      (hostTree  =tree  )
     tree%nodeBase => node
     basic         => node    %basic(autoCreate=.true.)
@@ -327,9 +326,14 @@ contains
       class           (massDistributionClass), pointer       :: massDistribution_
       double precision                                       :: massDark
 
-      call basic              %massSet           (massTree)
-      call self %nodeOperator_%nodeTreeInitialize(node    )
-      call self %nodeOperator_%nodeInitialize    (node    )
+      ! Restart the random number sequence. Node operators may draw random numbers when initializing the node (e.g. to add scatter
+      ! to some property), and these can change the mass enclosed within the radius. Restarting the sequence on each evaluation
+      ! ensures that the same random numbers are used for every trial mass, so that this function is a deterministic function of
+      ! the trial mass (as required for root finding), and that every mass is converted using the same random numbers.
+      call tree %randomNumberGenerator_%seedSet           (seed=tree%index,offset=.true.)
+      call basic                       %massSet           (massTree                     )
+      call self %nodeOperator_         %nodeTreeInitialize(node                         )
+      call self %nodeOperator_         %nodeInitialize    (node                         )
       call Calculations_Reset(node)
       massDistribution_ =>    node                                  %massDistribution    (massType=     massTypeDark   )
       massDark          =     massDistribution_                     %massEnclosedBySphere(         self%radiusTree  (i))
