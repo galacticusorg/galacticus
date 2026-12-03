@@ -15,7 +15,7 @@
   <task value="evolveForests">
     <!-- Evolve merger tree forests. -->
     <evolveForestsInParallel value="false"         />
-    <timeIntervalCheckpoint  value="10"            />
+    <timeIntervalCheckpoint  value="2"             />
     <fileNameCheckpoint      value="checkpoint.chk"/>
     <walltimeMaximum         value="15"            />
   </task>
