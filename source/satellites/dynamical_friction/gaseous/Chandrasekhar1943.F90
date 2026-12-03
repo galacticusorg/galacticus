@@ -83,7 +83,7 @@ contains
     implicit none
     class           (dynamicalFrictionGaseousChandrasekhar1943), intent(inout) :: self
     double precision                                           , intent(in   ) :: machNumber       , logarithmCoulomb
-    double precision                                           , parameter     :: xMaximum  =10.0d0, xSeries=1.0d-2
+    double precision                                           , parameter     :: xMaximum  =10.0d0, xSeries         =1.0d-2
     double precision                                                           :: x
     !$GLC attributes unused :: self
 
@@ -92,28 +92,24 @@ contains
     if      (x <= xSeries ) then
        ! For small x the two terms of erf(x)-2x exp(-x²)/√π cancel, losing precision as ~10⁻¹⁶/x². Use the series expansion
        ! (4/3√π) x³ (1-3x²/5+3x⁴/14) instead, whose truncation error is below 10⁻¹³ for x<10⁻².
-       forceFactor=+logarithmCoulomb &
-            &      *4.0d0            &
-            &      /3.0d0            &
-            &      /sqrt(Pi)         &
-            &      *x**3             &
-            &      *(                &
-            &        +1.0d0          &
-            &        -3.0d0          &
-            &        /5.0d0          &
-            &        *x**2           &
-            &        +3.0d0          &
-            &        /14.0d0         &
-            &        *x**4           &
+       forceFactor=+logarithmCoulomb    &
+            &      *4.0d0               &
+            &      /3.0d0               &
+            &      /sqrt(Pi)            &
+            &      *x**3                &
+            &      *(                   &
+            &        +1.0d0             &
+            &        -3.0d0/ 5.0d0*x**2 &
+            &        +3.0d0/14.0d0*x**4 &
             &       )
     else if (x <= xMaximum) then
-       forceFactor=+logarithmCoulomb &
-            &      *(                &
-            &        +erf ( x   )    &
-            &        -2.0d0          &
-            &        *      x        &
-            &        *exp (-x**2)    &
-            &        /sqrt( Pi  )    &
+       forceFactor=+logarithmCoulomb    &
+            &      *(                   &
+            &        +erf ( x   )       &
+            &        -2.0d0             &
+            &        *      x           &
+            &        *exp (-x**2)       &
+            &        /sqrt( Pi  )       &
             &       )
     else
        forceFactor=+logarithmCoulomb

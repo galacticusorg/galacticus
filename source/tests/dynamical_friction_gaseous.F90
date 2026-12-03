@@ -139,15 +139,15 @@ program Tests_Dynamical_Friction_Gaseous
   integral  =massDistributionHostCollisionless%chandrasekharIntegral(massDistributionHostCollisionless,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,chandrasekhar1943)
   integralVector=integral
   call Assert("Chandrasekhar integral, collisionless, Chandrasekhar (1943)",integralVector,[0.0d0,-density*chandrasekhar1943%forceFactor(speed/velocityDispersion,logarithmCoulomb)/speed**2,0.0d0],relTol=1.0d-9)
-  ! At very small speeds, X=V/sqrt(2)/sigma ≪ 1, erf(X)-2X exp(-X²)/sqrt(π) → (4/3√π) X³ (with relative corrections of order X²),
-  ! so the integral must be -ρ lnΛ (4/3√π) V/(sqrt(2) sigma)³ - linear in the speed. Evaluated directly, the two terms cancel,
+  ! At very small speeds, X=V/√2/sigma ≪ 1, erf(X)-2X exp(-X²)/√π → (4/3√π) X³ (with relative corrections of order X²),
+  ! so the integral must be -ρ lnΛ (4/3√π) V/(√2 sigma)³ - linear in the speed. Evaluated directly, the two terms cancel,
   ! giving a relative error of ~10⁻¹⁶/X² (~1% at X=10⁻⁷).
   speedSmall=xSmall*sqrt(2.0d0)*velocityDispersion
   velocity  =[0.0d0,speedSmall,0.0d0]
   integral  =massDistributionHostCollisionless%chandrasekharIntegral(massDistributionHostCollisionless,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,chandrasekhar1943)
   integralVector=integral
-  call Assert("Chandrasekhar integral, collisionless, small speed"         ,integralVector,[0.0d0,-density*logarithmCoulomb*4.0d0/3.0d0/sqrt(Pi)*xSmall**3/speedSmall**2,0.0d0],relTol=1.0d-9)
-  call Assert("Chandrasekhar (1943): small Mach number"                    ,chandrasekhar1943%forceFactor(sqrt(2.0d0)*xSmall,logarithmCoulomb),logarithmCoulomb*4.0d0/3.0d0/sqrt(Pi)*xSmall**3,relTol=1.0d-9)
+  call Assert("Chandrasekhar integral, collisionless, small speed",integralVector,[0.0d0,-density*logarithmCoulomb*4.0d0/3.0d0/sqrt(Pi)*xSmall**3/speedSmall**2,0.0d0],relTol=1.0d-9)
+  call Assert("Chandrasekhar (1943): small Mach number"           ,chandrasekhar1943%forceFactor(sqrt(2.0d0)*xSmall,logarithmCoulomb),logarithmCoulomb*4.0d0/3.0d0/sqrt(Pi)*xSmall**3,relTol=1.0d-9)
   ! A perturber of zero mass experiences no drag.
   velocity  =[0.0d0,speed,0.0d0]
   integral  =massDistributionHostCollisionless%chandrasekharIntegral(massDistributionHostCollisionless,massDistributionPerturber,0.0d0,position,velocity,logarithmCoulomb,chandrasekhar1943)
