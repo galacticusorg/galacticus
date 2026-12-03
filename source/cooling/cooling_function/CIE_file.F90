@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a cooling function class which interpolates in a tabulated cooling function read from file.
   !!}
@@ -82,26 +84,26 @@
             DATASPACE  SIMPLE { ( 7 ) / ( 7 ) }
             ATTRIBUTE "extrapolateHigh" {
                DATATYPE  H5T_STRING {
-                  STRSIZE 8;
+                  STRSIZE 11;
                   STRPAD H5T_STR_NULLTERM;
                   CSET H5T_CSET_ASCII;
                   CTYPE H5T_C_S1;
                }
                DATASPACE  SCALAR
                DATA {
-               (0): "powerLaw"
+               (0): "extrapolate"
                }
             }
             ATTRIBUTE "extrapolateLow" {
                DATATYPE  H5T_STRING {
-                  STRSIZE 8;
+                  STRSIZE 11;
                   STRPAD H5T_STR_NULLTERM;
                   CSET H5T_CSET_ASCII;
                   CTYPE H5T_C_S1;
                }
                DATASPACE  SCALAR
                DATA {
-               (0): "powerLaw"
+               (0): "extrapolate"
                }
             }
          }
@@ -116,16 +118,21 @@
       }
       }
 
-   The ``temperature`` dataset should specify temperature (in Kelvin), while the ``metallicity`` dataset should give the logarithmic metallicity relative to Solar (a value of -999 or less is taken to imply zero metallicity). The ``coolingRate`` dataset should specify the cooling function (in ergs cm\ :math:`^3` s\ :math:`^{-1}` computed for a hydrogen density of 1 cm\ :math:`^{-3}`) respectively at each temperature/metallicity pair. The ``extrapolateLow`` and ``extrapolateHigh`` attributes of the ``temperature`` and ``metallicity`` datasets specify how the cooling rate should be extrapolated in the low and high vale limits. Allowed options for these attributes are:
+   The ``temperature`` dataset should specify temperature (in Kelvin), while the ``metallicity`` dataset should give the
+   logarithmic metallicity relative to Solar (a value of -999 or less is taken to imply zero metallicity). The ``coolingRate``
+   dataset should specify the cooling function (in ergs cm\ :math:`^3` s\ :math:`^{-1}` computed for a hydrogen density of 1 cm\
+   :math:`^{-3}`) respectively at each temperature/metallicity pair. The ``extrapolateLow`` and ``extrapolateHigh`` attributes of
+   the ``temperature`` and ``metallicity`` datasets specify how the cooling rate should be extrapolated in the low and high value
+   limits. Allowed options for these attributes are:
 
    ``zero``
       The cooling function is set to zero beyond the relevant limit.
 
-   ``fixed``
+   ``fix``
       The cooling function is held fixed at the value at the relevant limit.
 
-   ``powerLaw``
-      The cooling function is extrapolated assuming a power-law dependence beyond the relevant limit. This option is only allowed if the cooling function is everywhere positive.
+   ``extrapolate``
+      The cooling function is extrapolated as a power law beyond the relevant limit, with the logarithmic slope of the end interval of the table. At zero temperature (used to indicate that no temperature is defined), which a power law can not reach, the cooling function is instead held fixed at its value at the lower limit. This option is allowed only for temperature, and only if the cooling function is everywhere positive. (The fraction of the emitted power in an energy band, computed from ``powerEmittedFractionalCumulative``, is instead held fixed at its value at the relevant limit.)
 
    If the cooling function is everywhere positive the interpolation will be done in the logarithm of temperature, metallicity\ [#]_ and cooling function. Otherwise, interpolation is linear in these quantities. The cooling function is scaled assuming a quadratic dependence on hydrogen density.
 
@@ -149,7 +156,8 @@
      logical                                                                           :: firstMetallicityIsZero          , logarithmicTable
      integer                                                                           :: metallicityCount                , temperatureCount
      double precision                                                                  :: firstNonZeroMetallicity         , hMetallicityPrevious       , &
-          &                                                                               hTemperaturePrevious
+          &                                                                               hTemperaturePrevious            , metallicityFactorsPrevious , &
+          &                                                                               temperatureFactorsPrevious
      integer         (c_size_t                        )                                :: iMetallicityPrevious            , iTemperaturePrevious
      double precision                                  , allocatable, dimension(:    ) :: metallicities                   , temperatures                , &
           &                                                                               energyContinuum
@@ -256,15 +264,20 @@ contains
          &                                                     metallicityUse       , temperatureUse
     !$GLC attributes unused :: node, chemicalDensities, radiation
 
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. For "extrapolate" the temperature is used unchanged - the interpolating factors then
+    ! extrapolate the (logarithmic) table linearly from its end interval, giving a power law.
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
-       case (extrapolationTypeZero%ID)
+       case (extrapolationTypeZero       %ID)
           cieFileCoolingFunction=0.0d0
           return
-       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
+       case (extrapolationTypeFix        %ID)
           temperatureUse=self%temperatureMinimum
+       case (extrapolationTypeExtrapolate%ID)
+          ! A power law can not be extrapolated to zero temperature (which is used to indicate that no temperature is defined) - the
+          ! value at the end of the table is used instead, as for "fix".
+          if (temperatureUse <= 0.0d0) temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
@@ -272,7 +285,7 @@ contains
        case (extrapolationTypeZero%ID)
           cieFileCoolingFunction=0.0d0
           return
-       case (extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
+       case (extrapolationTypeFix%ID)
           temperatureUse=self%temperatureMaximum
        end select
     end if
@@ -346,7 +359,8 @@ contains
     ! Abort if cumulative power is not available.
     cieFileCoolingFunctionFractionInBand=0.0d0
     if (.not.allocated(self%powerEmittedFractionalCumulative)) call Error_Report('cumulative power data is not available'//{introspection:location})
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. For "extrapolate" the fraction of power in the band is held fixed at its value at the end
+    ! of the table - a cumulative fraction can not be extrapolated as a power law.
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
@@ -431,7 +445,8 @@ contains
     
     ! Get the cooling function.
     coolingFunction=self%coolingFunction(node,numberDensityHydrogen,temperature,gasAbundances,chemicalDensities,radiation)
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. For "extrapolate" the temperature is used unchanged - the slope is then that of the end
+    ! interval of the table, consistent with the power-law extrapolation of the value.
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
@@ -439,7 +454,9 @@ contains
           cieFileCoolingFunctionTemperatureLogSlope=0.0d0
           return
        case (extrapolationTypeExtrapolate%ID)
-          temperatureUse=self%temperatureMinimum
+          ! Zero temperature can not be located in the logarithmic table - but the slope is that of the end interval at any
+          ! temperature below the table.
+          if (temperatureUse <= 0.0d0) temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
@@ -447,8 +464,6 @@ contains
        case (extrapolationTypeZero%ID,extrapolationTypeFix%ID)
           cieFileCoolingFunctionTemperatureLogSlope=0.0d0
           return
-       case (extrapolationTypeExtrapolate%ID)
-          temperatureUse=self%temperatureMaximum
        end select
     end if
     ! Handle out of range metallicities.
@@ -659,6 +674,9 @@ contains
     self       %interpolatorTemperature=interpolator(self%temperatures   )
     if (allocated(self%energyContinuum)) &
          & self%interpolatorEnergy     =interpolator(self%energyContinuum)
+    ! Reset the memoized interpolating factors, which refer to any previously read table.
+    self%temperatureFactorsPrevious=-1.0d0
+    self%metallicityFactorsPrevious=-1.0d0
     return
   end subroutine cieFileReadFile
 
@@ -675,23 +693,24 @@ contains
     double precision                                        :: metallicityUse, temperatureUse
 
     ! Get interpolation in temperature.
-    if (temperature /= self%temperaturePrevious) then
-       temperatureUse=    temperature
+    if (temperature /= self%temperatureFactorsPrevious) then
+       temperatureUse=temperature
        if (self%logarithmicTable) temperatureUse=log(temperatureUse)
-       self%iTemperaturePrevious=max(                                                         &
-            &                        min(                                                     &
-            &                            self%interpolatorTemperature%locate(temperatureUse), &
-            &                            self%temperatureCount-1                              &
-            &                           )                                                   , &
-            &                            1                                                    &
-            &                       )
-       self%hTemperaturePrevious=+(     temperatureUse                             -self%temperatures(self%iTemperaturePrevious)) &
-            &                    /(self%temperatures  (self%iTemperaturePrevious+1)-self%temperatures(self%iTemperaturePrevious))
+       self%iTemperaturePrevious      =max(                                                         &
+            &                              min(                                                     &
+            &                                  self%interpolatorTemperature%locate(temperatureUse), &
+            &                                  self%temperatureCount-1                              &
+            &                                 )                                                   , &
+            &                                  1                                                    &
+            &                             )
+       self%hTemperaturePrevious      =+(     temperatureUse                             -self%temperatures(self%iTemperaturePrevious)) &
+            &                          /(self%temperatures  (self%iTemperaturePrevious+1)-self%temperatures(self%iTemperaturePrevious))
+       self%temperatureFactorsPrevious=       temperature
     end if
     iTemperature=self%iTemperaturePrevious
     hTemperature=self%hTemperaturePrevious
     ! Get interpolation in metallicity.
-    if (metallicity /= self%metallicityPrevious) then
+    if (metallicity /= self%metallicityFactorsPrevious) then
        metallicityUse=max(metallicity,0.0d0)
        if (self%firstMetallicityIsZero .and. metallicityUse < self%firstNonZeroMetallicity) then
           self%iMetallicityPrevious=1
@@ -708,6 +727,7 @@ contains
           self%hMetallicityPrevious=+(     metallicityUse                             -self%metallicities(self%iMetallicityPrevious)) &
                &                    /(self%metallicities (self%iMetallicityPrevious+1)-self%metallicities(self%iMetallicityPrevious))
        end if
+       self%metallicityFactorsPrevious=metallicity
     end if
     iMetallicity=self%iMetallicityPrevious
     hMetallicity=self%hMetallicityPrevious
