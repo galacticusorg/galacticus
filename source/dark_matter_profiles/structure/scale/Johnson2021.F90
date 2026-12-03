@@ -179,24 +179,24 @@
      A dark matter profile scale radius class that assigns dark matter profile scale radii using the energy-based model of :cite:t:`johnson_random_2021`.
      !!}
      private
-     class           (cosmologyFunctionsClass          ), pointer :: cosmologyFunctions_           => null()
-     class           (criticalOverdensityClass         ), pointer :: criticalOverdensity_          => null()
-     class           (cosmologicalMassVarianceClass    ), pointer :: cosmologicalMassVariance_     => null()
-     class           (darkMatterProfileScaleRadiusClass), pointer :: darkMatterProfileScaleRadius_ => null()
-     class           (darkMatterHaloScaleClass         ), pointer :: darkMatterHaloScale_          => null()
-     class           (darkMatterProfileDMOClass        ), pointer :: darkMatterProfileDMO_         => null()
-     class           (virialOrbitClass                 ), pointer :: virialOrbit_                  => null()
-     class           (mergerTreeMassResolutionClass    ), pointer :: mergerTreeMassResolution_     => null()
+     class           (cosmologyFunctionsClass          ), pointer                   :: cosmologyFunctions_           => null()
+     class           (criticalOverdensityClass         ), pointer                   :: criticalOverdensity_          => null()
+     class           (cosmologicalMassVarianceClass    ), pointer                   :: cosmologicalMassVariance_     => null()
+     class           (darkMatterProfileScaleRadiusClass), pointer                   :: darkMatterProfileScaleRadius_ => null()
+     class           (darkMatterHaloScaleClass         ), pointer                   :: darkMatterHaloScale_          => null()
+     class           (darkMatterProfileDMOClass        ), pointer                   :: darkMatterProfileDMO_         => null()
+     class           (virialOrbitClass                 ), pointer                   :: virialOrbit_                  => null()
+     class           (mergerTreeMassResolutionClass    ), pointer                   :: mergerTreeMassResolution_     => null()
      type            (branch                           ), allocatable, dimension(:) :: branches
      integer         (kind_int8                        )                            :: indexForestBranches           =  -huge(0_kind_int8)
-     double precision                                             :: massExponent                           , energyBoost                 , &
-          &                                                          unresolvedEnergy                       , factorMassResolution        , &
-          &                                                          scatter                                , scatterExcess               , &
-          &                                                          peakHeightExponent                     , correlationRateDecay        , &
-          &                                                          correlationExponent                    , massFunctionSlopeLogarithmic
-     integer                                                      :: countSampleEnergyUnresolved
-     logical                                                      :: mainBranchOnly                         , applySubsamplingWeights     , &
-          &                                                          acceptUnboundOrbits                    , includeUnresolvedVariance
+     double precision                                                               :: massExponent                                       , energyBoost                 , &
+          &                                                                            unresolvedEnergy                                   , factorMassResolution        , &
+          &                                                                            scatter                                            , scatterExcess               , &
+          &                                                                            peakHeightExponent                                 , correlationRateDecay        , &
+          &                                                                            correlationExponent                                , massFunctionSlopeLogarithmic
+     integer                                                                        :: countSampleEnergyUnresolved
+     logical                                                                        :: mainBranchOnly                                     , applySubsamplingWeights     , &
+          &                                                                            acceptUnboundOrbits                                , includeUnresolvedVariance
    contains
      final     ::           darkMatterProfileScaleJohnson2021Destructor
      procedure :: radius => darkMatterProfileScaleJohnson2021Radius
@@ -467,12 +467,12 @@ contains
     implicit none
     class           (darkMatterProfileScaleRadiusJohnson2021), intent(inout) , target      :: self
     type            (treeNode                               ), intent(inout) , target      :: node
-    type            (treeNode                               )                , pointer     :: nodeChild                                       , nodeSibling                     , &
-         &                                                                                    nodeUnresolved                                  , nodeSiblingLast                 , &
+    type            (treeNode                               )                , pointer     :: nodeChild                                       , nodeSibling                      , &
+         &                                                                                    nodeUnresolved                                  , nodeSiblingLast                  , &
          &                                                                                    nodeBranchTip
-    class           (nodeComponentBasic                     )                , pointer     :: basicChild                                      , basicSibling                    , &
+    class           (nodeComponentBasic                     )                , pointer     :: basicChild                                      , basicSibling                     , &
          &                                                                                    basic                                           , basicUnresolved
-    class           (nodeComponentDarkMatterProfile         )                , pointer     :: darkMatterProfile                               , darkMatterProfileSibling        , &
+    class           (nodeComponentDarkMatterProfile         )                , pointer     :: darkMatterProfile                               , darkMatterProfileSibling         , &
          &                                                                                    darkMatterProfileChild                          , darkMatterProfileUnresolved
     class           (nodeComponentSatellite                 )                , pointer     :: satelliteSibling                                , satelliteUnresolved
     class           (massDistributionClass                  )                , pointer     :: massDistribution_
@@ -485,20 +485,20 @@ contains
     logical                                                                                :: independentMass
     integer                                                                                :: iBranch                                         , countBranches
     integer         (kind_int8                              )                              :: indexForest
-    integer         (c_size_t                               )                              :: countNodes                                     , indexAlongBranch                 , &
+    integer         (c_size_t                               )                              :: countNodes                                      , indexAlongBranch                 , &
          &                                                                                    countNodesUniqueMasses
-    integer         (kind_int8                              )                              :: indexBranch                                    , i                                , &
-         &                                                                                    j                                              , ii                               , &
+    integer         (kind_int8                              )                              :: indexBranch                                     , i                                , &
+         &                                                                                    j                                               , ii                               , &
          &                                                                                    jj
-    double precision                                                                       :: energyOrbital                                  , massRatio                        , &
-         &                                                                                    radiusScaleChild                               , radiusScaleOriginal              , &
-         &                                                                                    massUnresolved                                 , radiusVirial                     , &
-         &                                                                                    radiusScaleUnresolved                          , massResolution                   , &
-         &                                                                                    energyOrbitalSubresolutionFactor               , energyInternalSubresolutionFactor, &
-         &                                                                                    energyMean                                     , energyScatter                    , &
-         &                                                                                    factorGrowthOrbital                            , factorGrowthInternal             , &
-         &                                                                                    energySample                                   , peakHeight                       , &
-         &                                                                                    energyVariance                                 , weightSubsampling
+    double precision                                                                       :: energyOrbital                                   , massRatio                        , &
+         &                                                                                    radiusScaleChild                                , radiusScaleOriginal              , &
+         &                                                                                    massUnresolved                                  , radiusVirial                     , &
+         &                                                                                    radiusScaleUnresolved                           , massResolution                   , &
+         &                                                                                    energyOrbitalSubresolutionFactor                , energyInternalSubresolutionFactor, &
+         &                                                                                    energyMean                                      , energyScatter                    , &
+         &                                                                                    factorGrowthOrbital                             , factorGrowthInternal             , &
+         &                                                                                    energySample                                    , peakHeight                       , &
+         &                                                                                    energyVariance                                  , weightSubsampling
     type            (rootFinder                             ), save                        :: finder
     logical                                                  , save                        :: finderConstructed                       =.false.
     !$omp threadprivate(finder,finderConstructed)
@@ -555,10 +555,10 @@ contains
           ! The conditions are tested in separate statements, as Fortran does not guarantee short-circuit evaluation of logical
           ! operators.
           basicChild => nodeChild%basic()
-          if     (                                                                 &
+          if     (                                                                     &
                &         basicChild%mass() >= self%factorMassResolution*massResolution &
-               &  .and.                                                            &
-               &   .not.(self%mainBranchOnly .and. .not.node%isOnMainBranch())     &
+               &  .and.                                                                &
+               &   .not.(self%mainBranchOnly .and. .not.node%isOnMainBranch())         &
                & ) exit
           countNodes=countNodes+1_c_size_t
           if (nodeChild%isPrimaryProgenitor()) then
