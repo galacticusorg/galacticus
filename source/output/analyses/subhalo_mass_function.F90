@@ -29,7 +29,11 @@
   !![
   <outputAnalysis name="outputAnalysisSubhaloMassFunction" docformat="rst">
    <description>
-   Computes the subhalo mass function (number of subhalos per unit mass ratio relative to the host halo) at a given redshift, reading bin configuration and target data from file, with options for empty-bin handling and negative binomial scatter in likelihood calculations.
+   Computes the subhalo mass function (mean number of subhalos per host halo in each bin of mass ratio relative to the host halo)
+   at a given redshift, reading bin configuration and target data from file, with options for empty-bin handling and negative
+   binomial scatter in likelihood calculations. Hosts are counted as all isolated halos at the output time, so the analysis is
+   intended for merger trees rooted at the analysis redshift: if trees are rooted at a lower redshift every isolated progenitor of
+   the root will also be counted as a host.
    </description>
    <deepCopy>
     <functionClass variables="volumeFunctionsSubHalos, volumeFunctionsHostHalos"/>
@@ -57,7 +61,7 @@
      type            (varying_string                )                              :: labelTarget                                , fileName
      double precision                                                              :: negativeBinomialScatterFractional          , countFailures                             , &
           &                                                                           massRatioMinimum                           , massRatioMaximum                          , &
-          &                                                                           time                                       , redshift
+          &                                                                           redshift
      integer         (c_size_t                      )                              :: countMassRatios 
      logical                                                                       :: finalized                                  , ignoreEmptyModelBins
    contains
@@ -522,7 +526,7 @@ contains
     type   (treeNode                         ), intent(inout) :: node
     integer(c_size_t                         ), intent(in   ) :: iOutput
 
-    ! Analyze for all three volume functions.
+    ! Analyze for both volume functions.
     call self%volumeFunctionsSubHalos %analyze(node,iOutput)
     call self%volumeFunctionsHostHalos%analyze(node,iOutput)
     return
@@ -634,6 +638,7 @@ contains
     use :: Numerical_Constants_Math         , only : Pi
     use :: Models_Likelihoods_Constants     , only : logImpossible
     use :: Statistics_Distributions_Discrete, only : distributionFunctionDiscrete1DNegativeBinomial
+    use :: Error                            , only : Error_Report
     implicit none
     class           (outputAnalysisSubhaloMassFunction             ), intent(inout) :: self
     type            (distributionFunctionDiscrete1DNegativeBinomial)                :: distribution
@@ -641,6 +646,7 @@ contains
     double precision                                                                :: negativeBinomialProbabilitySuccess, countEffective, &
          &                                                                             variance
 
+    if (.not.allocated(self%massFunctionTarget)) call Error_Report('no target data present - set [fileName] to compute a likelihood'//{introspection:location})
     call self%finalizeAnalysis()
     subhaloMassFunctionLogLikelihood=0.0d0
     do i=1,size(self%massRatios)
