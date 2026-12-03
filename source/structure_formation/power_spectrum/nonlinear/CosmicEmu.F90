@@ -323,7 +323,7 @@ contains
                 ! Download the code.
                 if (.not.File_Exists(cosmicEmuPath//".zip")) then
                    call displayMessage("downloading CosmicEmu code....",verbosityLevelWorking)
-                   call download("https://github.com/lanl/CosmicEmu/archive/"//char(cosmicEmuVersion)//".zip",char(cosmicEmuPath)//".zip",status=status)
+                   call download("https://github.com/lanl/CosmicEmu/archive/"//char(cosmicEmuVersion)//".zip",char(cosmicEmuPath)//".zip",retries=5,retryWait=60,status=status)
                    if (status /= 0 .or. .not.File_Exists(cosmicEmuPath//".zip")) &
                         & call Error_Report("failed to download CosmicEmu code"//{introspection:location})
                 end if
