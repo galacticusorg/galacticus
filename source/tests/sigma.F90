@@ -396,9 +396,7 @@ program Tests_Sigma
   cosmologicalMassVariancePeakBackgroundSplit_=cosmologicalMassVariancePeakBackgroundSplit(                                                                    &
        &                                                                                   factorMassEnvironment    =1.0d0                                   , &
        &                                                                                   haloEnvironment_         =haloEnvironmentFixed_                   , &
-       &                                                                                   cosmologicalMassVariance_=cosmologicalMassVarianceArtificialHalos_, &
-       &                                                                                   cosmologyParameters_     =cosmologyParameters_                    , &
-       &                                                                                   cosmologyFunctions_      =cosmologyFunctions_                       &
+       &                                                                                   cosmologicalMassVariance_=cosmologicalMassVarianceArtificialHalos_  &
        &                                                                                  )
   timeGradient=cosmologyFunctions_%cosmicTime(1.0d0/(1.0d0+0.5d0))
   do iMass=1,massCountTime
@@ -411,6 +409,9 @@ program Tests_Sigma
           &                       /stepLogarithmicTime
   end do
   call Assert('dlogσ/dlogt of the peak-background split conditional variance matches a finite difference',gradientTimeAnalytic,gradientTimeNumerical,relTol=1.0d-3)
+  ! Check that the peak-background split leaves σ₈ - which is the cosmological value - unchanged. The environment mass is less than
+  ! that corresponding to 8h⁻¹Mpc, such that the conditional variance on that scale is zero.
+  call Assert('σ₈ is unchanged by the peak-background split',cosmologicalMassVariancePeakBackgroundSplit_%sigma8(),cosmologicalMassVarianceLCDM_%sigma8(),relTol=1.0d-6)
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
