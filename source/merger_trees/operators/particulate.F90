@@ -129,6 +129,12 @@
        &                                                             radius_                                 , lengthSoftening_
   !$omp threadprivate(self_,node_,massDistribution__,radiusDistribution,energyDistribution,energyDistributionInitialized,softeningKernel,energy_,massTruncate_,radiusTruncate_,height_,radius_,lengthSoftening_)
 
+  ! Record of the output file created during this run. Each tree is particulated by a separate call, but all must write to the
+  ! same file, so it is created (and its header written) only on the first call. This is shared between threads (and so between
+  ! the per-thread copies of the operator), and accessed only while holding the HDF5 lock.
+  logical                                                         :: outputFileCreated                     =.false.
+  type            (varying_string                  )              :: outputFileNameCreated
+
 contains
 
   function particulateConstructorParameters(parameters) result(self)
@@ -416,7 +422,7 @@ contains
           &                                      treeNode
     use    :: HDF5_Access               , only : hdf5Access
     use    :: IO_HDF5                   , only : hdf5File                         , hdf5Group
-    use    :: ISO_Varying_String        , only : varying_string                   , var_str
+    use    :: ISO_Varying_String        , only : varying_string                   , var_str                            , operator(/=)          , assignment(=)
     use    :: Locks                     , only : ompLock
     use    :: Merger_Tree_Walkers       , only : mergerTreeWalkerAllNodes
     use    :: Node_Components           , only : Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize
@@ -454,53 +460,55 @@ contains
     integer                                                                      :: particleCountActual                  , i                          , &
          &                                                                          j                                    , typeIndex                  , &
          &                                                                          counter
-    logical                                                                      :: isNew                                , keepSample                 , &
-         &                                                                          firstNode
+    logical                                                                      :: isNew                                , keepSample
     type            (coordinateCartesian          )                              :: positionCartesian                    , velocityCartesian
     type            (coordinateSpherical          )                              :: positionSpherical                    , velocitySpherical
     type            (varying_string               )                              :: message
     character       (len=13                       )                              :: label
     character       (len= 9                       )                              :: groupName
 
-    ! Open the HDF5 file for output.
+    ! Create the HDF5 file for output, unless it was already created by a previous call (for an earlier tree) during this run.
     !$ call hdf5Access%set  ()
-    hdf5ScopeInitial: block
-      type(hdf5File ) :: outputFile
-      type(hdf5Group) :: header
-      outputFile=hdf5File(self%outputFileName,overWrite=.true.,readOnly=.false.)
-      ! Create the header.
-      header=outputFile%openGroup('Header','Group containing Gadget metadata.')
-      ! Particle properties.
-      call header%writeAttribute(       1                                    ,'NumFilesPerSnapshot'   )
-      call header%writeAttribute(spread(0                               ,1,6),'NumPart_ThisFile'      )
-      call header%writeAttribute(spread(0                               ,1,6),'NumPart_Total_HighWord')
-      call header%writeAttribute(spread(0                               ,1,6),'NumPart_Total'         )
-      call header%writeAttribute(spread(self%massParticle/unitGadgetMass,1,6),'MassTable'             )
-      ! Time.
-      call header%writeAttribute(                                                                                              self%timeSnapshot  ,'Time'    )
-      call header%writeAttribute(self%cosmologyFunctions_%redshiftFromExpansionFactor(self%cosmologyFunctions_%expansionFactor(self%timeSnapshot)),'Redshift')
-      ! Cosmology.
-      if (self%nonCosmological) then
-         call header%writeAttribute(1.0d0                                                        ,'HubbleParam')
-         call header%writeAttribute(0.0d0                                                        ,'Omega0'     )
-         call header%writeAttribute(0.0d0                                                        ,'OmegaLambda')
-      else
-         call header%writeAttribute(self%cosmologyParameters_%HubbleConstant (hubbleUnitsLittleH),'HubbleParam')
-         call header%writeAttribute(self%cosmologyParameters_%OmegaMatter    (                  ),'Omega0'     )
-         call header%writeAttribute(self%cosmologyParameters_%OmegaDarkEnergy(                  ),'OmegaLambda')
-      end if
-      call header%writeAttribute(0.0d0,'BoxSize'         )
-      ! Flags.
-      call header%writeAttribute(0    ,'Flag_Cooling'    )
-      call header%writeAttribute(0    ,'Flag_Sfr'        )
-      call header%writeAttribute(0    ,'Flag_Feedback'   )
-      call header%writeAttribute(0    ,'Flag_StellarAge' )
-      call header%writeAttribute(0    ,'FlagMetals'      )
-      call header%writeAttribute(0    ,'Flag_Entropy_ICs')
-    end block hdf5ScopeInitial
+    if (.not.outputFileCreated .or. outputFileNameCreated /= self%outputFileName) then
+       hdf5ScopeInitial: block
+         type(hdf5File ) :: outputFile
+         type(hdf5Group) :: header
+         outputFile=hdf5File(self%outputFileName,overWrite=.true.,readOnly=.false.)
+         ! Create the header.
+         header=outputFile%openGroup('Header','Group containing Gadget metadata.')
+         ! Particle properties.
+         call header%writeAttribute(       1                                    ,'NumFilesPerSnapshot'   )
+         call header%writeAttribute(spread(0                               ,1,6),'NumPart_ThisFile'      )
+         call header%writeAttribute(spread(0                               ,1,6),'NumPart_Total_HighWord')
+         call header%writeAttribute(spread(0                               ,1,6),'NumPart_Total'         )
+         call header%writeAttribute(spread(self%massParticle/unitGadgetMass,1,6),'MassTable'             )
+         ! Time.
+         call header%writeAttribute(                                                                                              self%timeSnapshot  ,'Time'    )
+         call header%writeAttribute(self%cosmologyFunctions_%redshiftFromExpansionFactor(self%cosmologyFunctions_%expansionFactor(self%timeSnapshot)),'Redshift')
+         ! Cosmology.
+         if (self%nonCosmological) then
+            call header%writeAttribute(1.0d0                                                        ,'HubbleParam')
+            call header%writeAttribute(0.0d0                                                        ,'Omega0'     )
+            call header%writeAttribute(0.0d0                                                        ,'OmegaLambda')
+         else
+            call header%writeAttribute(self%cosmologyParameters_%HubbleConstant (hubbleUnitsLittleH),'HubbleParam')
+            call header%writeAttribute(self%cosmologyParameters_%OmegaMatter    (                  ),'Omega0'     )
+            call header%writeAttribute(self%cosmologyParameters_%OmegaDarkEnergy(                  ),'OmegaLambda')
+         end if
+         call header%writeAttribute(0.0d0,'BoxSize'         )
+         ! Flags.
+         call header%writeAttribute(0    ,'Flag_Cooling'    )
+         call header%writeAttribute(0    ,'Flag_Sfr'        )
+         call header%writeAttribute(0    ,'Flag_Feedback'   )
+         call header%writeAttribute(0    ,'Flag_StellarAge' )
+         call header%writeAttribute(0    ,'FlagMetals'      )
+         call header%writeAttribute(0    ,'Flag_Entropy_ICs')
+       end block hdf5ScopeInitial
+       outputFileCreated    =.true.
+       outputFileNameCreated=self%outputFileName
+    end if
     !$ call hdf5Access%unset()
     ! Iterate over nodes.
-    firstNode =.true.
     treeWalker=mergerTreeWalkerAllNodes(tree,spanForest=.true.)
     do while (treeWalker%next(node))
        call Calculations_Reset(node)
@@ -525,7 +533,8 @@ contains
             &     )                                                           &
             &   )                                                             &
             & ) then
-          ! Force the energy distribution tables to be rebuilt.
+          ! Force the energy distribution tables to be rebuilt. This flag is threadprivate, so it must be copied into the sampling
+          ! threads below - otherwise worker threads would reuse the tables they built for a previous node.
           energyDistributionInitialized=.false.
           ! Determine the virial radius.
           radiusVirial  =+self%darkMatterHaloScale_%radiusVirial(node)
@@ -566,7 +575,7 @@ contains
           positionRandomOffset=0.0d0
           velocityRandomOffset=0.0d0
           lockSampling        =ompLock()
-          !$omp parallel private(i,j,positionSpherical,positionCartesian,velocitySpherical,velocityCartesian,energy,energyPotential,speed,speedEscape,speedPrevious,distributionFunction,distributionFunctionMaximum,keepSample,radiusEnergy,positionVector,velocityVector,randomDeviates) copyin(node_,massTruncate_,radiusTruncate_,lengthSoftening_,softeningKernel)
+          !$omp parallel private(i,j,positionSpherical,positionCartesian,velocitySpherical,velocityCartesian,energy,energyPotential,speed,speedEscape,speedPrevious,distributionFunction,distributionFunctionMaximum,keepSample,radiusEnergy,positionVector,velocityVector,randomDeviates) copyin(node_,massTruncate_,radiusTruncate_,lengthSoftening_,softeningKernel,energyDistributionInitialized)
           call Node_Components_Thread_Initialize(self%parameters)
           allocate(self_,mold=self)
           !$omp critical(mergerTreeOperatorsParticulateDeepCopy)
@@ -799,7 +808,7 @@ contains
             else
                particleIDs=particleIDs+particleCounts(typeIndex)
             end if
-            if (.not.firstNode.and.self%chunkSize == -1)                                                                                                                                        &
+            if (self%chunkSize == -1 .and. outputFile%hasGroup(groupName))                                                                                                                      &
                  & call Error_Report(                                                                                                                                                           &
                  &                   var_str('can not write multiple halos to output with chunksize=-1')//char(10)//                                                                            &
                  &                   displayGreen()//' HELP: '//displayReset()//                                                                                                                &
@@ -812,7 +821,6 @@ contains
             call particleGroup%writeDataset(particlePosition,'Coordinates','Particle coordinates',appendTo=self%chunkSize /= -1,appendDimension=2)
             call particleGroup%writeDataset(particleVelocity,'Velocities' ,'Particle velocities' ,appendTo=self%chunkSize /= -1,appendDimension=2)
             call particleGroup%writeDataset(particleIDs     ,'ParticleIDs','Particle IDs'        ,appendTo=self%chunkSize /= -1                  )
-            firstNode=.false.
             deallocate(particlePosition)
             deallocate(particleVelocity)
             deallocate(particleIDs     )
