@@ -420,13 +420,13 @@ program Tests_Sigma
   ! present day and at an earlier time (at which the artificial term, which scales as D^{2β} with β=2, has a different
   ! normalization relative to the LCDM variance).
   do iMass=1,massCountInverse
-     massInvertedPresent(iMass)=cosmologicalMassVarianceArtificialHalos_%mass(                                                                                                    &
+     massInvertedPresent(iMass)=cosmologicalMassVarianceArtificialHalos_%mass(                                                                                                                 &
           &                                                                   cosmologicalMassVarianceArtificialHalos_%rootVariance(massInverse(iMass),cosmologyFunctions_%cosmicTime(1.0d0)), &
-          &                                                                                                                                         cosmologyFunctions_%cosmicTime(1.0d0)   &
+          &                                                                                                                                            cosmologyFunctions_%cosmicTime(1.0d0)   &
           &                                                                  )
-     massInvertedPast   (iMass)=cosmologicalMassVarianceArtificialHalos_%mass(                                                                                                    &
+     massInvertedPast   (iMass)=cosmologicalMassVarianceArtificialHalos_%mass(                                                                                                                 &
           &                                                                   cosmologicalMassVarianceArtificialHalos_%rootVariance(massInverse(iMass),timeGradient                         ), &
-          &                                                                                                                                         timeGradient                            &
+          &                                                                                                                                            timeGradient                            &
           &                                                                  )
   end do
   call Assert('M(σ) inverts σ(M) for the artificial halos variance at z=0'  ,massInvertedPresent,massInverse,relTol=1.0d-5)

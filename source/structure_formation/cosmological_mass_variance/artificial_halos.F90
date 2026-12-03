@@ -299,7 +299,7 @@ contains
     type            (rootFinder                             )                :: finder
     double precision                                                         :: massArtificialLogarithmic
 
-    if (self%exponentMass >= 0.0d0)                                                                                                            &
+    if (self%exponentMass >= 0.0d0)                                                                                                               &
          & call Error_Report('the mass is defined only for `exponentMass` < 0, for which σ(M) decreases monotonically'//{introspection:location})
     artificialHalosCosmologicalMassVariance_ =>  self%cosmologicalMassVariance_
     artificialHalosMassZeroPoint             =   self%massZeroPoint
@@ -307,19 +307,19 @@ contains
     artificialHalosVarianceNormalization     =   self%linearGrowth_%value(time)**(2.0d0*self%exponentGrowthFactor)
     artificialHalosVarianceTarget            =   rootVariance**2
     artificialHalosTime                      =   time
-    massArtificialLogarithmic                =  +log(self%massZeroPoint)                                                  &
+    massArtificialLogarithmic                =  +log(self%massZeroPoint                                                ) &
          &                                      +log(artificialHalosVarianceTarget/artificialHalosVarianceNormalization) &
          &                                      /self%exponentMass
-    finder             =rootFinder(                                                             &
-         &                         rootFunction                 =artificialHalosMassRoot      , &
-         &                         rangeExpandUpward            =+1.0d0                       , &
-         &                         rangeExpandDownward          =-1.0d0                       , &
-         &                         rangeExpandUpwardSignExpect  =rangeExpandSignExpectNegative, &
-         &                         rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive, &
-         &                         rangeExpandType              =rangeExpandAdditive          , &
-         &                         toleranceAbsolute            =1.0d-6                       , &
-         &                         toleranceRelative            =1.0d-9                         &
-         &                        )
+    finder                                   =   rootFinder(                                                             &
+         &                                                  rootFunction                 =artificialHalosMassRoot      , &
+         &                                                  rangeExpandUpward            =+1.0d0                       , &
+         &                                                  rangeExpandDownward          =-1.0d0                       , &
+         &                                                  rangeExpandUpwardSignExpect  =rangeExpandSignExpectNegative, &
+         &                                                  rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive, &
+         &                                                  rangeExpandType              =rangeExpandAdditive          , &
+         &                                                  toleranceAbsolute            =1.0d-6                       , &
+         &                                                  toleranceRelative            =1.0d-9                         &
+         &                                                )
     artificialHalosMass=exp(finder%find(rootRange=[massArtificialLogarithmic,massArtificialLogarithmic+1.0d0]))
     return
   end function artificialHalosMass
@@ -334,11 +334,11 @@ contains
 
     mass                   =+exp(massLogarithmic)
     artificialHalosMassRoot=+artificialHalosCosmologicalMassVariance_%rootVariance(mass,artificialHalosTime)**2 &
-         &                  +(                                                                                 &
-         &                    +mass                                                                            &
-         &                    /artificialHalosMassZeroPoint                                                    &
-         &                   )**artificialHalosExponentMass                                                    &
-         &                  *artificialHalosVarianceNormalization                                              &
+         &                  +(                                                                                  &
+         &                    +mass                                                                             &
+         &                    /artificialHalosMassZeroPoint                                                     &
+         &                   )**artificialHalosExponentMass                                                     &
+         &                  *artificialHalosVarianceNormalization                                               &
          &                  -artificialHalosVarianceTarget
     return
   end function artificialHalosMassRoot
