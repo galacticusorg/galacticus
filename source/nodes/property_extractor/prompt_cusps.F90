@@ -43,12 +43,12 @@
           &     promptCuspNFWYID      , promptCuspNFWScaleID , &
           &     promptCuspNFWDensityID
    contains
-     procedure :: elementCount       => promptCuspsElementCount
-     procedure :: extract            => promptCuspsExtract
-     procedure :: names              => promptCuspsNames
-     procedure :: descriptions       => promptCuspsDescriptions
-     procedure :: unitsInSI          => promptCuspsUnitsInSI
-     procedure :: units       => promptCuspsUnits
+     procedure :: elementCount => promptCuspsElementCount
+     procedure :: extract      => promptCuspsExtract
+     procedure :: names        => promptCuspsNames
+     procedure :: descriptions => promptCuspsDescriptions
+     procedure :: unitsInSI    => promptCuspsUnitsInSI
+     procedure :: units        => promptCuspsUnits
   end type nodePropertyExtractorPromptCusps
 
   interface nodePropertyExtractorPromptCusps
