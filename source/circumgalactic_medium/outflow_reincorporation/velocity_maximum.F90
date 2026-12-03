@@ -18,7 +18,8 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo outflow reincorporation class which uses simple scalings based on the halo maximum circular velocity.
+An implementation of the hot halo outflow reincorporation class which uses simple scalings based on the halo maximum circular
+velocity.
 !!}
 
   use :: Cosmology_Functions     , only : cosmologyFunctionsClass
@@ -42,7 +43,8 @@ An implementation of the hot halo outflow reincorporation class which uses simpl
       t_\mathrm{reincorporation} = \tau_\mathrm{reincorporation} \left( { V_\mathrm{max} \over 200 \hbox{km/s}}
       \right)^{\alpha_\mathrm{reincorporation}} (1+z)^{\beta_\mathrm{reincorporation}},
 
-   where :math:`\tau_\mathrm{reincorporation}=`\ ``[timeScale]``, :math:`\alpha_\mathrm{reincorporation}=`\ ``[velocityExponent]``, and :math:`\beta_\mathrm{reincorporation}=`\ ``[redshiftExponent]``.
+   where :math:`\tau_\mathrm{reincorporation}=`\ ``[timeScale]``, :math:`\alpha_\mathrm{reincorporation}=`\
+   ``[velocityExponent]``, and :math:`\beta_\mathrm{reincorporation}=`\ ``[redshiftExponent]``.
    </description>
   </circumgalacticMediumOutflowReincorporation>
   !!]
@@ -150,11 +152,11 @@ contains
     Default constructor for the velocityMaximum hot halo outflow reincorporation class.
     !!}
     implicit none
-    type            (circumgalacticMediumOutflowReincorporationVelocityMaximum)                  :: self
-    double precision                                                     , intent(in   )         :: timeScale            , velocityExponent, &
-         &                                                                                          redshiftExponent     , timeScaleMinimum
-    class           (cosmologyFunctionsClass                            ), intent(in   ), target :: cosmologyFunctions_
-    class           (darkMatterProfileDMOClass                          ), intent(in   ), target :: darkMatterProfileDMO_
+    type            (circumgalacticMediumOutflowReincorporationVelocityMaximum)                        :: self
+    double precision                                                           , intent(in   )         :: timeScale            , velocityExponent, &
+         &                                                                                                redshiftExponent     , timeScaleMinimum
+    class           (cosmologyFunctionsClass                                  ), intent(in   ), target :: cosmologyFunctions_
+    class           (darkMatterProfileDMOClass                                ), intent(in   ), target :: darkMatterProfileDMO_
     !![
     <constructorAssign variables="timeScale, velocityExponent, redshiftExponent, timeScaleMinimum, *cosmologyFunctions_, *darkMatterProfileDMO_"/>
     !!]
@@ -258,15 +260,15 @@ contains
     end if
     ! Compute the rate.
     if (.not.self%rateComputed) then
-       CGM              =>      node%CGM               ()
+       CGM              =>      node%CGM                   ()
        timeScale        =  max(                                &
             &                  +self%timeScaleNormalization    &
             &                  *self%velocityMaximumFactor     &
             &                  *self%expansionFactorFactor   , &
             &                   self%timeScaleMinimum          &
             &                 )
-       self%rateStored  =  +CGM %outflowedMass         ()  &
-            &              /timeScale
+       self%rateStored  =  +CGM%outflowedMass() &
+            &              /    timeScale
        self%rateComputed=  .true.
     end if
     ! Return the rate.

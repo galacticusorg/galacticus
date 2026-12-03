@@ -226,11 +226,11 @@ contains
        case ('virialRadius'                    )
           specifiers(i)%type=radiusTypeVirialRadius
           self%radiusVirialRequired      =.true.
-       case ('CGMOuterRadius'              )
+       case ('CGMOuterRadius'                  )
           specifiers(i)%type=radiusTypeCGMOuterRadius
           self%CGMRequired           =.true.
           !![
-          <componentPropertyAssert class="CGM"           properties="outerRadius"    require="gettable"/>
+          <componentPropertyAssert class="CGM"               properties="outerRadius"    require="gettable"/>
           !!]
        case ('darkMatterScaleRadius'           )
           specifiers(i)%type=radiusTypeDarkMatterScaleRadius
@@ -497,7 +497,7 @@ contains
        radiusScale_=self%radiusVirial
     case   (radiusTypeDarkMatterScaleRadius           %ID)
        radiusScale_=self%darkMatterProfile %         scale()
-    case   (radiusTypeCGMOuterRadius              %ID)
+    case   (radiusTypeCGMOuterRadius                  %ID)
        radiusScale_=self%CGM           %   outerRadius()
     case   (radiusTypeDiskRadius                      %ID)
        radiusScale_=self%disk              %        radius()

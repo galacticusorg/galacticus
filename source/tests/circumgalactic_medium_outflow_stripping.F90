@@ -44,46 +44,46 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   isolated halo (for which no stripping occurs). The truncated hot halo mass distribution contains no mass beyond the outer
   radius, so these cases fail if the fraction is computed from the truncated, rather than the unstripped, distribution.
   !!}
-  use :: Abundances_Structure       , only : zeroAbundances
-  use :: Cosmology_Functions        , only : cosmologyFunctions                 , cosmologyFunctionsClass
-  use :: Dark_Matter_Halo_Scales    , only : darkMatterHaloScale                , darkMatterHaloScaleClass
-  use :: Display                    , only : displayVerbositySet                , verbosityLevelStandard
-  use :: Error                      , only : Error_Handler_Register
-  use :: Events_Hooks               , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities , only : Functions_Global_Set
-  use :: Galacticus_Nodes           , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , &
-       &                                     nodeComponentCGM                   , treeNode
-  use :: Circumgalactic_Medium_Outflows_Stripping, only : circumgalacticMediumOutflowStripping            , circumgalacticMediumOutflowStrippingClass
+  use :: Abundances_Structure                    , only : zeroAbundances
+  use :: Cosmology_Functions                     , only : cosmologyFunctions                  , cosmologyFunctionsClass
+  use :: Dark_Matter_Halo_Scales                 , only : darkMatterHaloScale                 , darkMatterHaloScaleClass
+  use :: Display                                 , only : displayVerbositySet                 , verbosityLevelStandard
+  use :: Error                                   , only : Error_Handler_Register
+  use :: Events_Hooks                            , only : eventsHooksInitialize
+  use :: Functions_Global_Utilities              , only : Functions_Global_Set
+  use :: Galacticus_Nodes                        , only : nodeClassHierarchyInitialize        , nodeComponentBasic                       , &
+       &                                                  nodeComponentCGM                    , treeNode
+  use :: Circumgalactic_Medium_Outflows_Stripping, only : circumgalacticMediumOutflowStripping, circumgalacticMediumOutflowStrippingClass
   use :: IO_HDF5                                 , only : ioHDF5AccessInitialize
-  use :: ISO_Varying_String                      , only : assignment(=)                      , varying_string
+  use :: ISO_Varying_String                      , only : assignment(=)                       , varying_string
   use :: Input_Parameters                        , only : inputParameters
-  use :: Node_Components                         , only : Node_Components_Initialize         , Node_Components_Thread_Initialize, &
-       &                                     Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
-  use :: Unit_Tests                 , only : Assert                             , Unit_Tests_Begin_Group           , &
-       &                                     Unit_Tests_End_Group               , Unit_Tests_Finish
+  use :: Node_Components                         , only : Node_Components_Initialize          , Node_Components_Thread_Initialize        , &
+       &                                                  Node_Components_Thread_Uninitialize , Node_Components_Uninitialize
+  use :: Unit_Tests                              , only : Assert                              , Unit_Tests_Begin_Group                   , &
+       &                                                  Unit_Tests_End_Group                , Unit_Tests_Finish
   implicit none
   class           (cosmologyFunctionsClass                  ), pointer                 :: cosmologyFunctions_
   class           (darkMatterHaloScaleClass                 ), pointer                 :: darkMatterHaloScale_
   class           (circumgalacticMediumOutflowStrippingClass), pointer                 :: circumgalacticMediumOutflowStripping_
-  type            (treeNode                                 ), pointer                 :: nodeHost                        , nodeSatellite
+  type            (treeNode                                 ), pointer                 :: nodeHost                                    , nodeSatellite
   class           (nodeComponentBasic                       ), pointer                 :: basic
   class           (nodeComponentCGM                         ), pointer                 :: CGM
   type            (varying_string                           )                          :: parameterFile
   type            (inputParameters                          )                          :: parameters
   ! The stripping efficiency - must match that in the parameter file.
-  double precision                              , parameter               :: efficiency               =0.25d0
+  double precision                                           , parameter               :: efficiency                           =0.25d0
   ! Properties of the test halo.
-  double precision                              , parameter               :: massHalo                 =1.0d12, massHotFraction=0.1d0
+  double precision                                           , parameter               :: massHalo                             =1.0d12, massHotFraction=0.1d0
   ! Test cases: ratios of the hot halo outer radius to the virial radius. The outer radius is limited to be no less than one
   ! tenth of the virial radius, so all cases lie above that.
-  integer                                       , parameter               :: countCases               =4
-  double precision                              , dimension(countCases)   :: radiusOuterFraction      =[1.0000000000d+0,7.0000000000d-1,5.0000000000d-1,2.0000000000d-1]
+  integer                                                    , parameter               :: countCases                           =4
+  double precision                                           , dimension(countCases)   :: radiusOuterFraction                  =[1.0000000000d+0,7.0000000000d-1,5.0000000000d-1,2.0000000000d-1]
   ! Reference values of the stripped fraction divided by the efficiency.
-  double precision                              , dimension(countCases)   :: fractionStrippedReference=[0.0000000000d+0,4.3162983635d-1,6.9021822762d-1,9.6170189848d-1]
-  double precision                              , dimension(countCases)   :: fractionStrippedComputed
-  double precision                                                        :: time                            , radiusVirial            , &
-       &                                                                     fractionStrippedEmpty           , fractionStrippedIsolated
-  integer                                                                 :: i
+  double precision                                           , dimension(countCases)   :: fractionStrippedReference            =[0.0000000000d+0,4.3162983635d-1,6.9021822762d-1,9.6170189848d-1]
+  double precision                                           , dimension(countCases)   :: fractionStrippedComputed
+  double precision                                                                     :: time                                        , radiusVirial            , &
+       &                                                                                  fractionStrippedEmpty                       , fractionStrippedIsolated
+  integer                                                                              :: i
 
   ! Establish error handlers, so that errors reported by the GSL are trapped rather than aborting.
   call Error_Handler_Register()
@@ -119,8 +119,8 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   call basic%massSet            (      massHalo)
   call basic%timeSet            (time          )
   call basic%timeLastIsolatedSet(time          )
-  CGM          => nodeSatellite                     %CGM     (autoCreate=.true.)
-  radiusVirial =  darkMatterHaloScale_%radiusVirial(nodeSatellite              )
+  CGM          => nodeSatellite       %CGM         (autoCreate=.true.       )
+  radiusVirial =  darkMatterHaloScale_%radiusVirial(           nodeSatellite)
   call CGM%abundancesSet(zeroAbundances)
   ! Stripped fractions for a range of outer radii.
   call CGM%massSet(massHotFraction*massHalo)

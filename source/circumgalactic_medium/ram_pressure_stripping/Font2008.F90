@@ -37,7 +37,10 @@
       \alpha_\mathrm{rp} {\mathrm{G} M_\mathrm{satellite}(r_\mathrm{rp}) \rho_\mathrm{hot, satellite}(r_\mathrm{rp}) \over
       r_\mathrm{rp} } = \mathcal{F}_\mathrm{ram, hot, host},
 
-   where :math:`M_\mathrm{satellite}(r)` is the total mass of the satellite within radius :math:`r`, :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the hot halo (computed using the selected hot halo ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`). The parameter :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
+   where :math:`M_\mathrm{satellite}(r)` is the total mass of the satellite within radius :math:`r`,
+   :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the hot halo (computed using the selected hot halo
+   ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`). The parameter
+   :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
    </description>
   </circumgalacticMediumRamPressureStripping>
   !!]
@@ -50,8 +53,8 @@
      class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_ => null()
      double precision                                                     :: formFactor
      logical                                                              :: solverFailureIsFatal
-     integer         (kind_int8                   )                       :: uniqueIDLast             =  -1
-     double precision                                                     :: radiusLast               =  -1.0d0
+     integer         (kind_int8                   )                       :: uniqueIDLast                          =  -1
+     double precision                                                     :: radiusLast                            =  -1.0d0
      type            (rootFinder                  )                       :: finder
    contains
      final     ::                   font2008Destructor
@@ -127,7 +130,7 @@ contains
     class           (circumgalacticMediumRamPressureForceClass       ), intent(in   ), target :: circumgalacticMediumRamPressureForce_
     double precision                                                  , intent(in   )         :: formFactor
     logical                                                           , intent(in   )         :: solverFailureIsFatal
-    double precision                                                  , parameter             :: toleranceAbsolute       =0.0d+0, toleranceRelative=1.0d-3
+    double precision                                                  , parameter             :: toleranceAbsolute                    =0.0d+0, toleranceRelative=1.0d-3
     !![
     <constructorAssign variables="formFactor, solverFailureIsFatal, *darkMatterHaloScale_, *circumgalacticMediumRamPressureForce_"/>
     !!]

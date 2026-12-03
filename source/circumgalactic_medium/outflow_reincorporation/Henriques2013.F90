@@ -120,11 +120,11 @@ contains
     Default constructor for the ``henriques2013`` hot halo outflow reincorporation class.
     !!}
     implicit none
-    type            (circumgalacticMediumOutflowReincorporationHenriques2013)           :: self
-    double precision                                            , intent(in   )         :: gamma               , delta1, &
-          &                                                                                delta2
-    class           (cosmologyFunctionsClass                   ), intent(in   ), target :: cosmologyFunctions_
-    class           (darkMatterHaloScaleClass                  ), intent(in   ), target :: darkMatterHaloScale_
+    type            (circumgalacticMediumOutflowReincorporationHenriques2013)                        :: self
+    double precision                                                         , intent(in   )         :: gamma               , delta1, &
+          &                                                                                             delta2
+    class           (cosmologyFunctionsClass                                ), intent(in   ), target :: cosmologyFunctions_
+    class           (darkMatterHaloScaleClass                               ), intent(in   ), target :: darkMatterHaloScale_
     !![
     <constructorAssign variables="gamma, delta1, delta2, *cosmologyFunctions_, *darkMatterHaloScale_"/>
     !!]
@@ -158,9 +158,9 @@ contains
     class           (nodeComponentCGM                                       ), pointer       :: CGM
     double precision                                                         , parameter     :: velocityNormalization=200.0d0 ! km/s.
 
-    basic             =>  node%basic                                    (            )
-    CGM               =>  node%CGM                                      (            )
-    henriques2013Rate =  +CGM %outflowedMass                            (            )                 &
+    basic             =>    node%basic                                      (            )
+    CGM               =>    node%CGM                                        (            )
+    henriques2013Rate =  +  CGM %outflowedMass                              (            )             &
          &               *  self%gamma                                                                 &
          &               *  self%cosmologyFunctions_ %expansionFactor      (basic%time())**self%delta1 &
          &               *(                                                                            &

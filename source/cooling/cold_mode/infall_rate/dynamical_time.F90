@@ -130,9 +130,9 @@ contains
     type (treeNode                       ), intent(inout) :: node
     class(nodeComponentCGM               ), pointer       :: CGM
 
-    CGM                     =>  node                        %CGM              (    )
-    dynamicalTimeInfallRate =  +self                        %dynamicalRateFraction       &
-         &                     /self   %darkMatterHaloScale_%timescaleDynamical   (node) &
-         &                     *CGM                         %massCold             (    )
+    CGM                     =>  node                     %CGM                  (    )
+    dynamicalTimeInfallRate =  +self                     %dynamicalRateFraction       &
+         &                     /self%darkMatterHaloScale_%timescaleDynamical   (node) &
+         &                     *CGM                      %massCold             (    )
     return
   end function dynamicalTimeInfallRate

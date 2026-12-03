@@ -67,7 +67,7 @@ contains
     implicit none
     type            (circumgalacticMediumColdModeMassDistributionBetaProfile)                 :: self
     type            (inputParameters                                        ) , intent(inout) :: parameters
-    logical                                                                   , save          :: initialized              =.false.
+    logical                                                                   , save          :: initialized                            =.false.
     class           (circumgalacticMediumColdModeCoreRadiusClass             ), pointer       :: circumgalacticMediumColdModeCoreRadius_
     double precision                                                                          :: beta
 
@@ -167,14 +167,14 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionBetaProfile(                                                  &amp;
-             &amp;                     beta                 =self%beta                 , &amp;
-             &amp;                     radiusCore           =     radiusScale          , &amp;
-             &amp;                     mass                 =     mass                 , &amp;
-             &amp;                     radiusOuter          =     radiusOuter          , &amp;
-             &amp;                     truncateAtOuterRadius=     .true.               , &amp;
+           massDistributionBetaProfile(                                                 &amp;
+             &amp;                     beta                 =self%beta                , &amp;
+             &amp;                     radiusCore           =     radiusScale         , &amp;
+             &amp;                     mass                 =     mass                , &amp;
+             &amp;                     radiusOuter          =     radiusOuter         , &amp;
+             &amp;                     truncateAtOuterRadius=     .true.              , &amp;
              &amp;                     componentType        =     componentTypeCGMCold, &amp;
-             &amp;                     massType             =     massTypeGaseous        &amp;
+             &amp;                     massType             =     massTypeGaseous       &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

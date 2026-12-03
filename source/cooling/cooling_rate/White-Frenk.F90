@@ -133,9 +133,9 @@ contains
     !!{RST
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for the :cite:t:`white_galaxy_1991` cooling rate model.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentCGM , treeNode
+    use :: Galacticus_Nodes          , only : nodeComponentCGM     , treeNode
     use :: Numerical_Constants_Math  , only : Pi
-    use :: Galactic_Structure_Options, only : componentTypeCGM , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
     implicit none
@@ -173,7 +173,7 @@ contains
        <objectDestructor name="massDistribution_"/>
        !!]       
        ! Find infall radius growth rate.
-       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(node                                )
+       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(node                            )
        ! Compute the infall rate.
        whiteFrenk1991Rate       =  +4.0d0                     &
             &                      *Pi                        &

@@ -52,7 +52,11 @@
 
       \dot{M}_\mathrm{expelled} = \hbox{min}\left( \dot{M}_\mathrm{heating} - \dot{M}_\mathrm{cooling}, \alpha_\mathrm{expel} M_\mathrm{hot}/\tau_\mathrm{dynamical} \right),
 
-   where :math:`\alpha_\mathrm{expel}=`\ ``[rateMaximumExpulsion]`` limits the maximum rate at which mass can be expelled from the halo in units of the inverse halo dynamical time. Angular momentum, abundances, and chemicals are removed in proportion to the mass. For satellite nodes whose outflows are subject to stripping (see :galacticus-class:`circumgalacticMediumOutflowStrippingClass`) the expelled material is instead moved to the stripped reservoir.
+   where :math:`\alpha_\mathrm{expel}=`\ ``[rateMaximumExpulsion]`` limits the maximum rate at which mass can be expelled from the
+   halo in units of the inverse halo dynamical time. Angular momentum, abundances, and chemicals are removed in proportion to the
+   mass. For satellite nodes whose outflows are subject to stripping (see
+   :galacticus-class:`circumgalacticMediumOutflowStrippingClass`) the expelled material is instead moved to the stripped
+   reservoir.
    </description>
   </nodeOperator>
   !!]
@@ -104,7 +108,7 @@ contains
     class           (coolingInfallRadiusClass                 ), pointer       :: coolingInfallRadius_
     class           (coolingSpecificAngularMomentumClass      ), pointer       :: coolingSpecificAngularMomentum_
     class           (coolingInfallTorqueClass                 ), pointer       :: coolingInfallTorque_
-    type            (varying_string                           )                :: component                      , coolingFrom
+    type            (varying_string                           )                :: component                            , coolingFrom
     logical                                                                    :: excessHeatDrivesOutflow
     double precision                                                           :: rateMaximumExpulsion
 
@@ -170,9 +174,9 @@ contains
     use :: Galactic_Structure_Options, only : componentTypeDisk, componentTypeSpheroid, componentTypeNone
     use :: Error                     , only : Error_Report
     implicit none
-    type            (nodeOperatorCGMCoolingHeating      )                              :: self
-    type            (enumerationComponentTypeType       )      , intent(in   )         :: component
-    type            (enumerationCoolingFromType         )      , intent(in   )         :: coolingFrom
+    type            (nodeOperatorCGMCoolingHeating            )                        :: self
+    type            (enumerationComponentTypeType             ), intent(in   )         :: component
+    type            (enumerationCoolingFromType               ), intent(in   )         :: coolingFrom
     logical                                                    , intent(in   )         :: excessHeatDrivesOutflow
     double precision                                           , intent(in   )         :: rateMaximumExpulsion
     class           (coolingRateClass                         ), intent(in   ), target :: coolingRate_
@@ -233,7 +237,7 @@ contains
     procedure       (interruptTask                ), intent(inout), pointer :: functionInterrupt
     integer                                        , intent(in   )          :: propertyType
     type            (treeNode                     )               , pointer :: nodeCooling
-    class           (nodeComponentCGM             )               , pointer :: CGM                    , CGMCooling
+    class           (nodeComponentCGM             )               , pointer :: CGM                        , CGMCooling
     class           (nodeComponentDisk            )               , pointer :: disk
     class           (nodeComponentSpheroid        )               , pointer :: spheroid
     class           (nodeComponentBasic           )               , pointer :: basic
@@ -301,7 +305,7 @@ contains
 	    </import>
 	    <interface>
 	      class           (nodeComponentCGM), intent(inout) :: CGM
-	      double precision                      , intent(in   ) :: rateMassOutflow
+	      double precision                  , intent(in   ) :: rateMassOutflow
 	    </interface>
 	    <callWith>CGM,rateMassOutflow</callWith>
 	  </eventHook>
@@ -327,21 +331,21 @@ contains
           ! but at the current time (as for the cooling rate itself, e.g. for the Cole et al. (2000) model).
           select case (self%coolingFrom%ID)
           case (coolingFromFormationNode%ID)
-             basic                   =>  node                                          %basic                      (                        )
-             radiusInfall            =  +self          %coolingInfallRadius_           %radius                     (nodeCooling,basic%time())
+             basic                   =>  node                                      %basic                      (                        )
+             radiusInfall            =  +self      %coolingInfallRadius_           %radius                     (nodeCooling,basic%time())
           case default
-             radiusInfall            =  +self          %coolingInfallRadius_           %radius                     (node                    )
+             radiusInfall            =  +self      %coolingInfallRadius_           %radius                     (node                    )
           end select
           ! Find the fraction of angular momentum lost during infall.
-          fractionLossAngularMomentum =  self          %coolingInfallTorque_           %fractionAngularMomentumLoss(node                    )
+          fractionLossAngularMomentum =  self      %coolingInfallTorque_           %fractionAngularMomentumLoss(node                    )
           ! Calculate cooling rates of other quantities.
-          rateAngularMomentumCooling =  +                                               rateMassCooling                                       &
-               &                        *self          %coolingSpecificAngularMomentum_%angularMomentumSpecific    (nodeCooling,radiusInfall)
+          rateAngularMomentumCooling =  +                                               rateMassCooling                                   &
+               &                        *self      %coolingSpecificAngularMomentum_%angularMomentumSpecific    (nodeCooling,radiusInfall)
        else
           rateAngularMomentumCooling =  +0.0d0
        end if
        !! Abundances.
-       rateMassAbundancesCooling     =  +                                               rateMassCooling                                   &
+       rateMassAbundancesCooling     =  +                                           rateMassCooling                                       &
             &                           *CGMCooling                                %abundances                 (                        ) &
             &                           /CGMCooling                                %mass                       (                        )
        !! Chemicals.
@@ -353,12 +357,12 @@ contains
                &                             )
        end if
        ! Apply cooling.
-       call        CGM %massRate           (-rateMassCooling                                                                           )
+       call        CGM     %massRate           (-rateMassCooling                                                                           )
        if (hasAngularMomentum) &
-            & call CGM %angularMomentumRate(-rateAngularMomentumCooling                                                                )
-       call        CGM %abundancesRate     (-rateMassAbundancesCooling                                                                 )
+            & call CGM     %angularMomentumRate(-rateAngularMomentumCooling                                                                )
+       call        CGM     %abundancesRate     (-rateMassAbundancesCooling                                                                 )
        if (hasChemicals      ) &
-            & call CGM %chemicalsRate      (+rateMassChemicalsCooling                                                                  )
+            & call CGM     %chemicalsRate      (+rateMassChemicalsCooling                                                                  )
        if      (self%component == componentTypeDisk    ) then
           disk     => node%disk    ()
           call     disk    %massGasRate        (+rateMassCooling                                               ,interrupt,functionInterrupt)
@@ -382,7 +386,7 @@ contains
 	 </import>
 	 <interface>
 	   class           (nodeComponentCGM), intent(inout) :: CGM
-	   double precision                      , intent(in   ) :: rateMassCooling
+	   double precision                  , intent(in   ) :: rateMassCooling
 	 </interface>
 	 <callWith>CGM,rateMassCooling</callWith>
        </eventHook>

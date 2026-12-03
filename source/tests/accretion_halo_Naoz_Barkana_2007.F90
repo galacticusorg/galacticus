@@ -37,7 +37,7 @@ program Tests_Accretion_Halo_Naoz_Barkana_2007
   use :: Display                   , only : displayVerbositySet         , verbosityLevelStandard
   use :: Events_Hooks              , only : eventsHooksInitialize
   use :: Functions_Global_Utilities, only : Functions_Global_Set
-  use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize, nodeComponentBasic               , nodeComponentCGM               , treeNode                   , &
+  use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize, nodeComponentBasic               , nodeComponentCGM                   , treeNode                   , &
        &                                    nodeClassHierarchyFinalize
   use :: Input_Paths               , only : inputPath                   , pathTypeExec
   use :: Input_Parameters          , only : inputParameters
@@ -109,9 +109,9 @@ contains
     unaccreted gas masses. A new node is built for each call, so that no memoized results are reused.
     !!}
     implicit none
-    double precision                      , intent(in   ) :: massHot      , massOutflowed      , &
+    double precision                      , intent(in   ) :: massHot       , massOutflowed      , &
          &                                                   massUnaccreted
-    double precision                    , intent(  out) ::   rateAccretion, rateAccretionFailed
+    double precision                    , intent(  out) ::   rateAccretion , rateAccretionFailed
     type            (treeNode          ), pointer       ::   node
     class           (nodeComponentBasic), pointer       ::   basic
     class           (nodeComponentCGM  ), pointer       ::   CGM

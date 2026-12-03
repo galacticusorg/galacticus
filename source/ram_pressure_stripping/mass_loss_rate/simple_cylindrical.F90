@@ -26,7 +26,8 @@
   !![
   <ramPressureStripping name="ramPressureStrippingSimpleCylindrical" docformat="rst">
    <description>
-   A ram pressure stripping class which applies to systems with cylindrical symmetry (e.g. disks), and computes the mass loss rate to be:
+   A ram pressure stripping class which applies to systems with cylindrical symmetry (e.g. disks), and computes the mass loss rate
+   to be:
 
    .. math::
 
@@ -34,7 +35,13 @@
       \Sigma_\mathrm{gas}(r_\mathrm{half}) \Sigma_\mathrm{total}(r_\mathrm{half})}, R_\mathrm{maximum}\right) {M_\mathrm{gas,
       disk} \over \tau_\mathrm{dyn, disk}},
 
-   where :math:`\mathcal{F}_\mathrm{hot, host}` is the ram pressure force due to the hot halo of the node's host (computed using the selected hot halo ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`), :math:`\Sigma_\mathrm{gas}(r)` is the gas surface density in the disk, :math:`\Sigma_\mathrm{total}(r)` is the total surface density in the disk, :math:`r_\mathrm{half}` is the disk half-mass radius, :math:`M_\mathrm{gas, disk}` is the total gas mass in the disk, :math:`\tau_\mathrm{dyn, disk} = r_\mathrm{disk}/v_\mathrm{disk}` is the dynamical time in the disk, :math:`\beta=`\ ``[beta]`` scales the rate of mass loss, and :math:`R_\mathrm{maximum}=`\ ``[rateFractionalMaximum]`` controls the maximum allowed rate of mass loss.
+   where :math:`\mathcal{F}_\mathrm{hot, host}` is the ram pressure force due to the hot halo of the node's host (computed using
+   the selected hot halo ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`),
+   :math:`\Sigma_\mathrm{gas}(r)` is the gas surface density in the disk, :math:`\Sigma_\mathrm{total}(r)` is the total surface
+   density in the disk, :math:`r_\mathrm{half}` is the disk half-mass radius, :math:`M_\mathrm{gas, disk}` is the total gas mass
+   in the disk, :math:`\tau_\mathrm{dyn, disk} = r_\mathrm{disk}/v_\mathrm{disk}` is the dynamical time in the disk,
+   :math:`\beta=`\ ``[beta]`` scales the rate of mass loss, and :math:`R_\mathrm{maximum}=`\ ``[rateFractionalMaximum]`` controls
+   the maximum allowed rate of mass loss.
    </description>
   </ramPressureStripping>
   !!]
@@ -44,7 +51,7 @@
      !!}
      private
      class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_ => null()
-     double precision                                                     :: rateFractionalMaximum             , beta
+     double precision                                                     :: rateFractionalMaximum                          , beta
    contains
      final     ::                 simpleCylindricalDestructor
      procedure :: rateMassLoss => simpleCylindricalRateMassLoss
@@ -69,7 +76,7 @@ contains
     type            (ramPressureStrippingSimpleCylindrical    )                :: self
     type            (inputParameters                          ), intent(inout) :: parameters
     class           (circumgalacticMediumRamPressureForceClass), pointer       :: circumgalacticMediumRamPressureForce_
-    double precision                                                           :: rateFractionalMaximum   , beta
+    double precision                                                           :: rateFractionalMaximum                , beta
 
     !![
     <inputParameter docformat="rst">
@@ -104,7 +111,7 @@ contains
     !!}
     implicit none
     type            (ramPressureStrippingSimpleCylindrical)                                     :: self
-    double precision                                                    , intent(in   )         :: rateFractionalMaximum   , beta
+    double precision                                                    , intent(in   )         :: rateFractionalMaximum                , beta
     class           (circumgalacticMediumRamPressureForceClass         ), intent(in   ), target :: circumgalacticMediumRamPressureForce_
     !![
     <constructorAssign variables="rateFractionalMaximum, beta, *circumgalacticMediumRamPressureForce_"/>

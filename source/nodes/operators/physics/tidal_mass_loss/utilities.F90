@@ -97,11 +97,11 @@ contains
     fractionGas     =  min(1.0d0,max(0.0d0,component%massGas()/(component%massGas()+component%massStellar())))
     fractionStellar =  1.0d0-fractionGas
     if (fractionGas     > 0.0d0 .and. component%massGas    () > 0.0d0) then
-       call component       %                  massGasRate(-fractionGas    *massLossRate                                                                                                             )
-       call component       %            abundancesGasRate(-fractionGas    *massLossRate*component%abundancesGas    ()/ component%massGas()                                                          )
-       call   CGM           %           outflowingMassRate(+fractionGas    *massLossRate                                                                                                             )
-       call   CGM           %     outflowingAbundancesRate(+fractionGas    *massLossRate*component%abundancesGas    ()/ component%massGas()                                                          )
-       call   CGM           %outflowingAngularMomentumRate(+fractionGas    *massLossRate*component%angularMomentum  ()/(component%massGas()+component%massStellar())*ratioSpecificAngularMomentumGas_)
+       call component%                  massGasRate(-fractionGas*massLossRate                                                                                                           )
+       call component%            abundancesGasRate(-fractionGas*massLossRate*component%abundancesGas  ()/ component%massGas()                                                          )
+       call CGM      %           outflowingMassRate(+fractionGas*massLossRate                                                                                                           )
+       call CGM      %     outflowingAbundancesRate(+fractionGas*massLossRate*component%abundancesGas  ()/ component%massGas()                                                          )
+       call CGM      %outflowingAngularMomentumRate(+fractionGas*massLossRate*component%angularMomentum()/(component%massGas()+component%massStellar())*ratioSpecificAngularMomentumGas_)
     end if
     ! Stellar mass is simply removed.
     if (fractionStellar > 0.0d0 .and. component%massStellar() > 0.0d0) then

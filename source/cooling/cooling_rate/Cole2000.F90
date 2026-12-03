@@ -126,8 +126,8 @@ contains
     use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentCGM, treeNode
     use :: Numerical_Constants_Math  , only : Pi
     use :: Mass_Distributions        , only : massDistributionClass
-    use :: Coordinates               , only : coordinateSpherical , assignment(=)
-    use :: Galactic_Structure_Options, only : componentTypeCGM    , massTypeGaseous
+    use :: Coordinates               , only : coordinateSpherical  , assignment(=)
+    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
     use :: Nodes_Formation_Node      , only : nodeFormationRequired
     implicit none
     class           (coolingRateCole2000  ), intent(inout) :: self
@@ -169,7 +169,7 @@ contains
        <objectDestructor name="massDistribution_"/>
        !!]          
        ! Find infall radius growth rate.
-       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(nodeFormation       ,basic%time()   )
+       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(nodeFormation   ,basic%time()   )
        ! Compute the infall rate.
        cole2000Rate             = +4.0d0                     &
             &                     *Pi                        &

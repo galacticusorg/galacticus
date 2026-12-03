@@ -92,12 +92,12 @@
      private
      class           (circumgalacticMediumRamPressureHistoryClass), pointer :: circumgalacticMediumRamPressureHistory_ => null()
      class           (galacticComponentTruncationClass           ), pointer :: galacticComponentTruncation_            => null()
-     double precision                                                       :: factorPeriodVertical                        , enhancementMolecular, &
+     double precision                                                       :: factorPeriodVertical                                   , enhancementMolecular, &
           &                                                                    radiusEnhancementMolecular
      integer                                                     ::            truncationGasID
      type            (rootFinder                      )          ::            finder
-     integer         (kind_int8                       )          ::            uniqueIDLast                 =  -1_kind_int8
-     double precision                                            ::            radiusStrippingLast          =  -1.0d0
+     integer         (kind_int8                       )          ::            uniqueIDLast                            =  -1_kind_int8
+     double precision                                            ::            radiusStrippingLast                     =  -1.0d0
    contains
      final     ::                 koppen2018Destructor
      procedure :: rateMassLoss => koppen2018RateMassLoss
@@ -139,7 +139,7 @@ contains
     type            (inputParameters                            ), intent(inout) :: parameters
     class           (circumgalacticMediumRamPressureHistoryClass), pointer       :: circumgalacticMediumRamPressureHistory_
     class           (galacticComponentTruncationClass           ), pointer       :: galacticComponentTruncation_
-    double precision                                                             :: factorPeriodVertical        , enhancementMolecular, &
+    double precision                                                             :: factorPeriodVertical                   , enhancementMolecular, &
          &                                                                          radiusEnhancementMolecular
 
     !![
@@ -191,8 +191,8 @@ contains
     !!}
     use :: Error, only : Error_Report
     implicit none
-    type            (ramPressureStrippingKoppen2018  )                        ::            self
-    double precision                                  , intent(in   )         ::            factorPeriodVertical        , enhancementMolecular, &
+    type            (ramPressureStrippingKoppen2018             )                        :: self
+    double precision                                             , intent(in   )         :: factorPeriodVertical                  , enhancementMolecular, &
          &                                                                                  radiusEnhancementMolecular
     class           (circumgalacticMediumRamPressureHistoryClass), intent(in   ), target :: circumgalacticMediumRamPressureHistory_
     class           (galacticComponentTruncationClass           ), intent(in   ), target :: galacticComponentTruncation_

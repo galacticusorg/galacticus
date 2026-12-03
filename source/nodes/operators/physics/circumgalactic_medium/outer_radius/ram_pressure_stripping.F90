@@ -31,7 +31,10 @@
   !![
   <nodeOperator name="nodeOperatorCGMOuterRadiusRamPressureStripping" docformat="rst">
    <description>
-   A node operator class that evolves the :term:`CGM` outer radius in response to ram pressure stripping. The outer radius is driven toward the ram pressure stripping radius, :math:`r_\mathrm{rp}` (computed by a :galacticus-class:`circumgalacticMediumRamPressureStrippingClass` object), on the ram pressure stripping timescale, :math:`\tau_\mathrm{rp}` (computed by a :galacticus-class:`circumgalacticMediumRamPressureTimescaleClass` object):
+   A node operator class that evolves the :term:`CGM` outer radius in response to ram pressure stripping. The outer radius is
+   driven toward the ram pressure stripping radius, :math:`r_\mathrm{rp}` (computed by a
+   :galacticus-class:`circumgalacticMediumRamPressureStrippingClass` object), on the ram pressure stripping timescale,
+   :math:`\tau_\mathrm{rp}` (computed by a :galacticus-class:`circumgalacticMediumRamPressureTimescaleClass` object):
 
    .. math::
 
@@ -43,7 +46,11 @@
 
       \dot{M}_\mathrm{hot} = 4 \pi \rho_\mathrm{hot}(r_\mathrm{hot, outer}) r_\mathrm{hot, outer}^2 \dot{r}_\mathrm{hot, outer},
 
-   which is negative as the radius shrinks, with angular momentum, abundances, and chemicals removed in proportion to the mass. Where outflows from the halo are subject to stripping (see :galacticus-class:`circumgalacticMediumOutflowStrippingClass`) an equal and opposite rate is added to the stripped reservoir. Cold-mode gas, if tracked, is treated identically using the cold-mode density profile. Stripping is not applied once the outer radius has shrunk below a small fixed fraction of the virial radius.
+   which is negative as the radius shrinks, with angular momentum, abundances, and chemicals removed in proportion to the
+   mass. Where outflows from the halo are subject to stripping (see :galacticus-class:`circumgalacticMediumOutflowStrippingClass`)
+   an equal and opposite rate is added to the stripped reservoir. Cold-mode gas, if tracked, is treated identically using the
+   cold-mode density profile. Stripping is not applied once the outer radius has shrunk below a small fixed fraction of the virial
+   radius.
 
    For nodes which are not satellites the outer radius instead tracks the growth of the virial radius.
    </description>
@@ -152,9 +159,9 @@ contains
     !!{RST
     Compute the rate of change of the outer radius of the :term:`CGM` in response to ram pressure stripping (and return of gas).
     !!}
-    use :: Coordinates               , only : coordinateSpherical , assignment(=)
-    use :: Galacticus_Nodes          , only : nodeComponentBasic  , nodeComponentCGM
-    use :: Galactic_Structure_Options, only : componentTypeCGM    , componentTypeCGMCold, massTypeGaseous
+    use :: Coordinates               , only : coordinateSpherical  , assignment(=)
+    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentCGM
+    use :: Galactic_Structure_Options, only : componentTypeCGM     , componentTypeCGMCold, massTypeGaseous
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Numerical_Constants_Math  , only : Pi
     implicit none
@@ -184,8 +191,8 @@ contains
        ! Get the rate at which mass is being returned to the circumgalactic medium.
        massReturnRate=self%circumgalacticMediumOutflowReincorporation_%rate(node)
        ! The outer radius must be increased as the halo fills up with gas.
-       radiusOuter =CGM                         %outerRadius (    )
-       radiusVirial=self   %darkMatterHaloScale_%radiusVirial(node)
+       radiusOuter =CGM                      %outerRadius (    )
+       radiusVirial=self%darkMatterHaloScale_%radiusVirial(node)
        if (radiusOuter < radiusVirial) then
           coordinates          =  [radiusOuter,0.0d0,0.0d0]
           basic                => node             %basic           (                                )
@@ -206,24 +213,24 @@ contains
                   &         /                           radiusVirial  **3 &
                   &         /4.0d0                                        &
                   &         /Pi
-             call CGM%outerRadiusRate(                               &
-                  &                       +massReturnRate            &
-                  &                       /4.0d0                     &
-                  &                       /Pi                        &
-                  &                       /radiusOuter**2            &
-                  &                       /max(                      &
-                  &                            densityAtOuterRadius, &
-                  &                            densityMinimum        &
-                  &                           )                      &
-                  &                      )
+             call CGM%outerRadiusRate(                           &
+                  &                   +massReturnRate            &
+                  &                   /4.0d0                     &
+                  &                   /Pi                        &
+                  &                   /radiusOuter**2            &
+                  &                   /max(                      &
+                  &                        densityAtOuterRadius, &
+                  &                        densityMinimum        &
+                  &                       )                      &
+                  &                  )
              ! Otherwise, if we have a positive rate of mass return, simply grow the radius at the virial velocity.
           else if (massReturnRate > 0.0d0) then
              ! Force some growth here so the radius is not trapped at zero.
-             call CGM%outerRadiusRate(                           &
-                  &                       +massReturnRate        &
-                  &                       /basic         %mass() &
-                  &                       *radiusVirial          &
-                  &                      )
+             call CGM%outerRadiusRate(                       &
+                  &                   +massReturnRate        &
+                  &                   /basic         %mass() &
+                  &                   *radiusVirial          &
+                  &                  )
           end if
        end if
        ! Now handle ram pressure stripping.
@@ -231,17 +238,17 @@ contains
           ! For satellites, first compute the outer radius growth rate due to ram pressure stripping.
           radiusRamPressure=self%circumgalacticMediumRamPressureStripping_%radiusStripped(node)
           ! Test whether the ram pressure radius is smaller than the current outer radius of the hot gas profile.
-          if     (                                           &
-               &           radiusRamPressure   < radiusOuter &
-               &  .and.                                      &
-               &   CGM%angularMomentum  () > 0.0d0           &
+          if     (                                       &
+               &       radiusRamPressure   < radiusOuter &
+               &  .and.                                  &
+               &   CGM%angularMomentum  () > 0.0d0       &
                & ) then
              ! The ram pressure stripping radius is within the outer radius. Cause the outer radius to shrink to the ram pressure
              ! stripping radius on the ram pressure stripping timescale.
-             radiusOuterGrowthRate=+(                                                 &
-                  &                  +radiusRamPressure                               &
-                  &                  -radiusOuter                                     &
-                  &                 )                                                 &
+             radiusOuterGrowthRate=+(                                                              &
+                  &                  +radiusRamPressure                                            &
+                  &                  -radiusOuter                                                  &
+                  &                 )                                                              &
                   &                /self%circumgalacticMediumRamPressureTimescale_%timescale(node)
           else
              radiusOuterGrowthRate=+0.0d0
@@ -250,7 +257,7 @@ contains
           if     (                                                                                                           &
                &   radiusOuterGrowthRate   /= 0.0d0                                                                          &
                &  .and.                                                                                                      &
-               &   CGM%mass         () >  0.0d0                                                                              &
+               &   CGM%mass             () >  0.0d0                                                                          &
                &  .and.                                                                                                      &
                &   radiusOuter             > radiusOuterOverRadiusVirialMinimum*self%darkMatterHaloScale_%radiusVirial(node) &
                & ) then
@@ -296,7 +303,7 @@ contains
                         &       *radiusOuter          **2 &
                         &       *radiusOuterGrowthRate
                    ! Adjust the rates.
-                   call CGM%           massColdRate(+                              massLossRate    ,interrupt,functionInterrupt)
+                   call CGM%           massColdRate(+                          massLossRate        ,interrupt,functionInterrupt)
                    call CGM%angularMomentumColdRate(+CGM%angularMomentumCold()*massLossRate/massGas,interrupt,functionInterrupt)
                    call CGM%     abundancesColdRate(+CGM%abundancesCold     ()*massLossRate/massGas,interrupt,functionInterrupt)
                    call CGM%       strippedMassRate(-                              massLossRate    ,interrupt,functionInterrupt)

@@ -54,7 +54,7 @@
      !!}
      private
      class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_ => null()
-     double precision                                                     :: rateFractionalMaximum             , beta
+     double precision                                                     :: rateFractionalMaximum                          , beta
    contains
      final     ::                 simpleSphericalDestructor
      procedure :: rateMassLoss => simpleSphericalRateMassLoss
@@ -79,7 +79,7 @@ contains
     type            (ramPressureStrippingSimpleSpherical      )                :: self
     type            (inputParameters                          ), intent(inout) :: parameters
     class           (circumgalacticMediumRamPressureForceClass), pointer       :: circumgalacticMediumRamPressureForce_
-    double precision                                                           :: rateFractionalMaximum   , beta
+    double precision                                                           :: rateFractionalMaximum                , beta
 
     !![
     <inputParameter docformat="rst">
@@ -114,7 +114,7 @@ contains
     !!}
     implicit none
     type            (ramPressureStrippingSimpleSpherical)                                     :: self
-    double precision                                                  , intent(in   )         :: rateFractionalMaximum   , beta
+    double precision                                                  , intent(in   )         :: rateFractionalMaximum                , beta
     class           (circumgalacticMediumRamPressureForceClass       ), intent(in   ), target :: circumgalacticMediumRamPressureForce_
     !![
     <constructorAssign variables="rateFractionalMaximum, beta, *circumgalacticMediumRamPressureForce_"/>

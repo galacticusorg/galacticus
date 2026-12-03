@@ -86,7 +86,7 @@ contains
     !$omp critical (Node_Component_CGM_Very_Simple_Delayed_Initialize)
     if (defaultCGMComponent%verySimpleDelayedIsActive()) then
        ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-       call CGM%      outflowingMassRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate           )
+       call CGM%      outflowingMassRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate      )
        call CGM%outflowingAbundancesRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Abundances_Rate)
        ! Find our parameters.
        subParameters=parameters%subParameters('componentCGM')
@@ -112,10 +112,10 @@ contains
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
-    class           (nodeComponentCGM)    , intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (                    ), intent(inout), optional, pointer :: interruptProcedure
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    double precision                  , intent(in   )                    :: rate
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (                ), intent(inout), optional, pointer :: interruptProcedure
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     ! Funnel the outflowing gas into the outflowed reservoir.
@@ -149,7 +149,7 @@ contains
     Set scales for properties of ``node``.
     !!}
     use :: Abundances_Structure, only : unitAbundances
-    use :: Galacticus_Nodes    , only : nodeComponentBasic     , nodeComponentCGM, nodeComponentCGMVerySimpleDelayed, treeNode, &
+    use :: Galacticus_Nodes    , only : nodeComponentBasic , nodeComponentCGM, nodeComponentCGMVerySimpleDelayed, treeNode, &
          &                              defaultCGMComponent
     implicit none
     type            (treeNode          ), intent(inout), pointer :: node

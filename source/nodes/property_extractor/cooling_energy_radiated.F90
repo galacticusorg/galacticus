@@ -24,7 +24,9 @@ Implements a cooling energy radiated property extractor class.
   !![
   <nodePropertyExtractor name="nodePropertyExtractorCoolingEnergyRadiated" docformat="rst">
    <description>
-   Extracts the total energy radiated by the hot halo gas through radiative cooling processes, tracking the cumulative energy loss from the :galacticus-class:`nodeComponentCGM` component. This quantity drives the supply of cold gas onto the galactic disk and ultimately powers star formation.
+   Extracts the total energy radiated by the hot halo gas through radiative cooling processes, tracking the cumulative energy loss
+   from the :galacticus-class:`nodeComponentCGM` component. This quantity drives the supply of cold gas onto the galactic disk and
+   ultimately powers star formation.
    </description>
   </nodePropertyExtractor>
   !!]

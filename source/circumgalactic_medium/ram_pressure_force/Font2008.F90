@@ -113,8 +113,8 @@ contains
     use :: Kepler_Orbits             , only : keplerOrbit
     use :: Satellite_Orbits          , only : Satellite_Orbit_Extremum_Phase_Space_Coordinates, extremumPericenter
     use :: Mass_Distributions        , only : massDistributionClass
-    use :: Coordinates               , only : coordinateSpherical                            , assignment(=)
-    use :: Galactic_Structure_Options, only : componentTypeCGM                               , massTypeGaseous
+    use :: Coordinates               , only : coordinateSpherical                             , assignment(=)
+    use :: Galactic_Structure_Options, only : componentTypeCGM                                , massTypeGaseous
     implicit none
     class           (circumgalacticMediumRamPressureForceFont2008), intent(inout) :: self
     type            (treeNode                                    ), intent(inout) :: node
@@ -137,7 +137,7 @@ contains
     coordinates       =  [radiusOrbital,0.0d0,0.0d0]
     massDistribution_ =>  nodeHost         %massDistribution(componentTypeCGM,massTypeGaseous)
     font2008Force     =  +massDistribution_%density         (coordinates                     )    &
-         &               *velocityOrbital                                                         **2
+         &               *velocityOrbital                                                     **2
     !![
     <objectDestructor name="massDistribution_"/>
     !!]          

@@ -106,8 +106,8 @@ contains
     class           (nodePropertyExtractorTrackOutflowedMass), intent(inout), target      :: self
     type            (treeNode                               ), intent(inout), target      :: node
     double precision                                         , intent(in   )              :: time
-    type            (multiCounter                       ), intent(inout), optional        :: instance
-    class           (nodeComponentCGM                   )               , pointer         :: CGM
+    type            (multiCounter                           ), intent(inout), optional    :: instance
+    class           (nodeComponentCGM                       )               , pointer     :: CGM
     !$GLC attributes unused :: time, instance
 
     allocate(trackOutflowedMassExtract(2))
@@ -115,9 +115,9 @@ contains
     select type (CGM)
     type is (nodeComponentCGM)
        ! Hot halo does not exist.
-       trackOutflowedMassExtract=[                                                               & 
-            &                     0.0d0                                                        , &
-            &                     0.0d0                                                          &
+       trackOutflowedMassExtract=[                                                           & 
+            &                     0.0d0                                                    , &
+            &                     0.0d0                                                      &
             &                    ]
     class default
        trackOutflowedMassExtract=[                                                           &

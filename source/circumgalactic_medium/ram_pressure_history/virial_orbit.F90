@@ -212,18 +212,18 @@ contains
     use            :: Numerical_Constants_Math        , only : Pi
     use            :: Numerical_ODE_Solvers           , only : odeSolver
     implicit none
-    class           (circumgalacticMediumRamPressureHistoryVirialOrbit), intent(inout), target     :: self
-    type            (treeNode                                         ), intent(inout)             :: node
-    class           (nodeComponentBasic                               ), pointer                   :: basic                     , basicHost
-    class           (nodeComponentSatellite                           ), pointer                   :: satellite
-    type            (treeNode                                         ), pointer                   :: nodeHost
-    double precision                                                   , dimension(countVariables) :: variables                 , scales
-    double precision                                                   , parameter                 :: fractionStepInitial=1.0d-3
-    type            (odeSolver                           )                                         :: solver
-    type            (keplerOrbit                         )                                         :: orbit
-    double precision                                                                               :: time                      , timeInfall    , &
-         &                                                                                            radiusVirial              , velocityVirial, &
-         &                                                                                            ramPressureVirial
+    class           (circumgalacticMediumRamPressureHistoryVirialOrbit), intent(inout)            , target  :: self
+    type            (treeNode                                         ), intent(inout)                      :: node
+    class           (nodeComponentBasic                               )                           , pointer :: basic                     , basicHost
+    class           (nodeComponentSatellite                           )                           , pointer :: satellite
+    type            (treeNode                                         )                           , pointer :: nodeHost
+    double precision                                                   , dimension(countVariables)          :: variables                 , scales
+    double precision                                                   , parameter                          :: fractionStepInitial=1.0d-3
+    type            (odeSolver                           )                                                  :: solver
+    type            (keplerOrbit                         )                                                  :: orbit
+    double precision                                                                                        :: time                      , timeInfall    , &
+         &                                                                                                     radiusVirial              , velocityVirial, &
+         &                                                                                                     ramPressureVirial
 
     ! Non-satellites have no ram pressure history.
     if (.not.node%isSatellite()) then

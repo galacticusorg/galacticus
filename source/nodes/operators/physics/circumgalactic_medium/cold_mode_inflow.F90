@@ -155,7 +155,7 @@ contains
     procedure       (interruptTask                ), intent(inout), pointer :: functionInterrupt
     integer                                        , intent(in   )          :: propertyType
     type            (treeNode                     )               , pointer :: nodeCooling
-    class           (nodeComponentCGM             )               , pointer :: CGM                    , CGMCooling
+    class           (nodeComponentCGM             )               , pointer :: CGM                        , CGMCooling
     class           (nodeComponentDisk            )               , pointer :: disk
     class           (nodeComponentSpheroid        )               , pointer :: spheroid
     type            (abundances                   )                         :: rateMassAbundancesInflow
@@ -168,12 +168,12 @@ contains
     ! Compute the cold mode infall rate in this halo.
     rateMassInflow=self%coldModeInfallRate_%infallRate(node)
     ! Ignore zero rates.
-    if     (                                       &
-         &          rateMassInflow        == 0.0d0 &
-         & .or.                                    &
-         &  CGM%massCold           () <= 0.0d0     &
-         & .or.                                    &
-         &  CGM%angularMomentumCold() <= 0.0d0     &
+    if     (                                   &
+         &      rateMassInflow        == 0.0d0 &
+         & .or.                                &
+         &  CGM%massCold           () <= 0.0d0 &
+         & .or.                                &
+         &  CGM%angularMomentumCold() <= 0.0d0 &
          & ) return
     ! Find the node to use for cooling calculations.
     select case (self%coolingFrom%ID)
@@ -193,19 +193,19 @@ contains
     ! Find the fraction of angular momentum lost during infall.
     fractionLossAngularMomentum=self%coolingInfallTorque_%fractionAngularMomentumLoss(node)
     ! Remove mass, angular momentum, and abundances from the hot component, and add to whichever component they should flow to.
-    call    CGM %massColdRate           (-rateMassInflow                                       )
-    call    CGM %angularMomentumColdRate(-rateAngularMomentumInflow                            )
-    call    CGM %abundancesColdRate     (-rateMassAbundancesInflow                             )
+    call    CGM     %massColdRate           (-     rateMassInflow                                                                                           )
+    call    CGM     %angularMomentumColdRate(-     rateAngularMomentumInflow                                                                                )
+    call    CGM     %abundancesColdRate     (-     rateMassAbundancesInflow                                                                                 )
     if      (self%component == componentTypeDisk    ) then
        disk     => node%disk    ()
-       call disk    %massGasRate            (+rateMassInflow                                               ,interrupt,functionInterrupt)
+       call disk    %massGasRate            (+     rateMassInflow                                                               ,interrupt,functionInterrupt)
        call disk    %angularMomentumRate    (sign(+rateAngularMomentumInflow*(1.0d0-fractionLossAngularMomentum),rateMassInflow),interrupt,functionInterrupt)
-       call disk    %abundancesGasRate      (+rateMassAbundancesInflow                                     ,interrupt,functionInterrupt)
+       call disk    %abundancesGasRate      (+     rateMassAbundancesInflow                                                     ,interrupt,functionInterrupt)
     else if (self%component == componentTypeSpheroid) then
        spheroid => node%spheroid()
-       call spheroid%massGasRate            (+rateMassInflow                                               ,interrupt,functionInterrupt)
+       call spheroid%massGasRate            (+     rateMassInflow                                                               ,interrupt,functionInterrupt)
        call spheroid%angularMomentumRate    (sign(+rateAngularMomentumInflow*(1.0d0-fractionLossAngularMomentum),rateMassInflow),interrupt,functionInterrupt)
-       call spheroid%abundancesGasRate      (+rateMassAbundancesInflow                                     ,interrupt,functionInterrupt)
+       call spheroid%abundancesGasRate      (+     rateMassAbundancesInflow                                                     ,interrupt,functionInterrupt)
     else if (self%component /= componentTypeNone    ) then
           call Error_Report('unexpected component - this should not happen'//{introspection:location})
     end if

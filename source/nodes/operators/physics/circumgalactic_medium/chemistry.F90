@@ -305,10 +305,10 @@ contains
        chemicalMasses             =    CGM           %chemicals(                              )
        massHydrogen               =   +chemicalMasses%abundance(self%atomicHydrogenIndex      ) &
             &                         +chemicalMasses%abundance(self%atomicHydrogenCationIndex)
-       call chemicalMasses%abundanceSet(self%atomicHydrogenIndex      ,        +fractionAtomicHydrogen *massHydrogen                            )
-       call chemicalMasses%abundanceSet(self%atomicHydrogenCationIndex,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen                            )
-       call chemicalMasses%abundanceSet(self%electronIndex            ,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen*electronMass/atomicMassUnit)
-       call CGM%chemicalsSet(chemicalMasses)
+       call chemicalMasses%abundanceSet(self%atomicHydrogenIndex      ,        +fractionAtomicHydrogen *massHydrogen                              )
+       call chemicalMasses%abundanceSet(self%atomicHydrogenCationIndex,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen                              )
+       call chemicalMasses%abundanceSet(self%electronIndex            ,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen  *electronMass/atomicMassUnit)
+       call CGM           %chemicalsSet(                                                                chemicalMasses                            )
     end if
     return
   end subroutine cgmChemistryDifferentialEvolutionSolveAnalytics
@@ -323,7 +323,7 @@ contains
     use :: Numerical_Constants_Prefixes     , only : centi
     use :: Numerical_Constants_Math         , only : Pi
     use :: Mass_Distributions               , only : massDistributionClass
-    use :: Galactic_Structure_Options       , only : componentTypeCGM , massTypeGaseous
+    use :: Galactic_Structure_Options       , only : componentTypeCGM     , massTypeGaseous
     implicit none
     class           (nodeOperatorCGMChemistry), intent(inout), target    :: self
     type            (treeNode                ), intent(inout), target    :: node
@@ -355,19 +355,19 @@ contains
        massDistribution_ =>  node             %massDistribution     (componentTypeCGM,massTypeGaseous)
        radiusOuter       =  +CGM              %outerRadius          (                                )
        factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter               ) &
-            &               *4.0d0                                                                         &
-            &               *Pi                                                                            &
-            &               *radiusOuter  **2                                                              &
-            &               /3.0d0                                                                         &
+            &               *4.0d0                                                                     &
+            &               *Pi                                                                        &
+            &               *radiusOuter  **2                                                          &
+            &               /3.0d0                                                                     &
             &               /massHotHalo
-       lengthColumn      =  +radiusOuter                                                                   &
-            &               *megaParsec                                                                    &
+       lengthColumn      =  +radiusOuter                                                               &
+            &               *megaParsec                                                                &
             &               /centi
-       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter                   ) &
-            &               *4.0d0                                                                         &
-            &               /3.0d0                                                                         &
-            &               *Pi                                                                            &
-            &               *radiusOuter**3                                                                &
+       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter               ) &
+            &               *4.0d0                                                                     &
+            &               /3.0d0                                                                     &
+            &               *Pi                                                                        &
+            &               *radiusOuter**3                                                            &
             &               /massHotHalo**2
        !![
        <objectDestructor name="massDistribution_"/>
@@ -401,7 +401,7 @@ contains
     !!}
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances 
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Density_Conversion
-    use :: Galacticus_Nodes                 , only : nodeComponentBasic                   , nodeComponentCGM
+    use :: Galacticus_Nodes                 , only : nodeComponentBasic                  , nodeComponentCGM
     implicit none
     class           (nodeOperatorCGMChemistry), intent(inout)           :: self
     type            (treeNode                ), intent(inout)           :: node
@@ -435,7 +435,7 @@ contains
          &   -exponent(massChemicals)+exponent(CGM%mass()) < maxExponent(0.0d0) &
          & ) call chemicalMasses%scale(                                         &
          &                             +CGM%mass          ()                    &
-         &                             /        massChemicals                   &
+         &                             /    massChemicals                       &
          &                            )
     ! Scale all chemical masses by their mass in atomic mass units to get a number density.
     call chemicalMasses%massToNumber(chemicalDensities)

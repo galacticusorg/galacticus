@@ -39,7 +39,8 @@ An implementation of the hot halo outflow reincorporation class which gives zero
 
   interface circumgalacticMediumOutflowReincorporationZero
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationZero` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationZero` hot halo outflow reincorporation
+     class.
      !!}
      module procedure zeroConstructorParameters
   end interface circumgalacticMediumOutflowReincorporationZero

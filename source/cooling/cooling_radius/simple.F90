@@ -164,7 +164,7 @@ contains
     !!{RST
     Returns the cooling radius growth rate (in Mpc/Gyr) in the hot atmosphere.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentCGM       , treeNode
+    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentCGM           , treeNode
     use :: Mass_Distributions        , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
     use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
@@ -361,7 +361,7 @@ contains
     kinematicsDistribution_ =>  massDistribution_      %kinematicsDistribution(                                )
     density                 =   massDistribution_      %density               (coordinates                     )
     if (associated(kinematicsDistribution_)) then
-       temperature          =   kinematicsDistribution_%temperature           (coordinates                         )
+       temperature          =   kinematicsDistribution_%temperature           (coordinates                     )
     else
        temperature          =   0.0d0
     end if

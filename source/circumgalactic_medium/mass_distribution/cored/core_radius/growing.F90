@@ -117,10 +117,10 @@ contains
     Default constructor for the ``growing`` hot halo mass distribution core radius class.
     !!}
     implicit none
-    type            (circumgalacticMediumCoreRadiusGrowing)                           :: self
-    double precision                                          , intent(in   )         :: coreRadiusOverScaleRadius, coreRadiusOverVirialRadiusMaximum
-    class           (darkMatterHaloScaleClass                ), intent(in   ), target :: darkMatterHaloScale_
-    class           (cosmologyParametersClass                ), intent(in   ), target :: cosmologyParameters_
+    type            (circumgalacticMediumCoreRadiusGrowing)                        :: self
+    double precision                                       , intent(in   )         :: coreRadiusOverScaleRadius, coreRadiusOverVirialRadiusMaximum
+    class           (darkMatterHaloScaleClass             ), intent(in   ), target :: darkMatterHaloScale_
+    class           (cosmologyParametersClass             ), intent(in   ), target :: cosmologyParameters_
     !![
     <constructorAssign variables="coreRadiusOverScaleRadius, coreRadiusOverVirialRadiusMaximum, *darkMatterHaloScale_, *cosmologyParameters_"/>
     !!]
@@ -159,15 +159,15 @@ contains
     use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentDarkMatterProfile, nodeComponentCGM, treeNode
     use :: Numerical_Ranges, only : Range_Pinned      , gridSchemePerDecade
     implicit none
-    class           (circumgalacticMediumCoreRadiusGrowing), intent(inout) ::    self
-    type            (treeNode                             ), intent(inout) ::    node
-    class           (nodeComponentBasic                   ), pointer       ::    basic
-    class           (nodeComponentCGM                     ), pointer       ::    CGM
-    class           (nodeComponentDarkMatterProfile       ), pointer       ::    darkMatterProfile
-    double precision                                                       ::    hotGasFraction                   , coreRadiusOverVirialRadius, &
-         &                                                                       coreRadiusOverVirialRadiusInitial, targetValue
-    type            (rangeLattice                            )                :: lattice
-    logical                                                                   :: makeTable
+    class           (circumgalacticMediumCoreRadiusGrowing), intent(inout) :: self
+    type            (treeNode                             ), intent(inout) :: node
+    class           (nodeComponentBasic                   ), pointer       :: basic
+    class           (nodeComponentCGM                     ), pointer       :: CGM
+    class           (nodeComponentDarkMatterProfile       ), pointer       :: darkMatterProfile
+    double precision                                                       :: hotGasFraction                   , coreRadiusOverVirialRadius, &
+         &                                                                    coreRadiusOverVirialRadiusInitial, targetValue
+    type            (rangeLattice                         )                :: lattice
+    logical                                                                :: makeTable
 
     ! Get components.
     basic             => node%basic            ()

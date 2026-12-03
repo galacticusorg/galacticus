@@ -430,16 +430,16 @@ contains
        if (massTotal <= 0.0d0) then
           self%rateMassCorrectionStored=+0.0d0
        else
-          growthRate                   =+  self                     %rateAdjust                &
-               &                        /  self%darkMatterHaloScale_%timescaleDynamical (node)
-          fractionFiltered             =+  self                     %filteredFraction   (node)
-          fractionAccreted             =+massCGM                                               &
+          growthRate                   =+  self                     %rateAdjust               &
+               &                        /  self%darkMatterHaloScale_%timescaleDynamical(node)
+          fractionFiltered             =+  self                     %filteredFraction  (node)
+          fractionAccreted             =+massCGM                                              &
                &                        /massTotal
-          self%rateMassCorrectionStored=+(                                                     &
-               &                          +fractionAccreted                                    &
-               &                          -fractionFiltered                                    &
-               &                         )                                                     &
-               &                        *growthRate                                            &
+          self%rateMassCorrectionStored=+(                                                    &
+               &                          +fractionAccreted                                   &
+               &                          -fractionFiltered                                   &
+               &                         )                                                    &
+               &                        *growthRate                                           &
                &                        *massTotal
           ! Mass can be removed only from the hot gas, so any flow out of the circumgalactic gas is drawn from the hot gas in
           ! proportion to its share of the circumgalactic gas. (This ensures that the corrective flow can not drive the mass of

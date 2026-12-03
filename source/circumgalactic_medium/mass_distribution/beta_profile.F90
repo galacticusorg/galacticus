@@ -36,7 +36,10 @@ An implementation of the hot halo mass distribution class for :math:`\beta`-prof
 
       \rho_\mathrm{hot halo}(r) \propto \left[ 1 + (r/r_\mathrm{core})^2 \right]^{-3\beta/2},
 
-   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see :galacticus-class:`circumgalacticMediumCoreRadius`). The value of :math:`\beta` is specified by the ``[beta]`` parameter. The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`.
+   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
+   :galacticus-class:`circumgalacticMediumCoreRadius`). The value of :math:`\beta` is specified by the ``[beta]`` parameter. The
+   profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo,
+   :math:`r_\mathrm{hot, outer}`.
    </description>
    <deepCopy>
      <deallocate variables="pool"/>
@@ -72,15 +75,16 @@ contains
 
   function betaProfileConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` hot halo mass distribution class which takes a parameter set as input.
+    Constructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` hot halo mass distribution class which
+    takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (circumgalacticMediumMassDistributionBetaProfile    )                :: self
-    type            (inputParameters                                    ), intent(inout) :: parameters
-    logical                                                              , save          :: initialized                       =.false.
-    class           (circumgalacticMediumCoreRadiusClass)                , pointer       :: circumgalacticMediumCoreRadius_
-    double precision                                                                     :: beta
+    type            (circumgalacticMediumMassDistributionBetaProfile)                :: self
+    type            (inputParameters                                ), intent(inout) :: parameters
+    logical                                                          , save          :: initialized                    =.false.
+    class           (circumgalacticMediumCoreRadiusClass            ), pointer       :: circumgalacticMediumCoreRadius_
+    double precision                                                                 :: beta
 
     if (.not.initialized) then
        !$omp critical(betaProfileInitialized)
@@ -119,9 +123,9 @@ contains
     Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` hot halo mass distribution class.
     !!}
     implicit none
-    type            (circumgalacticMediumMassDistributionBetaProfile    )        :: self
-    double precision                                     , intent(in   )         :: beta
-    class           (circumgalacticMediumCoreRadiusClass), intent(in   ), target :: circumgalacticMediumCoreRadius_
+    type            (circumgalacticMediumMassDistributionBetaProfile)                        :: self
+    double precision                                                 , intent(in   )         :: beta
+    class           (circumgalacticMediumCoreRadiusClass            ), intent(in   ), target :: circumgalacticMediumCoreRadius_
     !![
     <constructorAssign variables="beta, *circumgalacticMediumCoreRadius_"/>
     !!]
@@ -172,10 +176,10 @@ contains
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
     ! Get properties of the hot halo.
-    radiusScale =  self   %circumgalacticMediumCoreRadius_%radius     (node)
-    CGM         => node                                   %CGM        (    )
-    radiusOuter =  CGM                                    %outerRadius(    )
-    mass        =  CGM                                    %mass       (    )
+    radiusScale =  self%circumgalacticMediumCoreRadius_%radius     (node)
+    CGM         => node                                %CGM        (    )
+    radiusOuter =  CGM                                 %outerRadius(    )
+    mass        =  CGM                                 %mass       (    )
     ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
@@ -202,14 +206,14 @@ contains
           !![
           <referenceConstruct object="massDistribution__">
 	    <constructor>
-              massDistributionBetaProfile(                                                 &amp;
-                &amp;                     beta                 =self%beta                , &amp;
-                &amp;                     radiusCore           =     radiusScale         , &amp;
-                &amp;                     mass                 =     mass                , &amp;
-                &amp;                     radiusOuter          =     radiusOuter         , &amp;
-                &amp;                     truncateAtOuterRadius=.not.untruncated_        , &amp;
+              massDistributionBetaProfile(                                             &amp;
+                &amp;                     beta                 =self%beta            , &amp;
+                &amp;                     radiusCore           =     radiusScale     , &amp;
+                &amp;                     mass                 =     mass            , &amp;
+                &amp;                     radiusOuter          =     radiusOuter     , &amp;
+                &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
                 &amp;                     componentType        =     componentTypeCGM, &amp;
-                &amp;                     massType             =     massTypeGaseous       &amp;
+                &amp;                     massType             =     massTypeGaseous   &amp;
                 &amp;                    )
 	    </constructor>
           </referenceConstruct>

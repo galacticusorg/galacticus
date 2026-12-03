@@ -63,20 +63,20 @@
      The standard black hole accretion rate calculation.
      !!}
      private
-     class           (blackHoleBinarySeparationGrowthRateClass   ), pointer :: blackHoleBinarySeparationGrowthRate_      => null()
-     class           (accretionDisksClass                        ), pointer :: accretionDisks_                           => null()
-     class           (circumgalacticMediumTemperatureProfileClass), pointer :: circumgalacticMediumTemperatureProfile_   => null()
-     class           (coolingRadiusClass                         ), pointer :: coolingRadius_                            => null()
-     class           (darkMatterHaloScaleClass                   ), pointer :: darkMatterHaloScale_                      => null()
+     class           (blackHoleBinarySeparationGrowthRateClass   ), pointer :: blackHoleBinarySeparationGrowthRate_             => null()
+     class           (accretionDisksClass                        ), pointer :: accretionDisks_                                  => null()
+     class           (circumgalacticMediumTemperatureProfileClass), pointer :: circumgalacticMediumTemperatureProfile_          => null()
+     class           (coolingRadiusClass                         ), pointer :: coolingRadius_                                   => null()
+     class           (darkMatterHaloScaleClass                   ), pointer :: darkMatterHaloScale_                             => null()
      ! Enhancement factors for the accretion rate.
-     double precision                                                    :: bondiHoyleAccretionEnhancementHotHalo           , bondiHoyleAccretionEnhancementSpheroid          , &
-      &                                                                     bondiHoyleAccretionEnhancementNuclearStarCluster
+     double precision                                                       :: bondiHoyleAccretionEnhancementHotHalo                  , bondiHoyleAccretionEnhancementSpheroid          , &
+      &                                                                        bondiHoyleAccretionEnhancementNuclearStarCluster
      ! Temperature of accreting gas.
-     double precision                                                    :: bondiHoyleAccretionTemperatureSpheroid          , bondiHoyleAccretionTemperatureNuclearStarCluster
+     double precision                                                       :: bondiHoyleAccretionTemperatureSpheroid                 , bondiHoyleAccretionTemperatureNuclearStarCluster
      ! Control for hot mode only accretion.
-     logical                                                             :: bondiHoyleAccretionHotModeOnly
+     logical                                                                :: bondiHoyleAccretionHotModeOnly
      ! Record of whether cold mode is explicitly tracked.
-     logical                                                             :: coldModeTracked
+     logical                                                                :: coldModeTracked
 
    contains
      !![
@@ -201,7 +201,7 @@ contains
     double precision                                                     , intent(in   ) :: bondiHoyleAccretionEnhancementHotHalo           , bondiHoyleAccretionEnhancementSpheroid          , &
          &                                                                                  bondiHoyleAccretionEnhancementNuclearStarCluster, bondiHoyleAccretionTemperatureNuclearStarCluster, &
          &                                                                                  bondiHoyleAccretionTemperatureSpheroid
-    logical                                                           , intent(in   ) ::    bondiHoyleAccretionHotModeOnly
+    logical                                                              , intent(in   ) :: bondiHoyleAccretionHotModeOnly
     !![
     <constructorAssign variables="bondiHoyleAccretionEnhancementHotHalo, bondiHoyleAccretionEnhancementSpheroid, bondiHoyleAccretionEnhancementNuclearStarCluster, bondiHoyleAccretionTemperatureSpheroid, bondiHoyleAccretionTemperatureNuclearStarCluster, bondiHoyleAccretionHotModeOnly, *blackHoleBinarySeparationGrowthRate_, *circumgalacticMediumTemperatureProfile_, *accretionDisks_, *coolingRadius_, *darkMatterHaloScale_"/>
     !!]
@@ -233,9 +233,9 @@ contains
     Compute the accretion rate onto a black hole.
     !!}
     use :: Bondi_Hoyle_Lyttleton_Accretion , only : Bondi_Hoyle_Lyttleton_Accretion_Radius, Bondi_Hoyle_Lyttleton_Accretion_Rate
-    use :: Galactic_Structure_Options      , only : componentTypeCGMCold                  , componentTypeCGM                , componentTypeSpheroid, componentTypeNuclearStarCluster, &
+    use :: Galactic_Structure_Options      , only : componentTypeCGMCold                  , componentTypeCGM                    , componentTypeSpheroid, componentTypeNuclearStarCluster, &
           &                                         coordinateSystemCylindrical           , massTypeGaseous
-    use :: Galacticus_Nodes                , only : nodeComponentBlackHole                , nodeComponentCGM                , nodeComponentSpheroid, nodeComponentNSC               , &
+    use :: Galacticus_Nodes                , only : nodeComponentBlackHole                , nodeComponentCGM                    , nodeComponentSpheroid, nodeComponentNSC               , &
           &                                         treeNode
     use :: Ideal_Gases_Thermodynamics      , only : Ideal_Gas_Jeans_Length                , Ideal_Gas_Sound_Speed
     use :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr                     , gigaYear                            , megaParsec
@@ -380,13 +380,13 @@ contains
           end if
        end select
        ! Get density of gas at the galactic center - scaled by the fraction in the hot accretion mode.
-       densityGas                   =  +fractionHotMode                                                                   &
-            &                          *massDistributionHotHalo_%density          (coordinates                          )
+       densityGas                   =  +fractionHotMode                                                                  &
+            &                          *massDistributionHotHalo_%density          (coordinates                         )
        if (self%coldModeTracked.and.fractionColdMode > 0.0d0) then
           massDistributionColdHalo_ =>  node                     %massDistribution(componentTypeCGMCold,massTypeGaseous)
-          densityGas                =  +densityGas                                                                        &
-            &                          +fractionColdMode                                                                  &
-            &                          *massDistributionColdHalo_%density         (coordinates                          )
+          densityGas                =  +densityGas                                                                       &
+            &                          +fractionColdMode                                                                 &
+            &                          *massDistributionColdHalo_%density         (coordinates                         )
           !![
           <objectDestructor name="massDistributionColdHalo_"/>
           !!]

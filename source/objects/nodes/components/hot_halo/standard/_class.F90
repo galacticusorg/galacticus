@@ -248,9 +248,9 @@ contains
     use :: Chemical_Abundances_Structure   , only : Chemicals_Property_Count
     use :: Error                           , only : Error_Report
     use :: Galacticus_Nodes                , only : defaultCGMComponent            , nodeComponentCGMStandard
-    use :: ISO_Varying_String              , only : var_str                        , varying_string              , char
+    use :: ISO_Varying_String              , only : var_str                        , varying_string          , char
     use :: Input_Parameters                , only : inputParameter                 , inputParameters
-    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation    , starveSatellites, starveSatellitesOutflowed, &
+    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation, starveSatellites, starveSatellitesOutflowed, &
          &                                          angularMomentumAlwaysGrows
     implicit none
     type(inputParameters         ), intent(inout) :: parameters
@@ -378,8 +378,8 @@ contains
        <objectBuilder class="circumgalacticMediumOutflowStripping"       name="circumgalacticMediumOutflowStripping_"       source="subParameters"/>
        !!]
        dependencies(1)=dependencyRegEx(dependencyDirectionAfter,'^remnantStructure:')
-       call postEvolveEvent     %attach(thread,postEvolve     ,openMPThreadBindingAtLevel,label='nodeComponentCGMStandard'                          )
-       call haloFormationEvent  %attach(thread,haloFormation  ,openMPThreadBindingAtLevel,label='nodeComponentCGMStandard'                          )
+       call postEvolveEvent     %attach(thread,postEvolve     ,openMPThreadBindingAtLevel,label='nodeComponentCGMStandard')
+       call haloFormationEvent  %attach(thread,haloFormation  ,openMPThreadBindingAtLevel,label='nodeComponentCGMStandard')
        if (parameters%isPresent('radiationFieldIntergalacticBackground')) then
           !![
           <objectBuilder class="radiationField" name="radiation" parameterName="radiationFieldIntergalacticBackground" source="parameters"/>
@@ -404,7 +404,7 @@ contains
     !!{RST
     Uninitializes the tree node hot halo methods module.
     !!}
-    use :: Events_Hooks    , only : haloFormationEvent     , postEvolveEvent
+    use :: Events_Hooks    , only : haloFormationEvent , postEvolveEvent
     use :: Galacticus_Nodes, only : defaultCGMComponent
     implicit none
 
@@ -577,33 +577,33 @@ contains
              basicParent => nodeParent%basic(                 )
              CGMParent   => nodeParent%CGM  (autoCreate=.true.)
              spinParent  => nodeParent%spin (                 )
-             call CGMParent%outflowedAngularMomentumSet(                                             &
-                  &                                          CGMParent   %outflowedAngularMomentum() &
-                  &                                         +CGM         %strippedMass            () &
-                  &                                         *spinParent  %angularMomentum         () &
-                  &                                         /basicParent %mass                    () &
-                  &                                        )
-             call CGMParent%outflowedMassSet           (                                           &
-                  &                                          CGMParent %outflowedMass           () &
-                  &                                         +CGM       %strippedMass            () &
-                  &                                        )
-             call CGM      %strippedMassSet            (                                               &
-                  &                                          0.0d0                                     &
-                  &                                        )
-             call CGMParent%outflowedAbundancesSet     (                                           &
-                  &                                          CGMParent %outflowedAbundances     () &
-                  &                                         +CGM       %strippedAbundances      () &
-                  &                                        )
-             call CGM      %strippedAbundancesSet      (                                               &
-                  &                                          zeroAbundances                            &
-                  &                                        )
-             call CGMParent%outflowedChemicalsSet      (                                           &
-                  &                                          CGMParent %outflowedChemicals      () &
-                  &                                         +CGM       %strippedChemicals       () &
-                  &                                        )
-             call CGM      %strippedChemicalsSet       (                                               &
-                  &                                          zeroChemicalAbundances                    &
-                  &                                        )
+             call CGMParent%outflowedAngularMomentumSet(                                        &
+                  &                                      CGMParent  %outflowedAngularMomentum() &
+                  &                                     +CGM        %strippedMass            () &
+                  &                                     *spinParent %angularMomentum         () &
+                  &                                     /basicParent%mass                    () &
+                  &                                    )
+             call CGMParent%outflowedMassSet           (                                        &
+                  &                                      CGMParent  %outflowedMass           () &
+                  &                                     +CGM        %strippedMass            () &
+                  &                                    )
+             call CGM      %strippedMassSet            (                                        &
+                  &                                                  0.0d0                      &
+                  &                                    )
+             call CGMParent%outflowedAbundancesSet     (                                        &
+                  &                                      CGMParent  %outflowedAbundances     () &
+                  &                                     +CGM        %strippedAbundances      () &
+                  &                                    )
+             call CGM      %strippedAbundancesSet      (                                        &
+                  &                                                 zeroAbundances              &
+                  &                                    )
+             call CGMParent%outflowedChemicalsSet      (                                        &
+                  &                                      CGMParent  %outflowedChemicals      () &
+                  &                                     +CGM        %strippedChemicals       () &
+                  &                                    )
+             call CGM      %strippedChemicalsSet       (                                        &
+                  &                                                  zeroChemicalAbundances     &
+                  &                                    )
           end select
        end if
     end if
@@ -621,19 +621,19 @@ contains
          &                                           treeNode
     use :: Numerical_Constants_Atomic       , only : atomicMassHydrogen
     implicit none
-    class           (nodeComponentCGM)    , intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (interruptTask       ), intent(inout), optional, pointer :: interruptProcedure
-    type            (treeNode            )                         , pointer :: node
-    class           (nodeComponentBasic  )                         , pointer :: basic
-    type            (abundances          ), save                             :: outflowedAbundances
+    class           (nodeComponentCGM  ), intent(inout)                    :: self
+    double precision                    , intent(in   )                    :: rate
+    logical                             , intent(inout), optional          :: interrupt
+    procedure       (interruptTask     ), intent(inout), optional, pointer :: interruptProcedure
+    type            (treeNode          )                         , pointer :: node
+    class           (nodeComponentBasic)                         , pointer :: basic
+    type            (abundances        ), save                             :: outflowedAbundances
     !$omp threadprivate(outflowedAbundances)
-    type            (chemicalAbundances  ), save                             :: chemicalDensities      , chemicalMassesRates
+    type            (chemicalAbundances), save                             :: chemicalDensities      , chemicalMassesRates
     !$omp threadprivate(chemicalDensities,chemicalMassesRates)
-    double precision                                                         :: fractionOutflowStripped, massToDensityConversion, &
-         &                                                                      hydrogenByMass         , numberDensityHydrogen  , &
-         &                                                                      temperature
+    double precision                                                       :: fractionOutflowStripped, massToDensityConversion, &
+         &                                                                    hydrogenByMass         , numberDensityHydrogen  , &
+         &                                                                    temperature
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     select type (self)
@@ -688,12 +688,12 @@ contains
     !!}
     use :: Galacticus_Nodes, only : interruptTask, nodeComponentCGM, nodeComponentCGMStandard, treeNode
     implicit none
-    class           (nodeComponentCGM)    , intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (interruptTask       ), intent(inout), optional, pointer :: interruptProcedure
-    type            (treeNode            )                         , pointer :: node
-    double precision                                                         :: fractionOutflowStripped, fractionLossAngularMomentum
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    double precision                  , intent(in   )                    :: rate
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (interruptTask   ), intent(inout), optional, pointer :: interruptProcedure
+    type            (treeNode        )                         , pointer :: node
+    double precision                                                     :: fractionOutflowStripped, fractionLossAngularMomentum
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     select type (self)
@@ -718,12 +718,12 @@ contains
     use :: Abundances_Structure, only : abundances
     use :: Galacticus_Nodes    , only : interruptTask, nodeComponentCGM, nodeComponentCGMStandard, treeNode
     implicit none
-    class           (nodeComponentCGM)    , intent(inout)                    :: self
-    type            (abundances      )    , intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (interruptTask       ), intent(inout), optional, pointer :: interruptProcedure
-    type            (treeNode            )                         , pointer :: node
-    double precision                                                         :: fractionOutflowStripped
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    type            (abundances      ), intent(in   )                    :: rate
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (interruptTask   ), intent(inout), optional, pointer :: interruptProcedure
+    type            (treeNode        )                         , pointer :: node
+    double precision                                                     :: fractionOutflowStripped
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     select type (self)
@@ -771,10 +771,10 @@ contains
     use :: Error           , only : Error_Report
     use :: Galacticus_Nodes, only : interruptTask, nodeComponentCGM, nodeComponentCGMStandard
     implicit none
-    class           (nodeComponentCGM)    , intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: setValue
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (interruptTask       ), intent(inout), optional, pointer :: interruptProcedure
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    double precision                  , intent(in   )                    :: setValue
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (interruptTask   ), intent(inout), optional, pointer :: interruptProcedure
 
     select type (self)
     class is (nodeComponentCGMStandard)
@@ -792,11 +792,11 @@ contains
     !!}
     use :: Galacticus_Nodes, only : interruptTask, nodeComponentCGMStandard
     implicit none
-    class           (nodeComponentCGMStandard)    , intent(inout)                    :: self
-    double precision                              , intent(in   )                    :: gasMassRate
-    logical                                       , intent(inout), optional          :: interrupt
-    procedure       (interruptTask               ), intent(inout), optional, pointer :: interruptProcedure
-    double precision                                                                 :: gasMass
+    class           (nodeComponentCGMStandard), intent(inout)                    :: self
+    double precision                          , intent(in   )                    :: gasMassRate
+    logical                                   , intent(inout), optional          :: interrupt
+    procedure       (interruptTask           ), intent(inout), optional, pointer :: interruptProcedure
+    double precision                                                             :: gasMass
 
     ! Exit immediately for zero rate.
     if (gasMassRate == 0.0d0) return
@@ -847,21 +847,21 @@ contains
        massVirial    =basic%mass()
        radiusVirial  =darkMatterHaloScale_%radiusVirial  (node)
        velocityVirial=darkMatterHaloScale_%velocityVirial(node)
-       call    CGM%                    massScale(                        massVirial                               *scaleMassRelative   )
-       call    CGM%           outflowedMassScale(                        massVirial                               *scaleMassRelative   )
-       call    CGM%          unaccretedMassScale(                        massVirial                               *scaleMassRelative   )
-       call    CGM%              abundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-       call    CGM%    unaccretedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-       call    CGM%     outflowedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-       call    CGM%               chemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
-       call    CGM%      outflowedChemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
-       call    CGM%         angularMomentumScale(                        massVirial*radiusVirial*velocityVirial   *scaleMassRelative   )
-       call    CGM%outflowedAngularMomentumScale(                        massVirial*radiusVirial*velocityVirial   *scaleMassRelative   )
-       call    CGM%             outerRadiusScale(                                   radiusVirial                  *scaleRadiusRelative )
+       call    CGM%                    massScale(                        massVirial                            *scaleMassRelative   )
+       call    CGM%           outflowedMassScale(                        massVirial                            *scaleMassRelative   )
+       call    CGM%          unaccretedMassScale(                        massVirial                            *scaleMassRelative   )
+       call    CGM%              abundancesScale(unitAbundances        *(massVirial                            *scaleMassRelative  ))
+       call    CGM%    unaccretedAbundancesScale(unitAbundances        *(massVirial                            *scaleMassRelative  ))
+       call    CGM%     outflowedAbundancesScale(unitAbundances        *(massVirial                            *scaleMassRelative  ))
+       call    CGM%               chemicalsScale(unitChemicalAbundances*(massVirial                            *scaleMassRelative  ))
+       call    CGM%      outflowedChemicalsScale(unitChemicalAbundances*(massVirial                            *scaleMassRelative  ))
+       call    CGM%         angularMomentumScale(                        massVirial*radiusVirial*velocityVirial*scaleMassRelative   )
+       call    CGM%outflowedAngularMomentumScale(                        massVirial*radiusVirial*velocityVirial*scaleMassRelative   )
+       call    CGM%             outerRadiusScale(                                   radiusVirial               *scaleRadiusRelative )
        if (.not.circumgalacticMediumOutflowStripping_%neverStripped(node)) then
-          call CGM%            strippedMassScale(                        massVirial                               *scaleMassRelative   )
-          call CGM%      strippedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-          call CGM%       strippedChemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
+          call CGM%            strippedMassScale(                        massVirial                            *scaleMassRelative   )
+          call CGM%      strippedAbundancesScale(unitAbundances        *(massVirial                            *scaleMassRelative  ))
+          call CGM%       strippedChemicalsScale(unitChemicalAbundances*(massVirial                            *scaleMassRelative  ))
        end if
     end select
     return
@@ -892,9 +892,9 @@ contains
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGMStandard, treeNode
     implicit none
-    type            (nodeComponentCGMStandard)    , intent(inout)           :: self
-    double precision                              , intent(in   ), optional :: timeEnd
-    type            (treeNode                    ), pointer                 :: node
+    type            (nodeComponentCGMStandard), intent(inout)           :: self
+    double precision                          , intent(in   ), optional :: timeEnd
+    type            (treeNode                ), pointer                 :: node
     !$GLC attributes unused :: timeEnd
     
     ! Return if already initialized.
@@ -967,29 +967,29 @@ contains
        end if
        ! Transfer mass, angular momentum and abundances.
        call CGM%                    massSet(&
-            &                                    CGM%         mass           () &
-            &                                   +CGM%outflowedMass           () &
-            &                                  )
-       call CGM%         angularMomentumSet(                                    &
-            &                                    CGM%         angularMomentum() &
-            &                                   +CGM%outflowedAngularMomentum() &
-            &                                  )
-       call CGM%              abundancesSet(                                    &
-            &                                    CGM%         abundances     () &
-            &                                   +CGM%outflowedAbundances     () &
-            &                                  )
-       call CGM%           outflowedMassSet(                                        &
-            &                                    0.0d0                              &
-            &                                  )
-       call CGM%outflowedAngularMomentumSet(                                        &
-            &                                    0.0d0                              &
-            &                                  )
-       call CGM%     outflowedAbundancesSet(                                        &
-            &                                    zeroAbundances                     &
-            &                                  )
-       call CGM%      outflowedChemicalsSet(                                        &
-            &                                    zeroChemicalAbundances             &
-            &                                  )
+            &                                CGM%         mass           () &
+            &                               +CGM%outflowedMass           () &
+            &                              )
+       call CGM%         angularMomentumSet(                                &
+            &                                CGM%         angularMomentum() &
+            &                               +CGM%outflowedAngularMomentum() &
+            &                              )
+       call CGM%              abundancesSet(                                &
+            &                                CGM%         abundances     () &
+            &                               +CGM%outflowedAbundances     () &
+            &                              )
+       call CGM%           outflowedMassSet(                                &
+            &                                    0.0d0                      &
+            &                              )
+       call CGM%outflowedAngularMomentumSet(                                &
+            &                                    0.0d0                      &
+            &                              )
+       call CGM%     outflowedAbundancesSet(                                &
+            &                                    zeroAbundances             &
+            &                              )
+       call CGM%      outflowedChemicalsSet(                                &
+            &                                    zeroChemicalAbundances     &
+            &                              )
     end select
 
     return
@@ -1042,9 +1042,9 @@ contains
     Return the mass distribution associated with the hot halo.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGMStandard
-    use :: Galactic_Structure_Options, only : enumerationWeightByType     , enumerationComponentTypeType, enumerationMassTypeType , massTypeGaseous, &
+    use :: Galactic_Structure_Options, only : enumerationWeightByType , enumerationComponentTypeType, enumerationMassTypeType , massTypeGaseous, &
          &                                    componentTypeCGM
-    use :: Mass_Distributions        , only : massDistributionClass       , kinematicsDistributionClass , massDistributionMatches_
+    use :: Mass_Distributions        , only : massDistributionClass   , kinematicsDistributionClass , massDistributionMatches_
     implicit none
     class  (massDistributionClass       ), pointer                 :: massDistribution_
     class  (kinematicsDistributionClass ), pointer                 :: kinematicsDistribution_

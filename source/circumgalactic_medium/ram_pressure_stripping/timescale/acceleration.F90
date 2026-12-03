@@ -27,13 +27,16 @@
   !![
   <circumgalacticMediumRamPressureTimescale name="circumgalacticMediumRamPressureTimescaleAcceleration" docformat="rst">
    <description>
-   A hot halo ram pressure timescale class which computes the ram pressure stripping timescale from the acceleration imparted by the ram pressure force. Following :cite:t:`roediger_ram_2007` this is approximated as:
+   A hot halo ram pressure timescale class which computes the ram pressure stripping timescale from the acceleration imparted by
+   the ram pressure force. Following :cite:t:`roediger_ram_2007` this is approximated as:
 
    .. math::
 
       a_\mathrm{ram pressure} = P_\mathrm{ram pressure}/\Sigma,
 
-   where :math:`P_\mathrm{ram pressure}` is the ram pressure force per unit area, and :math:`\Sigma` is the surface density of gas. The associated timescale to accelerate gas over a distance :math:`r_\mathrm{outer}` (the current outer radius of the hot halo) is then:
+   where :math:`P_\mathrm{ram pressure}` is the ram pressure force per unit area, and :math:`\Sigma` is the surface density of
+   gas. The associated timescale to accelerate gas over a distance :math:`r_\mathrm{outer}` (the current outer radius of the hot
+   halo) is then:
 
    .. math::
 
@@ -118,7 +121,12 @@ contains
 
   double precision function accelerationTimescale(self,node)
     !!{RST
-    Computes the hot halo ram pressure stripping timescale, based on the acceleration due to ram pressure forces. This timescale is approximated as :cite:p:`roediger_ram_2007` :math:`\tau \approx \sqrt{2 r_\mathrm{outer} \Sigma_\mathrm{outer} / P_\mathrm{ ram}}`, where :math:`r_\mathrm{outer}` is the current outer radius of the hot halo, :math:`\Sigma_\mathrm{outer}` is the surface density at that radius, and :math:`P_\mathrm{ram}` is the ram pressure force (per unit area). The surface density is approximated as :math:`\Sigma_\mathrm{outer} \approx r_\mathrm{outer} \rho_\mathrm{outer}`, where :math:`\rho_\mathrm{outer}` is the density at the outer radius.
+    Computes the hot halo ram pressure stripping timescale, based on the acceleration due to ram pressure forces. This timescale
+    is approximated as :cite:p:`roediger_ram_2007` :math:`\tau \approx \sqrt{2 r_\mathrm{outer} \Sigma_\mathrm{outer} / P_\mathrm{
+    ram}}`, where :math:`r_\mathrm{outer}` is the current outer radius of the hot halo, :math:`\Sigma_\mathrm{outer}` is the
+    surface density at that radius, and :math:`P_\mathrm{ram}` is the ram pressure force (per unit area). The surface density is
+    approximated as :math:`\Sigma_\mathrm{outer} \approx r_\mathrm{outer} \rho_\mathrm{outer}`, where :math:`\rho_\mathrm{outer}`
+    is the density at the outer radius.
     !!}
     use :: Galacticus_Nodes                , only : nodeComponentCGM , treeNode
     use :: Numerical_Constants_Astronomical, only : gigaYear         , megaParsec
@@ -164,20 +172,20 @@ contains
     nodeHost => node%parent
     ! Evaluate the timescale.
     accelerationTimescale=+(                                                        &
-         &                             +megaParsec                                             &
-         &                             /kilo                                                   &
-         &                             /gigaYear                                               &
-         &                            )                                                        &
-         &                           *max(                                                     &
-         &                                +sqrt(                                               &
-         &                                      +2.0d0                                         &
-         &                                      *radiusOuter                                   &
-         &                                      *surfaceDensityOuter                           &
-         &                                      /forceRamPressure                              &
-         &                                     )                                             , &
-         &                                +radiusOuter                                         &
-         &                                /velocityStrippingMaximum                            &
-         &                                /self%darkMatterHaloScale_%velocityVirial(nodeHost)  &
-         &                               )
+         &                  +megaParsec                                             &
+         &                  /kilo                                                   &
+         &                  /gigaYear                                               &
+         &                 )                                                        &
+         &                *max(                                                     &
+         &                     +sqrt(                                               &
+         &                           +2.0d0                                         &
+         &                           *radiusOuter                                   &
+         &                           *surfaceDensityOuter                           &
+         &                           /forceRamPressure                              &
+         &                          )                                             , &
+         &                     +radiusOuter                                         &
+         &                     /velocityStrippingMaximum                            &
+         &                     /self%darkMatterHaloScale_%velocityVirial(nodeHost)  &
+         &                    )
     return
   end function accelerationTimescale

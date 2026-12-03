@@ -101,7 +101,7 @@ contains
     type            (treeNode                                           ), pointer       :: nodeHost
     class           (massDistributionClass                              ), pointer       :: massDistribution_
     type            (coordinateSpherical                                )                :: coordinates
-    double precision                                                                     :: radiusOrbital, velocityOrbital
+    double precision                                                                     :: radiusOrbital    , velocityOrbital
 
     ! Find the host node. This is deliberately the immediate host, rather than the host closest in time to the satellite (as
     ! returned by `node%hostContemporaneous()`). Satellites can evolve ahead of their hosts. Where satellite positions are known
@@ -121,7 +121,7 @@ contains
     coordinates          =  [radiusOrbital,0.0d0,0.0d0]
     massDistribution_    =>  nodeHost         %massDistribution(componentTypeCGM,massTypeGaseous)
     orbitalPositionForce =  +massDistribution_%density         (coordinates                     )    &
-         &                  *velocityOrbital                                                         **2
+         &                  *velocityOrbital                                                     **2
     !![
     <objectDestructor name="massDistribution_"/>
     !!]

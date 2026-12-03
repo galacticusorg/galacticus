@@ -103,7 +103,7 @@ contains
     !$GLC attributes unused :: parameters
     
     ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-    call CGM%      outflowingMassRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate           )
+    call CGM%      outflowingMassRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate      )
     call CGM%outflowingAbundancesRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate)
     return
   end subroutine Node_Component_CGM_Very_Simple_Initialize
@@ -114,10 +114,10 @@ contains
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
-    class           (nodeComponentCGM)    , intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (                    ), intent(inout), optional, pointer :: interruptProcedure
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    double precision                  , intent(in   )                    :: rate
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (                ), intent(inout), optional, pointer :: interruptProcedure
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     ! Funnel the outflow gas into the hot halo.
@@ -132,10 +132,10 @@ contains
     use :: Abundances_Structure, only : abundances
     use :: Galacticus_Nodes    , only : nodeComponentCGM
     implicit none
-    class    (nodeComponentCGM)    , intent(inout)                    :: self
-    type     (abundances      )    , intent(in   )                    :: rate
-    logical                        , intent(inout), optional          :: interrupt
-    procedure(                    ), intent(inout), optional, pointer :: interruptProcedure
+    class    (nodeComponentCGM), intent(inout)                    :: self
+    type     (abundances      ), intent(in   )                    :: rate
+    logical                    , intent(inout), optional          :: interrupt
+    procedure(                ), intent(inout), optional, pointer :: interruptProcedure
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     ! Funnel the outflow gas abundances into the hot halo.
@@ -151,7 +151,7 @@ contains
     Set scales for properties of ``node``.
     !!}
     use :: Abundances_Structure, only : unitAbundances
-    use :: Galacticus_Nodes    , only : nodeComponentBasic     , nodeComponentCGM, nodeComponentCGMVerySimple, treeNode, &
+    use :: Galacticus_Nodes    , only : nodeComponentBasic , nodeComponentCGM, nodeComponentCGMVerySimple, treeNode, &
          &                              defaultCGMComponent
     implicit none
     type            (treeNode            ), intent(inout), pointer :: node

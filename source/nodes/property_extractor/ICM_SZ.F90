@@ -297,9 +297,9 @@ contains
       massDistribution_       => node                   %massDistribution      (componentTypeCGM,massTypeGaseous)
       kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                )      
       ! Get the density of the ICM.
-      density                 =  massDistribution_      %density               (coordinates                         )
+      density                 =  massDistribution_      %density               (coordinates                     )
       ! Get the temperature of the ICM.
-      temperature             =  kinematicsDistribution_%temperature           (coordinates                         )
+      temperature             =  kinematicsDistribution_%temperature           (coordinates                     )
       !![
       <objectDestructor name="massDistribution_"      />
       <objectDestructor name="kinematicsDistribution_"/>

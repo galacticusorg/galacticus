@@ -182,7 +182,7 @@ contains
     !!}
     use :: Galacticus_Nodes                , only : nodeComponentCGM, nodeComponentBasic
     use :: Numerical_Constants_Prefixes    , only : kilo
-    use :: Numerical_Constants_Astronomical, only : gigaYear            , massSolar
+    use :: Numerical_Constants_Astronomical, only : gigaYear        , massSolar
     use :: Numerical_Constants_Units       , only : ergs
     implicit none
     class           (nodeOperatorCoolingEnergyRadiated), intent(inout) :: self
@@ -193,10 +193,10 @@ contains
          &                                                                                   *kilo     **2 &
          &                                                                                   /ergs         &
          &                                                                                   /gigaYear
-    double precision                                 , parameter     :: scaleRelative     =+1.0d-3
-    class           (nodeComponentCGM               ), pointer       :: CGM
-    class           (nodeComponentBasic             ), pointer       :: basic
-    double precision                                                 :: massVirial                      , velocityVirial
+    double precision                                   , parameter     :: scaleRelative     =+1.0d-3
+    class           (nodeComponentCGM                 ), pointer       :: CGM
+    class           (nodeComponentBasic               ), pointer       :: basic
+    double precision                                                   :: massVirial                      , velocityVirial
    
     CGM => node%CGM()
     select type (CGM)
@@ -222,7 +222,7 @@ contains
     logical                                     , intent(inout)          :: interrupt
     procedure(interruptTask                    ), intent(inout), pointer :: functionInterrupt
     integer                                     , intent(in   )          :: propertyType
-    class    (nodeComponentCGM             )               , pointer     :: CGM
+    class    (nodeComponentCGM                 )               , pointer :: CGM
     !$GLC attributes unused :: interrupt, functionInterrupt, propertyType
 
     CGM => node%CGM()
@@ -240,7 +240,7 @@ contains
     Limit the energy radiated from the hot halo such that the time available for cooling does not exceed the cooling time of the hot
     halo gas at the outer radius of the hot halo.
     !!}
-    use :: Galacticus_Nodes                 , only : nodeComponentCGM                 , nodeComponentBasic
+    use :: Galacticus_Nodes                 , only : nodeComponentCGM                     , nodeComponentBasic
     use :: Abundances_Structure             , only : abundances
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances                   , Chemicals_Property_Count
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Fraction_Conversion
@@ -362,11 +362,11 @@ contains
        ! Component has not yet been created - therefore we do not need to do anything here.
     class default
        CGMParent => node%parent%CGM(autoCreate=.true.)
-       call CGM%floatRank0MetaPropertySet(                                                                    &
-            &                                                                          self%energyRadiatedID, &
-            &                                 +CGM      %floatRank0MetaPropertyGet(self%energyRadiatedID)     &
-            &                                 +CGMParent%floatRank0MetaPropertyGet(self%energyRadiatedID)     &
-            &                                )
+       call CGM%floatRank0MetaPropertySet(                                                            &
+            &                                                                  self%energyRadiatedID, &
+            &                             +CGM      %floatRank0MetaPropertyGet(self%energyRadiatedID) &
+            &                             +CGMParent%floatRank0MetaPropertyGet(self%energyRadiatedID) &
+            &                            )
     end select
     return
   end subroutine coolingEnergyRadiatedNodePromote
@@ -388,10 +388,10 @@ contains
     type is (nodeComponentCGM)
        ! Hot halo does not exist - nothing to do here.
     class default
-       call CGM%floatRank0MetaPropertySet(                            &
-            &                                  self%energyRadiatedID, &
-            &                                 +0.0d0                  &
-            &                                )
+       call CGM%floatRank0MetaPropertySet(                        &
+            &                              self%energyRadiatedID, &
+            &                             +0.0d0                  &
+            &                            )
     end select
     return
   end subroutine coolingEnergyRadiatedGalaxiesMerge
@@ -407,8 +407,8 @@ contains
     use :: ISO_Varying_String        , only : char
     use :: Function_Classes          , only : functionClass
     implicit none
-    class           (*                )    , intent(inout) :: self
-    class           (nodeComponentCGM )    , intent(inout) :: CGM
+    class           (*                    ), intent(inout) :: self
+    class           (nodeComponentCGM     ), intent(inout) :: CGM
     double precision                       , intent(in   ) :: massRate
     class           (nodeComponentBasic   ), pointer       :: basic
     type            (treeNode             ), pointer       :: node

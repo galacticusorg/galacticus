@@ -313,8 +313,8 @@ contains
           call Circumgalactic_Medium_Gas_Composition(node,abundancesGas                  )
        end if
        ! Get density and temperature.
-       coordinates             =  [radius,0.0d0,0.0d0]
-       massDistribution_       => node%massDistribution(componentTypeCGM,massTypeGaseous)
+       coordinates       =  [radius,0.0d0,0.0d0]
+       massDistribution_ => node%massDistribution(componentTypeCGM,massTypeGaseous)
        if     (                                                             &
             &   radius                                             <= 0.0d0 &
             &  .and.                                                        &

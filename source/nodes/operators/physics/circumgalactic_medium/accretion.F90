@@ -147,8 +147,8 @@ contains
     !!{RST
     Initialize the :term:`CGM` content of a node.
     !!}
-    use :: Accretion_Halos , only : accretionModeTotal     , accretionModeHot
-    use :: Galacticus_Nodes, only : nodeComponentCGM       , nodeComponentBasic, nodeComponentSpin, nodeEvent, &
+    use :: Accretion_Halos , only : accretionModeTotal       , accretionModeHot
+    use :: Galacticus_Nodes, only : nodeComponentCGM         , nodeComponentBasic, nodeComponentSpin, nodeEvent, &
          &                          nodeEventSubhaloPromotion
     implicit none
     class           (nodeOperatorCGMAccretion), intent(inout), target  :: self
@@ -207,12 +207,12 @@ contains
     !!}
     use :: Abundances_Structure         , only : zeroAbundances
     use :: Chemical_Abundances_Structure, only : zeroChemicalAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentCGM, nodeComponentCGMStandard
+    use :: Galacticus_Nodes             , only : nodeComponentCGM      , nodeComponentCGMStandard
     implicit none
     class(nodeOperatorCGMAccretion), intent(inout) :: self
     type (treeNode                ), intent(inout) :: node
     type (treeNode                ), pointer       :: nodeParent
-    class(nodeComponentCGM        ), pointer       :: CGMParent, CGM
+    class(nodeComponentCGM        ), pointer       :: CGMParent , CGM
 
     nodeParent => node      %parent
     CGMParent  => nodeParent%CGM()
@@ -233,33 +233,33 @@ contains
                & call CGM%         chemicalsSet      (zeroChemicalAbundances)
        end if
        ! Transfer CGM from the parent node.
-       call        CGM%          unaccretedMassSet(                                           &
-            &                                          +CGM      %unaccretedMass           () &
-            &                                          +CGMParent%unaccretedMass           () &
-            &                                         )
-       call        CGM%                    massSet(                                           &
-            &                                          +CGM      %          mass           () &
-            &                                          +CGMParent%          mass           () &
-            &                                     )
-       if (CGM%         angularMomentumIsSettable())                                          &
-            & call CGM%         angularMomentumSet(                                           &
-            &                                           CGM      %          angularMomentum() &
-            &                                          +CGMParent%          angularMomentum() &
-            &                                     )
-       if (CGM%    unaccretedAbundancesIsSettable())                                          &
-            & call CGM%    unaccretedAbundancesSet(                                           &
-            &                                           CGM      %unaccretedAbundances     () &
-            &                                          +CGMParent%unaccretedAbundances     () &
-            &                                         )
-       call        CGM% abundancesSet             (                                           &
-            &                                          +CGM      %          abundances     () &
-            &                                          +CGMParent%          abundances     () &
-            &                                     )
-       if (CGM%               chemicalsIsSettable())                                          &
-            & call CGM%               chemicalsSet(                                           &
-            &                                           CGM      %          chemicals      () &
-            &                                          +CGMParent%          chemicals      () &
-            &                                         )
+       call        CGM%      unaccretedMassSet(                                  &
+            &                                  +CGM      %      unaccretedMass() &
+            &                                  +CGMParent%      unaccretedMass() &
+            &                                 )
+       call        CGM%                massSet(                                  &
+            &                                  +CGM      %                mass() &
+            &                                  +CGMParent%                mass() &
+            &                                 )
+       if (CGM%     angularMomentumIsSettable())                                 &
+            & call CGM%     angularMomentumSet(                                  &
+            &                                   CGM      %     angularMomentum() &
+            &                                  +CGMParent%     angularMomentum() &
+            &                                 )
+       if (CGM%unaccretedAbundancesIsSettable())                                 &
+            & call CGM%unaccretedAbundancesSet(                                  &
+            &                                   CGM      %unaccretedAbundances() &
+            &                                  +CGMParent%unaccretedAbundances() &
+            &                                 )
+       call        CGM%          abundancesSet(                                  &
+            &                                  +CGM      %          abundances() &
+            &                                  +CGMParent%          abundances() &
+            &                                 )
+       if (CGM%           chemicalsIsSettable())                                 &
+            & call CGM%           chemicalsSet(                                  &
+            &                                   CGM      %          chemicals () &
+            &                                  +CGMParent%          chemicals () &
+            &                                 )
     end select
     return
   end subroutine cgmAccretionNodePromote
@@ -276,8 +276,8 @@ contains
     class           (nodeOperatorCGMAccretion), intent(inout) :: self
     type            (treeNode                ), intent(inout) :: node
     type            (treeNode                ), pointer       :: nodeParent
-    class           (nodeComponentCGM        ), pointer       :: CGMParent                  , CGM
-    class           (nodeComponentBasic      ), pointer       :: basicParent                , basic
+    class           (nodeComponentCGM        ), pointer       :: CGMParent                    , CGM
+    class           (nodeComponentBasic      ), pointer       :: basicParent                  , basic
     class           (nodeComponentSpin       ), pointer       :: spinParent
     type            (abundances              ), save          :: massMetalsUnaccretedReservoir, massMetalsReaccreted
     type            (chemicalAbundances      ), save          :: massChemicalsAccreted        , fractionChemicalsAccreted, &
@@ -419,7 +419,7 @@ contains
     use :: Chemical_Abundances_Structure, only : zeroChemicalAbundances
     use :: Error                        , only : Error_Report
     use :: Abundances_Structure         , only : zeroAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentCGM  , nodeComponentSpin, nodeComponentBasic
+    use :: Galacticus_Nodes             , only : nodeComponentCGM      , nodeComponentSpin, nodeComponentBasic
     use :: ISO_Varying_String           , only : char
     use :: Function_Classes             , only : functionClass
     implicit none
@@ -427,7 +427,7 @@ contains
     type (treeNode          ), intent(inout), target :: node
     type (treeNode          ), pointer               :: nodeHost
     class(nodeComponentBasic), pointer               :: basicHost
-    class(nodeComponentCGM  ), pointer               :: CGMHost, CGM
+    class(nodeComponentCGM  ), pointer               :: CGMHost  , CGM
     class(nodeComponentSpin ), pointer               :: spinHost
 
     select type (self)
@@ -444,53 +444,53 @@ contains
           CGMHost   => nodeHost%CGM       (autoCreate=.true.)
           spinHost  => nodeHost%spin      (                 )
           ! Move the hot halo to the host.
-          call        CGMHost%                    massSet(                                         &
-               &                                              +CGMHost%          mass           () &
-               &                                              +CGM    %          mass           () &
-               &                                             )
-          call        CGMHost%          unaccretedMassSet(                                         &
-               &                                               CGMHost%unaccretedMass           () &
-               &                                              +CGM    %unaccretedMass           () &
-               &                                         )
-          if (CGMHost%         angularMomentumIsSettable())                                          &
-               & call CGMHost%         angularMomentumSet(                                           &
-               &                                               CGMHost  %          angularMomentum() &
-               &                                              +CGM      %          mass           () &
-               &                                              *spinHost %          angularMomentum() &
-               &                                              /basicHost%          mass           () &
-               &                                             )
-          call        CGMHost%              abundancesSet(                                         &
-               &                                              +CGMHost%          abundances     () &
-               &                                              +CGM    %          abundances     () &
-               &                                         )
-          if (CGMHost%    unaccretedAbundancesIsSettable())                                        &
-               & call CGMHost%    unaccretedAbundancesSet(                                         &
-               &                                               CGMHost%unaccretedAbundances     () &
-               &                                              +CGM    %unaccretedAbundances     () &
-               &                                         )
-          if (CGMHost%               chemicalsIsSettable())                                        &
-               & call CGMHost%               chemicalsSet(                                         &
-               &                                               CGMHost%          chemicals      () &
-               &                                              +CGM    %          chemicals      () &
-               &                                             )
-          call        CGM    %                    massSet(                                             &
-               &                                               0.0d0                                   &
-               &                                         )
-          if (CGM   %          angularMomentumIsSettable())                                            &
-               & call CGM    %         angularMomentumSet(                                             &
-               &                                               0.0d0                                   &
-               &                                             )
-          call        CGM    %              abundancesSet(                                             &
-               &                                               zeroAbundances                          &
-               &                                         )
-          if (CGM        %unaccretedAbundancesIsSettable())                                            &
-               & call CGM    %    unaccretedAbundancesSet(                                             &
-               &                                               zeroAbundances                          &
-               &                                         )
-          if (CGM    %               chemicalsIsSettable())                                            &
-               & call CGM    %               chemicalsSet(                                             &
-               &                                               zeroChemicalAbundances                  &
-               &                                             )
+          call        CGMHost%                massSet(                                       &
+               &                                      +CGMHost  %          mass           () &
+               &                                      +CGM      %          mass           () &
+               &                                     )
+          call        CGMHost%      unaccretedMassSet(                                       &
+               &                                       CGMHost  %unaccretedMass           () &
+               &                                      +CGM      %unaccretedMass           () &
+               &                                     )
+          if (CGMHost%     angularMomentumIsSettable())                                      &
+               & call CGMHost%     angularMomentumSet(                                       &
+               &                                       CGMHost  %          angularMomentum() &
+               &                                      +CGM      %          mass           () &
+               &                                      *spinHost %          angularMomentum() &
+               &                                      /basicHost%          mass           () &
+               &                                     )
+          call        CGMHost%          abundancesSet(                                       &
+               &                                      +CGMHost  %          abundances     () &
+               &                                      +CGM      %          abundances     () &
+               &                                     )
+          if (CGMHost%unaccretedAbundancesIsSettable())                                      &
+               & call CGMHost%unaccretedAbundancesSet(                                       &
+               &                                       CGMHost  %unaccretedAbundances     () &
+               &                                      +CGM      %unaccretedAbundances     () &
+               &                                     )
+          if (CGMHost%           chemicalsIsSettable())                                      &
+               & call CGMHost%           chemicalsSet(                                       &
+               &                                       CGMHost  %          chemicals      () &
+               &                                      +CGM      %          chemicals      () &
+               &                                     )
+          call        CGM    %                massSet(                                       &
+               &                                                 0.0d0                       &
+               &                                     )
+          if (CGM   %      angularMomentumIsSettable())                                      &
+               & call CGM    %     angularMomentumSet(                                       &
+               &                                                 0.0d0                       &
+               &                                     )
+          call        CGM    %          abundancesSet(                                       &
+               &                                                 zeroAbundances              &
+               &                                     )
+          if (CGM    %unaccretedAbundancesIsSettable())                                      &
+               & call CGM    %unaccretedAbundancesSet(                                       &
+               &                                                 zeroAbundances              &
+               &                                     )
+          if (CGM    %           chemicalsIsSettable())                                      &
+               & call CGM    %           chemicalsSet(                                       &
+               &                                                 zeroChemicalAbundances      &
+               &                                     )
        end select
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorCGMAccretion] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
@@ -563,25 +563,25 @@ contains
     ! not applied - the corresponding metal rates are skipped also, so that metals can not be added to, or removed from, gas which
     ! is not present.
     if (rateMassAccretionHot    > 0.0d0 .or. CGM%          mass() > 0.0d0 .or. self%allowNegativeCGMMass) then
-       call CGM%                massRate(rateMassAccretionHot            ,interrupt,functionInterrupt)
-       call CGM%          abundancesRate(rateMetalsAccretionHot          ,interrupt,functionInterrupt)
+       call        CGM%                massRate(rateMassAccretionHot            ,interrupt,functionInterrupt)
+       call        CGM%          abundancesRate(rateMetalsAccretionHot          ,interrupt,functionInterrupt)
     end if
     if (rateMassAccretionCold   > 0.0d0 .or. CGM%      massCold() > 0.0d0 .or. self%allowNegativeCGMMass) then
-       call CGM%            massColdRate(rateMassAccretionCold           ,interrupt,functionInterrupt)
-       call CGM%      abundancesColdRate(rateMetalsAccretionCold         ,interrupt,functionInterrupt)
+       call        CGM%            massColdRate(rateMassAccretionCold           ,interrupt,functionInterrupt)
+       call        CGM%      abundancesColdRate(rateMetalsAccretionCold         ,interrupt,functionInterrupt)
     end if
     if (rateMassAccretionFailed > 0.0d0 .or. CGM%unaccretedMass() > 0.0d0 .or. self%allowNegativeCGMMass) then
-       call CGM%      unaccretedMassRate(rateMassAccretionFailed         ,interrupt,functionInterrupt)
+       call        CGM%      unaccretedMassRate(rateMassAccretionFailed         ,interrupt,functionInterrupt)
        ! Only accumulate the rate of change of unaccreted abundances if the hot halo component tracks them. (For a component that
        ! does not, setting a non-zero rate triggers an interrupt to create the component - which already exists, so evolution would
        ! never proceed.)
-       if (CGM%unaccretedAbundancesIsSettable())                                                           &
-            & call CGM%unaccretedAbundancesRate(rateMetalsAccretionFailed    ,interrupt,functionInterrupt)
+       if (CGM%unaccretedAbundancesIsSettable())                                                              &
+            & call CGM%unaccretedAbundancesRate(rateMetalsAccretionFailed       ,interrupt,functionInterrupt)
     end if
     if (self%countChemicals > 0) &
-         & call CGM%           chemicalsRate(rateChemicalsAccretionHot       ,interrupt,functionInterrupt)
-    call        CGM%     angularMomentumRate(rateAngularMomentumAccretionHot ,interrupt,functionInterrupt)
-    call        CGM% angularMomentumColdRate(rateAngularMomentumAccretionCold,interrupt,functionInterrupt)
+         & call    CGM%           chemicalsRate(rateChemicalsAccretionHot       ,interrupt,functionInterrupt)
+    call           CGM%     angularMomentumRate(rateAngularMomentumAccretionHot ,interrupt,functionInterrupt)
+    call           CGM% angularMomentumColdRate(rateAngularMomentumAccretionCold,interrupt,functionInterrupt)
     return
   end subroutine cgmAccretionDifferentialEvolution
   

@@ -239,10 +239,10 @@ contains
                   &               +exp(-max(0.0d0,basicHost      %time()-self%timeStart)/self%timescaleFuel) &
                   &               -exp(-max(0.0d0,basicParentHost%time()-self%timeStart)/self%timescaleFuel) &
                   &              )
-             call CGMHost%outflowedMassSet(                               &
-                  &                            +CGMHost%outflowedMass()   &
-                  &                            +            massOutflowed &
-                  &                           )
+             call CGMHost%outflowedMassSet(                           &
+                  &                        +CGMHost%outflowedMass()   &
+                  &                        +            massOutflowed &
+                  &                       )
              if (self%trackAbundances) then
                 abundancesOutflowed=+(                                       &
                      &                -(                                     &
@@ -286,10 +286,10 @@ contains
                      &               )                                       &
                      &              *self%timescaleFuel                      &
                      &              /self%timescaleOutflow
-                call CGMHost%outflowedAbundancesSet(                                     &
-                     &                                  +CGMHost%outflowedAbundances()   &
-                     &                                  +            abundancesOutflowed &
-                     &                                 )
+                call CGMHost%outflowedAbundancesSet(                                 &
+                     &                              +CGMHost%outflowedAbundances()   &
+                     &                              +            abundancesOutflowed &
+                     &                             )
              end if
              nodeWalk => nodeWalk%parent
           end do

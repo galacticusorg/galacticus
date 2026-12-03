@@ -116,8 +116,8 @@ contains
     Initializes the tree node hot halo methods module.
     !!}
     use :: Abundances_Structure, only : Abundances_Property_Count
-    use :: Galacticus_Nodes    , only : defaultCGMComponent  , nodeComponentCGMColdMode
-    use :: Input_Parameters    , only : inputParameter       , inputParameters
+    use :: Galacticus_Nodes    , only : defaultCGMComponent      , nodeComponentCGMColdMode
+    use :: Input_Parameters    , only : inputParameter           , inputParameters
     implicit none
     type(inputParameters         ), intent(inout) :: parameters
     type(nodeComponentCGMColdMode)                :: CGM
@@ -145,11 +145,11 @@ contains
     !!{RST
     Initializes the tree node hot halo cold mode methods module.
     !!}
-    use :: Events_Hooks                         , only : nodePromotionEvent      , satelliteMergerEvent, openMPThreadBindingAtLevel, dependencyRegEx, &
-         &                                               dependencyDirectionAfter, haloFormationEvent
+    use :: Events_Hooks                                      , only : nodePromotionEvent                    , satelliteMergerEvent, openMPThreadBindingAtLevel, dependencyRegEx, &
+         &                                                            dependencyDirectionAfter              , haloFormationEvent
     use :: Galacticus_Nodes                                  , only : defaultCGMComponent
     use :: Circumgalactic_Medium_Cold_Mode_Density_Core_Radii, only : circumgalacticMediumColdModeCoreRadius
-    use :: Input_Parameters                                  , only : inputParameter          , inputParameters
+    use :: Input_Parameters                                  , only : inputParameter                        , inputParameters
     implicit none
     type(inputParameters), intent(inout) :: parameters
     type(dependencyRegEx), dimension(1)  :: dependencies
@@ -178,7 +178,7 @@ contains
     !!{RST
     Uninitializes the tree node hot halo cold mode methods module.
     !!}
-    use :: Events_Hooks    , only : nodePromotionEvent     , satelliteMergerEvent, haloFormationEvent
+    use :: Events_Hooks    , only : nodePromotionEvent , satelliteMergerEvent, haloFormationEvent
     use :: Galacticus_Nodes, only : defaultCGMComponent
     implicit none
 
@@ -203,7 +203,7 @@ contains
     Set scales for properties of ``node``.
     !!}
     use :: Abundances_Structure, only : unitAbundances
-    use :: Galacticus_Nodes    , only : nodeComponentBasic     , nodeComponentCGM, nodeComponentCGMColdMode, treeNode, &
+    use :: Galacticus_Nodes    , only : nodeComponentBasic , nodeComponentCGM, nodeComponentCGMColdMode, treeNode, &
          &                              defaultCGMComponent
     implicit none
     type            (treeNode          ), intent(inout), pointer :: node
@@ -319,29 +319,29 @@ contains
        basicHost => nodeHost%basic     (                 )
        spinHost  => nodeHost%spin      (                 )
        ! Move the cold mode to the host.
-       call CGMHost%               massSet(                                 &
-            &                                   CGMHost  %mass           () &
-            &                                  +CGM      %massCold       () &
-            &                                 )
-       call CGMHost%    angularMomentumSet(                                   &
-            &                                   CGMHost    %angularMomentum() &
-            &                                  +CGM        %massCold       () &
-            &                                  *spinHost   %angularMomentum() &
-            &                                  /basicHost  %mass           () &
-            &                                 )
-       call CGM    %           massColdSet(                                     &
-            &                                   0.0d0                           &
-            &                                 )
-       call CGM    %angularMomentumColdSet(                                     &
-            &                                   0.0d0                           &
-            &                                 )
-       call CGMHost%         abundancesSet(                                 &
-            &                                   CGMHost  %abundances     () &
-            &                                  +CGM      %abundancesCold () &
-            &                                 )
-       call CGM    %     abundancesColdSet(                                     &
-            &                                  zeroAbundances                   &
-            &                                 )
+       call CGMHost%               massSet(                             &
+            &                               CGMHost  %mass           () &
+            &                              +CGM      %massCold       () &
+            &                             )
+       call CGMHost%    angularMomentumSet(                             &
+            &                               CGMHost  %angularMomentum() &
+            &                              +CGM      %massCold       () &
+            &                              *spinHost %angularMomentum() &
+            &                              /basicHost%mass           () &
+            &                             )
+       call CGM    %           massColdSet(                             &
+            &                                        0.0d0              &
+            &                             )
+       call CGM    %angularMomentumColdSet(                             &
+            &                                        0.0d0              &
+            &                             )
+       call CGMHost%         abundancesSet(                             &
+            &                               CGMHost  %abundances     () &
+            &                              +CGM      %abundancesCold () &
+            &                             )
+       call CGM    %     abundancesColdSet(                             &
+            &                                       zeroAbundances      &
+            &                             )
     end select
     return
   end subroutine satelliteMerger
@@ -365,18 +365,18 @@ contains
     ! and perform other changes needed prior to promotion.
     select type (CGMParent)
     class is (nodeComponentCGMColdMode)
-       call CGM%           massColdSet(                                      &
-            &                                CGM      %massCold           () &
-            &                               +CGMParent%massCold           () &
-            &                              )
-       call CGM%angularMomentumColdSet(                                      &
-            &                                CGM      %angularMomentumCold() &
-            &                               +CGMParent%angularMomentumCold() &
-            &                              )
-       call CGM%     abundancesColdSet(                                      &
-            &                                CGM      %abundancesCold     () &
-            &                               +CGMParent%abundancesCold     () &
-            &                              )
+       call CGM%           massColdSet(                                 &
+            &                           CGM      %massCold           () &
+            &                          +CGMParent%massCold           () &
+            &                         )
+       call CGM%angularMomentumColdSet(                                 &
+            &                           CGM      %angularMomentumCold() &
+            &                          +CGMParent%angularMomentumCold() &
+            &                         )
+       call CGM%     abundancesColdSet(                                 &
+            &                           CGM      %abundancesCold     () &
+            &                          +CGMParent%abundancesCold     () &
+            &                         )
     end select
     return
   end subroutine nodePromotion
@@ -385,8 +385,8 @@ contains
     !!{RST
     Updates the hot halo gas distribution at a formation event, if requested.
     !!}
-    use :: Abundances_Structure            , only : abundances          , zeroAbundances
-    use :: Galacticus_Nodes                , only : nodeComponentCGM    , nodeComponentCGMColdMode, treeNode
+    use :: Abundances_Structure            , only : abundances              , zeroAbundances
+    use :: Galacticus_Nodes                , only : nodeComponentCGM        , nodeComponentCGMColdMode, treeNode
     use :: Node_Component_CGM_Standard_Data, only : outflowReturnOnFormation
     implicit none
     class(*               ), intent(inout) :: self
@@ -402,27 +402,27 @@ contains
     select type (CGM)
     class is (nodeComponentCGMColdMode)
        ! Transfer mass, angular momentum and abundances.
-       call CGM%                    massSet(                                    &
-            &                                    CGM%         mass           () &
-            &                                   +CGM%outflowedMass           () &
-            &                                  )
-       call CGM%         angularMomentumSet(                                    &
-            &                                    CGM%         angularMomentum() &
-            &                                   +CGM%outflowedAngularMomentum() &
-            &                                  )
-       call CGM%              abundancesSet(                                    &
-            &                                    CGM%         abundances     () &
-            &                                   +CGM%outflowedAbundances     () &
-            &                                  )
-       call CGM%           outflowedMassSet(                                        &
-            &                                    0.0d0                              &
-            &                                  )
-       call CGM%outflowedAngularMomentumSet(                                        &
-            &                                    0.0d0                              &
-            &                                  )
-       call CGM%     outflowedAbundancesSet(                                        &
-            &                                    zeroAbundances                     &
-            &                                  )
+       call CGM%                    massSet(                                &
+            &                                CGM%         mass           () &
+            &                               +CGM%outflowedMass           () &
+            &                              )
+       call CGM%         angularMomentumSet(                                &
+            &                                CGM%         angularMomentum() &
+            &                               +CGM%outflowedAngularMomentum() &
+            &                              )
+       call CGM%              abundancesSet(                                &
+            &                                CGM%         abundances     () &
+            &                               +CGM%outflowedAbundances     () &
+            &                              )
+       call CGM%           outflowedMassSet(                                &
+            &                                    0.0d0                      &
+            &                              )
+       call CGM%outflowedAngularMomentumSet(                                &
+            &                                    0.0d0                      &
+            &                              )
+       call CGM%     outflowedAbundancesSet(                                &
+            &                                    zeroAbundances             &
+            &                              )
     end select
     return
   end subroutine haloFormation
@@ -476,8 +476,8 @@ contains
     use :: Galacticus_Nodes          , only : nodeComponentCGMStandard, nodeComponentCGMColdMode
     use :: Galactic_Structure_Options, only : enumerationWeightByType , enumerationComponentTypeType, enumerationMassTypeType  , componentTypeCGMCold, &
          &                                    massTypeGaseous
-    use :: Mass_Distributions        , only : massDistributionClass       , kinematicsDistributionLocal , massDistributionComposite, massDistributionList , &
-         &                                    massDistributionMatches_    , massDistributionListAcquire
+    use :: Mass_Distributions        , only : massDistributionClass   , kinematicsDistributionLocal , massDistributionComposite, massDistributionList , &
+         &                                    massDistributionMatches_, massDistributionListAcquire
     implicit none
     class  (massDistributionClass       ), pointer                 :: massDistributionHotMode   , massDistributionColdMode, &
          &                                                            massDistribution_
@@ -493,11 +493,11 @@ contains
     select type (self)
     class is (nodeComponentCGMColdMode)
        if (massDistributionMatches_(componentTypeCGMCold,massTypeGaseous,componentType,massType)) then
-          massDistributionColdMode => circumgalacticMediumColdModeMassDistribution_                             %get             (self%hostNode         ,weightBy,weightIndex)
+          massDistributionColdMode => circumgalacticMediumColdModeMassDistribution_%get(self%hostNode,weightBy,weightIndex)
        else
           massDistributionColdMode => null()
        end if
-       massDistributionHotMode     => self                            %nodeComponentCGMStandard%massDistribution(componentType,massType,weightBy,weightIndex)
+       massDistributionHotMode     => self%nodeComponentCGMStandard%massDistribution(componentType,massType,weightBy,weightIndex)
        if (associated(massDistributionColdMode)) then
           allocate(kinematicsDistribution_)
           !![

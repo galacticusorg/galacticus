@@ -88,9 +88,9 @@ contains
     Default constructor for the ``virialFraction`` hot halo mass distribution core radius class.
     !!}
     implicit none
-    type            (circumgalacticMediumCoreRadiusVirialFraction)                           :: self
-    double precision                                                 , intent(in   )         :: coreRadiusOverVirialRadius
-    class           (darkMatterHaloScaleClass                       ), intent(in   ), target :: darkMatterHaloScale_
+    type            (circumgalacticMediumCoreRadiusVirialFraction)                        :: self
+    double precision                                              , intent(in   )         :: coreRadiusOverVirialRadius
+    class           (darkMatterHaloScaleClass                    ), intent(in   ), target :: darkMatterHaloScale_
     !![
     <constructorAssign variables="coreRadiusOverVirialRadius, *darkMatterHaloScale_"/>
     !!]

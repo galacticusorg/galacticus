@@ -24,7 +24,7 @@ An implementation of the hot halo mass distribution class which uses the "hydros
 !!}
 
   use :: Circumgalactic_Medium_Mass_Distributions_Core_Radii, only : circumgalacticMediumCoreRadiusClass
-  use :: Circumgalactic_Medium_Temperature_Profiles         , only : circumgalacticMediumTemperatureProfile             , circumgalacticMediumTemperatureProfileClass
+  use :: Circumgalactic_Medium_Temperature_Profiles         , only : circumgalacticMediumTemperatureProfile, circumgalacticMediumTemperatureProfileClass
 
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionEnzoHydrostatic" docformat="rst">
@@ -36,7 +36,10 @@ An implementation of the hot halo mass distribution class which uses the "hydros
       \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1} r^{-1} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}
       r_\mathrm{core}^{-1} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
 
-   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see :galacticus-class:`circumgalacticMediumCoreRadius`). The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO` hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
+   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
+   :galacticus-class:`circumgalacticMediumCoreRadius`). The profile is normalized such that the current mass in the hot gas
+   profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO`
+   hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
    </description>
   </circumgalacticMediumMassDistribution>
   !!]
@@ -119,8 +122,8 @@ contains
     !!{RST
     Return the Enzo hydrostatic hot halo mass distribution for the given ``node``.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentCGM           , treeNode
-    use :: Galactic_Structure_Options, only : componentTypeCGM           , massTypeGaseous, weightByMass
+    use :: Galacticus_Nodes          , only : nodeComponentCGM               , treeNode
+    use :: Galactic_Structure_Options, only : componentTypeCGM               , massTypeGaseous, weightByMass
     use :: Mass_Distributions        , only : massDistributionEnzoHydrostatic
     implicit none
     class           (massDistributionClass                              ), pointer                 :: massDistribution_
@@ -142,10 +145,10 @@ contains
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
     ! Get properties of the hot halo.
-    radiusScale =  self   %circumgalacticMediumCoreRadius_%radius     (node)
-    CGM         => node                                   %CGM        (    )
-    radiusOuter =  CGM                                    %outerRadius(    )
-    mass        =  CGM                                    %mass       (    )
+    radiusScale =  self%circumgalacticMediumCoreRadius_%radius     (node)
+    CGM         => node                                %CGM        (    )
+    radiusOuter =  CGM                                 %outerRadius(    )
+    mass        =  CGM                                 %mass       (    )
     ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
@@ -157,13 +160,13 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionEnzoHydrostatic(                                             &amp;
-             &amp;                     mass                 =     mass                , &amp;
-             &amp;                     radiusOuter          =     radiusOuter         , &amp;
-             &amp;                     radiusScale          =     radiusScale         , &amp;
-             &amp;                     truncateAtOuterRadius=.not.untruncated_        , &amp;
+           massDistributionEnzoHydrostatic(                                         &amp;
+             &amp;                     mass                 =     mass            , &amp;
+             &amp;                     radiusOuter          =     radiusOuter     , &amp;
+             &amp;                     radiusScale          =     radiusScale     , &amp;
+             &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
              &amp;                     componentType        =     componentTypeCGM, &amp;
-             &amp;                     massType             =     massTypeGaseous       &amp;
+             &amp;                     massType             =     massTypeGaseous   &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

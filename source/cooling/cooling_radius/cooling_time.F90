@@ -98,28 +98,28 @@ contains
     <referenceConstruct owner="self" object="radiation" constructor="radiationFieldCosmicMicrowaveBackground(self%cosmologyFunctions_)"/>
     !!]
     ! Check that required components are gettable.
-    if     (                                                                                                             &
-         &  .not.(                                                                                                       &
-         &         defaultCGMComponent%       massIsGettable() .and.                                                     &
-         &         defaultCGMComponent% abundancesIsGettable() .and.                                                     &
-         &         defaultCGMComponent%outerRadiusIsGettable() .and.                                                     &
-         &        (defaultCGMComponent%  chemicalsIsGettable() .or.  self%chemicalsCount == 0)                           &
-         &       )                                                                                                       &
-         & ) call Error_Report                                                                                           &
-         & (                                                                                                             &
-         &  'This method requires that the "mass", "abundances", "outerRadius", and "chemicals" '//                      &
-         &  '(if any chemicals are being used) properties of the hot halo are gettable.'         //                      &
-         &  Component_List(                                                                                              &
-         &                 'CGM'                                                                                  ,      &
-         &                  defaultCGMComponent%massAttributeMatch       (requireGettable=.true.                 )       &
-         &                 .intersection.                                                                                &
-         &                  defaultCGMComponent%abundancesAttributeMatch (requireGettable=.true.                 )       &
-         &                 .intersection.                                                                                &
-         &                  defaultCGMComponent%outerRadiusAttributeMatch(requireGettable=.true.                 )       &
-         &                 .intersection.                                                                                &
-         &                  defaultCGMComponent%chemicalsAttributeMatch  (requireGettable=self%chemicalsCount > 0)       &
-         &                )                                                                                           // &
-         &  {introspection:location}                                                                                     &
+    if     (                                                                                                         &
+         &  .not.(                                                                                                   &
+         &         defaultCGMComponent%       massIsGettable() .and.                                                 &
+         &         defaultCGMComponent% abundancesIsGettable() .and.                                                 &
+         &         defaultCGMComponent%outerRadiusIsGettable() .and.                                                 &
+         &        (defaultCGMComponent%  chemicalsIsGettable() .or.  self%chemicalsCount == 0)                       &
+         &       )                                                                                                   &
+         & ) call Error_Report                                                                                       &
+         & (                                                                                                         &
+         &  'This method requires that the "mass", "abundances", "outerRadius", and "chemicals" '//                  &
+         &  '(if any chemicals are being used) properties of the hot halo are gettable.'         //                  &
+         &  Component_List(                                                                                          &
+         &                 'CGM'                                                                                  ,  &
+         &                  defaultCGMComponent%massAttributeMatch       (requireGettable=.true.                 )   &
+         &                 .intersection.                                                                            &
+         &                  defaultCGMComponent%abundancesAttributeMatch (requireGettable=.true.                 )   &
+         &                 .intersection.                                                                            &
+         &                  defaultCGMComponent%outerRadiusAttributeMatch(requireGettable=.true.                 )   &
+         &                 .intersection.                                                                            &
+         &                  defaultCGMComponent%chemicalsAttributeMatch  (requireGettable=self%chemicalsCount > 0)   &
+         &                )                                                                                       // &
+         &  {introspection:location}                                                                                 &
          & )
     return
   end subroutine coolingTimeInitialize

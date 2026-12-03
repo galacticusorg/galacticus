@@ -41,7 +41,7 @@ contains
     use :: Abundances_Structure             , only : abundances
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Fraction_Conversion
-    use :: Galacticus_Nodes                 , only : nodeComponentCGM                 , treeNode
+    use :: Galacticus_Nodes                 , only : nodeComponentCGM                     , treeNode
     implicit none
     type            (treeNode          ), intent(inout)           :: node
     type            (abundances        ), intent(  out)           :: abundancesGas

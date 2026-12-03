@@ -137,7 +137,7 @@ contains
     !!}
     use :: Abundances_Structure         , only : abundances
     use :: Chemical_Abundances_Structure, only : chemicalAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentCGM       , treeNode
+    use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentCGM           , treeNode
     use :: Mass_Distributions           , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates                  , only : coordinateSpherical  , assignment(=)
     use :: Galactic_Structure_Options   , only : componentTypeCGM     , massTypeGaseous
@@ -145,14 +145,14 @@ contains
     class           (coolingRadiusBetaProfile   ), intent(inout)           :: self
     type            (treeNode                   ), intent(inout)           :: node
     double precision                             , intent(in   ), optional :: time
-    double precision                             , intent(  out)           :: timeAvailable          , outerRadius            , &
+    double precision                             , intent(  out)           :: timeAvailable          , outerRadius     , &
          &                                                                    coolingTimeZero        , coolingTimeOuter
     class           (nodeComponentBasic         ), pointer                 :: basic
     class           (nodeComponentCGM           ), pointer                 :: CGM
     class           (massDistributionClass      ), pointer                 :: massDistribution_
     class           (kinematicsDistributionClass), pointer                 :: kinematicsDistribution_
     type            (coordinateSpherical        )                          :: coordinates
-    double precision                                                       :: densityZero            , densityOuter           , &
+    double precision                                                       :: densityZero            , densityOuter    , &
          &                                                                    temperature
     type            (abundances                 )                          :: hotAbundances
     type            (chemicalAbundances         )                          :: chemicalFractions

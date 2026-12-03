@@ -93,7 +93,7 @@ contains
     type   (circumgalacticMediumMassDistributionRicotti2000)                        :: self
     class  (darkMatterProfileDMOClass                      ), intent(in   ), target :: darkMatterProfileDMO_
     class  (darkMatterHaloScaleClass                       ), intent(in   ), target :: darkMatterHaloScale_
-    logical                                    , save                               :: initialized          =.false.
+    logical                                                 , save                  :: initialized          =.false.
     !![
     <constructorAssign variables="*darkMatterProfileDMO_, *darkMatterHaloScale_"/>
     !!]
@@ -161,10 +161,10 @@ contains
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
     ! Compute parameters of the profile.
-    CGM               =>  node                     %CGM              (    )
-    darkMatterProfile =>  node                     %darkMatterProfile(    )
-    radiusOuter       =   CGM                      %outerRadius      (    )
-    mass              =   CGM                      %mass             (    )
+    CGM               =>  node                        %CGM              (    )
+    darkMatterProfile =>  node                        %darkMatterProfile(    )
+    radiusOuter       =   CGM                         %outerRadius      (    )
+    mass              =   CGM                         %mass             (    )
     ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
@@ -203,14 +203,14 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionBetaProfile(                                                 &amp;
-             &amp;                     beta                 =     beta                , &amp;
-             &amp;                     radiusCore           =     radiusCore          , &amp;
-             &amp;                     mass                 =     mass                , &amp;
-             &amp;                     radiusOuter          =     radiusOuter         , &amp;
-             &amp;                     truncateAtOuterRadius=.not.untruncated_        , &amp;
+           massDistributionBetaProfile(                                             &amp;
+             &amp;                     beta                 =     beta            , &amp;
+             &amp;                     radiusCore           =     radiusCore      , &amp;
+             &amp;                     mass                 =     mass            , &amp;
+             &amp;                     radiusOuter          =     radiusOuter     , &amp;
+             &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
              &amp;                     componentType        =     componentTypeCGM, &amp;
-             &amp;                     massType             =     massTypeGaseous       &amp;
+             &amp;                     massType             =     massTypeGaseous   &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

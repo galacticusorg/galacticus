@@ -306,8 +306,8 @@ contains
     ! Get the failed accretion fraction.
     failedFraction=self%failedFraction(node)
     ! Get the default cosmology.
-    basic              => node%basic       ()
-    CGM                => node%CGM         ()
+    basic              => node%basic()
+    CGM                => node%CGM  ()
     simpleAccretionRate=(self%cosmologyParameters_%OmegaBaryon()/self%cosmologyParameters_%OmegaMatter())*self%accretionHaloTotal_%accretionRate(node)*(1.0d0-failedFraction)
     ! Test for negative accretion.
     if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) then
@@ -315,8 +315,8 @@ contains
        simpleAccretionRate=0.0d0
     else
        ! Return the standard accretion rate.
-       unaccretedMass=CGM%unaccretedMass()
-       growthRate=self%accretionHaloTotal_%accretionRate(node)/self%accretionHaloTotal_%accretedMass(node)
+       unaccretedMass     =CGM%unaccretedMass()
+       growthRate         =self%accretionHaloTotal_%accretionRate(node)/self%accretionHaloTotal_%accretedMass(node)
        simpleAccretionRate=simpleAccretionRate+unaccretedMass*growthRate*(1.0d0-failedFraction)
     end if
     ! If accretion is allowed only on new growth, check for new growth and shut off accretion if growth is not new.
@@ -373,8 +373,8 @@ contains
     else
        CGM => node%CGM()
        simpleFailedAccretionRate=(self%cosmologyParameters_%OmegaBaryon()/self%cosmologyParameters_%OmegaMatter())*self%accretionHaloTotal_%accretionRate(node)*failedFraction
-       unaccretedMass=CGM%unaccretedMass()
-       growthRate=self%accretionHaloTotal_%accretionRate(node)/self%accretionHaloTotal_%accretedMass(node)
+       unaccretedMass           =CGM%unaccretedMass()
+       growthRate               =self%accretionHaloTotal_%accretionRate(node)/self%accretionHaloTotal_%accretedMass(node)
        simpleFailedAccretionRate=simpleFailedAccretionRate-unaccretedMass*growthRate*(1.0d0-failedFraction)
     end if
     ! If accretion is allowed only on new growth, check for new growth and shut off accretion if growth is not new.
@@ -494,14 +494,14 @@ contains
     massMetals        =  zeroAbundances
     isTracked         =  .false.
     useMetallicityIGM =  .false.
-    if (accretionMode /= accretionModeCold .and. CGM%abundancesIsGettable()                                        ) then
+    if (accretionMode /= accretionModeCold .and. CGM%abundancesIsGettable()                                     ) then
        isTracked=.true.
        if (CGM%mass    () > 0.0d0) then
           mass      =+mass      +CGM%mass          ()
           massMetals=+massMetals+CGM%abundances    ()
        end if
     end if
-    if (accretionMode /= accretionModeHot  .and. CGM%massColdIsGettable() .and. CGM%abundancesColdIsGettable()) then
+    if (accretionMode /= accretionModeHot  .and. CGM%  massColdIsGettable() .and. CGM%abundancesColdIsGettable()) then
        isTracked=.true.
        if (CGM%massCold() > 0.0d0) then
           mass      =+mass      +CGM%massCold      ()
@@ -563,8 +563,8 @@ contains
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
     class           (nodeComponentCGM            ), pointer       :: CGM
-    double precision                                              :: metallicityIGM    , rateReaccretionFractional, &
-         &                                                           rateMassReaccreted, rateMassFresh
+    double precision                                              :: metallicityIGM           , rateReaccretionFractional, &
+         &                                                           rateMassReaccreted       , rateMassFresh
 
     ! For the total accretion rate, sum over modes, so that gas lost from the CGM in each mode carries the metallicity of that mode's
     ! CGM.
@@ -596,17 +596,17 @@ contains
     ! reverses, moving gas from the CGM into the unaccreted reservoir, and it then carries the CGM metallicity.
     if (rateReaccretionFractional >= 0.0d0) then
        if (CGM%unaccretedAbundancesIsGettable()) then
-          simpleAccretionRateMetals=+simpleAccretionRateMetals                          &
-               &                    +CGM%unaccretedAbundances      (              )     &
+          simpleAccretionRateMetals=+simpleAccretionRateMetals                         &
+               &                    +CGM %unaccretedAbundances    (                  ) &
                &                    *rateReaccretionFractional
        else
-          simpleAccretionRateMetals=+simpleAccretionRateMetals                              &
-               &                    +self   %fractionMetalsUnaccreted  (node              ) &
+          simpleAccretionRateMetals=+simpleAccretionRateMetals                         &
+               &                    +self%fractionMetalsUnaccreted(node              ) &
                &                    *rateMassReaccreted
        end if
     else
-       simpleAccretionRateMetals   =+simpleAccretionRateMetals                              &
-            &                       +self   %fractionMetalsHalo        (node,accretionMode) &
+       simpleAccretionRateMetals   =+simpleAccretionRateMetals                         &
+            &                       +self%fractionMetalsHalo      (node,accretionMode) &
             &                       *rateMassReaccreted
     end if
     return
@@ -648,8 +648,8 @@ contains
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
     class           (nodeComponentCGM            ), pointer       :: CGM
-    double precision                                              :: metallicityIGM    , rateReaccretionFractional, &
-         &                                                           rateMassReaccreted, rateMassFresh
+    double precision                                              :: metallicityIGM                , rateReaccretionFractional, &
+         &                                                           rateMassReaccreted            , rateMassFresh
 
     basic                   => node%basic                  (                  )
     CGM                     => node%CGM                    (                  )
@@ -675,12 +675,12 @@ contains
     ! reverses, moving gas from the CGM into the unaccreted reservoir, and it then carries the CGM metallicity.
     if (rateReaccretionFractional >= 0.0d0) then
        if (CGM%unaccretedAbundancesIsGettable()) then
-          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals      &
-               &                          -CGM%unaccretedAbundances      ()     &
+          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals       &
+               &                          -CGM %unaccretedAbundances      (    ) &
                &                          *rateReaccretionFractional
        else
-          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals          &
-               &                          -self   %fractionMetalsUnaccreted  (node) &
+          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals       &
+               &                          -self%fractionMetalsUnaccreted  (node) &
                &                          *rateMassReaccreted
        end if
     else if (accretionMode == accretionModeTotal) then
@@ -693,8 +693,8 @@ contains
             &                             *CGM %unaccretedMass           (                      ) &
             &                             *self%rateReaccretionFractional(node,accretionModeCold)
     else
-       simpleFailedAccretionRateMetals   =+simpleFailedAccretionRateMetals                           &
-            &                             -self   %fractionMetalsHalo       (node,accretionMode    ) &
+       simpleFailedAccretionRateMetals   =+simpleFailedAccretionRateMetals                        &
+            &                             -self%fractionMetalsHalo       (node,accretionMode    ) &
             &                             *rateMassReaccreted
     end if
     return

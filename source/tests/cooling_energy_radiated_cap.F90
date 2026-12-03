@@ -158,9 +158,9 @@ program Test_Cooling_Energy_Radiated_Cap
      call basic  %timeSet            (                time          )
      call basic  %timeLastIsolatedSet(                time          )
      radiusOuter=darkMatterHaloScale_%radiusVirial(node)
-     call CGM%massSet            (massHotFraction(i)*massHalo(i))
-     call CGM%outerRadiusSet     (                radiusOuter   )
-     call CGM%abundancesSet      (                zeroAbundances)
+     call CGM    %massSet            (massHotFraction(i)*massHalo(i))
+     call CGM    %outerRadiusSet     (                radiusOuter   )
+     call CGM    %abundancesSet      (                zeroAbundances)
      ! Find the cooling time of the hot halo gas at the outer radius directly.
      coordinates             =  [radiusOuter,0.0d0,0.0d0]
      massDistribution_       => node                   %massDistribution      (componentTypeCGM,massTypeGaseous)

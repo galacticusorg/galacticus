@@ -102,11 +102,11 @@ contains
     Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionPatejLoeb2015` hot halo mass distribution class.
     !!}
     implicit none
-    type            (circumgalacticMediumMassDistributionPatejLoeb2015)           :: self
-    double precision                                      , intent(in   )         :: gamma                         , radiusShock
-    class           (darkMatterProfileDMOClass           ), intent(in   ), target :: darkMatterProfileDMO_
-    class           (darkMatterHaloScaleClass            ), intent(in   ), target :: darkMatterHaloScale_
-    logical                                               , save                  :: initialized           =.false.
+    type            (circumgalacticMediumMassDistributionPatejLoeb2015)                        :: self
+    double precision                                                   , intent(in   )         :: gamma                         , radiusShock
+    class           (darkMatterProfileDMOClass                        ), intent(in   ), target :: darkMatterProfileDMO_
+    class           (darkMatterHaloScaleClass                         ), intent(in   ), target :: darkMatterHaloScale_
+    logical                                                            , save                  :: initialized           =.false.
     !![
     <constructorAssign variables="gamma, radiusShock, *darkMatterProfileDMO_, *darkMatterHaloScale_"/>
     !!]
@@ -145,8 +145,8 @@ contains
     Return the :cite:t:`patej_simple_2015` hot halo mass distribution for the given ``node``.
     !!}
     use :: Mass_Distributions        , only : massDistributionPatejLoeb2015
-    use :: Galacticus_Nodes          , only : nodeComponentCGM, treeNode
-    use :: Galactic_Structure_Options, only : componentTypeCGM, massTypeGaseous, weightByMass
+    use :: Galacticus_Nodes          , only : nodeComponentCGM             , treeNode
+    use :: Galactic_Structure_Options, only : componentTypeCGM             , massTypeGaseous, weightByMass
     implicit none
     class           (massDistributionClass                            ), pointer                 :: massDistribution_
     class           (circumgalacticMediumMassDistributionPatejLoeb2015), intent(inout)           :: self
@@ -159,8 +159,8 @@ contains
     double precision                                                                             :: radiusOuter        , mass, &
          &                                                                                          radiusShock
     !![
-    <optionalArgument name="weightBy"    defaultsTo="weightByMass" />
-    <optionalArgument name="untruncated" defaultsTo=".false."      />
+    <optionalArgument name="weightBy"    defaultsTo="weightByMass"/>
+    <optionalArgument name="untruncated" defaultsTo=".false."     />
     !!]
 
     ! Assume a null distribution by default.
@@ -185,14 +185,14 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionPatejLoeb2015(                                             &amp;
-             &amp;                       mass             =     mass                , &amp;
-             &amp;                       gamma            =self%gamma               , &amp;
-	     &amp;                       radiusShock      =     radiusShock         , &amp;
-             &amp;                       radiusOuter      =     radiusOuter         , &amp;
-             &amp;                       massDistribution_=     massDistributionDMO , &amp;
-             &amp;                       componentType    =     componentTypeCGM, &amp;
-             &amp;                       massType         =     massTypeGaseous       &amp;
+           massDistributionPatejLoeb2015(                                            &amp;
+             &amp;                       mass             =     mass               , &amp;
+             &amp;                       gamma            =self%gamma              , &amp;
+	     &amp;                       radiusShock      =     radiusShock        , &amp;
+             &amp;                       radiusOuter      =     radiusOuter        , &amp;
+             &amp;                       massDistribution_=     massDistributionDMO, &amp;
+             &amp;                       componentType    =     componentTypeCGM   , &amp;
+             &amp;                       massType         =     massTypeGaseous      &amp;
              &amp;                      )
 	 </constructor>
        </referenceConstruct>
