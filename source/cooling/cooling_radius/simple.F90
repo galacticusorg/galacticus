@@ -33,7 +33,7 @@
   !![
   <coolingRadius name="coolingRadiusSimple" docformat="rst">
    <description>
-   A cooling radius class that computes the cooling radius by seeking the radius at which the time available for cooling (see :galacticus-class:`coolingTimeAvailable`) equals the cooling time (see :galacticus-class:`coolingTime`). The growth rate is determined consistently based on the slope of the density profile, the density dependence of the cooling function and the rate at which the time available for cooling is increasing. This method assumes that the cooling time is a monotonic function of radius.
+   A cooling radius class that computes the cooling radius by seeking the radius at which the time available for cooling (see :galacticus-class:`coolingTimeAvailable`) equals the cooling time (see :galacticus-class:`coolingTime`). The growth rate is determined consistently based on the slope of the density profile, the density dependence of the cooling function and the rate at which the time available for cooling is increasing. This method assumes that the cooling time is a monotonic function of radius: if the cooling time decreases with radius at the cooling radius, the cooling radius would shrink as the time available for cooling increases, and an error is reported. The hot halo mass distribution must provide a kinematics distribution, from which the temperature of the gas is found.
    </description>
   </coolingRadius>
   !!]
@@ -167,6 +167,7 @@ contains
     use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentHotHalo       , treeNode
     use :: Mass_Distributions        , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
+    use :: Error                     , only : Error_Report
     use :: Galactic_Structure_Options, only : componentTypeHotHalo , massTypeGaseous
     implicit none
     class           (coolingRadiusSimple        ), intent(inout)           :: self
@@ -211,6 +212,7 @@ contains
           coordinates             =  [coolingRadius,0.0d0,0.0d0]
           massDistribution_       => node                   %massDistribution              (componentTypeHotHalo,massTypeGaseous)
           kinematicsDistribution_ => massDistribution_      %kinematicsDistribution        (                                    )
+          if (.not.associated(kinematicsDistribution_)) call Error_Report('the hot halo mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
           density                 =  massDistribution_      %density                       (coordinates                         )
           temperature             =  kinematicsDistribution_%temperature                   (coordinates                         )
           densityLogSlope         =  massDistribution_      %densityGradientRadial         (coordinates,logarithmic=.true.      )
@@ -229,15 +231,20 @@ contains
           if (coolingRadius > 0.0d0) then
              slope                      =+    densityLogSlope*coolingTimeDensityLogSlope     &
                   &                      +temperatureLogSlope*coolingTimeTemperatureLogSlope
-             if (slope /= 0.0d0) then
+             if (slope < 0.0d0) then
+                ! The cooling time decreases with radius at the cooling radius. The cooling radius would then shrink as the time
+                ! available for cooling increases, giving a negative cooling rate. This class assumes a cooling time which is
+                ! monotonic in radius, so this is not supported.
+                call Error_Report('the cooling time decreases with radius at the cooling radius - this class requires a cooling time which increases monotonically with radius'//{introspection:location})
+             else if (slope == 0.0d0) then
+                ! The slope of the cooling radius vs. time available curve can be zero in cases where there are discontinuities in
+                ! the cooling function. Catch such behavior here.
+                self%radiusGrowthRateStored=0.0d0
+             else
                 self%radiusGrowthRateStored=+coolingRadius                                   &
                      &                      /coolingTimeAvailable                            &
                      &                      *coolingTimeAvailableIncreaseRate                &
                      &                      /slope
-             else
-                ! The slope of the cooling radius vs. time available curve can be zero in cases where there are discontinuities in
-                ! the cooling function. Catch such behavior here.
-                self%radiusGrowthRateStored=0.0d0
              end if
           else
              self%radiusGrowthRateStored=0.0d0
@@ -344,6 +351,7 @@ contains
     !!}
     use :: Mass_Distributions        , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
+    use :: Error                     , only : Error_Report
     use :: Galactic_Structure_Options, only : componentTypeHotHalo , massTypeGaseous
     implicit none
     double precision                             , intent(in   ) :: radius
@@ -359,12 +367,9 @@ contains
     coordinates             =   [radius,0.0d0,0.0d0]
     massDistribution_       =>  node_                  %massDistribution      (componentTypeHotHalo,massTypeGaseous)
     kinematicsDistribution_ =>  massDistribution_      %kinematicsDistribution(                                    )
+    if (.not.associated(kinematicsDistribution_)) call Error_Report('the hot halo mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
     density                 =   massDistribution_      %density               (coordinates                         )
-    if (associated(kinematicsDistribution_)) then
-       temperature          =   kinematicsDistribution_%temperature           (coordinates                         )
-    else
-       temperature          =   0.0d0
-    end if
+    temperature             =   kinematicsDistribution_%temperature           (coordinates                         )
     !![
     <objectDestructor name="massDistribution_"      />
     <objectDestructor name="kinematicsDistribution_"/>
