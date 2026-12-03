@@ -138,7 +138,9 @@ contains
       <name>radiusTree</name>
       <defaultValue>spread(-1.0d0,1,fixedHalosCount)</defaultValue>
       <description>
-      The radii (in physical Mpc) within which the corresponding ``[massTree]`` are defined. Each such mass is the total (dark matter plus baryonic, assuming the universal baryon fraction) mass enclosed within that radius, and is converted to the virial mass of the halo. A non-positive value (the default) means that the corresponding ``[massTree]`` is the virial mass.
+      The radii (in physical Mpc) within which the corresponding ``[massTree]`` are defined. Each such mass is the total (dark
+      matter plus baryonic, assuming the universal baryon fraction) mass enclosed within that radius, and is converted to the
+      virial mass of the halo. A non-positive value (the default) means that the corresponding ``[massTree]`` is the virial mass.
       </description>
       <source>parameters</source>
     </inputParameter>

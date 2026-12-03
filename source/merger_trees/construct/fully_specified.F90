@@ -89,11 +89,21 @@
 
       &lt;/trees&gt;
 
-   The document consists of one or more ``tree`` elements (which may be the root element of the document, as in a document containing a single tree, or may be contained within some other root element, such as ``trees`` in the above example), each of which defines a single merger tree. Each ``tree`` element contains a set of ``node`` elements, each of which defines a single node in that merger tree. Each ``node`` element must specify the ``index`` of the node, along with the index of the node's ``parent``, ``firstChild``, and ``sibling``, and may optionally specify the index of the node's ``firstSatellite``. An index of ``-1`` indicates that there is no such node.
+   The document consists of one or more ``tree`` elements (which may be the root element of the document, as in a document
+   containing a single tree, or may be contained within some other root element, such as ``trees`` in the above example), each of
+   which defines a single merger tree. Each ``tree`` element contains a set of ``node`` elements, each of which defines a single
+   node in that merger tree. Each ``node`` element must specify the ``index`` of the node, along with the index of the node's
+   ``parent``, ``firstChild``, and ``sibling``, and may optionally specify the index of the node's ``firstSatellite``. An index of
+   ``-1`` indicates that there is no such node.
 
-   Each ``node`` element may contain elements which specify the properties of a component in the node. For example, a ``basic`` element will specify properties of the "basic" component. If multiple elements for a given component type are present, then multiple instances of that component will be created in the node.
+   Each ``node`` element may contain elements which specify the properties of a component in the node. For example, a ``basic``
+   element will specify properties of the "basic" component. If multiple elements for a given component type are present, then
+   multiple instances of that component will be created in the node.
 
-   Within a component definition element scalar properties are set using an element with the same name as that property (e.g. ``mass`` in the ``basic`` components in the above example). Rank-1 properties are set using a list of elements with the same name as the property (e.g. ``position`` in the ``position`` component in the above example) - one element per value. A single element holding several values, such as
+   Within a component definition element scalar properties are set using an element with the same name as that property
+   (e.g. ``mass`` in the ``basic`` components in the above example). Rank-1 properties are set using a list of elements with the
+   same name as the property (e.g. ``position`` in the ``position`` component in the above example) - one element per value. A
+   single element holding several values, such as
 
    .. code-block:: none
 

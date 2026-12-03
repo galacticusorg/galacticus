@@ -89,7 +89,8 @@ contains
       <name>abundanceMinimum</name>
       <defaultValue>-1.0d0</defaultValue>
       <description>
-      The abundance (in units of Mpc\ :math:`^{-3}`) below which to truncate the halo mass function when sampling halo masses for tree construction. A negative value indicates no truncation.
+      The abundance (in units of Mpc\ :math:`^{-3}`) below which to truncate the halo mass function when sampling halo masses for
+      tree construction. A negative value indicates no truncation.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -97,7 +98,8 @@ contains
       <name>abundanceMaximum</name>
       <defaultValue>-1.0d0</defaultValue>
       <description>
-      The abundance (in units of Mpc\ :math:`^{-3}`) above which to truncate the halo mass function when sampling halo masses for tree construction. A negative value indicates no truncation.
+      The abundance (in units of Mpc\ :math:`^{-3}`) above which to truncate the halo mass function when sampling halo masses for
+      tree construction. A negative value indicates no truncation.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -105,7 +107,8 @@ contains
       <name>modifier1</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      Coefficient, :math:`p_1`, of the linear term in the modifier, :math:`10^{p_1 \log_{10}(M/10^{13}\mathrm{M}_\odot) + p_2 \log_{10}^2(M/10^{13}\mathrm{M}_\odot)}`, applied to the halo mass function when sampling halo masses for tree construction.
+      Coefficient, :math:`p_1`, of the linear term in the modifier, :math:`10^{p_1 \log_{10}(M/10^{13}\mathrm{M}_\odot) + p_2
+      \log_{10}^2(M/10^{13}\mathrm{M}_\odot)}`, applied to the halo mass function when sampling halo masses for tree construction.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -113,7 +116,8 @@ contains
       <name>modifier2</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      Coefficient, :math:`p_2`, of the quadratic term in the modifier, :math:`10^{p_1 \log_{10}(M/10^{13}\mathrm{M}_\odot) + p_2 \log_{10}^2(M/10^{13}\mathrm{M}_\odot)}`, applied to the halo mass function when sampling halo masses for tree construction.
+      Coefficient, :math:`p_2`, of the quadratic term in the modifier, :math:`10^{p_1 \log_{10}(M/10^{13}\mathrm{M}_\odot) + p_2
+      \log_{10}^2(M/10^{13}\mathrm{M}_\odot)}`, applied to the halo mass function when sampling halo masses for tree construction.
       </description>
       <source>parameters</source>
     </inputParameter>

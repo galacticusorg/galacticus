@@ -36,7 +36,11 @@
   !![
   <nodeOperator name="nodeOperatorCGMCoolingHeating" docformat="rst">
    <description>
-   A node operator class that drives cooling-driven gas infall from the :term:`CGM` into a galaxy component and, optionally, heating-driven gas expulsion. ``component`` selects the destination (disk or spheroid); ``coolingFrom`` specifies whether the composition, infall radius and angular momentum of cooling gas are computed from ``currentNode`` or ``formationNode``. Cooling rates and angular momenta are supplied by :galacticus-class:`coolingRateClass` and :galacticus-class:`coolingSpecificAngularMomentumClass`.
+   A node operator class that drives cooling-driven gas infall from the :term:`CGM` into a galaxy component and, optionally,
+   heating-driven gas expulsion. ``component`` selects the destination (disk or spheroid); ``coolingFrom`` specifies whether the
+   composition, infall radius and angular momentum of cooling gas are computed from ``currentNode`` or ``formationNode``. Cooling
+   rates and angular momenta are supplied by :galacticus-class:`coolingRateClass` and
+   :galacticus-class:`coolingSpecificAngularMomentumClass`.
 
    Any heating of the :term:`CGM` (supplied by a :galacticus-class:`circumgalacticMediumHeatingClass` object, e.g. from an active galactic nucleus) is converted to an equivalent mass rate
 
