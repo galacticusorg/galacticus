@@ -321,7 +321,7 @@ contains
 
   subroutine blitz2006Destructor(self)
     !!{RST
-    Destructor for the blitz2006 cooling radius class.
+    Destructor for the :galacticus-class:`starFormationRateSurfaceDensityDisksBlitz2006` star formation rate surface density in disks class.
     !!}
     use :: Events_Hooks, only : calculationResetEvent
     implicit none
@@ -333,7 +333,7 @@ contains
 
   subroutine blitz2006CalculationReset(self,node,uniqueID)
     !!{RST
-    Reset the Kennicutt-Schmidt relation calculation.
+    Reset the :cite:t:`blitz_role_2006` star formation rate surface density calculation.
     !!}
     use :: Kind_Numbers, only : kind_int8
     implicit none
@@ -544,7 +544,7 @@ contains
 
   function blitz2006Intervals(self,node,radiusInner,radiusOuter)
     !!{RST
-    Returns intervals to use for integrating the :cite:t:`krumholz_star_2009` star formation rate over a galactic disk.
+    Returns intervals to use for integrating the :cite:t:`blitz_role_2006` star formation rate over a galactic disk.
     !!}
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Galactic_Structure_Options, only : componentTypeDisk    , massTypeGaseous, massTypeStellar
