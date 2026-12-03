@@ -23,8 +23,7 @@
 An implementation of the hot halo mass distribution class which uses the model of :cite:t:`ricotti_feedback_2000`.
 !!}
 
-  use :: Dark_Matter_Halo_Scales , only : darkMatterHaloScaleClass
-  use :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOClass
+  use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
 
   !![
   <hotHaloMassDistribution name="hotHaloMassDistributionRicotti2000" docformat="rst">
@@ -44,8 +43,7 @@ An implementation of the hot halo mass distribution class which uses the model o
      An implementation of the hot halo mass distribution class which uses the model of :cite:t:`ricotti_feedback_2000`.
      !!}
      private
-     class(darkMatterProfileDMOClass), pointer :: darkMatterProfileDMO_ => null()
-     class(darkMatterHaloScaleClass ), pointer :: darkMatterHaloScale_  => null()
+     class(darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
    contains
      final     ::        ricotti2000Destructor
      procedure :: get => ricotti2000Get
@@ -69,33 +67,29 @@ contains
     implicit none
     type (hotHaloMassDistributionRicotti2000)                :: self
     type (inputParameters                   ), intent(inout) :: parameters
-    class(darkMatterProfileDMOClass         ), pointer       :: darkMatterProfileDMO_
     class(darkMatterHaloScaleClass          ), pointer       :: darkMatterHaloScale_
 
     !![
-    <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" source="parameters"/>
-    <objectBuilder class="darkMatterHaloScale"  name="darkMatterHaloScale_"  source="parameters"/>
+    <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     !!]
-    self=hotHaloMassDistributionRicotti2000(darkMatterProfileDMO_,darkMatterHaloScale_)
+    self=hotHaloMassDistributionRicotti2000(darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="darkMatterProfileDMO_"/>
-    <objectDestructor name="darkMatterHaloScale_" />
+    <objectDestructor name="darkMatterHaloScale_"/>
     !!]
     return
   end function ricotti2000ConstructorParameters
 
-  function ricotti2000ConstructorInternal(darkMatterProfileDMO_,darkMatterHaloScale_) result(self)
+  function ricotti2000ConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`hotHaloMassDistributionRicotti2000` hot halo mass distribution class.
     !!}
     implicit none
     type   (hotHaloMassDistributionRicotti2000)                        :: self
-    class  (darkMatterProfileDMOClass         ), intent(in   ), target :: darkMatterProfileDMO_
     class  (darkMatterHaloScaleClass          ), intent(in   ), target :: darkMatterHaloScale_
-    logical                                    , save                  :: initialized          =.false.
+    logical                                    , save                  :: initialized         =.false.
     !![
-    <constructorAssign variables="*darkMatterProfileDMO_, *darkMatterHaloScale_"/>
+    <constructorAssign variables="*darkMatterHaloScale_"/>
     !!]
 
     if (.not.initialized) then
@@ -125,8 +119,7 @@ contains
     type(hotHaloMassDistributionRicotti2000), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%darkMatterProfileDMO_"/>
-    <objectDestructor name="self%darkMatterHaloScale_" />
+    <objectDestructor name="self%darkMatterHaloScale_"/>
     !!]
     return
   end subroutine ricotti2000Destructor
@@ -192,11 +185,6 @@ contains
     radiusCore        =  +0.22d0      &
          &               *radiusScale
     ! Construct the mass distribution.
-    if (radiusOuter <= 0.0d0) then
-       ! If outer radius is non-positive, set mass to zero and outer radius to an arbitrary value.
-       mass=0.0d0
-       radiusOuter=1.0d0
-    end if
     allocate(massDistributionBetaProfile :: massDistribution_)
     select type(massDistribution_)
     type is (massDistributionBetaProfile)
