@@ -697,11 +697,11 @@ contains
     ! tabulated mass differs between them (it is largest at the later time), so the requested root-variance must lie above it in
     ! both.
     do
-       rootVarianceMassMaximum   =    self%rootVarianceTable(k  )%y(-1)
-       if (self%growthIsMassDependent_)                                                       &
-            & rootVarianceMassMaximum=max(                                                    &
-            &                             rootVarianceMassMaximum                           , &
-            &                             self%rootVarianceTable(k+1)%y(-1)                   &
+       rootVarianceMassMaximum       =    self%rootVarianceTable(k  )%y(-1)
+       if (self%growthIsMassDependent_)                                      &
+            & rootVarianceMassMaximum=max(                                   &
+            &                             rootVarianceMassMaximum          , &
+            &                             self%rootVarianceTable(k+1)%y(-1)  &
             &                            )
        if (rootVarianceActual >= rootVarianceMassMaximum) exit
        call self%retabulate(self%rootVarianceTable(k)%x(-1)*2.0d0,time)

@@ -42,69 +42,69 @@ program Tests_Sigma
   use :: Transfer_Functions                  , only : transferFunctionIdentity                , transferFunctionEisensteinHu1999
   use :: Unit_Tests                          , only : Assert                                  , Unit_Tests_Begin_Group                 , Unit_Tests_End_Group                       , Unit_Tests_Finish
   implicit none
-  integer                                                                                  , parameter :: massCount                              =10
-  double precision                                                                         , parameter :: massMaximum                            =1.0d15                , massMinimum                              =1.0d6
-  double precision                                          , dimension(massCount         )            :: mass                                                          , massFromSigma                                  , &
-       &                                                                                                  sigma
+  integer                                                                                                     , parameter :: massCount                              =10
+  double precision                                                                                            , parameter :: massMaximum                            =1.0d15                , massMinimum                              =1.0d6
+  double precision                                          , dimension(massCount                            )            :: mass                                                          , massFromSigma                                  , &
+       &                                                                                                                     sigma
   ! Masses at which σ(M) is tested for invariance under extension of the tabulation. Each is a whole decade, and so is a point
   ! of the absolute lattice to which the tabulation is pinned - the tabulated values are what extension preserves exactly, so it
   ! is at the tabulated points that invariance is asserted. (Between them the cubic spline interpolant is not preserved: every
   ! one of its coefficients depends on every tabulated value, so adding points at either end changes it - noticeably only near
   ! the former ends, which a further test below examines.)
-  integer                                                                                  , parameter :: massCountExtension                     =3
-  double precision                                          , dimension(massCountExtension), parameter :: massExtension(massCountExtension)      =[1.0d11,1.0d12,1.0d13]
-  double precision                                          , dimension(massCountExtension)            :: sigmaNarrow                                                   , sigmaExtended
+  integer                                                                                                     , parameter :: massCountExtension                     =3
+  double precision                                          , dimension(massCountExtension                   ), parameter :: massExtension(massCountExtension)      =[1.0d11,1.0d12,1.0d13]
+  double precision                                          , dimension(massCountExtension                   )            :: sigmaNarrow                                                   , sigmaExtended
   ! Masses at which σ(M) is tested for invariance under extension of the tabulation with the (local) monotonic interpolator. The
   ! seed tabulation (10⁶-10¹⁸ M☉, at 10 points per decade) has usable range x₄=10⁶·³ M☉ to x₋₄=10¹⁷·⁷ M☉. The first four masses
   ! lie in its fourth and fourth-from-last intervals, the closest to its ends which are used without extension. The fifth lies in
   ! its third-from-last interval, which is excluded, so requesting it must extend the tabulation upward. The sixth lies below the
   ! usable range, and extends the tabulation down to the lattice point 10⁵ M☉ just below half of it - the narrowest extension the
   ! safety margin allows - leaving it in the fourth interval of the extended tabulation. None is on the lattice.
-  integer                                                                                  , parameter :: massCountEdge                               =6
-  double precision                                          , dimension(massCountEdge     ), parameter :: massEdge(massCountEdge)                     =[2.0d6,2.3d6,4.0d17,5.0d17,5.5d17,2.02d5]
-  double precision                                          , dimension(massCountEdge     )            :: sigmaEdgeNarrow                                                    , sigmaEdgeExtended                        , &
-       &                                                                                                  alphaEdgeNarrow                                                    , alphaEdgeExtended
-  type            (darkMatterParticleCDM                   )                                           :: darkMatterParticleCDM_
-  type            (cosmologyParametersSimple               )                                           :: cosmologyParameters_
-  type            (cosmologyFunctionsMatterLambda          )                                           :: cosmologyFunctions_
-  type            (linearGrowthCollisionlessMatter         )                                           :: linearGrowth_
-  type            (cosmologicalMassVarianceFilteredPower   )                                           :: cosmologicalMassVarianceLCDM_                                      , cosmologicalMassVarianceFilteredPower_   , &
-       &                                                                                                  cosmologicalMassVarianceExtension_                                 , cosmologicalMassVarianceEdge_
-  type            (powerSpectrumWindowFunctionSharpKSpace  )                                           :: powerSpectrumWindowFunctionSharpKSpace_
-  type            (powerSpectrumWindowFunctionTopHat       )                                           :: powerSpectrumWindowFunctionLCDM_
-  type            (powerSpectrumPrimordialPowerLaw         )                                           :: powerSpectrumPrimordialLCDM_                                       , powerSpectrumPrimordialPowerLaw_
-  type            (transferFunctionIdentity                )                                           :: transferFunctionIdentity_
-  type            (transferFunctionEisensteinHu1999        )                                           :: transferFunctionLCDM_
-  type            (powerSpectrumPrimordialTransferredSimple)                                           :: powerSpectrumPrimordialTransferredLCDM_                            , powerSpectrumPrimordialTransferredSimple_, &
-       &                                                                                                  powerSpectrumPrimordialTransferredExtension_                       , powerSpectrumPrimordialTransferredEdge_
-  type            (powerSpectrumNormalizerSigma8           )                                           :: powerSpectrumNormalizerLCDM_                                       , powerSpectrumNormalizerSimple_           , &
-       &                                                                                                  powerSpectrumNormalizerExtension_                                  , powerSpectrumNormalizerEdge_
+  integer                                                                                                     , parameter :: massCountEdge                               =6
+  double precision                                          , dimension(massCountEdge                        ), parameter :: massEdge(massCountEdge)                     =[2.0d6,2.3d6,4.0d17,5.0d17,5.5d17,2.02d5]
+  double precision                                          , dimension(massCountEdge                        )            :: sigmaEdgeNarrow                                                    , sigmaEdgeExtended                        , &
+       &                                                                                                                     alphaEdgeNarrow                                                    , alphaEdgeExtended
+  type            (darkMatterParticleCDM                   )                                                              :: darkMatterParticleCDM_
+  type            (cosmologyParametersSimple               )                                                              :: cosmologyParameters_
+  type            (cosmologyFunctionsMatterLambda          )                                                              :: cosmologyFunctions_
+  type            (linearGrowthCollisionlessMatter         )                                                              :: linearGrowth_
+  type            (cosmologicalMassVarianceFilteredPower   )                                                              :: cosmologicalMassVarianceLCDM_                                      , cosmologicalMassVarianceFilteredPower_   , &
+       &                                                                                                                     cosmologicalMassVarianceExtension_                                 , cosmologicalMassVarianceEdge_
+  type            (powerSpectrumWindowFunctionSharpKSpace  )                                                              :: powerSpectrumWindowFunctionSharpKSpace_
+  type            (powerSpectrumWindowFunctionTopHat       )                                                              :: powerSpectrumWindowFunctionLCDM_
+  type            (powerSpectrumPrimordialPowerLaw         )                                                              :: powerSpectrumPrimordialLCDM_                                       , powerSpectrumPrimordialPowerLaw_
+  type            (transferFunctionIdentity                )                                                              :: transferFunctionIdentity_
+  type            (transferFunctionEisensteinHu1999        )                                                              :: transferFunctionLCDM_
+  type            (powerSpectrumPrimordialTransferredSimple)                                                              :: powerSpectrumPrimordialTransferredLCDM_                            , powerSpectrumPrimordialTransferredSimple_, &
+       &                                                                                                                     powerSpectrumPrimordialTransferredExtension_                       , powerSpectrumPrimordialTransferredEdge_
+  type            (powerSpectrumNormalizerSigma8           )                                                              :: powerSpectrumNormalizerLCDM_                                       , powerSpectrumNormalizerSimple_           , &
+       &                                                                                                                     powerSpectrumNormalizerExtension_                                  , powerSpectrumNormalizerEdge_
   ! Masses at which the time gradient of the root-variance of the peak-background split class is tested against a finite
   ! difference. All are below the environment mass, so that the conditional variance is non-zero.
-  integer                                                                                  , parameter :: massCountTime                               =3
-  double precision                                          , dimension(massCountTime     ), parameter :: massTime(massCountTime)                     =[1.0d10,1.0d12,1.0d13]
-  double precision                                                                         , parameter :: stepLogarithmicTime                         =1.0d-2
-  double precision                                          , dimension(massCountTime     )            :: gradientTimeAnalytic                                               , gradientTimeNumerical
-  type            (cosmologicalMassVarianceArtificialHalos )                                           :: cosmologicalMassVarianceArtificialHalos_
-  type            (cosmologicalMassVariancePeakBackgroundSplit)                                        :: cosmologicalMassVariancePeakBackgroundSplit_
-  type            (haloEnvironmentFixed                    )                                           :: haloEnvironmentFixed_
-  double precision                                                                                     :: timeGradient
-  integer                                                                                              :: iMass
-  double precision                                                                                     :: mass8                                                              , radius8                                  , &
-       &                                                                                                  sigma8                                                             , sigmaForce
+  integer                                                                                                     , parameter :: massCountTime                               =3
+  double precision                                          , dimension(massCountTime                        ), parameter :: massTime(massCountTime)                     =[1.0d10,1.0d12,1.0d13]
+  double precision                                                                                            , parameter :: stepLogarithmicTime                         =1.0d-2
+  double precision                                          , dimension(massCountTime                        )            :: gradientTimeAnalytic                                               , gradientTimeNumerical
+  type            (cosmologicalMassVarianceArtificialHalos )                                                              :: cosmologicalMassVarianceArtificialHalos_
+  type            (cosmologicalMassVariancePeakBackgroundSplit)                                                           :: cosmologicalMassVariancePeakBackgroundSplit_
+  type            (haloEnvironmentFixed                    )                                                              :: haloEnvironmentFixed_
+  double precision                                                                                                        :: timeGradient
+  integer                                                                                                                 :: iMass
+  double precision                                                                                                        :: mass8                                                              , radius8                                  , &
+       &                                                                                                                     sigma8                                                             , sigmaForce
   ! A power spectrum tabulated in a file as a function of wavenumber and redshift. For such a power spectrum the growth of σ(M)
   ! is treated as mass-dependent, so σ(M) is tabulated at a set of times.
-  integer                                                                                  , parameter :: countWavenumberFile                         =141                   , countRedshiftFile                        =6
-  double precision                                          , dimension(countRedshiftFile ), parameter :: redshiftFile(countRedshiftFile)             =[0.0d0,1.0d0,3.0d0,1.0d1,3.0d1,1.0d2]
-  double precision                                          , dimension(countWavenumberFile)           :: wavenumberFile
-  double precision                                          , dimension(countWavenumberFile,countRedshiftFile) :: powerFile
-  type            (powerSpectrumNormalizerIdentity         )                                           :: powerSpectrumNormalizerIdentity_
-  type            (powerSpectrumPrimordialTransferredFile  )                                           :: powerSpectrumPrimordialTransferredFile_
-  type            (cosmologicalMassVarianceFilteredPower   )                                           :: cosmologicalMassVarianceFileReference_                             , cosmologicalMassVarianceFileEarly_
-  double precision                                                                                     :: timePresent                                                        , timeEarly                                , &
-       &                                                                                                  rootVarianceTarget                                                 , rootVarianceEarly                        , &
-       &                                                                                                  massFromRootVarianceFile
-  integer                                                                                              :: iRedshift
+  integer                                                                                                     , parameter :: countWavenumberFile                         =141                   , countRedshiftFile                        =6
+  double precision                                          , dimension(                    countRedshiftFile), parameter :: redshiftFile(countRedshiftFile)             =[0.0d0,1.0d0,3.0d0,1.0d1,3.0d1,1.0d2]
+  double precision                                          , dimension(countWavenumberFile                   )           :: wavenumberFile
+  double precision                                          , dimension(countWavenumberFile,countRedshiftFile)            :: powerFile
+  type            (powerSpectrumNormalizerIdentity         )                                                              :: powerSpectrumNormalizerIdentity_
+  type            (powerSpectrumPrimordialTransferredFile  )                                                              :: powerSpectrumPrimordialTransferredFile_
+  type            (cosmologicalMassVarianceFilteredPower   )                                                              :: cosmologicalMassVarianceFileReference_                             , cosmologicalMassVarianceFileEarly_
+  double precision                                                                                                        :: timePresent                                                        , timeEarly                                , &
+       &                                                                                                                     rootVarianceTarget                                                 , rootVarianceEarly                        , &
+       &                                                                                                                     massFromRootVarianceFile
+  integer                                                                                                                 :: iRedshift
 
   ! Initialize error handling.
   call Error_Handler_Register()
@@ -436,8 +436,8 @@ program Tests_Sigma
   wavenumberFile=Make_Range(1.0d-6,1.0d4,countWavenumberFile,rangeTypeLogarithmic)
   do iRedshift=1,countRedshiftFile
      do iMass=1,countWavenumberFile
-        powerFile(iMass,iRedshift)=powerSpectrumPrimordialTransferredLCDM_%power(                                                                                                    &
-             &                                                                   wavenumberFile(iMass)                                                                             , &
+        powerFile(iMass,iRedshift)=powerSpectrumPrimordialTransferredLCDM_%power(                                                                                                          &
+             &                                                                   wavenumberFile(iMass)                                                                                   , &
              &                                                                   cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(redshiftFile(iRedshift)))  &
              &                                                                  )
      end do
