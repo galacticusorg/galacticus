@@ -337,20 +337,20 @@ contains
 
     potentialDifference=0.0d0
     if (self%useUndecorated()) then
-       potentialDifference=self%massDistribution_%potentialDifference(coordinates1,coordinates2,status)
+       potentialDifference=self%massDistribution_%potentialDifference         (coordinates1,coordinates2,status)
     else if (self%potentialIsAnalytic()) then
-       potential1=self%potential(coordinates1,status)
+       potential1         =self                  %potential                   (coordinates1             ,status)
        if (present(status)) then
           if (status /= structureErrorCodeSuccess) return
        end if
-       potential2=self%potential(coordinates2,status)
+       potential2         =self                  %potential                                (coordinates2,status)
        if (present(status)) then
           if (status /= structureErrorCodeSuccess) return
        end if
        potentialDifference=+potential1 &
             &              -potential2
     else
-       potentialDifference=self%potentialDifferenceNumerical(coordinates1,coordinates2,status)
+       potentialDifference=self                  %potentialDifferenceNumerical(coordinates1,coordinates2,status)
     end if
     return
   end function sphericalDecoratorPotentialDifference

@@ -33,29 +33,29 @@ program Test_Mass_Distributions_Decorator_Fall_Through
   computes its own (heated) enclosed mass even when falling through, so a potential difference found by integrating the
   acceleration would be that of the heated distribution, while its potential is that of the undecorated distribution.
   !!}
-  use :: Coordinates                     , only : coordinateSpherical     , assignment(=)
-  use :: Display                         , only : displayVerbositySet     , verbosityLevelStandard
+  use :: Coordinates                     , only : coordinateSpherical                         , assignment(=)
+  use :: Display                         , only : displayVerbositySet                         , verbosityLevelStandard
   use :: Error                           , only : Error_Handler_Register
   use :: Events_Hooks                    , only : eventsHooksInitialize
   use :: IO_HDF5                         , only : ioHDF5AccessInitialize
-  use :: Mass_Distributions              , only : massDistributionCoredNFW, massDistributionHeatingTidal, massDistributionSphericalHeated, nonAnalyticSolversFallThrough, &
+  use :: Mass_Distributions              , only : massDistributionCoredNFW                    , massDistributionHeatingTidal, massDistributionSphericalHeated, nonAnalyticSolversFallThrough, &
        &                                          kinematicsDistributionCollisionlessTabulated
   use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
-  use :: Unit_Tests                      , only : Assert                  , Unit_Tests_Begin_Group      , Unit_Tests_End_Group           , Unit_Tests_Finish
+  use :: Unit_Tests                      , only : Assert                                      , Unit_Tests_Begin_Group      , Unit_Tests_End_Group           , Unit_Tests_Finish
   implicit none
   ! Properties of the undecorated distribution.
-  double precision                                 , parameter                 :: radiusVirial      =0.25d0, radiusScale=0.025d0, &
-       &                                                                          massVirial        =1.0d12, radiusCore =0.010d0
+  double precision                                 , parameter                 :: radiusVirial             =0.25d0, radiusScale        =0.025d0, &
+       &                                                                          massVirial               =1.0d12, radiusCore         =0.010d0
   ! The first order tidal heating, as a fraction of (V_vir/r_vir)², where V_vir is the virial velocity.
-  double precision                                 , parameter                 :: fractionHeating   =0.1d0
+  double precision                                 , parameter                 :: fractionHeating          =0.1d00
   ! Pairs of radii, in units of the scale radius, between which the potential difference is tested.
-  double precision                                 , parameter, dimension(3,2) :: radiiScaleFree    =reshape([0.3d0,1.0d0,3.0d0,10.0d0,3.0d0,1.0d0],[3,2])
+  double precision                                 , parameter, dimension(3,2) :: radiiScaleFree           =reshape([0.3d0,1.0d0,3.0d0,10.0d0,3.0d0,1.0d0],[3,2])
   type            (massDistributionCoredNFW       ), pointer                   :: massDistributionCoredNFW_
   type            (kinematicsDistributionCollisionlessTabulated), pointer      :: kinematicsDistribution_
   type            (massDistributionHeatingTidal   ), pointer                   :: massDistributionHeating_
   type            (massDistributionSphericalHeated), pointer                   :: massDistributionHeated_
-  type            (coordinateSpherical            )                            :: coordinates1             , coordinates2
-  double precision                                                             :: heatingNormalized        , potentialDifference, &
+  type            (coordinateSpherical            )                            :: coordinates1                    , coordinates2
+  double precision                                                             :: heatingNormalized               , potentialDifference        , &
        &                                                                          potentialDifferenceTarget
   integer                                                                      :: i
   character       (len=96                         )                            :: label
@@ -75,9 +75,9 @@ program Test_Mass_Distributions_Decorator_Fall_Through
        &            /radiusVirial**3
   !![
   <referenceConstruct object="massDistributionCoredNFW_" constructor="massDistributionCoredNFW(mass=massVirial,radiusVirial=radiusVirial,radiusScale=radiusScale,radiusCore=radiusCore,dimensionless=.false.,toleranceRelativePotential=1.0d-3)"/>
-  <referenceConstruct object="kinematicsDistribution_"   constructor="kinematicsDistributionCollisionlessTabulated(toleranceRelativeVelocityDispersion=1.0d-3,toleranceRelativeVelocityDispersionMaximum=1.0d-3)"/>
-  <referenceConstruct object="massDistributionHeating_"  constructor="massDistributionHeatingTidal(heatingNormalized,0.0d0,0.0d0,0.0d0,0.0d0)"                                                                                                 />
-  <referenceConstruct object="massDistributionHeated_"   constructor="massDistributionSphericalHeated(nonAnalyticSolversFallThrough,.false.,.false.,.false.,1.0d-3,1.0d-3,massDistributionCoredNFW_,massDistributionHeating_)"                   />
+  <referenceConstruct object="kinematicsDistribution_"   constructor="kinematicsDistributionCollisionlessTabulated(toleranceRelativeVelocityDispersion=1.0d-3,toleranceRelativeVelocityDispersionMaximum=1.0d-3)"                               />
+  <referenceConstruct object="massDistributionHeating_"  constructor="massDistributionHeatingTidal(heatingNormalized,0.0d0,0.0d0,0.0d0,0.0d0)"                                                                                                  />
+  <referenceConstruct object="massDistributionHeated_"   constructor="massDistributionSphericalHeated(nonAnalyticSolversFallThrough,.false.,.false.,.false.,1.0d-3,1.0d-3,massDistributionCoredNFW_,massDistributionHeating_)"                  />
   !!]
   call massDistributionCoredNFW_%setKinematicsDistribution(kinematicsDistribution_)
   do i=1,size(radiiScaleFree,dim=1)
