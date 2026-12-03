@@ -596,11 +596,11 @@ contains
           call self%interpolatorCoolingFunctionCommon%populate(                                                                  &
                &                                               +log(10.0d0)                                                      &
                &                                               *(                                                                &
-               &                                                                  lowDensityLimitCoefficient(0)                  &
-               &                                                 +logTemperatures*(lowDensityLimitCoefficient(1)                  &
-               &                                                 +logTemperatures*(lowDensityLimitCoefficient(2)                  &
-               &                                                 +logTemperatures*(lowDensityLimitCoefficient(3)                  &
-               &                                                 +logTemperatures*(lowDensityLimitCoefficient(4)))))              &
+               &                                                                   lowDensityLimitCoefficient(0)                 &
+               &                                                 +logTemperatures*(lowDensityLimitCoefficient(1)                 &
+               &                                                 +logTemperatures*(lowDensityLimitCoefficient(2)                 &
+               &                                                 +logTemperatures*(lowDensityLimitCoefficient(3)                 &
+               &                                                 +logTemperatures*(lowDensityLimitCoefficient(4)))))             &
                &                                                )                                                              , &
                &                                               table=1                                                           &
                &                                              )
@@ -708,8 +708,8 @@ contains
        if (temperature /= self%temperatureH2PlusElectronPrevious) then
           logarithmic10Temperature                           = &
                & +log10(temperature)
-          self%coolingFunctionElectronMolecularHydrogenCation=                                                  &
-               & +10.0d0**(                                                                                     &
+          self%coolingFunctionElectronMolecularHydrogenCation=                       &
+               & +10.0d0**(                                                          &
                &           +H2PlusElectronCoefficient(0)*logarithmic10Temperature**0 &
                &           +H2PlusElectronCoefficient(1)*logarithmic10Temperature**1 &
                &           +H2PlusElectronCoefficient(2)*logarithmic10Temperature**2 &

@@ -89,15 +89,15 @@ program Test_Cooling_Function_Molecular_Hydrogen_Galli_Palla
   double precision                                            , parameter    :: toleranceSlopeDensity    =1.0d-4
   !! The temperature gradient is computed analytically by the class, and by finite differences in the reference.
   double precision                                            , parameter    :: toleranceSlopeTemperature=1.0d-3
-  double precision                                            , dimension(9) :: cooling                                     , slopeDensity          , &
+  double precision                                            , dimension(9) :: cooling                                         , slopeDensity          , &
        &                                                                        slopeTemperature
-  integer                                                                    :: i                                           , j                     , &
+  integer                                                                    :: i                                               , j                     , &
        &                                                                        k
-  integer                                                                    :: indexAtomicHydrogen                         , indexMolecularHydrogen, &
-       &                                                                        indexMolecularHydrogenCation                , indexElectron
+  integer                                                                    :: indexAtomicHydrogen                             , indexMolecularHydrogen, &
+       &                                                                        indexMolecularHydrogenCation                    , indexElectron
   ! Temperatures [K], far below the range of the fits, at which the limits of the class are tested.
   double precision                                            , dimension(3) :: temperaturesLow          =[1.0d-1,1.0d-2,1.0d-3]
-  double precision                                                           :: coolingCationZero                           , coolingCationNegative
+  double precision                                                           :: coolingCationZero                               , coolingCationNegative
 
   ! Initialize.
   parameterFile=inputPath(pathTypeExec)//'testSuite/parameters/coolingFunctionMolecularHydrogenGalliPalla.xml'
@@ -112,10 +112,10 @@ program Test_Cooling_Function_Molecular_Hydrogen_Galli_Palla
   basic => node    %basic(autoCreate=.true.)
   call basic%timeSet            (13.8d0)
   call basic%timeLastIsolatedSet(13.8d0)
-  coolingFunction_      =coolingFunctionMolecularHydrogenGalliPalla()
-  radiation             =radiationFieldNull                        ()
-  indexAtomicHydrogen   =Chemicals_Index("AtomicHydrogen"   )
-  indexMolecularHydrogen=Chemicals_Index("MolecularHydrogen")
+  coolingFunction_            =coolingFunctionMolecularHydrogenGalliPalla()
+  radiation                   =radiationFieldNull                        ()
+  indexAtomicHydrogen         =Chemicals_Index("AtomicHydrogen"         )
+  indexMolecularHydrogen      =Chemicals_Index("MolecularHydrogen"      )
   indexMolecularHydrogenCation=Chemicals_Index("MolecularHydrogenCation")
   indexElectron               =Chemicals_Index("Electron"               )
   ! Evaluate the cooling function and its gradients.
@@ -138,29 +138,29 @@ program Test_Cooling_Function_Molecular_Hydrogen_Galli_Palla
   call Unit_Tests_Begin_Group("Galli & Palla (1998) cooling function limits")
   ! Negative densities of H₂⁺ must give no H₂⁺ cooling, i.e. the same cooling as zero density. The temperature is within the range
   ! over which the H₂⁺ cooling functions are applied.
-  call chemicalDensities%abundanceSet(indexAtomicHydrogen         ,fractionAtomic   *numberDensitiesHydrogen(2))
-  call chemicalDensities%abundanceSet(indexMolecularHydrogen      ,fractionMolecular*numberDensitiesHydrogen(2))
-  call chemicalDensities%abundanceSet(indexElectron               ,1.0d-4           *numberDensitiesHydrogen(2))
-  call chemicalDensities%abundanceSet(indexMolecularHydrogenCation,0.0d0                                       )
+  call chemicalDensities%abundanceSet(indexAtomicHydrogen         , fractionAtomic   *numberDensitiesHydrogen(2))
+  call chemicalDensities%abundanceSet(indexMolecularHydrogen      , fractionMolecular*numberDensitiesHydrogen(2))
+  call chemicalDensities%abundanceSet(indexElectron               , 1.0d-4           *numberDensitiesHydrogen(2))
+  call chemicalDensities%abundanceSet(indexMolecularHydrogenCation, 0.0d+0                                      )
   coolingCationZero    =coolingFunction_%coolingFunction(node,numberDensitiesHydrogen(2),temperatures(3),gasAbundances,chemicalDensities,radiation)
   call chemicalDensities%abundanceSet(indexMolecularHydrogenCation,-1.0d-6          *numberDensitiesHydrogen(2))
   coolingCationNegative=coolingFunction_%coolingFunction(node,numberDensitiesHydrogen(2),temperatures(3),gasAbundances,chemicalDensities,radiation)
   call Assert('negative H₂⁺ density gives no H₂⁺ cooling',coolingCationNegative,coolingCationZero,relTol=1.0d-12)
-  call chemicalDensities%abundanceSet(indexMolecularHydrogenCation,0.0d0                                       )
-  call chemicalDensities%abundanceSet(indexElectron               ,0.0d0                                       )
+  call chemicalDensities%abundanceSet(indexMolecularHydrogenCation, 0.0d+0                                      )
+  call chemicalDensities%abundanceSet(indexElectron               , 0.0d+0                                      )
   ! Temperatures far below the range of the fits.
   do j=1,size(temperaturesLow)
      cooling         (j)=coolingFunction_%coolingFunction                   (node,numberDensitiesHydrogen(2),temperaturesLow(j),gasAbundances,chemicalDensities,radiation)
      slopeDensity    (j)=coolingFunction_%coolingFunctionDensityLogSlope    (node,numberDensitiesHydrogen(2),temperaturesLow(j),gasAbundances,chemicalDensities,radiation)
      slopeTemperature(j)=coolingFunction_%coolingFunctionTemperatureLogSlope(node,numberDensitiesHydrogen(2),temperaturesLow(j),gasAbundances,chemicalDensities,radiation)
   end do
-  call Assert('low temperature: cooling function is non-negative and finite',all(cooling(1:3) >= 0.0d0 .and. cooling(1:3) <= huge(0.0d0))                         ,.true.)
-  call Assert('low temperature: density log slope is finite'                ,all(abs(slopeDensity    (1:3)) <= huge(0.0d0))                                          ,.true.)
-  call Assert('low temperature: temperature log slope is finite'            ,all(abs(slopeTemperature(1:3)) <= huge(0.0d0))                                          ,.true.)
+  call Assert('low temperature: cooling function is non-negative and finite',all(cooling(1:3) >= 0.0d0 .and.     cooling         (1:3)  <= huge(0.0d0)),.true.)
+  call Assert('low temperature: density log slope is finite'                ,all(                            abs(slopeDensity    (1:3)) <= huge(0.0d0)),.true.)
+  call Assert('low temperature: temperature log slope is finite'            ,all(                            abs(slopeTemperature(1:3)) <= huge(0.0d0)),.true.)
   ! Zero temperature.
-  call Assert('zero temperature: cooling function'                          ,coolingFunction_%coolingFunction                   (node,numberDensitiesHydrogen(2),0.0d0,gasAbundances,chemicalDensities,radiation),0.0d0)
-  call Assert('zero temperature: density log slope'                         ,coolingFunction_%coolingFunctionDensityLogSlope    (node,numberDensitiesHydrogen(2),0.0d0,gasAbundances,chemicalDensities,radiation),0.0d0)
-  call Assert('zero temperature: temperature log slope'                     ,coolingFunction_%coolingFunctionTemperatureLogSlope(node,numberDensitiesHydrogen(2),0.0d0,gasAbundances,chemicalDensities,radiation),0.0d0)
+  call Assert('zero temperature: cooling function'     ,coolingFunction_%coolingFunction                   (node,numberDensitiesHydrogen(2),0.0d0,gasAbundances,chemicalDensities,radiation),0.0d0)
+  call Assert('zero temperature: density log slope'    ,coolingFunction_%coolingFunctionDensityLogSlope    (node,numberDensitiesHydrogen(2),0.0d0,gasAbundances,chemicalDensities,radiation),0.0d0)
+  call Assert('zero temperature: temperature log slope',coolingFunction_%coolingFunctionTemperatureLogSlope(node,numberDensitiesHydrogen(2),0.0d0,gasAbundances,chemicalDensities,radiation),0.0d0)
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
   ! Clean up.
