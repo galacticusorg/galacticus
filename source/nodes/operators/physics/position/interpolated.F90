@@ -898,9 +898,12 @@ contains
     ! Extract the final position to use as a reference point when handling periodic boundaries.
     position => traceTail%node%position()
     if (traceTail%isSatellite) then
-       positionHistory  = position                           %positionHistory(                      )
-       positionReference=+positionHistory                    %data           (traceTail%iHistory,1:3) &
-            &            /self           %cosmologyFunctions_%expansionFactor(traceTail%time        )
+       ! The reference point is the comoving position at the final entry in the position history, so the physical position
+       ! there is divided by the expansion factor at the time of that entry. (This can differ from the time of the final step in
+       ! the trace if the trace ended on a decaying orphan orbit.)
+       positionHistory  = position                           %positionHistory(                                         )
+       positionReference=+positionHistory                    %data           (                 traceTail%iHistory  ,1:3) &
+            &            /self           %cosmologyFunctions_%expansionFactor(positionHistory%time(traceTail%iHistory)    )
     else
        positionReference=+position                           %position       (                      ) &
             &            /self           %cosmologyFunctions_%expansionFactor(traceTail%time        )
