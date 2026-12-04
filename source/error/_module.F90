@@ -106,6 +106,15 @@ module Error
   ! Time to wait after errors under MPI.
   integer                    :: errorWaitTime          =86400
 
+  ! Count of entries to handlers of terminating signals (SIGINT, SIGTERM, and SIGXCPU). Only the first entry proceeds to end the
+  ! run. A terminating signal is often sent twice - GNU `timeout` signals both the process and its process group, for example -
+  ! and the second may be delivered to another thread while the first is still being handled. Two threads calling `exit()`
+  ! concurrently can deadlock: a library's exit-time shutdown (e.g. OpenBLAS's) may wait for one of its own threads, which is
+  ! itself blocked in `exit()` waiting for the first.
+  integer                    :: signalTerminateEntries =0
+  ! Value of the handler argument to the `Signal()` intrinsic which causes a signal to be ignored (`SIG_IGN`).
+  integer   , parameter      :: signalIgnore           =1
+
   ! GSL error status.
   integer                 :: abortOnErrorGSL=0
   integer(c_int         ) :: errorStatusGSL   , lineGSL
@@ -446,6 +455,29 @@ contains
     return
   end subroutine Error_Handler_Register
 
+  logical function signalTerminateFirst()
+    !!{RST
+    Return true if this is the first entry to a handler of a terminating signal (``SIGINT``, ``SIGTERM``, or ``SIGXCPU``), and
+    false otherwise. On the first entry, further terminating signals are ignored from then on. A handler for which this returns
+    false should return at once, leaving the first handler to end the run - see the description of ``signalTerminateEntries``.
+    !!}
+    implicit none
+    integer :: entries
+
+    ! An atomic update compiles to a single lock-free instruction, so is safe to use in a signal handler.
+    !$omp atomic capture
+    entries               =signalTerminateEntries
+    signalTerminateEntries=signalTerminateEntries+1
+    !$omp end atomic
+    signalTerminateFirst=entries == 0
+    if (signalTerminateFirst) then
+       call Signal(Kernel_SIGINT ,signalIgnore)
+       call Signal(Kernel_SIGTERM,signalIgnore)
+       call Signal(Kernel_SIGXCPU,signalIgnore)
+    end if
+    return
+  end function signalTerminateFirst
+
   subroutine Signal_Handler_SIGINT()
     !!{RST
     Handle ``SIGINT`` signals, by flushing all data and then aborting.
@@ -465,6 +497,8 @@ contains
     logical            :: flag
 #endif
 
+    ! Return at once if another thread is already handling a terminating signal.
+    if (.not.signalTerminateFirst()) return
     if (stdOutIsATTY()) then
        write (error_unit,*) displayRed()//displayBold()//'Galacticus was interrupted - will try to flush data before exiting.'//displayReset()
     else
@@ -618,6 +652,8 @@ contains
     use            :: System_Output  , only : stdOutIsATTY
     implicit none
 
+    ! Return at once if another thread is already handling a terminating signal.
+    if (.not.signalTerminateFirst()) return
     call signalHandlersCall(24)
     if (stdOutIsATTY()) then
        write (error_unit,*) displayRed()//displayBold()//'Galacticus exceeded available CPU time - will try to flush data before exiting.'//displayReset()

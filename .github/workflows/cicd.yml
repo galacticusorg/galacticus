@@ -1992,6 +1992,7 @@ jobs:
                 test-stellar-properties-Karakas2010Doherty2014.py,
                 test-stellar-properties-Sukhbold2016.py,
                 test-stellar-population-cache-interrupted.py,
+                test-signal-terminate-repeated.py,
                 test-tidalTracks.py,
                 test-tidal-stripping-disk-angular-momentum.py,
                 test-satellite-orbit-evolution.py,
