@@ -520,6 +520,69 @@ def readFineTransmission(fileName,attemptsMaximum):
             time.sleep(10)
     return None
 
+def readPumpedLineEmission(fileName,attemptsMaximum):
+    # Read the emission of continuum-pumped lines that Cloudy omits from its outward line spectrum. Cloudy adds lines of all species
+    # other than the H-like and He-like isoelectronic sequences to the outward line spectrum scaled by the fraction of their
+    # excitations that are collisional (`TransitionProxy::outline_resonance()`; `TransitionProxy::outline()` and `outline_base_bin()`
+    # in Cloudy 25), treating excitation by the continuum as scattering. This light is, however, removed from the incident continuum
+    # by absorption in the line (see `fineTransmissionReduceCommand`), so its re-emission must be counted as line emission. The
+    # "Pump" entries in Cloudy's line array give the part of each line's emission that follows excitation by the continuum. These
+    # are reduced by the ratio of emergent to intrinsic luminosity of the line (to account for absorption by grains outside the
+    # line-forming region, as for the outward line spectrum). Only lines at wavelengths at which absorption in lines is measured are
+    # included. Returns an array of (wavelength/Å, luminosity) rows, or `None` if the file can not be read.
+    elementAtomicNumber = {
+        'H' : 1, 'He': 2, 'Li': 3, 'Be': 4, 'B' : 5, 'C' : 6, 'N' : 7, 'O' : 8, 'F' : 9, 'Ne':10,
+        'Na':11, 'Mg':12, 'Al':13, 'Si':14, 'P' :15, 'S' :16, 'Cl':17, 'Ar':18, 'K' :19, 'Ca':20,
+        'Sc':21, 'Ti':22, 'V' :23, 'Cr':24, 'Mn':25, 'Fe':26, 'Co':27, 'Ni':28, 'Cu':29, 'Zn':30
+    }
+    def isIsoSequence(species):
+        # Cloudy species labels are four characters: element symbol and ionization stage (1 = neutral), e.g. "C  2", "Fe14".
+        element = species[0:2].strip()
+        stage   = species[2:4].strip()
+        return element in elementAtomicNumber and stage.isdigit() and int(stage) >= elementAtomicNumber[element]-1
+    wavelengthMinimum = wavelengthLymanContinuum
+    wavelengthMaximum = wavelengthRydberg/energyFineContinuumMinimum
+    for attempt in range(attemptsMaximum):
+        if os.path.isfile(fileName):
+            pumped      = []
+            attenuation = {}
+            complete    = True
+            with open(fileName,"r") as linesFile:
+                for line in linesFile:
+                    if line.startswith('#'):
+                        continue
+                    columns = line.rstrip('\n').split('\t')
+                    if len(columns) != 5:
+                        complete = False
+                        break
+                    wavelength = float(columns[0])
+                    if wavelength < wavelengthMinimum or wavelength > wavelengthMaximum:
+                        continue
+                    label   = columns[1]
+                    species = label[0:4]
+                    if isIsoSequence(species):
+                        continue
+                    words   = label[4:].split()
+                    if len(words) == 0:
+                        continue
+                    isM1    = words[0] == "M1"
+                    key     = (species,isM1,words[-1])
+                    # Words between the species (and any "M1") and the wavelength give the kind of entry (e.g. "Pump"); none for
+                    # the line itself.
+                    kinds   = words[1:-1] if isM1 else words[:-1]
+                    kind    = kinds[0] if len(kinds) > 0 else None
+                    if kind == "Pump":
+                        pumped.append((key,wavelength,10.0**float(columns[2])))
+                    elif kind is None and columns[4].strip() == 't':
+                        intrinsic = 10.0**float(columns[2])
+                        emergent  = 10.0**float(columns[3])
+                        attenuation[key] = min(1.0,emergent/intrinsic) if intrinsic > 0.0 else 1.0
+            if complete:
+                return np.array([(wavelength,luminosity*attenuation.get(key,1.0)) for key, wavelength, luminosity in pumped]).reshape(-1,2)
+        if attempt < attemptsMaximum-1:
+            time.sleep(10)
+    return None
+
 def establishContinuumGrid(grid,energy):
     # Establish the wavelength grid used for continuum tables, and allocate arrays to hold the continuum data. We keep Cloudy's own
     # energy mesh (which is the same for all models), restricted to the wavelength range of interest.
@@ -542,6 +605,7 @@ def establishContinuumGrid(grid,energy):
         "luminosityAbsorbedLines"      : np.zeros(dimensions                         ),
         "luminosityGrains"             : np.zeros(dimensions                         ),
         "luminosityLines"              : np.zeros(dimensions                         ),
+        "luminosityLinesPumped"        : np.zeros(dimensions                         ),
         "luminosityContinuum"          : np.zeros(dimensions                         )
     }
 
@@ -623,6 +687,21 @@ def continuumParse(job,attemptsMaximum):
             absorbedLines      = np.minimum(absorbedLines/logEnergyInterval,transmitted)
             transmitted        = transmitted-absorbedLines
         data['luminosityAbsorbedLines'][indices] = np.sum(absorbedLines*logEnergyInterval)
+        # Add the re-emission of continuum-pumped lines that Cloudy omits from its outward line spectrum (see
+        # `readPumpedLineEmission`), assigning each line to the nearest energy on the coarse mesh.
+        pumped = readPumpedLineEmission(job['linesFullFileName'],attemptsMaximum)
+        if pumped is None:
+            print("FAIL [unable to read Cloudy output full lines file]: "+label+" see "+job['logOutput'])
+            grid['lineData']['status'][indices] = 5
+            return
+        linesPumped = np.zeros(energy.size)
+        if pumped.shape[0] > 0:
+            logEnergy          = np.log(energy)
+            logEnergyMidpoints = 0.5*(logEnergy[1:]+logEnergy[:-1])
+            indexCoarse        = np.searchsorted(logEnergyMidpoints,np.log(wavelengthRydberg/pumped[:,0]))
+            linesPumped        = np.bincount(indexCoarse,weights=pumped[:,1],minlength=energy.size)/logEnergyInterval
+        linesTotal = linesTotal+linesPumped
+        data['luminosityLinesPumped'][indices] = np.sum(linesPumped*logEnergyInterval)
     data['luminosityLines'              ][indices] = np.sum( linesTotal      *logEnergyInterval            )
     data['luminosityContinuum'          ][indices] = np.sum( continuumNebular*logEnergyInterval            )
     data['luminosityGrains'             ][indices] = luminosityGrains
@@ -1385,7 +1464,14 @@ def validateEnergyBudget(grid):
     print("Validation: energy conservation (emitted/absorbed)")
     print(f"   Expected: 1")
     print(f"   Found range: {np.min(ratio):8.3e} to {np.max(ratio):8.3e} (median {np.median(ratio):8.3e})")
-    print(f"   Models deviating by more than {toleranceEnergy:.0%}: {countDeviant} of {ratio.size}\n")
+    print(f"   Models deviating by more than {toleranceEnergy:.0%}: {countDeviant} of {ratio.size}")
+    if np.any(data['luminosityAbsorbedLines'][select] > 0.0):
+        # Spherical geometry, for which the absorption in lines is measured from Cloudy's fine continuum.
+        print("   Note: an excess of emission is expected in models in which absorption in H I Lyman lines dominates. Cloudy computes")
+        print("   the rate of continuum pumping of these lines using an approximate continuum shielding function (by default that of")
+        print("   Federman et al. 1979), independent of the absorption that it computes on its fine continuum mesh, and the two need not")
+        print("   agree (by ~20% in tests).")
+    print("")
 
 def validateAGN(grid,args):
     # Validate the results of the Cloudy calculations for AGN.
@@ -1503,10 +1589,18 @@ def writeContinuum(tableFile,grid,unitsLuminosity,unitsLabel,isPerArea):
             "Luminosity"+perArea+" of the incident continuum absorbed in lines at non-ionizing wavelengths. This light is re-emitted "
             "(as continuum-pumped lines and their cascades), and so is part of the nebular emission. It is measured from Cloudy's fine "
             "continuum for spherical geometries, in which Cloudy's transmitted continuum omits it. It is zero for open geometries, in "
-            "which Cloudy's transmitted continuum already includes it (so that it is part of luminosityAbsorbedNonIonizing)."
+            "which Cloudy's transmitted continuum already includes it (so that it is part of luminosityAbsorbedNonIonizing). Where "
+            "absorption in H I Lyman lines dominates, the emission of the pumped lines can exceed this by ~20%: Cloudy computes the "
+            "pumping rate of these lines using an approximate continuum shielding function, independent of the absorption computed "
+            "on its fine continuum mesh."
         ),
         "luminosityGrains"             : "Luminosity"+perArea+" emitted by grains (equal to the total heating of grains, Cloudy's \"GraT\" line).",
-        "luminosityLines"              : "Luminosity"+perArea+" emitted in all lines.",
+        "luminosityLines"              : "Luminosity"+perArea+" emitted in all lines (including luminosityLinesPumped).",
+        "luminosityLinesPumped"        : (
+            "Luminosity"+perArea+" emitted in continuum-pumped lines of species other than the H-like and He-like isoelectronic "
+            "sequences, which Cloudy treats as scattering and omits from its outward line spectrum, but which re-emit light counted in "
+            "luminosityAbsorbedLines. Zero for open geometries."
+        ),
         "luminosityContinuum"          : "Luminosity"+perArea+" emitted in the continuum at all wavelengths, including thermal emission from grains."
     }
     for name, description in descriptions.items():
