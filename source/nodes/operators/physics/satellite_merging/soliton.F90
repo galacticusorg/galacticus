@@ -213,10 +213,10 @@ contains
                &                                              )
           call darkMatterProfileHost%floatRank0MetaPropertySet(                                                                    &
                &                                                self%randomOffsetID                                              , &
-               &                                               +log10(                                                             &
-               &                                                      +(massCoreHost      +massCoreSatellite      )                &
-               &                                                      /(massCoreNormalHost+massCoreNormalSatellite)                &
-               &                                                     )                                                             &
+               &                                               +log10              (                                               &
+               &                                                                    +(massCoreHost      +massCoreSatellite      )  &
+               &                                                                    /(massCoreNormalHost+massCoreNormalSatellite)  &
+               &                                                                   )                                               &
                &                                              )
        end if
     class is (functionClass)
