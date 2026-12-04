@@ -141,7 +141,8 @@ contains
     class  (mergerTreeOperatorPruneByFilter), intent(inout), target :: self
     type   (mergerTree                     ), intent(inout), target :: tree
     type   (treeNode                       ), pointer               :: nodeNext   , nodeWork          , &
-         &                                                             node       , nodeParent
+         &                                                             node       , nodeParent        , &
+         &                                                             nodePrune
     type   (mergerTree                     ), pointer               :: currentTree
     type   (mergerTreeWalkerIsolatedNodes  )                        :: treeWalker
     logical                                                         :: didPruning , parentWillBePruned
@@ -149,6 +150,10 @@ contains
     ! Iterate over trees.
     currentTree => tree
     do while (associated(currentTree))
+       ! Walk the tree repeatedly until a walk finds nothing to prune. A single walk prunes every node which passes the filter at
+       ! the moment it is visited. Since the walk is depth-first, a node is visited only after all of its progenitors, and so sees
+       ! the result of pruning them. A further walk is made after any pruning, to catch any node made to pass the filter by
+       ! pruning which happened after it was visited.
        didPruning=.true.
        do while (didPruning)
           didPruning=.false.
@@ -177,14 +182,19 @@ contains
              end do
              nullify(node%firstSatellite)
           else
-             ! Walk the tree, pruning branches.
-             treeWalker=mergerTreeWalkerIsolatedNodes(currentTree)
+             ! Walk the tree, pruning branches. A branch which passes the filter is not pruned until the walker has stepped beyond
+             ! it, since the walker finds its next node from the sibling and parent pointers of the current node. The walk
+             ! therefore continues from the point at which the branch was pruned, rather than starting again from the beginning.
+             nodePrune  => null()
+             treeWalker =  mergerTreeWalkerIsolatedNodes(currentTree)
              do while (treeWalker%next(node))
-                if (self%galacticFilter_%passes(node)) then
+                ! Prune any branch found on the previous step, now that the walker has moved beyond it.
+                if (associated(nodePrune)) call pruneBranch()
+                do
+                   ! The base node is examined above, at the start of each walk.
+                   if (.not.associated(node%parent)          ) exit
+                   if (.not.self%galacticFilter_%passes(node)) exit
                    didPruning=.true.
-                   ! Set the tree walker back to the base node so that it exits - we've changed the tree structure so need to
-                   ! begin the walk again.
-                   call treeWalker%setNode(currentTree%nodeBase)
                    ! Determine whether the parent will also be pruned - if it will, there is no need to preserve primary
                    ! progenitor status within it.
                    parentWillBePruned=self%galacticFilter_%passes(node%parent)
@@ -204,17 +214,19 @@ contains
                          nodeWork => nodeNext
                       end do
                       nullify(nodeParent%firstChild)
+                      ! The primary progenitor is the first child, so none of the progenitors just pruned had yet been visited,
+                      ! and with them gone the parent is the next node in the walk. Move the walker (whose node has been
+                      ! destroyed) to the parent, and examine the parent now.
+                      call treeWalker%setNode(nodeParent)
+                      node => nodeParent
                    else
-                      ! Decouple from other nodes.
-                      call Merger_Tree_Prune_Unlink_Parent(node,node%parent,parentWillBePruned,self%preservePrimaryProgenitor)
-                      ! Clean the branch.
-                      call Merger_Tree_Prune_Clean_Branch (node)
-                      ! Destroy the branch.
-                      call node%destroyBranch()
-                      deallocate(node)
+                      ! Prune this branch once the walker has moved beyond it.
+                      nodePrune => node
+                      exit
                    end if
-                end if
+                end do
              end do
+             if (associated(nodePrune)) call pruneBranch()
           end if
        end do
        ! Move to the next tree.
@@ -223,4 +235,23 @@ contains
     ! Uniqueify nodes.
     call Merger_Tree_Prune_Uniqueify_IDs(tree)
     return
+
+  contains
+
+    subroutine pruneBranch()
+      !!{RST
+      Prune the branch rooted at ``nodePrune``.
+      !!}
+      implicit none
+
+      ! Decouple from other nodes.
+      call Merger_Tree_Prune_Unlink_Parent(nodePrune,nodePrune%parent,parentWillBePruned,self%preservePrimaryProgenitor)
+      ! Clean the branch.
+      call Merger_Tree_Prune_Clean_Branch (nodePrune)
+      ! Destroy the branch.
+      call nodePrune%destroyBranch()
+      deallocate(nodePrune)
+      return
+    end subroutine pruneBranch
+
   end subroutine pruneByFilterOperatePreEvolution
