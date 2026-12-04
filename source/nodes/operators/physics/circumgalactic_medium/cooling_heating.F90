@@ -30,7 +30,7 @@
   use :: Circumgalactic_Medium_Heating           , only : circumgalacticMediumHeatingClass
   use :: Dark_Matter_Halo_Scales                 , only : darkMatterHaloScaleClass
   use :: Galactic_Structure_Options              , only : enumerationComponentTypeType
-  use :: Circumgalactic_Medium_Outflows_Stripping, only : hotHaloOutflowStrippingClass
+  use :: Circumgalactic_Medium_Outflows_Stripping, only : circumgalacticMediumOutflowStrippingClass
   use :: Cooling_Options                         , only : enumerationCoolingFromType
 
   !![
@@ -52,7 +52,11 @@
 
       \dot{M}_\mathrm{expelled} = \hbox{min}\left( \dot{M}_\mathrm{heating} - \dot{M}_\mathrm{cooling}, \alpha_\mathrm{expel} M_\mathrm{hot}/\tau_\mathrm{dynamical} \right),
 
-   where :math:`\alpha_\mathrm{expel}=`\ ``[rateMaximumExpulsion]`` limits the maximum rate at which mass can be expelled from the halo in units of the inverse halo dynamical time. Angular momentum, abundances, and chemicals are removed in proportion to the mass. For satellite nodes whose outflows are subject to stripping (see :galacticus-class:`hotHaloOutflowStrippingClass`) the expelled material is instead moved to the stripped reservoir.
+   where :math:`\alpha_\mathrm{expel}=`\ ``[rateMaximumExpulsion]`` limits the maximum rate at which mass can be expelled from the
+   halo in units of the inverse halo dynamical time. Angular momentum, abundances, and chemicals are removed in proportion to the
+   mass. For satellite nodes whose outflows are subject to stripping (see
+   :galacticus-class:`circumgalacticMediumOutflowStrippingClass`) the expelled material is instead moved to the stripped
+   reservoir.
    </description>
   </nodeOperator>
   !!]
@@ -61,17 +65,17 @@
      A node operator class that implements inflow/outflow of gas from the :term:`CGM` due to cooling/heating.
      !!}
      private
-     class           (coolingRateClass                   ), pointer :: coolingRate_                    => null()
-     class           (circumgalacticMediumHeatingClass   ), pointer :: circumgalacticMediumHeating_    => null()
-     class           (darkMatterHaloScaleClass           ), pointer :: darkMatterHaloScale_            => null()
-     class           (hotHaloOutflowStrippingClass       ), pointer :: hotHaloOutflowStripping_        => null()
-     class           (coolingInfallRadiusClass           ), pointer :: coolingInfallRadius_            => null()
-     class           (coolingSpecificAngularMomentumClass), pointer :: coolingSpecificAngularMomentum_ => null()
-     class           (coolingInfallTorqueClass           ), pointer :: coolingInfallTorque_            => null()
-     type            (enumerationComponentTypeType       )          :: component
-     type            (enumerationCoolingFromType         )          :: coolingFrom
-     logical                                                        :: excessHeatDrivesOutflow
-     double precision                                               :: rateMaximumExpulsion
+     class           (coolingRateClass                         ), pointer :: coolingRate_                          => null()
+     class           (circumgalacticMediumHeatingClass         ), pointer :: circumgalacticMediumHeating_          => null()
+     class           (darkMatterHaloScaleClass                 ), pointer :: darkMatterHaloScale_                  => null()
+     class           (circumgalacticMediumOutflowStrippingClass), pointer :: circumgalacticMediumOutflowStripping_ => null()
+     class           (coolingInfallRadiusClass                 ), pointer :: coolingInfallRadius_                  => null()
+     class           (coolingSpecificAngularMomentumClass      ), pointer :: coolingSpecificAngularMomentum_       => null()
+     class           (coolingInfallTorqueClass                 ), pointer :: coolingInfallTorque_                  => null()
+     type            (enumerationComponentTypeType             )          :: component
+     type            (enumerationCoolingFromType               )          :: coolingFrom
+     logical                                                              :: excessHeatDrivesOutflow
+     double precision                                                     :: rateMaximumExpulsion
    contains
      final     ::                          cgmCoolingHeatingDestructor
      procedure :: differentialEvolution => cgmCoolingHeatingDifferentialEvolution
@@ -95,18 +99,18 @@ contains
     use :: Galactic_Structure_Options, only : enumerationComponentTypeEncode
     use :: Cooling_Options           , only : enumerationCoolingFromEncode
     implicit none
-    type            (nodeOperatorCGMCoolingHeating      )                :: self
-    type            (inputParameters                    ), intent(inout) :: parameters
-    class           (coolingRateClass                   ), pointer       :: coolingRate_
-    class           (circumgalacticMediumHeatingClass   ), pointer       :: circumgalacticMediumHeating_
-    class           (darkMatterHaloScaleClass           ), pointer       :: darkMatterHaloScale_
-    class           (hotHaloOutflowStrippingClass       ), pointer       :: hotHaloOutflowStripping_
-    class           (coolingInfallRadiusClass           ), pointer       :: coolingInfallRadius_
-    class           (coolingSpecificAngularMomentumClass), pointer       :: coolingSpecificAngularMomentum_
-    class           (coolingInfallTorqueClass           ), pointer       :: coolingInfallTorque_
-    type            (varying_string                     )                :: component                      , coolingFrom
-    logical                                                              :: excessHeatDrivesOutflow
-    double precision                                                     :: rateMaximumExpulsion
+    type            (nodeOperatorCGMCoolingHeating            )                :: self
+    type            (inputParameters                          ), intent(inout) :: parameters
+    class           (coolingRateClass                         ), pointer       :: coolingRate_
+    class           (circumgalacticMediumHeatingClass         ), pointer       :: circumgalacticMediumHeating_
+    class           (darkMatterHaloScaleClass                 ), pointer       :: darkMatterHaloScale_
+    class           (circumgalacticMediumOutflowStrippingClass), pointer       :: circumgalacticMediumOutflowStripping_
+    class           (coolingInfallRadiusClass                 ), pointer       :: coolingInfallRadius_
+    class           (coolingSpecificAngularMomentumClass      ), pointer       :: coolingSpecificAngularMomentum_
+    class           (coolingInfallTorqueClass                 ), pointer       :: coolingInfallTorque_
+    type            (varying_string                           )                :: component                            , coolingFrom
+    logical                                                                    :: excessHeatDrivesOutflow
+    double precision                                                           :: rateMaximumExpulsion
 
     !![
     <inputParameter docformat="rst">
@@ -141,49 +145,49 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="coolingRate"                    name="coolingRate_"                    source="parameters"/>
-    <objectBuilder class="coolingInfallRadius"            name="coolingInfallRadius_"            source="parameters"/>
-    <objectBuilder class="coolingSpecificAngularMomentum" name="coolingSpecificAngularMomentum_" source="parameters"/>
-    <objectBuilder class="coolingInfallTorque"            name="coolingInfallTorque_"            source="parameters"/>
-    <objectBuilder class="circumgalacticMediumHeating"    name="circumgalacticMediumHeating_"    source="parameters"/>
-    <objectBuilder class="darkMatterHaloScale"            name="darkMatterHaloScale_"            source="parameters"/>
-    <objectBuilder class="hotHaloOutflowStripping"        name="hotHaloOutflowStripping_"        source="parameters"/>
+    <objectBuilder class="coolingRate"                          name="coolingRate_"                          source="parameters"/>
+    <objectBuilder class="coolingInfallRadius"                  name="coolingInfallRadius_"                  source="parameters"/>
+    <objectBuilder class="coolingSpecificAngularMomentum"       name="coolingSpecificAngularMomentum_"       source="parameters"/>
+    <objectBuilder class="coolingInfallTorque"                  name="coolingInfallTorque_"                  source="parameters"/>
+    <objectBuilder class="circumgalacticMediumHeating"          name="circumgalacticMediumHeating_"          source="parameters"/>
+    <objectBuilder class="darkMatterHaloScale"                  name="darkMatterHaloScale_"                  source="parameters"/>
+    <objectBuilder class="circumgalacticMediumOutflowStripping" name="circumgalacticMediumOutflowStripping_" source="parameters"/>
     !!]
-    self=nodeOperatorCGMCoolingHeating(enumerationComponentTypeEncode(char(component),includesPrefix=.false.),enumerationCoolingFromEncode(char(coolingFrom),includesPrefix=.false.),excessHeatDrivesOutflow,rateMaximumExpulsion,coolingRate_,coolingInfallRadius_,coolingSpecificAngularMomentum_,coolingInfallTorque_,circumgalacticMediumHeating_,hotHaloOutflowStripping_,darkMatterHaloScale_)
+    self=nodeOperatorCGMCoolingHeating(enumerationComponentTypeEncode(char(component),includesPrefix=.false.),enumerationCoolingFromEncode(char(coolingFrom),includesPrefix=.false.),excessHeatDrivesOutflow,rateMaximumExpulsion,coolingRate_,coolingInfallRadius_,coolingSpecificAngularMomentum_,coolingInfallTorque_,circumgalacticMediumHeating_,circumgalacticMediumOutflowStripping_,darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="coolingRate_"                   />
-    <objectDestructor name="coolingInfallRadius_"           />
-    <objectDestructor name="coolingSpecificAngularMomentum_"/>
-    <objectDestructor name="coolingInfallTorque_"           />
-    <objectDestructor name="circumgalacticMediumHeating_"   />
-    <objectDestructor name="darkMatterHaloScale_"           />
-    <objectDestructor name="hotHaloOutflowStripping_"       />
+    <objectDestructor name="coolingRate_"                         />
+    <objectDestructor name="coolingInfallRadius_"                 />
+    <objectDestructor name="coolingSpecificAngularMomentum_"      />
+    <objectDestructor name="coolingInfallTorque_"                 />
+    <objectDestructor name="circumgalacticMediumHeating_"         />
+    <objectDestructor name="darkMatterHaloScale_"                 />
+    <objectDestructor name="circumgalacticMediumOutflowStripping_"/>
     !!]
     return
   end function cgmCoolingHeatingConstructorParameters
 
-  function cgmCoolingHeatingConstructorInternal(component,coolingFrom,excessHeatDrivesOutflow,rateMaximumExpulsion,coolingRate_,coolingInfallRadius_,coolingSpecificAngularMomentum_,coolingInfallTorque_,circumgalacticMediumHeating_,hotHaloOutflowStripping_,darkMatterHaloScale_) result(self)
+  function cgmCoolingHeatingConstructorInternal(component,coolingFrom,excessHeatDrivesOutflow,rateMaximumExpulsion,coolingRate_,coolingInfallRadius_,coolingSpecificAngularMomentum_,coolingInfallTorque_,circumgalacticMediumHeating_,circumgalacticMediumOutflowStripping_,darkMatterHaloScale_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodeOperatorCGMCoolingHeating` node operator class.
     !!}
     use :: Galactic_Structure_Options, only : componentTypeDisk, componentTypeSpheroid, componentTypeNone
     use :: Error                     , only : Error_Report
     implicit none
-    type            (nodeOperatorCGMCoolingHeating      )                        :: self
-    type            (enumerationComponentTypeType       ), intent(in   )         :: component
-    type            (enumerationCoolingFromType         ), intent(in   )         :: coolingFrom
-    logical                                              , intent(in   )         :: excessHeatDrivesOutflow
-    double precision                                     , intent(in   )         :: rateMaximumExpulsion
-    class           (coolingRateClass                   ), intent(in   ), target :: coolingRate_
-    class           (coolingInfallRadiusClass           ), intent(in   ), target :: coolingInfallRadius_
-    class           (coolingSpecificAngularMomentumClass), intent(in   ), target :: coolingSpecificAngularMomentum_
-    class           (circumgalacticMediumHeatingClass   ), intent(in   ), target :: circumgalacticMediumHeating_
-    class           (coolingInfallTorqueClass           ), intent(in   ), target :: coolingInfallTorque_
-    class           (darkMatterHaloScaleClass           ), intent(in   ), target :: darkMatterHaloScale_
-    class           (hotHaloOutflowStrippingClass       ), intent(in   ), target :: hotHaloOutflowStripping_
+    type            (nodeOperatorCGMCoolingHeating            )                        :: self
+    type            (enumerationComponentTypeType             ), intent(in   )         :: component
+    type            (enumerationCoolingFromType               ), intent(in   )         :: coolingFrom
+    logical                                                    , intent(in   )         :: excessHeatDrivesOutflow
+    double precision                                           , intent(in   )         :: rateMaximumExpulsion
+    class           (coolingRateClass                         ), intent(in   ), target :: coolingRate_
+    class           (coolingInfallRadiusClass                 ), intent(in   ), target :: coolingInfallRadius_
+    class           (coolingSpecificAngularMomentumClass      ), intent(in   ), target :: coolingSpecificAngularMomentum_
+    class           (circumgalacticMediumHeatingClass         ), intent(in   ), target :: circumgalacticMediumHeating_
+    class           (coolingInfallTorqueClass                 ), intent(in   ), target :: coolingInfallTorque_
+    class           (darkMatterHaloScaleClass                 ), intent(in   ), target :: darkMatterHaloScale_
+    class           (circumgalacticMediumOutflowStrippingClass), intent(in   ), target :: circumgalacticMediumOutflowStripping_
     !![
-    <constructorAssign variables="component, coolingFrom, excessHeatDrivesOutflow, rateMaximumExpulsion, *coolingRate_, *coolingInfallRadius_, *coolingSpecificAngularMomentum_, *coolingInfallTorque_, *circumgalacticMediumHeating_, *hotHaloOutflowStripping_, *darkMatterHaloScale_"/>
+    <constructorAssign variables="component, coolingFrom, excessHeatDrivesOutflow, rateMaximumExpulsion, *coolingRate_, *coolingInfallRadius_, *coolingSpecificAngularMomentum_, *coolingInfallTorque_, *circumgalacticMediumHeating_, *circumgalacticMediumOutflowStripping_, *darkMatterHaloScale_"/>
     !!]
 
     if     (                                                                                                            &
@@ -204,13 +208,13 @@ contains
     type(nodeOperatorCGMCoolingHeating), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%coolingRate_"                   />
-    <objectDestructor name="self%coolingInfallRadius_"           />
-    <objectDestructor name="self%coolingSpecificAngularMomentum_"/>
-    <objectDestructor name="self%coolingInfallTorque_"           />
-    <objectDestructor name="self%circumgalacticMediumHeating_"   />
-    <objectDestructor name="self%darkMatterHaloScale_"           />
-    <objectDestructor name="self%hotHaloOutflowStripping_"       />
+    <objectDestructor name="self%coolingRate_"                         />
+    <objectDestructor name="self%coolingInfallRadius_"                 />
+    <objectDestructor name="self%coolingSpecificAngularMomentum_"      />
+    <objectDestructor name="self%coolingInfallTorque_"                 />
+    <objectDestructor name="self%circumgalacticMediumHeating_"         />
+    <objectDestructor name="self%darkMatterHaloScale_"                 />
+    <objectDestructor name="self%circumgalacticMediumOutflowStripping_"/>
     !!]
     return
   end subroutine cgmCoolingHeatingDestructor
@@ -222,7 +226,7 @@ contains
     use :: Abundances_Structure         , only : abundances            , operator(*)
     use :: Chemical_Abundances_Structure, only : chemicalAbundances
     use :: Cooling_Options              , only : coolingFromCurrentNode, coolingFromFormationNode
-    use :: Galacticus_Nodes             , only : nodeComponentHotHalo  , nodeComponentDisk       , nodeComponentSpheroid, nodeComponentBasic
+    use :: Galacticus_Nodes             , only : nodeComponentCGM      , nodeComponentDisk       , nodeComponentSpheroid, nodeComponentBasic
     use :: Galactic_Structure_Options   , only : componentTypeDisk     , componentTypeSpheroid   , componentTypeNone
     use :: Error                        , only : Error_Report
     use :: Nodes_Formation_Node         , only : nodeFormationRequired
@@ -233,7 +237,7 @@ contains
     procedure       (interruptTask                ), intent(inout), pointer :: functionInterrupt
     integer                                        , intent(in   )          :: propertyType
     type            (treeNode                     )               , pointer :: nodeCooling
-    class           (nodeComponentHotHalo         )               , pointer :: hotHalo                    , hotHaloCooling
+    class           (nodeComponentCGM             )               , pointer :: CGM                        , CGMCooling
     class           (nodeComponentDisk            )               , pointer :: disk
     class           (nodeComponentSpheroid        )               , pointer :: spheroid
     class           (nodeComponentBasic           )               , pointer :: basic
@@ -248,17 +252,17 @@ contains
     !$GLC attributes unused :: propertyType
 
     ! Ignore cases with unphysical mass.
-    hotHalo => node%hotHalo()
-    if (hotHalo%mass() <= 0.0d0) return
+    CGM => node%CGM()
+    if (CGM%mass() <= 0.0d0) return
     ! Find available properties.
-    hasAngularMomentum=hotHalo%angularMomentumIsGettable()
-    hasOuterRadius    =hotHalo%    outerRadiusIsGettable()
-    hasChemicals      =hotHalo%      chemicalsIsGettable()
+    hasAngularMomentum=CGM%angularMomentumIsGettable()
+    hasOuterRadius    =CGM%    outerRadiusIsGettable()
+    hasChemicals      =CGM%      chemicalsIsGettable()
     ! Ignore cases with unphysical angular momentum or outer radius.
-    if     (                                                               &
-         &   (hasAngularMomentum .and. hotHalo%angularMomentum() <= 0.0d0) &
-         &  .or.                                                           &
-         &   (hasOuterRadius     .and. hotHalo%    outerRadius() <= 0.0d0) &
+    if     (                                                           &
+         &   (hasAngularMomentum .and. CGM%angularMomentum() <= 0.0d0) &
+         &  .or.                                                       &
+         &   (hasOuterRadius     .and. CGM%    outerRadius() <= 0.0d0) &
          & ) return
     ! Compute the rate of cooling.
     rateMassCooling=+self%coolingRate_                %rate          (node)
@@ -272,38 +276,38 @@ contains
                &                         +                             rateMassHeating             &
                &                         -                             rateMassCooling           , &
                &                         +self   %                     rateMaximumExpulsion        &
-               &                         *hotHalo                     %mass                (    )  &
+               &                         *CGM                         %mass                (    )  &
                &                         /self   %darkMatterHaloScale_%timescaleDynamical  (node)  &
                &                        )
           ! Get the rate of change of abundances, chemicals, and angular momentum.
-          rateMassAbundancesOutflow        =hotHalo%abundances     ()*(rateMassOutflow/hotHalo%mass())
+          rateMassAbundancesOutflow        =CGM%abundances     ()*(rateMassOutflow/CGM%mass())
           if (hasAngularMomentum) &
-               & rateAngularMomentumOutflow=hotHalo%angularMomentum()*(rateMassOutflow/hotHalo%mass())
+               & rateAngularMomentumOutflow=CGM%angularMomentum()*(rateMassOutflow/CGM%mass())
           if (hasChemicals      ) &
-               & rateMassChemicalsOutflow  =hotHalo%chemicals      ()*(rateMassOutflow/hotHalo%mass())
-          call        hotHalo%           massRate(-rateMassOutflow           )
-          call        hotHalo%     abundancesRate(-rateMassAbundancesOutflow )
+               & rateMassChemicalsOutflow  =CGM%chemicals      ()*(rateMassOutflow/CGM%mass())
+          call        CGM%           massRate(-rateMassOutflow           )
+          call        CGM%     abundancesRate(-rateMassAbundancesOutflow )
           if (hasAngularMomentum) &
-               & call hotHalo%angularMomentumRate(-rateAngularMomentumOutflow)
+               & call CGM%angularMomentumRate(-rateAngularMomentumOutflow)
           if (hasChemicals      ) &
-               & call hotHalo%      chemicalsRate(-rateMassChemicalsOutflow  )
+               & call CGM%      chemicalsRate(-rateMassChemicalsOutflow  )
           ! If this node is a satellite and stripped gas is being tracked, move mass and abundances to the stripped reservoir.
-          if (.not.self%hotHaloOutflowStripping_%neverStripped(node)) then
-             call hotHalo%      strippedMassRate(rateMassOutflow          )
-             call hotHalo%strippedAbundancesRate(rateMassAbundancesOutflow)
-             call hotHalo% strippedChemicalsRate(rateMassChemicalsOutflow )
+          if (.not.self%circumgalacticMediumOutflowStripping_%neverStripped(node)) then
+             call CGM%      strippedMassRate(rateMassOutflow          )
+             call CGM%strippedAbundancesRate(rateMassAbundancesOutflow)
+             call CGM% strippedChemicalsRate(rateMassChemicalsOutflow )
           end if
           ! Trigger an event to allow other processes to respond to this outflow.
           !![
-	  <eventHook name="hotHaloMassEjection">
+	  <eventHook name="CGMMassEjection">
 	    <import>
-	      <module name="Galacticus_Nodes" symbols="nodeComponentHotHalo"/>
+	      <module name="Galacticus_Nodes" symbols="nodeComponentCGM"/>
 	    </import>
 	    <interface>
-	      class           (nodeComponentHotHalo), intent(inout) :: hotHalo
-	      double precision                      , intent(in   ) :: rateMassOutflow
+	      class           (nodeComponentCGM), intent(inout) :: CGM
+	      double precision                  , intent(in   ) :: rateMassOutflow
 	    </interface>
-	    <callWith>hotHalo,rateMassOutflow</callWith>
+	    <callWith>CGM,rateMassOutflow</callWith>
 	  </eventHook>
           !!]
        end if
@@ -320,45 +324,45 @@ contains
           nodeCooling => null()
           call Error_Report('unknown `coolingFrom` - this should not happen'//{introspection:location})
        end select
-       hotHaloCooling => nodeCooling%hotHalo()
+       CGMCooling => nodeCooling%CGM()
        !! Angular momentum.
        if (hasAngularMomentum) then
           ! Find the infall radius. If cooling is computed from the formation node, the infall radius is that of the formation node,
           ! but at the current time (as for the cooling rate itself, e.g. for the Cole et al. (2000) model).
           select case (self%coolingFrom%ID)
           case (coolingFromFormationNode%ID)
-             basic                   =>  node                                          %basic                      (                        )
-             radiusInfall            =  +self          %coolingInfallRadius_           %radius                     (nodeCooling,basic%time())
+             basic                   =>  node                                      %basic                      (                        )
+             radiusInfall            =  +self      %coolingInfallRadius_           %radius                     (nodeCooling,basic%time())
           case default
-             radiusInfall            =  +self          %coolingInfallRadius_           %radius                     (node                    )
+             radiusInfall            =  +self      %coolingInfallRadius_           %radius                     (node                    )
           end select
           ! Find the fraction of angular momentum lost during infall.
-          fractionLossAngularMomentum =  self          %coolingInfallTorque_           %fractionAngularMomentumLoss(node                    )
+          fractionLossAngularMomentum =  self      %coolingInfallTorque_           %fractionAngularMomentumLoss(node                    )
           ! Calculate cooling rates of other quantities.
-          rateAngularMomentumCooling =  +                                               rateMassCooling                                       &
-               &                        *self          %coolingSpecificAngularMomentum_%angularMomentumSpecific    (nodeCooling,radiusInfall)
+          rateAngularMomentumCooling =  +                                               rateMassCooling                                   &
+               &                        *self      %coolingSpecificAngularMomentum_%angularMomentumSpecific    (nodeCooling,radiusInfall)
        else
           rateAngularMomentumCooling =  +0.0d0
        end if
        !! Abundances.
-       rateMassAbundancesCooling     =  +                                               rateMassCooling                                       &
-            &                           *hotHaloCooling                                %abundances                 (                        ) &
-            &                           /hotHaloCooling                                %mass                       (                        )
+       rateMassAbundancesCooling     =  +                                           rateMassCooling                                       &
+            &                           *CGMCooling                                %abundances                 (                        ) &
+            &                           /CGMCooling                                %mass                       (                        )
        !! Chemicals.
        if (hasChemicals      ) then
-          rateMassChemicalsCooling   =   hotHaloCooling                                %chemicals                  (                        )
-          call rateMassChemicalsCooling%scale(                                  &
-               &                              -               rateMassCooling   &
-               &                              /hotHaloCooling%mass           () &
+          rateMassChemicalsCooling   =   CGMCooling                                %chemicals                  (                        )
+          call rateMassChemicalsCooling%scale(                                &
+               &                              -               rateMassCooling &
+               &                              /CGMCooling%mass           ()   &
                &                             )
        end if
        ! Apply cooling.
-       call        hotHalo %massRate           (-rateMassCooling                                                                           )
+       call        CGM     %massRate           (-rateMassCooling                                                                           )
        if (hasAngularMomentum) &
-            & call hotHalo %angularMomentumRate(-rateAngularMomentumCooling                                                                )
-       call        hotHalo %abundancesRate     (-rateMassAbundancesCooling                                                                 )
+            & call CGM     %angularMomentumRate(-rateAngularMomentumCooling                                                                )
+       call        CGM     %abundancesRate     (-rateMassAbundancesCooling                                                                 )
        if (hasChemicals      ) &
-            & call hotHalo %chemicalsRate      (+rateMassChemicalsCooling                                                                  )
+            & call CGM     %chemicalsRate      (+rateMassChemicalsCooling                                                                  )
        if      (self%component == componentTypeDisk    ) then
           disk     => node%disk    ()
           call     disk    %massGasRate        (+rateMassCooling                                               ,interrupt,functionInterrupt)
@@ -376,15 +380,15 @@ contains
        end if
        ! Trigger an event to allow other processes to respond to this inflow.
        !![
-       <eventHook name="hotHaloMassInflow">
+       <eventHook name="CGMMassInflow">
 	 <import>
-	   <module name="Galacticus_Nodes" symbols="nodeComponentHotHalo"/>
+	   <module name="Galacticus_Nodes" symbols="nodeComponentCGM"/>
 	 </import>
 	 <interface>
-	   class           (nodeComponentHotHalo), intent(inout) :: hotHalo
-	   double precision                      , intent(in   ) :: rateMassCooling
+	   class           (nodeComponentCGM), intent(inout) :: CGM
+	   double precision                  , intent(in   ) :: rateMassCooling
 	 </interface>
-	 <callWith>hotHalo,rateMassCooling</callWith>
+	 <callWith>CGM,rateMassCooling</callWith>
        </eventHook>
        !!]
     end if

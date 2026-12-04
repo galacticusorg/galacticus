@@ -2,7 +2,7 @@
 <!-- Test model used to check for the lack of (numerically-challenging to integrate) caustics in decaying dark matter density profiles -->
 
 <parameters>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <lastModified/>
   <formatVersion>2</formatVersion>
@@ -32,12 +32,12 @@
     <massDistributionDisk value="null"/>
     <toleranceAbsoluteMass value="1.0e-6"/>
   </componentDisk>
-  <componentHotHalo value="null">
+  <componentCGM value="null">
     <fractionLossAngularMomentum value="0.3"/>
     <starveSatellites value="false"/>
     <efficiencyStrippingOutflow value="0.1"/>
     <trackStrippedGas value="true"/>
-  </componentHotHalo>
+  </componentCGM>
   <componentSatellite value="orbiting"/>
   <componentSpheroid value="null">
     <massDistributionSpheroid value="null"/>
@@ -200,11 +200,11 @@
   </accretionHalo>
 
   <!-- Hot halo gas cooling model options -->
-  <hotHaloMassDistribution value="null"/>
-  <hotHaloTemperatureProfile value="virial"/>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  <circumgalacticMediumMassDistribution value="null"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.3"/>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   <coolingSpecificAngularMomentum value="constantRotation">
     <sourceAngularMomentumSpecificMean value="hotGas"/>
     <sourceNormalizationRotation value="hotGas"/>
@@ -222,9 +222,9 @@
     <ageFactor value="0"/>
   </coolingTimeAvailable>
   <!-- Hot halo ram pressure stripping options -->
-  <hotHaloRamPressureStripping value="font2008"/>
-  <hotHaloRamPressureForce value="font2008"/>
-  <hotHaloRamPressureTimescale value="ramPressureAcceleration"/>
+  <circumgalacticMediumRamPressureStripping value="font2008"/>
+  <circumgalacticMediumRamPressureForce value="font2008"/>
+  <circumgalacticMediumRamPressureTimescale value="acceleration"/>
   <!-- Galaxy ram pressure stripping options -->
   <ramPressureStrippingDisks value="null"/>
   <ramPressureStrippingSpheroids value="null"/>

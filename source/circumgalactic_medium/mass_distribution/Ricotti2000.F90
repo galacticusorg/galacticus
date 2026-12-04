@@ -27,7 +27,7 @@ An implementation of the hot halo mass distribution class which uses the model o
   use :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOClass
 
   !![
-  <hotHaloMassDistribution name="hotHaloMassDistributionRicotti2000" docformat="rst">
+  <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionRicotti2000" docformat="rst">
    <description>
    A hot halo mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the hot halo with parameters selected using the fitting function of :cite:t:`ricotti_feedback_2000` who found these by solving for hydrostatic equilibrium in an :term:`NFW` density profile. Specifically, :math:`\beta = 0.9 b` where
 
@@ -37,9 +37,9 @@ An implementation of the hot halo mass distribution class which uses the model o
 
    :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of virial and gas temperatures, which is assumed to be unity. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where :math:`r_\mathrm{s}` is the scale radius of the dark matter profile. The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`.
    </description>
-  </hotHaloMassDistribution>
+  </circumgalacticMediumMassDistribution>
   !!]
-  type, extends(hotHaloMassDistributionBetaProfile) :: hotHaloMassDistributionRicotti2000
+  type, extends(circumgalacticMediumMassDistributionBetaProfile) :: circumgalacticMediumMassDistributionRicotti2000
      !!{RST
      An implementation of the hot halo mass distribution class which uses the model of :cite:t:`ricotti_feedback_2000`.
      !!}
@@ -49,15 +49,15 @@ An implementation of the hot halo mass distribution class which uses the model o
    contains
      final     ::        ricotti2000Destructor
      procedure :: get => ricotti2000Get
-  end type hotHaloMassDistributionRicotti2000
+  end type circumgalacticMediumMassDistributionRicotti2000
 
-  interface hotHaloMassDistributionRicotti2000
+  interface circumgalacticMediumMassDistributionRicotti2000
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloMassDistributionRicotti2000` hot halo mass distribution class.
+     Constructors for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` hot halo mass distribution class.
      !!}
      module procedure ricotti2000ConstructorParameters
      module procedure ricotti2000ConstructorInternal
-  end interface hotHaloMassDistributionRicotti2000
+  end interface circumgalacticMediumMassDistributionRicotti2000
 
 contains
 
@@ -67,16 +67,16 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type (hotHaloMassDistributionRicotti2000)                :: self
-    type (inputParameters                   ), intent(inout) :: parameters
-    class(darkMatterProfileDMOClass         ), pointer       :: darkMatterProfileDMO_
-    class(darkMatterHaloScaleClass          ), pointer       :: darkMatterHaloScale_
+    type (circumgalacticMediumMassDistributionRicotti2000)                :: self
+    type (inputParameters                                ), intent(inout) :: parameters
+    class(darkMatterProfileDMOClass                      ), pointer       :: darkMatterProfileDMO_
+    class(darkMatterHaloScaleClass                       ), pointer       :: darkMatterHaloScale_
 
     !![
     <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" source="parameters"/>
     <objectBuilder class="darkMatterHaloScale"  name="darkMatterHaloScale_"  source="parameters"/>
     !!]
-    self=hotHaloMassDistributionRicotti2000(darkMatterProfileDMO_,darkMatterHaloScale_)
+    self=circumgalacticMediumMassDistributionRicotti2000(darkMatterProfileDMO_,darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterProfileDMO_"/>
@@ -87,13 +87,13 @@ contains
 
   function ricotti2000ConstructorInternal(darkMatterProfileDMO_,darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloMassDistributionRicotti2000` hot halo mass distribution class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` hot halo mass distribution class.
     !!}
     implicit none
-    type   (hotHaloMassDistributionRicotti2000)                        :: self
-    class  (darkMatterProfileDMOClass         ), intent(in   ), target :: darkMatterProfileDMO_
-    class  (darkMatterHaloScaleClass          ), intent(in   ), target :: darkMatterHaloScale_
-    logical                                    , save                  :: initialized          =.false.
+    type   (circumgalacticMediumMassDistributionRicotti2000)                        :: self
+    class  (darkMatterProfileDMOClass                      ), intent(in   ), target :: darkMatterProfileDMO_
+    class  (darkMatterHaloScaleClass                       ), intent(in   ), target :: darkMatterHaloScale_
+    logical                                                 , save                  :: initialized          =.false.
     !![
     <constructorAssign variables="*darkMatterProfileDMO_, *darkMatterHaloScale_"/>
     !!]
@@ -103,7 +103,7 @@ contains
        if (.not.initialized) then
           ! Check that required properties are gettable.
           !![
-          <componentPropertyAssert class="hotHalo"           properties="mass outerRadius" require="gettable"/>
+          <componentPropertyAssert class="CGM"               properties="mass outerRadius" require="gettable"/>
           <componentPropertyAssert class="darkMatterProfile" properties="scale"            require="gettable"/>
           !!]
           ! Record that implementation is now initialized.
@@ -119,10 +119,10 @@ contains
 
   subroutine ricotti2000Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloMassDistributionRicotti2000` hot halo mass distribution class.
+    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` hot halo mass distribution class.
     !!}
     implicit none
-    type(hotHaloMassDistributionRicotti2000), intent(inout) :: self
+    type(circumgalacticMediumMassDistributionRicotti2000), intent(inout) :: self
 
     !![
     <objectDestructor name="self%darkMatterProfileDMO_"/>
@@ -135,22 +135,22 @@ contains
     !!{RST
     Return the ``ricotti2000`` hot halo mass distribution for the given ``node``.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentHotHalo, nodeComponentDarkMatterProfile
-    use :: Galactic_Structure_Options, only : componentTypeHotHalo, massTypeGaseous               , weightByMass
+    use :: Galacticus_Nodes          , only : nodeComponentCGM, nodeComponentDarkMatterProfile
+    use :: Galactic_Structure_Options, only : componentTypeCGM, massTypeGaseous               , weightByMass
     implicit none
-    class           (massDistributionClass             ), pointer                 :: massDistribution_
-    class           (hotHaloMassDistributionRicotti2000), intent(inout)           :: self
-    type            (treeNode                          ), intent(inout)           :: node
-    type            (enumerationWeightByType           ), intent(in   ), optional :: weightBy
-    integer                                             , intent(in   ), optional :: weightIndex
-    logical                                             , intent(in   ), optional :: untruncated
-    class           (nodeComponentHotHalo              ), pointer                 :: hotHalo
-    class           (nodeComponentDarkMatterProfile    ), pointer                 :: darkMatterProfile
-    double precision                                    , parameter               :: virialToGasTemperatureRatio=1.0d0
-    double precision                                                              :: mass                             , radiusOuter  , &
-         &                                                                           radiusScale                      , radiusVirial , &
-         &                                                                           radiusCore                       , concentration, &
-         &                                                                           b                                , beta
+    class           (massDistributionClass                          ), pointer                 :: massDistribution_
+    class           (circumgalacticMediumMassDistributionRicotti2000), intent(inout)           :: self
+    type            (treeNode                                       ), intent(inout)           :: node
+    type            (enumerationWeightByType                        ), intent(in   ), optional :: weightBy
+    integer                                                          , intent(in   ), optional :: weightIndex
+    logical                                                          , intent(in   ), optional :: untruncated
+    class           (nodeComponentCGM                  )             , pointer                 :: CGM
+    class           (nodeComponentDarkMatterProfile    )             , pointer                 :: darkMatterProfile
+    double precision                                                 , parameter               :: virialToGasTemperatureRatio=1.0d0
+    double precision                                                                           :: mass                             , radiusOuter  , &
+         &                                                                                        radiusScale                      , radiusVirial , &
+         &                                                                                        radiusCore                       , concentration, &
+         &                                                                                        b                                , beta
     !![
     <optionalArgument name="weightBy"    defaultsTo="weightByMass" />
     <optionalArgument name="untruncated" defaultsTo=".false."      />
@@ -161,10 +161,10 @@ contains
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
     ! Compute parameters of the profile.
-    hotHalo           =>  node                        %hotHalo          (    )
+    CGM               =>  node                        %CGM              (    )
     darkMatterProfile =>  node                        %darkMatterProfile(    )
-    radiusOuter       =   hotHalo                     %outerRadius      (    )
-    mass              =   hotHalo                     %mass             (    )
+    radiusOuter       =   CGM                         %outerRadius      (    )
+    mass              =   CGM                         %mass             (    )
     ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
@@ -203,14 +203,14 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionBetaProfile(                                                 &amp;
-             &amp;                     beta                 =     beta                , &amp;
-             &amp;                     radiusCore           =     radiusCore          , &amp;
-             &amp;                     mass                 =     mass                , &amp;
-             &amp;                     radiusOuter          =     radiusOuter         , &amp;
-             &amp;                     truncateAtOuterRadius=.not.untruncated_        , &amp;
-             &amp;                     componentType        =     componentTypeHotHalo, &amp;
-             &amp;                     massType             =     massTypeGaseous       &amp;
+           massDistributionBetaProfile(                                             &amp;
+             &amp;                     beta                 =     beta            , &amp;
+             &amp;                     radiusCore           =     radiusCore      , &amp;
+             &amp;                     mass                 =     mass            , &amp;
+             &amp;                     radiusOuter          =     radiusOuter     , &amp;
+             &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
+             &amp;                     componentType        =     componentTypeCGM, &amp;
+             &amp;                     massType             =     massTypeGaseous   &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

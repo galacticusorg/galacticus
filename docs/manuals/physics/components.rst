@@ -10,7 +10,7 @@ its host, and so on. Components are the model's state variables: they define
 which properties exist, what their types are, how they are output, and (for
 evolvable properties) how their absolute tolerance scales are set.
 
-Each component *class* (``disk``, ``hotHalo``, ``spin``, …) may have several
+Each component *class* (``disk``, ``CGM``, ``spin``, …) may have several
 *implementations*, differing in how much detail they track. Exactly one
 implementation of each class is active in any given model, selected by an input
 parameter named after the class:
@@ -36,8 +36,8 @@ properties of that class. Where a class has no implementation marked as the
 default, ``null`` is used unless a choice is made explicitly.
 
 Some implementations *extend* another implementation of the same class, adding
-properties to it and inheriting the rest. For example, ``hotHalo``
-``coldMode`` extends ``hotHalo`` ``standard``, adding separate cold-mode mass,
+properties to it and inheriting the rest. For example, ``CGM``
+``coldMode`` extends ``CGM`` ``standard``, adding separate cold-mode mass,
 abundance, and angular momentum reservoirs.
 
 .. _manual-sec-ComponentsStateAndEvolution:
@@ -78,7 +78,7 @@ Component Classes
 The full list of component classes, their implementations, and the properties
 and parameters each carries is generated directly from the source and is given
 in the :doc:`/nodeComponents`. The classes currently defined are ``basic``,
-``blackHole``, ``darkMatterProfile``, ``disk``, ``hotHalo``, ``NSC`` (nuclear
+``blackHole``, ``darkMatterProfile``, ``disk``, ``CGM``, ``NSC`` (nuclear
 star cluster), ``position``, ``satellite``, ``spheroid``, and ``spin``.
 
 .. note::
@@ -107,13 +107,13 @@ a rate through the property, and the component which owns it decides what to do
 with the material. The most important are:
 
 ``outflowingMass``, ``outflowingAngularMomentum``, ``outflowingAbundances``
-   Declared by the ``hotHalo`` component. Galactic components which expel gas
+   Declared by the ``CGM`` component. Galactic components which expel gas
    send that mass---plus metals and angular momentum---through these properties,
    where it is received into the circumgalactic medium. The ``verySimpleDelayed``
    implementation redirects them into its outflowed reservoir instead.
 
 ``massSink``
-   Declared by the ``hotHalo`` component. Removes gas, with proportionate
+   Declared by the ``CGM`` component. Removes gas, with proportionate
    angular momentum and elements, from the hot gas halo.
 
 ``massGasSink``

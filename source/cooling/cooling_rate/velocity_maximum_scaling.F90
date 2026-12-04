@@ -194,8 +194,8 @@ contains
 
     ! Check that the properties we need are gettable.
     !![
-    <componentPropertyAssert class="hotHalo" properties="mass"      require="gettable"/>
-    <componentPropertyAssert class="basic"   properties="mass time" require="gettable"/>
+    <componentPropertyAssert class="CGM"   properties="mass"      require="gettable"/>
+    <componentPropertyAssert class="basic" properties="mass time" require="gettable"/>
     !!]
     ! Compute normalization.
     self%normalization=+1.0d0                                        &
@@ -230,14 +230,14 @@ contains
     !!{RST
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for a model in which this rate scales with the maximum circular velocity of the halo.
     !!}
-    use :: Galacticus_Nodes  , only : nodeComponentBasic   , nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes  , only : nodeComponentBasic   , nodeComponentCGM, treeNode
     use :: Mass_Distributions, only : massDistributionClass
     implicit none
     class           (coolingRateVelocityMaximumScaling), intent(inout) :: self
     type            (treeNode                         ), intent(inout) :: node
     double precision                                   , parameter     :: expArgumentMaximum=100.0d0
     class           (nodeComponentBasic               ), pointer       :: basic
-    class           (nodeComponentHotHalo             ), pointer       :: hotHalo
+    class           (nodeComponentCGM                 ), pointer       :: CGM
     class           (massDistributionClass            ), pointer       :: massDistribution_
     double precision                                                   :: expFactor                 , expansionFactor, &
          &                                                                expArgument               , velocityMaximum
@@ -245,7 +245,7 @@ contains
     ! Compute expansion factor and maximum velocity.
     massDistribution_ => self                    %darkMatterProfileDMO_%get                         (node        )
     basic             => node                                          %basic                       (            )
-    hotHalo           => node                                          %hotHalo                     (            )
+    CGM               => node                                          %CGM                         (            )
     expansionFactor   =  self%cosmologyFunctions_                      %expansionFactor             (basic%time())
     velocityMaximum   =  massDistribution_                             %velocityRotationCurveMaximum(            )
     !![
@@ -274,7 +274,7 @@ contains
        self%expansionFactorPrevious=expansionFactor
        self%velocityMaximumPrevious=velocityMaximum
     end if
-    velocityMaximumScalingRate=hotHalo%mass()*self%coolingRateStored
+    velocityMaximumScalingRate=CGM%mass()*self%coolingRateStored
     return
   end function velocityMaximumScalingRate
 

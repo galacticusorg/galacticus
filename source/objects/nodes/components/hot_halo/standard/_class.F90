@@ -33,12 +33,12 @@ module Node_Component_CGM_Standard
   use :: Cosmology_Parameters                                   , only : cosmologyParametersClass
   use :: Cooling_Infall_Torques                                 , only : coolingInfallTorqueClass
   use :: Dark_Matter_Halo_Scales                                , only : darkMatterHaloScaleClass
-  use :: Circumgalactic_Medium_Mass_Distributions               , only : hotHaloMassDistributionClass
-  use :: Circumgalactic_Medium_Temperature_Profiles             , only : hotHaloTemperatureProfileClass
-  use :: Circumgalactic_Medium_Outflows_Reincorporations        , only : hotHaloOutflowReincorporationClass
-  use :: Circumgalactic_Medium_Outflows_Stripping               , only : hotHaloOutflowStrippingClass
-  use :: Circumgalactic_Medium_Ram_Pressure_Stripping           , only : hotHaloRamPressureStrippingClass
-  use :: Circumgalactic_Medium_Ram_Pressure_Stripping_Timescales, only : hotHaloRamPressureTimescaleClass
+  use :: Circumgalactic_Medium_Mass_Distributions               , only : circumgalacticMediumMassDistributionClass
+  use :: Circumgalactic_Medium_Temperature_Profiles             , only : circumgalacticMediumTemperatureProfileClass
+  use :: Circumgalactic_Medium_Outflows_Reincorporations        , only : circumgalacticMediumOutflowReincorporationClass
+  use :: Circumgalactic_Medium_Outflows_Stripping               , only : circumgalacticMediumOutflowStrippingClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Stripping           , only : circumgalacticMediumRamPressureStrippingClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Stripping_Timescales, only : circumgalacticMediumRamPressureTimescaleClass
   use :: Kind_Numbers                                           , only : kind_int8
   use :: Radiation_Fields                                       , only : radiationFieldClass
   implicit none
@@ -50,7 +50,7 @@ module Node_Component_CGM_Standard
 
   !![
   <component docformat="rst">
-   <class>hotHalo</class>
+   <class>CGM</class>
    <name>standard</name>
    <description>
    The circumgalactic medium of a halo: a hot gaseous atmosphere with mass, abundances, chemical species, and angular momentum, bounded by an outer radius. Separate reservoirs track gas which has been ejected by feedback (``outflowed*``), gas which has been stripped from the halo (``stripped*``), and gas which failed to accrete from the intergalactic medium in the first place (``unaccreted*``). Virtual, deferred-rate properties provide connection points for other components: ``outflowing*`` receives outflows from galactic components, and ``massSink`` removes gas with proportionate angular momentum and elements.
@@ -204,18 +204,18 @@ module Node_Component_CGM_Standard
   !!]
 
   ! Objects used by this component.
-  class(cosmologyFunctionsClass            ), pointer :: cosmologyFunctions_
-  class(darkMatterHaloScaleClass           ), pointer :: darkMatterHaloScale_
-  class(hotHaloMassDistributionClass       ), pointer :: hotHaloMassDistribution_
-  class(hotHaloTemperatureProfileClass     ), pointer :: hotHaloTemperatureProfile_
-  class(coolingInfallTorqueClass           ), pointer :: coolingInfallTorque_
-  class(hotHaloRamPressureStrippingClass   ), pointer :: hotHaloRamPressureStripping_
-  class(hotHaloRamPressureTimescaleClass   ), pointer :: hotHaloRamPressureTimescale_
-  class(hotHaloOutflowReincorporationClass ), pointer :: hotHaloOutflowReincorporation_
-  class(hotHaloOutflowStrippingClass       ), pointer :: hotHaloOutflowStripping_
-  class(chemicalStateClass                 ), pointer :: chemicalState_
-  class(cosmologyParametersClass           ), pointer :: cosmologyParameters_
-  !$omp threadprivate(cosmologyFunctions_,darkMatterHaloScale_,hotHaloMassDistribution_,hotHaloTemperatureProfile_,chemicalState_,hotHaloRamPressureStripping_,hotHaloRamPressureTimescale_,cosmologyParameters_,hotHaloOutflowReincorporation_,hotHaloOutflowStripping_,coolingInfallTorque_)
+  class(cosmologyFunctionsClass                         ), pointer :: cosmologyFunctions_
+  class(darkMatterHaloScaleClass                        ), pointer :: darkMatterHaloScale_
+  class(circumgalacticMediumMassDistributionClass       ), pointer :: circumgalacticMediumMassDistribution_
+  class(circumgalacticMediumTemperatureProfileClass     ), pointer :: circumgalacticMediumTemperatureProfile_
+  class(coolingInfallTorqueClass                        ), pointer :: coolingInfallTorque_
+  class(circumgalacticMediumRamPressureStrippingClass   ), pointer :: circumgalacticMediumRamPressureStripping_
+  class(circumgalacticMediumRamPressureTimescaleClass   ), pointer :: circumgalacticMediumRamPressureTimescale_
+  class(circumgalacticMediumOutflowReincorporationClass ), pointer :: circumgalacticMediumOutflowReincorporation_
+  class(circumgalacticMediumOutflowStrippingClass       ), pointer :: circumgalacticMediumOutflowStripping_
+  class(chemicalStateClass                              ), pointer :: chemicalState_
+  class(cosmologyParametersClass                        ), pointer :: cosmologyParameters_
+  !$omp threadprivate(cosmologyFunctions_,darkMatterHaloScale_,circumgalacticMediumMassDistribution_,circumgalacticMediumTemperatureProfile_,chemicalState_,circumgalacticMediumRamPressureStripping_,circumgalacticMediumRamPressureTimescale_,cosmologyParameters_,circumgalacticMediumOutflowReincorporation_,circumgalacticMediumOutflowStripping_,coolingInfallTorque_)
 
   ! Internal count of abundances and chemicals.
   integer                                                                    :: abundancesCount                                      , chemicalsCount
@@ -247,26 +247,26 @@ contains
     use :: Abundances_Structure            , only : Abundances_Property_Count      , abundances
     use :: Chemical_Abundances_Structure   , only : Chemicals_Property_Count
     use :: Error                           , only : Error_Report
-    use :: Galacticus_Nodes                , only : defaultHotHaloComponent        , nodeComponentHotHaloStandard
-    use :: ISO_Varying_String              , only : var_str                        , varying_string              , char
+    use :: Galacticus_Nodes                , only : defaultCGMComponent            , nodeComponentCGMStandard
+    use :: ISO_Varying_String              , only : var_str                        , varying_string          , char
     use :: Input_Parameters                , only : inputParameter                 , inputParameters
-    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation    , starveSatellites, starveSatellitesOutflowed, &
+    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation, starveSatellites, starveSatellitesOutflowed, &
          &                                          angularMomentumAlwaysGrows
     implicit none
-    type(inputParameters             ), intent(inout) :: parameters
-    type(nodeComponentHotHaloStandard)                :: hotHalo
-    type(inputParameters             )                :: subParameters
+    type(inputParameters         ), intent(inout) :: parameters
+    type(nodeComponentCGMStandard)                :: CGM
+    type(inputParameters         )                :: subParameters
 
     ! Initialize the module if necessary.
     !$omp critical (Node_Component_CGM_Standard_Initialize)
-    if (defaultHotHaloComponent%standardIsActive()) then
+    if (defaultCGMComponent%standardIsActive()) then
 
        ! Get numbers of abundance and chemicals properties.
        abundancesCount=Abundances_Property_Count()
        chemicalsCount =Chemicals_Property_Count ()
 
        ! Find our parameters.
-       subParameters=parameters%subParameters('componentHotHalo')
+       subParameters=parameters%subParameters('componentCGM')
        ! Determine whether satellite nodes will be starved of gas.
        !![
        <inputParameter docformat="rst">
@@ -327,16 +327,16 @@ contains
        </inputParameter>
        !!]
        ! Bind the outer radius get function.
-       call hotHalo%                  outerRadiusFunction(Node_Component_CGM_Standard_Outer_Radius              )
+       call CGM%                  outerRadiusFunction(Node_Component_CGM_Standard_Outer_Radius              )
        ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-       call hotHalo%           outflowingMassRateFunction(Node_Component_CGM_Standard_Outflowing_Mass_Rate      )
-       call hotHalo%outflowingAngularMomentumRateFunction(Node_Component_CGM_Standard_Outflowing_Ang_Mom_Rate   )
-       call hotHalo%     outflowingAbundancesRateFunction(Node_Component_CGM_Standard_Outflowing_Abundances_Rate)
+       call CGM%           outflowingMassRateFunction(Node_Component_CGM_Standard_Outflowing_Mass_Rate      )
+       call CGM%outflowingAngularMomentumRateFunction(Node_Component_CGM_Standard_Outflowing_Ang_Mom_Rate   )
+       call CGM%     outflowingAbundancesRateFunction(Node_Component_CGM_Standard_Outflowing_Abundances_Rate)
        ! Bind the mass distribution function.
        Node_Component_CGM_Standard_Mass_Distribution_ => Node_Component_CGM_Standard_Mass_Distribution
-       call hotHalo%             massDistributionFunction(Node_Component_CGM_Standard_Mass_Distribution_        )
+       call CGM%             massDistributionFunction(Node_Component_CGM_Standard_Mass_Distribution_        )
        ! Bind the mass sink function.
-       call hotHalo%                 massSinkRateFunction(Node_Component_CGM_Standard_Mass_Sink                 )
+       call CGM%                 massSinkRateFunction(Node_Component_CGM_Standard_Mass_Sink                 )
     end if
     !$omp end critical (Node_Component_CGM_Standard_Initialize)
     return
@@ -352,7 +352,7 @@ contains
     use :: Events_Hooks    , only : haloFormationEvent      , postEvolveEvent, openMPThreadBindingAtLevel, dependencyRegEx, &
          &                          dependencyDirectionAfter
     use :: Error           , only : Error_Report
-    use :: Galacticus_Nodes, only : defaultHotHaloComponent
+    use :: Galacticus_Nodes, only : defaultCGMComponent
     use :: Input_Parameters, only : inputParameter          , inputParameters
     use :: Radiation_Fields, only : radiationFieldNull
     implicit none
@@ -361,25 +361,25 @@ contains
     type(inputParameters)                :: subParameters
 
     ! Check if this implementation is selected. Define the radiation component to include both the CMB and the intergalactic background if it is.
-    if (defaultHotHaloComponent%standardIsActive()) then
+    if (defaultCGMComponent%standardIsActive()) then
        ! Find our parameters.
-       subParameters=parameters%subParameters('componentHotHalo')
+       subParameters=parameters%subParameters('componentCGM')
        !![
-       <objectBuilder class="cosmologyParameters"           name="cosmologyParameters_"           source="subParameters"/>
-       <objectBuilder class="cosmologyFunctions"            name="cosmologyFunctions_"            source="subParameters"/>
-       <objectBuilder class="darkMatterHaloScale"           name="darkMatterHaloScale_"           source="subParameters"/>
-       <objectBuilder class="hotHaloMassDistribution"       name="hotHaloMassDistribution_"       source="subParameters"/>
-       <objectBuilder class="hotHaloTemperatureProfile"     name="hotHaloTemperatureProfile_"     source="subParameters"/>
-       <objectBuilder class="coolingInfallTorque"           name="coolingInfallTorque_"           source="subParameters"/>
-       <objectBuilder class="chemicalState"                 name="chemicalState_"                 source="subParameters"/>
-       <objectBuilder class="hotHaloRamPressureStripping"   name="hotHaloRamPressureStripping_"   source="subParameters"/>
-       <objectBuilder class="hotHaloRamPressureTimescale"   name="hotHaloRamPressureTimescale_"   source="subParameters"/>
-       <objectBuilder class="hotHaloOutflowReincorporation" name="hotHaloOutflowReincorporation_" source="subParameters"/>
-       <objectBuilder class="hotHaloOutflowStripping"       name="hotHaloOutflowStripping_"       source="subParameters"/>
+       <objectBuilder class="cosmologyParameters"                        name="cosmologyParameters_"                        source="subParameters"/>
+       <objectBuilder class="cosmologyFunctions"                         name="cosmologyFunctions_"                         source="subParameters"/>
+       <objectBuilder class="darkMatterHaloScale"                        name="darkMatterHaloScale_"                        source="subParameters"/>
+       <objectBuilder class="circumgalacticMediumMassDistribution"       name="circumgalacticMediumMassDistribution_"       source="subParameters"/>
+       <objectBuilder class="circumgalacticMediumTemperatureProfile"     name="circumgalacticMediumTemperatureProfile_"     source="subParameters"/>
+       <objectBuilder class="coolingInfallTorque"                        name="coolingInfallTorque_"                        source="subParameters"/>
+       <objectBuilder class="chemicalState"                              name="chemicalState_"                              source="subParameters"/>
+       <objectBuilder class="circumgalacticMediumRamPressureStripping"   name="circumgalacticMediumRamPressureStripping_"   source="subParameters"/>
+       <objectBuilder class="circumgalacticMediumRamPressureTimescale"   name="circumgalacticMediumRamPressureTimescale_"   source="subParameters"/>
+       <objectBuilder class="circumgalacticMediumOutflowReincorporation" name="circumgalacticMediumOutflowReincorporation_" source="subParameters"/>
+       <objectBuilder class="circumgalacticMediumOutflowStripping"       name="circumgalacticMediumOutflowStripping_"       source="subParameters"/>
        !!]
        dependencies(1)=dependencyRegEx(dependencyDirectionAfter,'^remnantStructure:')
-       call postEvolveEvent     %attach(thread,postEvolve     ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard'                          )
-       call haloFormationEvent  %attach(thread,haloFormation  ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard'                          )
+       call postEvolveEvent     %attach(thread,postEvolve     ,openMPThreadBindingAtLevel,label='nodeComponentCGMStandard')
+       call haloFormationEvent  %attach(thread,haloFormation  ,openMPThreadBindingAtLevel,label='nodeComponentCGMStandard')
        if (parameters%isPresent('radiationFieldIntergalacticBackground')) then
           !![
           <objectBuilder class="radiationField" name="radiation" parameterName="radiationFieldIntergalacticBackground" source="parameters"/>
@@ -404,24 +404,24 @@ contains
     !!{RST
     Uninitializes the tree node hot halo methods module.
     !!}
-    use :: Events_Hooks    , only : haloFormationEvent     , postEvolveEvent
-    use :: Galacticus_Nodes, only : defaultHotHaloComponent
+    use :: Events_Hooks    , only : haloFormationEvent , postEvolveEvent
+    use :: Galacticus_Nodes, only : defaultCGMComponent
     implicit none
 
-    if (defaultHotHaloComponent%standardIsActive()) then
+    if (defaultCGMComponent%standardIsActive()) then
        !![
-       <objectDestructor name="cosmologyParameters_"          />
-       <objectDestructor name="cosmologyFunctions_"           />
-       <objectDestructor name="darkMatterHaloScale_"          />
-       <objectDestructor name="hotHaloMassDistribution_"      />
-       <objectDestructor name="hotHaloTemperatureProfile_"    />
-       <objectDestructor name="coolingInfallTorque_"          />
-       <objectDestructor name="chemicalState_"                />
-       <objectDestructor name="hotHaloRamPressureStripping_"  />
-       <objectDestructor name="hotHaloRamPressureTimescale_"  />
-       <objectDestructor name="hotHaloOutflowReincorporation_"/>
-       <objectDestructor name="hotHaloOutflowStripping_"      />
-       <objectDestructor name="radiation"                     />
+       <objectDestructor name="cosmologyParameters_"                       />
+       <objectDestructor name="cosmologyFunctions_"                        />
+       <objectDestructor name="darkMatterHaloScale_"                       />
+       <objectDestructor name="circumgalacticMediumMassDistribution_"      />
+       <objectDestructor name="circumgalacticMediumTemperatureProfile_"    />
+       <objectDestructor name="coolingInfallTorque_"                       />
+       <objectDestructor name="chemicalState_"                             />
+       <objectDestructor name="circumgalacticMediumRamPressureStripping_"  />
+       <objectDestructor name="circumgalacticMediumRamPressureTimescale_"  />
+       <objectDestructor name="circumgalacticMediumOutflowReincorporation_"/>
+       <objectDestructor name="circumgalacticMediumOutflowStripping_"      />
+       <objectDestructor name="radiation"                                  />
        !!]
        if (postEvolveEvent   %isAttached(thread,postEvolve   )) call postEvolveEvent   %detach(thread,postEvolve   )
        if (haloFormationEvent%isAttached(thread,haloFormation)) call haloFormationEvent%detach(thread,haloFormation)
@@ -433,11 +433,11 @@ contains
     !!{RST
     Return the outer radius in the standard hot halo.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHaloStandard, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentCGMStandard, treeNode
     implicit none
-    class           (nodeComponentHotHaloStandard), intent(inout) :: self
-    type            (treeNode                    ), pointer       :: selfHost
-    double precision                                              :: radiusVirial
+    class           (nodeComponentCGMStandard), intent(inout) :: self
+    type            (treeNode                ), pointer       :: selfHost
+    double precision                                          :: radiusVirial
 
     selfHost     => self%host                        (        )
     radiusVirial =  darkMatterHaloScale_%radiusVirial(selfHost)
@@ -459,27 +459,27 @@ contains
     Do processing of the node required after evolution.
     !!}
     use :: Abundances_Structure         , only : zeroAbundances
-    use :: Chemical_Abundances_Structure, only : chemicalAbundances  , zeroChemicalAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentHotHalo, nodeComponentHotHaloStandard, treeNode   , defaultHotHaloComponent
-    use :: Interface_GSL                , only : GSL_Success         , GSL_Continue                , GSL_Failure
+    use :: Chemical_Abundances_Structure, only : chemicalAbundances, zeroChemicalAbundances
+    use :: Galacticus_Nodes             , only : nodeComponentCGM  , nodeComponentCGMStandard, treeNode   , defaultCGMComponent
+    use :: Interface_GSL                , only : GSL_Success       , GSL_Continue            , GSL_Failure
     implicit none
     type            (treeNode            ), intent(inout), pointer :: node
     integer                               , intent(inout)          :: status
-    class           (nodeComponentHotHalo)               , pointer :: hotHalo
-    type            (chemicalAbundances  ), save                   :: chemicalMasses
+    class           (nodeComponentCGM  )               , pointer   :: CGM
+    type            (chemicalAbundances), save                     :: chemicalMasses
     !$omp threadprivate(chemicalMasses)
     integer                                                        :: i
     double precision                                               :: massChemicals , massChemicalsPositive
 
     ! Return immediately if this class is not in use.
-    if (.not.defaultHotHaloComponent%standardIsActive()) return
+    if (.not.defaultCGMComponent%standardIsActive()) return
     ! Limit hot gas mass, and outer radius to be non-negative.
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    class is (nodeComponentHotHaloStandard)
+    CGM => node%CGM()
+    select type (CGM)
+    class is (nodeComponentCGMStandard)
        ! Note that "status" is not set to failure for the outer radius as this change in state of the hot halo should not change
        ! any calculation of differential evolution rates as a negative outer radius was unphysical anyway.
-       if (hotHalo%       mass() < 0.0d0) then
+       if (CGM%       mass() < 0.0d0) then
           ! A negative mass is an overshoot by some process removing gas from the hot halo. That process removes metals and
           ! chemicals along with the gas, in proportion to their content, so these overshoot together. Reset them to zero
           ! together - the overshoot is then replaced by gas of the composition of the gas which was removed, rather than by
@@ -487,17 +487,17 @@ contains
           ! removed in proportion (negative accretion removes it at the specific angular momentum of accreted gas, for example),
           ! but is reset also, as any left in a hot halo containing no gas would be given to the next gas to arrive, with a
           ! spurious specific angular momentum.
-          call        hotHalo%           massSet(                 0.0d0)
-          call        hotHalo%     abundancesSet(        zeroAbundances)
-          call        hotHalo%angularMomentumSet(                 0.0d0)
+          call        CGM%           massSet(                 0.0d0)
+          call        CGM%     abundancesSet(        zeroAbundances)
+          call        CGM%angularMomentumSet(                 0.0d0)
           if (chemicalsCount > 0) &
-               & call hotHalo%chemicalsSet      (zeroChemicalAbundances)
+               & call CGM%chemicalsSet      (zeroChemicalAbundances)
           ! Mark ODE failure here to force derivatives to be recomputed, as rates may depend on the metals, chemicals, or angular
           ! momentum which were reset.
           status=GSL_Failure
        end if
-       if (hotHalo%outerRadius() < 0.0d0) then
-          call hotHalo%outerRadiusSet(0.0d0)
+       if (CGM%outerRadius() < 0.0d0) then
+          call CGM%outerRadiusSet(0.0d0)
           ! Indicate that ODE evolution should continue after this state change.
           if (status == GSL_Success) status=GSL_Continue
        end if
@@ -505,7 +505,7 @@ contains
        if (chemicalsCount > 0) then
           massChemicals        =0.0d0
           massChemicalsPositive=0.0d0
-          chemicalMasses       =hotHalo%chemicals()
+          chemicalMasses       =CGM%chemicals()
           do i=1,chemicalsCount
              massChemicals=+massChemicals               &
                   &        +chemicalMasses%abundance(i)
@@ -527,15 +527,15 @@ contains
              else
                 call chemicalMasses%reset()
              end if
-             call hotHalo%chemicalsSet(chemicalMasses)
+             call CGM%chemicalsSet(chemicalMasses)
           end if
-          if (chemicalMasses%sumOver() > hotHalo%mass()) then
+          if (chemicalMasses%sumOver() > CGM%mass()) then
              ! Ensure total mass of chemicals can not exceed the mass of the hot halo gas.
              call chemicalMasses%scale(                          &
-                  &                    +hotHalo       %mass   () &
+                  &                    +CGM           %mass   () &
                   &                    /chemicalMasses%sumOver() &
                   &                   )
-             call hotHalo%chemicalsSet(chemicalMasses)
+             call CGM%chemicalsSet(chemicalMasses)
              ! Mark ODE failure here to force derivatives to be recomputed.
              status=GSL_Failure
           end if
@@ -550,60 +550,60 @@ contains
     !!}
     use :: Abundances_Structure         , only : zeroAbundances
     use :: Chemical_Abundances_Structure, only : zeroChemicalAbundances 
-    use :: Galacticus_Nodes             , only : nodeComponentHotHalo  , nodeComponentHotHaloStandard, nodeComponentSpin, nodeComponentBasic, &
+    use :: Galacticus_Nodes             , only : nodeComponentCGM  , nodeComponentCGMStandard, nodeComponentSpin, nodeComponentBasic, &
          &                                       treeNode
     implicit none
-    class(*                   ), intent(inout) :: self
-    type (treeNode            ), intent(inout) :: node
-    type (treeNode            ), pointer       :: nodeParent
-    class(nodeComponentBasic  ), pointer       :: basicParent
-    class(nodeComponentHotHalo), pointer       :: hotHaloParent, hotHalo
-    class(nodeComponentSpin   ), pointer       :: spinParent
+    class(*                 ), intent(inout) :: self
+    type (treeNode          ), intent(inout) :: node
+    type (treeNode          ), pointer       :: nodeParent
+    class(nodeComponentBasic), pointer       :: basicParent
+    class(nodeComponentCGM  ), pointer       :: CGMParent, CGM
+    class(nodeComponentSpin ), pointer       :: spinParent
     !$GLC attributes unused :: self
 
     ! Process hot gas for satellites.
     if (node%isSatellite()) then
        ! Check if stripped mass is being tracked.
-       if (.not.hotHaloOutflowStripping_%neverStripped(node)) then
-          hotHalo => node%hotHalo()
-          select type (hotHalo)
-          class is (nodeComponentHotHaloStandard)
+       if (.not.circumgalacticMediumOutflowStripping_%neverStripped(node)) then
+          CGM => node%CGM()
+          select type (CGM)
+          class is (nodeComponentCGMStandard)
              ! Transfer any stripped gas to the host halo.
              nodeParent => node%parent
              do while (nodeParent%isSatellite())
                 nodeParent => nodeParent%parent
              end do
              call Node_Component_CGM_Standard_Create(nodeParent)
-             basicParent   => nodeParent%basic  (                 )
-             hotHaloParent => nodeParent%hotHalo(autoCreate=.true.)
-             spinParent    => nodeParent%spin   (                 )
-             call hotHaloParent%outflowedAngularMomentumSet(                                           &
-                  &                                          hotHaloParent %outflowedAngularMomentum() &
-                  &                                         +hotHalo       %strippedMass            () &
-                  &                                         *spinParent    %angularMomentum         () &
-                  &                                         /basicParent   %mass                    () &
-                  &                                        )
-             call hotHaloParent%outflowedMassSet           (                                           &
-                  &                                          hotHaloParent %outflowedMass           () &
-                  &                                         +hotHalo       %strippedMass            () &
-                  &                                        )
-             call hotHalo      %strippedMassSet            (                                           &
-                  &                                          0.0d0                                     &
-                  &                                        )
-             call hotHaloParent%outflowedAbundancesSet     (                                           &
-                  &                                          hotHaloParent %outflowedAbundances     () &
-                  &                                         +hotHalo       %strippedAbundances      () &
-                  &                                        )
-             call hotHalo      %strippedAbundancesSet      (                                           &
-                  &                                          zeroAbundances                            &
-                  &                                        )
-             call hotHaloParent%outflowedChemicalsSet      (                                           &
-                  &                                          hotHaloParent %outflowedChemicals      () &
-                  &                                         +hotHalo       %strippedChemicals       () &
-                  &                                        )
-             call hotHalo      %strippedChemicalsSet       (                                           &
-                  &                                          zeroChemicalAbundances                    &
-                  &                                        )
+             basicParent => nodeParent%basic(                 )
+             CGMParent   => nodeParent%CGM  (autoCreate=.true.)
+             spinParent  => nodeParent%spin (                 )
+             call CGMParent%outflowedAngularMomentumSet(                                        &
+                  &                                      CGMParent  %outflowedAngularMomentum() &
+                  &                                     +CGM        %strippedMass            () &
+                  &                                     *spinParent %angularMomentum         () &
+                  &                                     /basicParent%mass                    () &
+                  &                                    )
+             call CGMParent%outflowedMassSet           (                                        &
+                  &                                      CGMParent  %outflowedMass           () &
+                  &                                     +CGM        %strippedMass            () &
+                  &                                    )
+             call CGM      %strippedMassSet            (                                        &
+                  &                                                  0.0d0                      &
+                  &                                    )
+             call CGMParent%outflowedAbundancesSet     (                                        &
+                  &                                      CGMParent  %outflowedAbundances     () &
+                  &                                     +CGM        %strippedAbundances      () &
+                  &                                    )
+             call CGM      %strippedAbundancesSet      (                                        &
+                  &                                                 zeroAbundances              &
+                  &                                    )
+             call CGMParent%outflowedChemicalsSet      (                                        &
+                  &                                      CGMParent  %outflowedChemicals      () &
+                  &                                     +CGM        %strippedChemicals       () &
+                  &                                    )
+             call CGM      %strippedChemicalsSet       (                                        &
+                  &                                                  zeroChemicalAbundances     &
+                  &                                    )
           end select
        end if
     end if
@@ -617,30 +617,30 @@ contains
     use :: Abundances_Structure             , only : abundances
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Density_Conversion
-    use :: Galacticus_Nodes                 , only : interruptTask                        , nodeComponentHotHalo, nodeComponentHotHaloStandard, nodeComponentBasic, &
+    use :: Galacticus_Nodes                 , only : interruptTask                        , nodeComponentCGM, nodeComponentCGMStandard, nodeComponentBasic, &
          &                                           treeNode
     use :: Numerical_Constants_Atomic       , only : atomicMassHydrogen
     implicit none
-    class           (nodeComponentHotHalo), intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (interruptTask       ), intent(inout), optional, pointer :: interruptProcedure
-    type            (treeNode            )                         , pointer :: node
-    class           (nodeComponentBasic  )                         , pointer :: basic
-    type            (abundances          ), save                             :: outflowedAbundances
+    class           (nodeComponentCGM  ), intent(inout)                    :: self
+    double precision                    , intent(in   )                    :: rate
+    logical                             , intent(inout), optional          :: interrupt
+    procedure       (interruptTask     ), intent(inout), optional, pointer :: interruptProcedure
+    type            (treeNode          )                         , pointer :: node
+    class           (nodeComponentBasic)                         , pointer :: basic
+    type            (abundances        ), save                             :: outflowedAbundances
     !$omp threadprivate(outflowedAbundances)
-    type            (chemicalAbundances  ), save                             :: chemicalDensities      , chemicalMassesRates
+    type            (chemicalAbundances), save                             :: chemicalDensities      , chemicalMassesRates
     !$omp threadprivate(chemicalDensities,chemicalMassesRates)
-    double precision                                                         :: fractionOutflowStripped, massToDensityConversion, &
-         &                                                                      hydrogenByMass         , numberDensityHydrogen  , &
-         &                                                                      temperature
+    double precision                                                       :: fractionOutflowStripped, massToDensityConversion, &
+         &                                                                    hydrogenByMass         , numberDensityHydrogen  , &
+         &                                                                    temperature
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     select type (self)
-    class is (nodeComponentHotHaloStandard)
+    class is (nodeComponentCGMStandard)
        ! Get the host node.
-       node                    => self                    %host            (    )
-       fractionOutflowStripped =  hotHaloOutflowStripping_%fractionStripped(node)
+       node                    => self                                 %host            (    )
+       fractionOutflowStripped =  circumgalacticMediumOutflowStripping_%fractionStripped(node)
        ! Funnel the outflow gas into the outflowed and stripped reservoirs in the computed proportions.
        call self% strippedMassRate(rate*       fractionOutflowStripped )
        call self%outflowedMassRate(rate*(1.0d0-fractionOutflowStripped))
@@ -674,7 +674,7 @@ contains
           call chemicalDensities  %numberToMass(chemicalMassesRates                              )
           call chemicalMassesRates%scale       (rate/self%outflowedMass()/massToDensityConversion)
           ! Compute the rate at which chemicals are returned to the hot reservoir.
-          if (.not.hotHaloOutflowStripping_%neverStripped(node)) &
+          if (.not.circumgalacticMediumOutflowStripping_%neverStripped(node)) &
                &  call self% strippedChemicalsRate(chemicalMassesRates*       fractionOutflowStripped ,interrupt,interruptProcedure)
           call         self%outflowedChemicalsRate(chemicalMassesRates*(1.0d0-fractionOutflowStripped),interrupt,interruptProcedure)
        end if
@@ -686,22 +686,22 @@ contains
     !!{RST
     Accept outflowing gas angular momentum from a galaxy and deposit it into the outflowed reservoir.
     !!}
-    use :: Galacticus_Nodes, only : interruptTask, nodeComponentHotHalo, nodeComponentHotHaloStandard, treeNode
+    use :: Galacticus_Nodes, only : interruptTask, nodeComponentCGM, nodeComponentCGMStandard, treeNode
     implicit none
-    class           (nodeComponentHotHalo), intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (interruptTask       ), intent(inout), optional, pointer :: interruptProcedure
-    type            (treeNode            )                         , pointer :: node
-    double precision                                                         :: fractionOutflowStripped, fractionLossAngularMomentum
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    double precision                  , intent(in   )                    :: rate
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (interruptTask   ), intent(inout), optional, pointer :: interruptProcedure
+    type            (treeNode        )                         , pointer :: node
+    double precision                                                     :: fractionOutflowStripped, fractionLossAngularMomentum
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     select type (self)
-    class is (nodeComponentHotHaloStandard)
+    class is (nodeComponentCGMStandard)
        ! Get the host node.
-       node                        => self                    %host                       (    )
-       fractionOutflowStripped     =  hotHaloOutflowStripping_%fractionStripped           (node)
-       fractionLossAngularMomentum =  coolingInfallTorque_    %fractionAngularMomentumLoss(node)
+       node                        => self                                 %host                       (    )
+       fractionOutflowStripped     =  circumgalacticMediumOutflowStripping_%fractionStripped           (node)
+       fractionLossAngularMomentum =  coolingInfallTorque_                 %fractionAngularMomentumLoss(node)
        call self%outflowedAngularMomentumRate(                                     &
             &                                 +rate                                &
             &                                 *(1.0d0-fractionOutflowStripped    ) &
@@ -716,23 +716,23 @@ contains
     Accept outflowing gas abundances from a galaxy and deposit them into the outflowed and stripped reservoirs.
     !!}
     use :: Abundances_Structure, only : abundances
-    use :: Galacticus_Nodes    , only : interruptTask, nodeComponentHotHalo, nodeComponentHotHaloStandard, treeNode
+    use :: Galacticus_Nodes    , only : interruptTask, nodeComponentCGM, nodeComponentCGMStandard, treeNode
     implicit none
-    class           (nodeComponentHotHalo), intent(inout)                    :: self
-    type            (abundances          ), intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (interruptTask       ), intent(inout), optional, pointer :: interruptProcedure
-    type            (treeNode            )                         , pointer :: node
-    double precision                                                         :: fractionOutflowStripped
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    type            (abundances      ), intent(in   )                    :: rate
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (interruptTask   ), intent(inout), optional, pointer :: interruptProcedure
+    type            (treeNode        )                         , pointer :: node
+    double precision                                                     :: fractionOutflowStripped
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     select type (self)
-    class is (nodeComponentHotHaloStandard)
+    class is (nodeComponentCGMStandard)
        ! Get the host node.
-       node                    => self                    %host            (    )
-       fractionOutflowStripped =  hotHaloOutflowStripping_%fractionStripped(node)
+       node                    => self                                 %host            (    )
+       fractionOutflowStripped =  circumgalacticMediumOutflowStripping_%fractionStripped(node)
        ! Funnel the outflowing abundances into the outflowed and stripped reservoirs in the same proportions as the mass.
-       if (.not.hotHaloOutflowStripping_%neverStripped(node)) &
+       if (.not.circumgalacticMediumOutflowStripping_%neverStripped(node)) &
             & call self% strippedAbundancesRate(rate*       fractionOutflowStripped )
        call        self%outflowedAbundancesRate(rate*(1.0d0-fractionOutflowStripped))
     end select
@@ -746,20 +746,20 @@ contains
     !!{RST
     Ensure the standard hot halo has been initialized.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, nodeComponentHotHaloStandard, treeNode, defaultHotHaloComponent
+    use :: Galacticus_Nodes, only : nodeComponentCGM, nodeComponentCGMStandard, treeNode, defaultCGMComponent
     implicit none
-    type (treeNode            ), intent(inout), pointer :: node
-    class(nodeComponentHotHalo)               , pointer :: hotHalo
+    type (treeNode        ), intent(inout), pointer :: node
+    class(nodeComponentCGM)               , pointer :: CGM
 
     ! Check if we are the default method.
-    if (.not.defaultHotHaloComponent%standardIsActive()) return
+    if (.not.defaultCGMComponent%standardIsActive()) return
     ! Get the hot halo component.
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     ! Check if a standard hot halo component exists.
-    select type (hotHalo)
-    class is (nodeComponentHotHaloStandard)
+    select type (CGM)
+    class is (nodeComponentCGMStandard)
        ! Initialize the hot halo.
-       call Node_Component_CGM_Standard_Initializor(hotHalo)
+       call Node_Component_CGM_Standard_Initializor(CGM)
     end select
     return
   end subroutine Node_Component_CGM_Standard_Pre_Evolve
@@ -769,15 +769,15 @@ contains
     Account for a sink of gaseous material in the standard hot halo hot gas.
     !!}
     use :: Error           , only : Error_Report
-    use :: Galacticus_Nodes, only : interruptTask, nodeComponentHotHalo, nodeComponentHotHaloStandard
+    use :: Galacticus_Nodes, only : interruptTask, nodeComponentCGM, nodeComponentCGMStandard
     implicit none
-    class           (nodeComponentHotHalo), intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: setValue
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (interruptTask       ), intent(inout), optional, pointer :: interruptProcedure
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    double precision                  , intent(in   )                    :: setValue
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (interruptTask   ), intent(inout), optional, pointer :: interruptProcedure
 
     select type (self)
-    class is (nodeComponentHotHaloStandard)
+    class is (nodeComponentCGMStandard)
        ! Trap cases where an attempt is made to add gas via this sink function.
        if (setValue > 0.0d0) call Error_Report('attempt to add mass via sink in hot halo'//{introspection:location})
        ! Proportionally adjust the rates of all components of the hot gas reservoir.
@@ -790,13 +790,13 @@ contains
     !!{RST
     Adjusts the rates of all components of the hot gas reservoir under the assumption of uniformly distributed properties (e.g. fully-mixed metals).
     !!}
-    use :: Galacticus_Nodes, only : interruptTask, nodeComponentHotHaloStandard
+    use :: Galacticus_Nodes, only : interruptTask, nodeComponentCGMStandard
     implicit none
-    class           (nodeComponentHotHaloStandard), intent(inout)                    :: self
-    double precision                              , intent(in   )                    :: gasMassRate
-    logical                                       , intent(inout), optional          :: interrupt
-    procedure       (interruptTask               ), intent(inout), optional, pointer :: interruptProcedure
-    double precision                                                                 :: gasMass
+    class           (nodeComponentCGMStandard), intent(inout)                    :: self
+    double precision                          , intent(in   )                    :: gasMassRate
+    logical                                   , intent(inout), optional          :: interrupt
+    procedure       (interruptTask           ), intent(inout), optional, pointer :: interruptProcedure
+    double precision                                                             :: gasMass
 
     ! Exit immediately for zero rate.
     if (gasMassRate == 0.0d0) return
@@ -825,43 +825,43 @@ contains
     !!}
     use :: Abundances_Structure         , only : unitAbundances
     use :: Chemical_Abundances_Structure, only : unitChemicalAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentBasic     , nodeComponentHotHalo, nodeComponentHotHaloStandard, treeNode, &
-         &                                       defaultHotHaloComponent
+    use :: Galacticus_Nodes             , only : nodeComponentBasic     , nodeComponentCGM, nodeComponentCGMStandard, treeNode, &
+         &                                       defaultCGMComponent
     implicit none
-    type            (treeNode            ), intent(inout), pointer :: node
-    class           (nodeComponentHotHalo)               , pointer :: hotHalo
-    class           (nodeComponentBasic  )               , pointer :: basic
-    double precision                                               :: massVirial    , radiusVirial, &
-         &                                                            velocityVirial
+    type            (treeNode          ), intent(inout), pointer :: node
+    class           (nodeComponentCGM  )               , pointer :: CGM
+    class           (nodeComponentBasic)               , pointer :: basic
+    double precision                                             :: massVirial    , radiusVirial, &
+         &                                                          velocityVirial
 
     ! Check if we are the default method.
-    if (.not.defaultHotHaloComponent%standardIsActive()) return
+    if (.not.defaultCGMComponent%standardIsActive()) return
     ! Get the hot halo component.
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     ! Ensure that it is of the standard class.
-    select type (hotHalo)
-    class is (nodeComponentHotHaloStandard)
+    select type (CGM)
+    class is (nodeComponentCGMStandard)
        ! The the basic component.
        basic => node%basic()
        ! Get virial properties.
        massVirial    =basic%mass()
        radiusVirial  =darkMatterHaloScale_%radiusVirial  (node)
        velocityVirial=darkMatterHaloScale_%velocityVirial(node)
-       call    hotHalo%                    massScale(                        massVirial                               *scaleMassRelative   )
-       call    hotHalo%           outflowedMassScale(                        massVirial                               *scaleMassRelative   )
-       call    hotHalo%          unaccretedMassScale(                        massVirial                               *scaleMassRelative   )
-       call    hotHalo%              abundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-       call    hotHalo%    unaccretedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-       call    hotHalo%     outflowedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-       call    hotHalo%               chemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
-       call    hotHalo%      outflowedChemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
-       call    hotHalo%         angularMomentumScale(                        massVirial*radiusVirial*velocityVirial   *scaleMassRelative   )
-       call    hotHalo%outflowedAngularMomentumScale(                        massVirial*radiusVirial*velocityVirial   *scaleMassRelative   )
-       call    hotHalo%             outerRadiusScale(                                   radiusVirial                  *scaleRadiusRelative )
-       if (.not.hotHaloOutflowStripping_%neverStripped(node)) then
-          call hotHalo%            strippedMassScale(                        massVirial                               *scaleMassRelative   )
-          call hotHalo%      strippedAbundancesScale(unitAbundances        *(massVirial                               *scaleMassRelative  ))
-          call hotHalo%       strippedChemicalsScale(unitChemicalAbundances*(massVirial                               *scaleMassRelative  ))
+       call    CGM%                    massScale(                        massVirial                            *scaleMassRelative   )
+       call    CGM%           outflowedMassScale(                        massVirial                            *scaleMassRelative   )
+       call    CGM%          unaccretedMassScale(                        massVirial                            *scaleMassRelative   )
+       call    CGM%              abundancesScale(unitAbundances        *(massVirial                            *scaleMassRelative  ))
+       call    CGM%    unaccretedAbundancesScale(unitAbundances        *(massVirial                            *scaleMassRelative  ))
+       call    CGM%     outflowedAbundancesScale(unitAbundances        *(massVirial                            *scaleMassRelative  ))
+       call    CGM%               chemicalsScale(unitChemicalAbundances*(massVirial                            *scaleMassRelative  ))
+       call    CGM%      outflowedChemicalsScale(unitChemicalAbundances*(massVirial                            *scaleMassRelative  ))
+       call    CGM%         angularMomentumScale(                        massVirial*radiusVirial*velocityVirial*scaleMassRelative   )
+       call    CGM%outflowedAngularMomentumScale(                        massVirial*radiusVirial*velocityVirial*scaleMassRelative   )
+       call    CGM%             outerRadiusScale(                                   radiusVirial               *scaleRadiusRelative )
+       if (.not.circumgalacticMediumOutflowStripping_%neverStripped(node)) then
+          call CGM%            strippedMassScale(                        massVirial                            *scaleMassRelative   )
+          call CGM%      strippedAbundancesScale(unitAbundances        *(massVirial                            *scaleMassRelative  ))
+          call CGM%       strippedChemicalsScale(unitChemicalAbundances*(massVirial                            *scaleMassRelative  ))
        end if
     end select
     return
@@ -871,17 +871,17 @@ contains
     !!{RST
     Creates a hot halo component for ``node``.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, nodeComponentHotHaloStandard, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentCGM, nodeComponentCGMStandard, treeNode
     implicit none
-    type (treeNode            ), intent(inout), pointer :: node
-    class(nodeComponentHotHalo)               , pointer :: hotHalo
+    type (treeNode        ), intent(inout), pointer :: node
+    class(nodeComponentCGM)               , pointer :: CGM
 
     ! Create the component.
-    hotHalo => node%hotHalo(autoCreate=.true.)
+    CGM => node%CGM(autoCreate=.true.)
     ! Initialize.
-    select type (hotHalo)
-    class is (nodeComponentHotHaloStandard)
-       call Node_Component_CGM_Standard_Initializor(hotHalo)
+    select type (CGM)
+    class is (nodeComponentCGMStandard)
+       call Node_Component_CGM_Standard_Initializor(CGM)
     end select
     return
   end subroutine Node_Component_CGM_Standard_Create
@@ -890,11 +890,11 @@ contains
     !!{RST
     Initializes a standard hot halo component.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHaloStandard, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentCGMStandard, treeNode
     implicit none
-    type            (nodeComponentHotHaloStandard), intent(inout)           :: self
-    double precision                              , intent(in   ), optional :: timeEnd
-    type            (treeNode                    ), pointer                 :: node
+    type            (nodeComponentCGMStandard), intent(inout)           :: self
+    double precision                          , intent(in   ), optional :: timeEnd
+    type            (treeNode                ), pointer                 :: node
     !$GLC attributes unused :: timeEnd
     
     ! Return if already initialized.
@@ -915,16 +915,16 @@ contains
     use :: Abundances_Structure             , only : abundances                          , zeroAbundances
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances                  , zeroChemicalAbundances
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Density_Conversion
-    use :: Galacticus_Nodes                 , only : nodeComponentBasic                  , nodeComponentHotHalo  , nodeComponentHotHaloStandard, treeNode
+    use :: Galacticus_Nodes                 , only : nodeComponentBasic                  , nodeComponentCGM  , nodeComponentCGMStandard, treeNode
     use :: Node_Component_CGM_Standard_Data , only : outflowReturnOnFormation
     use :: Numerical_Constants_Atomic       , only : atomicMassHydrogen
     implicit none
-    class           (*                   ), intent(inout) :: self
-    type            (treeNode            ), intent(inout) :: node
-    class           (nodeComponentBasic  ), pointer       :: basic
-    class           (nodeComponentHotHalo), pointer       :: hotHalo
-    type            (abundances          ), save          :: outflowedAbundances
-    type            (chemicalAbundances  ), save          :: chemicalDensities    , chemicalMasses
+    class           (*                 ), intent(inout) :: self
+    type            (treeNode          ), intent(inout) :: node
+    class           (nodeComponentBasic), pointer       :: basic
+    class           (nodeComponentCGM  ), pointer       :: CGM
+    type            (abundances        ), save          :: outflowedAbundances
+    type            (chemicalAbundances), save          :: chemicalDensities    , chemicalMasses
     !$omp threadprivate(outflowedAbundances,chemicalDensities,chemicalMasses)
     double precision                                      :: hydrogenByMass       , massToDensityConversion, &
          &                                                   numberDensityHydrogen, temperature
@@ -934,23 +934,23 @@ contains
     if (.not.outflowReturnOnFormation) return
 
     ! Get the hot halo component.
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     ! Ensure that it is of unspecified class.
-    select type (hotHalo)
-    class is (nodeComponentHotHaloStandard)
+    select type (CGM)
+    class is (nodeComponentCGMStandard)
 
        ! Compute mass of chemicals transferred to the hot halo.
-       if (chemicalsCount > 0 .and. hotHalo%outflowedMass() > 0.0d0) then
+       if (chemicalsCount > 0 .and. CGM%outflowedMass() > 0.0d0) then
           ! Compute coefficient in conversion of mass to density for this node.
-          massToDensityConversion=Chemicals_Mass_To_Density_Conversion(hotHalo%outerRadius())/3.0d0
+          massToDensityConversion=Chemicals_Mass_To_Density_Conversion(CGM%outerRadius())/3.0d0
           ! Get abundance mass fractions of the outflowed material.
-          outflowedAbundances= hotHalo%outflowedAbundances() &
-               &              /hotHalo%outflowedMass      ()
+          outflowedAbundances= CGM%outflowedAbundances() &
+               &              /CGM%outflowedMass      ()
           ! Get the hydrogen mass fraction in outflowed gas.
           hydrogenByMass=outflowedAbundances%hydrogenMassFraction()
           ! Compute the temperature and density of material in the hot halo.
           temperature          =darkMatterHaloScale_%temperatureVirial(node)
-          numberDensityHydrogen=hydrogenByMass*hotHalo%outflowedMass()*massToDensityConversion/atomicMassHydrogen
+          numberDensityHydrogen=hydrogenByMass*CGM%outflowedMass()*massToDensityConversion/atomicMassHydrogen
           ! Set the radiation field.
           basic => node%basic()
           call radiation%timeSet(basic%time())
@@ -958,38 +958,38 @@ contains
           call chemicalState_%chemicalDensities(chemicalDensities,numberDensityHydrogen,temperature,outflowedAbundances,radiation)
           ! Convert from densities to masses.
           call chemicalDensities%numberToMass(chemicalMasses)
-          chemicalMasses=chemicalMasses*hotHalo%outflowedMass()*hydrogenByMass/numberDensityHydrogen/atomicMassHydrogen
+          chemicalMasses=chemicalMasses*CGM%outflowedMass()*hydrogenByMass/numberDensityHydrogen/atomicMassHydrogen
           ! Add chemicals to the hot component.
-          call hotHalo%chemicalsSet(                      &
-               &                      hotHalo%chemicals() &
-               &                     +chemicalMasses      &
+          call CGM%chemicalsSet(                      &
+               &                      CGM%chemicals() &
+               &                     +chemicalMasses  &
                &                    )
        end if
        ! Transfer mass, angular momentum and abundances.
-       call hotHalo%                    massSet(&
-            &                                    hotHalo%         mass           () &
-            &                                   +hotHalo%outflowedMass           () &
-            &                                  )
-       call hotHalo%         angularMomentumSet(                                    &
-            &                                    hotHalo%         angularMomentum() &
-            &                                   +hotHalo%outflowedAngularMomentum() &
-            &                                  )
-       call hotHalo%              abundancesSet(                                    &
-            &                                    hotHalo%         abundances     () &
-            &                                   +hotHalo%outflowedAbundances     () &
-            &                                  )
-       call hotHalo%           outflowedMassSet(                                    &
-            &                                    0.0d0                              &
-            &                                  )
-       call hotHalo%outflowedAngularMomentumSet(                                    &
-            &                                    0.0d0                              &
-            &                                  )
-       call hotHalo%     outflowedAbundancesSet(                                    &
-            &                                    zeroAbundances                     &
-            &                                  )
-       call hotHalo%      outflowedChemicalsSet(                                    &
-            &                                    zeroChemicalAbundances             &
-            &                                  )
+       call CGM%                    massSet(&
+            &                                CGM%         mass           () &
+            &                               +CGM%outflowedMass           () &
+            &                              )
+       call CGM%         angularMomentumSet(                                &
+            &                                CGM%         angularMomentum() &
+            &                               +CGM%outflowedAngularMomentum() &
+            &                              )
+       call CGM%              abundancesSet(                                &
+            &                                CGM%         abundances     () &
+            &                               +CGM%outflowedAbundances     () &
+            &                              )
+       call CGM%           outflowedMassSet(                                &
+            &                                    0.0d0                      &
+            &                              )
+       call CGM%outflowedAngularMomentumSet(                                &
+            &                                    0.0d0                      &
+            &                              )
+       call CGM%     outflowedAbundancesSet(                                &
+            &                                    zeroAbundances             &
+            &                              )
+       call CGM%      outflowedChemicalsSet(                                &
+            &                                    zeroChemicalAbundances     &
+            &                              )
     end select
 
     return
@@ -1009,9 +1009,9 @@ contains
     integer(c_size_t), intent(in   ) :: stateOperationID
     type   (c_ptr   ), intent(in   ) :: gslStateFile
 
-    call displayMessage('Storing state for: componentHotHalo -> standard',verbosity=verbosityLevelInfo)
+    call displayMessage('Storing state for: componentCGM -> standard',verbosity=verbosityLevelInfo)
     !![
-    <stateStore variables="cosmologyFunctions_ darkMatterHaloScale_ hotHaloMassDistribution_ hotHaloTemperatureProfile_ chemicalState_ hotHaloRamPressureStripping_ hotHaloRamPressureTimescale_ cosmologyParameters_ hotHaloOutflowReincorporation_ hotHaloOutflowStripping_ coolingInfallTorque_"/>
+    <stateStore variables="cosmologyFunctions_ darkMatterHaloScale_ circumgalacticMediumMassDistribution_ circumgalacticMediumTemperatureProfile_ chemicalState_ circumgalacticMediumRamPressureStripping_ circumgalacticMediumRamPressureTimescale_ cosmologyParameters_ circumgalacticMediumOutflowReincorporation_ circumgalacticMediumOutflowStripping_ coolingInfallTorque_"/>
     !!]
     return
   end subroutine Node_Component_CGM_Standard_State_Store
@@ -1030,9 +1030,9 @@ contains
     integer(c_size_t), intent(in   ) :: stateOperationID
     type   (c_ptr   ), intent(in   ) :: gslStateFile
 
-    call displayMessage('Retrieving state for: componentHotHalo -> standard',verbosity=verbosityLevelInfo)
+    call displayMessage('Retrieving state for: componentCGM -> standard',verbosity=verbosityLevelInfo)
     !![
-    <stateRestore variables="cosmologyFunctions_ darkMatterHaloScale_ hotHaloMassDistribution_ hotHaloTemperatureProfile_ chemicalState_ hotHaloRamPressureStripping_ hotHaloRamPressureTimescale_ cosmologyParameters_ hotHaloOutflowReincorporation_ hotHaloOutflowStripping_ coolingInfallTorque_"/>
+    <stateRestore variables="cosmologyFunctions_ darkMatterHaloScale_ circumgalacticMediumMassDistribution_ circumgalacticMediumTemperatureProfile_ chemicalState_ circumgalacticMediumRamPressureStripping_ circumgalacticMediumRamPressureTimescale_ cosmologyParameters_ circumgalacticMediumOutflowReincorporation_ circumgalacticMediumOutflowStripping_ coolingInfallTorque_"/>
     !!]
     return
   end subroutine Node_Component_CGM_Standard_State_Restore
@@ -1041,24 +1041,24 @@ contains
     !!{RST
     Return the mass distribution associated with the hot halo.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentHotHaloStandard
-    use :: Galactic_Structure_Options, only : enumerationWeightByType     , enumerationComponentTypeType, enumerationMassTypeType , massTypeGaseous, &
-         &                                    componentTypeHotHalo
-    use :: Mass_Distributions        , only : massDistributionClass       , kinematicsDistributionClass , massDistributionMatches_
+    use :: Galacticus_Nodes          , only : nodeComponentCGMStandard
+    use :: Galactic_Structure_Options, only : enumerationWeightByType , enumerationComponentTypeType, enumerationMassTypeType , massTypeGaseous, &
+         &                                    componentTypeCGM
+    use :: Mass_Distributions        , only : massDistributionClass   , kinematicsDistributionClass , massDistributionMatches_
     implicit none
     class  (massDistributionClass       ), pointer                 :: massDistribution_
     class  (kinematicsDistributionClass ), pointer                 :: kinematicsDistribution_
-    class  (nodeComponentHotHaloStandard), intent(inout)           :: self
+    class  (nodeComponentCGMStandard    ), intent(inout)           :: self
     type   (enumerationComponentTypeType), intent(in   ), optional :: componentType
     type   (enumerationMassTypeType     ), intent(in   ), optional :: massType
     type   (enumerationWeightByType     ), intent(in   ), optional :: weightBy
     integer                              , intent(in   ), optional :: weightIndex
     !$GLC attributes unused :: weightIndex
 
-    if (massDistributionMatches_(componentTypeHotHalo,massTypeGaseous,componentType,massType)) then
-       massDistribution_ => hotHaloMassDistribution_%get(self%hostNode,weightBy,weightIndex)
+    if (massDistributionMatches_(componentTypeCGM,massTypeGaseous,componentType,massType)) then
+       massDistribution_ => circumgalacticMediumMassDistribution_%get(self%hostNode,weightBy,weightIndex)
        if (associated(massDistribution_)) then
-          kinematicsDistribution_ => hotHaloTemperatureProfile_%get(self%hostNode)
+          kinematicsDistribution_ => circumgalacticMediumTemperatureProfile_%get(self%hostNode)
           call massDistribution_%setKinematicsDistribution(kinematicsDistribution_)
           !![
           <objectDestructor name="kinematicsDistribution_"/>

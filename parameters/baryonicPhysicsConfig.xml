@@ -3,7 +3,7 @@
   <!-- Posterior sampling simulation parameter file for search of Galacticus model parameter space -->
   <!-- Andrew Benson (29-April-2020) -->  
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <verbosityLevel value="standard"/>
 
@@ -45,7 +45,7 @@
 
      <!-- Hot halo -->
      <modelParameter value="active">
-       <name value="componentHotHalo/fractionLossAngularMomentum"/>
+       <name value="componentCGM/fractionLossAngularMomentum"/>
        <distributionFunction1DPrior value="logUniform">
 	 <limitLower value="0.01"/>
 	 <limitUpper value="0.95"/>
@@ -57,7 +57,7 @@
        </distributionFunction1DPerturber>
      </modelParameter>
      <modelParameter value="active">
-       <name value="hotHaloMassDistributionCoreRadius/coreRadiusOverVirialRadius"/>
+       <name value="circumgalacticMediumCoreRadius/coreRadiusOverVirialRadius"/>
        <distributionFunction1DPrior value="logUniform">
 	 <limitLower value="0.01"/>
 	 <limitUpper value="0.80"/>
@@ -69,7 +69,7 @@
        </distributionFunction1DPerturber>
      </modelParameter>
       <modelParameter value="active">
-       <name value="hotHaloOutflowReincorporation/multiplier"/>
+       <name value="circumgalacticMediumOutflowReincorporation/multiplier"/>
        <distributionFunction1DPrior value="logUniform">
 	 <limitLower value="0.03"/>
 	 <limitUpper value="30.0"/>

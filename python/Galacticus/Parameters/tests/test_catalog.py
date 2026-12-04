@@ -39,11 +39,11 @@ def test_resolve_source_elements():
     """`<var> = parameters%subParameters('elem')` binds a local source handle to
     a nested element; the resolver recovers `{var: elem}`."""
     tree = parse_file_from_string("""\
-        subParameters=parameters%subParameters('componentHotHalo')
+        subParameters=parameters%subParameters('componentCGM')
         parametersMassDefinitions=parameters%subParameters('massDefinitions',requireValue=.false.)
     """)
     mapping = _resolve_source_elements(tree)
-    assert mapping['subParameters']             == 'componentHotHalo'
+    assert mapping['subParameters']             == 'componentCGM'
     assert mapping['parametersMassDefinitions'] == 'massDefinitions'
 
 

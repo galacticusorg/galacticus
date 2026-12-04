@@ -116,7 +116,7 @@ contains
     !!{RST
     Account for accretion onto black holes.
     !!}
-    use :: Galacticus_Nodes            , only : nodeComponentBlackHole, nodeComponentSpheroid, nodeComponentHotHalo, nodeComponentNSC, &
+    use :: Galacticus_Nodes            , only : nodeComponentBlackHole, nodeComponentSpheroid, nodeComponentCGM, nodeComponentNSC, &
          &                                      propertyInactive
     use :: Numerical_Constants_Physical, only : speedLight
     use :: Numerical_Constants_Prefixes, only : kilo
@@ -128,7 +128,7 @@ contains
     integer                                          , intent(in   )          :: propertyType
     class           (nodeComponentBlackHole         )               , pointer :: blackHole
     class           (nodeComponentSpheroid          )               , pointer :: spheroid
-    class           (nodeComponentHotHalo           )               , pointer :: hotHalo
+    class           (nodeComponentCGM               )               , pointer :: CGM
     class           (nodeComponentNSC               )               , pointer :: nuclearStarCluster
     integer                                                                   :: countBlackHole       , indexBlackHole
     double precision                                                          :: rateAccretionSpheroid, rateAccretionHotHalo           , &
@@ -144,7 +144,7 @@ contains
     if (countBlackHole < 1) return
     ! Get spheroid, hot halo, and nuclear star cluster components so that accreted mass can be removed from them.
     spheroid           => node%spheroid()
-    hotHalo            => node%hotHalo ()
+    CGM                => node%CGM     ()
     nuclearStarCluster => node%NSC     ()
     ! Iterate over all black holes in the node.
     do indexBlackHole=1,countBlackHole
@@ -170,7 +170,7 @@ contains
        ! Accumulate rates of mass accretion/loss to the relevant components.
        call blackHole         %       massRate(+rateAccretionReduced                                       )
        call spheroid          %massGasSinkRate(-rateAccretionSpheroid                                      )
-       call hotHalo           %   massSinkRate(-rateAccretionHotHalo           ,interrupt,functionInterrupt)
+       call CGM               %   massSinkRate(-rateAccretionHotHalo           ,interrupt,functionInterrupt)
        call nuclearStarCluster%massGasSinkRate(-rateAccretionNuclearStarCluster                            )
        ! Set spin-up rate due to accretion.
        call blackHole         %       spinRate(+rateSpinUp                                                 )

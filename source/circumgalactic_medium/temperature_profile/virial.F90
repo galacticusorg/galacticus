@@ -24,13 +24,13 @@ An implementation of the hot halo temperature class which uses an isothermal vir
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
 
   !![
-  <hotHaloTemperatureProfile name="hotHaloTemperatureProfileVirial" docformat="rst">
+  <circumgalacticMediumTemperatureProfile name="circumgalacticMediumTemperatureProfileVirial" docformat="rst">
    <description>
    A hot halo temperature profile class which assumes an isothermal halo with a temperature equal to the virial temperature of the halo.
    </description>
-  </hotHaloTemperatureProfile>
+  </circumgalacticMediumTemperatureProfile>
   !!]
-  type, extends(hotHaloTemperatureProfileClass) :: hotHaloTemperatureProfileVirial
+  type, extends(circumgalacticMediumTemperatureProfileClass) :: circumgalacticMediumTemperatureProfileVirial
      !!{RST
      An implementation of the hot halo temperature profile class which uses an isothermal virial temperature.
      !!}
@@ -39,15 +39,15 @@ An implementation of the hot halo temperature class which uses an isothermal vir
    contains
      final     ::        virialDestructor
      procedure :: get => virialGet
-  end type hotHaloTemperatureProfileVirial
+  end type circumgalacticMediumTemperatureProfileVirial
 
-  interface hotHaloTemperatureProfileVirial
+  interface circumgalacticMediumTemperatureProfileVirial
      !!{RST
      Constructors for the virial hot halo temperature profile class.
      !!}
      module procedure virialConstructorParameters
      module procedure virialConstructorInternal
-  end interface hotHaloTemperatureProfileVirial
+  end interface circumgalacticMediumTemperatureProfileVirial
 
 contains
 
@@ -57,14 +57,14 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type (hotHaloTemperatureProfileVirial)                :: self
-    type (inputParameters                ), intent(inout) :: parameters
-    class(darkMatterHaloScaleClass       ), pointer       :: darkMatterHaloScale_
+    type (circumgalacticMediumTemperatureProfileVirial)                :: self
+    type (inputParameters                             ), intent(inout) :: parameters
+    class(darkMatterHaloScaleClass                    ), pointer       :: darkMatterHaloScale_
 
     !![
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     !!]
-    self=hotHaloTemperatureProfileVirial(darkMatterHaloScale_)
+    self=circumgalacticMediumTemperatureProfileVirial(darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -77,8 +77,8 @@ contains
     Internal constructor for the virial cooling rate class.
     !!}
     implicit none
-    type (hotHaloTemperatureProfileVirial)                        :: self
-    class(darkMatterHaloScaleClass       ), intent(in   ), target :: darkMatterHaloScale_
+    type (circumgalacticMediumTemperatureProfileVirial)                        :: self
+    class(darkMatterHaloScaleClass                    ), intent(in   ), target :: darkMatterHaloScale_
     !![
     <constructorAssign variables="*darkMatterHaloScale_"/>
     !!]
@@ -88,10 +88,10 @@ contains
 
   subroutine virialDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloTemperatureProfileVirial` hot halo temperature profile class.
+    Destructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileVirial` hot halo temperature profile class.
     !!}
     implicit none
-    type(hotHaloTemperatureProfileVirial), intent(inout) :: self
+    type(circumgalacticMediumTemperatureProfileVirial), intent(inout) :: self
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
@@ -106,9 +106,9 @@ contains
     use :: Mass_Distributions              , only : kinematicsDistributionIsothermal
     use :: Numerical_Constants_Astronomical, only : meanAtomicMassPrimordial
     implicit none
-    class(kinematicsDistributionClass    ), pointer       :: kinematicsDistribution_
-    class(hotHaloTemperatureProfileVirial), intent(inout) :: self
-    type (treeNode                       ), intent(inout) :: node
+    class(kinematicsDistributionClass                 ), pointer       :: kinematicsDistribution_
+    class(circumgalacticMediumTemperatureProfileVirial), intent(inout) :: self
+    type (treeNode                                    ), intent(inout) :: node
 
     ! Create an isothermal kinematics distribution.
     allocate(kinematicsDistributionIsothermal :: kinematicsDistribution_)
