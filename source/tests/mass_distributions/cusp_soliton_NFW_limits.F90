@@ -49,6 +49,9 @@ program Test_Mass_Distributions_Cusp_Soliton_NFW_Limits
 
   The enclosed mass of the cusp-NFW profile is evaluated through four different branches depending on how :math:`r/r_\mathrm{s}`
   compares with :math:`y^2` and with unity, so the radii below are chosen to exercise each of them.
+
+  The cusp-NFW profile can instead be normalized by the mass enclosed within the virial radius. That is checked for :math:`y=0`,
+  where the normalization must be that of NFW, and for a cusp, where it must match the numerically integrated enclosed mass.
   !!}
   use :: Coordinates             , only : coordinateSpherical  , assignment(=)
   use :: Display                 , only : displayVerbositySet  , verbosityLevelStandard
@@ -58,7 +61,8 @@ program Test_Mass_Distributions_Cusp_Soliton_NFW_Limits
   use :: Unit_Tests              , only : Assert               , Unit_Tests_Begin_Group , Unit_Tests_End_Group      , Unit_Tests_Finish
   implicit none
   type            (massDistributionNFW       )                            :: massDistributionNFW_
-  type            (massDistributionCuspNFW   )                            :: massDistributionCuspNFW_          , massDistributionCuspNFWNoCusp_
+  type            (massDistributionCuspNFW   )                            :: massDistributionCuspNFW_          , massDistributionCuspNFWNoCusp_, &
+       &                                                                     massDistributionCuspNFWMass_      , massDistributionCuspNFWDirect_
   type            (massDistributionSolitonNFW)                            :: massDistributionSolitonNFW_
   type            (coordinateSpherical       )                            :: coordinates
   double precision                            , parameter                 :: radiusScale             =2.0d-2   , densityNormalization=1.0d15 ! [Mpc], [M☉/Mpc³]
@@ -77,13 +81,18 @@ program Test_Mass_Distributions_Cusp_Soliton_NFW_Limits
   integer                                     , parameter                 :: countRadiiSoliton       =6
   double precision                            , dimension(countRadiiSoliton) :: radiiSoliton         =[1.00000000000000d-02,1.00000000000000d-01,3.00000000000000d-01,1.00000000000000d+00,2.00000000000000d+00,3.00000000000000d+00]
   double precision                            , dimension(countRadiiSoliton) :: massSolitonReference =[4.18860724378189d-06,4.17054696082707d-03,1.08765856026096d-01,2.78981859039829d+00,8.77699680095753d+00,1.10658801542291d+01]
+  ! Normalization by the mass within the virial radius. The concentration is chosen to equal radiiCusp(indexRadiusVirial), so that
+  ! the reference enclosed masses above give the normalization of the cusped profile.
+  double precision                            , parameter                 :: massVirial              =1.0d12   , concentration       =1.0d1     ! [M☉], [ ]
+  integer                                     , parameter                 :: indexRadiusVirial       =10
   ! Radii outside the soliton, in units of the NFW scale radius.
   integer                                     , parameter                 :: countRadiiOuter         =4
   double precision                            , dimension(countRadiiOuter):: radiiOuter              =[1.0d0,3.0d0,1.0d1,1.0d2]
   double precision                            , dimension(countRadiiCusp) :: densityCusp                     , densityCuspNoCusp          , &
        &                                                                     densityNFWCusp                  , densityCuspExpected        , &
        &                                                                     massCusp                        , massCuspLarge              , &
-       &                                                                     massCuspNoCusp                  , massNFWCusp
+       &                                                                     massCuspNoCusp                  , massNFWCusp                , &
+       &                                                                     densityMass                     , densityDirect
   double precision                            , dimension(countRadiiSoliton) :: massSoliton
   double precision                            , dimension(countRadiiOuter):: densitySolitonNFWOuter          , densityNFWOuter            , &
        &                                                                     massSolitonNFWIncrement         , massNFWIncrement
@@ -131,6 +140,28 @@ program Test_Mass_Distributions_Cusp_Soliton_NFW_Limits
      massCuspLarge(i)=massDistributionCuspNFW_%massEnclosedBySphere(radiiCusp(i)*radiusScale)
   end do
   call Assert('enclosed mass against numerical integration'  ,massCuspLarge,massCuspLargeReference*densityNormalization*radiusScale**3,relTol=toleranceReference)
+  call Unit_Tests_End_Group  (                       )
+  ! Normalization by the mass within the virial radius. Each profile is compared with one constructed directly with the expected
+  ! density normalization - for y=0 that of NFW, and for a cusp that from the reference enclosed mass.
+  call Unit_Tests_Begin_Group("cusp-NFW, normalized by virial mass")
+  massDistributionCuspNFWMass_  =massDistributionCuspNFW(concentration=concentration,radiusVirial=concentration*radiusScale,mass=massVirial,y=0.0d0     )
+  massDistributionCuspNFWDirect_=massDistributionCuspNFW(radiusScale=radiusScale,y=0.0d0     ,densityNormalization=massVirial/4.0d0/Pi/radiusScale**3/(log(1.0d0+concentration)-concentration/(1.0d0+concentration)))
+  do i=1,countRadiiCusp
+     coordinates     =[radiiCusp(i)*radiusScale,0.0d0,0.0d0]
+     densityMass  (i)=massDistributionCuspNFWMass_  %density(coordinates)
+     densityDirect(i)=massDistributionCuspNFWDirect_%density(coordinates)
+  end do
+  call Assert('y=0 has the NFW normalization'                ,densityMass                                                    ,densityDirect                                        ,relTol=toleranceExact    )
+  call Assert('y=0 encloses the virial mass'                 ,massDistributionCuspNFWMass_%massEnclosedBySphere(concentration*radiusScale),massVirial                  ,relTol=toleranceExact    )
+  massDistributionCuspNFWMass_  =massDistributionCuspNFW(concentration=concentration,radiusVirial=concentration*radiusScale,mass=massVirial,y=yCuspLarge)
+  massDistributionCuspNFWDirect_=massDistributionCuspNFW(radiusScale=radiusScale,y=yCuspLarge,densityNormalization=massVirial/radiusScale**3/massCuspLargeReference(indexRadiusVirial))
+  do i=1,countRadiiCusp
+     coordinates     =[radiiCusp(i)*radiusScale,0.0d0,0.0d0]
+     densityMass  (i)=massDistributionCuspNFWMass_  %density(coordinates)
+     densityDirect(i)=massDistributionCuspNFWDirect_%density(coordinates)
+  end do
+  call Assert('cusp normalization against numerical integration',densityMass                                                 ,densityDirect                                        ,relTol=toleranceReference)
+  call Assert('cusp encloses the virial mass'                ,massDistributionCuspNFWMass_%massEnclosedBySphere(concentration*radiusScale),massVirial                  ,relTol=toleranceExact    )
   call Unit_Tests_End_Group  (                       )
   ! Soliton-NFW.
   call Unit_Tests_Begin_Group("soliton-NFW → NFW")
