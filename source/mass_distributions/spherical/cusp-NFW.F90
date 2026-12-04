@@ -213,7 +213,7 @@ contains
          &  ) then
        self%y                   =y
        ! The enclosed mass, and other properties, are evaluated using closed-form solutions valid only for 0 ≤ y < 1.
-       if (self%y < 0.0d0 .or. self%y >= 1.0d0) call Error_Report('cusp amplitude "y" must satisfy 0 <= y < 1'//{introspection:location})
+       if (self%y < 0.0d0 .or. self%y >= 1.0d0) call Error_Report('cusp amplitude "y" must satisfy 0 ≤ y < 1'//{introspection:location})
     else
        self%y                   =0.0d0
        call Error_Report('no means to determine cusp amplitude'//{introspection:location})
