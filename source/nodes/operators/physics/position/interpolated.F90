@@ -797,9 +797,9 @@ contains
                    if (basicHost%time() > time) then
                       nodeDescendant => nodeHost
                    else
-                      nodeDescendant => nodeHost%parent
+                      nodeDescendant => nodeHost      %parent
                    end if
-                   nodeHost       => nodeDescendant        ! This is always an isolated halo by construction, so must be self-hosting.
+                   nodeHost          => nodeDescendant        ! This is always an isolated halo by construction, so must be self-hosting.
                 end if
              end if
              ! Update the time if the descendant exists.
