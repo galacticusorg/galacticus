@@ -249,7 +249,7 @@ contains
       ! Decouple from other nodes.
       call Merger_Tree_Prune_Unlink_Parent(nodePrune,nodePrune%parent,parentWillBePruned,self%preservePrimaryProgenitor)
       ! Clean the branch.
-      call Merger_Tree_Prune_Clean_Branch (nodePrune)
+      call Merger_Tree_Prune_Clean_Branch (nodePrune                                                                   )
       ! Destroy the branch.
       call nodePrune%destroyBranch()
       deallocate(nodePrune)
