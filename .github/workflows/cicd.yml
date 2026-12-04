@@ -1947,6 +1947,7 @@ jobs:
                 test-treeFilterLabels.py,
                 test-output.py,
                 test-output-references.py,
+                test-output-tree-start-index.py,
                 test-output-times.py,
                 test-output-tree-contiguousity.py,
                 test-output-variable-length-datasets.py,
