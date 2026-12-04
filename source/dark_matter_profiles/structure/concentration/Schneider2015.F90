@@ -146,7 +146,7 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`darkMatterProfileConcentrationSchneider2015` dark matter halo profile concentration class.
     !!}
-    use :: Root_Finder, only : rangeExpandMultiplicative
+    use :: Root_Finder, only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
     implicit none
     type            (darkMatterProfileConcentrationSchneider2015)                        :: self
     class           (darkMatterProfileConcentrationClass        ), intent(in   ), target :: referenceConcentration
@@ -159,15 +159,20 @@ contains
     <constructorAssign variables="massFractionFormation, *referenceConcentration, *referenceCriticalOverdensity, *referenceCosmologicalMassVariance, *referenceCosmologyFunctions, *criticalOverdensity_, *cosmologicalMassvariance_, *cosmologyFunctions_"/>
     !!]
 
-    self%finder=rootFinder(                                                            &
-         &                 rootFunction       =schneider2015ReferenceCollapseMassRoot, &
-         &                 toleranceAbsolute  =toleranceAbsolute                     , &
-         &                 toleranceRelative  =toleranceRelative                     , &
-         &                 rangeExpandUpward  =2.000d0                               , &
-         &                 rangeExpandDownward=0.999d0                               , &
-         &                 rangeExpandType    =rangeExpandMultiplicative             , &
-         &                 rangeUpwardLimit   =massReferenceMaximum                  , &
-         &                 rangeDownwardLimit =massReferenceMinimum                    &
+    ! The root function decreases with reference mass (more massive halos collapse later in a hierarchical reference model), so
+    ! it is positive below the root and negative above it. Declaring these signs lets the finder expand only the end of the range
+    ! that has not yet bracketed the root.
+    self%finder=rootFinder(                                                                      &
+         &                 rootFunction                 =schneider2015ReferenceCollapseMassRoot, &
+         &                 toleranceAbsolute            =toleranceAbsolute                     , &
+         &                 toleranceRelative            =toleranceRelative                     , &
+         &                 rangeExpandUpward            =2.0d0                                 , &
+         &                 rangeExpandDownward          =0.5d0                                 , &
+         &                 rangeExpandType              =rangeExpandMultiplicative             , &
+         &                 rangeExpandUpwardSignExpect  =rangeExpandSignExpectNegative         , &
+         &                 rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive         , &
+         &                 rangeUpwardLimit             =massReferenceMaximum                  , &
+         &                 rangeDownwardLimit           =massReferenceMinimum                    &
          &                )
     return
   end function schneider2015ConstructorInternal
