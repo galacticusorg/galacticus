@@ -106,12 +106,16 @@ module Error
   ! Time to wait after errors under MPI.
   integer                    :: errorWaitTime          =86400
 
-  ! Count of entries to handlers of terminating signals (SIGINT, SIGTERM, and SIGXCPU). Only the first entry proceeds to end the
-  ! run. A terminating signal is often sent twice - GNU `timeout` signals both the process and its process group, for example -
-  ! and the second may be delivered to another thread while the first is still being handled. Two threads calling `exit()`
-  ! concurrently can deadlock: a library's exit-time shutdown (e.g. OpenBLAS's) may wait for one of its own threads, which is
-  ! itself blocked in `exit()` waiting for the first.
-  integer                    :: signalTerminateEntries =0
+  ! Count of attempts to end the run, by fatal errors and by handlers of terminating signals (SIGINT, SIGTERM, and SIGXCPU). Only
+  ! the first attempt proceeds to end the run. A terminating signal is often sent twice - GNU `timeout` signals both the process
+  ! and its process group, for example - and the second may be delivered to another thread while the first is still being
+  ! handled. A signal may also arrive while a fatal error is being reported, and two threads may report fatal errors at once. Two
+  ! threads calling `exit()` concurrently can deadlock: a library's exit-time shutdown (e.g. OpenBLAS's) may wait for one of its
+  ! own threads, which is itself blocked in `exit()` waiting for the first.
+  integer                    :: terminationEntries     =0
+  ! Set in the thread which made the first attempt to end the run.
+  logical                    :: terminationOwner       =.false.
+  !$omp threadprivate(terminationOwner)
   ! Value of the handler argument to the `Signal()` intrinsic which causes a signal to be ignored (`SIG_IGN`).
   integer   , parameter      :: signalIgnore           =1
 
@@ -287,6 +291,18 @@ contains
     ! error.
     call signalHandlersCall(signalNone )
     call BackTrace         (           )
+    ! If another thread is already ending the run (because of a fatal error of its own, or a terminating signal), wait for it to
+    ! do so, rather than also calling `exit()` - see the description of `terminationEntries`. (If this thread is the one ending
+    ! the run - an error raised while it handles a signal or an earlier error, for example - continue to exit.)
+    if (.not.terminationFirst()) then
+       if (.not.terminationOwner) then
+          call Flush(output_unit)
+          call Flush( error_unit)
+          do while (.true.)
+             call Sleep(1)
+          end do
+       end if
+    end if
     call Warn_Review       (           )
     call Error_Help_Message(           )
     call Flush             (output_unit)
@@ -455,28 +471,31 @@ contains
     return
   end subroutine Error_Handler_Register
 
-  logical function signalTerminateFirst()
+  logical function terminationFirst()
     !!{RST
-    Return true if this is the first entry to a handler of a terminating signal (``SIGINT``, ``SIGTERM``, or ``SIGXCPU``), and
-    false otherwise. On the first entry, further terminating signals are ignored from then on. A handler for which this returns
-    false should return at once, leaving the first handler to end the run - see the description of ``signalTerminateEntries``.
+    Return true if this is the first attempt to end the run - by a fatal error, or by a handler of a terminating signal
+    (``SIGINT``, ``SIGTERM``, or ``SIGXCPU``) - and false otherwise. On the first attempt, terminating signals are ignored from
+    then on, and the calling thread is recorded as the one ending the run. If this returns false, an earlier attempt has been
+    made: a signal handler should then return at once, and a fatal error in any thread other than the one ending the run should
+    wait for the run to end - see the description of ``terminationEntries``.
     !!}
     implicit none
     integer :: entries
 
     ! An atomic update compiles to a single lock-free instruction, so is safe to use in a signal handler.
     !$omp atomic capture
-    entries               =signalTerminateEntries
-    signalTerminateEntries=signalTerminateEntries+1
+    entries           =terminationEntries
+    terminationEntries=terminationEntries+1
     !$omp end atomic
-    signalTerminateFirst=entries == 0
-    if (signalTerminateFirst) then
+    terminationFirst=entries == 0
+    if (terminationFirst) then
+       terminationOwner=.true.
        call Signal(Kernel_SIGINT ,signalIgnore)
        call Signal(Kernel_SIGTERM,signalIgnore)
        call Signal(Kernel_SIGXCPU,signalIgnore)
     end if
     return
-  end function signalTerminateFirst
+  end function terminationFirst
 
   subroutine Signal_Handler_SIGINT()
     !!{RST
@@ -497,8 +516,8 @@ contains
     logical            :: flag
 #endif
 
-    ! Return at once if another thread is already handling a terminating signal.
-    if (.not.signalTerminateFirst()) return
+    ! Return at once if another thread is already ending the run.
+    if (.not.terminationFirst()) return
     if (stdOutIsATTY()) then
        write (error_unit,*) displayRed()//displayBold()//'Galacticus was interrupted - will try to flush data before exiting.'//displayReset()
     else
@@ -652,8 +671,8 @@ contains
     use            :: System_Output  , only : stdOutIsATTY
     implicit none
 
-    ! Return at once if another thread is already handling a terminating signal.
-    if (.not.signalTerminateFirst()) return
+    ! Return at once if another thread is already ending the run.
+    if (.not.terminationFirst()) return
     call signalHandlersCall(24)
     if (stdOutIsATTY()) then
        write (error_unit,*) displayRed()//displayBold()//'Galacticus exceeded available CPU time - will try to flush data before exiting.'//displayReset()
