@@ -127,7 +127,7 @@
           <nodePropertyExtractor value="time"/>
           <threshold             value="11.8"/>
 	</galacticFilter>
-	<!-- Consider only halos with a rank-2 child with a maximum circular velocity above 55 km/s -->
+	<!-- Consider only halos with a maximum circular velocity above 55 km/s -->
         <galacticFilter value="highPass">
 	  <nodePropertyExtractor value="velocityMaximum"/>
 	  <threshold             value="55.0"           />

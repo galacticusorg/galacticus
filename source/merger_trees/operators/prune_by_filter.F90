@@ -76,7 +76,9 @@ contains
       <source>parameters</source>
       <defaultValue>.true.</defaultValue>
       <description>
-      If true, primary progenitor status is preserved even if the primary progenitor is pruned from the tree.
+      If true, primary progenitor status is preserved even if the primary progenitor is pruned from the tree: a copy of the parent
+      is inserted as its primary progenitor, so that no remaining progenitor is mistaken for the primary one. Has no effect if
+      ``[pruneAllProgenitors]`` is true, since a node whose primary progenitor is pruned is then left with no progenitors at all.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
