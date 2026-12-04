@@ -168,13 +168,13 @@ contains
     ! The tidal tensor (in units of (km/s/Mpc)²) multiplied by the radius squared has units of (km/s)², so is divided by the
     ! conversion factor from Mpc/(km/s) to Gyr to give the specific torque in units of Mpc km/s Gyr⁻¹, as required for the rate of
     ! change of angular momentum.
-    torque     =  +abs(tidalField)               &
-         &        *(                             &
-         &          +spheroid%massGas    ()      &
-         &          +spheroid%massStellar()      &
-         &         )                             &
-         &        *  spheroid%radius     ()**2   &
-         &        /  MpcPerKmPerSToGyr
+    torque=+abs(tidalField)             &
+         & *(                           &
+         &   +spheroid%massGas    ()    &
+         &   +spheroid%massStellar()    &
+         &  )                           &
+         & *  spheroid%radius     ()**2 &
+         & /MpcPerKmPerSToGyr
     return
   end function tidalHeatingSpheroidsTorque
 

@@ -271,7 +271,7 @@ program Test_Mergers_Instabilities_Physics
        &                                      *5.0d9                                       &
        &                                      *1.0d-3**2                                   &
        &                                      *1.0227121650d-3
-  call Assert("tidal torque"                       ,torqueSpheroid           ,torqueSpheroidReference,relTol=1.0d-4)
+  call Assert("tidal torque"                          ,torqueSpheroid           ,torqueSpheroidReference,relTol=1.0d-4)
   call Assert("tidal torque {compressive tidal field}",torqueSpheroidCompressive,torqueSpheroidReference,relTol=1.0d-4)
   call Unit_Tests_End_Group()
 
