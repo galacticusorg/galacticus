@@ -336,10 +336,10 @@ contains
     class           (darkMatterProfileConcentrationDiemerJoyce2019), intent(inout)          :: self
     type            (treeNode                                     ), intent(inout), target  :: node
     class           (nodeComponentBasic                           )               , pointer :: basic
-    double precision                                                                        :: peakHeight    , massHalo  , &
-         &                                                                                     alphaEffective, A         , &
-         &                                                                                     B             , C         , &
-         &                                                                                     GTilde        , termUpturn
+    double precision                                                                        :: peakHeight          , massHalo  , &
+         &                                                                                     alphaEffective      , A         , &
+         &                                                                                     B                   , C         , &
+         &                                                                                     GTilde              , termUpturn
     double precision                                               , parameter              :: GTildeGuess   =5.0d0
 
     basic => node%basic()
@@ -396,10 +396,10 @@ contains
        else
           GTilde=self%finder%find(rootGuess=GTildeGuess)
        end if
-       self%concentrationMeanPrevious   = C*GTilde
-       self%massPrevious                = basic%mass()
-       self%timePrevious                = basic%time()
-       self%uniqueIDPrevious            = node %uniqueID()
+       self%concentrationMeanPrevious=C*GTilde
+       self%massPrevious             =basic%mass    ()
+       self%timePrevious             =basic%time    ()
+       self%uniqueIDPrevious         =node %uniqueID()
     end if
     diemerJoyce2019ConcentrationMean=self%concentrationMeanPrevious
     return
