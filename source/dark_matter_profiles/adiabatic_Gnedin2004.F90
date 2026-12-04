@@ -345,8 +345,8 @@ contains
     double precision                       , intent(  out)          :: darkMatterDistributedFraction, massFractionInitial
     type            (treeNode             )               , pointer :: nodeCurrent
     class           (nodeComponentBasic   )               , pointer :: basic
-    double precision                                                :: massBaryonicSelf             , massBaryonicTotal  , &
-         &                                                             massBaryonicSubhalos         , radiusVirial
+    double precision                                                :: massBaryonicSelf             , massBaryonicSubhalos, &
+         &                                                             radiusVirial
     
     select type (self)
     type is (darkMatterProfileAdiabaticGnedin2004)
@@ -373,8 +373,9 @@ contains
           end do
           if (associated(nodeCurrent,node)) nodeCurrent => null()
           do while (associated(nodeCurrent))
-             massBaryonicSubhalos=+            massBaryonicSubhalos   &
-                  &               +nodeCurrent%massBaryonic        ()
+             ! Limit the baryonic mass of each subhalo to physical values before summing.
+             massBaryonicSubhalos=+    massBaryonicSubhalos                       &
+                  &               +max(nodeCurrent         %massBaryonic(),0.0d0)
              if (associated(nodeCurrent%sibling)) then
                 nodeCurrent => nodeCurrent%sibling
                 do while (associated(nodeCurrent%firstSatellite))
@@ -385,17 +386,32 @@ contains
                 if (associated(nodeCurrent,node)) nodeCurrent => null()
              end if
           end do
-          ! Compute the total baryonic mass.
-          massBaryonicTotal=+massBaryonicSubhalos &
-               &            +massBaryonicSelf
-          ! Limit masses to physical values.
-          massBaryonicSelf =max(massBaryonicSelf ,0.0d0)
-          massBaryonicTotal=max(massBaryonicTotal,0.0d0)
+          ! Limit baryonic masses such that the initial mass fraction does not exceed unity. The solution reaches the matching radius
+          ! continuously only if (fᵢ-fₓ) M = Mᵦ (the effective baryonic mass of this halo) - see the description of the
+          ! massDistributionSphericalAdiabaticGnedin2004 class. The fractions are therefore not limited individually. Instead, the
+          ! effective baryonic mass of this halo is limited to the baryonic fraction of its mass, and the baryonic mass in subhalos to
+          ! whatever remains of that, so that the identity holds whenever the effective baryonic mass of this halo does not exceed the
+          ! baryonic fraction of its mass. (Where it does - e.g. in a halo that has gained baryons in excess of the universal fraction -
+          ! the identity can not hold with fᵢ ≤ 1, and the initial radius is limited to the matching radius over a range of final radii,
+          ! in which the enclosed mass is constant.)
+          basic                => node%basic()
+          massBaryonicSelf     =  min(                                                     &
+               &                      max(massBaryonicSelf,0.0d0)                        , &
+               &                      (1.0d0-self%darkMatterFraction)*basic%mass()         &
+               &                     )
+          massBaryonicSubhalos =  min(                                                                     &
+               &                      massBaryonicSubhalos                                              ,  &
+               &                      max(                                                                 &
+               &                          +(1.0d0-self%darkMatterFraction)*basic%mass()-massBaryonicSelf, &
+               &                          +0.0d0                                                           &
+               &                         )                                                                 &
+               &                     )
           ! Compute the fraction of matter assumed to be distributed like the dark matter.
-          basic                         => node%basic()
-          darkMatterDistributedFraction =  min(self%darkMatterFraction+(massBaryonicTotal-massBaryonicSelf)/basic%mass(),1.0d0)
+          darkMatterDistributedFraction=+self%darkMatterFraction            &
+               &                        +massBaryonicSubhalos/basic%mass()
           ! Compute the initial mass fraction.
-          massFractionInitial           =  min(self%darkMatterFraction+ massBaryonicTotal                  /basic%mass(),1.0d0)
+          massFractionInitial          =+darkMatterDistributedFraction      &
+               &                        +massBaryonicSelf    /basic%mass()
         class default
           call Error_Report('unexpected class'//{introspection:location})
        end select
