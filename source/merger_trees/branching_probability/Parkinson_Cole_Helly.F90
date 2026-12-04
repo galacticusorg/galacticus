@@ -207,7 +207,9 @@ contains
       <name>tolerateRoundOffErrors</name>
       <defaultValue>.false.</defaultValue>
       <description>
-      If true, round-off errors, and failures to converge within the maximum number of iterations, in integrations of branching probability will be tolerated. This may degrade the accuracy of solutions, but can be unavoidable in models with cut-offs in their power spectra.
+      If true, round-off errors, and failures to converge within the maximum number of iterations, in integrations of branching
+      probability will be tolerated. This may degrade the accuracy of solutions, but can be unavoidable in models with cut-offs in
+      their power spectra.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -465,7 +467,7 @@ contains
     !!{RST
     Used to find the mass of a merger tree branching event.
     !!}
-    use :: Display        , only : displayGreen    , displayBlue, displayYellow, displayReset
+    use :: Display        , only : displayGreen    , displayBlue             , displayYellow     , displayReset
     use :: Error          , only : errorStatusRound, errorStatusMaxIterations, errorStatusSuccess
     use :: String_Handling, only : stringXMLFormat
     implicit none
@@ -491,7 +493,7 @@ contains
                   &           )
           else if (status == errorStatusMaxIterations) then
              call Error_Report(                                                                                                                                                                                                                           &
-                  &            'probability integral failed to converge due to exceeding the maximum number of iterations - this can happen below the cut off scale in truncated power spectra'                                  //char(10)//           &
+                  &            'probability integral failed to converge due to exceeding the maximum number of iterations - this can happen below the cut off scale in truncated power spectra'                                    //char(10)//           &
                   &             displayGreen()//'HELP:'//displayReset()//' set the highlighted option in your input parameter file as shown below:'                                                                                //char(10)//char(10)// &
                   &             stringXMLFormat('<mergerTreeBranchingProbability value="'//char(self_%objectType(short=.true.))//'">**B<tolerateRoundOffErrors value="true"/>**C</mergerTreeBranchingProbability>',indentInitial=3)//char(10)//char(10)// &
                   &             'to ignore round-off errors and proceed'//{introspection:location}                                                                                                                                                        &
