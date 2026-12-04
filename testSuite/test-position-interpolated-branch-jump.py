@@ -241,7 +241,7 @@ def check_later_destination(suite, model_root, step_last_a, step_destination, tr
                 # The orphan is at the center of the destination of the jump.
                 np.testing.assert_allclose(x, states[10 * step + 2][4], rtol=0, atol=1e-5, err_msg=label)
             elif trajectory == "host":
-                # The orphan is at the center of A's final node.
+                # The orphan is at the center of A's node at this step.
                 np.testing.assert_allclose(x, states[10 * step + 1][4], rtol=0, atol=1e-5, err_msg=label)
             else:
                 # The orphan is on its decaying orbit about A (which is stationary at the origin), so it is a
