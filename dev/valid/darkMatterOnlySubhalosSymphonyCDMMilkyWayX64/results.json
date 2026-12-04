@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "921da3f474652139ec045cc894d3926c58f3a875",
-        "message": "Merge pull request #1955 from galacticusorg/rollup/2026-12-01\n\nchore(rollup): land #1929, #1930, #1931, #1933, #1934, #1935, #1936, #1937, #1938, #1939, #1941, #1942, #1943, #1944, #1945, #1946, #1947, #1948, #1950, #1952 and #1953\n",
-        "timestamp": "2026-12-02 21:11:58+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/921da3f474652139ec045cc894d3926c58f3a875"
+        "id": "118c01d81d99855a4d820d3a854b42744eb3bb6d",
+        "message": "Merge pull request #1983 from galacticusorg/fix/xdiff-fallback-url\n\nci(parametersDiff): fetch xdiff from a mirror, with SourceHut as fallback\n",
+        "timestamp": "2026-12-04 03:01:27+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/118c01d81d99855a4d820d3a854b42744eb3bb6d"
     },
     "results": [
         {
@@ -133,7 +133,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Symphony (Nadler et al. 2023)",
                 "comment": "Analysis of subhalo mass functions",
                 "description": "Subhalo radial distribution",
-                "logLikelihood": "-2.051358226849101",
+                "logLikelihood": "-2.0513582268490866",
                 "type": "function1D",
                 "xDataset": "radiusFractional",
                 "yCovariance": "radialDistributionCovariance",
@@ -158,12 +158,12 @@ window.ANALYSES_DATA = {
                     0.0957755916736396,
                     0.3838321104650555,
                     2.3778196907098086,
-                    9.524221773776782,
-                    38.799803399742316,
+                    9.524221773776784,
+                    38.79980339974232,
                     132.16598429803952,
                     371.06178842050525,
                     799.8114434900792,
-                    1310.0916312759311,
+                    1310.091631275931,
                     1651.2449739135086
                 ],
                 "yDatasetTarget": [
@@ -181,7 +181,7 @@ window.ANALYSES_DATA = {
                 "yError": [
                     0.03198226615114189,
                     0.06635413564707922,
-                    0.16014576745921524,
+                    0.16014576745921527,
                     0.3247343637480176,
                     0.66971568922743,
                     1.2776975822089285,
