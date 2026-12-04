@@ -47,33 +47,33 @@ program Test_Cooling_Radius_Simple_Instances
   use            :: Error                     , only : Error_Handler_Register
   use            :: Events_Hooks              , only : eventsHooksInitialize
   use            :: Functions_Global_Utilities, only : Functions_Global_Set
-  use            :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , nodeComponentHotHalo, &
+  use            :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , nodeComponentHotHalo        , &
        &                                               treeNode
   use            :: IO_HDF5                   , only : ioHDF5AccessInitialize
   use            :: ISO_Varying_String        , only : assignment(=)                      , varying_string
   use            :: Input_Parameters          , only : inputParameters
-  use            :: Node_Components           , only : Node_Components_Initialize         , Node_Components_Thread_Initialize, &
-       &                                               Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
-  use            :: Unit_Tests                , only : Assert                             , Unit_Tests_Begin_Group           , Unit_Tests_End_Group, &
+  use            :: Node_Components           , only : Node_Components_Initialize         , Node_Components_Thread_Initialize, Node_Components_Uninitialize, &
+       &                                               Node_Components_Thread_Uninitialize
+  use            :: Unit_Tests                , only : Assert                             , Unit_Tests_Begin_Group           , Unit_Tests_End_Group        , &
        &                                               Unit_Tests_Finish
   implicit none
   class           (cosmologyFunctionsClass  ), pointer   :: cosmologyFunctions_
   class           (darkMatterHaloScaleClass ), pointer   :: darkMatterHaloScale_
   class           (coolingTimeAvailableClass), pointer   :: coolingTimeAvailable_
   class           (coolingTimeClass         ), pointer   :: coolingTime_
-  type            (coolingRadiusSimple      )            :: coolingRadiusA            , coolingRadiusB          , &
+  type            (coolingRadiusSimple      )            :: coolingRadiusA               , coolingRadiusB             , &
        &                                                    coolingRadiusReference
-  type            (treeNode                 ), pointer   :: nodeMetalRich             , nodeMetalPoor
+  type            (treeNode                 ), pointer   :: nodeMetalRich                , nodeMetalPoor
   type            (varying_string           )            :: parameterFile
   type            (inputParameters          )            :: parameters
   ! Halo mass and redshift, chosen such that the cooling radius lies within the hot atmosphere.
-  double precision                           , parameter :: massHalo           =1.0d12, redshift            =1.0d0
+  double precision                           , parameter :: massHalo              =1.0d12, redshift             =1.0d0
   ! The fraction of the halo mass placed in the hot atmosphere.
-  double precision                           , parameter :: massHotFraction    =1.0d-1
-  double precision                                       :: radiusMetalRich           , radiusMetalPoor         , &
-       &                                                    radiusGrowthMetalRich     , radiusGrowthMetalPoor   , &
-       &                                                    radiusReference           , radiusGrowthReference   , &
-       &                                                    radiusOuter               , time
+  double precision                           , parameter :: massHotFraction       =1.0d-1
+  double precision                                       :: radiusMetalRich              , radiusMetalPoor            , &
+       &                                                    radiusGrowthMetalRich        , radiusGrowthMetalPoor      , &
+       &                                                    radiusReference              , radiusGrowthReference      , &
+       &                                                    radiusOuter                  , time
 
   ! Establish error handlers, so that errors reported by the GSL are trapped rather than aborting.
   call Error_Handler_Register()
@@ -115,8 +115,8 @@ program Test_Cooling_Radius_Simple_Instances
   radiusGrowthMetalPoor=coolingRadiusB        %radiusGrowthRate(nodeMetalPoor)
   ! Check that the test case is one which can detect the use of the wrong gas composition.
   call Unit_Tests_Begin_Group("Test case is sensitive to gas composition")
-  call Assert("metal-rich gas: cooling radius lies within the hot atmosphere",radiusReference > 0.0d0 .and. radiusReference < radiusOuter,.true.)
-  call Assert("metal-poor gas: cooling radius lies within the hot atmosphere",radiusMetalPoor > 0.0d0 .and. radiusMetalPoor < radiusOuter,.true.)
+  call Assert("metal-rich gas: cooling radius lies within the hot atmosphere" ,radiusReference > 0.0d0 .and. radiusReference < radiusOuter    ,.true.)
+  call Assert("metal-poor gas: cooling radius lies within the hot atmosphere" ,radiusMetalPoor > 0.0d0 .and. radiusMetalPoor < radiusOuter    ,.true.)
   call Assert("cooling radius growth rates of metal-rich and -poor gas differ",abs(radiusGrowthReference/radiusGrowthMetalPoor-1.0d0) > 1.0d-2,.true.)
   call Unit_Tests_End_Group()
   call Unit_Tests_Begin_Group("Results are independent of other instances")
@@ -124,8 +124,8 @@ program Test_Cooling_Radius_Simple_Instances
   call Assert("cooling radius growth rate",radiusGrowthMetalRich,radiusGrowthReference,relTol=1.0d-12)
   call Unit_Tests_End_Group()
   ! End unit tests.
-  call Unit_Tests_End_Group               ()
-  call Unit_Tests_Finish                  ()
+  call Unit_Tests_End_Group()
+  call Unit_Tests_Finish   ()
   call nodeMetalRich%destroy()
   call nodeMetalPoor%destroy()
   deallocate(nodeMetalRich)
@@ -163,9 +163,9 @@ contains
     radiusOuter=darkMatterHaloScale_%radiusVirial(node)
     abundancesGas=zeroAbundances
     call abundancesGas%metallicitySet(metallicity,metallicityType=metallicityTypeLinearByMassSolar)
-    call hotHalo%massSet       (massHotFraction*massHalo              )
-    call hotHalo%outerRadiusSet(radiusOuter                           )
-    call hotHalo%abundancesSet (abundancesGas*massHotFraction*massHalo)
+    call hotHalo%massSet       (              massHotFraction*massHalo  )
+    call hotHalo%outerRadiusSet(                              radiusOuter)
+    call hotHalo%abundancesSet (abundancesGas*massHotFraction*massHalo  )
     return
   end function nodeBuild
 
