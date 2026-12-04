@@ -51,6 +51,8 @@ program Test_Mergers_Instabilities_Physics
   drive no torque. For an isolated node (which experiences no tidal field) the class must reproduce the timescale of the
   :galacticus-class:`galacticDynamicsBarInstabilityEfstathiou1982` class.
   !!}
+  use :: Dark_Matter_Halo_Scales                , only : darkMatterHaloScale                              , &
+       &                                                 darkMatterHaloScaleClass
   use :: Display                                , only : displayVerbositySet                              , &
        &                                                 verbosityLevelStandard
   use :: Events_Hooks                           , only : eventsHooksInitialize
@@ -65,6 +67,7 @@ program Test_Mergers_Instabilities_Physics
   use :: ISO_Varying_String                     , only : assignment(=)                                    , &
        &                                                 varying_string
   use :: Input_Parameters                       , only : inputParameters
+  use :: Nodes_Operators                        , only : nodeOperatorTidalHeatingSpheroids
   use :: Node_Components                        , only : Node_Components_Initialize                       , &
        &                                                 Node_Components_Thread_Initialize                , &
        &                                                 Node_Components_Thread_Uninitialize              , &
@@ -115,6 +118,12 @@ program Test_Mergers_Instabilities_Physics
        &                                                                          timescaleTidalReference
   double precision                                                             :: stabilityThreshold                                                                        , &
        &                                                                          timescaleIsolated
+  ! Objects used in testing tidal heating of spheroids.
+  class           (darkMatterHaloScaleClass                    ), pointer      :: darkMatterHaloScale_
+  type            (nodeOperatorTidalHeatingSpheroids           )               :: nodeOperatorTidalHeatingSpheroids_
+  double precision                                                             :: torqueSpheroid                                                                            , &
+       &                                                                          torqueSpheroidCompressive                                                                 , &
+       &                                                                          torqueSpheroidReference
   ! Objects and nodes used in testing merger remnant sizes.
   type            (mergerMassMovementsSimple                   )               :: mergerMassMovements_
   type            (mergerProgenitorPropertiesStandard          )               :: mergerProgenitorProperties_
@@ -238,6 +247,32 @@ program Test_Mergers_Instabilities_Physics
   call disk%velocitySet(velocityDisk(2))
   call galacticDynamicsBarInstabilityTidal_%timescale(node,timescaleIsolated,externalDrivingSpecificTorque,fractionAngularMomentumRetainedDisk,fractionAngularMomentumRetainedSpheroid)
   call Assert("bar formation timescale {isolated node}",timescaleIsolated,timescale(2),relTol=1.0d-12)
+  call Unit_Tests_End_Group()
+
+  ! Tidal heating of spheroids. The satellite above is given a spheroid of mass 5×10⁹M☉ and radius 10⁻³ Mpc. The torque is
+  ! |F| M r_spheroid², converted from M☉ (km/s)² to M☉ Mpc km/s/Gyr by the factor 1 km/s Gyr/Mpc=1.0227121650e-3 (as for the
+  ! bar instability torque above). The tidal field is left compressive by the test above; the torque depends only on its
+  ! magnitude, so is evaluated for both signs.
+  !![
+  <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
+  <referenceConstruct object="nodeOperatorTidalHeatingSpheroids_">
+   <constructor>
+    nodeOperatorTidalHeatingSpheroids(darkMatterHaloScale_=darkMatterHaloScale_,satelliteTidalField_=satelliteTidalField_)
+   </constructor>
+  </referenceConstruct>
+  !!]
+  call spheroidSatelliteTidal%massGasSet    (1.0d9)
+  call spheroidSatelliteTidal%massStellarSet(4.0d9)
+  call Unit_Tests_Begin_Group("tidal heating of spheroids")
+  torqueSpheroidCompressive                  =+nodeOperatorTidalHeatingSpheroids_%torque(nodeSatelliteTidal)
+  satelliteTidalField_%tidalTensorRadialFixed=-satelliteTidalField_%tidalTensorRadialFixed
+  torqueSpheroid                             =+nodeOperatorTidalHeatingSpheroids_%torque(nodeSatelliteTidal)
+  torqueSpheroidReference                    =+satelliteTidalField_%tidalTensorRadialFixed &
+       &                                      *5.0d9                                       &
+       &                                      *1.0d-3**2                                   &
+       &                                      *1.0227121650d-3
+  call Assert("tidal torque"                       ,torqueSpheroid           ,torqueSpheroidReference,relTol=1.0d-4)
+  call Assert("tidal torque {compressive tidal field}",torqueSpheroidCompressive,torqueSpheroidReference,relTol=1.0d-4)
   call Unit_Tests_End_Group()
 
   ! Cole et al. (2000) merger remnant sizes. Each galaxy is a Hernquist spheroid with no disk mass, and no dark matter profile

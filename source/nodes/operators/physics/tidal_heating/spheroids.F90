@@ -49,6 +49,7 @@
    contains
      final     ::                          tidalHeatingSpheroidsDestructor
      procedure :: differentialEvolution => tidalHeatingSpheroidsDifferentialEvolution
+     procedure :: torque                => tidalHeatingSpheroidsTorque
   end type nodeOperatorTidalHeatingSpheroids
 
   interface nodeOperatorTidalHeatingSpheroids
@@ -117,7 +118,7 @@ contains
   
   subroutine tidalHeatingSpheroidsDifferentialEvolution(self,node,interrupt,functionInterrupt,propertyType)
     !!{RST
-    Perform star formation in a spheroid.
+    Apply tidal heating to a spheroid.
     !!}
     use :: Galacticus_Nodes, only : propertyInactive, nodeComponentSpheroid
     implicit none
@@ -127,8 +128,7 @@ contains
     procedure       (interruptTask                    ), intent(inout), pointer :: functionInterrupt
     integer                                            , intent(in   )          :: propertyType
     class           (nodeComponentSpheroid            )               , pointer :: spheroid
-    double precision                                                            :: tidalField       , tidalTorque
-    
+
     ! Do nothing during inactive property solving.
     if     (propertyInactive(propertyType)      ) return
     ! Return if the node is not a satellite.
@@ -146,14 +146,35 @@ contains
          &  .or.                                                                                                                                                                  &
          &   spheroid%radius         () >                                             self%darkMatterHaloScale_%radiusVirial(node)                                                &
          & ) return
-    tidalField =self%satelliteTidalField_%tidalTensorRadial(node,atPericenter=.true.,includeCentrifugalAcceleration=.false.)
-    tidalTorque=+abs(tidalField)              &
-         &      *(                           &
-         &        +spheroid%massGas    ()    &
-         &        +spheroid%massStellar()    &
-         &       )                           &
-         &      *  spheroid%radius     ()**2
-    call spheroid%angularMomentumRate(tidalTorque)
+    call spheroid%angularMomentumRate(self%torque(node))
     return
   end subroutine tidalHeatingSpheroidsDifferentialEvolution
+
+  double precision function tidalHeatingSpheroidsTorque(self,node) result(torque)
+    !!{RST
+    Return the tidal torque (in units of :math:`\mathrm{M}_\odot` Mpc km s\ :sup:`-1` Gyr\ :sup:`-1`) applied to the spheroid of
+    ``node``.
+    !!}
+    use :: Galacticus_Nodes                , only : nodeComponentSpheroid
+    use :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr
+    implicit none
+    class           (nodeOperatorTidalHeatingSpheroids), intent(inout) :: self
+    type            (treeNode                         ), intent(inout) :: node
+    class           (nodeComponentSpheroid            ), pointer       :: spheroid
+    double precision                                                   :: tidalField
+
+    spheroid   => node%spheroid()
+    tidalField =  self%satelliteTidalField_%tidalTensorRadial(node,atPericenter=.true.,includeCentrifugalAcceleration=.false.)
+    ! The tidal tensor (in units of (km/s/Mpc)²) multiplied by the radius squared has units of (km/s)², so is divided by the
+    ! conversion factor from Mpc/(km/s) to Gyr to give the specific torque in units of Mpc km/s Gyr⁻¹, as required for the rate of
+    ! change of angular momentum.
+    torque     =  +abs(tidalField)               &
+         &        *(                             &
+         &          +spheroid%massGas    ()      &
+         &          +spheroid%massStellar()      &
+         &         )                             &
+         &        *  spheroid%radius     ()**2   &
+         &        /  MpcPerKmPerSToGyr
+    return
+  end function tidalHeatingSpheroidsTorque
 
