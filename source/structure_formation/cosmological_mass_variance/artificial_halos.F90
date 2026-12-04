@@ -34,20 +34,20 @@
 
       \sigma^2(M,t) \rightarrow \sigma^2(M,t) + \left(\frac{M}{M_0}\right)^\alpha D^{2\beta}(t),
 
-   where :math:`M_0=`\ ``[massZeroPoint]`` (the mass at which the variance due is 1 at :math:`z=0`), :math:`\alpha=`\ ``[exponentMass]``, :math:`\beta=`\ ``[exponentGrowthFactor]``.
+   where :math:`M_0=`\ ``[massZeroPoint]`` (the mass at which the variance due to artificial halos is 1 at :math:`z=0`), :math:`\alpha=`\ ``[exponentMass]``, :math:`\beta=`\ ``[exponentGrowthFactor]``.
    </description>
   </cosmologicalMassVariance>
   !!]
   type, extends(cosmologicalMassVarianceClass) :: cosmologicalMassVarianceArtificialHalos
      !!{RST
-     A cosmological mass variance class that scales the variance from another class.
+     A cosmological mass variance class that adds variance due to artificial halos to the variance from another class.
      !!}
      private
      class           (cosmologicalMassVarianceClass), pointer :: cosmologicalMassVariance_ => null()
      class           (cosmologyFunctionsClass      ), pointer :: cosmologyFunctions_       => null()
      class           (linearGrowthClass            ), pointer :: linearGrowth_             => null()
-     double precision                                         :: nexponentGrowthFactor              , massZeroPoint       , &
-          &                                                      exponentMass                       , exponentGrowthFactor
+     double precision                                         :: massZeroPoint                      , exponentMass        , &
+          &                                                      exponentGrowthFactor
    contains
      final     ::                                        artificialHalosDestructor
      procedure :: sigma8                              => artificialHalosSigma8
@@ -247,14 +247,14 @@ contains
     double precision                                                         :: varianceOriginal, varianceArtificial
 
     call self%cosmologicalMassVariance_%rootVarianceAndLogarithmicGradient(mass,time,rootVariance,rootVarianceLogarithmicGradient)
-    varianceOriginal              =+self%cosmologicalMassVariance_%rootVariance(mass,time)** 2
+    varianceOriginal              =+rootVariance**2
     varianceArtificial            =+(                                                                                         &
          &                           +     mass                                                                               &
          &                           /self%massZeroPoint                                                                      &
          &                          )**self%exponentMass                                                                      &
          &                         *self%linearGrowth_            %value       (     time)**(2.0d0*self%exponentGrowthFactor)
     rootVarianceLogarithmicGradient=+(                                                                                                    &
-         &                            +varianceOriginal  *self%cosmologicalMassVariance_%rootVarianceLogarithmicGradient(mass,time)       &
+         &                            +varianceOriginal  *rootVarianceLogarithmicGradient                                                 &
          &                            +varianceArtificial*self%exponentMass                                                        /2.0d0 &
          &                           )                                                                                                    &
          &                          /(                                                                                                    &

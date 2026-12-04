@@ -24,7 +24,6 @@ An implementation of the hot halo mass distribution class which uses the "hydros
 !!}
 
   use :: Circumgalactic_Medium_Mass_Distributions_Core_Radii, only : hotHaloMassDistributionCoreRadiusClass
-  use :: Circumgalactic_Medium_Temperature_Profiles         , only : hotHaloTemperatureProfile             , hotHaloTemperatureProfileClass
 
   !![
   <hotHaloMassDistribution name="hotHaloMassDistributionEnzoHydrostatic" docformat="rst">
@@ -33,10 +32,16 @@ An implementation of the hot halo mass distribution class which uses the "hydros
 
    .. math::
 
-      \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1} r^{-1} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}
-      r_\mathrm{core}^{-1} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
+      \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1}(r) r^{-3} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}(r_\mathrm{core})
+      r_\mathrm{core}^{-3} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
 
-   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see :galacticus-class:`hotHaloMassDistributionCoreRadius`). The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO` hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
+   (For a temperature :math:`T(r) = \mathrm{G} M(&lt;r) \mu m_\mathrm{H}/3 \mathrm{k}_\mathrm{B} r`, hydrostatic equilibrium gives
+   :math:`\mathrm{d}\ln(\rho T)/\mathrm{d}\ln r = -3` for any :math:`M(r)`, so that :math:`\rho \propto T^{-1} r^{-3}`.) The
+   temperature profile, :math:`T(r)`, is that of the :galacticus-class:`hotHaloTemperatureProfile` used by the hot halo
+   component. The core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
+   :galacticus-class:`hotHaloMassDistributionCoreRadius`). The profile is normalized such that the current mass in the hot gas
+   profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO`
+   hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
    </description>
   </hotHaloMassDistribution>
   !!]
@@ -45,7 +50,6 @@ An implementation of the hot halo mass distribution class which uses the "hydros
      An implementation of the hot halo mass distribution class which uses the "hydrostatic" profile used by the Enzo simulation code.
      !!}
      private
-     class(hotHaloTemperatureProfileClass        ), pointer :: hotHaloTemperatureProfile_         => null()
      class(hotHaloMassDistributionCoreRadiusClass), pointer :: hotHaloMassDistributionCoreRadius_ => null()
    contains
      final     ::        enzoHydrostaticDestructor
@@ -70,32 +74,28 @@ contains
     implicit none
     type (hotHaloMassDistributionEnzoHydrostatic)                :: self
     type (inputParameters                       ), intent(inout) :: parameters
-    class(hotHaloTemperatureProfileClass        ), pointer       :: hotHaloTemperatureProfile_
     class(hotHaloMassDistributionCoreRadiusClass), pointer       :: hotHaloMassDistributionCoreRadius_
 
     !![
-    <objectBuilder class="hotHaloTemperatureProfile"         name="hotHaloTemperatureProfile_"         source="parameters"/>
     <objectBuilder class="hotHaloMassDistributionCoreRadius" name="hotHaloMassDistributionCoreRadius_" source="parameters"/>
     !!]
-    self=hotHaloMassDistributionEnzoHydrostatic(hotHaloTemperatureProfile_,hotHaloMassDistributionCoreRadius_)
+    self=hotHaloMassDistributionEnzoHydrostatic(hotHaloMassDistributionCoreRadius_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="hotHaloTemperatureProfile_"        />
     <objectDestructor name="hotHaloMassDistributionCoreRadius_"/>
     !!]
     return
   end function enzoHydrostaticConstructorParameters
 
-  function enzoHydrostaticConstructorInternal(hotHaloTemperatureProfile_,hotHaloMassDistributionCoreRadius_) result(self)
+  function enzoHydrostaticConstructorInternal(hotHaloMassDistributionCoreRadius_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`hotHaloMassDistributionEnzoHydrostatic` hot halo mass distribution class.
     !!}
     implicit none
     type (hotHaloMassDistributionEnzoHydrostatic)                        :: self
-    class(hotHaloTemperatureProfileClass        ), intent(in   ), target :: hotHaloTemperatureProfile_
     class(hotHaloMassDistributionCoreRadiusClass), intent(in   ), target :: hotHaloMassDistributionCoreRadius_
     !![
-    <constructorAssign variables="*hotHaloTemperatureProfile_, *hotHaloMassDistributionCoreRadius_"/>
+    <constructorAssign variables="*hotHaloMassDistributionCoreRadius_"/>
     !!]
 
     return
@@ -109,7 +109,6 @@ contains
     type(hotHaloMassDistributionEnzoHydrostatic), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%hotHaloTemperatureProfile_"        />
     <objectDestructor name="self%hotHaloMassDistributionCoreRadius_"/>
     !!]
     return

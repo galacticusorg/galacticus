@@ -128,7 +128,7 @@ contains
       <name>treeBeginAt</name>
       <defaultValue>0</defaultValue>
       <description>
-      The index (in order of increasing base halo mass) of the tree at which to begin when building merger trees. A value of "0" means to begin with tree number 1 (if processing trees in ascending order), or equal to the number of trees (otherwise).
+      The position, in processing order, of the tree at which to begin when building merger trees. Trees are processed in order of decreasing base halo mass if ``[processDescending]`` is true, and of increasing base halo mass otherwise, so a value of :math:`k` begins with the :math:`k^\mathrm{th}` most (or least) massive tree. A value of "0" is equivalent to "1", i.e. begins with the first tree in processing order.
       </description>
       <source>parameters</source>
     </inputParameter>

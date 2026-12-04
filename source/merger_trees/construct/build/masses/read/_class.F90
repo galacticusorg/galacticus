@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a merger tree masses class which reads masses from a file.
   !!}
@@ -24,7 +26,7 @@
   !![
   <mergerTreeBuildMasses name="mergerTreeBuildMassesRead" abstract="yes" docformat="rst">
    <description>
-   A merger tree masses class which samples masses from a distribution.
+   A merger tree masses class which reads masses from a file.
    </description>
    <runTimeFileDependencies paths="fileName"/>
   </mergerTreeBuildMasses>
