@@ -30,7 +30,12 @@
   !![
   <nodeOperator name="nodeOperatorHaloAxisRatiosMenkerBenson2022" docformat="rst">
    <description>
-   A node operator class that initializes ellipsoidal halo axis ratios by tracking the energy tensor eigenvalues along merger tree branches using the model of :cite:t:`menker_random_2022`. ``timescaleSphericalizationFractional`` is the dimensionless coefficient, :math:`\alpha`, of the sphericalization rate (default calibrated to the same target as :cite:author:`menker_random_2022` :cite:year:`menker_random_2022`); ``energyBoost`` scales the orbital energy contribution (default from :cite:author:`johnson_random_2021` :cite:year:`johnson_random_2021`); ``exponentMass`` controls the mass-ratio power-law dependence of orbital angular momentum contributions.
+   A node operator class that initializes ellipsoidal halo axis ratios by tracking the energy tensor eigenvalues along merger tree
+   branches using the model of :cite:t:`menker_random_2022`. ``timescaleSphericalizationFractional`` is the dimensionless
+   coefficient, :math:`\alpha`, of the sphericalization rate (default calibrated to the same target as
+   :cite:author:`menker_random_2022` :cite:year:`menker_random_2022`); ``energyBoost`` scales the orbital energy contribution
+   (default from :cite:author:`johnson_random_2021` :cite:year:`johnson_random_2021`); ``exponentMass`` controls the mass-ratio
+   power-law dependence of orbital angular momentum contributions.
    </description>
   </nodeOperator>
   !!]
