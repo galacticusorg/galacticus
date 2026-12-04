@@ -906,7 +906,9 @@ contains
           if ((associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) .and. basicJump%time() > time) then
              ! An orphan jumps to a destination which exists only at a later time. The orphan remains with its current host (or on
              ! its decaying orbit) at the time of the jump, so that this step is included in the trace, and moves to the
-             ! destination at the next step.
+             ! destination at the next step. Nodes of the destination's branch between these two times are intentionally not
+             ! included: the tree places the satellite in the destination only at the destination's time, so the orphan is
+             ! interpolated directly from its position at the time of the jump to the destination.
              nodeJumpPending => event%node
           else
              if (associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) then
