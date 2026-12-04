@@ -5,8 +5,10 @@ import numpy as np
 import h5py
 
 # Test that the "thin disk" AGN SED model produces SEDs that correctly
-# integrate to the bolometric luminosity of the accretion disk.
-# Andrew Benson (16-April-2026)
+# integrate to the bolometric luminosity of the accretion disk, and that
+# a full-resolution observed-frame AGN SED, whose wavelengths depend on
+# the redshift of each galaxy, is reported as an error for lightcone output.
+# Andrew Benson (16-April-2026); lightcone check added by Claude (4-December-2026)
 
 # Make output directory.
 subprocess.run("mkdir -p outputs/", shell=True)
@@ -68,3 +70,14 @@ if np.allclose(ratio,1.0,rtol=0.0,atol=0.03):
     print("SUCCESS: AGN SEDs integrate to bolometric luminosity")
 else:
     print("FAILED: AGN SEDs do not integrate to bolometric luminosity")
+
+# A full-resolution observed-frame AGN SED can not be output for a lightcone, and must be reported as an error.
+status = subprocess.run("cd ..; ./Galacticus.exe testSuite/parameters/test-luminosities-from-SED-lightcone.xml testSuite/parameters/thinDiskAGNSED-lightcone-observedFullResolution.xml",shell=True,capture_output=True,text=True)
+log    = status.stdout+status.stderr
+if status.returncode == 0:
+    print("FAILED: a model outputting a full-resolution observed-frame AGN SED for a lightcone ran without error")
+elif "an observed-frame SED at full resolution can be output only at an output time" not in log:
+    print("FAILED: a model outputting a full-resolution observed-frame AGN SED for a lightcone failed, but not with the expected error:")
+    print(log[-4000:])
+else:
+    print("SUCCESS: a full-resolution observed-frame AGN SED for a lightcone is reported as an error")
