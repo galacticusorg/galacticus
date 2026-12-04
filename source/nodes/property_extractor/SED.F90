@@ -184,7 +184,10 @@ contains
       <source>parameters</source>
       <defaultValue>-1.0d0</defaultValue>
       <description>
-      The resolution, :math:`\lambda/\Delta\lambda`, at which to compute the SED. If a negative value is given the SED will be computed at the full resolution provided by the stellar population spectra class. In the observed frame the wavelengths of a full-resolution SED depend on the time, so it can be output only at output times: lightcone and trajectory output of an observed-frame SED require a positive resolution.
+      The resolution, :math:`\lambda/\Delta\lambda`, at which to compute the SED. If a negative value is given the SED will be
+      computed at the full resolution provided by the stellar population spectra class. In the observed frame the wavelengths of a
+      full-resolution SED depend on the time, so it can be output only at output times: lightcone and trajectory output of an
+      observed-frame SED require a positive resolution.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -567,10 +570,10 @@ contains
     ! set of columns can describe every node, so this is reported as an error.
     if (self%frame == frameObserved .and. self%resolution < 0.0d0 .and. present(time)) then
        indexOutput=self%outputTimes_%index(time,findClosest=.true.)
-       if (.not.Values_Agree(time,self%outputTimes_%time(indexOutput),relTol=1.0d-6))                                                   &
-            & call Error_Report(                                                                                                         &
+       if (.not.Values_Agree(time,self%outputTimes_%time(indexOutput),relTol=1.0d-6))                                                     &
+            & call Error_Report(                                                                                                          &
             &                   'an observed-frame SED at full resolution can be output only at an output time, as the wavelengths at '// &
-            &                   'which it is tabulated depend on the time - for lightcone or trajectory output set a positive '//         &
+            &                   'which it is tabulated depend on the time - for lightcone or trajectory output set a positive '        // &
             &                   '`resolution`'//{introspection:location}                                                                  &
             &                  )
     end if
