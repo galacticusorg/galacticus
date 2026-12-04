@@ -374,8 +374,8 @@ contains
           if (associated(nodeCurrent,node)) nodeCurrent => null()
           do while (associated(nodeCurrent))
              ! Limit the baryonic mass of each subhalo to physical values before summing.
-             massBaryonicSubhalos=+    massBaryonicSubhalos                       &
-                  &               +max(nodeCurrent         %massBaryonic(),0.0d0)
+             massBaryonicSubhalos=+                massBaryonicSubhalos          &
+                  &               +max(nodeCurrent%massBaryonic        (),0.0d0)
              if (associated(nodeCurrent%sibling)) then
                 nodeCurrent => nodeCurrent%sibling
                 do while (associated(nodeCurrent%firstSatellite))
@@ -395,22 +395,22 @@ contains
           ! the identity can not hold with fᵢ ≤ 1, and the initial radius is limited to the matching radius over a range of final radii,
           ! in which the enclosed mass is constant.)
           basic                => node%basic()
-          massBaryonicSelf     =  min(                                                     &
-               &                      max(massBaryonicSelf,0.0d0)                        , &
-               &                      (1.0d0-self%darkMatterFraction)*basic%mass()         &
+          massBaryonicSelf     =  min(                                                                           &
+               &                      max(                                              massBaryonicSelf,0.0d0), &
+               &                           (1.0d0-self%darkMatterFraction)*basic%mass()                          &
                &                     )
-          massBaryonicSubhalos =  min(                                                                     &
-               &                      massBaryonicSubhalos                                              ,  &
-               &                      max(                                                                 &
-               &                          +(1.0d0-self%darkMatterFraction)*basic%mass()-massBaryonicSelf, &
-               &                          +0.0d0                                                           &
-               &                         )                                                                 &
+          massBaryonicSubhalos =  min(                                                                           &
+               &                      massBaryonicSubhalos                                                     , &
+               &                      max(                                                                       &
+               &                          +(1.0d0-self%darkMatterFraction)*basic%mass()-massBaryonicSelf       , &
+               &                          +0.0d0                                                                 &
+               &                         )                                                                       &
                &                     )
           ! Compute the fraction of matter assumed to be distributed like the dark matter.
-          darkMatterDistributedFraction=+self%darkMatterFraction            &
+          darkMatterDistributedFraction=+self%darkMatterFraction           &
                &                        +massBaryonicSubhalos/basic%mass()
           ! Compute the initial mass fraction.
-          massFractionInitial          =+darkMatterDistributedFraction      &
+          massFractionInitial          =+darkMatterDistributedFraction     &
                &                        +massBaryonicSelf    /basic%mass()
         class default
           call Error_Report('unexpected class'//{introspection:location})

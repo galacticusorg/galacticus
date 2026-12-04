@@ -290,9 +290,9 @@ program Test_Dark_Matter_Profiles_Gnedin2004
   ! over a range of final radii (here, from about 0.77 of the matching radius outward), in which the enclosed mass is constant. The
   ! enclosed mass must be continuous at the matching radius, the density must be consistent with it where the initial radius is not
   ! limited, and the velocity dispersion from the Jeans equation must be defined where it is limited.
-  call disk    %massGasSet    (                                                 0.0d0)
-  call spheroid%massStellarSet(fractionBaryonsSuperUniversal*massVirial                )
-  call spheroid%radiusSet     (radiusFractionalBaryons      *radiusVirial              )
+  call disk    %massGasSet    (0.0d0                                     )
+  call spheroid%massStellarSet(fractionBaryonsSuperUniversal*  massVirial)
+  call spheroid%radiusSet     (radiusFractionalBaryons      *radiusVirial)
   call Calculations_Reset(node)
   massDistribution_ => darkMatterProfileAdiabaticGnedin2004Precise_%get(node)
   select type (massDistribution_)
@@ -309,7 +309,7 @@ program Test_Dark_Matter_Profiles_Gnedin2004
      coordinates   = [radiusTest,0.0d0,0.0d0]
      density       =+massDistribution_%density(coordinates)
      call Assert('super-universal baryons: density consistent with enclosed mass at 0.10 matching radii',4.0d0*Pi*radiusTest**2*density,massDerivative,relTol=1.0d-4)
-     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                                 )
+     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                               )
      coordinates             =  [0.90d0*radiusMatch,0.0d0,0.0d0]
      velocityDispersion      =  kinematicsDistribution_%velocityDispersion1D  (coordinates,massDistribution_,massDistribution_)
      call Assert('super-universal baryons: velocity dispersion defined at 0.90 matching radii',velocityDispersion,0.0d0,compare=compareGreaterThan)
