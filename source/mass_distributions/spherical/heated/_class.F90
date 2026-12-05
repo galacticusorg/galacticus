@@ -95,15 +95,13 @@ contains
     !!{RST
     Constructor for the :galacticus-class:`massDistributionSphericalHeated` mass distribution class which builds the object from a parameter set.
     !!}
-    use :: Input_Parameters          , only : inputParameters
-    use :: Galactic_Structure_Options, only : enumerationComponentTypeEncode, enumerationMassTypeEncode
+    use :: Input_Parameters, only : inputParameters
     implicit none
     type (massDistributionSphericalHeated)                :: self
     type (inputParameters                ), intent(inout) :: parameters
     class(massDistributionClass          ), pointer       :: massDistribution_
     class(massDistributionHeatingClass   ), pointer       :: massDistributionHeating_
-    type (varying_string                 )                :: nonAnalyticSolver                     , componentType                            , &
-         &                                                   massType
+    type (varying_string                 )                :: nonAnalyticSolver
     logical                                               :: tolerateVelocityMaximumFailure        , toleratePotentialIntegrationFailure      , &
          &                                                   tolerateEnclosedMassIntegrationFailure, chandrasekharIntegralSuppressExtendedMass
     double precision                                      :: fractionRadiusFinalSmall              , toleranceRelativePotential
@@ -116,22 +114,6 @@ contains
       <description>
       Selects how solutions are computed when no analytic solution is available. If set to "``fallThrough``" then the solution ignoring heating is used, while if set to "``numerical``" then numerical solvers are used to find solutions.
       </description>
-    </inputParameter>
-    <inputParameter docformat="rst">
-      <name>componentType</name>
-      <defaultValue>var_str('unknown')</defaultValue>
-      <description>
-      The component type that this mass distribution represents.
-      </description>
-      <source>parameters</source>
-    </inputParameter>
-    <inputParameter docformat="rst">
-      <name>massType</name>
-      <defaultValue>var_str('unknown')</defaultValue>
-      <description>
-      The mass type that this mass distribution represents.
-      </description>
-      <source>parameters</source>
     </inputParameter>
     <inputParameter docformat="rst">
       <name>tolerateVelocityMaximumFailure</name>
@@ -186,7 +168,7 @@ contains
     !!]
     select type (massDistribution_)
     class is (massDistributionSpherical)
-       self=massDistributionSphericalHeated(enumerationNonAnalyticSolversEncode(char(nonAnalyticSolver),includesPrefix=.false.),tolerateVelocityMaximumFailure,tolerateEnclosedMassIntegrationFailure,toleratePotentialIntegrationFailure,fractionRadiusFinalSmall,toleranceRelativePotential,massDistribution_,massDistributionHeating_,enumerationComponentTypeEncode(componentType,includesPrefix=.false.),enumerationMassTypeEncode(massType,includesPrefix=.false.),chandrasekharIntegralSuppressExtendedMass)
+       self=massDistributionSphericalHeated(enumerationNonAnalyticSolversEncode(char(nonAnalyticSolver),includesPrefix=.false.),tolerateVelocityMaximumFailure,tolerateEnclosedMassIntegrationFailure,toleratePotentialIntegrationFailure,fractionRadiusFinalSmall,toleranceRelativePotential,massDistribution_,massDistributionHeating_,chandrasekharIntegralSuppressExtendedMass)
     class default
        call Error_Report('a spherically-symmetric mass distribution is required'//{introspection:location})
     end select
@@ -198,9 +180,10 @@ contains
     return
   end function sphericalHeatedConstructorParameters
   
-  function sphericalHeatedConstructorInternal(nonAnalyticSolver,tolerateVelocityMaximumFailure,tolerateEnclosedMassIntegrationFailure,toleratePotentialIntegrationFailure,fractionRadiusFinalSmall,toleranceRelativePotential,massDistribution_,massDistributionHeating_,componentType,massType,chandrasekharIntegralSuppressExtendedMass) result(self)
+  function sphericalHeatedConstructorInternal(nonAnalyticSolver,tolerateVelocityMaximumFailure,tolerateEnclosedMassIntegrationFailure,toleratePotentialIntegrationFailure,fractionRadiusFinalSmall,toleranceRelativePotential,massDistribution_,massDistributionHeating_,chandrasekharIntegralSuppressExtendedMass) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`massDistributionSphericalHeated` mass distribution class.
+    Constructor for the :galacticus-class:`massDistributionSphericalHeated` mass distribution class. The component and mass
+    types are those of the decorated distribution.
     !!}
     implicit none
     type            (massDistributionSphericalHeated  )                          :: self
@@ -209,18 +192,18 @@ contains
     type            (enumerationNonAnalyticSolversType), intent(in   )           :: nonAnalyticSolver
     logical                                            , intent(in   )           :: toleratePotentialIntegrationFailure            , tolerateEnclosedMassIntegrationFailure        , &
          &                                                                          tolerateVelocityMaximumFailure
-    type            (enumerationComponentTypeType     ), intent(in   ), optional :: componentType
-    type            (enumerationMassTypeType          ), intent(in   ), optional :: massType
     logical                                            , intent(in   ), optional :: chandrasekharIntegralSuppressExtendedMass
     double precision                                   , intent(in   )           :: fractionRadiusFinalSmall                       , toleranceRelativePotential
     double precision                                   , parameter               :: toleranceAbsolute                        =0.0d0, toleranceRelative                     =1.0d-6
     !![
-    <constructorAssign variables="nonAnalyticSolver, tolerateVelocityMaximumFailure, toleratePotentialIntegrationFailure, tolerateEnclosedMassIntegrationFailure, chandrasekharIntegralSuppressExtendedMass, fractionRadiusFinalSmall, toleranceRelativePotential, *massDistribution_, *massDistributionHeating_, componentType, massType"/>
+    <constructorAssign variables="nonAnalyticSolver, tolerateVelocityMaximumFailure, toleratePotentialIntegrationFailure, tolerateEnclosedMassIntegrationFailure, chandrasekharIntegralSuppressExtendedMass, fractionRadiusFinalSmall, toleranceRelativePotential, *massDistribution_, *massDistributionHeating_"/>
     !!]
  
-    self%      componentType=self%massDistribution_%componentType
-    self%           massType=self%massDistribution_%     massType
-    self%radiusFinalPrevious=-huge(0.0d0)
+    ! The component and mass types are those of the decorated distribution.
+    self%        componentType=self%massDistribution_%componentType
+    self%             massType=self%massDistribution_%     massType
+    self%radiusFinalPrevious  =-huge(0.0d0)
+    self%radiusInitialPrevious=-huge(0.0d0)
     self%finder             =rootFinder(                                     &
          &                              rootFunction     =radiusInitialRoot, &
          &                              toleranceAbsolute=toleranceAbsolute, &
@@ -273,7 +256,8 @@ contains
     ! Clear stale memoized state for the new halo: the heated profile's own radius cache, the
     ! inherited enclosed-mass/potential tabulations, and the attached kinematics distribution's
     ! memoized velocity dispersion.
-    self%radiusFinalPrevious=-huge(0.0d0)
+    self%radiusFinalPrevious  =-huge(0.0d0)
+    self%radiusInitialPrevious=-huge(0.0d0)
     call self%tabulationReset()
     if (associated(self%kinematicsDistribution_)) call self%kinematicsDistribution_%reset()
     return
