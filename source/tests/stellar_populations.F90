@@ -46,7 +46,7 @@ program Test_Stellar_Populations
   use :: Stellar_Populations                       , only : stellarPopulationStandard
   use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionChabrier2001
   use :: Supernovae_Population_III                 , only : supernovaePopulationIIIHegerWoosley2002
-  use :: Supernovae_Type_Ia                        , only : supernovaeTypeIaNagashima2005
+  use :: Supernovae_Type_Ia                        , only : supernovaeTypeIaNagashima2005          , supernovaeTypeIaPowerLawDTD
   !$ use :: OMP_Lib                                , only : OMP_Get_Max_Threads                    , OMP_Set_Num_Threads
   use :: Unit_Tests                                , only : Assert                                 , Unit_Tests_Begin_Group , Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
@@ -60,6 +60,7 @@ program Test_Stellar_Populations
   type            (stellarTracksFile                      )            :: stellarTracks_
   type            (stellarWindsLeitherer1992              )            :: stellarWinds_
   type            (supernovaeTypeIaNagashima2005          )            :: supernovaeTypeIa_
+  type            (supernovaeTypeIaPowerLawDTD            )            :: supernovaeTypeIaPowerLawDTD_
   type            (supernovaePopulationIIIHegerWoosley2002)            :: supernovaePopulationIII_
   type            (stellarPopulationSpectraFSPS           )            :: stellarPopulationSpectra_
   double precision                                                     :: recycledMass                   , yieldMetals
@@ -83,6 +84,15 @@ program Test_Stellar_Populations
   double precision                                                     :: yieldElementTabulated          , yieldElementIntegrated    , &
        &                                                                  yieldElementSum
   type            (varying_string                         )            :: nameElement                    , parameterFile
+  ! Mass returned by Type Ia supernovae. The primaries of the binaries in the Nagashima et al. (2005) model have initial masses
+  ! between half the minimum binary mass (3 M☉) and 6 M☉.
+  double precision                                         , parameter :: massPrimaryMinimum             =1.5d0, massPrimaryMaximum=6.0d0
+  integer                                                  , parameter :: countMassPrimary               =100
+  integer                                                              :: iMassPrimary
+  double precision                                                     :: numberTypeIa                   , massEjectedTypeIa         , &
+       &                                                                  massPerEventTypeIa             , massPrimary               , &
+       &                                                                  massWhiteDwarf                 , massWhiteDwarfMinimum     , &
+       &                                                                  massWhiteDwarfMaximum
 
   call displayVerbositySet(verbosityLevelWorking)
   ! The parameter file declares only `elementsToTrack`; `Abundances_Initialize` reads it during
@@ -216,6 +226,49 @@ program Test_Stellar_Populations
   ! which would then be consistently wrong on both sides, could not detect.
   call Assert('tracked element yields sum to less than the total metal yield',yieldElementSum < yieldTabulated,.true.)
   call Unit_Tests_End_Group  ()
+  ! Mass returned by Type Ia supernovae. Their metals enter the yield, so the mass that carries them must also be returned to the
+  ! interstellar medium - it is included in the recycled fraction assembled above. In the Nagashima et al. (2005) model the white
+  ! dwarf formed by the primary accretes material lost by the secondary, which is already counted as ejected by the secondary, so
+  ! the mass returned per event, beyond that, is the mass of the white dwarf. Its mean must therefore lie within the range of
+  ! white dwarf masses left by the primaries, and below the total mass ejected per event (1.37 M☉ for the yields used here, which
+  ! include the accreted material). For a delay time distribution model, which has no model of the progenitor binaries, the mass
+  ! returned per event is the total mass of metals ejected.
+  !
+  ! The number of, and mass returned by, Type Ia supernovae are each evaluated by an integral over binary mass ratio accurate to
+  ! a relative 10⁻³, so the integrals over the initial mass function here can be no more accurate than that. Requesting a
+  ! tighter tolerance makes the integrator subdivide indefinitely. A relative tolerance of 10⁻² is ample for the assertions
+  ! below, which test bounds that the mean mass per event lies well within.
+  call Unit_Tests_Begin_Group("Mass returned by Type Ia supernovae")
+  call integrator_%toleranceSet(1.0d-12,1.0d-2)
+  call integrator_%integrandSet(integrandNumberTypeIa     )
+  numberTypeIa         =integrator_%evaluate(initialMassFunction_%massMinimum(),initialMassFunction_%massMaximum())
+  call integrator_%integrandSet(integrandMassEjectedTypeIa)
+  massEjectedTypeIa    =integrator_%evaluate(initialMassFunction_%massMinimum(),initialMassFunction_%massMaximum())
+  massPerEventTypeIa   =massEjectedTypeIa/numberTypeIa
+  massWhiteDwarfMinimum=+huge(0.0d0)
+  massWhiteDwarfMaximum=-huge(0.0d0)
+  do iMassPrimary=0,countMassPrimary
+     massPrimary          =+massPrimaryMinimum                                    &
+          &                +(massPrimaryMaximum-massPrimaryMinimum)               &
+          &                *dble(iMassPrimary)                                    &
+          &                /dble(countMassPrimary)
+     massWhiteDwarf       =+massPrimary                                           &
+          &                -stellarAstrophysics_%massEjected(massPrimary,metallicityNode)
+     massWhiteDwarfMinimum=min(massWhiteDwarfMinimum,massWhiteDwarf)
+     massWhiteDwarfMaximum=max(massWhiteDwarfMaximum,massWhiteDwarf)
+  end do
+  call Assert('Type Ia supernovae occur'                                              ,numberTypeIa       >  0.0d0                ,.true.)
+  call Assert('mean mass returned per event is at least the least massive white dwarf',massPerEventTypeIa >= massWhiteDwarfMinimum,.true.)
+  call Assert('mean mass returned per event is at most the most massive white dwarf'  ,massPerEventTypeIa <= massWhiteDwarfMaximum,.true.)
+  call Assert('mean mass returned per event is less than the total ejected'           ,massPerEventTypeIa <  supernovaeTypeIa_%yield(initialMassFunction_,2.0d0,ageNode,metallicityNode)/supernovaeTypeIa_%number(initialMassFunction_,2.0d0,ageNode,metallicityNode),.true.)
+  supernovaeTypeIaPowerLawDTD_=supernovaeTypeIaPowerLawDTD(40.0d-3,-1.07d0,0.21d-3,char(inputPath(pathTypeDataStatic))//'stellarAstrophysics/Supernovae_Type_Ia_Yields.xml')
+  call Assert(                                                                                              &
+       &      'power-law delay time distribution: mass returned is the total metal yield'                 , &
+       &      supernovaeTypeIaPowerLawDTD_%massEjected(initialMassFunction_,2.0d0,ageNode,metallicityNode), &
+       &      supernovaeTypeIaPowerLawDTD_%yield      (initialMassFunction_,2.0d0,ageNode,metallicityNode), &
+       &      relTol=1.0d-12                                                                                &
+       &     )
+  call Unit_Tests_End_Group()
   ! Tables built in the instantaneous recycling and yield approximations. In these approximations every star more massive than
   ! massLongLived is treated as evolved at all ages, and Solar metallicity is assumed, so the cumulative recycled fraction and
   ! yield must be the same at every tabulated age and metallicity. The tables are built in an OpenMP parallel region: this
@@ -259,7 +312,8 @@ contains
   double precision function integrandRecycledFraction(massInitial)
     !!{RST
     Integrand giving the mass returned to the interstellar medium per unit mass formed, by stars which have evolved off of the
-    main sequence by the age under consideration.
+    main sequence by the age under consideration, and by Type Ia supernovae. As for the yield, the Type Ia contribution is
+    included at every mass, as it is returned per unit interval of secondary mass.
     !!}
     implicit none
     double precision, intent(in   ) :: massInitial
@@ -270,8 +324,35 @@ contains
     else
        integrandRecycledFraction=+0.0d0
     end if
+    integrandRecycledFraction   =+integrandRecycledFraction                                                                  &
+         &                       +initialMassFunction_%phi        (                     massInitial                        ) &
+         &                       *supernovaeTypeIa_   %massEjected(initialMassFunction_,massInitial,ageNode,metallicityNode)
     return
   end function integrandRecycledFraction
+
+  double precision function integrandNumberTypeIa(massInitial)
+    !!{RST
+    Integrand giving the number of Type Ia supernovae per unit mass formed.
+    !!}
+    implicit none
+    double precision, intent(in   ) :: massInitial
+
+    integrandNumberTypeIa=+initialMassFunction_%phi   (                     massInitial                        ) &
+         &                *supernovaeTypeIa_   %number(initialMassFunction_,massInitial,ageNode,metallicityNode)
+    return
+  end function integrandNumberTypeIa
+
+  double precision function integrandMassEjectedTypeIa(massInitial)
+    !!{RST
+    Integrand giving the mass returned to the interstellar medium by Type Ia supernovae per unit mass formed.
+    !!}
+    implicit none
+    double precision, intent(in   ) :: massInitial
+
+    integrandMassEjectedTypeIa=+initialMassFunction_%phi        (                     massInitial                        ) &
+         &                     *supernovaeTypeIa_   %massEjected(initialMassFunction_,massInitial,ageNode,metallicityNode)
+    return
+  end function integrandMassEjectedTypeIa
 
   double precision function integrandYield(massInitial)
     !!{RST
