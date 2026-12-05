@@ -912,8 +912,10 @@ contains
                    status  =statusForest
                    failed  =.true.
                    finished=.true.
-                   exit
                 end if
+                ! Whether or not failures are tolerated, this forest is evolved no further, and is not output (its nodes have not
+                ! reached the output time).
+                exit
              end if
              ! Check for failure state. This ensures that if any thread marked a failure, all threads will finish, allowing the
              ! task to complete (with the status set to a failure code already). The current tree is marked as finished so that
