@@ -905,6 +905,12 @@ contains
 	       <argument name="status" value="statusForest" condition="present(status)"/>
 	     </conditionalCall>
              !!]
+             !$omp critical (universeStatus)
+             ! Record that evolution of the universe of trees occurred if this tree evolved and was not suspended. This is done
+             ! before any failure is handled, so that progress made by a forest before it failed still counts (otherwise, with
+             ! failures tolerated, a pass in which forests progressed and then failed could be mistaken for a deadlock).
+             if (treeDidEvolve) treesDidEvolve=.true.
+             !$omp end critical (universeStatus)
              if (statusForest /= errorStatusSuccess) then
                 ! Tree evolution failed - abort further evolution of this tree.
                 treeIsFinished=.true.
@@ -928,10 +934,6 @@ contains
                 finished      =.true.
                 exit
              end if
-             !$omp critical (universeStatus)
-             ! Record that evolution of the universe of trees occurred if this tree evolved and was not suspended.
-             if (treeDidEvolve) treesDidEvolve=.true.
-             !$omp end critical (universeStatus)
              ! If tree was marked to be suspended, record that evolution is limited by this suspension event.
              if (suspendTree) evolutionIsEventLimited=.true.
              ! Locate trees which consist of only a base node with no progenitors. These have reached
