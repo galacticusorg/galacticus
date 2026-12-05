@@ -474,6 +474,17 @@ contains
              countTimeFine  =countTimeFine  +1
              timeFineBegin  =max(timeFineBegin  -self%timeStepFine,0.0d0)
           end if
+          ! When extending an existing history the first new time replaces the final existing time (see below), so it must
+          ! equal that time. Otherwise the end of the last existing bin would move - giving a zero-width bin, a bin which does
+          ! not span the times of the stars it contains, or non-monotonic times. Only the coarse branch above gives this
+          ! automatically, so enforce it here.
+          if (present(timesCurrent)) then
+             if (countTimeCoarse > 0) then
+                timeCoarseBegin=timeNow
+             else
+                timeFineBegin  =timeNow
+             end if
+          end if
           timeStepFirstFound=.true.
        end if
        if (countTimeCoarse > 0) then
