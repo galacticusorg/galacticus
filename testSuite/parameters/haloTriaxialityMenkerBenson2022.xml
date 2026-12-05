@@ -128,7 +128,6 @@
     <nodeOperator value="satelliteMassLoss"   />
     <!-- Halo triaxiality -->
     <nodeOperator value="haloAxisRatiosMenkerBenson2022"    >
-      <timescaleSphericalizationFractional value="0.58"/>
       <exponentMass value="1.518"/>
       <energyBoost value="0.673"/>
     </nodeOperator>
