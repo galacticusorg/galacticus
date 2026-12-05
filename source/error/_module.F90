@@ -101,6 +101,7 @@ module Error
   <constant variable="Kernel_SIGSEGV"      kernelSymbol="SIGSEGV"      kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for segmentation fault (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."       group="Kernel"/>
   <constant variable="Kernel_SIGTERM"      kernelSymbol="SIGTERM"      kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for termination (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."              group="Kernel"/>
   <constant variable="Kernel_SIGXCPU"      kernelSymbol="SIGXCPU"      kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for CPU time limit exceeded (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."  group="Kernel"/>
+  <constant variable="Kernel_SIG_IGN"      kernelSymbol="SIG_IGN"      kernelHeader="signal" kernelSymbolPointer="true" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man2/signal.2.html" description="Signal handler which causes a signal to be ignored, as an integer (the form in which the Signal() intrinsic accepts it)." group="Kernel"/>
   !!]
   
   ! Time to wait after errors under MPI.
@@ -116,8 +117,6 @@ module Error
   ! Set in the thread which made the first attempt to end the run.
   logical                    :: terminationOwner       =.false.
   !$omp threadprivate(terminationOwner)
-  ! Value of the handler argument to the `Signal()` intrinsic which causes a signal to be ignored (`SIG_IGN`).
-  integer   , parameter      :: signalIgnore           =1
 
   ! GSL error status.
   integer                 :: abortOnErrorGSL=0
@@ -490,9 +489,9 @@ contains
     terminationFirst=entries == 0
     if (terminationFirst) then
        terminationOwner=.true.
-       call Signal(Kernel_SIGINT ,signalIgnore)
-       call Signal(Kernel_SIGTERM,signalIgnore)
-       call Signal(Kernel_SIGXCPU,signalIgnore)
+       call Signal(Kernel_SIGINT ,Kernel_SIG_IGN)
+       call Signal(Kernel_SIGTERM,Kernel_SIG_IGN)
+       call Signal(Kernel_SIGXCPU,Kernel_SIG_IGN)
     end if
     return
   end function terminationFirst
