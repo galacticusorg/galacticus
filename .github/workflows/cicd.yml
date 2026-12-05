@@ -1562,6 +1562,7 @@ jobs:
         tests.dust.emission_AGN_torus_CLUMPY.exe
         tests.output_analyses.attenuation_scatter.exe
         tests.output_analyses.mean_covariance.exe
+        tests.output_analyses.subhalo_count_likelihood.exe
         tests.make_ranges.exe
         tests.tabulations_inverse.exe
         tests.cosmology_functions.exe
