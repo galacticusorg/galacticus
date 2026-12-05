@@ -1,0 +1,24 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameters for the Blitz & Rosolowsky (2006) multiple-instance unit test                    -->
+<!-- (source/tests/star_formation/blitz2006_instances.F90). Only a disk component is needed. The -->
+<!-- disk is given a Miyamoto-Nagai profile so that it is not exponential: the surface density    -->
+<!-- is then taken from the mass distributions cached by the star formation rate object.          -->
+
+<parameters>
+  <lastModified revision="118c01d81d99855a4d820d3a854b42744eb3bb6d" time="2026-12-04T00:00:00"/>
+  <formatVersion>2</formatVersion>
+
+  <!-- Component selection -->
+  <componentBasic     value="standard"      />
+  <componentDisk      value="verySimpleSize">
+    <massDistributionDisk value="miyamotoNagai">
+      <a             value="1.0" />
+      <b             value="0.2" />
+      <dimensionless value="true"/>
+    </massDistributionDisk>
+  </componentDisk>
+  <componentSpheroid  value="null"          />
+  <componentHotHalo   value="null"          />
+  <componentBlackHole value="null"          />
+
+</parameters>
