@@ -747,20 +747,25 @@ contains
 
     ! Check if we are being called with the same arguments as the previous call.
     if (spinBlackHole /= self%alphaSpinPrevious) then
-       select case (self%energyOption%ID)
-       case (adafEnergyISCO%ID)
-          select case (self%fieldEnhancementOption%ID)
-          case (adafFieldEnhancementExponential%ID)
-             self%alphaStored=0.015d0+0.02d0*spinBlackHole**4
-          case (adafFieldEnhancementLinear     %ID)
-             self%alphaStored=0.025d0+0.08d0*spinBlackHole**4
-          end select
-       case (adafEnergyPureADAF   %ID)
-          select case (self%fieldEnhancementOption%ID)
-          case (adafFieldEnhancementExponential%ID)
-             self%alphaStored=0.010d0
-          case (adafFieldEnhancementLinear     %ID)
-             self%alphaStored=0.025d0+0.02d0*spinBlackHole**4
+       select case (self%viscosityOption%ID)
+       case (adafViscosityFixed%ID)
+          self%alphaStored=self%viscosityAlpha
+       case (adafViscosityFit  %ID)
+          select case (self%energyOption%ID)
+          case (adafEnergyISCO%ID)
+             select case (self%fieldEnhancementOption%ID)
+             case (adafFieldEnhancementExponential%ID)
+                self%alphaStored=0.015d0+0.02d0*spinBlackHole**4
+             case (adafFieldEnhancementLinear     %ID)
+                self%alphaStored=0.025d0+0.08d0*spinBlackHole**4
+             end select
+          case (adafEnergyPureADAF   %ID)
+             select case (self%fieldEnhancementOption%ID)
+             case (adafFieldEnhancementExponential%ID)
+                self%alphaStored=0.010d0
+             case (adafFieldEnhancementLinear     %ID)
+                self%alphaStored=0.025d0+0.02d0*spinBlackHole**4
+             end select
           end select
        end select
        self%alphaSpinPrevious=spinBlackHole
