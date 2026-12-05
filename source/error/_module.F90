@@ -593,6 +593,22 @@ contains
     !$    write (error_unit,*) " => Error occurred in master thread"
     !$ end if
     write (error_unit,*) " => Command line was: ",char(commandLine())
+    ! If another thread is already ending the run (because of a fatal error, a terminating signal, or a crash of its own), wait
+    ! for it to do so, rather than also calling `exit()` - see the description of `terminationEntries`. (Returning is not an
+    ! option, as the instruction which caused the crash would be executed again.) If this thread is the one ending the run (a
+    ! crash while it does so, for example), continue to exit. A crash in a thread which `exit()` waits for (a library's worker
+    ! thread, for example) while another thread is ending the run could still hang, but that requires a crash during another
+    ! thread's shutdown.
+    if (.not.terminationFirst()) then
+       if (.not.terminationOwner) then
+          call BackTrace(           )
+          call Flush    (output_unit)
+          call Flush    ( error_unit)
+          do while (.true.)
+             call Sleep(1)
+          end do
+       end if
+    end if
 #ifndef UNCLEANEXIT
     call closeHDF5()
 #endif
