@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "118c01d81d99855a4d820d3a854b42744eb3bb6d",
-        "message": "Merge pull request #1983 from galacticusorg/fix/xdiff-fallback-url\n\nci(parametersDiff): fetch xdiff from a mirror, with SourceHut as fallback\n",
-        "timestamp": "2026-12-04 03:01:27+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/118c01d81d99855a4d820d3a854b42744eb3bb6d"
+        "id": "5dfb369a96b783bac19c9c17bf6ae3021f367c1a",
+        "message": "Merge pull request #1975 from galacticusorg/rollup/2026-12-02\n\nchore(rollup): land #1956, #1957, #1958, #1959, #1960, #1961, #1962, #1963, #1964, #1965, #1966, #1967, #1969, #1970, #1971, #1972, #1976, #1977 and #2006\n",
+        "timestamp": "2026-12-05 06:31:40+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a"
     },
     "results": [
         {
@@ -22,7 +22,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Mau et al. (DES), 2022",
                 "comment": "Analysis of subhalo bound mass cumulative distribution function",
                 "description": "Subhalo bound mass cumulative distribution function (τ=40.0 Gyr; vₖ=40.0 km/s)",
-                "logLikelihood": "-84.86550420184636",
+                "logLikelihood": "-85.80877707714625",
                 "type": "function1D"
             },
             "data": {
@@ -38,8 +38,8 @@ window.ANALYSES_DATA = {
                     7742636826.811277
                 ],
                 "yDataset": [
-                    97.89389614959607,
-                    34.94549671465237,
+                    98.2444883090639,
+                    35.29608887412019,
                     26.878493165999505,
                     15.617678882989367,
                     8.595031668000502,
@@ -82,7 +82,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Mau et al. (DES), 2022",
                 "comment": "Analysis of subhalo orbital radius cumulative distribution function",
                 "description": "Subhalo orbital radius cumulative distribution function (τ=40.0 Gyr; vₖ=40.0 km/s)",
-                "logLikelihood": "-147.74788328107516",
+                "logLikelihood": "-149.36974220399057",
                 "type": "function1D"
             },
             "data": {
@@ -99,14 +99,14 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     0.0,
-                    0.10552278080452034,
-                    0.272189447471187,
-                    9.281116190148023,
-                    64.2926865547637,
-                    91.1600363545834,
-                    98.56889805249541,
-                    98.56889805249541,
-                    98.56889805249541
+                    0.0,
+                    0.16666666666666666,
+                    9.175593409343502,
+                    64.537755933427,
+                    91.49477701174987,
+                    98.8139674311587,
+                    98.8139674311587,
+                    98.8139674311587
                 ],
                 "yDatasetTarget": [
                     0.0,

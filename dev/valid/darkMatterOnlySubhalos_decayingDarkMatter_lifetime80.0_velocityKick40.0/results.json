@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "118c01d81d99855a4d820d3a854b42744eb3bb6d",
-        "message": "Merge pull request #1983 from galacticusorg/fix/xdiff-fallback-url\n\nci(parametersDiff): fetch xdiff from a mirror, with SourceHut as fallback\n",
-        "timestamp": "2026-12-04 03:01:27+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/118c01d81d99855a4d820d3a854b42744eb3bb6d"
+        "id": "5dfb369a96b783bac19c9c17bf6ae3021f367c1a",
+        "message": "Merge pull request #1975 from galacticusorg/rollup/2026-12-02\n\nchore(rollup): land #1956, #1957, #1958, #1959, #1960, #1961, #1962, #1963, #1964, #1965, #1966, #1967, #1969, #1970, #1971, #1972, #1976, #1977 and #2006\n",
+        "timestamp": "2026-12-05 06:31:40+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a"
     },
     "results": [
         {
@@ -22,7 +22,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Mau et al. (DES), 2022",
                 "comment": "Analysis of subhalo bound mass cumulative distribution function",
                 "description": "Subhalo bound mass cumulative distribution function (τ=80.0 Gyr; vₖ=40.0 km/s)",
-                "logLikelihood": "-167.99386633806614",
+                "logLikelihood": "-169.00242649431695",
                 "type": "function1D"
             },
             "data": {
@@ -38,14 +38,14 @@ window.ANALYSES_DATA = {
                     7742636826.811277
                 ],
                 "yDataset": [
-                    133.46033737989768,
-                    56.488845617743095,
-                    26.466179555548326,
-                    21.939672430247658,
-                    9.210330879482475,
-                    7.15942016133901,
-                    3.27830814122107,
-                    2.7913594991315827,
+                    133.71213694902215,
+                    56.57217895107643,
+                    26.54951288888166,
+                    22.023005763580993,
+                    9.293664212815807,
+                    7.242753494672343,
+                    3.3616414745544034,
+                    2.874692832464916,
                     0.9047544246243812
                 ],
                 "yDatasetTarget": [
@@ -82,7 +82,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Mau et al. (DES), 2022",
                 "comment": "Analysis of subhalo orbital radius cumulative distribution function",
                 "description": "Subhalo orbital radius cumulative distribution function (τ=80.0 Gyr; vₖ=40.0 km/s)",
-                "logLikelihood": "-49.02516101968313",
+                "logLikelihood": "-49.48738759017017",
                 "type": "function1D"
             },
             "data": {
@@ -99,14 +99,14 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     0.0,
-                    0.10552278080452034,
-                    0.272189447471187,
-                    6.012474720777473,
-                    40.831666823984456,
-                    124.18777979923004,
-                    134.21867261613036,
-                    134.21867261613036,
-                    134.21867261613036
+                    0.0,
+                    0.08333333333333333,
+                    6.081371560232238,
+                    40.900563663439215,
+                    124.33405658755002,
+                    134.36494940445033,
+                    134.36494940445033,
+                    134.36494940445033
                 ],
                 "yDatasetTarget": [
                     2.0,
