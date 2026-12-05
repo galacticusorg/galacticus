@@ -308,7 +308,8 @@ contains
             &  .or.                                  &
             &   .not.isPresentVelocityDispersions(i) &
             & ) cycle
-       j=int((log10(massesTarget(i))-log10(massMinimum))/(masses(2)-masses(1))+0.5d0,kind=c_size_t)+1_c_size_t
+       ! Find the bin, rounding down (not toward zero) so that galaxies below the first bin are excluded, not placed in it.
+       j=floor((log10(massesTarget(i))-log10(massMinimum))/(masses(2)-masses(1))+0.5d0,kind=c_size_t)+1_c_size_t
        if (j > 0 .and. j <= binCount) then
           functionValueTarget              (j)=functionValueTarget              (j)+velocityDispersionsTarget             (i)
           functionVarianceMeasurementTarget(j)=functionVarianceMeasurementTarget(j)+velocityDispersionsUncertaintiesTarget(i)**2

@@ -1915,6 +1915,7 @@ jobs:
       matrix:
         file: [ test-bar-instability.py,
                 test-Local-Group-database-update.py,
+                test-Local-Group-target-binning.py,
                 test-bar-instability-binding-energy.py,
                 test-transfer-functions-axion.py,
                 test-transfer-function-CAMB-cosmology.py,
