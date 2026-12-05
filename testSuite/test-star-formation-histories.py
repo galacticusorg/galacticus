@@ -19,8 +19,11 @@ import warnings
 # The "metallicitySplitOutputs" and "metallicitySplitOutputsCoarse" cases have closely spaced
 # outputs, so that the history is extended at an output using fine timesteps only, or using the
 # short coarse-only range (timeFine=0). These previously moved the end of the last existing time
-# bin, leaving stars in a zero-width bin or in a bin covering the wrong times.
-for sfhType in ( "adaptive", "metallicitySplit", "metallicitySplitBoundaries", "metallicitySplitOutputs", "metallicitySplitOutputsCoarse" ):
+# bin, leaving stars in a zero-width bin or in a bin covering the wrong times. The
+# "metallicitySplitOutputsWide" case has outputs too far apart for the fine timesteps alone, but
+# too close for a coarse range, and checks that the bins within "timeFine" of each output are no
+# wider than "timeStepFine".
+for sfhType in ( "adaptive", "metallicitySplit", "metallicitySplitBoundaries", "metallicitySplitOutputs", "metallicitySplitOutputsCoarse", "metallicitySplitOutputsWide" ):
     # Construct the file name suffix.
     suffix = sfhType[0].upper() + sfhType[1:]
     print("Testing '"+sfhType+"' star formation histories...")
@@ -93,6 +96,22 @@ for sfhType in ( "adaptive", "metallicitySplit", "metallicitySplitBoundaries", "
             print("   SUCCESS: time bins strictly increasing ("+outputName+")")
         else:
             print("   FAILED: time bins strictly increasing ("+outputName+")")
+        # For metallicity-split histories, bins ending within "timeFine" before an output (this or any earlier one) must
+        # be no wider than "timeStepFine".
+        if sfhType.startswith("metallicitySplit"):
+            parametersHistory = model['Parameters/starFormationHistory'].attrs
+            timeFine          = float(parametersHistory['timeFine'    ]) if 'timeFine'     in parametersHistory else 0.1
+            timeStepFine      = float(parametersHistory['timeStepFine']) if 'timeStepFine' in parametersHistory else 0.01
+            timeOutput        = outputs[outputName].attrs['outputTime']
+            timesOutput       = [outputs[name].attrs['outputTime'] for name in outputs.keys() if outputs[name].attrs['outputTime'] <= timeOutput]
+            widths            = np.diff(time)
+            inWindow          = np.zeros(len(widths),dtype=bool)
+            for timeOutputEarlier in timesOutput:
+                inWindow |= (time[1:] > timeOutputEarlier-timeFine+0.5*timeStepFine) & (time[1:] <= timeOutputEarlier*(1.0+1.0e-9))
+            if np.all(widths[inWindow] <= timeStepFine*(1.0+1.0e-6)):
+                print("   SUCCESS: fine time bins before outputs ("+outputName+")")
+            else:
+                print("   FAILED: fine time bins before outputs ("+outputName+"): maximum width "+str(np.max(widths[inWindow]))+" exceeds "+str(timeStepFine))
         
         # Find the minimum and maximum time associated with star formation in each bin. 
         warnings.filterwarnings('ignore')

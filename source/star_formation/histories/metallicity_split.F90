@@ -76,7 +76,7 @@ Implements a star formation histories class which records star formation split b
   ! Type used to store timestep range information.
   type metallicitySplitTimeStepRange
      private
-     integer                                                  :: count
+     integer                                                  :: count     =  0
      double precision                                         :: timeBegin          , timeEnd
      type            (metallicitySplitTimeStepRange), pointer :: next      => null()
   end type metallicitySplitTimeStepRange
@@ -407,7 +407,7 @@ contains
          &                                                                                           timeStepNow
     integer                                                                                       :: countTimeCoarse     , countTimeFine, &
          &                                                                                           countTime
-    logical                                                                                       :: timeStepFirstFound
+    logical                                                                                       :: timeStepFirstFound  , rangeCoarseShort
     double precision                                                                              :: timeCoarseBegin     , timeCoarseEnd, &
          &                                                                                           timeFineBegin       , timeNext     , &
          &                                                                                           timeNow
@@ -452,11 +452,13 @@ contains
           timeCoarseEnd  =timeNext
        end if
        ! Determine the number of coarse time bins required for this history.
+       rangeCoarseShort=.false.
        if (timeCoarseEnd > timeCoarseBegin) then
           countTimeCoarse=max(int((timeCoarseEnd-timeCoarseBegin)/self%timeStep)+1,2)
        else if (countTimeFine == 0) then
           countTimeCoarse=2
           timeCoarseBegin=(timeCoarseEnd-timeNow)/3.0d0+timeNow
+          rangeCoarseShort=.true.
        else
           countTimeCoarse=0
        end if
@@ -467,23 +469,29 @@ contains
        else
           allocate(timeStepFirst)
           timeStepNow => timeStepFirst
-          if (countTimeCoarse > 0) then
+          if (present(timesCurrent) .and. (countTimeCoarse == 0 .or. rangeCoarseShort)) then
+             ! When extending an existing history the first new time replaces the final existing time (see below), so it must
+             ! equal that time. Otherwise the end of the last existing bin would move - giving a zero-width bin, a bin which
+             ! does not span the times of the stars it contains, or non-monotonic times. The regular coarse range (below)
+             ! begins at that time automatically. For a fine-only or short coarse range, begin instead with a single time
+             ! equal to the final existing time, followed by the range unchanged.
+             timeStepNow%count    =  1
+             timeStepNow%timeBegin=  timeNow
+             timeStepNow%timeEnd  =  timeNow
+             allocate(timeStepNow%next)
+             timeStepNow          => timeStepNow%next
+             countTime            =  countTime+1
+             ! If the fine range itself begins at the final existing time, drop that duplicate time.
+             if (countTimeCoarse == 0 .and. timeFineBegin <= timeNow+1.0d-6*self%timeStepFine) then
+                countTimeFine=countTimeFine-1
+                timeFineBegin=timeFineBegin+self%timeStepFine
+             end if
+          else if (countTimeCoarse > 0) then
              countTimeCoarse=countTimeCoarse+1
              timeCoarseBegin=max(timeCoarseBegin-self%timeStep    ,0.0d0)
           else
              countTimeFine  =countTimeFine  +1
              timeFineBegin  =max(timeFineBegin  -self%timeStepFine,0.0d0)
-          end if
-          ! When extending an existing history the first new time replaces the final existing time (see below), so it must
-          ! equal that time. Otherwise the end of the last existing bin would move - giving a zero-width bin, a bin which does
-          ! not span the times of the stars it contains, or non-monotonic times. Only the coarse branch above gives this
-          ! automatically, so enforce it here.
-          if (present(timesCurrent)) then
-             if (countTimeCoarse > 0) then
-                timeCoarseBegin=timeNow
-             else
-                timeFineBegin  =timeNow
-             end if
           end if
           timeStepFirstFound=.true.
        end if
