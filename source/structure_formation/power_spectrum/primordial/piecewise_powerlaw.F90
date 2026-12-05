@@ -208,10 +208,20 @@ contains
     implicit none
     class           (powerSpectrumPrimordialPiecewisePowerLaw), intent(inout) :: self
     double precision                                          , intent(in   ) :: wavenumber
-    integer                                                                   :: i         , j
+    integer                                                                   :: i                  , j
+    double precision                                                          :: wavenumberLogarithmic
 
-    call                                   self%indices       (wavenumber,i,j)
-    piecewisePowerLawLogarithmicDerivative=self%indexEffective(wavenumber,i,j)
+    ! The power spectrum is P(k) ~ (k/k_ref)^n_eff(k), where n_eff(k) itself depends on ln(k/k_ref), so the logarithmic derivative
+    ! is n + a ln(k/k_ref) + b ln^2(k/k_ref)/2 (a = running, b = runningRunning), not n_eff(k).
+    call self%indices(wavenumber,i,j)
+    wavenumberLogarithmic                 =+log(                             &
+         &                                      +     wavenumber             &
+         &                                      /self%wavenumberReference(j) &
+         &                                     )
+    piecewisePowerLawLogarithmicDerivative=+self%index_        (i)                           &
+         &                                 +self%running       (i)*wavenumberLogarithmic     &
+         &                                 +self%runningRunning(i)*wavenumberLogarithmic**2  &
+         &                                 /2.0d0
     return
   end function piecewisePowerLawLogarithmicDerivative
 

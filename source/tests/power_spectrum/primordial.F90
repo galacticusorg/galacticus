@@ -29,8 +29,11 @@ program Tests_Power_Spectrum_Primordial
   use :: Power_Spectra_Primordial, only : powerSpectrumPrimordialPiecewisePowerLaw
   use :: Unit_Tests              , only : Assert                                  , Unit_Tests_Begin_Group, Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
-  type            (powerSpectrumPrimordialPiecewisePowerLaw), pointer   :: powerSpectrumPrimordial_
-  double precision                                          , parameter :: tolerance               =1.0d-6
+  type            (powerSpectrumPrimordialPiecewisePowerLaw), pointer      :: powerSpectrumPrimordial_
+  double precision                                          , parameter    :: tolerance                        =1.0d-6, stepLogarithmic=1.0d-4
+  double precision                                          , parameter    :: wavenumbers                   (4)=[0.1d0,3.0d0,5.0d0,20.0d0]
+  double precision                                          , dimension(4) :: logarithmicDerivative                 , logarithmicDerivativeNumerical
+  integer                                                                  :: i
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -78,6 +81,22 @@ program Tests_Power_Spectrum_Primordial
        &      [powerSpectrumPrimordial_%power(1.0d0*(1.0d0-tolerance)),powerSpectrumPrimordial_%power(10.0d0*(1.0d0-tolerance))], &
        &      [powerSpectrumPrimordial_%power(1.0d0*(1.0d0+tolerance)),powerSpectrumPrimordial_%power(10.0d0*(1.0d0+tolerance))], &
        &      relTol=2.0d0*tolerance                                                                                              &
+       &     )
+  ! Test that the logarithmic derivative matches a numerical derivative of the power spectrum when the index runs.
+  do i=1,size(wavenumbers)
+     logarithmicDerivativeNumerical(i)=+(                                                                                       &
+          &                              +log(powerSpectrumPrimordial_%power(wavenumbers(i)*exp(+stepLogarithmic)))             &
+          &                              -log(powerSpectrumPrimordial_%power(wavenumbers(i)*exp(-stepLogarithmic)))             &
+          &                             )                                                                                       &
+          &                            /2.0d0                                                                                   &
+          &                            /stepLogarithmic
+     logarithmicDerivative         (i)=+powerSpectrumPrimordial_%logarithmicDerivative(wavenumbers(i))
+  end do
+  call Assert(                                       &
+       &      'dlnPₚ/dlnk(k) with running'         , &
+       &      logarithmicDerivative                , &
+       &      logarithmicDerivativeNumerical       , &
+       &      relTol=1.0d-6                          &
        &     )
   !![
   <objectDestructor name="powerSpectrumPrimordial_"/>
