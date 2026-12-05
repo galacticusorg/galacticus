@@ -2038,6 +2038,7 @@ jobs:
                 test-IGM-thermal-evolution.py,
                 test-disk-size-inclination-table.py,
                 test-progenitor-mass-function-forests.py,
+                test-formationTimeDistribution.py,
                 test-single-epoch-survey-volume.py,
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
