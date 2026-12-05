@@ -8,7 +8,7 @@ import h5py
 import numpy as np
 from scipy.interpolate import CubicHermiteSpline
 
-# Contributors: Andrew Robertson, Codex.
+# Contributors: Andrew Robertson, Codex, Claude.
 
 
 def run_tree(suite, model_root, case, records, samples, trajectory):
@@ -182,6 +182,74 @@ def check_orphan(suite, model_root, transfer):
             np.testing.assert_allclose(v, expected_v, rtol=0, atol=.01, err_msg=f"{name} velocity at a={samples[k]}")
 
 
+def check_later_destination(suite, model_root, step_last_a, step_destination, trajectory):
+    # S is a satellite of A at steps 1 and 2, and is not seen after step 2. A's branch ends
+    # (with no descendant) at step_last_a, while S's descendant is B's node at the later
+    # step_destination. So S jumps to B at the time of A's final node, and the destination
+    # of the jump exists only at a later snapshot. The orphan must pass through A's final
+    # node (if that is after step 2) and through B's node at the destination snapshot,
+    # rather than skipping either of them.
+    origin = np.array([20., 30., 40.])
+    records = []
+    for step in reversed(range(9)):
+        for halo in (1, 2, 3):
+            if (halo == 3 and step > 2) or (halo == 1 and step > step_last_a):
+                continue
+            node = 10 * step + halo
+            host, descendant = node, node + 10
+            if step == 8 or (halo == 1 and step == step_last_a):
+                descendant = -1
+            pos, vel = origin.copy(), np.zeros(3)
+            if halo == 2:
+                pos[0] += .25 + .012 * (step - 2)
+                vel[0] = 60. + 2 * step
+            if halo == 3:
+                if step > 0:
+                    host = 10 * step + 1
+                if step == 2:
+                    descendant = 10 * step_destination + 2
+                pos += [(0.06, 0.04, 0.03)[step], .02, .01]
+                vel = np.array([0., 50. + step, 10. + 3 * step])
+            mass = {1: 1.e12, 2: 2.e12, 3: 8.e10}[halo] * (1 + .02 * step)
+            records.append((node, host, descendant, .40 + .01 * step, pos, vel, mass))
+
+    # Output at the final measurement, at the final node of A, and at the destination. For a decaying
+    # orbit, also output midway between the final measurement and the final node of A.
+    steps = sorted({2, step_last_a, step_destination} | ({2.5} if trajectory == "decay" else set()))
+    samples = np.array([.40 + .01 * step for step in steps])
+    name = f"later-destination-{step_last_a}-{step_destination}-{trajectory}"
+    forest, output = run_tree(suite, model_root, name, records, samples, trajectory)
+    with h5py.File(output) as f, h5py.File(forest) as inp:
+        groups = sorted(f["Outputs"].values(), key=lambda g: g.attrs["outputTime"])
+        np.testing.assert_allclose([g.attrs["outputExpansionFactor"] for g in groups], samples)
+        units = groups[0].attrs
+        length = inp["units"].attrs["lengthUnitsInSI"] / units["distanceUnitInSI"] / inp["cosmology"].attrs["HubbleParam"]
+        states = {row[0]: row for row in records}
+        separation = np.linalg.norm(states[23][4] - states[21][4])
+        for step, sample, group in zip(steps, samples, groups):
+            data = group["nodeData"]
+            i, = np.flatnonzero(data["nodeIndex"][:] == 3)
+            x = np.array([data["positionPosition" + axis][i] for axis in "XYZ"]) / sample / length
+            label = f"{name} at a={sample:.4g}"
+            if step == 2:
+                # The final measured position of the satellite.
+                np.testing.assert_allclose(x, states[23][4], rtol=0, atol=1e-5, err_msg=label)
+            elif step == step_destination:
+                # The orphan is at the center of the destination of the jump.
+                np.testing.assert_allclose(x, states[10 * step + 2][4], rtol=0, atol=1e-5, err_msg=label)
+            elif trajectory == "host":
+                # The orphan is at the center of A's final node.
+                np.testing.assert_allclose(x, states[10 * step + 1][4], rtol=0, atol=1e-5, err_msg=label)
+            else:
+                # The orphan is on its decaying orbit about A (which is stationary at the origin), so it is a
+                # decaying orphan, away from A's center but no further from it than the satellite's final measured
+                # separation from A.
+                np.testing.assert_equal(data["satelliteStatus"][i], 2, err_msg=label)
+                distance = np.linalg.norm(x - origin)
+                np.testing.assert_array_less(1e-3, distance, err_msg=label)
+                np.testing.assert_array_less(distance, separation, err_msg=label)
+
+
 def main():
     suite = Path(__file__).resolve().parent
     model_root = Path.cwd()
@@ -190,7 +258,14 @@ def main():
     check_resolved(suite, model_root)
     for transfer in (False, True):
         check_orphan(suite, model_root, transfer)
-    print("SUCCESS: resolved host transfer, orphan host transfer and ordinary disappearance")
+    # Jumps to a destination one snapshot (host trajectory) and two snapshots (host trajectory) after the satellite's
+    # final measurement, and (decay trajectory) one snapshot after A ends while the satellite is on its decaying orbit.
+    # (With the destination two snapshots after A ends, the reader gives this satellite no merging time, so it would not
+    # follow a decaying orbit.)
+    check_later_destination(suite, model_root, 2, 3, "host" )
+    check_later_destination(suite, model_root, 3, 5, "host" )
+    check_later_destination(suite, model_root, 3, 4, "decay")
+    print("SUCCESS: resolved host transfer, orphan host transfers and ordinary disappearance")
 
 
 if __name__ == "__main__":

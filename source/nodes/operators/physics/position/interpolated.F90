@@ -412,9 +412,9 @@ contains
     type            (treeNode                        ), intent(inout)  , target      :: node
     type            (treeNode                        )                 , pointer     :: nodeDescendant      , nodeHost                  , &
          &                                                                              nodeMergeTarget     , nodeMergeTargetPrevious   , &
-         &                                                                              nodeHostBeforeJump
+         &                                                                              nodeHostBeforeJump  , nodeJumpPending
     class           (nodeComponentBasic              )                 , pointer     :: basic               , basicHost                 , &
-         &                                                                              basicMergeTarget
+         &                                                                              basicMergeTarget    , basicJump
     class           (nodeComponentPosition           )                 , pointer     :: position            , positionMergeTarget
     class           (nodeComponentSatellite          )                 , pointer     :: satellite
     class           (nodeEvent                       )                 , pointer     :: event               , eventPrior
@@ -484,6 +484,7 @@ contains
     ! step. We therefore apply it explicitly here, so that satellite positions are interpolated relative to the correct host
     ! from the very first step - consistent with how the merger logic follows such jumps when another branch merges onto this node.
     nullify(nodeHostBeforeJump)
+    nullify(nodeJumpPending   )
     eventPrior => node%event
     do while (associated(eventPrior))
        select type (eventPrior)
@@ -657,8 +658,18 @@ contains
        nullify(nodeHostBeforeJump)
        isOrphanReverted=.false.
        ! Move to the next step.
+       !! Case where an orphan has reached a branch jump whose destination exists only at a later time.
+       if (associated(nodeJumpPending)) then
+          ! The current step (at the time of the jump) is now in the trace, so move to the destination of the jump. Any decaying
+          ! orbit ends, and the orphan follows its new host from here.
+          nodeDescendant   => nodeJumpPending
+          nodeHost         => nodeJumpPending
+          isOrphanDecaying =  .false.
+          nullify(nodeJumpPending)
+          basic => nodeDescendant%basic()
+          time  =  basic         %time ()
        !! Case where we are following the decaying orbit of an orphan.
-       if (isOrphanDecaying) then
+       else if (isOrphanDecaying) then
           call orphanDecayStep()
           if (isOrphanReverted) cycle
           ! Update the time if the orphan has reverted to following its host.
@@ -700,8 +711,13 @@ contains
                 call orphanDecayStep()
                 if (isOrphanReverted) cycle
              else
-                ! Always move to the host's parent - this allows us to correctly handle satellites that have been orphanized.
-                if (.not.associated(nodeDescendant,nodeHost) .and. associated(nodeHost%parent) .and. nodeHost%parent%index() == nodeHost%index()) then
+                ! Always move to the host's parent - this allows us to correctly handle satellites that have been orphanized. The
+                ! exception is a host which exists only after the current time (the destination of a branch jump to a later
+                ! node), which is itself the next step.
+                basicHost => nodeHost%basic()
+                if (basicHost%time() > time) then
+                   nodeDescendant => nodeHost                     ! Host is later than the current time, use directly.
+                else if (.not.associated(nodeDescendant,nodeHost) .and. associated(nodeHost%parent) .and. nodeHost%parent%index() == nodeHost%index()) then
                    nodeDescendant => nodeHost      %parent%parent ! Parent is a clone (and descendant is a satellite), so skip over it.
                 else
                    nodeDescendant => nodeHost      %parent        ! Parent is not a clone, use directly.
@@ -775,9 +791,15 @@ contains
                    if (isOrphanReverted) cycle
                 else
                    ! This descendant becomes orphanized in its parent, so move our pointer to that parent such that we will follow
-                   ! its position.
-                   nodeDescendant => nodeHost      %parent
-                   nodeHost       => nodeDescendant        ! This is always an isolated halo by construction, so must be self-hosting.
+                   ! its position - unless the host exists only after the current time (the destination of a branch jump to a
+                   ! later node), in which case it is itself the next step.
+                   basicHost => nodeHost%basic()
+                   if (basicHost%time() > time) then
+                      nodeDescendant => nodeHost
+                   else
+                      nodeDescendant => nodeHost      %parent
+                   end if
+                   nodeHost          => nodeDescendant        ! This is always an isolated halo by construction, so must be self-hosting.
                 end if
              end if
              ! Update the time if the descendant exists.
@@ -880,13 +902,23 @@ contains
           call displayMessage("trace events - branch jump?, time, timeJump: "//trim(adjustl(label)))
        end if
        if (haveBranchJump .and. time == timeBranchJump) then
-          if (associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) then
-             nodeDescendant => event%node ! Orphanized, so descendant always follows the host.
+          basicJump => event%node%basic()
+          if ((associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) .and. basicJump%time() > time) then
+             ! An orphan jumps to a destination which exists only at a later time. The orphan remains with its current host (or on
+             ! its decaying orbit) at the time of the jump, so that this step is included in the trace, and moves to the
+             ! destination at the next step. Nodes of the destination's branch between these two times are intentionally not
+             ! included: the tree places the satellite in the destination only at the destination's time, so the orphan is
+             ! interpolated directly from its position at the time of the jump to the destination.
+             nodeJumpPending => event%node
           else
-             call rememberIncomingHost(event%node)
+             if (associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) then
+                nodeDescendant => event%node ! Orphanized, so descendant always follows the host.
+             else
+                call rememberIncomingHost(event%node)
+             end if
+             nodeHost         => event%node
+             isOrphanDecaying =  .false.
           end if
-          nodeHost         => event%node
-          isOrphanDecaying =  .false.
        end if
     end do
     if (reporting) call displayUnindent("")
