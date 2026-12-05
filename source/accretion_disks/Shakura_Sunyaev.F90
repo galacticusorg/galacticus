@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a :cite:t:`shakura_black_1973` accretion disk.
   !!}
@@ -110,8 +112,9 @@ contains
          &                                                           spinBlackHole
     !$GLC attributes unused :: self
 
-    ! Return immediately for non-positive accretion rates.
-    if (accretionRateMass <= 0.0d0) then
+    ! Return immediately for non-positive accretion rates, or for a black hole with no mass (and so zero Eddington accretion
+    ! rate), which has no jet.
+    if (accretionRateMass <= 0.0d0 .or. blackHole%mass() <= 0.0d0) then
        shakuraSunyaevPowerJet=0.0d0
     else
        ! Get the black hole spin and dimensionless accretion rate and mass as defined by Meier (2001).
@@ -164,7 +167,8 @@ contains
     double precision                                              :: spinToMassRateOfChangeRatio
     !$GLC attributes unused :: self
 
-    if (accretionRateMass /= 0.0d0) then
+    ! A black hole with no mass can not be spun up (its spin is undefined).
+    if (accretionRateMass /= 0.0d0 .and. blackHole%mass() > 0.0d0) then
        spinToMassRateOfChangeRatio=+Black_Hole_ISCO_Specific_Angular_Momentum(blackHole       ,units=unitsGravitational,orbit=orbitPrograde) &
             &                      -2.0d0                                                                                                    &
             &                      *                                          blackHole%spin()                                               &
