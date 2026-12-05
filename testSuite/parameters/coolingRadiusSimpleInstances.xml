@@ -9,7 +9,7 @@
      metallicity, and, as the hot halo is isothermal, the growth rate would then not depend on the gas composition. -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="118c01d81d99855a4d820d3a854b42744eb3bb6d" time="2026-12-04T00:00:00"/>
+  <lastModified revision="1d860eb8200cebe15f3fc653a1a7838c55aa20bc" time="2026-12-05T18:40:54"/>
 
   <cosmologyParameters value="simple">
     <HubbleConstant  value="67.36"  />
@@ -27,15 +27,15 @@
   <darkMatterHaloScale value="virialDensityContrastDefinition"/>
 
   <componentBasic   value="standard"/>
-  <componentHotHalo value="standard">
-    <hotHaloMassDistribution value="betaProfile">
+  <componentCGM value="standard">
+    <circumgalacticMediumMassDistribution value="betaProfile">
       <beta value="0.666666666666666667"/>
-      <hotHaloMassDistributionCoreRadius value="virialFraction">
+      <circumgalacticMediumCoreRadius value="virialFraction">
         <coreRadiusOverVirialRadius value="0.3"/>
-      </hotHaloMassDistributionCoreRadius>
-    </hotHaloMassDistribution>
-    <hotHaloTemperatureProfile value="virial"/>
-  </componentHotHalo>
+      </circumgalacticMediumCoreRadius>
+    </circumgalacticMediumMassDistribution>
+    <circumgalacticMediumTemperatureProfile value="virial"/>
+  </componentCGM>
 
   <coolingFunction value="summation">
     <coolingFunction value="atomicCIECloudy"/>

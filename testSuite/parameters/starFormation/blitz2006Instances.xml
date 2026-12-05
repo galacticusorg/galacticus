@@ -5,7 +5,7 @@
 <!-- is then taken from the mass distributions cached by the star formation rate object.          -->
 
 <parameters>
-  <lastModified revision="118c01d81d99855a4d820d3a854b42744eb3bb6d" time="2026-12-04T00:00:00"/>
+  <lastModified revision="1d860eb8200cebe15f3fc653a1a7838c55aa20bc" time="2026-12-05T18:41:01"/>
   <formatVersion>2</formatVersion>
 
   <!-- Component selection -->
@@ -18,7 +18,7 @@
     </massDistributionDisk>
   </componentDisk>
   <componentSpheroid  value="null"          />
-  <componentHotHalo   value="null"          />
+  <componentCGM value="null"/>
   <componentBlackHole value="null"          />
 
 </parameters>

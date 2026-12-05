@@ -47,7 +47,7 @@ program Test_Cooling_Radius_Simple_Instances
   use            :: Error                     , only : Error_Handler_Register
   use            :: Events_Hooks              , only : eventsHooksInitialize
   use            :: Functions_Global_Utilities, only : Functions_Global_Set
-  use            :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , nodeComponentHotHalo        , &
+  use            :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , nodeComponentCGM            , &
        &                                               treeNode
   use            :: IO_HDF5                   , only : ioHDF5AccessInitialize
   use            :: ISO_Varying_String        , only : assignment(=)                      , varying_string
@@ -149,12 +149,12 @@ contains
     type            (treeNode            ), pointer       :: node
     double precision                      , intent(in   ) :: metallicity
     class           (nodeComponentBasic  ), pointer       :: basic
-    class           (nodeComponentHotHalo), pointer       :: hotHalo
+    class           (nodeComponentCGM    ), pointer       :: CGM
     type            (abundances          )                :: abundancesGas
 
     node    => treeNode      (                 )
     basic   => node%basic    (autoCreate=.true.)
-    hotHalo => node%hotHalo  (autoCreate=.true.)
+    CGM     => node%CGM      (autoCreate=.true.)
     call basic%massSet            (massHalo)
     call basic%timeSet            (time    )
     call basic%timeLastIsolatedSet(time    )
@@ -163,9 +163,9 @@ contains
     radiusOuter=darkMatterHaloScale_%radiusVirial(node)
     abundancesGas=zeroAbundances
     call abundancesGas%metallicitySet(metallicity,metallicityType=metallicityTypeLinearByMassSolar)
-    call hotHalo%massSet       (              massHotFraction*massHalo  )
-    call hotHalo%outerRadiusSet(                              radiusOuter)
-    call hotHalo%abundancesSet (abundancesGas*massHotFraction*massHalo  )
+    call CGM    %massSet       (              massHotFraction*massHalo  )
+    call CGM    %outerRadiusSet(                              radiusOuter)
+    call CGM    %abundancesSet (abundancesGas*massHotFraction*massHalo  )
     return
   end function nodeBuild
 

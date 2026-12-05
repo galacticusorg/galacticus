@@ -6,14 +6,14 @@
 <!-- operator, and one which selects only halos that have always been isolated.                                            -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="921da3f474652139ec045cc894d3926c58f3a875" time="2026-12-03T12:00:00"/>
+  <lastModified revision="1d860eb8200cebe15f3fc653a1a7838c55aa20bc" time="2026-12-05T18:41:01"/>
 
   <!-- Component selection -->
   <componentBasic value="standard"/>
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scaleFree"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="null"/>
   <componentSpin value="null"/>
@@ -81,7 +81,7 @@
   <darkMatterProfileDMO value="isothermal"/>
 
   <!-- Hot halo model options -->
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Galactic structure options -->
   <galacticStructureSolver value="fixed"/>
