@@ -88,6 +88,11 @@ program Tests_Sigma
   type            (cosmologicalMassVariancePeakBackgroundSplit)                                        :: cosmologicalMassVariancePeakBackgroundSplit_
   type            (haloEnvironmentFixed                    )                                           :: haloEnvironmentFixed_
   double precision                                                                                     :: timeGradient
+  ! Masses at which the inversion of σ(M) for the artificial halos class is tested. They span the regimes in which the
+  ! artificial term dominates (low masses) and in which the LCDM variance dominates (high masses).
+  integer                                                                                  , parameter :: massCountInverse                            =4
+  double precision                                          , dimension(massCountInverse  ), parameter :: massInverse(massCountInverse)               =[1.0d06,1.0d10,1.0d13,1.0d15]
+  double precision                                          , dimension(massCountInverse  )            :: massInvertedPresent                                                , massInvertedPast
   integer                                                                                              :: iMass
   double precision                                                                                     :: mass8                                                              , radius8                                      , &
        &                                                                                                  sigma8                                                             , sigmaForce
@@ -434,6 +439,21 @@ program Tests_Sigma
   call Assert('artificial halos, β=1: growth of σ(M) is reported mass-independent' ,cosmologicalMassVarianceArtificialHalosUnity_%growthIsMassDependent()                                                                  ,.false.      )
   call Assert('artificial halos, β=2: growth of σ(M) is mass-dependent'            ,abs(growthArtificialHalos(massCountTime)/growthArtificialHalos(1)-1.0d0) > 1.0d-2                                                      ,.true.       )
   call Assert('artificial halos, β=2: growth of σ(M) is reported mass-dependent'   ,cosmologicalMassVarianceArtificialHalos_     %growthIsMassDependent()                                                                  ,.true.       )
+  ! Check that the mass corresponding to a given root-variance in the artificial halos class inverts the root-variance, at the
+  ! present day and at an earlier time (at which the artificial term, which scales as D^{2β} with β=2, has a different
+  ! normalization relative to the LCDM variance).
+  do iMass=1,massCountInverse
+     massInvertedPresent(iMass)=cosmologicalMassVarianceArtificialHalos_%mass(                                                                                                                 &
+          &                                                                   cosmologicalMassVarianceArtificialHalos_%rootVariance(massInverse(iMass),cosmologyFunctions_%cosmicTime(1.0d0)), &
+          &                                                                                                                                            cosmologyFunctions_%cosmicTime(1.0d0)   &
+          &                                                                  )
+     massInvertedPast   (iMass)=cosmologicalMassVarianceArtificialHalos_%mass(                                                                                                                 &
+          &                                                                   cosmologicalMassVarianceArtificialHalos_%rootVariance(massInverse(iMass),timeGradient                         ), &
+          &                                                                                                                                            timeGradient                            &
+          &                                                                  )
+  end do
+  call Assert('M(σ) inverts σ(M) for the artificial halos variance at z=0'  ,massInvertedPresent,massInverse,relTol=1.0d-5)
+  call Assert('M(σ) inverts σ(M) for the artificial halos variance at z=0.5',massInvertedPast   ,massInverse,relTol=1.0d-5)
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

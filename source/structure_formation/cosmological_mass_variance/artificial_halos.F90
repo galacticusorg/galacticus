@@ -68,6 +68,13 @@
      module procedure artificialHalosConstructorInternal
   end interface cosmologicalMassVarianceArtificialHalos
 
+  ! Module-scope variables used in root finding.
+  class           (cosmologicalMassVarianceClass), pointer :: artificialHalosCosmologicalMassVariance_
+  double precision                                         :: artificialHalosMassZeroPoint            , artificialHalosExponentMass   , &
+       &                                                      artificialHalosVarianceNormalization    , artificialHalosVarianceTarget , &
+       &                                                      artificialHalosTime
+  !$omp threadprivate(artificialHalosCosmologicalMassVariance_,artificialHalosMassZeroPoint,artificialHalosExponentMass,artificialHalosVarianceNormalization,artificialHalosVarianceTarget,artificialHalosTime)
+
 contains
 
   function artificialHalosConstructorParameters(parameters) result(self)
@@ -112,6 +119,7 @@ contains
     !!]
     self=cosmologicalMassVarianceArtificialHalos(massZeroPoint,exponentMass,exponentGrowthFactor,cosmologicalMassVariance_,cosmologyFunctions_,linearGrowth_)
     !![
+    <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologicalMassVariance_"/>
     <objectDestructor name="cosmologyFunctions_"      />
     <objectDestructor name="linearGrowth_"            />
@@ -271,16 +279,70 @@ contains
 
   double precision function artificialHalosMass(self,rootVariance,time)
     !!{RST
-    Return the mass corresponding to the given root-variance of the cosmological density field.
+    Return the mass corresponding to the given root-variance of the cosmological density field. For :math:`\alpha<0` both the
+    variance of the wrapped class and the artificial term decrease with mass, so the total variance decreases monotonically with
+    mass, and the mass is found by solving
+
+    .. math::
+
+       \sigma^2_\mathrm{wrapped}(M,t) + \left(\frac{M}{M_0}\right)^\alpha D^{2\beta}(t) = \sigma^2
+
+    in :math:`\log M`. The artificial term alone equals :math:`\sigma^2` at :math:`M_\mathrm{a} = M_0 [\sigma^2/D^{2\beta}(t)]^{1/\alpha}`,
+    where the total variance is therefore at least :math:`\sigma^2`. The root so lies at masses no lower than :math:`M_\mathrm{a}`,
+    and is bracketed by expanding upward from there. The wrapped class' own ``mass`` method is not used to bracket the root, as it
+    may clamp its result to the range of a tabulation.
     !!}
+    use :: Error      , only : Error_Report
+    use :: Root_Finder, only : rangeExpandAdditive, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive, rootFinder
     implicit none
     class           (cosmologicalMassVarianceArtificialHalos), intent(inout) :: self
-    double precision                                         , intent(in   ) :: rootVariance, time
+    double precision                                         , intent(in   ) :: rootVariance             , time
+    type            (rootFinder                             )                :: finder
+    double precision                                                         :: massArtificialLogarithmic
 
-    artificialHalosMass=0.0d0
-    call Error_Report('not implemented'//{introspection:location})
+    if (self%exponentMass >= 0.0d0)                                                                                                               &
+         & call Error_Report('the mass is defined only for `exponentMass` < 0, for which σ(M) decreases monotonically'//{introspection:location})
+    artificialHalosCosmologicalMassVariance_ =>  self%cosmologicalMassVariance_
+    artificialHalosMassZeroPoint             =   self%massZeroPoint
+    artificialHalosExponentMass              =   self%exponentMass
+    artificialHalosVarianceNormalization     =   self%linearGrowth_%value(time)**(2.0d0*self%exponentGrowthFactor)
+    artificialHalosVarianceTarget            =   rootVariance**2
+    artificialHalosTime                      =   time
+    massArtificialLogarithmic                =  +log(self%massZeroPoint                                                ) &
+         &                                      +log(artificialHalosVarianceTarget/artificialHalosVarianceNormalization) &
+         &                                      /self%exponentMass
+    finder                                   =   rootFinder(                                                             &
+         &                                                  rootFunction                 =artificialHalosMassRoot      , &
+         &                                                  rangeExpandUpward            =+1.0d0                       , &
+         &                                                  rangeExpandDownward          =-1.0d0                       , &
+         &                                                  rangeExpandUpwardSignExpect  =rangeExpandSignExpectNegative, &
+         &                                                  rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive, &
+         &                                                  rangeExpandType              =rangeExpandAdditive          , &
+         &                                                  toleranceAbsolute            =1.0d-6                       , &
+         &                                                  toleranceRelative            =1.0d-9                         &
+         &                                                )
+    artificialHalosMass=exp(finder%find(rootRange=[massArtificialLogarithmic,massArtificialLogarithmic+1.0d0]))
     return
   end function artificialHalosMass
+
+  double precision function artificialHalosMassRoot(massLogarithmic)
+    !!{RST
+    Root function used in finding the mass corresponding to a given root-variance.
+    !!}
+    implicit none
+    double precision, intent(in   ) :: massLogarithmic
+    double precision                :: mass
+
+    mass                   =+exp(massLogarithmic)
+    artificialHalosMassRoot=+artificialHalosCosmologicalMassVariance_%rootVariance(mass,artificialHalosTime)**2 &
+         &                  +(                                                                                  &
+         &                    +mass                                                                             &
+         &                    /artificialHalosMassZeroPoint                                                     &
+         &                   )**artificialHalosExponentMass                                                     &
+         &                  *artificialHalosVarianceNormalization                                               &
+         &                  -artificialHalosVarianceTarget
+    return
+  end function artificialHalosMassRoot
 
   logical function artificialHalosGrowthIsMassDependent(self)
     !!{RST
