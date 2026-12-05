@@ -34,7 +34,10 @@ program Test_Merger_Remnant_Size_Covington2008
   * in a major merger (mass ratio 0.5), the remnant radius must be smaller by exactly the factor
     :math:`1/(1+f_\mathrm{gas}C_\mathrm{rad})`, where :math:`f_\mathrm{gas}` is the gas fraction of the remnant spheroid;
   * in a minor merger (mass ratio :math:`10^{-3}`), the remnant radius must not depend on :math:`C_\mathrm{rad}`, and must be close
-    to the half mass radius of the host spheroid.
+    to the half mass radius of the host spheroid;
+  * in a major merger (mass ratio 0.5) under the :galacticus-class:`mergerMassMovementsVerySimple` mass movements, which send all of
+    the satellite to the host disk, the host spheroid must be left unchanged (the remnant size must be ``remnantNoChange``),
+    whatever :math:`C_\mathrm{rad}`.
 
   No dark matter component is active, so the remnant size depends only on the progenitor masses and radii. A fresh pair of nodes is
   used for each calculation, since the classes memoize their results by node unique ID.
@@ -47,9 +50,9 @@ program Test_Merger_Remnant_Size_Covington2008
   use :: ISO_Varying_String                     , only : assignment(=)                     , varying_string
   use :: Input_Parameters                       , only : inputParameters
   use :: Node_Components                        , only : Node_Components_Initialize        , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
-  use :: Satellite_Merging_Mass_Movements       , only : destinationMergerSpheroid         , mergerMassMovementsSimple
+  use :: Satellite_Merging_Mass_Movements       , only : destinationMergerSpheroid         , mergerMassMovementsSimple        , mergerMassMovementsVerySimple      , mergerMassMovementsClass
   use :: Satellite_Merging_Progenitor_Properties, only : mergerProgenitorPropertiesStandard
-  use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCovington2008
+  use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCovington2008    , remnantNoChange
   use :: Unit_Tests                             , only : Assert                            , Unit_Tests_Begin_Group           , Unit_Tests_End_Group               , Unit_Tests_Finish
   implicit none
   type            (varying_string                    )            :: parameterFile
@@ -57,6 +60,8 @@ program Test_Merger_Remnant_Size_Covington2008
   class           (darkMatterHaloScaleClass          ), pointer   :: darkMatterHaloScale_
   type            (mergerMassMovementsSimple         )            :: mergerMassMovements_
   type            (mergerProgenitorPropertiesStandard)            :: mergerProgenitorProperties_
+  type            (mergerMassMovementsVerySimple     )            :: mergerMassMovementsVerySimple_
+  type            (mergerProgenitorPropertiesStandard)            :: mergerProgenitorPropertiesVerySimple_
   ! Radiative efficiency, and progenitor properties: spheroid stellar and gas masses [M☉] of the host, the stellar mass of the
   ! satellites in the major and minor mergers, the gas fraction of all progenitor spheroids, and spheroid scale radii [Mpc].
   double precision                                    , parameter :: efficiencyRadiative        =2.75d0        , massStellarHost     =1.0d10, &
@@ -89,17 +94,32 @@ program Test_Merger_Remnant_Size_Covington2008
     mergerProgenitorPropertiesStandard(mergerMassMovements_=mergerMassMovements_)
    </constructor>
   </referenceConstruct>
+  <referenceConstruct object="mergerMassMovementsVerySimple_"       >
+   <constructor>
+    mergerMassMovementsVerySimple(massRatioMajorMerger=0.25d0)
+   </constructor>
+  </referenceConstruct>
+  <referenceConstruct object="mergerProgenitorPropertiesVerySimple_">
+   <constructor>
+    mergerProgenitorPropertiesStandard(mergerMassMovements_=mergerMassMovementsVerySimple_)
+   </constructor>
+  </referenceConstruct>
   !!]
   call Unit_Tests_Begin_Group("Covington et al. (2008) merger remnant sizes")
   ! Major merger: all mass moves to the remnant spheroid, so its gas fraction is that of the progenitors.
-  radiusDissipative   =remnantRadius(efficiencyRadiative,massSatelliteMajor)
-  radiusNonDissipative=remnantRadius(0.0d0              ,massSatelliteMajor)
+  radiusDissipative   =remnantRadius(efficiencyRadiative,massSatelliteMajor,mergerMassMovements_,mergerProgenitorProperties_)
+  radiusNonDissipative=remnantRadius(0.0d0              ,massSatelliteMajor,mergerMassMovements_,mergerProgenitorProperties_)
   call Assert('major merger: radius reduced by 1/(1+f_gas C_rad)',radiusDissipative,radiusNonDissipative/(1.0d0+fractionGas*efficiencyRadiative),relTol=1.0d-10)
   ! Minor merger: the dissipative correction must not be applied.
-  radiusDissipative   =remnantRadius(efficiencyRadiative,massSatelliteMinor)
-  radiusNonDissipative=remnantRadius(0.0d0              ,massSatelliteMinor)
+  radiusDissipative   =remnantRadius(efficiencyRadiative,massSatelliteMinor,mergerMassMovements_,mergerProgenitorProperties_)
+  radiusNonDissipative=remnantRadius(0.0d0              ,massSatelliteMinor,mergerMassMovements_,mergerProgenitorProperties_)
   call Assert('minor merger: radius independent of C_rad'        ,radiusDissipative,radiusNonDissipative                                        ,relTol=1.0d-10)
   call Assert('minor merger: radius close to that of the host'   ,radiusDissipative,radiusHalfMassHernquist*radiusHost                          ,relTol=1.0d-02)
+  ! Major merger in which all of the satellite goes to the host disk: the host spheroid must be unchanged.
+  radiusDissipative   =remnantRadius(efficiencyRadiative,massSatelliteMajor,mergerMassMovementsVerySimple_,mergerProgenitorPropertiesVerySimple_)
+  radiusNonDissipative=remnantRadius(0.0d0              ,massSatelliteMajor,mergerMassMovementsVerySimple_,mergerProgenitorPropertiesVerySimple_)
+  call Assert('major merger, satellite to disk: no change (C_rad>0)',radiusDissipative   ,remnantNoChange                                       )
+  call Assert('major merger, satellite to disk: no change (C_rad=0)',radiusNonDissipative,remnantNoChange                                       )
   call Unit_Tests_End_Group               ()
   call Unit_Tests_Finish                  ()
   !![
@@ -110,19 +130,22 @@ program Test_Merger_Remnant_Size_Covington2008
 
 contains
 
-  double precision function remnantRadius(efficiencyRadiative,massSatellite)
+  double precision function remnantRadius(efficiencyRadiative,massSatellite,mergerMassMovementsUsed,mergerProgenitorPropertiesUsed)
     !!{RST
-    Compute the remnant radius for a merger with a satellite of the given stellar mass, using the given radiative efficiency.
+    Compute the remnant radius for a merger with a satellite of the given stellar mass, using the given radiative efficiency, mass
+    movements, and progenitor properties.
     !!}
     implicit none
-    double precision                                , intent(in   ) :: efficiencyRadiative, massSatellite
-    type            (mergerRemnantSizeCovington2008)                :: mergerRemnantSize_
-    type            (treeNode                      ), pointer       :: nodeHost           , nodeSatellite
-    class           (nodeComponentBasic            ), pointer       :: basic
-    class           (nodeComponentSpheroid         ), pointer       :: spheroidHost       , spheroidSatellite
-    double precision                                                :: velocityCircular   , angularMomentumSpecific
+    double precision                                    , intent(in   )         :: efficiencyRadiative           , massSatellite
+    class           (mergerMassMovementsClass          ), intent(inout), target :: mergerMassMovementsUsed
+    type            (mergerProgenitorPropertiesStandard), intent(inout), target :: mergerProgenitorPropertiesUsed
+    type            (mergerRemnantSizeCovington2008    )                        :: mergerRemnantSize_
+    type            (treeNode                          ), pointer               :: nodeHost                      , nodeSatellite
+    class           (nodeComponentBasic                ), pointer               :: basic
+    class           (nodeComponentSpheroid             ), pointer               :: spheroidHost                  , spheroidSatellite
+    double precision                                                            :: velocityCircular              , angularMomentumSpecific
 
-    mergerRemnantSize_=mergerRemnantSizeCovington2008(energyOrbital=1.0d0,efficiencyRadiative=efficiencyRadiative,darkMatterHaloScale_=darkMatterHaloScale_,mergerProgenitorProperties_=mergerProgenitorProperties_,mergerMassMovements_=mergerMassMovements_)
+    mergerRemnantSize_=mergerRemnantSizeCovington2008(energyOrbital=1.0d0,efficiencyRadiative=efficiencyRadiative,darkMatterHaloScale_=darkMatterHaloScale_,mergerProgenitorProperties_=mergerProgenitorPropertiesUsed,mergerMassMovements_=mergerMassMovementsUsed)
     nodeHost                  => treeNode              (                 )
     nodeSatellite             => treeNode              (                 )
     basic                     => nodeHost     %basic   (autoCreate=.true.)

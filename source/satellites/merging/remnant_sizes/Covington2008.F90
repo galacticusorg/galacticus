@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a merger remnant size class which uses the :cite:t:`covington_predicting_2008` algorithm.
   !!}
@@ -212,7 +214,10 @@ contains
          &                                    massSpheroidRemnant      , &
          &                                    massGasSpheroidRemnant     &
          &                                   )
-    if (massSatellite <= 0.0d0 .and. Values_Agree(massSpheroidHost,massSpheroidHostPreMerger,relTol=toleranceMassRelative)) then
+    ! No mass is added to the spheroid and the host spheroid is unchanged (e.g. a merger in which the satellite goes to the host
+    ! disk), so the remnant is unchanged. This must be tested before the dissipative correction, which would otherwise be applied
+    ! to the host spheroid alone in a major merger.
+    if (massSpheroidSatellite <= 0.0d0 .and. Values_Agree(massSpheroidHost,massSpheroidHostPreMerger,relTol=toleranceMassRelative)) then
        radius                 =remnantNoChange
        velocityCircular       =remnantNoChange
        angularMomentumSpecific=remnantNoChange
