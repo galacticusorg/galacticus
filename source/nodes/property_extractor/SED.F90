@@ -184,7 +184,10 @@ contains
       <source>parameters</source>
       <defaultValue>-1.0d0</defaultValue>
       <description>
-      The resolution, :math:`\lambda/\Delta\lambda`, at which to compute the SED. If a negative value is given the SED will be computed at the full resolution provided by the stellar population spectra class.
+      The resolution, :math:`\lambda/\Delta\lambda`, at which to compute the SED. If a negative value is given the SED will be
+      computed at the full resolution provided by the stellar population spectra class. In the observed frame the wavelengths of a
+      full-resolution SED depend on the time, so it can be output only at output times: lightcone and trajectory output of an
+      observed-frame SED require a positive resolution.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -545,9 +548,12 @@ contains
     !!{RST
     Return column descriptions of the ``sed`` property.
     !!}
-    use            :: Numerical_Constants_Units, only : metersToAngstroms
-    use            :: Units_MetaData           , only : unitType
-    use, intrinsic :: ISO_C_Binding            , only : c_int
+    use            :: Error                         , only : Error_Report
+    use            :: Numerical_Comparison          , only : Values_Agree
+    use            :: Numerical_Constants_Units     , only : metersToAngstroms
+    use            :: Stellar_Luminosities_Structure, only : frameObserved
+    use            :: Units_MetaData                , only : unitType
+    use, intrinsic :: ISO_C_Binding                 , only : c_int
     implicit none
     class           (nodePropertyExtractorSED), intent(inout)                            :: self
     double precision                          , intent(in   ), optional                  :: time
@@ -555,9 +561,22 @@ contains
     double precision                          , intent(inout), dimension(:), allocatable :: values 
     type            (varying_string          ), intent(  out)                            :: valuesDescription
     type            (unitType                ), intent(  out)                            :: valuesUnits
-    integer         (c_size_t                )                                           :: i
+    integer         (c_size_t                )                                           :: i                , indexOutput
     character       (len=18                  )                                           :: label
     
+    ! At full resolution in the observed frame the SED is tabulated at those of the wavelengths of the stellar population spectra
+    ! which, shifted to the observed frame, lie in the requested range. Both these wavelengths and their number therefore depend
+    ! on the time. Where nodes are output at times other than an output time (as for lightcone and trajectory output) no single
+    ! set of columns can describe every node, so this is reported as an error.
+    if (self%frame == frameObserved .and. self%resolution < 0.0d0 .and. present(time)) then
+       indexOutput=self%outputTimes_%index(time,findClosest=.true.)
+       if (.not.Values_Agree(time,self%outputTimes_%time(indexOutput),relTol=1.0d-6))                                                     &
+            & call Error_Report(                                                                                                          &
+            &                   'an observed-frame SED at full resolution can be output only at an output time, as the wavelengths at '// &
+            &                   'which it is tabulated depend on the time - for lightcone or trajectory output set a positive '        // &
+            &                   '`resolution`'//{introspection:location}                                                                  &
+            &                  )
+    end if
     allocate(descriptions(self%size(time)))
     allocate(values      (self%size(time)))
     values=self%wavelengths(time)
