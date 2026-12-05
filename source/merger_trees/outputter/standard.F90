@@ -25,9 +25,9 @@
 
   use :: Cosmology_Functions               , only : cosmologyFunctions   , cosmologyFunctionsClass
   use :: Galactic_Filters                  , only : galacticFilter       , galacticFilterClass
-  use :: IO_HDF5                           , only : hdf5File             , hdf5Group                , hdf5Dataset
+  use :: IO_HDF5                           , only : hdf5File             , hdf5Group                 , hdf5Dataset
   use :: Kind_Numbers                      , only : kind_int8
-  use :: Merger_Tree_Outputter_Buffer_Types, only : outputPropertyInteger, outputPropertyDouble     , propertyNameLengthMax
+  use :: Merger_Tree_Outputter_Buffer_Types, only : outputPropertyInteger, outputPropertyDouble      , propertyNameLengthMax
   use :: Node_Property_Extractors          , only : nodePropertyExtractor, nodePropertyExtractorClass
   use :: Locks                             , only : ompLock
 
@@ -110,6 +110,10 @@
     <restoreTo variables="outputsGroupOpened"                                                                                            state=".false."                    />
     <restoreTo variables="outputGroupsCount  , doublePropertiesWritten, integerPropertiesWritten, doubleBufferCount, integerBufferCount" state="0"                          />
     <restoreTo variables="doublePropertyCount, integerPropertyCount"                                                                     state="-1"                         />
+    <!-- The property names (in the excluded doubleProperty and integerProperty) are not stored, so the record of the output for -->
+    <!-- which they were established must be reset to force them to be re-established, as must the record of buffered output.  -->
+    <restoreTo variables="namesEstablishedOutputType, namesEstablishedCountInteger, namesEstablishedCountDouble"                         state="-1"                         />
+    <restoreTo variables="namesEstablishedIndexOutput, indexOutputBuffered"                                                              state="-1_c_size_t"                />
     <restoreTo variables="integerBufferSize  , doubleBufferSize"                                                                         state="standardBufferSizeIncrement"/>
     <exclude   variables="doubleProperty     , integerProperty        , outputGroups"                                                                                       />
    </stateStorable>
