@@ -764,7 +764,10 @@ contains
        ! Perform any pre-tree construction tasks.
        call mergerTreeOperator_%operatePreConstruction()
        ! Get a tree.
-       if (checkpointing .and. self%timeIntervalCheckpoint > 0 .and. File_Exists(self%fileNameCheckpoint)) then
+       if (failed) then
+          ! Evolution of some forest failed (and failures are not tolerated), so no further forests are to be processed.
+          tree => null()
+       else if (checkpointing .and. self%timeIntervalCheckpoint > 0 .and. File_Exists(self%fileNameCheckpoint)) then
           ! Resume from a checkpointed tree.
           if (checkpointRestored) then
              tree => null()
@@ -794,8 +797,8 @@ contains
        end if
        finished                                =  finished.or..not.associated(tree)
        treeIsNew                               =  .not.finished.and..not.checkpointRestored       
-       ! If no new tree was available, attempt to pop one off the universe stack.
-       if (finished) then
+       ! If no new tree was available, attempt to pop one off the universe stack (unless evolution has failed).
+       if (finished .and. .not.failed) then
           call self%resumeTree(tree)
           treeIsNew=.false.
           finished =.not.associated(tree)
@@ -1169,7 +1172,8 @@ contains
           call self%universeProcessed%lock%unset()
           !$omp end masked
           !$omp barrier
-          if (universeUpdated) finished=.false.
+          ! Begin another pass through the universe if it was updated - unless evolution has failed, in which case we stop.
+          if (universeUpdated .and. .not.failed) finished=.false.
           !$omp barrier
        end if
     end do treeProcess
