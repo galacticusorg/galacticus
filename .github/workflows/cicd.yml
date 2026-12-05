@@ -2018,6 +2018,7 @@ jobs:
                 test-fullySpecifiedTreeMalformedProperty.py,
                 test-regridTimesSnap.py,
                 test-fixedMassTreeWeights.py,
+                test-fixedMassDeterministicRoot.py,
                 test-emissionLinesAGN.py,
                 test-decayingDM-caustic.py,
                 test-decayingDM-profile.py,
