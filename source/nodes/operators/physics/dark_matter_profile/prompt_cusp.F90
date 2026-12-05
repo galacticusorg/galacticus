@@ -681,42 +681,35 @@ contains
           ! the γ for which y=1 does not exceed the mass of the halo. So, when that condition is met, a root always exists below
           ! the γ for which y reaches its maximum allowed value.
           radiusMinus2_=radiusMinus2
-          if (amplitude > 0.0d0) then
-             if (gammaRoot(gammaYMaximum) >= 0.0d0) then
-                ! The condition tested above holds only to within rounding - take the limiting solution.
-                gamma=gammaYMaximum
-             else
-                ! Begin the search from the value of γ for an NFW profile, which is accurate for small y.
-                gammaNFW=+amplitude                                                         &
-                     &   /radiusMinus2**1.5d0                                               &
-                     &   /(                                                                 &
-                     &     +basic%mass()                                                    &
-                     &     /radiusMinus2**3                                                 &
-                     &     /4.0d0                                                           &
-                     &     /Pi                                                              &
-                     &     /factorMassCuspNFW( self%darkMatterHaloScale_%radiusVirial(node) &
-                     &                        /radiusMinus2,0.0d0)                          &
-                     &    )
-                gamma=finderGamma%find(rootRange=[0.5d0*min(gammaNFW,gammaYMaximum),gammaYMaximum])
-             end if
-             radiusScale =+radiusScaleRatio(gamma)        &
-                  &       *radiusMinus2
-             densityScale=+amplitude                      &
-                  &       /gamma                          &
-                  &       /radiusMinus2**1.5d0
-             y           =+gamma                          &
-                  &       /radiusScaleRatio(gamma)**1.5d0
+          ! The cusp amplitude is always positive here: for a branch tip node it is a product of positive factors, and otherwise
+          ! it is taken from the branch tip node, which is one in which a cusp formed (as the progenitor search skips nodes labeled
+          ! as unformed). (The condition tested above, which divides by the square of the amplitude, also relies on this.)
+          if (gammaRoot(gammaYMaximum) >= 0.0d0) then
+             ! The condition tested above holds only to within rounding - take the limiting solution.
+             gamma=gammaYMaximum
           else
-             ! No cusp - the profile is NFW, with rₛ=r₋₂.
-             radiusScale =+radiusMinus2
-             densityScale=+basic%mass()                                                   &
-                  &       /radiusScale**3                                                 &
-                  &       /4.0d0                                                          &
-                  &       /Pi                                                             &
-                  &       /factorMassCuspNFW(self%darkMatterHaloScale_%radiusVirial(node) &
-                  &                          /radiusScale,0.0d0)
-             y           =+0.0d0
+             ! Begin the search from the value of γ for an NFW profile, which is accurate for small y.
+             gammaNFW=+amplitude                                                          &
+                  &   /radiusMinus2**1.5d0                                                &
+                  &   /(                                                                  &
+                  &     +basic%mass()                                                     &
+                  &     /radiusMinus2**3                                                  &
+                  &     /4.0d0                                                            &
+                  &     /Pi                                                               &
+                  &     /factorMassCuspNFW( self%darkMatterHaloScale_%radiusVirial(node)  &
+                  &                        /                          radiusMinus2      , &
+                  &                         0.0d0                                         &
+                  &                       )                                               &
+                  &    )
+             gamma=finderGamma%find(rootRange=[0.5d0*min(gammaNFW,gammaYMaximum),gammaYMaximum])
           end if
+          radiusScale =+radiusScaleRatio(gamma)        &
+               &       *radiusMinus2
+          densityScale=+amplitude                      &
+               &       /gamma                          &
+               &       /radiusMinus2**1.5d0
+          y           =+gamma                          &
+               &       /radiusScaleRatio(gamma)**1.5d0
           concentration=+self%darkMatterHaloScale_%radiusVirial(node) &
                &        /                          radiusScale
           ! Values of y below `yMinimum` are indistinguishable from a cuspless (i.e. NFW) profile and are set to zero, so that no
@@ -754,12 +747,13 @@ contains
     end if
     ! Handle halos in which no prompt cusp can form, and which therefore can not themselves have formed. Such nodes are given a
     ! cusp-free (i.e. NFW) profile - for which r₋₂ is simply the scale radius - and are labeled so that they may be pruned from
-    ! the tree prior to evolution.
+    ! the tree prior to evolution. The node's original r₋₂ is used, as r₋₂ may have been adjusted (to satisfy the minimum
+    ! concentration condition) by an iteration prior to that in which the halo was found to be unable to form.
     if (.not.cuspCanForm) then
        amplitude    =+0.0d0
        mass         =+0.0d0
        y            =+0.0d0
-       radiusScale  =+radiusMinus2
+       radiusScale  =+radiusMinus2Original
        concentration=+self %darkMatterHaloScale_%radiusVirial(node) &
             &        /                           radiusScale
        densityScale =+basic%mass       ()                           &
