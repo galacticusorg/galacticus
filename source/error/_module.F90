@@ -764,6 +764,19 @@ contains
        !$    write (error_unit,*) " => Error occurred in master thread"
        !$ end if
        write (error_unit,*) " => Command line was: ",char(commandLine())
+       ! If another thread is already ending the run (because of a fatal error, or a terminating signal), wait for it to do so,
+       ! rather than also calling `exit()` - see the description of `terminationEntries`. (If this thread is the one ending the
+       ! run, continue to exit.)
+       if (.not.terminationFirst()) then
+          if (.not.terminationOwner) then
+             call BackTrace(           )
+             call Flush    (output_unit)
+             call Flush    ( error_unit)
+             do while (.true.)
+                call Sleep(1)
+             end do
+          end if
+       end if
 #ifndef UNCLEANEXIT
        call closeHDF5()
 #endif
