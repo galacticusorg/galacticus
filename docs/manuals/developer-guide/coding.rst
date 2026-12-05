@@ -1846,7 +1846,7 @@ The directive accepts the following attributes:
    *(required)* The name of the constant.
 
 ``value``
-   The value of the constant. Alternatively, the value may be extracted automatically from a GSL header by giving ``gslSymbol`` and ``gslHeader`` attributes (or from a Linux kernel header via ``kernelSymbol`` and ``kernelHeader``)---at build time a small C program is compiled and run to extract the value, ensuring it stays synchronized with the library. For GSL enumerations, use ``type="enum"`` together with a ``members`` attribute listing the enumeration members.
+   The value of the constant. Alternatively, the value may be extracted automatically from a GSL header by giving ``gslSymbol`` and ``gslHeader`` attributes (or from a Linux kernel header via ``kernelSymbol`` and ``kernelHeader``)---at build time a small C program is compiled and run to extract the value, ensuring it stays synchronized with the library. A kernel symbol whose value is a pointer rather than an integer (such as ``SIG_IGN``, a signal handler) also needs ``kernelSymbolPointer="true"``, which gives the value of the pointer converted to an integer. For GSL enumerations, use ``type="enum"`` together with a ``members`` attribute listing the enumeration members.
 
 ``description``
    *(required)* A description of the constant, used in this documentation.
