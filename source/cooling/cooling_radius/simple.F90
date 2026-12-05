@@ -184,6 +184,8 @@ contains
     class           (massDistributionClass      ), pointer                 :: massDistribution_
     class           (kinematicsDistributionClass), pointer                 :: kinematicsDistribution_
     type            (coordinateSpherical        )                          :: coordinates
+    type            (abundances                 )                          :: abundancesGas
+    type            (chemicalAbundances         )                          :: fractionsChemical
     double precision                                                       :: coolingRadius                   , coolingTimeAvailable      , &
          &                                                                    coolingTimeAvailableIncreaseRate, coolingTimeDensityLogSlope, &
          &                                                                    coolingTimeTemperatureLogSlope  , density                   , &
@@ -230,9 +232,13 @@ contains
           ! Get the time available for cooling in node and its rate of increase.
           coolingTimeAvailable            =self%coolingTimeAvailable_%timeAvailable            (node,time)
           coolingTimeAvailableIncreaseRate=self%coolingTimeAvailable_%timeAvailableIncreaseRate(node,time)
+          ! Get the abundances and chemicals for this node. These are obtained afresh, rather than taken from the module-scope
+          ! variables set when the cooling radius was computed, as the cooling radius may have been retrieved from this object's
+          ! memoized value, while those variables (shared by all instances on this thread) may since have been set for another node.
+          call self%hotHaloComposition(node,abundancesGas,fractionsChemical)
           ! Get gradients of cooling time with density and temperature.
-          coolingTimeDensityLogSlope    =self%coolingTime_%gradientDensityLogarithmic    (node,temperature,density,abundancesGas_,fractionsChemical_*density,self%radiation)
-          coolingTimeTemperatureLogSlope=self%coolingTime_%gradientTemperatureLogarithmic(node,temperature,density,abundancesGas_,fractionsChemical_*density,self%radiation)
+          coolingTimeDensityLogSlope    =self%coolingTime_%gradientDensityLogarithmic    (node,temperature,density,abundancesGas,fractionsChemical*density,self%radiation)
+          coolingTimeTemperatureLogSlope=self%coolingTime_%gradientTemperatureLogarithmic(node,temperature,density,abundancesGas,fractionsChemical*density,self%radiation)
           ! Compute rate at which cooling radius grows.
           if (coolingRadius > 0.0d0) then
              slope                      =+    densityLogSlope*coolingTimeDensityLogSlope     &
