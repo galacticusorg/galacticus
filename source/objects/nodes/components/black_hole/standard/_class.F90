@@ -283,12 +283,17 @@ contains
     radiusInitial=blackHoleBinaryInitialSeparation_%separationInitial(node,nodeHost)
     ! If the separation is non-positive, assume that the black holes merge instantaneously.
     if (radiusInitial <= 0.0d0) then
-       ! Get the central black hole of the host galaxy.
-       blackHoleHostCentral => nodeHost%blackHole(instance=1,autoCreate=.true.)
        ! Loop over all black holes in the satellite galaxy.
+       blackHoleHostCentral => null()
        do instance=1,node%blackHoleCount()
           ! Get the black hole.
           blackHole => node%blackHole(instance=instance)
+          ! Skip black holes with no mass (as is done for the case of a non-zero initial separation below).
+          if (blackHole%mass() <= 0.0d0) cycle
+          ! Get the central black hole of the host galaxy, creating it if necessary. This is done only once a black hole with
+          ! non-zero mass is to be merged into it. Creating it otherwise would leave the host with a massless black hole, and the
+          ! existence of a black hole component prevents a seed black hole from ever forming in the host.
+          if (.not.associated(blackHoleHostCentral)) blackHoleHostCentral => nodeHost%blackHole(instance=1,autoCreate=.true.)
           ! Compute the outcome of the merger.
           call blackHoleBinaryMerger_%merge(                             &
                &                            blackHole           %mass(), &
