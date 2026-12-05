@@ -2297,6 +2297,7 @@ jobs:
                 testSuite/regressions/preInfallEvolutionNotOnMainBranch.xml,
                 testSuite/regressions/outputRank2ExtendSegFault.xml,
                 testSuite/regressions/barInstabilityFPE.xml,
+                testSuite/regressions/blackHoleZeroMassAccretion.xml,
                 testSuite/regressions/decayingDM-non-monotonic-mass-profile.xml,
                 testSuite/regressions/decayingDM-overflow-undepleted-profile.xml,
                 testSuite/regressions/heatingMonotonicWeakShellCrossingRadiusRoot.xml,
