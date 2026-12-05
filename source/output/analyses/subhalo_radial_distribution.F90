@@ -29,7 +29,11 @@
   !![
   <outputAnalysis name="outputAnalysisSubhaloRadialDistribution" docformat="rst">
    <description>
-   Computes the radial distribution of subhalos as a function of fractional host-halo radius at a given redshift, with configurable mass threshold (absolute or as virial mass ratio), fractional radius bins, and negative binomial scatter in likelihood calculations.
+   Computes the radial distribution of subhalos as a function of fractional host-halo radius at a given redshift, with
+   configurable mass threshold (absolute or as virial mass ratio), fractional radius bins, and negative binomial scatter in
+   likelihood calculations. Hosts are counted as all isolated halos at the output time, so the analysis is intended for merger
+   trees rooted at the analysis redshift: if trees are rooted at a lower redshift every isolated progenitor of the root will also
+   be counted as a host.
    </description>
    <deepCopy>
     <functionClass variables="volumeFunctionsSubHalos, volumeFunctionsHostHalos"/>
@@ -42,7 +46,7 @@
   !!]
   type, extends(outputAnalysisClass) :: outputAnalysisSubhaloRadialDistribution
      !!{RST
-     An output analysis class for subhalo mass functions.
+     An output analysis class for subhalo radial distributions.
      !!}
      private
      class           (cosmologyFunctionsClass       ), pointer                     :: cosmologyFunctions_               => null()
@@ -57,8 +61,7 @@
      type            (varying_string                )                              :: labelTarget                                , fileName
      double precision                                                              :: negativeBinomialScatterFractional          , countFailures                               , &
           &                                                                           radiusFractionMinimum                      , radiusFractionMaximum                       , &
-          &                                                                           time                                       , redshift                                    , &
-          &                                                                           massThreshold
+          &                                                                           redshift                                   , massThreshold
      integer         (c_size_t                      )                              :: countRadiiFractional 
      logical                                                                       :: finalized                                  , thresholdIsRatio
    contains
@@ -141,7 +144,7 @@ contains
          <source>parameters</source>
          <defaultValue>10_c_size_t</defaultValue>
          <description>
-         The number of bins in mass ratio to use.
+         The number of bins in fractional radius to use.
          </description>
        </inputParameter>
       <inputParameter docformat="rst">
@@ -508,6 +511,7 @@ contains
     <objectDestructor name="nodePropertyExtractorMassBound_"      />
     <objectDestructor name="nodePropertyExtractorRadiusOrbital_"  />
     <objectDestructor name="nodePropertyExtractorRadiusVirial_"   />
+    <objectDestructor name="nodePropertyExtractorHost_"           />
     <objectDestructor name="nodePropertyExtractor_"               />
     <objectDestructor name="outputAnalysisPropertyOperator_"      />
     <objectDestructor name="outputAnalysisPropertyUnoperator_"    />
@@ -559,7 +563,7 @@ contains
     type   (treeNode                         ), intent(inout) :: node
     integer(c_size_t                         ), intent(in   ) :: iOutput
 
-    ! Analyze for all three volume functions.
+    ! Analyze for both volume functions.
     call self%volumeFunctionsSubHalos %analyze(node,iOutput)
     call self%volumeFunctionsHostHalos%analyze(node,iOutput)
     return
@@ -638,7 +642,7 @@ contains
        subGroup   =  analysesGroup%openGroup(char(groupName)                    )
        inGroup    => subGroup
     end if
-    analysisGroup=inGroup%openGroup('subhaloRadialDistribution','Analysis of subhalo mass functions')
+    analysisGroup=inGroup%openGroup('subhaloRadialDistribution','Analysis of subhalo radial distributions')
     call analysisGroup   %writeAttribute('Subhalo radial distribution'            ,'description'                                                                                               )
     call analysisGroup   %writeAttribute('function1D'                             ,'type'                                                                                                      )
     call analysisGroup   %writeAttribute('$R_\mathrm{sub}/R_\mathrm{vir,host}$'   ,'xAxisLabel'                                                                                                )
@@ -671,6 +675,7 @@ contains
     use :: Numerical_Constants_Math         , only : Pi
     use :: Models_Likelihoods_Constants     , only : logImpossible
     use :: Statistics_Distributions_Discrete, only : distributionFunctionDiscrete1DNegativeBinomial
+    use :: Error                            , only : Error_Report
     implicit none
     class           (outputAnalysisSubhaloRadialDistribution       ), intent(inout) :: self
     type            (distributionFunctionDiscrete1DNegativeBinomial)                :: distribution
@@ -678,6 +683,7 @@ contains
     double precision                                                                :: negativeBinomialProbabilitySuccess, countEffective, &
          &                                                                             variance
 
+    if (.not.allocated(self%radialDistributionTarget)) call Error_Report('no target data present - set [fileName] to compute a likelihood'//{introspection:location})
     call self%finalizeAnalysis()
     subhaloRadialDistributionLogLikelihood=0.0d0
     do i=1,size(self%radiiFractional)
