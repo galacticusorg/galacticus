@@ -2004,6 +2004,7 @@ jobs:
                 test-satellite-tidal-heating-evolution.py,
                 test-satellite-granule.py,
                 test-satellite-tidal-mass-loss-soliton-order.py,
+                test-satellite-tidal-heating-pre-infall-host.py,
                 test-transferFunctionHalfModeSlope.py,
                 test-transfer-function-negative-baryons.py,
                 test-galacticStructureStateDeallocateBug.py,

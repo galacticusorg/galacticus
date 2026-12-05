@@ -182,7 +182,7 @@ contains
     type            (treeNode                           ), intent(inout) :: node
     class           (nodeComponentSatellite             ), pointer       :: satellite
     type            (treeNode                           ), pointer       :: nodeHost
-    class           (nodeComponentBasic                 ), pointer       :: basic
+    class           (nodeComponentBasic                 ), pointer       :: basic                              , basicHost
     class           (massDistributionClass              ), pointer       :: massDistribution_                  , massDistributionTotal_
     double precision                                     , dimension(3)  :: position                           , velocity
     double precision                                     , parameter     :: radiusHalfMassSatelliteTiny=1.0d-30, fractionMassTiny         =1.0d-6
@@ -194,8 +194,33 @@ contains
     logical                                                              :: useFrequencyOrbital
     type            (tensorRank2Dimension3Symmetric     )                :: tidalTensor                        , tidalTensorPathIntegrated
     
+    ! Find the host node. This must be the same host as is used by the satelliteTidalHeating node operator in integrating the
+    ! tidal tensor along the orbit.
+    if (node%isSatellite()) then
+       ! For satellites, use the node with which they will merge.
+       nodeHost => node%mergesWith()
+    else
+       ! For nodes that are not yet satellites (i.e. pre-infall heating) walk up the branch to find the node with which this node
+       ! will merge, then follow that node back through its progenitors until we find the node at the corresponding time. (The
+       ! mergesWith() function would return the parent of this node, which, for a primary progenitor, is its own descendant.)
+       if (node%isPrimaryProgenitor()) then
+          nodeHost => node%parent
+          do while (nodeHost%isPrimaryProgenitor())
+             nodeHost => nodeHost%parent
+          end do
+          nodeHost => nodeHost%parent%firstChild
+       else
+          nodeHost => node    %parent%firstChild
+       end if
+       basic     => node    %basic()
+       basicHost => nodeHost%basic()
+       do while (basicHost%time() > basic%time())
+          if (.not.associated(nodeHost%firstChild)) exit
+          nodeHost  => nodeHost%firstChild
+          basicHost => nodeHost%basic     ()
+       end do
+    end if
     ! Construct required properties of satellite and host.
-    nodeHost                  => node     %mergesWith               (        )
     satellite                 => node     %satellite                (        )
     massSatellite             =  satellite%boundMass                (        )
     position                  =  satellite%position                 (        )
