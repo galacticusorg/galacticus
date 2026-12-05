@@ -22,7 +22,7 @@ import warnings
 # bin, leaving stars in a zero-width bin or in a bin covering the wrong times. The
 # "metallicitySplitOutputsWide" case has outputs too far apart for the fine timesteps alone, but
 # too close for a coarse range, and checks that the bins within "timeFine" of each output are no
-# wider than "timeStepFine".
+# wider than "timeStepFine" (with "timeFine" not a multiple of "timeStepFine").
 for sfhType in ( "adaptive", "metallicitySplit", "metallicitySplitBoundaries", "metallicitySplitOutputs", "metallicitySplitOutputsCoarse", "metallicitySplitOutputsWide" ):
     # Construct the file name suffix.
     suffix = sfhType[0].upper() + sfhType[1:]

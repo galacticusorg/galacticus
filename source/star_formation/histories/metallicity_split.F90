@@ -481,10 +481,17 @@ contains
              allocate(timeStepNow%next)
              timeStepNow          => timeStepNow%next
              countTime            =  countTime+1
-             ! If the fine range itself begins at the final existing time, drop that duplicate time.
-             if (countTimeCoarse == 0 .and. timeFineBegin <= timeNow+1.0d-6*self%timeStepFine) then
-                countTimeFine=countTimeFine-1
-                timeFineBegin=timeFineBegin+self%timeStepFine
+             ! If a fine-only range itself begins at the final existing time, drop that duplicate time. Otherwise, add one
+             ! further fine time before it if that falls after the final existing time (as the regular coarse branch does), so
+             ! that the whole "timeFine" interval before the output has fine bins.
+             if (countTimeCoarse == 0) then
+                if      (timeFineBegin                   <= timeNow+1.0d-6*self%timeStepFine) then
+                   countTimeFine=countTimeFine-1
+                   timeFineBegin=timeFineBegin+self%timeStepFine
+                else if (timeFineBegin-self%timeStepFine >  timeNow+1.0d-6*self%timeStepFine) then
+                   countTimeFine=countTimeFine+1
+                   timeFineBegin=timeFineBegin-self%timeStepFine
+                end if
              end if
           else if (countTimeCoarse > 0) then
              countTimeCoarse=countTimeCoarse+1
