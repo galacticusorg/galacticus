@@ -32,8 +32,8 @@ module Circumgalactic_Medium_Ram_Pressure_Histories
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloRamPressureHistory</name>
-   <descriptiveName>Hot Halo Ram Pressure History</descriptiveName>
+   <name>circumgalacticMediumRamPressureHistory</name>
+   <descriptiveName>Circumgalactic Medium Ram Pressure History</descriptiveName>
    <description>
    Class providing the history of the ram pressure force (in :math:`(\mathrm{km\,s}^{-1})^2 \mathrm{M}_\odot \mathrm{Mpc}^{-3}`)
    exerted on a satellite galaxy by the hot gas atmosphere of its host halo, as needed by models of ram pressure stripping in which

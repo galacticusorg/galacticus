@@ -19,7 +19,7 @@
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <!-- Cosmology. Planck 2018 values, matching the reference calculation. -->
   <cosmologyParameters value="simple">
@@ -58,7 +58,7 @@
   <componentSatellite         value="orbiting"/>
   <componentBlackHole         value="null"    />
   <componentDisk              value="null"    />
-  <componentHotHalo           value="null"    />
+  <componentCGM value="null"/>
   <!-- A Hernquist stellar spheroid, given a mass and radius directly by the test in the configurations which have one. It
        contributes to the satellite's *total* mass distribution, from which the circular velocity at the half-mass radius is
        taken, and so to the orbital frequency entering the adiabatic correction. -->
@@ -69,6 +69,6 @@
   </componentSpheroid>
   <componentSpin              value="null"    />
 
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
   <mergerRemnantSize       value="null"/>
 </parameters>

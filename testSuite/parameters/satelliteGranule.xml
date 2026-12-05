@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Parameter file used to test the satellite granule operator for soliton+NFW, soliton-only, and NFW-only host halos. -->
 <parameters>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
   <formatVersion>2</formatVersion>
 
   <randomNumberGenerator value="GSL">
@@ -43,10 +44,10 @@
   <componentSatellite         value="orbiting"/>
   <componentBlackHole         value="null"/>
   <componentDisk              value="null"/>
-  <componentHotHalo           value="null"/>
+  <componentCGM value="null"/>
   <componentSpheroid          value="null"/>
   <componentSpin              value="null"/>
-  <hotHaloMassDistribution    value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
   <mergerRemnantSize          value="null"/>
 
   <mergerTreeConstructor value="fullySpecified">

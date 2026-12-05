@@ -201,17 +201,24 @@ contains
             &                                                self%massCoreNormalID                                            , &
             &                                               +fractionMassRetained*(massCoreNormalHost+massCoreNormalSatellite)  &
             &                                              )
-       call darkMatterProfileHost%floatRank0MetaPropertySet(                                                                    &
-            &                                                self%massCoreID                                                  , &
-            &                                               +fractionMassRetained*(massCoreHost      +massCoreSatellite      )  &
-            &                                              )
-       call darkMatterProfileHost%floatRank0MetaPropertySet(                                                                    &
-            &                                                self%randomOffsetID                                              , &
-            &                                               +log10(                                                             &
-            &                                                      +(massCoreHost      +massCoreSatellite      )                &
-            &                                                      /(massCoreNormalHost+massCoreNormalSatellite)                &
-            &                                                     )                                                             &
-            &                                              )
+       ! A halo in which no soliton formed has a negative core mass (see the "solitonNFW" dark matter profile), and contributes
+       ! no core mass to the merger. A host with no soliton is left so: that state is permanent, so its core mass and random
+       ! offset are never used again, and are kept unchanged so that it remains identified as having no soliton. If neither
+       ! halo has any core mass there is nothing to update.
+       if (massCoreSatellite < 0.0d0) massCoreSatellite=0.0d0
+       if (massCoreHost >= 0.0d0 .and. massCoreHost+massCoreSatellite > 0.0d0) then
+          call darkMatterProfileHost%floatRank0MetaPropertySet(                                                                    &
+               &                                                self%massCoreID                                                  , &
+               &                                               +fractionMassRetained*(massCoreHost      +massCoreSatellite      )  &
+               &                                              )
+          call darkMatterProfileHost%floatRank0MetaPropertySet(                                                                    &
+               &                                                self%randomOffsetID                                              , &
+               &                                               +log10              (                                               &
+               &                                                                    +(massCoreHost      +massCoreSatellite      )  &
+               &                                                                    /(massCoreNormalHost+massCoreNormalSatellite)  &
+               &                                                                   )                                               &
+               &                                              )
+       end if
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorSatelliteMergingSoliton] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default

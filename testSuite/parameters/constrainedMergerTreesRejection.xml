@@ -8,7 +8,7 @@
 <!--  (M0,z0) = (10^14,0.0)                                                                                                  -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="08dd92810acf63975e0549b550147fc949feaac1" time="2026-11-17T08:30:00"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <verbosityLevel value="standard"/>
 
@@ -22,7 +22,7 @@
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSatellite value="null"/>
   <componentSpheroid value="null"/>
   <componentSpin value="null"/>

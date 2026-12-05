@@ -39,10 +39,10 @@ program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   use :: Error                     , only : Error_Handler_Register
   use :: Events_Hooks              , only : eventsHooksInitialize
   use :: Functions_Global_Utilities, only : Functions_Global_Set
-  use :: Galactic_Structure_Options, only : componentTypeColdHalo              , componentTypeHotHalo             , &
+  use :: Galactic_Structure_Options, only : componentTypeCGMCold              , componentTypeCGM             , &
        &                                    massTypeGaseous
   use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , &
-       &                                    nodeComponentHotHalo               , treeNode
+       &                                    nodeComponentCGM                   , treeNode
   use :: IO_HDF5                   , only : ioHDF5AccessInitialize
   use :: ISO_Varying_String        , only : assignment(=)                      , varying_string
   use :: Input_Parameters          , only : inputParameters
@@ -56,7 +56,7 @@ program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   class           (darkMatterHaloScaleClass), pointer   :: darkMatterHaloScale_
   type            (treeNode                ), pointer   :: node
   class           (nodeComponentBasic      ), pointer   :: basic
-  class           (nodeComponentHotHalo    ), pointer   :: hotHalo
+  class           (nodeComponentCGM        ), pointer   :: CGM
   class           (massDistributionClass   ), pointer   :: massDistributionAll             , massDistributionHotMode       , &
        &                                                   massDistributionColdMode
   type            (varying_string          )            :: parameterFile
@@ -96,17 +96,17 @@ program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   call basic%massSet            (massHalo)
   call basic%timeSet            (time    )
   call basic%timeLastIsolatedSet(time    )
-  hotHalo     => node%hotHalo(autoCreate=.true.)
+  CGM         => node%CGM(autoCreate=.true.)
   radiusOuter =  0.5d0*darkMatterHaloScale_%radiusVirial(node)
-  call hotHalo%massSet          (massHotMode   )
-  call hotHalo%massColdSet      (massColdMode  )
-  call hotHalo%abundancesSet    (zeroAbundances)
-  call hotHalo%abundancesColdSet(zeroAbundances)
-  call hotHalo%outerRadiusSet   (radiusOuter   )
+  call CGM%massSet          (massHotMode   )
+  call CGM%massColdSet      (massColdMode  )
+  call CGM%abundancesSet    (zeroAbundances)
+  call CGM%abundancesColdSet(zeroAbundances)
+  call CGM%outerRadiusSet   (radiusOuter   )
   ! Get the mass distributions directly from the component (bypassing the node's memoized distributions).
-  massDistributionAll      => hotHalo%massDistribution(                                    massType=massTypeGaseous)
-  massDistributionHotMode  => hotHalo%massDistribution(componentType=componentTypeHotHalo ,massType=massTypeGaseous)
-  massDistributionColdMode => hotHalo%massDistribution(componentType=componentTypeColdHalo,massType=massTypeGaseous)
+  massDistributionAll      => CGM%massDistribution(                                    massType=massTypeGaseous)
+  massDistributionHotMode  => CGM%massDistribution(componentType=componentTypeCGM    ,massType=massTypeGaseous)
+  massDistributionColdMode => CGM%massDistribution(componentType=componentTypeCGMCold,massType=massTypeGaseous)
   massAllOuter     =massDistributionAll     %massEnclosedBySphere(      radiusOuter)
   massHotModeOuter =massDistributionHotMode %massEnclosedBySphere(      radiusOuter)
   massColdModeOuter=massDistributionColdMode%massEnclosedBySphere(      radiusOuter)

@@ -99,15 +99,15 @@ contains
     !!{RST
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere using a simple timescale model.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentCGM, treeNode
     implicit none
-    class(coolingRateSimple   ), intent(inout) :: self
-    type (treeNode            ), intent(inout) :: node
-    class(nodeComponentHotHalo), pointer       :: hotHalo
+    class(coolingRateSimple), intent(inout) :: self
+    type (treeNode         ), intent(inout) :: node
+    class(nodeComponentCGM ), pointer       :: CGM
 
-    hotHalo    =>  node   %hotHalo  ()
-    simpleRate =  +hotHalo%mass     () &
-         &        /self   %timeScale
+    CGM        =>  node%CGM   ()
+    simpleRate =  +CGM %mass  () &
+         &        /self%timeScale
     return
   end function simpleRate
 

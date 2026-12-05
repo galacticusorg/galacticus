@@ -195,7 +195,7 @@ check(
 #
 #   Sigma(0) = 2 rho_0 r_c atan(x) = M atan(x)/[2 pi r_c^2 (x - atan x)],   x = r_o/r_c,
 #
-# where the core radius, r_c, is 0.3 of the virial radius here (see `hotHaloMassDistributionCoreRadius`
+# where the core radius, r_c, is 0.3 of the virial radius here (see `circumgalacticMediumCoreRadius`
 # above), and the virial radius is reported as the second radius of the `densityProfile` extractor.
 with h5py.File(fileName, "r") as model:
     massHotHalo, radiusOuterHotHalo = [], []
