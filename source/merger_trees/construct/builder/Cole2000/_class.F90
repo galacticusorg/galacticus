@@ -128,6 +128,7 @@
        <method description="Check well-ordering in time for a node."               method="checkOrderNode"                />
        <method description="Perform any required actions on branching."            method="onBranch"                      />
        <method description="Return the next free node index."                      method="nodeIndexNext"                 />
+       <method description="Respond to a timestep limited by the controller."      method="controlTimeMaximum"            />
      </methods>
      !!]
      final     ::                                   cole2000Destructor
@@ -136,6 +137,7 @@
      procedure :: buildBranch                    => cole2000BuildBranch
      procedure :: onBranch                       => cole2000OnBranch
      procedure :: nodeIndexNext                  => cole2000NodeIndexNext
+     procedure :: controlTimeMaximum             => cole2000ControlTimeMaximum
      procedure :: criticalOverdensityUpdate      => cole2000CriticalOverdensityUpdate
      procedure :: convertTimeNode                => cole2000ConvertTimeNode
      procedure :: convertCriticalOverdensityNode => cole2000ConvertCriticalOverdensityNode
@@ -521,8 +523,7 @@ contains
          &                                                                            rootVarianceGrowthFactor_             , deltaCritical_
     logical                                                                        :: doBranch                              , branchIsDone               , &
          &                                                                            snapAccretionFraction                 , snapEarliestTime           , &
-         &                                                                            controlLimited                        , controlInsertNode          , &
-         &                                                                            controlContinue
+         &                                                                            controlLimited                        , controlInsertNode
 
     nodeCurrent => nodeTip
     do while (associated(nodeCurrent))
@@ -876,15 +877,7 @@ contains
                    end if
                 end select
                 ! If the timestep was limited by the build controller, allow the build controller to respond.
-                if (controlLimited) then
-                   ! The controller may create nodes, and so update the node index counter. Several tasks may build branches of
-                   ! this tree concurrently (in the parallel builder), so the counter must be updated only within the critical
-                   ! section that guards it.
-                   !$omp critical (mergerTreeBuilderCole2000NodeIndex)
-                   controlContinue=self%workers(numberWorker)%mergerTreeBuildController_%controlTimeMaximum(nodeCurrent,branchMassCurrent,branchDeltaCriticalCurrent,self%nodeIndex)
-                   !$omp end critical (mergerTreeBuilderCole2000NodeIndex)
-                   branchIsDone=branchIsDone .or. .not.controlContinue
-                end if
+                if (controlLimited) branchIsDone=branchIsDone .or. .not.self%controlTimeMaximum(nodeCurrent,branchMassCurrent,branchDeltaCriticalCurrent)
              end if
           end if
        end do
@@ -899,20 +892,30 @@ contains
 
   function cole2000NodeIndexNext(self) result(nodeIndex)
     !!{RST
-    Increment the node index counter and return the new value, which is the index for a new node. Several tasks may build
-    branches of the same tree concurrently (in the parallel builder), so the counter is updated and read within a single
-    critical section. (An atomic update followed by a separate read would allow two tasks to read the same value.)
+    Increment the node index counter and return the new value, which is the index for a new node.
     !!}
     implicit none
     integer(kind_int8                )                :: nodeIndex
     class  (mergerTreeBuilderCole2000), intent(inout) :: self
 
-    !$omp critical (mergerTreeBuilderCole2000NodeIndex)
     self%nodeIndex=self%nodeIndex+1
     nodeIndex     =self%nodeIndex
-    !$omp end critical (mergerTreeBuilderCole2000NodeIndex)
     return
   end function cole2000NodeIndexNext
+
+  logical function cole2000ControlTimeMaximum(self,node,massBranch,criticalOverdensityBranch) result(continueBuild)
+    !!{RST
+    Allow the build controller to respond to a timestep limited by it. The controller may create nodes, and so update the
+    node index counter.
+    !!}
+    implicit none
+    class           (mergerTreeBuilderCole2000), intent(inout)          :: self
+    type            (treeNode                 ), intent(inout), pointer :: node
+    double precision                           , intent(in   )          :: massBranch, criticalOverdensityBranch
+
+    continueBuild=self%workers(numberWorker)%mergerTreeBuildController_%controlTimeMaximum(node,massBranch,criticalOverdensityBranch,self%nodeIndex)
+    return
+  end function cole2000ControlTimeMaximum
 
   recursive subroutine cole2000OnBranch(self,tree,massResolution,node)
     !!{RST
