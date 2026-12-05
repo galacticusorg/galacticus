@@ -907,16 +907,20 @@ contains
                 treeIsFinished=.true.
                 if (.not.self%tolerateFailures) then
                    ! Failures are not being tolerated. We must have a `status` argument to reach this point. Therefore, set the
-                   ! return status, and mark that we have failed.
-                   status=statusForest
-                   failed=.true.
+                   ! return status, mark that we have failed, and mark this thread as finished so that it claims no further
+                   ! forests.
+                   status  =statusForest
+                   failed  =.true.
+                   finished=.true.
                    exit
                 end if
              end if
              ! Check for failure state. This ensures that if any thread marked a failure, all threads will finish, allowing the
-             ! task to complete (with the status set to a failure code already).
+             ! task to complete (with the status set to a failure code already). The current tree is marked as finished so that
+             ! it is destroyed, rather than suspended (which would leak it, and which is not supported under MPI).
              if (failed) then
-                finished=.true.
+                treeIsFinished=.true.
+                finished      =.true.
                 exit
              end if
              !$omp critical (universeStatus)
