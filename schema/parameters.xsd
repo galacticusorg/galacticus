@@ -3131,6 +3131,7 @@
           <xs:enumeration value="minMax"/>
           <xs:enumeration value="multiply"/>
           <xs:enumeration value="normal"/>
+          <xs:enumeration value="redshiftFromTime"/>
           <xs:enumeration value="sequence"/>
           <xs:enumeration value="square"/>
           <xs:enumeration value="systematicPolynomial"/>
