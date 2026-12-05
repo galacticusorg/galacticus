@@ -127,6 +127,7 @@
        <method description="Convert from time to critical overdensity for a node." method="convertCriticalOverdensityNode"/>
        <method description="Check well-ordering in time for a node."               method="checkOrderNode"                />
        <method description="Perform any required actions on branching."            method="onBranch"                      />
+       <method description="Return the next free node index."                      method="nodeIndexNext"                 />
      </methods>
      !!]
      final     ::                                   cole2000Destructor
@@ -134,6 +135,7 @@
      procedure :: timeEarliestSet                => cole2000TimeEarliestSet
      procedure :: buildBranch                    => cole2000BuildBranch
      procedure :: onBranch                       => cole2000OnBranch
+     procedure :: nodeIndexNext                  => cole2000NodeIndexNext
      procedure :: criticalOverdensityUpdate      => cole2000CriticalOverdensityUpdate
      procedure :: convertTimeNode                => cole2000ConvertTimeNode
      procedure :: convertCriticalOverdensityNode => cole2000ConvertCriticalOverdensityNode
@@ -519,7 +521,8 @@ contains
          &                                                                            rootVarianceGrowthFactor_             , deltaCritical_
     logical                                                                        :: doBranch                              , branchIsDone               , &
          &                                                                            snapAccretionFraction                 , snapEarliestTime           , &
-         &                                                                            controlLimited                        , controlInsertNode
+         &                                                                            controlLimited                        , controlInsertNode          , &
+         &                                                                            controlContinue
 
     nodeCurrent => nodeTip
     do while (associated(nodeCurrent))
@@ -589,9 +592,7 @@ contains
                & ) then
              ! Branch should be terminated. If we have any accumulated accretion, terminate the branch with a final node.
              if (accretionFractionCumulative > 0.0d0) then
-                !$omp atomic
-                self%nodeIndex  =  self%nodeIndex+1
-                nodeNew1        => treeNode(self%nodeIndex,nodeCurrent%hostTree)
+                nodeNew1        => treeNode(self%nodeIndexNext(),nodeCurrent%hostTree)
                 basicNew1       => nodeNew1%basic(autoCreate=.true.)
                 ! Compute new mass accounting for sub-resolution accretion.
                 nodeMass1       =  basic_%mass()*(1.0d0-accretionFractionCumulative)
@@ -622,9 +623,7 @@ contains
              ! consider the node to have reached the end of its resolved evolution and so walk to the next node.
              if (accretionFraction < 0.0d0) then
                 ! Terminate the branch with a final node.
-                !$omp atomic
-                self%nodeIndex     =  self%nodeIndex+1
-                nodeNew1           => treeNode      (self%nodeIndex,nodeCurrent%hostTree)
+                nodeNew1           => treeNode      (self%nodeIndexNext(),nodeCurrent%hostTree)
                 basicNew1          => nodeNew1%basic(autoCreate=.true.)
                 ! Create a node at the mass resolution.
                 nodeMass1          =  massResolution
@@ -802,9 +801,7 @@ contains
                 select case (doBranch)
                 case (.true.)
                    ! Branching occurs - create two progenitors.
-                   !$omp atomic
-                   self%nodeIndex  =  self%nodeIndex+1
-                   nodeNew1        => treeNode(self%nodeIndex,nodeCurrent%hostTree)
+                   nodeNew1        => treeNode(self%nodeIndexNext(),nodeCurrent%hostTree)
                    basicNew1       => nodeNew1%basic(autoCreate=.true.)
                    ! Compute mass of one of the new nodes. The mass is drawn for a parent of the current branch mass, and the resulting
                    ! mass fraction is then applied to the total progenitor mass, which accounts for all accretion since the node.
@@ -819,9 +816,7 @@ contains
                    call basicNew1%timeSet(deltaCritical1)
                    ! Create second progenitor if it would be above the mass resolution.
                    if (nodeMass2 > massResolution) then
-                      !$omp atomic
-                      self%nodeIndex  =  self%nodeIndex+1
-                      nodeNew2        => treeNode(self%nodeIndex,nodeCurrent%hostTree)
+                      nodeNew2        => treeNode(self%nodeIndexNext(),nodeCurrent%hostTree)
                       basicNew2       => nodeNew2%basic(autoCreate=.true.)
                       ! Compute the critical overdensity of the second new node.
                       deltaCritical2=self%criticalOverdensityUpdate(deltaCritical_,branchMassCurrent,nodeMass2,nodeNew2)
@@ -856,9 +851,7 @@ contains
                 case (.false.)
                    ! No branching occurs - create one progenitor.
                    if (accretionFractionCumulative >= self%accretionLimit .or. (controlLimited .and. controlInsertNode)) then
-                      !$omp atomic
-                      self%nodeIndex  =  self%nodeIndex+1
-                      nodeNew1        => treeNode(self%nodeIndex,nodeCurrent%hostTree)
+                      nodeNew1        => treeNode(self%nodeIndexNext(),nodeCurrent%hostTree)
                       basicNew1       => nodeNew1%basic(autoCreate=.true.)
                       ! Compute new mass accounting for sub-resolution accretion.
                       nodeMass1       =  basic_%mass()*(1.0d0-accretionFractionCumulative)
@@ -883,7 +876,15 @@ contains
                    end if
                 end select
                 ! If the timestep was limited by the build controller, allow the build controller to respond.
-                if (controlLimited) branchIsDone=branchIsDone .or. .not.self%workers(numberWorker)%mergerTreeBuildController_%controlTimeMaximum(nodeCurrent,branchMassCurrent,branchDeltaCriticalCurrent,self%nodeIndex)
+                if (controlLimited) then
+                   ! The controller may create nodes, and so update the node index counter. Several tasks may build branches of
+                   ! this tree concurrently (in the parallel builder), so the counter must be updated only within the critical
+                   ! section that guards it.
+                   !$omp critical (mergerTreeBuilderCole2000NodeIndex)
+                   controlContinue=self%workers(numberWorker)%mergerTreeBuildController_%controlTimeMaximum(nodeCurrent,branchMassCurrent,branchDeltaCriticalCurrent,self%nodeIndex)
+                   !$omp end critical (mergerTreeBuilderCole2000NodeIndex)
+                   branchIsDone=branchIsDone .or. .not.controlContinue
+                end if
              end if
           end if
        end do
@@ -895,6 +896,23 @@ contains
     end do
     return
   end subroutine cole2000BuildBranch
+
+  function cole2000NodeIndexNext(self) result(nodeIndex)
+    !!{RST
+    Increment the node index counter and return the new value, which is the index for a new node. Several tasks may build
+    branches of the same tree concurrently (in the parallel builder), so the counter is updated and read within a single
+    critical section. (An atomic update followed by a separate read would allow two tasks to read the same value.)
+    !!}
+    implicit none
+    integer(kind_int8                )                :: nodeIndex
+    class  (mergerTreeBuilderCole2000), intent(inout) :: self
+
+    !$omp critical (mergerTreeBuilderCole2000NodeIndex)
+    self%nodeIndex=self%nodeIndex+1
+    nodeIndex     =self%nodeIndex
+    !$omp end critical (mergerTreeBuilderCole2000NodeIndex)
+    return
+  end function cole2000NodeIndexNext
 
   recursive subroutine cole2000OnBranch(self,tree,massResolution,node)
     !!{RST
