@@ -75,6 +75,9 @@ program Test_Tables
        &                                                                                     jumpValue            , jumpGradient
   logical                                                                                 :: identical
   double precision                                          , allocatable, dimension(:,:) :: zValuesNarrowLinear2D, zValuesWideLinear2D
+  integer                                                                                 :: countMismatches      , k
+  ! Indices of the logarithmic table types in the "Table range" group, used to label them.
+  integer                                                   , parameter  , dimension(4  ) :: indexLabel           =[7,9,10,12]
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -581,6 +584,94 @@ program Test_Tables
      end if
      call myTable2DGeneric%destroy()
      deallocate(myTable2DGeneric)
+  end do
+  call Unit_Tests_End_Group()
+
+  ! Test values and gradients of logarithmic tables precisely at their end points. Such tables are interpolated in log(x), and for
+  ! an end abscissa x₁ (in log(x)) that is not itself the logarithm of a double, log(exp(x₁)) can differ from x₁ by one unit in
+  ! the last place. (This occurs for about half of all such abscissae with |x₁| < 1.) The end point is then placed just beyond the
+  ! range of the table where, under "fix" extrapolation, the gradient is zero (and under "zero" extrapolation, the value is
+  ! zero). Tables extended onto a lattice can have such abscissae (when pinned to individual lattice points), so many lattices
+  ! with ends close to x=1 are tested. Each table is populated with y=log(x), which all interpolants reproduce exactly.
+  call Unit_Tests_Begin_Group("Logarithmic table end points")
+  do i=1,4
+     select case (i)
+     case (1)
+        allocate(table1DLogarithmicLinear                 :: myRangeTable)
+     case (2)
+        allocate(table1DLogarithmicCSpline                :: myRangeTable)
+     case (3)
+        allocate(table1DLogarithmicMonotoneCSpline        :: myRangeTable)
+     case (4)
+        allocate(table1DLogarithmicMonotoneQuinticHermite :: myRangeTable)
+     end select
+     countMismatches=0
+     do k=3,62
+        latticeNarrow=Range_Pinned([0.6d0,1.6d0],k,gridSchemePerDecade,marginFactor=1.0d0,anchorEvery=1)
+        select type (myRangeTable)
+        type is (table1DLogarithmicLinear                )
+           call myRangeTable%extend(latticeNarrow,isComputed,extrapolationType=[extrapolationTypeFix,extrapolationTypeFix])
+           do j=1,myRangeTable%size()
+              call myRangeTable%populate(log(myRangeTable%x(j)),j)
+           end do
+        type is (table1DLogarithmicCSpline               )
+           call myRangeTable%extend(latticeNarrow,isComputed,extrapolationType=[extrapolationTypeFix,extrapolationTypeFix])
+           do j=1,myRangeTable%size()
+              call myRangeTable%populate(log(myRangeTable%x(j)),j,computeSpline=j == myRangeTable%size())
+           end do
+        type is (table1DLogarithmicMonotoneCSpline       )
+           call myRangeTable%extend(latticeNarrow,isComputed,extrapolationType=[extrapolationTypeFix,extrapolationTypeFix])
+           do j=1,myRangeTable%size()
+              call myRangeTable%populate(log(myRangeTable%x(j)),j,computeSpline=j == myRangeTable%size())
+           end do
+        type is (table1DLogarithmicMonotoneQuinticHermite)
+           call myRangeTable%extend(latticeNarrow,isComputed,extrapolationType=[extrapolationTypeFix,extrapolationTypeFix])
+           do j=1,myRangeTable%size()
+              call myRangeTable%populate(log(myRangeTable%x(j)),j,computeSpline=j == myRangeTable%size())
+           end do
+        end select
+        do j=1,myRangeTable%size(),myRangeTable%size()-1
+           x=myRangeTable%x(j)
+           if (abs(myRangeTable%interpolateGradient(x)*x-1.0d0) > 1.0d-6) countMismatches=countMismatches+1
+        end do
+        call myRangeTable%destroy()
+     end do
+     call Assert(trim(Table_Type_Label(indexLabel(i)))//': gradients at end points',countMismatches,0)
+     deallocate(myRangeTable)
+  end do
+  do i=1,2
+     if (i == 1) then
+        extrapolationRange=extrapolationTypeFix
+        labelExtrapolation='fix'
+     else
+        extrapolationRange=extrapolationTypeZero
+        labelExtrapolation='zero'
+     end if
+     countMismatches=0
+     do k=3,62
+        latticeX2D=Range_Pinned([0.6d0,1.6d0],k  ,gridSchemePerDecade,marginFactor=1.0d0,anchorEvery=1)
+        latticeY2D=Range_Pinned([0.7d0,1.5d0],k+1,gridSchemePerDecade,marginFactor=1.0d0,anchorEvery=1)
+        call myTable2D%extend(latticeX2D,latticeY2D,isComputed2D,extrapolationTypeX=extrapolationRange,extrapolationTypeY=extrapolationRange)
+        do j=1,myTable2D%size(1)
+           do offset=1,myTable2D%size(2)
+              call myTable2D%populate(log(myTable2D%x(j))+2.0d0*log(myTable2D%y(offset)),j,offset)
+           end do
+        end do
+        do j=1,2
+           if (j == 1) then
+              x=myTable2D%x(1               )
+              y=myTable2D%y(1               )
+           else
+              x=myTable2D%x(myTable2D%size(1))
+              y=myTable2D%y(myTable2D%size(2))
+           end if
+           if (abs(myTable2D%interpolate        (x,y  )  -(log(x)+2.0d0*log(y))) > 1.0d-6*max(1.0d0,abs(log(x)+2.0d0*log(y)))) countMismatches=countMismatches+1
+           if (abs(myTable2D%interpolateGradient(x,y,1)*x-1.0d0                ) > 1.0d-6                                    ) countMismatches=countMismatches+1
+           if (abs(myTable2D%interpolateGradient(x,y,2)*y-2.0d0                ) > 1.0d-6                                    ) countMismatches=countMismatches+1
+        end do
+        call myTable2D%destroy()
+     end do
+     call Assert('logLogLin ('//trim(labelExtrapolation)//'): values and gradients at end points',countMismatches,0)
   end do
   call Unit_Tests_End_Group()
 

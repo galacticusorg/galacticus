@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+    Contributions to this file made by:  Alex Merson.
+  !+    Contributions to this file made by:  Alex Merson, Claude.
 
   !!{RST
   Implements calculations of satellite merging times that are chosen to occur randomly between snapshots.
@@ -27,6 +27,12 @@
   <satelliteMergingTimescales name="satelliteMergingTimescalesRandom" docformat="rst">
    <description>
    Returns a satellite merging timescale chosen randomly between the current snapshot time and the next snapshot time, providing a simple statistical prescription for satellite merging that avoids artificial synchronization with snapshot output times.
+
+   Specifically, the time until merging is :math:`u (t_\mathrm{next}-t)`, where :math:`u` is a random number drawn from a uniform
+   distribution between 0 and 1, :math:`t` is the current time of the satellite, and :math:`t_\mathrm{next}` is the time of the
+   earliest ancestor of its host which exists later than :math:`t`. For a node which is not yet a satellite, :math:`t` is the time
+   of infall, which is the time of its parent, so that the time until merging (which is then measured from the time of infall) is
+   drawn from the same interval as it would be at infall. If no later ancestor exists the satellite never merges.
    </description>
   </satelliteMergingTimescales>
   !!]
@@ -75,25 +81,37 @@ contains
     class           (satelliteMergingTimescalesRandom), intent(inout) :: self
     type            (treeNode                        ), intent(inout) :: node
     type            (keplerOrbit                     ), intent(inout) :: orbit
-    type            (treeNode                        ), pointer       :: nodeParent
-    class           (nodeComponentBasic              ), pointer       :: basicParent, basic
-    double precision                                                  :: time       , timeParent
+    type            (treeNode                        ), pointer       :: nodeAncestor
+    class           (nodeComponentBasic              ), pointer       :: basicAncestor, basicParent, &
+         &                                                               basic
+    double precision                                                  :: timeStart
     !$GLC attributes unused :: self, orbit
 
-    ! Get the parent (a.k.a descendant) node.
-    nodeParent             =>  node       %parent
-    ! Get basic components of node and its parent.
-    basic                  =>  node       %basic ()
-    basicParent            =>  nodeParent %basic ()
-    ! Extract the times at which the node and its parent exist.
-    time                   =   basic      %time  ()
-    timeParent             =   basicParent%time  ()
-    ! Set time until merging.
-    randomTimeUntilMerging =  +nodeParent%hostTree%randomNumberGenerator_%uniformSample() &
-         &                    *(                                                          &
-         &                      +time                                                     &
-         &                      -timeParent                                               &
-         &                     )                                                          &
-         &                    +  timeParent
+    ! Find the time from which the time until merging is measured. For a satellite this is its own current time (a host never
+    ! evolves ahead of its satellites, except by rounding error). For a node which is not yet a satellite it is the time at which
+    ! it will become one - that of its parent (a.k.a. descendant) node.
+    basic       => node       %basic ()
+    basicParent => node%parent%basic ()
+    timeStart   =  max(                    &
+         &             basic      %time(), &
+         &             basicParent%time()  &
+         &            )
+    ! Find the time of the next snapshot - that of the first ancestor which exists later than this time.
+    nodeAncestor => node%parent%parent
+    do while (associated(nodeAncestor))
+       basicAncestor => nodeAncestor%basic()
+       if (basicAncestor%time() > timeStart) exit
+       nodeAncestor  => nodeAncestor%parent
+    end do
+    ! Set the time until merging. If there is no later snapshot the satellite never merges.
+    if (associated(nodeAncestor)) then
+       randomTimeUntilMerging=+node%parent%hostTree%randomNumberGenerator_%uniformSample() &
+            &                 *(                                                           &
+            &                   +basicAncestor%time()                                      &
+            &                   -timeStart                                                 &
+            &                  )
+    else
+       randomTimeUntilMerging=satelliteMergeTimeInfinite
+    end if
     return
   end function randomTimeUntilMerging

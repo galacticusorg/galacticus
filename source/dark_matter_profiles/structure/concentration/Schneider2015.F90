@@ -42,6 +42,13 @@
    fraction of a halo's mass assembled at formation time (given by the ``[massFractionFormation]`` parameter). From this, the mass
    of a halo in the reference model with the same redshift of collapse is found, and the reference model is used to compute the
    concentration of a halo of that mass.
+
+   The concentration is defined (e.g. relative to :math:`200 \rho_\mathrm{c}`) by the virial density contrast and dark matter
+   profile definitions of the reference model, which are built with the reference cosmology. These definitions can be used (e.g.
+   by the :galacticus-class:`darkMatterProfileScaleRadiusConcentration` class when ``[correctForConcentrationDefinition]`` is
+   true) only if the reference and target models share the same background cosmology (the same cosmic time and matter density
+   parameter as functions of expansion factor). Otherwise they would be evaluated in the reference cosmology at the cosmic time of
+   the target model, which corresponds to a different redshift, so an error is reported if they are requested in that case.
    </description>
   </darkMatterProfileConcentration>
   !!]
@@ -56,6 +63,7 @@
      class           (cosmologicalMassVarianceClass      ), pointer :: referenceCosmologicalMassVariance => null(), cosmologicalMassVariance_ => null()
      type            (rootFinder                         )          :: finder
      double precision                                               :: massFractionFormation
+     logical                                                        :: backgroundCosmologyMatches
    contains
      !![
      <methods docformat="rst">
@@ -146,19 +154,43 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`darkMatterProfileConcentrationSchneider2015` dark matter halo profile concentration class.
     !!}
-    use :: Root_Finder, only : rangeExpandMultiplicative
+    use :: Numerical_Comparison, only : Values_Differ
+    use :: Root_Finder         , only : rangeExpandMultiplicative
     implicit none
-    type            (darkMatterProfileConcentrationSchneider2015)                        :: self
-    class           (darkMatterProfileConcentrationClass        ), intent(in   ), target :: referenceConcentration
-    class           (criticalOverdensityClass                   ), intent(in   ), target :: referenceCriticalOverdensity           , criticalOverdensity_
-    class           (cosmologicalMassVarianceClass              ), intent(in   ), target :: referenceCosmologicalMassVariance      , cosmologicalMassvariance_
-    class           (cosmologyFunctionsClass                    ), intent(in   ), target :: referenceCosmologyFunctions            , cosmologyFunctions_
-    double precision                                             , intent(in   )         :: massFractionFormation
-    double precision                                             , parameter             :: toleranceAbsolute                =0.0d0, toleranceRelative        =1.0d-6
+    type            (darkMatterProfileConcentrationSchneider2015)                          :: self
+    class           (darkMatterProfileConcentrationClass        ), intent(in   ), target   :: referenceConcentration
+    class           (criticalOverdensityClass                   ), intent(in   ), target   :: referenceCriticalOverdensity                                       , criticalOverdensity_
+    class           (cosmologicalMassVarianceClass              ), intent(in   ), target   :: referenceCosmologicalMassVariance                                  , cosmologicalMassvariance_
+    class           (cosmologyFunctionsClass                    ), intent(in   ), target   :: referenceCosmologyFunctions                                        , cosmologyFunctions_
+    double precision                                             , intent(in   )           :: massFractionFormation
+    double precision                                             , parameter               :: toleranceAbsolute                =0.0d0                            , toleranceRelative        =1.0d-6
+    ! Expansion factors at which the background cosmologies of the reference and target models are compared.
+    double precision                                             , parameter, dimension(5) :: expansionFactors                 =[0.05d0,0.1d0,0.25d0,0.5d0,1.0d0]
+    double precision                                             , parameter               :: toleranceCosmology               =1.0d-6
+    integer                                                                                :: i
     !![
     <constructorAssign variables="massFractionFormation, *referenceConcentration, *referenceCriticalOverdensity, *referenceCosmologicalMassVariance, *referenceCosmologyFunctions, *criticalOverdensity_, *cosmologicalMassvariance_, *cosmologyFunctions_"/>
     !!]
 
+    ! Determine whether the reference and target models share the same background cosmology. If the cosmic time and the matter
+    ! density parameter agree at all expansion factors then so do the Hubble parameter and the mean and critical densities, and
+    ! so the virial density contrast and dark matter profile definitions of the reference model apply unchanged to the target.
+    self%backgroundCosmologyMatches=.true.
+    do i=1,size(expansionFactors)
+       if     (                                                                                                         &
+            &   Values_Differ(                                                                                          &
+            &                 self%referenceCosmologyFunctions%cosmicTime        (                expansionFactors(i)), &
+            &                 self%cosmologyFunctions_        %cosmicTime        (                expansionFactors(i)), &
+            &                 relTol=toleranceCosmology                                                                 &
+            &                )                                                                                          &
+            &  .or.                                                                                                     &
+            &   Values_Differ(                                                                                          &
+            &                 self%referenceCosmologyFunctions%omegaMatterEpochal(expansionFactor=expansionFactors(i)), &
+            &                 self%cosmologyFunctions_        %omegaMatterEpochal(expansionFactor=expansionFactors(i)), &
+            &                 relTol=toleranceCosmology                                                                 &
+            &                )                                                                                          &
+            & ) self%backgroundCosmologyMatches=.false.
+    end do
     self%finder=rootFinder(                                                            &
          &                 rootFunction       =schneider2015ReferenceCollapseMassRoot, &
          &                 toleranceAbsolute  =toleranceAbsolute                     , &
@@ -354,6 +386,7 @@ contains
     class(virialDensityContrastClass                 ), pointer       :: schneider2015DensityContrastDefinition
     class(darkMatterProfileConcentrationSchneider2015), intent(inout) :: self
 
+    call schneider2015DefinitionValidate(self)
     schneider2015DensityContrastDefinition => self%referenceConcentration%densityContrastDefinition()
     return
   end function schneider2015DensityContrastDefinition
@@ -366,6 +399,30 @@ contains
     class(darkMatterProfileDMOClass                  ), pointer       :: schneider2015DarkMatterProfileDefinition
     class(darkMatterProfileConcentrationSchneider2015), intent(inout) :: self
 
+    call schneider2015DefinitionValidate(self)
     schneider2015DarkMatterProfileDefinition => self%referenceConcentration%darkMatterProfileDMODefinition()
     return
   end function schneider2015DarkMatterProfileDefinition
+
+  subroutine schneider2015DefinitionValidate(self)
+    !!{RST
+    Report an error if the virial density contrast and dark matter profile definitions of the reference model are requested when
+    the reference and target models do not share the same background cosmology.
+    !!}
+    use :: Error, only : Error_Report
+    implicit none
+    class(darkMatterProfileConcentrationSchneider2015), intent(in   ) :: self
+
+    if (.not.self%backgroundCosmologyMatches)                                                                                       &
+         & call Error_Report(                                                                                                       &
+         &                   'the definition of concentration (virial density contrast and dark matter profile) of the reference'// &
+         &                   ' model is required, but the reference and target models have different background cosmologies'     // &
+         &                   ' - the definition would be evaluated in the reference cosmology at the cosmic time of the target'  // &
+         &                   ' model, which corresponds to a different redshift'//char(10)                                       // &
+         &                   'HELP: use the same background cosmology (Hubble constant, matter and dark energy density'          // &
+         &                   ' parameters) in the reference and target models, or do not correct for the concentration'          // &
+         &                   ' definition (e.g. set [correctForConcentrationDefinition]=false)'                                  // &
+         &                   {introspection:location}                                                                               &
+         &                  )
+    return
+  end subroutine schneider2015DefinitionValidate

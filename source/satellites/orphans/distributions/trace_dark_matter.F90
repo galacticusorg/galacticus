@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of the orphan satellite distribution which assumes an isotropic distribution with orphans tracing the radial distribution of dark matter.
   !!}
@@ -142,7 +144,7 @@ contains
 
   double precision function traceDarkMatterVelocityDispersion(self,node)
     !!{RST
-    Return the velocity dispersion of the orphan satellite population.
+    Return the 1-D velocity dispersion of the orphan satellite population, taken to be the virial velocity of the host halo.
     !!}
     implicit none
     class(satelliteOrphanDistributionTraceDarkMatter), intent(inout) :: self
@@ -150,6 +152,6 @@ contains
     type (treeNode                                  ), pointer       :: nodeHost
 
     nodeHost                          => node                     %parent
-    traceDarkMatterVelocityDispersion =  self%darkMatterHaloScale_%velocityVirial(node)
+    traceDarkMatterVelocityDispersion =  self%darkMatterHaloScale_%velocityVirial(nodeHost)
     return
   end function traceDarkMatterVelocityDispersion

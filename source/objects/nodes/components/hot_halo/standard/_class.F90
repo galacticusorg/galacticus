@@ -248,10 +248,10 @@ contains
     use :: Chemical_Abundances_Structure   , only : Chemicals_Property_Count
     use :: Error                           , only : Error_Report
     use :: Galacticus_Nodes                , only : defaultHotHaloComponent        , nodeComponentHotHaloStandard
-    use :: ISO_Varying_String              , only : var_str                        , varying_string              , char
+    use :: ISO_Varying_String              , only : var_str                        , varying_string                    , char
     use :: Input_Parameters                , only : inputParameter                 , inputParameters
-    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation    , starveSatellites, starveSatellitesOutflowed, &
-         &                                          angularMomentumAlwaysGrows
+    use :: Node_Component_CGM_Standard_Data, only : fractionBaryonLimitInNodeMerger, outflowReturnOnFormation          , starveSatellites, starveSatellitesOutflowed, &
+         &                                          angularMomentumAlwaysGrows     , outerRadiusOverVirialRadiusMinimum
     implicit none
     type(inputParameters             ), intent(inout) :: parameters
     type(nodeComponentHotHaloStandard)                :: hotHalo
@@ -326,6 +326,22 @@ contains
          <source>subParameters</source>
        </inputParameter>
        !!]
+       ! Get the minimum allowed outer radius.
+       !![
+       <inputParameter docformat="rst">
+         <name>outerRadiusOverVirialRadiusMinimum</name>
+         <defaultValue>0.1d0</defaultValue>
+         <description>
+         The minimum outer radius of the hot halo, in units of the virial radius. Ram pressure stripping does not reduce the outer
+         radius below this limit. A non-zero limit is needed as, otherwise, the outer radius can become arbitrarily small
+         (including below the tolerance of the ODE solver) while the hot halo still contains gas, resulting in a point-like
+         concentration of mass.
+         </description>
+         <minimum inclusive="false">0.0</minimum>
+         <maximum>1.0</maximum>
+         <source>subParameters</source>
+       </inputParameter>
+       !!]
        ! Bind the outer radius get function.
        call hotHalo%                  outerRadiusFunction(Node_Component_CGM_Standard_Outer_Radius              )
        ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
@@ -378,8 +394,8 @@ contains
        <objectBuilder class="hotHaloOutflowStripping"       name="hotHaloOutflowStripping_"       source="subParameters"/>
        !!]
        dependencies(1)=dependencyRegEx(dependencyDirectionAfter,'^remnantStructure:')
-       call postEvolveEvent     %attach(thread,postEvolve     ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard'                          )
-       call haloFormationEvent  %attach(thread,haloFormation  ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard'                          )
+       call postEvolveEvent   %attach(thread,postEvolve   ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard')
+       call haloFormationEvent%attach(thread,haloFormation,openMPThreadBindingAtLevel,label='nodeComponentHotHaloStandard')
        if (parameters%isPresent('radiationFieldIntergalacticBackground')) then
           !![
           <objectBuilder class="radiationField" name="radiation" parameterName="radiationFieldIntergalacticBackground" source="parameters"/>
@@ -431,9 +447,11 @@ contains
 
   double precision function Node_Component_CGM_Standard_Outer_Radius(self)
     !!{RST
-    Return the outer radius in the standard hot halo.
+    Return the outer radius in the standard hot halo. This is limited to lie between a minimum fraction of the virial radius, and
+    the virial radius itself.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHaloStandard, treeNode
+    use :: Galacticus_Nodes                , only : nodeComponentHotHaloStandard      , treeNode
+    use :: Node_Component_CGM_Standard_Data, only : outerRadiusOverVirialRadiusMinimum
     implicit none
     class           (nodeComponentHotHaloStandard), intent(inout) :: self
     type            (treeNode                    ), pointer       :: selfHost
@@ -441,12 +459,12 @@ contains
 
     selfHost     => self%host                        (        )
     radiusVirial =  darkMatterHaloScale_%radiusVirial(selfHost)
-    Node_Component_CGM_Standard_Outer_Radius=max(                                      &
-         &                                       min(                                  &
-         &                                           self%outerRadiusValue()         , &
-         &                                                               radiusVirial  &
-         &                                          )                                , &
-         &                                           scaleRadiusRelative*radiusVirial  &
+    Node_Component_CGM_Standard_Outer_Radius=max(                                                     &
+         &                                       min(                                                 &
+         &                                           self%outerRadiusValue()                        , &
+         &                                                                              radiusVirial  &
+         &                                          )                                               , &
+         &                                           outerRadiusOverVirialRadiusMinimum*radiusVirial  &
          &                                       )
     return
   end function Node_Component_CGM_Standard_Outer_Radius
@@ -458,10 +476,11 @@ contains
     !!{RST
     Do processing of the node required after evolution.
     !!}
-    use :: Abundances_Structure         , only : zeroAbundances
-    use :: Chemical_Abundances_Structure, only : chemicalAbundances  , zeroChemicalAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentHotHalo, nodeComponentHotHaloStandard, treeNode   , defaultHotHaloComponent
-    use :: Interface_GSL                , only : GSL_Success         , GSL_Continue                , GSL_Failure
+    use :: Abundances_Structure            , only : zeroAbundances
+    use :: Chemical_Abundances_Structure   , only : chemicalAbundances                , zeroChemicalAbundances
+    use :: Galacticus_Nodes                , only : nodeComponentHotHalo              , nodeComponentHotHaloStandard, treeNode   , defaultHotHaloComponent
+    use :: Interface_GSL                   , only : GSL_Success                       , GSL_Continue                , GSL_Failure
+    use :: Node_Component_CGM_Standard_Data, only : outerRadiusOverVirialRadiusMinimum
     implicit none
     type            (treeNode            ), intent(inout), pointer :: node
     integer                               , intent(inout)          :: status
@@ -469,17 +488,18 @@ contains
     type            (chemicalAbundances  ), save                   :: chemicalMasses
     !$omp threadprivate(chemicalMasses)
     integer                                                        :: i
-    double precision                                               :: massChemicals , massChemicalsPositive
+    double precision                                               :: massChemicals     , massChemicalsPositive, &
+         &                                                            radiusOuterMinimum
 
     ! Return immediately if this class is not in use.
     if (.not.defaultHotHaloComponent%standardIsActive()) return
-    ! Limit hot gas mass, and outer radius to be non-negative.
+    ! Limit hot gas mass to be non-negative, and outer radius to be no smaller than its minimum value.
     hotHalo => node%hotHalo()
     select type (hotHalo)
     class is (nodeComponentHotHaloStandard)
-       ! Note that "status" is not set to failure for the outer radius as this change in state of the hot halo should not change
-       ! any calculation of differential evolution rates as a negative outer radius was unphysical anyway.
-       if (hotHalo%       mass() < 0.0d0) then
+       ! Note that "status" is not set to failure for the outer radius as this change in state of the hot halo does not change any
+       ! calculation of differential evolution rates, as those see only the limited outer radius.
+       if (hotHalo%mass() < 0.0d0) then
           ! A negative mass is an overshoot by some process removing gas from the hot halo. That process removes metals and
           ! chemicals along with the gas, in proportion to their content, so these overshoot together. Reset them to zero
           ! together - the overshoot is then replaced by gas of the composition of the gas which was removed, rather than by
@@ -496,8 +516,13 @@ contains
           ! momentum which were reset.
           status=GSL_Failure
        end if
-       if (hotHalo%outerRadius() < 0.0d0) then
-          call hotHalo%outerRadiusSet(0.0d0)
+       ! The stored value of the outer radius must be tested here, as the value returned by "outerRadius()" is already limited. If
+       ! the stored value were left below the minimum then the outer radius could not increase in response to gas being returned to
+       ! the hot halo until the deficit had been made up.
+       radiusOuterMinimum=+outerRadiusOverVirialRadiusMinimum      &
+            &             *darkMatterHaloScale_%radiusVirial(node)
+       if (hotHalo%outerRadiusValue() < radiusOuterMinimum) then
+          call hotHalo%outerRadiusSet(radiusOuterMinimum)
           ! Indicate that ODE evolution should continue after this state change.
           if (status == GSL_Success) status=GSL_Continue
        end if

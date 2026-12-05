@@ -41,8 +41,8 @@ program Tests_Sigma
   use :: Unit_Tests                          , only : Assert                                  , Unit_Tests_Begin_Group                 , Unit_Tests_End_Group                       , Unit_Tests_Finish
   implicit none
   integer                                                                                  , parameter :: massCount                              =10
-  double precision                                                                         , parameter :: massMaximum                            =1.0d15                , massMinimum                              =1.0d6
-  double precision                                          , dimension(massCount         )            :: mass                                                          , massFromSigma                                  , &
+  double precision                                                                         , parameter :: massMaximum                            =1.0d15                , massMinimum                                  =1.0d6
+  double precision                                          , dimension(massCount         )            :: mass                                                          , massFromSigma                                      , &
        &                                                                                                  sigma
   ! Masses at which σ(M) is tested for invariance under extension of the tabulation. Each is a whole decade, and so is a point
   ! of the absolute lattice to which the tabulation is pinned - the tabulated values are what extension preserves exactly, so it
@@ -60,35 +60,36 @@ program Tests_Sigma
   ! safety margin allows - leaving it in the fourth interval of the extended tabulation. None is on the lattice.
   integer                                                                                  , parameter :: massCountEdge                               =6
   double precision                                          , dimension(massCountEdge     ), parameter :: massEdge(massCountEdge)                     =[2.0d6,2.3d6,4.0d17,5.0d17,5.5d17,2.02d5]
-  double precision                                          , dimension(massCountEdge     )            :: sigmaEdgeNarrow                                                    , sigmaEdgeExtended                        , &
+  double precision                                          , dimension(massCountEdge     )            :: sigmaEdgeNarrow                                                    , sigmaEdgeExtended                            , &
        &                                                                                                  alphaEdgeNarrow                                                    , alphaEdgeExtended
   type            (darkMatterParticleCDM                   )                                           :: darkMatterParticleCDM_
   type            (cosmologyParametersSimple               )                                           :: cosmologyParameters_
   type            (cosmologyFunctionsMatterLambda          )                                           :: cosmologyFunctions_
   type            (linearGrowthCollisionlessMatter         )                                           :: linearGrowth_
-  type            (cosmologicalMassVarianceFilteredPower   )                                           :: cosmologicalMassVarianceLCDM_                                      , cosmologicalMassVarianceFilteredPower_   , &
+  type            (cosmologicalMassVarianceFilteredPower   )                                           :: cosmologicalMassVarianceLCDM_                                      , cosmologicalMassVarianceFilteredPower_       , &
        &                                                                                                  cosmologicalMassVarianceExtension_                                 , cosmologicalMassVarianceEdge_
   type            (powerSpectrumWindowFunctionSharpKSpace  )                                           :: powerSpectrumWindowFunctionSharpKSpace_
   type            (powerSpectrumWindowFunctionTopHat       )                                           :: powerSpectrumWindowFunctionLCDM_
   type            (powerSpectrumPrimordialPowerLaw         )                                           :: powerSpectrumPrimordialLCDM_                                       , powerSpectrumPrimordialPowerLaw_
   type            (transferFunctionIdentity                )                                           :: transferFunctionIdentity_
   type            (transferFunctionEisensteinHu1999        )                                           :: transferFunctionLCDM_
-  type            (powerSpectrumPrimordialTransferredSimple)                                           :: powerSpectrumPrimordialTransferredLCDM_                            , powerSpectrumPrimordialTransferredSimple_, &
+  type            (powerSpectrumPrimordialTransferredSimple)                                           :: powerSpectrumPrimordialTransferredLCDM_                            , powerSpectrumPrimordialTransferredSimple_    , &
        &                                                                                                  powerSpectrumPrimordialTransferredExtension_                       , powerSpectrumPrimordialTransferredEdge_
-  type            (powerSpectrumNormalizerSigma8           )                                           :: powerSpectrumNormalizerLCDM_                                       , powerSpectrumNormalizerSimple_           , &
+  type            (powerSpectrumNormalizerSigma8           )                                           :: powerSpectrumNormalizerLCDM_                                       , powerSpectrumNormalizerSimple_               , &
        &                                                                                                  powerSpectrumNormalizerExtension_                                  , powerSpectrumNormalizerEdge_
   ! Masses at which the time gradient of the root-variance of the peak-background split class is tested against a finite
   ! difference. All are below the environment mass, so that the conditional variance is non-zero.
   integer                                                                                  , parameter :: massCountTime                               =3
   double precision                                          , dimension(massCountTime     ), parameter :: massTime(massCountTime)                     =[1.0d10,1.0d12,1.0d13]
   double precision                                                                         , parameter :: stepLogarithmicTime                         =1.0d-2
-  double precision                                          , dimension(massCountTime     )            :: gradientTimeAnalytic                                               , gradientTimeNumerical
-  type            (cosmologicalMassVarianceArtificialHalos )                                           :: cosmologicalMassVarianceArtificialHalos_
+  double precision                                          , dimension(massCountTime     )            :: gradientTimeAnalytic                                               , gradientTimeNumerical                        , &
+       &                                                                                                  growthArtificialHalos                                              , growthArtificialHalosUnity
+  type            (cosmologicalMassVarianceArtificialHalos )                                           :: cosmologicalMassVarianceArtificialHalos_                           , cosmologicalMassVarianceArtificialHalosUnity_
   type            (cosmologicalMassVariancePeakBackgroundSplit)                                        :: cosmologicalMassVariancePeakBackgroundSplit_
   type            (haloEnvironmentFixed                    )                                           :: haloEnvironmentFixed_
   double precision                                                                                     :: timeGradient
   integer                                                                                              :: iMass
-  double precision                                                                                     :: mass8                                                              , radius8                                  , &
+  double precision                                                                                     :: mass8                                                              , radius8                                      , &
        &                                                                                                  sigma8                                                             , sigmaForce
 
   ! Initialize error handling.
@@ -396,9 +397,7 @@ program Tests_Sigma
   cosmologicalMassVariancePeakBackgroundSplit_=cosmologicalMassVariancePeakBackgroundSplit(                                                                    &
        &                                                                                   factorMassEnvironment    =1.0d0                                   , &
        &                                                                                   haloEnvironment_         =haloEnvironmentFixed_                   , &
-       &                                                                                   cosmologicalMassVariance_=cosmologicalMassVarianceArtificialHalos_, &
-       &                                                                                   cosmologyParameters_     =cosmologyParameters_                    , &
-       &                                                                                   cosmologyFunctions_      =cosmologyFunctions_                       &
+       &                                                                                   cosmologicalMassVariance_=cosmologicalMassVarianceArtificialHalos_  &
        &                                                                                  )
   timeGradient=cosmologyFunctions_%cosmicTime(1.0d0/(1.0d0+0.5d0))
   do iMass=1,massCountTime
@@ -411,6 +410,30 @@ program Tests_Sigma
           &                       /stepLogarithmicTime
   end do
   call Assert('dlogσ/dlogt of the peak-background split conditional variance matches a finite difference',gradientTimeAnalytic,gradientTimeNumerical,relTol=1.0d-3)
+  ! Check that the peak-background split leaves σ₈ - which is the cosmological value - unchanged. The environment mass is less than
+  ! that corresponding to 8h⁻¹Mpc, such that the conditional variance on that scale is zero.
+  call Assert('σ₈ is unchanged by the peak-background split',cosmologicalMassVariancePeakBackgroundSplit_%sigma8(),cosmologicalMassVarianceLCDM_%sigma8(),relTol=1.0d-6)
+  ! Check that the artificial halos class reports mass-dependent growth of the variance exactly when the growth it computes is
+  ! mass-dependent. The decorated LCDM variance grows as D(t), independent of mass. The artificial term grows as D^β(t), so the
+  ! growth of the total variance, σ(M,t)/σ(M,t₀), depends on mass for β=2, but not for β=1.
+  cosmologicalMassVarianceArtificialHalosUnity_=cosmologicalMassVarianceArtificialHalos   (                                                         &
+       &                                                                                   massZeroPoint            =1.0d13                       , &
+       &                                                                                   exponentMass             =-0.8d0                       , &
+       &                                                                                   exponentGrowthFactor     =+1.0d0                       , &
+       &                                                                                   cosmologicalMassVariance_=cosmologicalMassVarianceLCDM_, &
+       &                                                                                   cosmologyFunctions_      =cosmologyFunctions_          , &
+       &                                                                                   linearGrowth_            =linearGrowth_                  &
+       &                                                                                  )
+  do iMass=1,massCountTime
+     growthArtificialHalos     (iMass)=+cosmologicalMassVarianceArtificialHalos_     %rootVariance(massTime(iMass),timeGradient                         ) &
+          &                            /cosmologicalMassVarianceArtificialHalos_     %rootVariance(massTime(iMass),cosmologyFunctions_%cosmicTime(1.0d0))
+     growthArtificialHalosUnity(iMass)=+cosmologicalMassVarianceArtificialHalosUnity_%rootVariance(massTime(iMass),timeGradient                         ) &
+          &                            /cosmologicalMassVarianceArtificialHalosUnity_%rootVariance(massTime(iMass),cosmologyFunctions_%cosmicTime(1.0d0))
+  end do
+  call Assert('artificial halos, β=1: growth of σ(M) is mass-independent'          ,growthArtificialHalosUnity                                                       ,spread(growthArtificialHalosUnity(1),1,massCountTime),relTol=1.0d-6)
+  call Assert('artificial halos, β=1: growth of σ(M) is reported mass-independent' ,cosmologicalMassVarianceArtificialHalosUnity_%growthIsMassDependent()                                                                  ,.false.      )
+  call Assert('artificial halos, β=2: growth of σ(M) is mass-dependent'            ,abs(growthArtificialHalos(massCountTime)/growthArtificialHalos(1)-1.0d0) > 1.0d-2                                                      ,.true.       )
+  call Assert('artificial halos, β=2: growth of σ(M) is reported mass-dependent'   ,cosmologicalMassVarianceArtificialHalos_     %growthIsMassDependent()                                                                  ,.true.       )
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

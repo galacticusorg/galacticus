@@ -1647,6 +1647,7 @@ jobs:
         tests.gaunt_factors.exe
         tests.cooling_functions.exe
         tests.cooling_function_molecular_hydrogen_Galli_Palla.exe
+        tests.cooling_function_CIE_file.exe
         tests.accretion_disks.exe
         tests.mass_accretion_history.Hearin2021.exe
         tests.mass_accretion_history.Hearin2021_stochastic.exe
@@ -1658,6 +1659,7 @@ jobs:
         tests.satellite_orbit_rates.exe
         tests.satellite_merging_timescale_Jiang2008.exe
         tests.satellite_merging_timescale_Poulton2021.exe
+        tests.satellites.merging_timescale_random.exe
         tests.satellite_tidal_heating_rate.exe
         tests.dark_matter_profiles.heated.exe
         tests.dark_matter_profiles.heated_tidal_NFW.exe
@@ -1667,6 +1669,7 @@ jobs:
         tests.dark_matter_profiles.finite_resolution.exe
         tests.dark_matter_profiles.Zhao1996.exe
         tests.mass_distributions.Zhao1996_limits.exe
+        tests.mass_distributions.scaler_dimensionless.exe
         tests.mass_distributions.Shi2016_self_similarity.exe
         tests.mass_distributions.Zhao1996_dispersion.exe
         tests.mass_distributions.Einasto_Burkert.exe
@@ -1735,6 +1738,8 @@ jobs:
       executable: ${{ matrix.executable }}
       enabled: ${{ !contains(fromJSON(needs.Plan.outputs.skipEntries), matrix.executable) }}
       artifact: test-exec-${{ matrix.executable }}
+      # tests.merger_tree_branching.exe takes from two to more than three hours, depending on the runner.
+      timeoutMinutes: ${{ matrix.executable == 'tests.merger_tree_branching.exe' && 360 || 180 }}
     secrets: inherit
   ### Test equilibrium iteration limits using the already-built physical-reference executable
   Equilibrium-Iteration-Limit:
@@ -1923,6 +1928,7 @@ jobs:
                 test-concentration-Ludlow2016.py,
                 test-concentration-Ludlow2014.py,
                 test-concentration-Johnson2021.py,
+                test-schneider2015-concentration-definition-cosmology.py,
                 test-tidallyTruncatedNFWFit.py,
                 test-constraint-deterministic-spins.py,
                 test-constraint-mass-function.py,
@@ -2018,6 +2024,7 @@ jobs:
                 test-pruneLightcone.py,
                 test-position-interpolated-branch-jump.py,
                 test-position-interpolated-orphan-decay.py,
+                test-orphan-velocity-dispersion.py,
                 test-soliton-coremass.py,
                 test-soliton-satellite-merging.py,
                 test-promptCuspNFW.py,
@@ -2049,6 +2056,7 @@ jobs:
                 test-parameter-resolver.py,
                 test-parametersGraphCheck.py,
                 test-prompt-cusps-unformed.py,
+                test-halo-mass-function-massive-halos.py,
                 test-galaxy-merger-tree-star-formation.py,
                 test-radius-specifiers-soliton.py,
                 test-radius-specifiers-zero.py,
@@ -2295,6 +2303,7 @@ jobs:
                 testSuite/regressions/constrainedTreeImpossible.py,
                 testSuite/regressions/ignoreWellOrdering.xml,
                 testSuite/regressions/johnson2021CorrelatedDeviatesWithRegrid.xml,
+                testSuite/regressions/kaur2018StallingCoredHost.xml,
                 testSuite/regressions/starFormationHistoryOutputStateAdvance.xml ]
     uses: ./.github/workflows/testModel.yml
     with:

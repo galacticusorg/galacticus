@@ -160,8 +160,14 @@ contains
     class           (coordinate                      ), intent(in   )          :: coordinates
     class           (massDistributionClass           ), intent(inout), target  :: massDistribution_ , massDistributionEmbedding
     class           (massDistributionClass           )               , pointer :: massDistribution__
-    double precision                                                           :: radius
+    double precision                                                           :: radius            , gravitationalConstant_
     
+    ! Use G=1 for dimensionless mass distributions.
+    if (massDistributionEmbedding%isDimensionless()) then
+       gravitationalConstant_=1.0d0
+    else
+       gravitationalConstant_=gravitationalConstant_internal
+    end if
     massDistribution__ => massDistribution_
     if (associated(massDistribution__,massDistributionEmbedding)) then
        ! For the case of a self-gravitating NFW distribution we have an analytic solution for the velocity dispersion.
@@ -219,7 +225,7 @@ contains
          if (radiusScaleFree < radiusScaleFreeTiny) then
             ! Series solution for small radii.
             jeansIntegralSoliton=+Pi                                                 &
-                 &               *gravitationalConstant_internal                     &
+                 &               *gravitationalConstant_                             &
                  &               *massDistributionEmbedding%radiusCore           **2 &
                  &               *massDistributionEmbedding%densitySolitonCentral**2 &
                  &               *(                                                  &
@@ -232,7 +238,7 @@ contains
             radiusFactor        =+coefficientCore                                    &
                  &               *radiusScaleFree**2
             jeansIntegralSoliton=+Pi                                                 &
-                 &               *gravitationalConstant_internal                     &
+                 &               *gravitationalConstant_                             &
                  &               *massDistributionEmbedding%radiusCore           **2 &
                  &               *massDistributionEmbedding%densitySolitonCentral**2 &
                  &               /2.003828736d10                                     &
@@ -352,14 +358,14 @@ contains
          velocityDispersionSquareNFW=+velocityDispersionSquareNFW                          &
               &                      *4.0d0                                                &
               &                      *Pi                                                   &
-              &                      *gravitationalConstant_internal                       &
+              &                      *gravitationalConstant_                               &
               &                      *massDistributionEmbedding%densityNormalizationNFW    &
               &                      *massDistributionEmbedding%radiusScale            **2
          ! Add on the correction term for the difference in the mass of the soliton and the mass of the NFW profile within the soliton radius.
          if (radiusScaleFree > nfwMaximumRadiusForExactSolution) then
             ! For very large radii use a series solution.
             velocityDispersionSquareNFW=+velocityDispersionSquareNFW                        &
-                 &                      -gravitationalConstant_internal                     &
+                 &                      -gravitationalConstant_                             &
                  &                      *(                                                  &
                  &                        -massDistributionEmbedding%massSolitionTransition &
                  &                        +massDistributionEmbedding%massNFWTransition      &
@@ -374,7 +380,7 @@ contains
          else
             ! For other radii use the exact solution.
             velocityDispersionSquareNFW=+velocityDispersionSquareNFW                        &
-                 &                      +gravitationalConstant_internal                     &
+                 &                      +gravitationalConstant_                             &
                  &                      *(                                                  &
                  &                        -massDistributionEmbedding%massSolitionTransition &
                  &                        +massDistributionEmbedding%massNFWTransition      &

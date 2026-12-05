@@ -533,3 +533,72 @@ def test_harvest_without_capability_markers(tmp_path):
     assert entry['requires'] == []
     assert entry['forwards'] == []
     assert all(o['withholds'] == [] for o in entry['objects'])
+
+
+# ---------------------------------------------------------------------------
+# What an implementation builds: hand-written calls, delegation, inline defaults
+# ---------------------------------------------------------------------------
+
+_BUILDS = textwrap.dedent("""
+    module M
+      !![
+      <myClass name="myClassChild">
+       <description>d.</description>
+       <allowedParameters>
+        <object variable="held_" name="otherClass" source="parameters" function="f" module="Functions_Global"/>
+        <object                  name="notAClass"  source="parameters"/>
+       </allowedParameters>
+      </myClass>
+      !!]
+      type, extends(myClassParent) :: myClassChild
+      end type myClassChild
+    contains
+      function childConstructorParameters(parameters) result(self)
+        type(myClassChild   ) :: self
+        type(inputParameters) :: parameters
+        class(otherClassClass), pointer :: inner_, plain_
+        !![
+        <objectBuilder class="otherClass" name="inner_" source="parameters" parameterName="inner">
+         <default>
+          <inner value="always"/>
+         </default>
+        </objectBuilder>
+        <objectBuilder class="otherClass" name="plain_" source="parameters"/>
+        !!]
+        CALL
+        return
+      end function childConstructorParameters
+      subroutine elsewhere(parameters)
+        type(inputParameters) :: parameters
+        other=myClassParent(parameters)
+      end subroutine elsewhere
+    end module M
+    """)
+
+
+def _harvest_builds(tmp_path, call):
+    path = tmp_path / 'impl.F90'
+    path.write_text(_BUILDS.replace('CALL', call))
+    return harvest_file(str(path), {'myClass', 'otherClass'}, str(tmp_path))[0]
+
+
+def test_harvest_records_objects_declared_in_allowed_parameters(tmp_path):
+    entry = _harvest_builds(tmp_path, 'self=myClassChild(1.0d0)')
+    # A name which is not that of a class is not an object which can be built.
+    assert entry['declaredObjects'] == [
+        {'class': 'otherClass', 'parameterName': 'otherClass', 'source': 'parameters',
+         'sourceElement': None, 'repeatable': False}]
+    # They are kept apart from the objects of the constructor's own builders.
+    assert [o['parameterName'] for o in entry['objects']] == ['inner', 'otherClass']
+
+
+def test_harvest_records_inline_default(tmp_path):
+    entry = _harvest_builds(tmp_path, 'self=myClassChild(1.0d0)')
+    defaults = {o['parameterName']: o['default'] for o in entry['objects']}
+    assert defaults == {'inner': {'inner': {'value': 'always'}}, 'otherClass': None}
+
+
+def test_harvest_records_delegation_to_the_parent_constructor(tmp_path):
+    # A call elsewhere in the file is not one by the constructor.
+    assert _harvest_builds(tmp_path, 'self=myClassChild(1.0d0)')['delegates'] is False
+    assert _harvest_builds(tmp_path, 'self%myClassParent=myClassParent(parameters)')['delegates'] is True

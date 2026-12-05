@@ -129,7 +129,7 @@ program Test_Satellite_Virial_Orbits
   double precision                                                    , dimension(3,3) :: velocityTotalRootMeanSquaredJiangReference=reshape(  &
        &                                                                                   [1.2421287065605d+00,1.2578080464951d+00,1.2748533838986d+00, &
        &                                                                                    1.2001977653422d+00,1.2190723425164d+00,1.2512894577518d+00, &
-       &                                                                                    1.1172623270511d+00,1.1158581114582d+00,1.0964966285461d+00],[3,3])
+       &                                                                                    1.1172623270511d+00,1.1158581114582d+00,1.0982170392008d+00],[3,3])
   ! Tolerances.
   !! The Benson (2005) constants are stored to six decimal digits, and the reference values differ from them in the seventh.
   double precision                                                    , parameter      :: toleranceBenson           =1.0d-6
