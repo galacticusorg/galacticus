@@ -5,6 +5,7 @@ import subprocess
 import sys
 import shutil
 import h5py
+import numpy as np
 import xml.etree.ElementTree as ET
 
 # Check that the CAMB and AxionCAMB interfaces can compute transfer functions at ten or more redshifts. Each interface stores
@@ -87,12 +88,15 @@ for code in ("CAMB","AxionCAMB"):
                 for redshiftSeeded in redshiftsSeeded:
                     darkMatter.copy("transferFunctionZ0.0000",f"transferFunctionZ{redshiftSeeded:.4f}")
     if status:
-        # Check that the file now holds transfer functions at all ten redshifts.
+        # Check that the file now holds transfer functions at all ten redshifts, and that those at the added redshifts were
+        # recomputed (they are no longer copies of that at z=0), so that the code was given all ten redshifts.
         fileNames = glob.glob(os.path.join(dynamicPathTest,"largeScaleStructure","transfer_function_*.hdf5"))
         with h5py.File(fileNames[0],"r") as transferFunctionFile:
-            countRedshifts = len(transferFunctionFile["darkMatter"].keys())
-        if countRedshifts == len(redshiftsSeeded)+2:
+            darkMatter     = transferFunctionFile["darkMatter"]
+            countRedshifts = len(darkMatter.keys())
+            countCopies    = sum(1 for redshiftSeeded in redshiftsSeeded if np.array_equal(darkMatter[f"transferFunctionZ{redshiftSeeded:.4f}"][:],darkMatter["transferFunctionZ0.0000"][:]))
+        if countRedshifts == len(redshiftsSeeded)+2 and countCopies == 0:
             print(f"SUCCESS: {code} transfer functions computed at {countRedshifts} redshifts")
         else:
-            print(f"FAILED: {code} transfer function file holds {countRedshifts} redshifts, expected {len(redshiftsSeeded)+2}")
+            print(f"FAILED: {code} transfer function file holds {countRedshifts} redshifts (expected {len(redshiftsSeeded)+2}), of which {countCopies} added redshifts were not recomputed (expected 0)")
     shutil.rmtree(dynamicPathTest,ignore_errors=True)
