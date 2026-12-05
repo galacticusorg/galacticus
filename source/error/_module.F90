@@ -104,8 +104,10 @@ module Error
   <constant variable="Kernel_SIG_IGN"      kernelSymbol="SIG_IGN"      kernelHeader="signal" kernelSymbolPointer="true" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man2/signal.2.html" description="Signal handler which causes a signal to be ignored, as an integer (the form in which the Signal() intrinsic accepts it)." group="Kernel"/>
   !!]
   
-  ! Time to wait after errors under MPI.
-  integer                    :: errorWaitTime          =86400
+  ! Time to wait after errors under MPI. This is replaced by the value of the `errorWaitTime` parameter once the parameter file
+  ! has been read, so it applies only to errors before then (in parsing the parameter file, for example). It matches the default
+  ! of that parameter, so that such an error ends the run, rather than leaving every MPI process asleep.
+  integer                    :: errorWaitTime          =0
 
   ! Count of attempts to end the run, by fatal errors and by handlers of terminating signals (SIGINT, SIGTERM, and SIGXCPU). Only
   ! the first attempt proceeds to end the run. A terminating signal is often sent twice - GNU `timeout` signals both the process
