@@ -118,7 +118,7 @@ contains
     Perform feedback from stars in a spheroid.
     !!}
     use :: Abundances_Structure          , only : abundances         , zeroAbundances
-    use :: Galacticus_Nodes              , only : propertyInactive   , nodeComponentSpheroid, nodeComponentHotHalo
+    use :: Galacticus_Nodes              , only : propertyInactive   , nodeComponentSpheroid, nodeComponentCGM
     use :: Histories                     , only : history
     use :: Stellar_Luminosities_Structure, only : stellarLuminosities
     implicit none
@@ -128,7 +128,7 @@ contains
     procedure       (interruptTask                       ), intent(inout), pointer :: functionInterrupt
     integer                                               , intent(in   )          :: propertyType
     class           (nodeComponentSpheroid               )               , pointer :: spheroid
-    class           (nodeComponentHotHalo                )               , pointer :: hotHalo
+    class           (nodeComponentCGM                    )               , pointer :: CGM
     double precision                                      , parameter              :: radiusMinimum           =1.0d-12 ! ⎫
     double precision                                      , parameter              :: massMinimum             =1.0d-06 ! ⎬ Minimum absolute scales for physically plausible spheroids.
     double precision                                      , parameter              :: angularMomentumMinimum  =1.0d-20 ! ⎭
@@ -196,12 +196,12 @@ contains
        else
           rateAbundancesOutflow=zeroAbundances
        end if
-       hotHalo => node%hotHalo()
-       call hotHalo %           outflowingMassRate( rateMassOutflowTotal      *fractionEjected)
+       CGM => node%CGM()
+       call CGM     %           outflowingMassRate( rateMassOutflowTotal      *fractionEjected)
        call spheroid%                  massGasRate(-rateMassOutflowTotal                      )
-       call hotHalo %outflowingAngularMomentumRate( rateAngularMomentumOutflow*fractionEjected)
+       call CGM     %outflowingAngularMomentumRate( rateAngularMomentumOutflow*fractionEjected)
        call spheroid%          angularMomentumRate(-rateAngularMomentumOutflow                )
-       call hotHalo %     outflowingAbundancesRate( rateAbundancesOutflow     *fractionEjected)
+       call CGM     %     outflowingAbundancesRate( rateAbundancesOutflow     *fractionEjected)
        call spheroid%            abundancesGasRate(-rateAbundancesOutflow                     )
     end if
     return

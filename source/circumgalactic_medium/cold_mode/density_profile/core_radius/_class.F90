@@ -30,10 +30,13 @@ module Circumgalactic_Medium_Cold_Mode_Density_Core_Radii
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloColdModeCoreRadii</name>
-   <descriptiveName>Cold Mode Hot Halo Mass Distributions Core Radii</descriptiveName>
+   <name>circumgalacticMediumColdModeCoreRadius</name>
+   <descriptiveName>Circumgalactic Medium Cold Mode Core Radii</descriptiveName>
    <description>
-   Class providing the core radius (in Mpc) for cored cold-mode hot halo density profiles. Analogous to the :galacticus-class:`hotHaloMassDistributionCoreRadiusClass` for the hot component, this sets the inner flattening radius for the cold-mode gas distribution. The core radius may be expressed, for example, as a fraction of a characteristic halo length scale (e.g. virial radius) and affects the central density and cooling rate of the cold-mode component.
+   Class providing the core radius (in Mpc) for cored cold-mode hot halo density profiles. Analogous to the
+   :galacticus-class:`circumgalacticMediumCoreRadiusClass` for the hot component, this sets the inner flattening radius for the
+   cold-mode gas distribution. The core radius may be expressed, for example, as a fraction of a characteristic halo length scale
+   (e.g. virial radius) and affects the central density and cooling rate of the cold-mode component.
    </description>
    <default>virialFraction</default>
    <method name="radius" >

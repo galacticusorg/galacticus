@@ -26,7 +26,7 @@ double precision function Node_Component_CGM_Standard_Mass_Baryonic(self) result
   Return the baryonic mass for the hot halo standard component.
   !!}
   implicit none
-  class(nodeComponentHotHaloStandard), intent(inout) :: self
+  class(nodeComponentCGMStandard), intent(inout) :: self
 
   massBaryonic=+max(0.0d0,self%mass         ()) &
        &       +max(0.0d0,self%outflowedMass())

@@ -119,7 +119,7 @@ contains
     allocate(self%radiation)
     !![
     <referenceConstruct isResult="yes" owner="self" object="radiation" constructor="radiationFieldCosmicMicrowaveBackground(cosmologyFunctions_)"/>
-    <addMetaProperty component="hotHalo" name="energyRadiatedBensonBower2010" isEvolvable="yes" id="self%energyRadiatedID"/>
+    <addMetaProperty component="CGM" name="energyRadiatedBensonBower2010" isEvolvable="yes" id="self%energyRadiatedID"/>
     !!]
     return
   end function bensonBower2010ConstructorInternal
@@ -144,13 +144,13 @@ contains
     !!{RST
     Returns the time available for cooling (in units of Gyr).
     !!}
-    use :: Galacticus_Nodes         , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes         , only : nodeComponentCGM
     use :: Cooling_Benson_Bower_2010, only : coolingBensonBower2010Properties
     implicit none
     class           (coolingTimeAvailableBensonBower2010), intent(inout)           :: self
     type            (treeNode                           ), intent(inout)           :: node
     double precision                                     , intent(in   ), optional :: time
-    class           (nodeComponentHotHalo               ), pointer                 :: hotHalo
+    class           (nodeComponentCGM               )    , pointer                 :: CGM
     double precision                                                               :: numberDensityHydrogen, coolingFunction, &
          &                                                                            countParticles
     !$GLC attributes unused :: time
@@ -160,16 +160,16 @@ contains
        return
     end if
     ! Compute the time available for cooling (Benson & Bower 2010; eqn. 16).
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     if (coolingFunction > 0.0d0) then
        ! Note that the "cooling function" here is λ(T,Z) = Λ(T,Z) nₕ², where Λ(T,Z) is the usual cooling function and nₕ is the
        ! number density of hydrogen atoms. We want to evaluate the integral ∫ dt Λ(T,Z) nₕ N where N is the total number of
        ! particles in the halo. This can be written as ∫ dt λ(T,Z) nₕ⁻¹ N.
-       bensonBower2010TimeAvailable=+hotHalo%floatRank0MetaPropertyGet(self%energyRadiatedID) &
-            &                       /coolingFunction                                          &
-            &                       *numberDensityHydrogen                                    &
+       bensonBower2010TimeAvailable=+CGM%floatRank0MetaPropertyGet(self%energyRadiatedID) &
+            &                       /coolingFunction                                      &
+            &                       *numberDensityHydrogen                                &
             &                       /countParticles
-    else if (hotHalo%floatRank0MetaPropertyGet(self%energyRadiatedID) == 0.0d0) then
+    else if (CGM%floatRank0MetaPropertyGet(self%energyRadiatedID) == 0.0d0) then
        bensonBower2010TimeAvailable=+0.0d0
     else
        bensonBower2010TimeAvailable=+huge(0.0d0)

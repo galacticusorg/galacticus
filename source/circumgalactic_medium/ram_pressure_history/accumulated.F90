@@ -25,16 +25,16 @@
   !!}
 
   !![
-  <hotHaloRamPressureHistory name="hotHaloRamPressureHistoryAccumulated" docformat="rst">
+  <circumgalacticMediumRamPressureHistory name="circumgalacticMediumRamPressureHistoryAccumulated" docformat="rst">
    <description>
    A hot halo ram pressure history class which returns the running maximum, :math:`P`, and time integral, :math:`I`, of the ram
    pressure accumulated along the satellite's orbit by the :galacticus-class:`nodeOperatorRamPressureHistory` node operator,
    which must be included in the model (and which itself requires a satellite component, such as the ``orbiting`` component,
    which tracks the satellite's position and velocity). Any decay of :math:`P` and :math:`I` is controlled by that operator.
    </description>
-  </hotHaloRamPressureHistory>
+  </circumgalacticMediumRamPressureHistory>
   !!]
-  type, extends(hotHaloRamPressureHistoryClass) :: hotHaloRamPressureHistoryAccumulated
+  type, extends(circumgalacticMediumRamPressureHistoryClass) :: circumgalacticMediumRamPressureHistoryAccumulated
      !!{RST
      Implementation of a hot halo ram pressure history class which returns the history accumulated by the
      :galacticus-class:`nodeOperatorRamPressureHistory` node operator.
@@ -44,29 +44,29 @@
    contains
      procedure :: forceMaximum        => accumulatedForceMaximum
      procedure :: forceTimeIntegrated => accumulatedForceTimeIntegrated
-  end type hotHaloRamPressureHistoryAccumulated
+  end type circumgalacticMediumRamPressureHistoryAccumulated
 
-  interface hotHaloRamPressureHistoryAccumulated
+  interface circumgalacticMediumRamPressureHistoryAccumulated
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureHistoryAccumulated` hot halo ram pressure history class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` hot halo ram pressure history class.
      !!}
      module procedure accumulatedConstructorParameters
      module procedure accumulatedConstructorInternal
-  end interface hotHaloRamPressureHistoryAccumulated
+  end interface circumgalacticMediumRamPressureHistoryAccumulated
 
 contains
 
   function accumulatedConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureHistoryAccumulated` hot halo ram pressure history class which builds
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` hot halo ram pressure history class which builds
     the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type(hotHaloRamPressureHistoryAccumulated)                :: self
-    type(inputParameters                     ), intent(inout) :: parameters
+    type(circumgalacticMediumRamPressureHistoryAccumulated)                :: self
+    type(inputParameters                                  ), intent(inout) :: parameters
 
-    self=hotHaloRamPressureHistoryAccumulated()
+    self=circumgalacticMediumRamPressureHistoryAccumulated()
     !![
     <inputParametersValidate source="parameters"/>
     !!]
@@ -75,10 +75,10 @@ contains
 
   function accumulatedConstructorInternal() result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloRamPressureHistoryAccumulated` hot halo ram pressure history class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` hot halo ram pressure history class.
     !!}
     implicit none
-    type(hotHaloRamPressureHistoryAccumulated) :: self
+    type(circumgalacticMediumRamPressureHistoryAccumulated) :: self
 
     !![
     <addMetaProperty component="satellite" name="ramPressureTimeIntegrated" id="self%ramPressureTimeIntegratedID" isEvolvable="yes" isCreator="no"/>
@@ -94,9 +94,9 @@ contains
     !!}
     use :: Galacticus_Nodes, only : nodeComponentSatellite
     implicit none
-    class(hotHaloRamPressureHistoryAccumulated), intent(inout) :: self
-    type (treeNode                            ), intent(inout) :: node
-    class(nodeComponentSatellite              ), pointer       :: satellite
+    class(circumgalacticMediumRamPressureHistoryAccumulated), intent(inout) :: self
+    type (treeNode                                         ), intent(inout) :: node
+    class(nodeComponentSatellite                           ), pointer       :: satellite
 
     if (node%isSatellite()) then
        satellite               => node     %satellite                (                         )
@@ -114,9 +114,9 @@ contains
     !!}
     use :: Galacticus_Nodes, only : nodeComponentSatellite
     implicit none
-    class(hotHaloRamPressureHistoryAccumulated), intent(inout) :: self
-    type (treeNode                            ), intent(inout) :: node
-    class(nodeComponentSatellite              ), pointer       :: satellite
+    class(circumgalacticMediumRamPressureHistoryAccumulated), intent(inout) :: self
+    type (treeNode                                         ), intent(inout) :: node
+    class(nodeComponentSatellite                           ), pointer       :: satellite
 
     if (node%isSatellite()) then
        satellite                      => node     %satellite                (                                )
