@@ -1954,6 +1954,7 @@ jobs:
                 test-output.py,
                 test-output-references.py,
                 test-output-times.py,
+                test-output-forests-starting-at-output-times.py,
                 test-output-tree-contiguousity.py,
                 test-output-variable-length-datasets.py,
                 test-output-list-extractor-top-level.py,

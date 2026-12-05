@@ -858,9 +858,17 @@ contains
           ! For new trees, if the earliest time in the tree exactly coincides with an output
           ! time, then process the tree to that output. This ensures that we include all
           ! halos from this time in the output, even though they will be devoid of any
-          ! galaxies.
-          if (treeIsNew .and. iOutput > 1) then
-             if (treeTimeEarliest == self%outputTimes_%time(iOutput-1)) iOutput=iOutput-1
+          ! galaxies. If the earliest time is at (or after) the final output time there is no next output time, and
+          ! `timeNext()` returns a negative index, so that case is checked separately.
+          if (treeIsNew) then
+             if      (iOutput > 1                                                          ) then
+                if (treeTimeEarliest == self%outputTimes_%time(iOutput-1)) iOutput=iOutput-1
+             else if (iOutput < 0                     .and. self%outputTimes_%count() > 0  ) then
+                if (treeTimeEarliest == self%outputTimes_%time(self%outputTimes_%count())) then
+                   iOutput       =self%outputTimes_%count()
+                   outputTimeNext=treeTimeEarliest
+                end if
+             end if
           end if
           ! Resumed trees must always be allowed to evolve - since they by definition were not finished (otherwise they would
           ! not have been suspended).
