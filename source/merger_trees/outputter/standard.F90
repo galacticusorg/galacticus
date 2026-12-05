@@ -1576,10 +1576,11 @@ contains
        self%outputGroups(indexOutput)%doubleAttributesWritten =.false.
        ! Record the "type" of output for this group.
        call self%outputGroups(indexOutput)%hdf5Group%writeAttribute(enumerationOutputGroupTypeDecode(outputType,includePrefix=.false.),'outputType')
-       ! Add the time to this group. For trajectory output the group accumulates records spanning a range of times, so a single
-       ! time attribute would be meaningless - the time of each record is instead available on a per-record basis via the
-       ! `nodePropertyExtractorTime` property extractor.
-       if (outputType == outputGroupTypeTrajectory) then
+       ! Add the time to this group. For trajectory output the group accumulates records spanning a range of times, and for
+       ! lightcone output each node is output at the time at which it crosses the lightcone, so in either case a single time
+       ! attribute would be meaningless - the time of each record is instead available on a per-record basis via the
+       ! `nodePropertyExtractorTime` property extractor (and the redshift via `nodePropertyExtractorRedshift`).
+       if (outputType == outputGroupTypeTrajectory .or. outputType == outputGroupTypeLightcone) then
           call self%outputGroups(indexOutput)%hdf5Group%writeAttribute(gigaYear        ,'timeUnitInSI'          )
           call self%outputGroups(indexOutput)%hdf5Group%writeAttribute(megaParsec      ,'distanceUnitInSI'      )
        else
