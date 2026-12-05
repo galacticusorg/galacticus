@@ -292,12 +292,12 @@ contains
     !!]
 
     !![
-    <addMetaProperty component="darkMatterProfile" name="promptCuspAmplitude"       id="self%promptCuspAmplitudeID"     isEvolvable="no" isCreator="yes"/>
-    <addMetaProperty component="darkMatterProfile" name="promptCuspMass"            id="self%promptCuspMassID"          isEvolvable="no" isCreator="yes"/>
-    <addMetaProperty component="darkMatterProfile" name="promptCuspNFWY"            id="self%promptCuspNFWYID"          isEvolvable="no" isCreator="yes"/>
-    <addMetaProperty component="darkMatterProfile" name="promptCuspNFWScale"        id="self%promptCuspNFWScaleID"      isEvolvable="no" isCreator="yes"/>
-    <addMetaProperty component="darkMatterProfile" name="promptCuspNFWDensity"      id="self%promptCuspNFWDensityID"    isEvolvable="no" isCreator="yes"/>
-    <addMetaProperty component="darkMatterProfile" name="promptCuspNFWGrowthRateID" id="self%promptCuspNFWGrowthRateID" isEvolvable="no" isCreator="yes"/>
+    <addMetaProperty component="darkMatterProfile" name="promptCuspAmplitude"     id="self%promptCuspAmplitudeID"     isEvolvable="no" isCreator="yes"/>
+    <addMetaProperty component="darkMatterProfile" name="promptCuspMass"          id="self%promptCuspMassID"          isEvolvable="no" isCreator="yes"/>
+    <addMetaProperty component="darkMatterProfile" name="promptCuspNFWY"          id="self%promptCuspNFWYID"          isEvolvable="no" isCreator="yes"/>
+    <addMetaProperty component="darkMatterProfile" name="promptCuspNFWScale"      id="self%promptCuspNFWScaleID"      isEvolvable="no" isCreator="yes"/>
+    <addMetaProperty component="darkMatterProfile" name="promptCuspNFWDensity"    id="self%promptCuspNFWDensityID"    isEvolvable="no" isCreator="yes"/>
+    <addMetaProperty component="darkMatterProfile" name="promptCuspNFWGrowthRate" id="self%promptCuspNFWGrowthRateID" isEvolvable="no" isCreator="yes"/>
     !!]
     self%growthIsWavenumberDependent=self%linearGrowth_%isWavenumberDependent()
     ! Register the label used to identify halos in which no prompt cusp can form and which, therefore, can not themselves have
@@ -1196,7 +1196,7 @@ contains
     !$omp threadprivate(finder,finderInitialized)
     double precision                                                          :: densityScale             , y
 
-    ! Primary progenitors do not evolve.
+    ! Only primary progenitors evolve.
     if (.not.node%isPrimaryProgenitor()) return
     ! Initialize the root finder.
     if (.not.finderInitialized) then

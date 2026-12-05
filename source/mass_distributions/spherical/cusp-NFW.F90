@@ -216,7 +216,7 @@ contains
        self%y                   =y
     else
        self%y                   =0.0d0
-       call Error_Report('no means to determinecusp amplitude' //{introspection:location})
+       call Error_Report('no means to determine cusp amplitude'//{introspection:location})
     end if
     ! Determine scale radius.
     if      (                            &
