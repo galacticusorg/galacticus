@@ -24,7 +24,6 @@ An implementation of the hot halo mass distribution class which uses the "hydros
 !!}
 
   use :: Circumgalactic_Medium_Mass_Distributions_Core_Radii, only : circumgalacticMediumCoreRadiusClass
-  use :: Circumgalactic_Medium_Temperature_Profiles         , only : circumgalacticMediumTemperatureProfile, circumgalacticMediumTemperatureProfileClass
 
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionEnzoHydrostatic" docformat="rst">
@@ -33,10 +32,13 @@ An implementation of the hot halo mass distribution class which uses the "hydros
 
    .. math::
 
-      \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1} r^{-1} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}
-      r_\mathrm{core}^{-1} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
+      \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1}(r) r^{-3} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}(r_\mathrm{core})
+      r_\mathrm{core}^{-3} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
 
-   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
+   (For a temperature :math:`T(r) = \mathrm{G} M(&lt;r) \mu m_\mathrm{H}/3 \mathrm{k}_\mathrm{B} r`, hydrostatic equilibrium gives
+   :math:`\mathrm{d}\ln(\rho T)/\mathrm{d}\ln r = -3` for any :math:`M(r)`, so that :math:`\rho \propto T^{-1} r^{-3}`.) The
+   temperature profile, :math:`T(r)`, is that of the :galacticus-class:`circumgalacticMediumTemperatureProfile` used by the
+   :term:`CGM` component. The core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
    :galacticus-class:`circumgalacticMediumCoreRadius`). The profile is normalized such that the current mass in the hot gas
    profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO`
    hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
@@ -48,8 +50,7 @@ An implementation of the hot halo mass distribution class which uses the "hydros
      An implementation of the hot halo mass distribution class which uses the "hydrostatic" profile used by the Enzo simulation code.
      !!}
      private
-     class(circumgalacticMediumTemperatureProfileClass), pointer :: circumgalacticMediumTemperatureProfile_ => null()
-     class(circumgalacticMediumCoreRadiusClass        ), pointer :: circumgalacticMediumCoreRadius_         => null()
+     class(circumgalacticMediumCoreRadiusClass), pointer :: circumgalacticMediumCoreRadius_ => null()
    contains
      final     ::        enzoHydrostaticDestructor
      procedure :: get => enzoHydrostaticGet
@@ -73,32 +74,28 @@ contains
     implicit none
     type (circumgalacticMediumMassDistributionEnzoHydrostatic)                :: self
     type (inputParameters                                    ), intent(inout) :: parameters
-    class(circumgalacticMediumTemperatureProfileClass        ), pointer       :: circumgalacticMediumTemperatureProfile_
     class(circumgalacticMediumCoreRadiusClass                ), pointer       :: circumgalacticMediumCoreRadius_
 
     !![
-    <objectBuilder class="circumgalacticMediumTemperatureProfile" name="circumgalacticMediumTemperatureProfile_" source="parameters"/>
-    <objectBuilder class="circumgalacticMediumCoreRadius"         name="circumgalacticMediumCoreRadius_"         source="parameters"/>
+    <objectBuilder class="circumgalacticMediumCoreRadius" name="circumgalacticMediumCoreRadius_" source="parameters"/>
     !!]
-    self=circumgalacticMediumMassDistributionEnzoHydrostatic(circumgalacticMediumTemperatureProfile_,circumgalacticMediumCoreRadius_)
+    self=circumgalacticMediumMassDistributionEnzoHydrostatic(circumgalacticMediumCoreRadius_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="circumgalacticMediumTemperatureProfile_"/>
-    <objectDestructor name="circumgalacticMediumCoreRadius_"        />
+    <objectDestructor name="circumgalacticMediumCoreRadius_"/>
     !!]
     return
   end function enzoHydrostaticConstructorParameters
 
-  function enzoHydrostaticConstructorInternal(circumgalacticMediumTemperatureProfile_,circumgalacticMediumCoreRadius_) result(self)
+  function enzoHydrostaticConstructorInternal(circumgalacticMediumCoreRadius_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` hot halo mass distribution class.
     !!}
     implicit none
     type (circumgalacticMediumMassDistributionEnzoHydrostatic)                        :: self
-    class(circumgalacticMediumTemperatureProfileClass        ), intent(in   ), target :: circumgalacticMediumTemperatureProfile_
     class(circumgalacticMediumCoreRadiusClass                ), intent(in   ), target :: circumgalacticMediumCoreRadius_
     !![
-    <constructorAssign variables="*circumgalacticMediumTemperatureProfile_, *circumgalacticMediumCoreRadius_"/>
+    <constructorAssign variables="*circumgalacticMediumCoreRadius_"/>
     !!]
 
     return
@@ -112,8 +109,7 @@ contains
     type(circumgalacticMediumMassDistributionEnzoHydrostatic), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%circumgalacticMediumTemperatureProfile_"/>
-    <objectDestructor name="self%circumgalacticMediumCoreRadius_"        />
+    <objectDestructor name="self%circumgalacticMediumCoreRadius_"/>
     !!]
     return
   end subroutine enzoHydrostaticDestructor

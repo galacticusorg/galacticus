@@ -36,7 +36,11 @@
   !![
   <nodeOperator name="nodeOperatorCGMCoolingHeating" docformat="rst">
    <description>
-   A node operator class that drives cooling-driven gas infall from the :term:`CGM` into a galaxy component and, optionally, heating-driven gas expulsion. ``component`` selects the destination (disk or spheroid); ``coolingFrom`` specifies whether angular momentum is computed from ``currentNode`` or ``formationNode``. Cooling rates and angular momenta are supplied by :galacticus-class:`coolingRateClass` and :galacticus-class:`coolingSpecificAngularMomentumClass`.
+   A node operator class that drives cooling-driven gas infall from the :term:`CGM` into a galaxy component and, optionally,
+   heating-driven gas expulsion. ``component`` selects the destination (disk or spheroid); ``coolingFrom`` specifies whether the
+   composition, infall radius and angular momentum of cooling gas are computed from ``currentNode`` or ``formationNode``. Cooling
+   rates and angular momenta are supplied by :galacticus-class:`coolingRateClass` and
+   :galacticus-class:`coolingSpecificAngularMomentumClass`.
 
    Any heating of the :term:`CGM` (supplied by a :galacticus-class:`circumgalacticMediumHeatingClass` object, e.g. from an active galactic nucleus) is converted to an equivalent mass rate
 
@@ -124,7 +128,12 @@ contains
       <name>coolingFrom</name>
       <defaultValue>var_str('currentNode')</defaultValue>
       <description>
-      Specifies whether the angular momentum of cooling gas should be computed from the ``currentNode`` or the ``formationNode``.
+      Specifies whether the properties of cooling gas should be computed from the ``currentNode`` or the ``formationNode``. This
+      selects the node whose hot halo supplies the composition of the cooling gas (its metal and chemical abundances are those of
+      that hot halo), and the node from which the infall radius (evaluated at the current time) and the specific angular momentum of
+      the cooling gas are computed. The mass cooling rate itself is always that given by the :galacticus-class:`coolingRateClass`
+      object for the current node, and the cooled mass, metals, chemicals and angular momentum are always removed from the hot halo of
+      the current node.
       </description>
       <source>parameters</source>
       <variable>coolingFrom</variable>

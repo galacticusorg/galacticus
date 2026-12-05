@@ -41,7 +41,7 @@
   !!]
   type, extends(cosmologicalMassVarianceClass) :: cosmologicalMassVarianceArtificialHalos
      !!{RST
-     A cosmological mass variance class that scales the variance from another class.
+     A cosmological mass variance class that adds variance due to artificial halos to the variance from another class.
      !!}
      private
      class           (cosmologicalMassVarianceClass), pointer :: cosmologicalMassVariance_ => null()
@@ -256,14 +256,14 @@ contains
     double precision                                                         :: varianceOriginal, varianceArtificial
 
     call self%cosmologicalMassVariance_%rootVarianceAndLogarithmicGradient(mass,time,rootVariance,rootVarianceLogarithmicGradient)
-    varianceOriginal              =+self%cosmologicalMassVariance_%rootVariance(mass,time)** 2
+    varianceOriginal              =+rootVariance**2
     varianceArtificial            =+(                                                                                         &
          &                           +     mass                                                                               &
          &                           /self%massZeroPoint                                                                      &
          &                          )**self%exponentMass                                                                      &
          &                         *self%linearGrowth_            %value       (     time)**(2.0d0*self%exponentGrowthFactor)
     rootVarianceLogarithmicGradient=+(                                                                                                    &
-         &                            +varianceOriginal  *self%cosmologicalMassVariance_%rootVarianceLogarithmicGradient(mass,time)       &
+         &                            +varianceOriginal  *rootVarianceLogarithmicGradient                                                 &
          &                            +varianceArtificial*self%exponentMass                                                        /2.0d0 &
          &                           )                                                                                                    &
          &                          /(                                                                                                    &
