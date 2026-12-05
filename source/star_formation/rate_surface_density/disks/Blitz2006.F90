@@ -86,6 +86,9 @@
 
    where we assume :math:`h_\star/R_\mathrm{disk}=`\ ``[heightToRadialScaleDisk]``.
    </description>
+   <stateStorable>
+    <exclude variables="massDistributionDiskGaseous_, massDistributionDiskStellar_"/>
+   </stateStorable>
   </starFormationRateSurfaceDensityDisks>
   !!]
   type, extends(starFormationRateSurfaceDensityDisksClass) :: starFormationRateSurfaceDensityDisksBlitz2006
@@ -93,22 +96,25 @@
      Implementation of the :cite:t:`blitz_role_2006` star formation rate surface density law for galactic disks.
      !!}
      private
-     integer         (kind_int8        ) :: lastUniqueID
-     logical                             :: factorsComputed               , assumeMonotonicSurfaceDensity      , &
-          &                                 isExponentialDisk
-     double precision                    :: heightToRadialScaleDisk       , pressureCharacteristic             , &
-          &                                 pressureExponent              , starFormationFrequencyNormalization, &
-          &                                 surfaceDensityCritical        , surfaceDensityExponent             , &
-          &                                 velocityDispersionDiskGas     , radiusDisk                         , &
-          &                                 massGas                       , hydrogenMassFraction               , &
-          &                                 massStellar                   , massGasPrevious                    , &
-          &                                 massStellarPrevious           , hydrogenMassFractionPrevious       , &
-          &                                 radiusDiskPrevious            , radiusCritical                     , &
-          &                                 radiusCriticalPrevious        , factorBoostStellarCoefficient      , &
-          &                                 pressureRatioCoefficient      , radiusDiskInverse                  , &
-          &                                 surfaceDensityGasNormalization, surfaceDensityStellarNormalization
-     type            (rootFinder       ) :: finder
-     type            (fastExponentiator) :: pressureRatioExponentiator
+     integer         (kind_int8            )          :: lastUniqueID
+     logical                                          :: factorsComputed                         , assumeMonotonicSurfaceDensity               , &
+          &                                              isExponentialDisk
+     double precision                                 :: heightToRadialScaleDisk                 , pressureCharacteristic                      , &
+          &                                              pressureExponent                        , starFormationFrequencyNormalization         , &
+          &                                              surfaceDensityCritical                  , surfaceDensityExponent                      , &
+          &                                              velocityDispersionDiskGas               , radiusDisk                                  , &
+          &                                              massGas                                 , hydrogenMassFraction                        , &
+          &                                              massStellar                             , massGasPrevious                             , &
+          &                                              massStellarPrevious                     , hydrogenMassFractionPrevious                , &
+          &                                              radiusDiskPrevious                      , radiusCritical                              , &
+          &                                              radiusCriticalPrevious                  , factorBoostStellarCoefficient               , &
+          &                                              pressureRatioCoefficient                , radiusDiskInverse                           , &
+          &                                              surfaceDensityGasNormalization          , surfaceDensityStellarNormalization
+     type            (rootFinder           )          :: finder
+     type            (fastExponentiator    )          :: pressureRatioExponentiator
+     ! Cached disk gas and stellar mass distributions for the current node, reused across all radii of the rate integral to
+     ! avoid a per-radius node%massDistribution() lookup in pressureRatio. Released in calculationReset and the destructor.
+     class           (massDistributionClass), pointer :: massDistributionDiskGaseous_   => null(), massDistributionDiskStellar_        => null()
    contains
      !![
      <methods docformat="rst">
@@ -139,10 +145,6 @@
   class(starFormationRateSurfaceDensityDisksBlitz2006), pointer :: self_
   type (treeNode                                     ), pointer :: node_
   !$omp threadprivate(self_,node_)
-  ! Cached disk gas and stellar mass distributions for the active node, reused across all radii of the
-  ! rate integral to avoid a per-radius node%massDistribution() lookup in pressureRatio.
-  class(massDistributionClass                        ), pointer :: massDistributionDiskGaseous_ => null(), massDistributionDiskStellar_ => null()
-  !$omp threadprivate(massDistributionDiskGaseous_,massDistributionDiskStellar_)
 
 contains
 
@@ -327,6 +329,10 @@ contains
     implicit none
     type(starFormationRateSurfaceDensityDisksBlitz2006), intent(inout) :: self
 
+    !![
+    <objectDestructor name="self%massDistributionDiskGaseous_"/>
+    <objectDestructor name="self%massDistributionDiskStellar_"/>
+    !!]
     if (calculationResetEvent%isAttached(self,blitz2006CalculationReset)) call calculationResetEvent%detach(self,blitz2006CalculationReset)
     return
   end subroutine blitz2006Destructor
@@ -347,8 +353,8 @@ contains
     self%radiusCriticalPrevious=-huge(0.0d0)
     ! Release the cached mass distributions held for the previous node.
     !![
-    <objectDestructor name="massDistributionDiskGaseous_"/>
-    <objectDestructor name="massDistributionDiskStellar_"/>
+    <objectDestructor name="self%massDistributionDiskGaseous_"/>
+    <objectDestructor name="self%massDistributionDiskStellar_"/>
     !!]
     return
   end subroutine blitz2006CalculationReset
@@ -500,8 +506,8 @@ contains
           ! Cache the disk gas and stellar mass distributions for reuse across all radii of the rate
           ! integral (released in calculationReset), avoiding a node%massDistribution() lookup at every
           ! integrand evaluation in pressureRatio. Ownership of these counted references transfers here.
-          massDistributionDiskGaseous_ => massDistributionGaseous
-          massDistributionDiskStellar_ => massDistributionStellar
+          self%massDistributionDiskGaseous_ => massDistributionGaseous
+          self%massDistributionDiskStellar_ => massDistributionStellar
           ! Properties required for exponential disks.
           if (self%isExponentialDisk .and. self%radiusDisk > 0.0d0) then
              self%pressureRatioCoefficient     =+gravitationalConstant_internal          &
@@ -707,11 +713,11 @@ contains
     ! coordinate allocation; otherwise use the cached distribution, or a per-call lookup if factors
     ! were not computed.
     coordinates        =  [radius,0.0d0,0.0d0]
-    if      (self%isExponentialDisk .and. associated(massDistributionDiskGaseous_)) then
+    if      (self%isExponentialDisk .and. associated(self%massDistributionDiskGaseous_)) then
        expFactorDisk      =  exp(-radius*self%radiusDiskInverse)
        surfaceDensityGas_ =  self%surfaceDensityGasNormalization*expFactorDisk
-    else if (                             associated(massDistributionDiskGaseous_)) then
-       surfaceDensityGas_ =  massDistributionDiskGaseous_%surfaceDensity(coordinates)
+    else if (                             associated(self%massDistributionDiskGaseous_)) then
+       surfaceDensityGas_ =  self%massDistributionDiskGaseous_%surfaceDensity(coordinates)
     else
        massDistribution_  => node             %massDistribution(componentType=componentTypeDisk,massType=massTypeGaseous)
        surfaceDensityGas_ =  massDistribution_%surfaceDensity  (              coordinates                               )
@@ -731,10 +737,10 @@ contains
          &        /self%pressureCharacteristic
     if (pressureRatio > 0.0d0) then
        ! Stellar boost factor (analytic Σ for exponential disks; cached distribution or per-call lookup otherwise).
-       if      (self%isExponentialDisk .and. associated(massDistributionDiskStellar_)) then
+       if      (self%isExponentialDisk .and. associated(self%massDistributionDiskStellar_)) then
           surfaceDensityStellar =  +self%surfaceDensityStellarNormalization*expFactorDisk
-       else if (                             associated(massDistributionDiskStellar_)) then
-          surfaceDensityStellar =  +massDistributionDiskStellar_%surfaceDensity(coordinates)
+       else if (                             associated(self%massDistributionDiskStellar_)) then
+          surfaceDensityStellar =  +self%massDistributionDiskStellar_%surfaceDensity(coordinates)
        else
           massDistribution_     =>  node             %massDistribution(componentType=componentTypeDisk,massType=massTypeStellar)
           surfaceDensityStellar =  +massDistribution_%surfaceDensity  (              coordinates                               )

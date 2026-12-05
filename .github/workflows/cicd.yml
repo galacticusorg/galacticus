@@ -1679,6 +1679,7 @@ jobs:
         tests.satellites.tidal_stripping.radius.soliton_limited.exe
         tests.satellites.tidal_stripping.radius.King1962.exe
         tests.star_formation.molecular_fractions.exe
+        tests.star_formation.blitz2006_instances.exe
         tests.satellites.virial_orbits.exe
         tests.satellites.virial_orbit_samplers.exe
         tests.satellites.virial_orbit_filamentary.exe
