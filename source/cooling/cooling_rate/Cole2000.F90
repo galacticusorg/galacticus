@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a cooling rate class for the :cite:t:`cole_hierarchical_2000` cooling rate calculation.
   !!}
@@ -35,6 +37,11 @@
       outer}, \end{array} \right.
 
    where :math:`\rho(r)` is the density profile of the hot halo, and :math:`r_\mathrm{infall}` is the infall radius (see :galacticus-class:`coolingInfallRadius`).
+
+   The density profile of the hot halo is that at the most recent formation event, but the time available for cooling continues to
+   grow with the current time between formation events. This class can therefore not be used with
+   :galacticus-class:`coolingTimeAvailableBensonBower2010`, whose time available for cooling is evolved, rather than computed from
+   the time, and so would remain frozen at its value at formation.
    </description>
   </coolingRate>
   !!]
@@ -69,7 +76,11 @@ contains
     type (inputParameters         ), intent(inout) :: parameters
     class(coolingInfallRadiusClass), pointer       :: coolingInfallRadius_
 
+    ! The infall radius is computed on the formation node, but at the current time, so the time available for cooling must grow
+    ! with the current time between formation events. A time available for cooling which is instead evolved (and so is known only
+    ! at the time of the node on which it is evaluated) would remain frozen at its value at formation, so can not be used.
     !![
+    <modelExclusive name="cooling:timeAvailable:growth" description="growth of the time available for cooling with the current time between halo formation events, by the `cole2000` cooling rate (&lt;coolingRate value=&quot;cole2000&quot;/&gt;)"/>
     <objectBuilder class="coolingInfallRadius" name="coolingInfallRadius_" source="parameters"/>
     !!]
     self=coolingRateCole2000(coolingInfallRadius_)
@@ -109,7 +120,8 @@ contains
 
   double precision function cole2000Rate(self,node)
     !!{RST
-    Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for the :cite:t:`white_galaxy_1991` cooling rate model.
+    Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for the
+    :cite:t:`cole_hierarchical_2000` cooling rate model.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentHotHalo, treeNode
     use :: Numerical_Constants_Math  , only : Pi
@@ -121,7 +133,7 @@ contains
     class           (coolingRateCole2000  ), intent(inout) :: self
     type            (treeNode             ), intent(inout) :: node
     type            (treeNode             ), pointer       :: nodeFormation
-    class           (nodeComponentBasic   ), pointer       :: basicFormation
+    class           (nodeComponentBasic   ), pointer       :: basicFormation        , basic
     class           (nodeComponentHotHalo ), pointer       :: hotHaloFormation
     class           (massDistributionClass), pointer       :: massDistribution_
     type            (coordinateSpherical  )                :: coordinates
@@ -140,8 +152,11 @@ contains
     end if
     ! Get the outer radius of the hot halo.
     radiusOuter =hotHaloFormation%outerRadius()
-    ! Get the infall radius.
-    radiusInfall=self%coolingInfallRadius_%radius(nodeFormation)
+    ! Get the infall radius. Following Cole et al. (2000), the density profile of the hot gas is that of the halo at its formation
+    ! (so the formation node is used), but the time available for cooling continues to grow (so the time of the current node is
+    ! used).
+    basic        => node                     %basic (                          )
+    radiusInfall =  self%coolingInfallRadius_%radius(nodeFormation,basic%time())
     if (radiusInfall >= radiusOuter) then
        ! Infall radius exceeds the outer radius - zero infall rate.
        cole2000Rate=0.0d0
@@ -154,7 +169,7 @@ contains
        <objectDestructor name="massDistribution_"/>
        !!]          
        ! Find infall radius growth rate.
-       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(nodeFormation                       )
+       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(nodeFormation       ,basic%time()   )
        ! Compute the infall rate.
        cole2000Rate             = +4.0d0                     &
             &                     *Pi                        &

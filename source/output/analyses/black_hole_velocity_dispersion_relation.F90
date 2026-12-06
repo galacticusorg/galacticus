@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Sachi Weerasooriya
+!+    Contributions to this file made by: Sachi Weerasooriya, Claude.
   
   !!{RST
   Implements a black hole-velocity dispersion mass relation analysis class using the data from :cite:t:`mcconnell_revisiting_2013`.
@@ -25,6 +25,7 @@
 
   use :: Cosmology_Functions    , only : cosmologyFunctionsClass
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
+  use :: Cosmology_Parameters   , only : cosmologyParametersClass
   !![
   <outputAnalysis name="outputAnalysisBlackHoleVelocityDispersionRelation" docformat="rst">
    <description>
@@ -38,6 +39,7 @@
      !!}
      private
      class           (darkMatterHaloScaleClass), pointer                     :: darkMatterHaloScale_                        => null()
+     class           (cosmologyParametersClass), pointer                     :: cosmologyParameters_                        => null()
      class           (cosmologyFunctionsClass ), pointer                     :: cosmologyFunctions_                         => null()
      double precision                          , allocatable  , dimension(:) :: systematicErrorPolynomialCoefficient                 , randomErrorPolynomialCoefficient
      double precision                                                        :: randomErrorMinimum                                   , randomErrorMaximum
@@ -69,6 +71,7 @@ contains
     class           (cosmologyFunctionsClass                          ), pointer                     :: cosmologyFunctions_
     class           (outputTimesClass                                 ), pointer                     :: outputTimes_
     class           (darkMatterHaloScaleClass                         ), pointer                     :: darkMatterHaloScale_
+    class           (cosmologyParametersClass                         ), pointer                     :: cosmologyParameters_
     double precision                                                                                 :: randomErrorMinimum                         , randomErrorMaximum
     double precision                                                   , parameter                   :: toleranceRelative                   =1.0d-3
     logical                                                                                          :: report
@@ -123,19 +126,21 @@ contains
     <objectBuilder class="cosmologyFunctions"  name="cosmologyFunctions_"  source="parameters"/>
     <objectBuilder class="outputTimes"         name="outputTimes_"         source="parameters"/>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
+    <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     !!]
     ! Build the object.
-    self=outputAnalysisBlackHoleVelocityDispersionRelation(systematicErrorPolynomialCoefficient,randomErrorPolynomialCoefficient,randomErrorMinimum,randomErrorMaximum,report,cosmologyFunctions_,outputTimes_,toleranceRelative=1.0d-3,darkMatterHaloScale_=darkMatterHaloScale_)
+    self=outputAnalysisBlackHoleVelocityDispersionRelation(systematicErrorPolynomialCoefficient,randomErrorPolynomialCoefficient,randomErrorMinimum,randomErrorMaximum,report,cosmologyFunctions_,outputTimes_,toleranceRelative=1.0d-3,darkMatterHaloScale_=darkMatterHaloScale_,cosmologyParameters_=cosmologyParameters_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyFunctions_" />
     <objectDestructor name="outputTimes_"        />
     <objectDestructor name="darkMatterHaloScale_"/>
+    <objectDestructor name="cosmologyParameters_"/>
     !!]
     return
   end function blackHoleVelocityDispersionRelationConstructorParameters
 
-  function blackHoleVelocityDispersionRelationConstructorInternal(systematicErrorPolynomialCoefficient,randomErrorPolynomialCoefficient,randomErrorMinimum,randomErrorMaximum,report,cosmologyFunctions_,outputTimes_,toleranceRelative,darkMatterHaloScale_) result (self)
+  function blackHoleVelocityDispersionRelationConstructorInternal(systematicErrorPolynomialCoefficient,randomErrorPolynomialCoefficient,randomErrorMinimum,randomErrorMaximum,report,cosmologyFunctions_,outputTimes_,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisBlackHoleVelocityDispersionRelation` output analysis class for internal use.
     !!}
@@ -166,6 +171,7 @@ contains
     class           (cosmologyFunctionsClass                            ), intent(inout), target         :: cosmologyFunctions_
     class           (outputTimesClass                                   ), intent(inout), target         :: outputTimes_
     class           (darkMatterHaloScaleClass                           ), intent(in   ), target         :: darkMatterHaloScale_
+    class           (cosmologyParametersClass                           ), intent(in   ), target         :: cosmologyParameters_
     integer                                                              , parameter                     :: covarianceBinomialBinsPerDecade                 =10
     double precision                                                     , parameter                     :: covarianceBinomialMassHaloMinimum               = 1.0d08, covarianceBinomialMassHaloMaximum          =1.0d16
     double precision                                                     , allocatable  , dimension(:  ) :: velocities                                              , functionValueTarget                               , &
@@ -196,7 +202,7 @@ contains
     type            (varying_string                                     )               , dimension(1  ) :: radiusSpecifiers
     type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
     !![
-    <constructorAssign variables="systematicErrorPolynomialCoefficient, randomErrorPolynomialCoefficient, randomErrorMinimum, randomErrorMaximum, report, *cosmologyFunctions_, *outputTimes_, toleranceRelative, *darkMatterHaloScale_"/>
+    <constructorAssign variables="systematicErrorPolynomialCoefficient, randomErrorPolynomialCoefficient, randomErrorMinimum, randomErrorMaximum, report, *cosmologyFunctions_, *outputTimes_, toleranceRelative, *darkMatterHaloScale_, *cosmologyParameters_"/>
     !!]
     
     !$ call hdf5Access%set()
@@ -303,12 +309,12 @@ contains
     weightPropertyOperators_%next    %operator_ => outputAnalysisWeightPropertyOperatorLog10_
     allocate(outputAnalysisWeightPropertyOperator_                 )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperator_"            constructor="outputAnalysisPropertyOperatorSequence         (weightPropertyOperators_                                                                     )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperator_"            constructor="outputAnalysisPropertyOperatorSequence         (weightPropertyOperators_                                                                                         )"/>
     !!]
     ! Build anti-log10() property operator.
     allocate(outputAnalysisPropertyUnoperator_                     )
     !![
-    <referenceConstruct object="outputAnalysisPropertyUnoperator_"                constructor="outputAnalysisPropertyOperatorAntiLog10        (                                                                                             )"/>
+    <referenceConstruct object="outputAnalysisPropertyUnoperator_"                constructor="outputAnalysisPropertyOperatorAntiLog10        (                                                                                                                 )"/>
     !!]
     ! Create a velocity dispersion property extractor.
     allocate(nodePropertyExtractorVelocityDispersion_              )
@@ -316,16 +322,16 @@ contains
     includeRadii                =.false.
     integrationFailureIsFatal   =.false.
     !![
-    <referenceConstruct object="nodePropertyExtractorVelocityDispersion_"         constructor="nodePropertyExtractorVelocityDispersion       (radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_)"/>
+    <referenceConstruct object="nodePropertyExtractorVelocityDispersion_"         constructor="nodePropertyExtractorVelocityDispersion       (radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_)"/>
     !!]
     allocate(nodePropertyExtractor_                                )
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                           constructor="nodePropertyExtractorScalarizer               (1,1,nodePropertyExtractorVelocitydispersion_                                                  )"/>
+    <referenceConstruct object="nodePropertyExtractor_"                           constructor="nodePropertyExtractorScalarizer               (1,1,nodePropertyExtractorVelocitydispersion_                                                                       )"/>
     !!]
     ! Create an ISM metallicity weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"           constructor="nodePropertyExtractorMassBlackHole             (                                                                                              )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"           constructor="nodePropertyExtractorMassBlackHole             (                                                                                                                  )"/>
     !!]
     ! Build the object.
     outputAnalysisTargetData_=outputAnalysisTargetDataStandard(                                                                                    &
@@ -407,6 +413,7 @@ contains
     !![
     <objectDestructor name="self%cosmologyFunctions_" />
     <objectDestructor name="self%darkMatterHaloScale_"/>
+    <objectDestructor name="self%cosmologyParameters_"/>
     !!]
     return
   end subroutine blackHoleVelocityDispersionRelationDestructor

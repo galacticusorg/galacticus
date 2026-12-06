@@ -137,7 +137,7 @@ For example:
     !$ integer                                                              :: threadCount
        logical                                                              :: converged  =.false., iterating     =.true.
 
-A comment or a ``#ifdef`` between two runs of declarations does not break the alignment — the columns span it. These conventions are applied automatically by :ref:`manual-sec-formatDeclarations`.
+A comment or a ``#ifdef`` between two runs of declarations does not break the alignment — the columns span it. These conventions can be applied automatically by :ref:`manual-sec-formatDeclarations`, but for now align declarations by hand (see :ref:`the formatter policy <manual-sec-formatterPolicy>`).
 
 Module ``use`` statements
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -166,7 +166,7 @@ For example:
    #endif
     !$ use            :: OMP_Lib           , only : OMP_Get_Max_Threads
 
-These conventions are applied automatically by :ref:`manual-sec-formatModuleUses`, so there is no need to align them by hand.
+These conventions can be applied automatically by :ref:`manual-sec-formatModuleUses`, but for now align ``use`` blocks by hand (see :ref:`the formatter policy <manual-sec-formatterPolicy>`).
 
 Constants
 ~~~~~~~~~
@@ -623,7 +623,7 @@ The error reporting described under ``isCreator`` is supported by the ``metaProp
 Model Facts: Dependencies Between Objects
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-An object builds and owns the objects it needs (via ``objectBuilder``), but sometimes an object gives correct results only if some *other* object, which it neither owns nor builds, is also part of the model. For example, :galacticus-class:`galacticDiskHeatingImpulsive` reads the ``tidalHeatingNormalized`` property of satellites, which is evolved only if a :galacticus-class:`nodeOperatorSatelliteTidalHeating` node operator is present. Without it the property stays zero, and disks are silently never heated. Such dependencies are declared with the ``modelFact`` and ``modelRequire`` directives. The class which establishes something declares a *fact*, named by a colon-separated token:
+An object builds and owns the objects it needs (via ``objectBuilder``), but sometimes an object gives correct results only if some *other* object, which it neither owns nor builds, is also part of the model. For example, :galacticus-class:`galacticDiskHeatingImpulsive` reads the ``tidalHeatingNormalized`` property of satellites, which is evolved only if a :galacticus-class:`nodeOperatorSatelliteTidalHeating` node operator is present. Without it the property stays zero, and disks are silently never heated. Such dependencies are declared with the ``modelFact`` and ``modelRequire`` directives, conflicts between objects with the ``modelExclusive`` directive, and configurations which must agree with the ``modelConsistent`` directive. The class which establishes something declares a *fact*, named by a colon-separated token:
 
 .. code-block:: none
 
@@ -643,9 +643,29 @@ Both directives belong in the class's *parameters* constructor, and accept an op
 
 Requirements are checked by ``inputParameters%modelFactsValidate()``, called at points where every object that might establish a fact has been built. :galacticus-class:`taskEvolveForests` checks at the end of its parameters constructor (so the check runs under ``--dry-run``), and again after node components have been initialized (so objects owned by components are included). The check therefore does not depend on the order in which objects are built, and costs nothing once it has been made. An unmet requirement is reported as an error giving the ``reason``, the class and implementation which would establish the fact, and the XML which selects it. That help text is generated at build time from every ``modelFact`` directive in the source, and a ``modelRequire`` naming a fact which no ``modelFact`` provides fails the build, so a misspelled token cannot go unnoticed.
 
+Some physics must be handled by only one object, or the model would double count it. For example, the tidal heating of spheroids can be applied either by the :galacticus-class:`nodeOperatorTidalHeatingSpheroids` node operator, or, along with the dark matter of the host halo, by the spheroid component's :galacticus-class:`galacticComponentHeatingClass`, but not by both. Each object which does such physics claims it exclusively, with a description of itself:
+
+.. code-block:: none
+
+    !![
+    <modelExclusive name="spheroid:tidalHeating" description="tidal heating of spheroids by the `tidalHeatingSpheroids` node operator"/>
+    !!]
+
+An object should make the claim only if it will actually do the physics; for example, the spheroid component makes its claim only if its :galacticus-class:`galacticComponentHeatingClass` is active. Claims are checked by ``inputParameters%modelFactsValidate()`` along with requirements. Claims on the same token from more than one place in the source are reported as an error listing the description of each claimant, while repeated claims from the same place (e.g. once per OpenMP thread) are not. A token which only one ``modelExclusive`` directive in the whole source claims could never conflict, and so fails the build, as it is most likely a misspelling.
+
+Some objects must agree on the configuration of another object which each builds for itself. For example, the standard disk component truncates its mass distribution using a :galacticus-class:`galacticComponentTruncationClass` object, while :galacticus-class:`nodeOperatorTidalMassLossDisks` uses its own such object to compute the angular momentum carried away by stripped material. If the two differ, the angular momentum of the disk becomes inconsistent with its mass distribution. Each such object declares the configuration it uses:
+
+.. code-block:: none
+
+    !![
+    <modelConsistent name="disk:galacticComponentTruncation" object="galacticComponentTruncation_" description="the `galacticComponentTruncation` of the `tidalMassLossDisks` node operator"/>
+    !!]
+
+where ``object`` names an object whose descriptor (serialized to a string) is the value compared. Alternatively, ``value`` gives a Fortran character expression to compare instead. Values are checked by ``inputParameters%modelFactsValidate()`` along with requirements, and differing values declared for one token are reported as an error listing the description and value of each declaration, and suggesting that the object be specified once, at the top level of the parameter file (which is how objects are made the same). As for ``modelExclusive``, a token which only one ``modelConsistent`` directive in the whole source declares fails the build.
+
 Some points to note:
 
-* Only objects built from parameters register. Code which builds objects with their internal constructors (e.g. unit tests) neither records nor checks facts, and must call ``modelFactProvide``, ``modelFactRequire`` and ``modelFactsValidate`` itself if it needs them.
+* Only objects built from parameters register. Code which builds objects with their internal constructors (e.g. unit tests) neither records nor checks facts, and must call ``modelFactProvide``, ``modelFactRequire``, ``modelFactExclusive``, ``modelFactConsistent`` and ``modelFactsValidate`` itself if it needs them.
 * A fact means only that some object establishing it was built. An object should declare a fact only if building it really does establish it.
 * Code which builds a new model from a parameter document that it reuses (as the posterior sampling likelihoods do) must call ``inputParameters%modelFactsReset()`` between models.
 
@@ -1228,6 +1248,15 @@ Functionality to store and restore the state (see :ref:`here <manual-sec-restart
      </stateStorable>
     </stellarAstrophysics>
 
+An implementation which reads data from a file named at run time can declare that file in a ``runTimeFileDependencies`` element, giving a space-separated list of the members holding file names in its ``paths`` attribute. When its descriptor is computed with ``includeFileModificationTimes=.true.`` the name and modification time of each such file which exists are then included, so that a cache file named from the descriptor (see :ref:`here <manual-sec-growingATabulation>`) changes when the file is modified. An implementation which extends another inherits that implementation's ``runTimeFileDependencies`` element, unless it gives its own, which then replaces the inherited one. An empty ``paths`` attribute removes the inherited dependencies. This is appropriate for a file which is itself a cache, named from a hash of everything that determines its contents (as for the transfer functions computed by CAMB, CLASS and AxionCAMB, which extend ``transferFunctionFile``): such a file adds nothing to the descriptor, may not exist until the object is first used, and is rewritten whenever it is extended. For example:
+
+.. code-block:: xml
+
+    <transferFunction name="transferFunctionCAMB">
+     <description>...</description>
+     <runTimeFileDependencies paths=""/>
+    </transferFunction>
+
 .. _manual-sec-capabilities:
 
 Capabilities
@@ -1282,7 +1311,18 @@ An implementation which holds an object as an unlimited polymorphic (``class(*)`
     </powerSpectrumPrimordialTransferred>
     !!]
 
-The parameter ``name``, read from the ``source`` parameters, is then allowed, and ``function`` (a global function, from ``module``) is called with the member ``variable`` to add the parameters which the held object allows. The global function takes the arguments of the ``allowedParameters`` method, preceded by the ``class(*)`` object, and calls that method on it. The ``allowedParameters`` element follows any ``assignment`` element.
+The parameter ``name``, read from the ``source`` parameters, is then allowed, and ``function`` (a global function, from ``module``) is called with the member ``variable`` to add the parameters which the held object allows. The global function takes the arguments of the ``allowedParameters`` method, preceded by the ``class(*)`` object, and calls that method on it. Several objects may be held in one member (a derived type which holds a set of objects, say): declare each, with the same ``variable`` and ``function``, and the function is called once, to add the parameters allowed by all of them. The ``allowedParameters`` element follows any ``assignment`` element.
+
+Where the implementation keeps no member which holds the object (it passes the object on to another which it builds by hand, say), omit ``variable``, ``function`` and ``module``. The name of the object is then allowed, but the parameters which the object itself allows are not added. The ``outputAnalysis`` implementations which build the objects of the ``percolation`` virial density contrast are examples:
+
+.. code-block:: none
+
+     <allowedParameters>
+      <object name="darkMatterProfileDMO" source="parameters"/>
+      ...
+     </allowedParameters>
+
+Declaring such objects also lets the parameter tools see them: ``scripts/parameters/parametersGraph.py`` reads these declarations to find what an implementation builds.
 
 .. _manual-sec-deepCopy:
 
@@ -1530,7 +1570,7 @@ The ``workaround`` directive annotates code that exists only to work around a bu
 
 The ``type`` attribute (required) names the tool containing the bug (e.g. ``gfortran``), while the optional ``PR`` and ``url`` attributes identify the relevant bug report. A ``description`` element should explain the bug being worked around. Optional ``seeAlso`` elements (with the same ``type``/``PR``/``url`` attributes) can reference related bug reports.
 
-A workaround in the code generator (``python/``) or the build scripts (``scripts/``)---including one in the Fortran that the code generator emits---is marked instead by the opening tag of the directive, closed with ``/>``, as a Python comment, followed by comments explaining the bug:
+A workaround in the code generator (``python/``), the build scripts (``scripts/``) or the ``Makefile``---including one in the Fortran that the code generator emits---is marked instead by the opening tag of the directive, closed with ``/>``, as a comment, followed by comments explaining the bug:
 
 .. code-block:: python
 

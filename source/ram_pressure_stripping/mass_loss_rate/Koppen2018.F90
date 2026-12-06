@@ -23,11 +23,11 @@
   Implementation of a ram pressure stripping class for disks following :cite:t:`koppen_ram_2018`.
   !!}
 
-  use :: Galactic_Component_Truncations , only : galacticComponentTruncationClass
-  use :: Kind_Numbers                   , only : kind_int8
-  use :: Hot_Halo_Ram_Pressure_Histories, only : hotHaloRamPressureHistoryClass
-  use :: Mass_Distributions             , only : massDistributionClass
-  use :: Root_Finder                    , only : rootFinder
+  use :: Galactic_Component_Truncations              , only : galacticComponentTruncationClass
+  use :: Kind_Numbers                                , only : kind_int8
+  use :: Circumgalactic_Medium_Ram_Pressure_Histories, only : hotHaloRamPressureHistoryClass
+  use :: Mass_Distributions                          , only : massDistributionClass
+  use :: Root_Finder                                 , only : rootFinder
 
   !![
   <ramPressureStripping name="ramPressureStrippingKoppen2018" docformat="rst">
@@ -173,6 +173,7 @@ contains
     </inputParameter>
     <objectBuilder class="hotHaloRamPressureHistory"   name="hotHaloRamPressureHistory_"   source="parameters"/>
     <objectBuilder class="galacticComponentTruncation" name="galacticComponentTruncation_" source="parameters"/>
+    <modelConsistent name="disk:galacticComponentTruncation" object="galacticComponentTruncation_" description="the `galacticComponentTruncation` of the `koppen2018` ram pressure stripping class"/>
     !!]
     self=ramPressureStrippingKoppen2018(factorPeriodVertical,enhancementMolecular,radiusEnhancementMolecular,hotHaloRamPressureHistory_,galacticComponentTruncation_)
     !![

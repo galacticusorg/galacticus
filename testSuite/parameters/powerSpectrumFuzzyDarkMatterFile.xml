@@ -1,0 +1,61 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Compute the power spectrum of a fuzzy dark matter model from a tabulated transfer function. The transfer
+     function file is written by test-transfer-functions-axion.py. -->
+
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="558c6b5ed4f3a73544637613c7e5130b9126b2af" time="2026-11-28T08:00:00"/>
+
+  <!-- Specify tasks to perform -->
+  <task value="powerSpectra">
+    <wavenumberMinimum value="   1.0e+0"/>
+    <wavenumberMaximum value="   1.0e+2"/>
+    <pointsPerDecade   value="100      "/>
+  </task>
+
+  <!-- Use a fuzzy dark matter particle - mass is in 10^{-22} eV -->
+  <darkMatterParticle value="fuzzyDarkMatter">
+    <mass            value="1.0"/>
+    <densityFraction value="1.0"/>
+  </darkMatterParticle>
+
+  <!-- Cosmological parameters -->
+  <cosmologyFunctions value="matterLambda"/>
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="70.20000"/>
+    <OmegaMatter     value=" 0.27250"/>
+    <OmegaDarkEnergy value=" 0.72750"/>
+    <OmegaBaryon     value=" 0.04550"/>
+    <temperatureCMB  value=" 2.72548"/>
+  </cosmologyParameters>
+
+  <!-- Power spectrum options -->
+  <!-- A tabulated transfer function -->
+  <transferFunction value="fileFuzzyDarkMatter">
+    <fileName value="testSuite/outputs/transferFunctionFuzzyDarkMatterFile.hdf5"/>
+  </transferFunction>
+  <powerSpectrumPrimordial value="powerLaw">
+    <index               value="0.961"/>
+    <wavenumberReference value="1.000"/>
+    <running             value="0.000"/>
+  </powerSpectrumPrimordial>
+  <powerSpectrumPrimordialTransferred value="simple"/>
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8   value="0.807 "/>
+    <tolerance value="3.0e-4"/>
+  </powerSpectrumNormalizer>
+  <cosmologicalMassVariance value="filteredPower">
+    <tolerance       value="3.0e-4"/>
+    <toleranceTopHat value="3.0e-4"/>
+  </cosmologicalMassVariance>
+
+  <!-- Structure formation options -->
+  <linearGrowth value="collisionlessMatter"/>
+
+  <!-- Output options -->
+  <outputFileName value="testSuite/outputs/powerSpectrumFuzzyDarkMatterFile.hdf5"/>
+  <outputTimes value="list">
+    <redshifts value="0.0"/>
+  </outputTimes>
+
+</parameters>

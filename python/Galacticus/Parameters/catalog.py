@@ -12,6 +12,9 @@ three phases:
   3. For each implementation, locate its ``*ConstructorParameters`` constructor,
      harvest the ``<inputParameter>`` / ``<objectBuilder>`` directives in that
      constructor's scope, and infer a type and a cardinality for each parameter.
+     Record also what else decides the objects it builds: those it builds by a
+     hand-written call (declared in `<allowedParameters>`), and whether its
+     constructor hands its parameters to that of the implementation it extends.
 
 The harvesting reuses the existing SourceTree parser so that parameter→variable
 declaration lookups (for type inference) are available, and so the directive
@@ -238,6 +241,31 @@ _IS_PRESENT_RE = re.compile(
 _ERROR_REPORT_RE = re.compile(r"\bcall\s+Error_Report\b", re.IGNORECASE)
 
 
+def _declared_objects(directive, base_names):
+    """The objects which an implementation builds by a hand-written call, and so
+    declares only in the `<allowedParameters>` of its class directive. Each is
+    described by the keys of a harvested object which say how it is resolved."""
+    entries = (directive.get('allowedParameters') or {}).get('object') or []
+    return [{'class':         entry['name'],
+             'parameterName': entry['name'],
+             'source':        entry['source'],
+             'sourceElement': None,
+             'repeatable':    False}
+            for entry in (entries if isinstance(entries, list) else [entries])
+            if entry.get('name') in base_names and entry.get('source') == 'parameters']
+
+
+def _delegates(scope_node, parent_type):
+    """Whether a parameter constructor hands its parameters to that of the
+    implementation it extends (`self%parent=parent(parameters)`), and so builds
+    all that it builds."""
+    if parent_type is None:
+        return False
+    call = re.compile(r'=\s*' + re.escape(parent_type) + r'\s*\(\s*parameters\s*\)', re.IGNORECASE)
+    return any(call.search(node.get('content', '') or '')
+               for node in walk_tree(scope_node) if node.get('type') == 'code')
+
+
 def _present_guards(scope_node):
     """Return the set of ``(source, name)`` pairs tested by `isPresent` calls
     in the code under `scope_node` (source lower-cased)."""
@@ -432,6 +460,9 @@ def _harvest_parameters(scope_node, declaration_lookup, source_elements,
                 'source':        source,
                 'sourceElement': source_elements.get(source),
                 'repeatable':    _scalar(directive.get('copy')) is not None,
+                # The inline `<default>`, if any, built where the constructor's
+                # own parameters do not hold `parameterName`.
+                'default':       directive.get('default'),
                 # Optional arguments of this object's methods which the
                 # implementation never supplies (see `Galacticus.Build.Capabilities`).
                 'withholds':     [{'method': method, 'argument': argument}
@@ -492,6 +523,7 @@ def harvest_file(path, base_names, source_root):
             scope, _declaration_lookup(constructor),
             _resolve_source_elements(scope), _enumeration_links(scope))
         requires, forwards = parse_requires(registration['directive'])
+        parent = parents.get(implementation_type)
         entries.append({
             'type':            implementation_type,
             'functionClass':   base,
@@ -502,9 +534,15 @@ def harvest_file(path, base_names, source_root):
             'constructorFound': constructor is not None,
             # The type this implementation extends (another implementation type,
             # whose parameters are inherited, or the base `<class>Class` root).
-            'parent':          parents.get(implementation_type),
+            'parent':          parent,
+            # Whether the constructor calls that of `parent` with its own
+            # parameters, so building what that implementation builds.
+            'delegates':       _delegates(scope, parent),
             'parameters':      parameters,
             'objects':         objects,
+            # Objects built by a hand-written call, kept apart from `objects`,
+            # each of which is an `<objectBuilder>` in the constructor.
+            'declaredObjects': _declared_objects(registration['directive'], base_names),
             # Names read directly in hand-written constructor code (not via
             # directives); accepted in addition to `parameters`/`objects`.
             'directNames':     _direct_parameter_names(scope),

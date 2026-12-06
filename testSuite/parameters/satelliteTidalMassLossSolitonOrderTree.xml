@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Merger tree used to test that tidal mass loss from soliton-only satellites does not depend on the order of node operators. This
+     is the soliton-only tree of testSuite/parameters/satelliteGranuleTree.xml: a 10^8 Msun satellite (203) which has already lost
+     most of its mass, orbiting in the NFW part of a 10^10 Msun host, is tidally stripped down to its soliton immediately, and has a
+     satellite of its own (204) orbiting within its core. -->
+<trees>
+
+<!-- Soliton-only host: satellite 203 is stripped to its soliton (core radius 5.6 kpc), and satellite 204 orbits within its core. -->
+<tree>
+  <node>
+    <index>201</index>
+    <parent>202</parent>
+    <firstChild>-1</firstChild>
+    <sibling>-1</sibling>
+    <firstSatellite>203</firstSatellite>
+    <basic>
+      <time>8.0</time>
+      <timeLastIsolated>8.0</timeLastIsolated>
+      <mass>1.0e10</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>6.7e-3</scale>
+    </darkMatterProfile>
+  </node>
+  <node>
+    <index>202</index>
+    <parent>-1</parent>
+    <firstChild>201</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>8.1</time>
+      <timeLastIsolated>8.1</timeLastIsolated>
+      <mass>1.0e10</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>6.7e-3</scale>
+    </darkMatterProfile>
+  </node>
+  <!-- Stripped to its soliton by the host. -->
+  <node>
+    <index>203</index>
+    <parent>201</parent>
+    <firstChild>-1</firstChild>
+    <sibling>-1</sibling>
+    <firstSatellite>204</firstSatellite>
+    <basic>
+      <time>8.0</time>
+      <timeLastIsolated>8.0</timeLastIsolated>
+      <mass>1.0e8</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>1.4e-3</scale>
+    </darkMatterProfile>
+    <satellite>
+      <boundMass>5.0e6</boundMass>
+      <position>5.0e-3</position>
+      <position>0.0</position>
+      <position>0.0</position>
+      <velocity>0.0</velocity>
+      <velocity>29.0</velocity>
+      <velocity>0.0</velocity>
+      <virialOrbit>
+        <radius>5.0e-3</radius>
+        <velocityRadial>0.0</velocityRadial>
+        <velocityTangential>29.0</velocityTangential>
+        <massHost>1.0e10</massHost>
+        <massSatellite>1.0e8</massSatellite>
+      </virialOrbit>
+      <tidalHeatingNormalized>0.0</tidalHeatingNormalized>
+      <tidalTensorPathIntegrated>
+        <x00>0.0</x00><x01>0.0</x01><x02>0.0</x02>
+        <x11>0.0</x11><x12>0.0</x12><x22>0.0</x22>
+      </tidalTensorPathIntegrated>
+      <mergeTime>-1.0</mergeTime>
+      <destructionTime>-1.0</destructionTime>
+    </satellite>
+  </node>
+  <!-- Orbiting within the core of the soliton-only satellite. -->
+  <node>
+    <index>204</index>
+    <parent>203</parent>
+    <firstChild>-1</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>8.0</time>
+      <timeLastIsolated>8.0</timeLastIsolated>
+      <mass>1.0e6</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>3.0e-4</scale>
+    </darkMatterProfile>
+    <satellite>
+      <boundMass>1.0e6</boundMass>
+      <position>1.0e-3</position>
+      <position>0.0</position>
+      <position>0.0</position>
+      <velocity>0.0</velocity>
+      <velocity>1.5</velocity>
+      <velocity>0.0</velocity>
+      <virialOrbit>
+        <radius>1.0e-3</radius>
+        <velocityRadial>0.0</velocityRadial>
+        <velocityTangential>1.5</velocityTangential>
+        <massHost>1.0e8</massHost>
+        <massSatellite>1.0e6</massSatellite>
+      </virialOrbit>
+      <tidalHeatingNormalized>0.0</tidalHeatingNormalized>
+      <tidalTensorPathIntegrated>
+        <x00>0.0</x00><x01>0.0</x01><x02>0.0</x02>
+        <x11>0.0</x11><x12>0.0</x12><x22>0.0</x22>
+      </tidalTensorPathIntegrated>
+      <mergeTime>-1.0</mergeTime>
+      <destructionTime>-1.0</destructionTime>
+    </satellite>
+  </node>
+</tree>
+
+</trees>

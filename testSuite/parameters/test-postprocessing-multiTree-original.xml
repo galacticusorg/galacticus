@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<parameters>
+  <!-- Postprocessing of a forest containing more than one tree (two isolated roots read from orbitOnZAxis.hdf5): each tree of the restored forest must get its random number generator back, in the state in which it was stored. See test-postprocessing-multiTree.py. -->
+  <formatVersion>2</formatVersion>
+  <lastModified revision="558c6b5ed4f3a73544637613c7e5130b9126b2af" time="2026-11-28T16:00:00"/>
+  <cosmologyFunctions value="matterLambda"/>
+  <cosmologyParameters value="simple">
+    <HubbleConstant value="67.74000"/>
+    <OmegaMatter value=" 0.30890"/>
+    <OmegaDarkEnergy value=" 0.69110"/>
+    <OmegaBaryon value=" 0.04620"/>
+    <temperatureCMB value=" 2.72548"/>
+  </cosmologyParameters>
+  <transferFunction value="eisensteinHu1999">
+    <neutrinoNumberEffective value="3.046"/>
+    <neutrinoMassSummed value="0.000"/>
+  </transferFunction>
+  <powerSpectrumPrimordial value="powerLaw">
+    <index value="0.9667"/>
+    <wavenumberReference value="1.0"/>
+    <running value="0.0"/>
+  </powerSpectrumPrimordial>
+  <powerSpectrumPrimordialTransferred value="simple"/>
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8 value="0.8159"/>
+  </powerSpectrumNormalizer>
+  <cosmologicalMassVariance value="filteredPower"/>
+  <linearGrowth value="collisionlessMatter"/>
+  <criticalOverdensity value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+  <virialDensityContrast value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+  <darkMatterProfileDMO value="NFW"/>
+  <darkMatterProfileScaleRadius value="concentrationLimiter">
+    <concentrationMinimum value="  4.0"/>
+    <concentrationMaximum value="100.0"/>
+    <darkMatterProfileScaleRadius value="concentration"/>
+  </darkMatterProfileScaleRadius>
+  <darkMatterProfileConcentration value="gao2008"/>
+  <componentBasic value="standard"/>
+  <componentDarkMatterProfile value="scale"/>
+  <componentSatellite value="standard"/>
+  <componentSpin value="scalar"/>
+  <haloSpinDistribution value="bett2007">
+    <alpha value="2.509"/>
+    <lambda0 value="0.04326"/>
+  </haloSpinDistribution>
+  <mergerTreeNodeMerger value="singleLevelHierarchy"/>
+  <virialOrbit value="benson2005"/>
+  <satelliteMergingTimescales value="jiang2008">
+    <timescaleMultiplier value="0.75"/>
+  </satelliteMergingTimescales>
+  <nodeOperator value="multi">
+    <nodeOperator value="cosmicTime"/>
+    <nodeOperator value="DMOInterpolate"/>
+    <nodeOperator value="darkMatterProfileScaleSet"/>
+    <nodeOperator value="darkMatterProfileScaleInterpolate"/>
+    <nodeOperator value="haloAngularMomentumRandom">
+      <factorReset value="2.0"/>
+    </nodeOperator>
+    <nodeOperator value="haloAngularMomentumInterpolate"/>
+    <nodeOperator value="satelliteMergingTime"/>
+  </nodeOperator>
+  <mergerTreeConstructor value="read">
+    <fileNames value="testSuite/data/mergerTrees/orbitOnZAxis.hdf5"/>
+    <outputTimeSnapTolerance value="0.001"/>
+    <missingHostsAreFatal value="true"/>
+    <allowSubhaloPromotions value="true"/>
+    <allowBranchJumps value="true"/>
+    <presetPositions value="false"/>
+    <presetSubhaloIndices value="false"/>
+    <presetOrbits value="false"/>
+    <presetMergerTimes value="false"/>
+    <presetMergerNodes value="false"/>
+    <presetSubhaloMasses value="false"/>
+    <presetScaleRadii value="false"/>
+    <presetAngularMomenta value="false"/>
+    <presetAngularMomenta3D value="false"/>
+  </mergerTreeConstructor>
+  <mergerTreeImporter value="galacticus">
+    <fatalMismatches value="false"/>
+    <reweightTrees value="false"/>
+    <validateData value="false"/>
+  </mergerTreeImporter>
+  <outputTimes value="list">
+    <redshifts value="0.5 0.0"/>
+  </outputTimes>
+  <nodePropertyExtractor value="multi">
+    <nodePropertyExtractor value="nodeIndices"/>
+    <nodePropertyExtractor value="indicesTree"/>
+  </nodePropertyExtractor>
+  <outputFileName value="testSuite/outputs/postprocessing-multiTree-original.hdf5"/>
+  <mergerTreeOutputter value="multi">
+    <mergerTreeOutputter value="fullState">
+      <fileName value="testSuite/outputs/postprocessing-multiTree-original.dat"/>
+    </mergerTreeOutputter>
+    <mergerTreeOutputter value="standard">
+      <outputReferences value="false"/>
+    </mergerTreeOutputter>
+  </mergerTreeOutputter>
+</parameters>

@@ -26,7 +26,10 @@ Implements survey geometries defined by random points.
   !![
   <surveyGeometry name="surveyGeometryRandomPoints" abstract="yes" docformat="rst">
    <description>
-   Implements survey geometries defined by random points.
+   An abstract survey geometry class in which the angular footprint of the survey is defined by a set of random points on the sky,
+   provided by each concrete class through its ``randomsInitialize`` method. The window function is found by placing these points
+   at random comoving distances (distributed uniformly in volume between the distance limits of the survey) on a cubic grid, and
+   taking its Fourier transform. The angular power spectrum is not available, and ``pointIncluded`` always returns false.
    </description>
   </surveyGeometry>
   !!]

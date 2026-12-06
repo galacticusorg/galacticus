@@ -254,6 +254,9 @@ The elements of this document have the following meaning:
       ``modules``
          A comma-separated list of any modules required to perform the output (e.g. modules which contain functions or values that are used).
 
+      ``name``
+         *[Optional]* The name of the dataset to which the property is written. By default this is the component class name followed by the property name with its first letter capitalized (e.g. ``diskMassStellar`` for the ``massStellar`` property of a ``disk`` component). If given, this name replaces that default, which allows a component class or property to be renamed without changing the names of datasets in the output file. It must be a letter followed by letters, digits, or underscores, and must differ from the dataset names of the implementation's other properties. For array properties the labels are appended to this name, as they would be to the default.
+
       Additional attributes are required for array properties:
 
       ``labels``
@@ -535,10 +538,10 @@ Additional methods for post-step tasks (i.e. things that should be done after ea
 .. code-block:: none
 
      !![
-     <postStepTask function="Node_Component_Hot_Halo_Standard_Post_Step"/>
+     <postStepTask function="Node_Component_CGM_Standard_Post_Step"/>
      !!]
 
-Here, ``Node_Component_Hot_Halo_Standard_Post_Step`` is the name of a subroutine which will be called to perform whatever tasks are required. The subroutine must have the following form:
+Here, ``Node_Component_CGM_Standard_Post_Step`` is the name of a subroutine which will be called to perform whatever tasks are required. The subroutine must have the following form:
 
 .. code-block:: none
 

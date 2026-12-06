@@ -157,6 +157,49 @@ and
 
 and so would be seen as identical.
 
+Mapping the Structure of a Model
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+A parameter file names only some of the objects which make up a model: every object which it leaves unstated is built from
+the default implementation of its class, and each object builds the objects on which it depends. The ``parametersGraph.py``
+script recovers the whole structure: every object which the file names, every class default which it leaves unstated, the node
+components, and which object uses which. For example:
+
+.. code-block:: none
+
+   ./scripts/parameters/parametersGraph.py parameters/quickTest.xml
+
+prints a summary of the model, and
+
+.. code-block:: none
+
+   ./scripts/parameters/parametersGraph.py parameters/quickTest.xml --html map.html
+
+writes an interactive map of it to ``map.html``, to be opened in a web browser. The map groups the objects by physics subsystem.
+Selecting an object shows its parameters (those set in the file, and those at their defaults), the objects which it uses, those
+which use it, and links to its documentation and source. An object defined inside another is seen only by that object and those
+within it, while a class default is built at the top level, and so is shared by every object which uses that class. Objects
+which the file names but which nothing in the model was seen to use are marked.
+
+The ``--changes`` option (which may be repeated) applies change files to the parameter file, as Galacticus does, and marks each
+object which they added, moved or altered, and lists those which they removed. ``--json`` writes the structure itself, as JSON,
+for use by other tools. The parameter catalog from which the map is built is assembled from the source code on each run (taking
+a few seconds); the ``--catalog`` option reuses a ``parameters.catalog.json`` file instead.
+
+The map is built from the directives in the source code, without running the model, so a few objects built by hand-written code
+which declares nothing are not shown. The ``parametersGraphCheck.py`` script compares the map with what a run of the model
+recorded, in the ``Parameters`` group of its output file, that it built:
+
+.. code-block:: none
+
+   ./scripts/parameters/parametersGraphCheck.py parameters/quickTest.xml galacticus.hdf5
+
+It lists any object found in one but not the other, and any which is a class default in one but named in the file in the other.
+Objects which the map found nothing to use should be absent from the output, since a run records only what it reads. The
+comparison checks which objects exist and where, but not which object uses which, since the output file does not record that.
+Only the objects need be built for this check, not the model run to completion: a model limited to a single forest (through the
+``countForestsMaximum`` parameter of the ``evolveForests`` task) and a short wall time (``walltimeMaximum``) suffices.
+
 .. _validating-parameter-files:
 
 Validating Parameter Files

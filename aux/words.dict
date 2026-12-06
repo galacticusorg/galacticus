@@ -129,6 +129,7 @@ GalacticEmu
 Galli
 Gan
 Gelman
+Genz
 Gian
 Gnedin
 Granato
@@ -374,6 +375,7 @@ config
 conformal
 continuua
 convolved
+coreutils
 convolving
 coronae
 correlator
@@ -435,6 +437,7 @@ discretized
 discretizing
 dispersions
 dissipational
+dissipative
 downloaders
 eV
 efficiencies
@@ -593,6 +596,7 @@ minimizers
 mises
 misordering
 moduletype
+monopole
 monotonicity
 monotonizing
 mpc
@@ -748,6 +752,7 @@ retabulated
 retabulation
 rockstar
 rodrigues
+rollup
 rotationally
 roundoff
 runtime
@@ -785,6 +790,7 @@ stochastically
 storable
 subclasses
 subdirectory
+subdirectories
 subfile
 subforests
 subhalo
@@ -883,6 +889,7 @@ unweight
 unweighted
 username
 uuid
+uutils
 valgrind
 validator
 variograms

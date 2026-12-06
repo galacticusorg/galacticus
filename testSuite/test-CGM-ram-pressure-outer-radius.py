@@ -2,6 +2,7 @@
 import subprocess
 import sys
 import h5py
+import numpy as np
 
 # Regression test: CGM ram pressure stripping must be applied to a satellite whose CGM outer radius
 # exceeds its virial radius.
@@ -95,3 +96,59 @@ else:
           f"({massInitial:.4e} -> {massFinal:.4e} M_sun); ram pressure stripping is being skipped "
           f"for a satellite whose CGM outer radius exceeds its virial radius")
     sys.exit(0)
+
+# Test that stripping ceases at the minimum outer radius. Here the node operator and the component use the same virial radius. The
+# ram pressure radius lies inside the minimum outer radius, so the outer radius should approach the minimum, and remain there. As
+# gas is removed only from the outer edge of the CGM, the mass remaining is that initially within the final outer radius. Before
+# this was enforced the outer radius was held at the minimum while mass continued to be removed, draining the CGM entirely.
+#
+# The CGM has a beta-profile (with beta=2/3, and core radius of 0.3 virial radii - the defaults), for which the mass within x core
+# radii is proportional to x-atan(x).
+def massEnclosed(radiusOverRadiusVirial):
+    x = radiusOverRadiusVirial / 0.3
+    return x - np.arctan(x)
+
+# Make a copy of the merger tree in which the satellite's CGM outer radius is initially just inside of the virial radius. (In the
+# original it is far outside, and mass is lost as it shrinks to the virial radius, which the above does not account for.)
+with open("parameters/cgmRamPressureOuterRadiusTree.xml") as treeFile:
+    tree = treeFile.read()
+radiusOuterOriginal = "<outerRadius>0.08507</outerRadius>"
+if tree.count(radiusOuterOriginal) != 1:
+    print("FAILED: could not find the satellite CGM outer radius in the merger tree file")
+    sys.exit(0)
+with open("outputs/cgmRamPressureOuterRadiusMinimumTree.xml", "w") as treeFile:
+    treeFile.write(tree.replace(radiusOuterOriginal, f"<outerRadius>{0.999*radiusVirialInitial:.8f}</outerRadius>"))
+
+for label, radiusMinimum in (("Minimum", 0.1), ("MinimumLarge", 0.3)):
+    status = subprocess.run(f"cd ..; ./Galacticus.exe testSuite/parameters/cgmRamPressureOuterRadius.xml testSuite/parameters/cgmRamPressureOuterRadius{label}.xml", shell=True)
+    if status.returncode != 0:
+        print(f"FAILED: model run ({label})")
+        continue
+    with h5py.File(f"outputs/cgmRamPressureOuterRadius{label}.hdf5", "r") as model:
+        properties = {}
+        for output in (1, 2):
+            nodeData    = model[f"Outputs/Output{output}/nodeData"]
+            isSatellite = nodeData["nodeIsIsolated"][:] == 0
+            if isSatellite.sum() != 1:
+                print(f"FAILED: expected exactly 1 satellite in output {output} ({label}), found {isSatellite.sum()}")
+                break
+            properties[output] = (
+                nodeData["hotHaloMass"       ][:][isSatellite][0],
+                nodeData["hotHaloOuterRadius"][:][isSatellite][0]/nodeData["darkMatterOnlyRadiusVirial"][:][isSatellite][0]
+            )
+    if len(properties) != 2:
+        continue
+    massInitial, radiusInitial = properties[1]
+    massFinal  , radiusFinal   = properties[2]
+    # The outer radius should be close to, but not below, the minimum.
+    if radiusMinimum*(1.0-1.0e-3) <= radiusFinal <= 1.3*radiusMinimum:
+        print(f"SUCCESS: CGM outer radius approaches the minimum ({radiusFinal:.4f} vs. {radiusMinimum:.4f} virial radii)")
+    else:
+        print(f"FAILED: CGM outer radius does not approach the minimum ({radiusFinal:.4f} vs. {radiusMinimum:.4f} virial radii)")
+    # The mass remaining should be that within the final outer radius.
+    fractionRemaining       = massFinal                /massInitial
+    fractionRemainingTarget = massEnclosed(radiusFinal)/massEnclosed(radiusInitial)
+    if abs(fractionRemaining-fractionRemainingTarget) < 0.05*fractionRemainingTarget:
+        print(f"SUCCESS: CGM mass remaining is that within the outer radius (fraction {fractionRemaining:.4e} vs. {fractionRemainingTarget:.4e} expected)")
+    else:
+        print(f"FAILED: CGM mass remaining is not that within the outer radius (fraction {fractionRemaining:.4e} vs. {fractionRemainingTarget:.4e} expected)")

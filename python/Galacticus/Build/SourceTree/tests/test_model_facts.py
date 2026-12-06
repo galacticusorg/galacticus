@@ -8,14 +8,21 @@ Fortran text:
     class and implementation providing the fact, and the XML that selects it;
   * a `modelRequire` naming a fact that nothing provides is a build-time error
     (the token vocabulary is checked by the build);
+  * `modelExclusive` emits a `modelFactExclusive` call carrying its description
+    and location, and a token which no other `modelExclusive` directive claims
+    is a build-time error;
+  * `modelConsistent` emits code passing the descriptor of an object (or a
+    value) to the registry, declaring the variables it needs, and a token which
+    no other `modelConsistent` directive declares is a build-time error;
   * malformed directives raise rather than emitting broken Fortran.
 """
 
 import pytest
 
 from Galacticus.Build.SourceTree.Process.ModelFacts import (
-    help_text, process_model_fact, process_model_require,
+    help_text, process_model_consistent, process_model_exclusive, process_model_fact, process_model_require,
 )
+from Galacticus.Build.SourceTree import serialize
 
 
 _PROVIDERS = {
@@ -26,6 +33,16 @@ _PROVIDERS = {
         ('nodeOperator', 'first',  'source/first.F90' ),
         (None          , None   ,  'source/disk.F90'  ),
     ],
+}
+
+_CLAIMANTS = {
+    'spheroid:tidalHeating': 2,
+    'component:lonely':      1,
+}
+
+_CONSISTENT = {
+    'disk:galacticComponentTruncation': 4,
+    'component:lonely':                 1,
 }
 
 
@@ -71,6 +88,12 @@ def _fact(directive):
 def _require(directive, providers=None):
     parent = _build('modelRequire', directive)
     process_model_require(parent, {'modelFactProviders': _PROVIDERS if providers is None else providers})
+    return _emitted(parent)
+
+
+def _exclusive(directive, claimants=None):
+    parent = _build('modelExclusive', directive)
+    process_model_exclusive(parent, {'modelExclusiveClaimants': _CLAIMANTS if claimants is None else claimants})
     return _emitted(parent)
 
 
@@ -135,3 +158,88 @@ def test_directive_processed_once():
     process_model_fact(parent, {})
     process_model_fact(parent, {})
     assert _emitted(parent).count('modelFactProvide') == 1
+
+
+def test_exclusive_emits_call_with_description_and_location():
+    code = _exclusive({
+        'name':        'spheroid:tidalHeating',
+        'description': "the spheroid's tidal heating",
+    })
+    assert code.startswith("call parameters%modelFactExclusive('spheroid:tidalHeating',")
+    assert "'the spheroid''s tidal heating'" in code
+    assert 'function:testConstructor' in code
+    assert code.rstrip().endswith(')')
+
+
+def test_exclusive_explicit_source():
+    code = _exclusive({'name': 'spheroid:tidalHeating', 'description': 'x', 'source': 'subParameters'})
+    assert code.startswith("call subParameters%modelFactExclusive('spheroid:tidalHeating',")
+
+
+def test_exclusive_single_claimant_fails_the_build():
+    with pytest.raises(RuntimeError, match="'component:lonely' is claimed by only one"):
+        _exclusive({'name': 'component:lonely', 'description': 'x'})
+    with pytest.raises(RuntimeError, match="'spheroid:tidalHeatng' is claimed by only one"):
+        _exclusive({'name': 'spheroid:tidalHeatng', 'description': 'x'})
+
+
+def test_exclusive_needs_description():
+    with pytest.raises(RuntimeError, match='`description` attribute is required'):
+        _exclusive({'name': 'spheroid:tidalHeating'})
+
+
+@pytest.mark.parametrize('name', ['', 'a b', 'a::b'])
+def test_exclusive_rejects_bad_token(name):
+    with pytest.raises(RuntimeError, match='not a valid token'):
+        _exclusive({'name': name, 'description': 'x'})
+
+
+def _consistent(directive, claimants=None):
+    parent = _build('modelConsistent', directive)
+    process_model_consistent(parent, {'modelConsistentClaimants': _CONSISTENT if claimants is None else claimants})
+    return parent
+
+
+def test_consistent_object_passes_descriptor():
+    parent = _consistent({
+        'name':        'disk:galacticComponentTruncation',
+        'object':      'galacticComponentTruncation_',
+        'description': "the disk's truncation",
+    })
+    code = serialize(parent)
+    # The descriptor variable and the module providing its type are declared.
+    assert 'use :: Input_Parameters, only : inputParameters' in code
+    assert 'type(inputParameters) :: modelConsistentDescriptor_' in code
+    # The descriptor of the object is built, passed to the registry, and destroyed.
+    assert 'modelConsistentDescriptor_=inputParameters()' in code
+    assert 'call galacticComponentTruncation_%descriptor(modelConsistentDescriptor_,includeClass=.true.)' in code
+    assert ("call parameters%modelFactConsistentDescriptor('disk:galacticComponentTruncation',"
+            "modelConsistentDescriptor_,'the disk''s truncation',") in code
+    assert 'function:testConstructor' in code
+    assert code.index('%modelFactConsistentDescriptor(') < code.index('call modelConsistentDescriptor_%destroy()')
+
+
+def test_consistent_value_assigned_before_call():
+    code = serialize(_consistent({
+        'name':        'disk:galacticComponentTruncation',
+        'value':       'char(self%label)',
+        'description': 'x',
+        'source':      'subParameters',
+    }))
+    assert 'character(len=:), allocatable :: modelConsistentValue_' in code
+    # The value is assigned to a variable, not passed as a function result.
+    assert 'modelConsistentValue_=char(self%label)' in code
+    assert "call subParameters%modelFactConsistent('disk:galacticComponentTruncation',modelConsistentValue_,'x'," in code
+
+
+@pytest.mark.parametrize('directive, message', [
+    ({'name': 'disk:galacticComponentTruncation', 'object': 'a_'},                                  '`description` attribute is required'),
+    ({'name': 'disk:galacticComponentTruncation', 'description': 'x'},                              'exactly one of the `object` and `value`'),
+    ({'name': 'disk:galacticComponentTruncation', 'description': 'x', 'object': 'a_', 'value': 'b'}, 'exactly one of the `object` and `value`'),
+    ({'name': 'disk:galacticComponentTruncation', 'description': 'x', 'object': 'a_; stop'},        'is not a variable name'),
+    ({'name': 'component:lonely',                 'description': 'x', 'object': 'a_'},              "'component:lonely' is declared by only one"),
+    ({'name': 'disk:galacticComponentTrunction',  'description': 'x', 'object': 'a_'},              "'disk:galacticComponentTrunction' is declared by only one"),
+])
+def test_consistent_rejects_bad_directives(directive, message):
+    with pytest.raises(RuntimeError, match=message):
+        _consistent(directive)

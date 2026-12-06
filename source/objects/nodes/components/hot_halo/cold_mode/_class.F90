@@ -21,19 +21,19 @@
 Contains a module which implements an extension to the standard hot halo node component which supports a cold mode reservoir.
 !!}
 
-module Node_Component_Hot_Halo_Cold_Mode
+module Node_Component_CGM_Cold_Mode
   !!{RST
   Implements an extension to the standard hot halo node component which supports a cold mode reservoir.
   !!}
-  use :: Accretion_Halos                      , only : accretionHaloClass
-  use :: Dark_Matter_Halo_Scales              , only : darkMatterHaloScaleClass
-  use :: Hot_Halo_Cold_Mode_Mass_Distributions, only : hotHaloColdModeMassDistributionClass
+  use :: Accretion_Halos                                   , only : accretionHaloClass
+  use :: Dark_Matter_Halo_Scales                           , only : darkMatterHaloScaleClass
+  use :: Circumgalactic_Medium_Cold_Mode_Mass_Distributions, only : hotHaloColdModeMassDistributionClass
   implicit none
   private
-  public :: Node_Component_Hot_Halo_Cold_Mode_Initialize       , Node_Component_Hot_Halo_Cold_Mode_State_Restore      , &
-       &    Node_Component_Hot_Halo_Cold_Mode_Scale_Set        , Node_Component_Hot_Halo_Cold_Mode_Tree_Initialize    , &
-       &    Node_Component_Hot_Halo_Cold_Mode_Thread_Initialize, Node_Component_Hot_Halo_Cold_Mode_Thread_Uninitialize, &
-       &    Node_Component_Hot_Halo_Cold_Mode_State_Store
+  public :: Node_Component_CGM_Cold_Mode_Initialize       , Node_Component_CGM_Cold_Mode_State_Restore      , &
+       &    Node_Component_CGM_Cold_Mode_Scale_Set        , Node_Component_CGM_Cold_Mode_Tree_Initialize    , &
+       &    Node_Component_CGM_Cold_Mode_Thread_Initialize, Node_Component_CGM_Cold_Mode_Thread_Uninitialize, &
+       &    Node_Component_CGM_Cold_Mode_State_Store
 
   !![
   <component docformat="rst">
@@ -53,21 +53,21 @@ module Node_Component_Hot_Halo_Cold_Mode
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of cold-mode gas in the hot halo."/>
+      <output name="hotHaloMassCold" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of cold-mode gas in the hot halo."/>
     </property>
     <property>
       <name>abundancesCold</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the cold-mode of the hot halo."/>
+      <output name="hotHaloAbundancesCold" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the cold-mode of the hot halo."/>
     </property>
     <property>
       <name>angularMomentumCold</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of cold-mode gas in the hot halo."/>
+      <output name="hotHaloAngularMomentumCold" unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of cold-mode gas in the hot halo."/>
     </property>
    </properties>
    <bindings>
@@ -84,7 +84,7 @@ module Node_Component_Hot_Halo_Cold_Mode
        <argument>integer                              , intent(in   ), optional :: weightIndex  </argument>
       </interface>
      </binding>
-     <binding method="massBaryonic" function="Node_Component_Hot_Halo_Cole_Mode_Mass_Baryonic"/>
+     <binding method="massBaryonic" function="Node_Component_CGM_Cole_Mode_Mass_Baryonic"/>
    </bindings>
    <functions>objects/nodes/components/hot_halo/cold_mode/bound_functions.inc</functions>
   </component>
@@ -104,14 +104,14 @@ module Node_Component_Hot_Halo_Cold_Mode
   !$omp threadprivate(thread)
 
   ! Procedure pointer to mass distribution function.
-  procedure(Node_Component_Hot_Halo_Cold_Mode_Mass_Distribution), pointer :: Node_Component_Hot_Halo_Cold_Mode_Mass_Distribution_
+  procedure(Node_Component_CGM_Cold_Mode_Mass_Distribution), pointer :: Node_Component_CGM_Cold_Mode_Mass_Distribution_
   
 contains
 
   !![
-  <nodeComponentInitializationTask function="Node_Component_Hot_Halo_Cold_Mode_Initialize"/>
+  <nodeComponentInitializationTask function="Node_Component_CGM_Cold_Mode_Initialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Cold_Mode_Initialize(parameters)
+  subroutine Node_Component_CGM_Cold_Mode_Initialize(parameters)
     !!{RST
     Initializes the tree node hot halo methods module.
     !!}
@@ -124,32 +124,32 @@ contains
     type(inputParameters             )                :: subParameters
 
     ! Initialize the module if necessary.
-    !$omp critical (Node_Component_Hot_Halo_Cold_Mode_Initialize)
+    !$omp critical (Node_Component_CGM_Cold_Mode_Initialize)
     if (defaultHotHaloComponent%coldModeIsActive()) then
        ! Get numbers of abundance properties.
        abundancesCount=Abundances_Property_Count()
        ! Find our parameters.
        subParameters=parameters%subParameters('componentHotHalo')
        ! Bind the mass distribution function.
-       Node_Component_Hot_Halo_Cold_Mode_Mass_Distribution_ => Node_Component_Hot_Halo_Cold_Mode_Mass_Distribution
-       call hotHalo%massDistributionFunction(Node_Component_Hot_Halo_Cold_Mode_Mass_Distribution_)
+       Node_Component_CGM_Cold_Mode_Mass_Distribution_ => Node_Component_CGM_Cold_Mode_Mass_Distribution
+       call hotHalo%massDistributionFunction(Node_Component_CGM_Cold_Mode_Mass_Distribution_)
     end if
-    !$omp end critical (Node_Component_Hot_Halo_Cold_Mode_Initialize)
+    !$omp end critical (Node_Component_CGM_Cold_Mode_Initialize)
     return
-  end subroutine Node_Component_Hot_Halo_Cold_Mode_Initialize
+  end subroutine Node_Component_CGM_Cold_Mode_Initialize
 
   !![
-  <nodeComponentThreadInitializationTask function="Node_Component_Hot_Halo_Cold_Mode_Thread_Initialize"/>
+  <nodeComponentThreadInitializationTask function="Node_Component_CGM_Cold_Mode_Thread_Initialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Cold_Mode_Thread_Initialize(parameters)
+  subroutine Node_Component_CGM_Cold_Mode_Thread_Initialize(parameters)
     !!{RST
     Initializes the tree node hot halo cold mode methods module.
     !!}
     use :: Events_Hooks                         , only : nodePromotionEvent      , satelliteMergerEvent, openMPThreadBindingAtLevel, dependencyRegEx, &
          &                                               dependencyDirectionAfter, haloFormationEvent
-    use :: Galacticus_Nodes                     , only : defaultHotHaloComponent
-    use :: Hot_Halo_Cold_Mode_Density_Core_Radii, only : hotHaloColdModeCoreRadii
-    use :: Input_Parameters                     , only : inputParameter          , inputParameters
+    use :: Galacticus_Nodes                                  , only : defaultHotHaloComponent
+    use :: Circumgalactic_Medium_Cold_Mode_Density_Core_Radii, only : hotHaloColdModeCoreRadii
+    use :: Input_Parameters                                  , only : inputParameter          , inputParameters
     implicit none
     type(inputParameters), intent(inout) :: parameters
     type(dependencyRegEx), dimension(1)  :: dependencies
@@ -169,12 +169,12 @@ contains
        call haloFormationEvent  %attach(thread,haloFormation  ,openMPThreadBindingAtLevel,label='nodeComponentHotHaloColdMode'                          )
     end if
     return
-  end subroutine Node_Component_Hot_Halo_Cold_Mode_Thread_Initialize
+  end subroutine Node_Component_CGM_Cold_Mode_Thread_Initialize
 
   !![
-  <nodeComponentThreadUninitializationTask function="Node_Component_Hot_Halo_Cold_Mode_Thread_Uninitialize"/>
+  <nodeComponentThreadUninitializationTask function="Node_Component_CGM_Cold_Mode_Thread_Uninitialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Cold_Mode_Thread_Uninitialize()
+  subroutine Node_Component_CGM_Cold_Mode_Thread_Uninitialize()
     !!{RST
     Uninitializes the tree node hot halo cold mode methods module.
     !!}
@@ -193,12 +193,12 @@ contains
        if (haloFormationEvent  %isAttached(thread,haloFormation  )) call haloFormationEvent  %detach(thread,haloFormation  )
     end if
     return
-  end subroutine Node_Component_Hot_Halo_Cold_Mode_Thread_Uninitialize
+  end subroutine Node_Component_CGM_Cold_Mode_Thread_Uninitialize
 
   !![
-  <scaleSetTask function="Node_Component_Hot_Halo_Cold_Mode_Scale_Set"/>
+  <scaleSetTask function="Node_Component_CGM_Cold_Mode_Scale_Set"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Cold_Mode_Scale_Set(node)
+  subroutine Node_Component_CGM_Cold_Mode_Scale_Set(node)
     !!{RST
     Set scales for properties of ``node``.
     !!}
@@ -232,12 +232,12 @@ contains
        call    hotHalo%angularMomentumColdScale(               massVirial*radiusVirial*velocityVirial*scaleMassRelative)
     end select
     return
-  end subroutine Node_Component_Hot_Halo_Cold_Mode_Scale_Set
+  end subroutine Node_Component_CGM_Cold_Mode_Scale_Set
 
   !![
-  <mergerTreeInitializeTask function="Node_Component_Hot_Halo_Cold_Mode_Tree_Initialize"/>
+  <mergerTreeInitializeTask function="Node_Component_CGM_Cold_Mode_Tree_Initialize"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Cold_Mode_Tree_Initialize(node)
+  subroutine Node_Component_CGM_Cold_Mode_Tree_Initialize(node)
     !!{RST
     Initialize the contents of the hot halo component for any sub-resolution accretion (i.e. the gas that would have been accreted if the merger tree had infinite resolution).
     !!}
@@ -287,16 +287,16 @@ contains
        call hotHalo%abundancesColdSet(accretionHalo_%accretedMassMetals(node,accretionModeCold))
     end if
     return
-  end subroutine Node_Component_Hot_Halo_Cold_Mode_Tree_Initialize
+  end subroutine Node_Component_CGM_Cold_Mode_Tree_Initialize
 
   subroutine satelliteMerger(self,node)
     !!{RST
     Remove any cold mode gas associated with ``node`` before it merges with its host halo.
     !!}
-    use :: Abundances_Structure                 , only : abundances          , zeroAbundances
-    use :: Galacticus_Nodes                     , only : nodeComponentHotHalo, nodeComponentHotHaloColdMode, nodeComponentSpin, nodeComponentBasic, &
-         &                                               treeNode
-    use :: Node_Component_Hot_Halo_Standard_Data, only : starveSatellites
+    use :: Abundances_Structure            , only : abundances          , zeroAbundances
+    use :: Galacticus_Nodes                , only : nodeComponentHotHalo, nodeComponentHotHaloColdMode, nodeComponentSpin, nodeComponentBasic, &
+         &                                          treeNode
+    use :: Node_Component_CGM_Standard_Data, only : starveSatellites
     implicit none
     class(*                   ), intent(inout) :: self
     type (treeNode            ), intent(inout) :: node
@@ -385,9 +385,9 @@ contains
     !!{RST
     Updates the hot halo gas distribution at a formation event, if requested.
     !!}
-    use :: Abundances_Structure                 , only : abundances              , zeroAbundances
-    use :: Galacticus_Nodes                     , only : nodeComponentHotHalo    , nodeComponentHotHaloColdMode, treeNode
-    use :: Node_Component_Hot_Halo_Standard_Data, only : outflowReturnOnFormation
+    use :: Abundances_Structure            , only : abundances              , zeroAbundances
+    use :: Galacticus_Nodes                , only : nodeComponentHotHalo    , nodeComponentHotHaloColdMode, treeNode
+    use :: Node_Component_CGM_Standard_Data, only : outflowReturnOnFormation
     implicit none
     class(*                   ), intent(inout) :: self
     type (treeNode            ), intent(inout) :: node
@@ -428,9 +428,9 @@ contains
   end subroutine haloFormation
 
   !![
-  <stateStoreTask function="Node_Component_Hot_Halo_Cold_Mode_State_Store"/>
+  <stateStoreTask function="Node_Component_CGM_Cold_Mode_State_Store"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Cold_Mode_State_Store(stateFile,gslStateFile,stateOperationID)
+  subroutine Node_Component_CGM_Cold_Mode_State_Store(stateFile,gslStateFile,stateOperationID)
     !!{RST
     Store object state,
     !!}
@@ -446,12 +446,12 @@ contains
     <stateStore variables="accretionHalo_ hotHaloColdModeMassDistribution_"/>
     !!]
     return
-  end subroutine Node_Component_Hot_Halo_Cold_Mode_State_Store
+  end subroutine Node_Component_CGM_Cold_Mode_State_Store
 
   !![
-  <stateRetrieveTask function="Node_Component_Hot_Halo_Cold_Mode_State_Restore"/>
+  <stateRetrieveTask function="Node_Component_CGM_Cold_Mode_State_Restore"/>
   !!]
-  subroutine Node_Component_Hot_Halo_Cold_Mode_State_Restore(stateFile,gslStateFile,stateOperationID)
+  subroutine Node_Component_CGM_Cold_Mode_State_Restore(stateFile,gslStateFile,stateOperationID)
     !!{RST
     Retrieve object state.
     !!}
@@ -467,9 +467,9 @@ contains
     <stateRestore variables="accretionHalo_ hotHaloColdModeMassDistribution_"/>
     !!]
     return
-  end subroutine Node_Component_Hot_Halo_Cold_Mode_State_Restore
+  end subroutine Node_Component_CGM_Cold_Mode_State_Restore
 
-  function Node_Component_Hot_Halo_Cold_Mode_Mass_Distribution(self,componentType,massType,weightBy,weightIndex) result(massDistribution_)
+  function Node_Component_CGM_Cold_Mode_Mass_Distribution(self,componentType,massType,weightBy,weightIndex) result(massDistribution_)
     !!{RST
     Return the mass distribution associated with the hot halo.
     !!}
@@ -477,7 +477,7 @@ contains
     use :: Galactic_Structure_Options, only : enumerationWeightByType     , enumerationComponentTypeType, enumerationMassTypeType  , componentTypeColdHalo, &
          &                                    massTypeGaseous
     use :: Mass_Distributions        , only : massDistributionClass       , kinematicsDistributionLocal , massDistributionComposite, massDistributionList , &
-         &                                    massDistributionMatches_
+         &                                    massDistributionMatches_    , massDistributionListAcquire
     implicit none
     class  (massDistributionClass       ), pointer                 :: massDistributionHotMode   , massDistributionColdMode, &
          &                                                            massDistribution_
@@ -519,8 +519,8 @@ contains
              massDistribution_ => massDistributionColdMode
           else          
              allocate(massDistributionTotal          )
-             allocate(massDistributionComponents     )
-             allocate(massDistributionComponents%next)
+             massDistributionComponents                        => massDistributionListAcquire()
+             massDistributionComponents%next                   => massDistributionListAcquire()
              massDistributionComponents     %massDistribution_ => massDistributionHotMode
              massDistributionComponents%next%massDistribution_ => massDistributionColdMode
              !![
@@ -529,12 +529,14 @@ contains
 	     <objectDestructor name="massDistributionColdMode"/>
              !!]
              nullify(massDistributionComponents)
+             ! Return the composite, which now holds the references to the hot-mode and cold-mode distributions.
+             massDistribution_ => massDistributionTotal
           end if
        end if
     class default
        call Error_Report('unexpected class'//{introspection:location})
     end select
     return
-  end function Node_Component_Hot_Halo_Cold_Mode_Mass_Distribution
+  end function Node_Component_CGM_Cold_Mode_Mass_Distribution
 
-end module Node_Component_Hot_Halo_Cold_Mode
+end module Node_Component_CGM_Cold_Mode

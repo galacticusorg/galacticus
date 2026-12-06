@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A fully-specified merger tree used by test-regridTimesSnap.py. A node must be snapped to a grid time only if it is closer
+     to that time than its parent and all of its children. The branch through nodes 2 and 3 tests the parent condition (node 2
+     should be snapped, node 3 should not); the branch through nodes 7, 9 and 10 tests the condition on a secondary progenitor
+     (node 10 should be snapped, nodes 9 and 7 should not). Snapping the wrong node leaves a node later than its parent.
+  -->
+<tree>
+
+  <!-- The root. -->
+  <node>
+    <index>1</index>
+    <parent>-1</parent>
+    <firstChild>2</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>13.8</time>
+      <timeLastIsolated>13.8</timeLastIsolated>
+      <mass>1.0e+12</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.031</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- Primary progenitor of the root, closer to the grid time (10 Gyr) than its child. -->
+  <node>
+    <index>2</index>
+    <parent>1</parent>
+    <firstChild>3</firstChild>
+    <sibling>7</sibling>
+    <basic>
+      <time>9.98</time>
+      <timeLastIsolated>9.98</timeLastIsolated>
+      <mass>5.0e+11</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.025</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- Its progenitor: also within the snap tolerance of the grid time, but further from it, so it must not be snapped. -->
+  <node>
+    <index>3</index>
+    <parent>2</parent>
+    <firstChild>4</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>9.97</time>
+      <timeLastIsolated>9.97</timeLastIsolated>
+      <mass>4.0e+11</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.024</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- A leaf, far from any grid time. -->
+  <node>
+    <index>4</index>
+    <parent>3</parent>
+    <firstChild>-1</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>5.0</time>
+      <timeLastIsolated>5.0</timeLastIsolated>
+      <mass>1.0e+11</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.015</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- A secondary progenitor of the root, within the snap tolerance of the grid time. -->
+  <node>
+    <index>7</index>
+    <parent>1</parent>
+    <firstChild>8</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>10.02</time>
+      <timeLastIsolated>10.02</timeLastIsolated>
+      <mass>2.0e+11</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.02</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- Its primary progenitor, a leaf far from any grid time. -->
+  <node>
+    <index>8</index>
+    <parent>7</parent>
+    <firstChild>-1</firstChild>
+    <sibling>9</sibling>
+    <basic>
+      <time>5.0</time>
+      <timeLastIsolated>5.0</timeLastIsolated>
+      <mass>1.5e+11</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.018</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- Its secondary progenitor, closer to the grid time than node 7, so node 7 must not be snapped. -->
+  <node>
+    <index>9</index>
+    <parent>7</parent>
+    <firstChild>10</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>10.015</time>
+      <timeLastIsolated>10.015</timeLastIsolated>
+      <mass>4.0e+10</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.012</scale>
+    </darkMatterProfile>
+  </node>
+
+  <!-- The progenitor of node 9, closest of all to the grid time: it is snapped, so node 9 is not. -->
+  <node>
+    <index>10</index>
+    <parent>9</parent>
+    <firstChild>-1</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>10.005</time>
+      <timeLastIsolated>10.005</timeLastIsolated>
+      <mass>3.0e+10</mass>
+    </basic>
+    <darkMatterProfile>
+      <scale>0.011</scale>
+    </darkMatterProfile>
+  </node>
+
+</tree>

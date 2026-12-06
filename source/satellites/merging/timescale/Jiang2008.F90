@@ -29,7 +29,22 @@
   !![
   <satelliteMergingTimescales name="satelliteMergingTimescalesJiang2008" docformat="rst">
    <description>
-   A satellite merging timescales class which computes merging timescales using the dynamical friction calibration of :cite:t:`jiang_fitting_2008`. :cite:t:`jiang_fitting_2008` find that their fitting formula does not perfectly capture the results of N-body simulations, instead showing a scatter in the ratio :math:`T_\mathrm{fit}/T_\mathrm{sim}` where :math:`T_\mathrm{fit}` is the merging time from their fitting formula and :math:`T_\mathrm{sim}` is that measured from their N-body simulation. Furthermore, they show that the distribution of :math:`T_\mathrm{fit}/T_\mathrm{sim}` is well described by a log-normal with dispersion (in :math:`\log[T_\mathrm{fit}/T_\mathrm{sim}]`) of :math:`\sigma=0.4`. Random perturbations can be applied to the merger times returned by this implementation by setting :math:`\sigma=`\ ``[scatter]``\ :math:`&gt;0` which will cause the merger time to be drawn from a log-normal distribution of width :math:`\sigma` with median equal to :math:`T_\mathrm{fit}`.
+   A satellite merging timescales class which computes merging timescales using the dynamical friction calibration of
+   :cite:t:`jiang_fitting_2008`, in the form of their equation 8 which includes the dependence on the radius,
+   :math:`r_\mathrm{c}`, of the circular orbit with the same energy as the satellite's orbit:
+
+   .. math::
+
+      T_\mathrm{merge} = \frac{0.90\epsilon^{0.47}+0.60}{2C} \frac{M_\mathrm{host}/M_\mathrm{sat}}{\ln(1+M_\mathrm{host}/M_\mathrm{sat})} \frac{\sqrt{r_\mathrm{vir} r_\mathrm{c}}}{V_\mathrm{vir}},
+
+   where :math:`\epsilon` is the orbital circularity, and :math:`C=0.43`. :cite:t:`jiang_fitting_2008` find that their fitting
+   formula does not perfectly capture the results of N-body simulations, instead showing a scatter in the ratio
+   :math:`T_\mathrm{fit}/T_\mathrm{sim}` where :math:`T_\mathrm{fit}` is the merging time from their fitting formula and
+   :math:`T_\mathrm{sim}` is that measured from their N-body simulation. Furthermore, they show that the distribution of
+   :math:`T_\mathrm{fit}/T_\mathrm{sim}` is well described by a log-normal with dispersion (in
+   :math:`\log[T_\mathrm{fit}/T_\mathrm{sim}]`) of :math:`\sigma=0.4`. Random perturbations can be applied to the merger times
+   returned by this implementation by setting :math:`\sigma=`\ ``[scatter]``\ :math:`&gt;0` which will cause the merger time to be
+   drawn from a log-normal distribution of width :math:`\sigma` with median equal to :math:`T_\mathrm{fit}`.
    </description>
   </satelliteMergingTimescales>
   !!]
@@ -148,8 +163,10 @@ contains
     class           (massDistributionClass              ), pointer       :: massDistribution_
     logical                                              , parameter     :: acceptUnboundOrbits          =.false.
 
-    double precision                                     , parameter     :: C                            =0.43d0 , a            =0.94d0, &  !   Fitting parameters from Jiang's paper.
-         &                                                                  b                            =0.60d0 , d            =0.60d0
+    ! Fitting parameters from equation 8 of Jiang et al. (2008), the form of their fitting formula which includes the dependence
+    ! on the radius of the equivalent circular orbit. (Their equation 5 omits that dependence, and has a=0.94, b=0.60.)
+    double precision                                     , parameter     :: C                            =0.43d0 , a            =0.90d0, &
+         &                                                                  b                            =0.47d0 , d            =0.60d0
     integer                                                              :: errorCode
     double precision                                                     :: equivalentCircularOrbitRadius        , massRatio           , &
          &                                                                  orbitalCircularity                   , radialScale         , &
@@ -203,7 +220,8 @@ contains
        ! Assume zero merging time as the satellite is as massive as the host.
        jiang2008TimeUntilMerging=0.0d0
     else
-       ! Compute dynamical friction timescale.
+       ! Compute dynamical friction timescale, using equation 8 of Jiang et al. (2008). (The dynamical timescale is r_vir/V_vir,
+       ! so that the factor √(r_c/r_vir) gives their √(r_vir r_c)/V_c.)
        jiang2008TimeUntilMerging=+self%timescaleMultiplier                               &
             &                    *self%darkMatterHaloScale_%timescaleDynamical(nodeHost) &
             &                    *sqrt(equivalentCircularOrbitRadius/radialScale)        &

@@ -36,16 +36,23 @@ Implements a merger tree branching probability class which conditions a branch o
    <description>
    A merger tree branching probability class for the branch of a tree which is required to pass through a progenitor of mass
    :math:`M_1` at critical overdensity :math:`\delta_1`. Branching rates are those of a wrapped
-   :galacticus-class:`mergerTreeBranchingProbabilityGeneralizedPressSchechter` object, which must use the full range of its
-   distribution function, conditioned on the branch reaching the constraint.
+   :galacticus-class:`mergerTreeBranchingProbabilityGeneralizedPressSchechter` or
+   :galacticus-class:`mergerTreeBranchingProbabilityParkinsonColeHelly` object (or a subclass of these), conditioned on the branch
+   reaching the constraint.
 
-   Under the tree process a halo of mass :math:`M` draws a mass :math:`D` at rate :math:`n(D)/2` per unit :math:`\delta`, and
-   splits into :math:`D` and :math:`M-D`, where :math:`n` is the rate given by the wrapped object. The expected number,
-   :math:`H(M,\delta)`, of progenitors in a narrow window about :math:`M_1` at :math:`\delta_1` satisfies the backward equation
+   Under the tree process a halo of mass :math:`M` draws a mass :math:`D` at rate :math:`p(D)` per unit :math:`\delta`, and
+   splits into :math:`D` and :math:`M-D`. If the wrapped object uses the full range of its distribution function (as can
+   :galacticus-class:`mergerTreeBranchingProbabilityGeneralizedPressSchechter`), :math:`p(D)=n(D)/2` for :math:`D &lt; M`, where
+   :math:`n` is the rate given by that object. If it draws only the smaller member of each split (as do
+   :galacticus-class:`mergerTreeBranchingProbabilityParkinsonColeHelly`, and
+   :galacticus-class:`mergerTreeBranchingProbabilityGeneralizedPressSchechter` with
+   ``[distributionFunctionLowerHalfOnly]``\ :math:`=`\ ``true``), :math:`p(D)=n(D)` for :math:`D \le M/2`, and zero above. The
+   expected number, :math:`H(M,\delta)`, of progenitors in a narrow window about :math:`M_1` at :math:`\delta_1` satisfies the
+   backward equation
 
    .. math::
 
-      -{\partial H \over \partial \delta} = -v {\partial H \over \partial M} + \int_{M_\mathrm{res}}^M {n(D) \over 2} \left[ H(D) + H(M-D) - H(M) \right] \mathrm{d}D,
+      -{\partial H \over \partial \delta} = -v {\partial H \over \partial M} + \int_{M_\mathrm{res}}^M p(D) \left[ H(D) + H(M-D) - H(M) \right] \mathrm{d}D,
 
    where :math:`v` is the mass loss rate from progenitors too small to resolve, and :math:`H(M-D)` is omitted if :math:`M-D` is
    below the resolution. This equation is solved numerically, using the rates of the wrapped object. The branch then moves to mass
@@ -53,23 +60,39 @@ Implements a merger tree branching probability class which conditions a branch o
 
    .. math::
 
-      R(M^\prime) = {1 \over 2} \left[ n(M^\prime) + n(M_2) \right] {H(M^\prime,\delta) \over H(M,\delta)},
+      R(M^\prime) = \left[ p(M^\prime) + p(M_2) \right] {H(M^\prime,\delta) \over H(M,\delta)},
 
-   where the :math:`n(M_2)` term is omitted if :math:`M_2` is below the resolution. Sub-resolution mass loss is unchanged by the
+   where the :math:`p(M_2)` term is omitted if :math:`M_2` is below the resolution. Sub-resolution mass loss is unchanged by the
    conditioning, and so is taken directly from the wrapped object.
 
    Since :math:`H` is an expected number, trees are weighted by the number of progenitors that they have in the window. This is
    equivalent to conditioning on the tree having such a progenitor when that number is rarely more than one, that is, when
    :math:`H(M_0,\delta_0) \ll 1` for the root halo, or when no two progenitors can both lie in the window.
 
+   The window is :math:`|\ln(M/M_1)| &lt; w`, where :math:`w` is ``[windowLogMass]``, so the branch reaches :math:`\delta_1` with
+   a mass within a factor :math:`\exp(w)` of :math:`M_1`. When used by
+   :galacticus-class:`mergerTreeBuildControllerConstrained`, a branch arriving above :math:`M_1` is split into :math:`M_1` and a
+   second progenitor, while one arriving below :math:`M_1` is raised to it, creating a mass of at most :math:`[1-\exp(-w)]M_1`.
+   A window lying entirely above :math:`M_1` would avoid creating mass, but biases the mass of the branch high just before
+   :math:`\delta_1` by about half the width of the window, so the window is centered on :math:`M_1`.
+
+   For a branch whose mass lies outside the window, :math:`H` vanishes as :math:`\delta \rightarrow \delta_1`, so the rate at
+   which it moves into the window grows as :math:`1/(\delta_1-\delta)`. The tree builder evaluates rates at the start of each
+   step and holds them fixed across it, so a step reaching :math:`\delta_1` would give such a branch a finite chance of never
+   moving into the window. Steps are therefore limited to a fraction ``[stepFractionRemaining]`` of the distance remaining to
+   :math:`\delta_1`, until that distance falls below :math:`10^{-6}\delta_1`.
+
    The tabulation of :math:`H` is shared by all copies of the object, and is rebuilt only if a larger range is needed. A rebuilt
    table agrees exactly with the one that it replaces over their common range, provided that the objects from which it is built
    (the mass variance, critical overdensity, and so on) return the same values for both. Some of those objects change their values
    slightly when they are retabulated over a larger range, so the order in which trees are built can still affect them.
    A separate table is needed for each distinct mass resolution, so a resolution which varies from tree to tree, as with
-   :galacticus-class:`mergerTreeMassResolutionScaled`, can make the cost of tabulation significant. When tabulating, the relation
-   between critical overdensity and time is evaluated at :math:`M_1`, so a critical overdensity which depends on mass is treated
-   only approximately.
+   :galacticus-class:`mergerTreeMassResolutionScaled`, can make the cost of tabulation significant.
+
+   The relation between critical overdensity and time is evaluated at :math:`M_1`, both here and by
+   :galacticus-class:`mergerTreeBuildControllerConstrained`, so a critical overdensity which depends on mass, or a growth of the
+   variance which depends on mass, is not supported, and is reported as an error. The table is shared between trees, so a
+   critical overdensity which depends on the tree or on the node is likewise reported as an error.
    </description>
    <stateStorable>
     <exclude variables="table_"/>
@@ -116,7 +139,10 @@ Implements a merger tree branching probability class which conditions a branch o
           &                                                            windowLogMass                            , &
           &                                                            stepLogMass                              , &
           &                                                            stepDelta                                , &
+          &                                                            stepFractionRemaining                    , &
           &                                                            massComplementMinimum
+     ! Whether the wrapped object draws only the smaller member of each split.
+     logical                                                        :: drawsLowerHalfOnly
      ! The parent halo for which integrals are currently being evaluated.
      double precision                                               :: massParent                               , &
           &                                                            deltaParent                              , &
@@ -184,7 +210,8 @@ contains
          &                                                                                  timePresent                    , &
          &                                                                                  windowLogMass                  , &
          &                                                                                  stepLogMass                    , &
-         &                                                                                  stepDelta
+         &                                                                                  stepDelta                      , &
+         &                                                                                  stepFractionRemaining
 
     !![
     <inputParameter docformat="rst">
@@ -210,6 +237,15 @@ contains
       <defaultValue>0.01d0</defaultValue>
       <description>
       The step in critical overdensity of the tabulation of the expected number of progenitors at the constraint.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
+    <inputParameter docformat="rst">
+      <name>stepFractionRemaining</name>
+      <defaultValue>0.1d0</defaultValue>
+      <description>
+      The largest step in critical overdensity that the branch may take, as a fraction of the distance remaining to the constraint.
+      Must be less than 1.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -278,7 +314,7 @@ contains
        varianceConstrained           =0.0d0
        call Error_Report('must provide either [criticalOverdensityConstrained] and [varianceConstrained], or [redshiftConstrained] and [massConstrained]'//{introspection:location})
     end if
-    self=mergerTreeBranchingProbabilityConstraintConditioned(criticalOverdensityConstrained,varianceConstrained,windowLogMass,stepLogMass,stepDelta,mergerTreeBranchingProbability_,mergerTreeMassResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,linearGrowth_)
+    self=mergerTreeBranchingProbabilityConstraintConditioned(criticalOverdensityConstrained,varianceConstrained,windowLogMass,stepLogMass,stepDelta,stepFractionRemaining,mergerTreeBranchingProbability_,mergerTreeMassResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,linearGrowth_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="mergerTreeBranchingProbability_"/>
@@ -291,7 +327,7 @@ contains
     return
   end function constraintConditionedConstructorParameters
 
-  function constraintConditionedConstructorInternal(criticalOverdensityConstrained,varianceConstrained,windowLogMass,stepLogMass,stepDelta,mergerTreeBranchingProbability_,mergerTreeMassResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,linearGrowth_) result(self)
+  function constraintConditionedConstructorInternal(criticalOverdensityConstrained,varianceConstrained,windowLogMass,stepLogMass,stepDelta,stepFractionRemaining,mergerTreeBranchingProbability_,mergerTreeMassResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,linearGrowth_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`mergerTreeBranchingProbabilityConstraintConditioned` merger tree branching probability class.
     !!}
@@ -306,37 +342,52 @@ contains
     class           (criticalOverdensityClass                           ), intent(in   ), target :: criticalOverdensity_
     class           (cosmologicalMassVarianceClass                      ), intent(in   ), target :: cosmologicalMassVariance_
     class           (linearGrowthClass                                  ), intent(in   ), target :: linearGrowth_
-    double precision                                                     , intent(in   )         :: criticalOverdensityConstrained        , &
-         &                                                                                          varianceConstrained                   , &
-         &                                                                                          windowLogMass                         , &
-         &                                                                                          stepLogMass                           , &
-         &                                                                                          stepDelta
+    double precision                                                     , intent(in   )         :: criticalOverdensityConstrained         , &
+         &                                                                                          varianceConstrained                    , &
+         &                                                                                          windowLogMass                          , &
+         &                                                                                          stepLogMass                            , &
+         &                                                                                          stepDelta                              , &
+         &                                                                                          stepFractionRemaining
     double precision                                                     , parameter             :: toleranceRelativeRoot          =1.0d-09, &
          &                                                                                          toleranceIntegral              =1.0d-02, &
          &                                                                                          toleranceIntegralAbsolute      =1.0d-10, &
          &                                                                                          stepLogMassWindowMaximum       =0.2d+00
     !![
-    <constructorAssign variables="criticalOverdensityConstrained, varianceConstrained, windowLogMass, stepLogMass, stepDelta, *mergerTreeBranchingProbability_, *mergerTreeMassResolution_, *cosmologyFunctions_, *criticalOverdensity_, *cosmologicalMassVariance_, *linearGrowth_"/>
+    <constructorAssign variables="criticalOverdensityConstrained, varianceConstrained, windowLogMass, stepLogMass, stepDelta, stepFractionRemaining, *mergerTreeBranchingProbability_, *mergerTreeMassResolution_, *cosmologyFunctions_, *criticalOverdensity_, *cosmologicalMassVariance_, *linearGrowth_"/>
     !!]
 
     ! A coarser tabulation does not resolve the window, and the expectation is then not converged.
     if (stepLogMass > stepLogMassWindowMaximum*windowLogMass) call Error_Report('[stepLogMass] must be at most one fifth of [windowLogMass]'//{introspection:location})
-    ! Only the full-range generalized Press-Schechter process has the two-progenitor structure assumed by the conditioning.
+    ! A step of the whole distance remaining would reach the constraint without the build controller's limit on the step being the
+    ! binding one, so that the controller would never insert the constrained node.
+    if (stepFractionRemaining <= 0.0d0 .or. stepFractionRemaining >= 1.0d0) call Error_Report('[stepFractionRemaining] must lie in the range (0,1)'//{introspection:location})
+    ! The conditioning requires the process by which the wrapped object builds trees: each split into a pair of progenitors occurs
+    ! at a rate given by that object, and the mass of the pair is found from that rate. Objects which draw the smaller member of
+    ! the pair do so at the full rate, while those which draw either member do so at half of it.
     select type (wrapped => self%mergerTreeBranchingProbability_)
     class is (mergerTreeBranchingProbabilityGeneralizedPressSchechter)
-       if (     wrapped%distributionFunctionLowerHalfOnly) call Error_Report('the wrapped generalized Press-Schechter object must have [distributionFunctionLowerHalfOnly]=false'//{introspection:location})
-       if (.not.wrapped%distributionFunctionNormalize    ) call Error_Report('the wrapped generalized Press-Schechter object must have [distributionFunctionNormalize]=true'     //{introspection:location})
+       self%drawsLowerHalfOnly=wrapped%distributionFunctionLowerHalfOnly
+       if (.not.self%drawsLowerHalfOnly .and. .not.wrapped%distributionFunctionNormalize) call Error_Report('if the wrapped generalized Press-Schechter object has [distributionFunctionLowerHalfOnly]=false it must have [distributionFunctionNormalize]=true'//{introspection:location})
        ! σ(M) is never needed for a complement far below the minimum mass used by the wrapped object for sub-resolution accretion.
        self%massComplementMinimum=1.0d-3*wrapped%massMinimum
+    class is (mergerTreeBranchingProbabilityParkinsonColeHelly       )
+       self%drawsLowerHalfOnly   =.true.
+       ! Complements are always at least half of the parent mass, so need no limit.
+       self%massComplementMinimum=0.0d0
     class default
-       call Error_Report('the wrapped merger tree branching probability object must be of the "generalizedPressSchechter" class'//{introspection:location})
+       call Error_Report('the wrapped merger tree branching probability object must be of the "generalizedPressSchechter" or "parkinsonColeHelly" class, or a subclass of these'//{introspection:location})
     end select
+    ! The tabulation, and the constrained merger tree build controller, relate critical overdensity to time at the mass of the
+    ! constraint only, which is correct only if that relation is the same at all masses.
+    if (self%criticalOverdensity_%isMassDependent() .or. self%cosmologicalMassVariance_%growthIsMassDependent()) call Error_Report('mass-dependent critical overdensities, and mass-dependent growth of the variance, are not supported'//{introspection:location})
+    ! The table is shared between trees, and so between nodes, so must not depend on either.
+    if (self%criticalOverdensity_%isTreeDependent() .or. self%criticalOverdensity_%isNodeDependent()) call Error_Report('tree- and node-dependent critical overdensities are not supported'//{introspection:location})
     ! Find the mass and redshift of the constraint, as is done by the constrained merger tree build controller.
     self%massConstrained    =self%cosmologicalMassVariance_%mass                       (time               =self%cosmologyFunctions_%cosmicTime(expansionFactor=1.0d0),rootVariance=sqrt(self%varianceConstrained))
-    self%redshiftConstrained=self%cosmologyFunctions_      %redshiftFromExpansionFactor(                                                                                                                           &
-         &                   self%cosmologyFunctions_      %expansionFactor            (                                                                                                                           &
-         &                   self%criticalOverdensity_     %timeOfCollapse             (criticalOverdensity=self%criticalOverdensityConstrained,mass=self%massConstrained)                                         &
-         &                                                                             )                                                                                                                           &
+    self%redshiftConstrained=self%cosmologyFunctions_      %redshiftFromExpansionFactor(                                                                                                                            &
+         &                   self%cosmologyFunctions_      %expansionFactor            (                                                                                                                            &
+         &                   self%criticalOverdensity_     %timeOfCollapse             (criticalOverdensity=self%criticalOverdensityConstrained                       ,mass=             self%massConstrained     ) &
+         &                                                                             )                                                                                                                            &
          &                                                                             )
     self%hash               =''
     self%finder             =rootFinder(                                                       &
@@ -412,11 +463,36 @@ contains
     if (ratio <= 0.0d0) return
     ! The wrapped object evaluates σ(M) for the complement, so keep that mass away from zero.
     massDrawn=min(massBranch,mass-self%massComplementMinimum)
-    rate     =self%mergerTreeBranchingProbability_%rate(mass,deltaCritical,time,massDrawn,node)
-    if (massComplement >= massResolution) rate=+rate+self%mergerTreeBranchingProbability_%rate(mass,deltaCritical,time,massComplement,node)
-    rate     =+0.5d0*ratio*rate
+    rate     =constraintConditionedRateDraw(self,mass,deltaCritical,time,massDrawn,node)
+    if (massComplement >= massResolution) rate=+rate+constraintConditionedRateDraw(self,mass,deltaCritical,time,massComplement,node)
+    rate     =+ratio*rate
     return
   end function constraintConditionedRateEvaluate
+
+  double precision function constraintConditionedRateDraw(self,mass,deltaCritical,time,massDrawn,node) result(rate)
+    !!{RST
+    Return the rate per unit mass and per unit change in :math:`\delta_\mathrm{crit}` at which the wrapped object draws the given
+    mass in a split, the other member of the pair being the complement. This is half of the rate given by the wrapped object if
+    either member may be drawn, and all of it if only the smaller member may be drawn (and zero for a mass above half of the
+    parent).
+    !!}
+    implicit none
+    class           (mergerTreeBranchingProbabilityConstraintConditioned), intent(inout)         :: self
+    double precision                                                     , intent(in   )         :: mass, deltaCritical, &
+         &                                                                                          time, massDrawn
+    type            (treeNode                                           ), intent(inout), target :: node
+
+    if (self%drawsLowerHalfOnly) then
+       if (massDrawn > 0.5d0*mass) then
+          rate=+0.0d0
+       else
+          rate=+      self%mergerTreeBranchingProbability_%rate(mass,deltaCritical,time,massDrawn,node)
+       end if
+    else
+       rate   =+0.5d0*self%mergerTreeBranchingProbability_%rate(mass,deltaCritical,time,massDrawn,node)
+    end if
+    return
+  end function constraintConditionedRateDraw
 
   double precision function constraintConditionedIntegrand(massBranch) result(integrand)
     !!{RST
@@ -516,14 +592,30 @@ contains
 
   double precision function constraintConditionedStepMaximum(self,haloMass,deltaCritical,time,massResolution)
     !!{RST
-    Return the maximum allowed step in :math:`\delta_\mathrm{crit}`, as given by the wrapped object.
+    Return the maximum allowed step in :math:`\delta_\mathrm{crit}`. This is that given by the wrapped object, limited to a
+    fraction ``[stepFractionRemaining]`` of the distance remaining to the constraint (see the class description), until that
+    distance is negligible.
     !!}
     implicit none
     class           (mergerTreeBranchingProbabilityConstraintConditioned), intent(inout) :: self
-    double precision                                                     , intent(in   ) :: deltaCritical , haloMass, &
-         &                                                                                  massResolution, time
+    double precision                                                     , intent(in   ) :: deltaCritical            , haloMass   , &
+         &                                                                                  massResolution           , time
+    double precision                                                     , parameter     :: toleranceRemaining=1.0d-6
+    double precision                                                                     :: deltaRemaining           , timePresent
 
     constraintConditionedStepMaximum=self%mergerTreeBranchingProbability_%stepMaximum(haloMass,deltaCritical,time,massResolution)
+    ! Here δ_crit is scaled to the present day, while steps are in the critical overdensity at the current time, as for the
+    ! rates, so the distance remaining is converted using the growth factor of the root variance.
+    deltaRemaining=self%criticalOverdensityConstrained-deltaCritical
+    if (deltaRemaining <= toleranceRemaining*self%criticalOverdensityConstrained) return
+    timePresent                     =self%cosmologyFunctions_%cosmicTime(expansionFactor=1.0d0)
+    constraintConditionedStepMaximum=min(                                                                              &
+         &                               constraintConditionedStepMaximum                                            , &
+         &                               self%stepFractionRemaining                                                    &
+         &                               *deltaRemaining                                                               &
+         &                               *self%cosmologicalMassVariance_%rootVariance(mass=haloMass,time=time       )  &
+         &                               /self%cosmologicalMassVariance_%rootVariance(mass=haloMass,time=timePresent)  &
+         &                              )
     return
   end function constraintConditionedStepMaximum
 
@@ -713,11 +805,13 @@ contains
     integer                                                              , parameter                   :: countDrift           =200   , &
          &                                                                                                stepsRebuild         =25    , &
          &                                                                                                countSample          =20    , &
-         &                                                                                                kindLower            =1     , &
-         &                                                                                                kindUpper            =2     , &
-         &                                                                                                kindSecondary        =3
-    ! Draws of complements smaller than a fraction of the parent are treated as a continuous drift. That fraction must be small
-    ! compared to the window, as otherwise the drift smears out the edges of the window.
+         &                                                                                                kindSplit            =1     , &
+         &                                                                                                kindSecondary        =2
+    ! Splits in which the smaller member is less than a fraction of the parent are treated as a continuous drift of the larger
+    ! member, with the smaller one counted as a secondary. Treating them as discrete jumps instead makes the explicit steps in
+    ! critical overdensity inaccurate where the rate of such splits is large (as for a lower-half extended Press-Schechter
+    ! distribution with no modifier), since each moves the larger member by less than one cell of the mass grid. That fraction
+    ! must be small compared to the window, as otherwise the drift smears out the edges of the window.
     double precision                                                     , parameter                   :: fractionDriftMaximum =0.03d0, &
          &                                                                                                fractionDriftWindow  =0.10d0, &
          &                                                                                                stepLogMassCoarse    =0.02d0, &
@@ -826,17 +920,18 @@ contains
 
     subroutine rebuild(deltaNow)
       !!{RST
-      Compute the quadrature weights, loss rates, and drift rates for all masses at the given critical overdensity. Draws of small
-      complements are treated as a continuous drift.
+      Compute the quadrature weights, loss rates, and drift rates for all masses at the given critical overdensity. Splits whose
+      smaller member is small are treated as a continuous drift of the larger member.
       !!}
       double precision, intent(in   )            :: deltaNow
-      double precision, dimension(countDrift)    :: logComplementDrift, integrandDrift
-      double precision                           :: time              , massParent                , &
-           &                                        massLower         , massUpper                 , &
-           &                                        step              , x                         , &
-           &                                        integral          , fractionSubresolutionUpper
-      integer                                    :: iMass             , j                         , &
-           &                                        k_                , iLower
+      double precision, dimension(countDrift)    :: logSmallerDrift, integrandDrift
+      double precision                           :: time           , massParent                , &
+           &                                        massLower      , massUpper                 , &
+           &                                        step           , x                         , &
+           &                                        integral       , fractionSubresolutionUpper
+      integer                                    :: iMass          , j                         , &
+           &                                        k              , k_                        , &
+           &                                        iLower
       logical                                    :: computedBeyond
 
       time=self%criticalOverdensity_%timeOfCollapse(criticalOverdensity=deltaNow,mass=self%massConstrained,node=node)
@@ -879,19 +974,28 @@ contains
          drift (iMass)=0.0d0
          if (iMass < indexActive) cycle
          call quadratureMass(massParent,k_,deltaNow,time,loss(iMass))
-         ! Drift from small complements, integrated over the logarithm of their mass.
-         integral =0.0d0
-         massLower=log(max(1.0d-10*massParent,self%massComplementMinimum))
-         massUpper=log(fractionDrift*massParent)
-         if (massUpper > massLower) then
+         ! Drift from splits whose smaller member, of mass x, is small, integrated over ln x in two parts, divided at the resolution,
+         ! where draws of the smaller member begin to contribute.
+         integral=0.0d0
+         do j=1,2
+            if (j == 1) then
+               ! If only the smaller member of a split is drawn, no draws have a sub-resolution complement.
+               if (self%drawsLowerHalfOnly) cycle
+               massLower=log(max(1.0d-10*massParent,self%massComplementMinimum))
+               massUpper=log(min(massResolution,fractionDrift*massParent))
+            else
+               massLower=log(    massResolution                          )
+               massUpper=log(                   fractionDrift*massParent )
+            end if
+            if (massUpper <= massLower) cycle
             step=(massUpper-massLower)/dble(countDrift-1)
-            do j=1,countDrift
-               logComplementDrift(j)=massLower+dble(j-1)*step
-               x                    =exp(logComplementDrift(j))
-               integrandDrift    (j)=x*drawRate(massParent,deltaNow,time,massParent-x)*x
+            do k=1,countDrift
+               logSmallerDrift(k)=massLower+dble(k-1)*step
+               x                 =exp(logSmallerDrift(k))
+               integrandDrift (k)=x*pairRate(massParent,deltaNow,time,x,j == 2)*x
             end do
-            integral=integrateTrapezoidal(logComplementDrift,integrandDrift)
-         end if
+            integral=integral+integrateTrapezoidal(logSmallerDrift,integrandDrift)
+         end do
          drift(iMass)=integral/massParent+fractionSubresolution(iMass)
       end do
       offset(table%countMass+1)=k_
@@ -908,35 +1012,42 @@ contains
       double precision                :: massLattice
 
       massLattice           =+exp(table%logMassMinimum+dble(iMass-1)*table%logMassStep)
-      fractionSubresolutionAt=+  self%mergerTreeBranchingProbability_%fractionSubresolution(     massLattice,deltaNow,     time       ,min(massResolution,massLattice),node)  &
-           &                  *(                                                                                                                                              &
-           &                    +self%cosmologicalMassVariance_      %rootVariance         (mass=massLattice         ,time=time                                            )  &
-           &                    /self%cosmologicalMassVariance_      %rootVariance         (mass=massLattice         ,time=timePresent                                     )  &
+      fractionSubresolutionAt=+  self%mergerTreeBranchingProbability_%fractionSubresolution(     massLattice,deltaNow,     time       ,min(massResolution,massLattice),node) &
+           &                  *(                                                                                                                                             &
+           &                    +self%cosmologicalMassVariance_      %rootVariance         (mass=massLattice         ,time=time                                            ) &
+           &                    /self%cosmologicalMassVariance_      %rootVariance         (mass=massLattice         ,time=timePresent                                     ) &
            &                   )
       return
     end function fractionSubresolutionAt
 
     subroutine quadratureMass(massParent,countNodes,deltaNow,time,loss)
       !!{RST
-      Count, or, if ``deltaNow`` is present, also set, the quadrature nodes for a parent halo: draws in the lower half, draws in the
-      upper half above the drift zone (in terms of the complement), and resolved secondaries inside the drift zone, which can host
-      progenitors while the drawn mass itself is handled by the drift.
+      Count, or, if ``deltaNow`` is present, also set, the quadrature nodes for a parent halo, in terms of the smaller member of each
+      split: splits above the drift zone, and resolved secondaries inside the drift zone, which can host progenitors while the
+      larger member is handled by the drift.
       !!}
       double precision, intent(in   )           :: massParent
       integer         , intent(inout)           :: countNodes
-      double precision, intent(in   ), optional :: deltaNow  , time
+      double precision, intent(in   ), optional :: deltaNow    , time
       double precision, intent(inout), optional :: loss
+      double precision                          :: logMassLower
 
-      if (              massParent > 2.0d0*massResolution) call quadratureSegment(massParent,log(massResolution          ),log(0.5d0        *massParent),kindLower    ,countNodes,deltaNow,time,loss)
-      call                                                      quadratureSegment(massParent,log(fractionDrift*massParent),log(0.5d0        *massParent),kindUpper    ,countNodes,deltaNow,time,loss)
-      if (fractionDrift*massParent >       massResolution) call quadratureSegment(massParent,log(massResolution          ),log(fractionDrift*massParent),kindSecondary,countNodes,deltaNow,time,loss)
+      ! Splits are divided at the resolution, where draws of the smaller member begin to contribute. Below it, only draws of the
+      ! larger member do so, and there are none of these if only the smaller member of a split is drawn.
+      logMassLower=log(fractionDrift*massParent)
+      if (fractionDrift*massParent < massResolution) then
+         if (.not.self%drawsLowerHalfOnly) call quadratureSegment(massParent,logMassLower,log(min(massResolution,0.5d0*massParent)),kindSplit,countNodes,deltaNow,time,loss)
+         logMassLower=log(massResolution)
+      end if
+      call quadratureSegment(massParent,logMassLower,log(0.5d0*massParent),kindSplit,countNodes,deltaNow,time,loss)
+      if (fractionDrift*massParent > massResolution) call quadratureSegment(massParent,log(massResolution),log(fractionDrift*massParent),kindSecondary,countNodes,deltaNow,time,loss)
       return
     end subroutine quadratureMass
 
     subroutine quadratureSegment(massParent,logMassLower,logMassUpper,kind,countNodes,deltaNow,time,loss)
       !!{RST
-      Count, or set, the trapezoidal quadrature nodes for one segment, in :math:`\ln x` where :math:`x` is the drawn mass (lower
-      half) or the complement (otherwise). Above the window edge, where the expectation at :math:`x` can be non-zero, nodes are
+      Count, or set, the trapezoidal quadrature nodes for one segment, in :math:`\ln x` where :math:`x` is the smaller member of
+      the split. Above the window edge, where the expectation at :math:`x` can be non-zero, nodes are
       spaced no more widely than the mass grid, so that the window is resolved and the quadrature is refined along with the grid.
       Below it only the expectation at :math:`M-x` matters, which varies more slowly with :math:`\ln x` by a factor
       :math:`x/(M-x)`, so coarser nodes suffice, and secondaries there can host no progenitors.
@@ -950,9 +1061,12 @@ contains
       double precision                          :: logMassSplit, a           , &
            &                                       b           , spacing     , &
            &                                       step        , x
+      logical                                   :: resolved
       integer                                   :: part        , count       , &
            &                                       j
 
+      ! Segments either lie wholly below the resolution or begin at or above it.
+      resolved    =logMassLower >= log(massResolution)
       logMassSplit=max(min(logMassEdge,logMassUpper),logMassLower)
       do part=1,2
          if (part == 1) then
@@ -975,19 +1089,14 @@ contains
          do j=1,count
             x=exp(a+dble(j-1)*step)
             select case (kind)
-            case (kindLower    )
-               logDrawn     (countNodes)=log(x)
-               logComplement(countNodes)=log(massParent-x)
-               weight       (countNodes)=drawRate(massParent,deltaNow,time,x)*x*step
-            case (kindUpper    )
-               logDrawn     (countNodes)=log(massParent-x)
-               logComplement(countNodes)=log(x)
-               weight       (countNodes)=drawRate(massParent,deltaNow,time,massParent-x)*x*step
+            case (kindSplit    )
+               logDrawn     (countNodes)= log (           x)
+               logComplement(countNodes)= log (massParent-x)
             case (kindSecondary)
-               logDrawn     (countNodes)=-huge(0.0d0)
-               logComplement(countNodes)=log(x)
-               weight       (countNodes)=drawRate(massParent,deltaNow,time,massParent-x)*x*step
+               logDrawn     (countNodes)=-huge(0.0d0       )
+               logComplement(countNodes)= log (           x)
             end select
+            weight(countNodes)=pairRate(massParent,deltaNow,time,x,resolved)*x*step
             if (j == 1 .or. j == count) weight(countNodes)=0.5d0*weight(countNodes)
             if (kind /= kindSecondary) loss=loss+weight(countNodes)
             countNodes=countNodes+1
@@ -1003,9 +1112,31 @@ contains
       double precision, intent(in   ) :: massParent, deltaNow , &
            &                             time      , massDrawn
 
-      drawRate=0.5d0*self%mergerTreeBranchingProbability_%rate(massParent,deltaNow,time,massDrawn,node)*growthCurrent
+      drawRate=constraintConditionedRateDraw(self,massParent,deltaNow,time,massDrawn,node)*growthCurrent
       return
     end function drawRate
+
+    double precision function pairRate(massParent,deltaNow,time,massSmaller,resolved)
+      !!{RST
+      The rate per unit mass of the smaller member, and per unit present-day-scaled critical overdensity, of splits whose smaller
+      member has the given mass, :math:`x \le M/2`. This is :math:`p(x)+p(M-x)`. The first term is omitted unless ``resolved`` is
+      true, since draws below the resolution are sub-resolution accretion, included in the drift through the sub-resolution
+      fraction. The caller states this for a whole segment, rather than it being decided by comparing :math:`x` with the
+      resolution, since a node at the end of a segment which lies at the resolution may round to either side of it. The second is
+      non-zero only if the wrapped object uses the full range of its distribution function, and is omitted otherwise, since at
+      :math:`x=M/2` it would count the draw twice.
+      !!}
+      double precision, intent(in   ) :: massParent, deltaNow   , &
+           &                             time      , massSmaller
+      logical         , intent(in   ) :: resolved
+
+      pairRate=0.0d0
+      ! The node at the end of a segment at M/2 may round to slightly above it, where an object which draws only the smaller member
+      ! of a split gives zero rate, so the mass is limited to M/2.
+      if (resolved                     ) pairRate=         drawRate(massParent,deltaNow,time,min(massSmaller,0.5d0*massParent))
+      if (.not.self%drawsLowerHalfOnly ) pairRate=pairRate+drawRate(massParent,deltaNow,time,massParent-massSmaller           )
+      return
+    end function pairRate
 
     double precision function interpolate(x,iMass)
       !!{RST

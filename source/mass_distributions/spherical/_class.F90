@@ -781,14 +781,16 @@ contains
     type            (enumerationStructureErrorCodeType), intent(  out), optional :: status
     double precision                                   , parameter               :: toleranceRelative=1.0d-3
     type            (integrator                       )                          :: integrator_
+    double precision                                                             :: radius1                 , radius2
 
     if (present(status)) status=structureErrorCodeSuccess
+    ! Map the physical radii to the radius variable in which the potential integrand is written (which need not be the physical
+    ! radius - e.g. for heated profiles the integration is with respect to the initial radius).
+    radius1    =self%potentialSolverRadius(coordinates1%rSpherical())
+    radius2    =self%potentialSolverRadius(coordinates2%rSpherical())
     integrator_=integrator(integrandPotential,toleranceRelative=toleranceRelative)
     call self%solverSet  ()
-    potential =  integrator_%integrate(                           &
-         &                             coordinates1%rSpherical(), &
-         &                             coordinates2%rSpherical()  &
-         &                            )
+    potential  =integrator_%integrate(radius1,radius2)
     call self%solverUnset()
     ! Convert to dimensionful units.    
     if (.not.self%isDimensionless()) potential=+gravitationalConstant_internal &
@@ -1015,7 +1017,7 @@ contains
     return
   end function sphericalSurfaceDensity
 
-  function sphericalChandrasekharIntegral(self,massDistributionEmbedding,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_) result(integral)
+  function sphericalChandrasekharIntegral(self,massDistributionEmbedding,massDistributionPerturber,massPerturber,coordinates,velocity,logarithmCoulomb,dynamicalFrictionGaseous_,componentsEmbedded) result(integral)
     !!{RST
     Compute the Chandrasekhar integral at the specified ``coordinates`` in a spherical mass distribution. For collisional
     (gaseous) distributions the drag is computed from the Mach number of the perturber using ``dynamicalFrictionGaseous_``.
@@ -1025,20 +1027,22 @@ contains
     use :: Galactic_Structure_Options, only : componentTypeAll     , massTypeAll
     use :: Error                     , only : Error_Report
     implicit none
-    type            (coordinateCartesian          )                :: integral
-    class           (massDistributionSpherical    ), intent(inout) :: self
-    class           (massDistributionClass        ), intent(inout) :: massDistributionEmbedding           , massDistributionPerturber
-    double precision                               , intent(in   ) :: massPerturber                       , logarithmCoulomb
-    class           (coordinate                   ), intent(in   ) :: coordinates
-    type            (coordinateCartesian          ), intent(in   ) :: velocity
-    class           (dynamicalFrictionGaseousClass), intent(inout) :: dynamicalFrictionGaseous_
-    double precision                               , dimension(3)  :: velocityCartesian_                  , integralVector
-    double precision                               , parameter     :: XvMaximum                    =10.0d0
-    type            (coordinateCartesian          )                :: velocityCartesian
-    double precision                                               :: radius                              , velocity_                , &
-         &                                                            density                             , velocityDispersion       , &
-         &                                                            factorSuppressionExtendedMass       , xV                       , &
-         &                                                            soundSpeed                          , machNumber
+    type            (coordinateCartesian          )                          :: integral
+    class           (massDistributionSpherical    ), intent(inout)           :: self
+    class           (massDistributionClass        ), intent(inout)           :: massDistributionEmbedding           , massDistributionPerturber
+    double precision                               , intent(in   )           :: massPerturber                       , logarithmCoulomb
+    class           (coordinate                   ), intent(in   )           :: coordinates
+    type            (coordinateCartesian          ), intent(in   )           :: velocity
+    class           (dynamicalFrictionGaseousClass), intent(inout)           :: dynamicalFrictionGaseous_
+    logical                                        , intent(in   ), optional :: componentsEmbedded
+    double precision                               , dimension(3)            :: velocityCartesian_                  , integralVector
+    double precision                               , parameter               :: XvMaximum                    =10.0d0
+    type            (coordinateCartesian          )                          :: velocityCartesian
+    double precision                                                         :: radius                              , velocity_                , &
+         &                                                                      density                             , velocityDispersion       , &
+         &                                                                      factorSuppressionExtendedMass       , xV                       , &
+         &                                                                      soundSpeed                          , machNumber
+    !$GLC attributes unused :: componentsEmbedded
 
     integralVector=0.0d0
     integral      =[0.0d0,0.0d0,0.0d0]
@@ -1192,14 +1196,15 @@ contains
        ! For mass distributions with a constant density core, the potential in the center is harmonic. This means there is a
        ! minimum to the freefall time as a function of radius. Compute that minimum here so that we can return a zero radius for
        ! times less than this.
-       timeFreefallMinimum=+sqrt(                                &
-            &                    + 3.0d0                         &
-            &                    /16.0d0                         &
-            &                    *Pi                             &
-            &                    /gravitationalConstant_internal &
-            &                    /self%density(coordinates)      &
-            &                   )                                &
-            &              *MpcPerKmPerSToGyr
+       timeFreefallMinimum=+sqrt(                           &
+            &                    + 3.0d0                    &
+            &                    /16.0d0                    &
+            &                    *Pi                        &
+            &                    /self%density(coordinates) &
+            &                   )
+       if (.not.self%isDimensionless()) timeFreefallMinimum=+timeFreefallMinimum                  &
+            &                                               /sqrt(gravitationalConstant_internal) &
+            &                                               *MpcPerKmPerSToGyr
     else
        timeFreefallMinimum=+0.0d0
     end if   
@@ -1251,11 +1256,15 @@ contains
     coordinatesFreefall=[massSphericalSolvers(massSphericalSolversCount)%radiusFreefall,0.0d0,0.0d0]
     potentialDifference=+massSphericalSolvers(massSphericalSolversCount)%self%potentialDifference(coordinates,coordinatesFreefall)
     if (potentialDifference < 0.0d0) then
-       integrandTimeFreefall=+MpcPerKmPerSToGyr         &
+       integrandTimeFreefall=+1.0d0                     &
             &                /sqrt(                     &
             &                      -2.0d0               &
             &                      *potentialDifference &
             &                     )
+       ! Convert to dimensionful units.
+       if (.not.massSphericalSolvers(massSphericalSolversCount)%self%isDimensionless()) &
+            & integrandTimeFreefall=+integrandTimeFreefall                              &
+            &                       *MpcPerKmPerSToGyr
     else
        ! Avoid floating point errors arising from rounding errors.
        integrandTimeFreefall=0.0d0
@@ -1370,12 +1379,14 @@ contains
 
     integrator_= integrator(integrandEnergyPotential,toleranceRelative=1.0d-3)
     energy     =-0.5d0                                                    &
-         &      *gravitationalConstant_internal                           &
          &      *(                                                        &
          &        +integrator_%integrate           (0.0d0,radiusOuter)    &
          &        +self       %massEnclosedBySphere(      radiusOuter)**2 &
          &        /            radiusOuter                                &
          &       )
+    ! Convert to dimensionful units.
+    if (.not.self%isDimensionless()) energy=+gravitationalConstant_internal &
+         &                                  *energy
     return
 
   contains

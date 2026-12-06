@@ -41,20 +41,20 @@ contains
     of particles, :math:`N`, in the notional hot halo. The function result is ``.false.`` (and these properties are not set) if the
     node has no hot halo, if the notional hot halo has no mass, or if the hot halo has no mass distribution.
     !!}
-    use :: Galacticus_Nodes                 , only : treeNode                               , nodeComponentBasic         , nodeComponentHotHalo
-    use :: Abundances_Structure             , only : abundances
-    use :: Chemical_Abundances_Structure    , only : chemicalAbundances                     , Chemicals_Property_Count
-    use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Density_Conversion
-    use :: Chemical_States                  , only : chemicalStateClass
-    use :: Cooling_Functions                , only : coolingFunctionClass
-    use :: Mass_Distributions               , only : massDistributionClass                  , kinematicsDistributionClass, massDistributionZero
-    use :: Coordinates                      , only : coordinateSpherical                    , assignment(=)
-    use :: Galactic_Structure_Options       , only : componentTypeHotHalo                   , massTypeGaseous            , massTypeGalactic
-    use :: Numerical_Constants_Astronomical , only : megaParsec
-    use :: Numerical_Constants_Prefixes     , only : centi
-    use :: Numerical_Constants_Math         , only : Pi
-    use :: Hot_Halo_Composition             , only : Hydrogen_Number_Density
-    use :: Radiation_Fields                 , only : radiationFieldCosmicMicrowaveBackground
+    use :: Galacticus_Nodes                  , only : treeNode                               , nodeComponentBasic         , nodeComponentHotHalo
+    use :: Abundances_Structure              , only : abundances
+    use :: Chemical_Abundances_Structure     , only : chemicalAbundances                     , Chemicals_Property_Count
+    use :: Chemical_Reaction_Rates_Utilities , only : Chemicals_Mass_To_Density_Conversion
+    use :: Chemical_States                   , only : chemicalStateClass
+    use :: Cooling_Functions                 , only : coolingFunctionClass
+    use :: Mass_Distributions                , only : massDistributionClass                  , kinematicsDistributionClass, massDistributionZero
+    use :: Coordinates                       , only : coordinateSpherical                    , assignment(=)
+    use :: Galactic_Structure_Options        , only : componentTypeHotHalo                   , massTypeGaseous            , massTypeGalactic
+    use :: Numerical_Constants_Astronomical  , only : megaParsec
+    use :: Numerical_Constants_Prefixes      , only : centi
+    use :: Numerical_Constants_Math          , only : Pi
+    use :: Circumgalactic_Medium_Composition , only : Hydrogen_Number_Density
+    use :: Radiation_Fields                  , only : radiationFieldCosmicMicrowaveBackground
     implicit none
     type            (treeNode                               ), intent(inout) :: node
     class           (coolingFunctionClass                   ), intent(inout) :: coolingFunction_
