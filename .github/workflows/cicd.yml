@@ -1417,20 +1417,73 @@ jobs:
       uploadFile: ./testSuite/outputs/*.json
       uploadName: validate-PonosV
     secrets: inherit
-  Validate-Baryonic-Suppression:
+  Validate-Baryonic-Suppression-Model:
     needs: [ Plan, Build-Executable-Linux ]
-    if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Validate-Baryonic-Suppression') }}
+    if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Validate-Baryonic-Suppression-Model') }}
+    strategy:
+      # Ensure all jobs are run, even if some fail.
+      fail-fast: false
+      # Each model is a separate job: run together, the three took over six hours (the job time limit) on the slowest runners
+      # (an AMD EPYC 7763, in run 47605299499), against 4.3 hours on others. Each writes its mass functions to an artifact,
+      # from which `Validate-Baryonic-Suppression` validates them. (The artifacts are not named `validate-*`, which is the
+      # pattern of the validation results.)
+      matrix:
+        model: [ withoutBaryons, withBaryons, withBaryons_noReionization ]
     uses: ./.github/workflows/testModel.yml
     with:
-      timeoutMinutes: 360 # some of these tests run for more than three hours
+      timeoutMinutes: 360 # some of these models run for more than three hours
       install: python3 python3-h5py python3-numpy python3-git
       file: validate-baryonicSuppression.py
+      options: "--model ${{ matrix.model }}"
       artifact: galacticus-exec
       runPath: ./testSuite
       cacheData: 0
-      uploadFile: ./testSuite/outputs/*.json
-      uploadName: validate-baryonicSuppression
+      uploadFile: ./testSuite/outputs/baryonicSuppression_massFunction_${{ matrix.model }}.json
+      uploadName: baryonicSuppression-model-${{ matrix.model }}
     secrets: inherit
+  Validate-Baryonic-Suppression:
+    needs: [ Plan, Validate-Baryonic-Suppression-Model ]
+    if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Validate-Baryonic-Suppression') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/galacticusorg/buildenv:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: "Set environmental variables"
+        run: |
+          echo "GALACTICUS_EXEC_PATH=$GITHUB_WORKSPACE" >> $GITHUB_ENV
+          echo "PYTHONPATH=$GITHUB_WORKSPACE/python" >> $GITHUB_ENV
+          echo "DEBIAN_FRONTEND=noninteractive" >> $GITHUB_ENV
+      - name: Install packages
+        run: |
+          # Package installation depends on the network, so it is retried.
+          for attempt in 1 2 3; do
+           if apt -y update && apt -y install python3 python3-h5py python3-numpy python3-git; then break; fi
+           if [ $attempt == 3 ]; then exit 1; fi
+           sleep 20
+          done
+      - name: Download the mass functions of the models
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: baryonicSuppression-model-*
+          merge-multiple: true
+          path: testSuite/outputs
+      - name: Validate the models
+        working-directory: testSuite
+        run: |
+          set -o pipefail
+          ./validate-baryonicSuppression.py --combine 2>&1 | tee test.log
+          ! grep -q -e FAIL test.log
+      - name: Upload result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: validate-baryonicSuppression
+          path: ./testSuite/outputs/results_baryonicSuppression.json
   Validate-Idealized-Subhalo-Simulations:
     needs: [ Plan, Build-Executable-Linux ]
     if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Validate-Idealized-Subhalo-Simulations') }}
@@ -3225,7 +3278,8 @@ jobs:
              Validate-Dark-Matter-Only-Subhalos, Validate-Dark-Matter-Only-Subhalos-Symphony,
              Validate-Dark-Matter-Only-Subhalos-Symphony-X64, Validate-Dark-Matter-Only-Subhalos-COZMICWDM,
              Validate-Halo-Mass-Function, Validate-Halo-Mass-Function-Fuzzy-Dark-Matter, Validate-Milky-Way-Model,
-             Validate-PonosV, Validate-Baryonic-Suppression, Validate-Idealized-Subhalo-Simulations,
+             Validate-PonosV, Validate-Baryonic-Suppression-Model, Validate-Baryonic-Suppression,
+             Validate-Idealized-Subhalo-Simulations,
              Validate-Decaying-Dark-Matter-Only-Subhalos, Validate-Fuzzy-Dark-Matter, Validate-Fuzzy-Dark-Matter-Heated,
              Codes-Quick, Codes, Equilibrium-Iteration-Limit, Parameters, IO-HDF5, Crash, Fail, Codes-MPI, Codes-Debugging,
              Cosmology, Mass-Conservation,
