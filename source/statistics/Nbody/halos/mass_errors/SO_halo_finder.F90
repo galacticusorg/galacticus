@@ -164,17 +164,19 @@ contains
          &                           /Pi                    &
          &                           /radiusHalo        **3 &
          &                           /densityOuterRadius
-    ! Compute the total error accounting for the change in size of the spherical region defining the halo.
+    ! Compute the total error accounting for the change in size of the spherical region defining the halo. A Poisson excess, δ,
+    ! in the mass within the fixed sphere moves the spherical overdensity radius such that the measured mass changes by δ
+    ! r/(r-1), where r is the ratio of mean interior density to the density at the halo outer radius. The fixed-sphere and
+    ! radius-adjustment contributions therefore arise from the same fluctuation, and add linearly, not in quadrature.
     soHaloFinderErrorFractional   =  +sqrt(                                      &
-         &                                 +errorFractionalFixedSphere       **2 &
-         &                                 *(                                    &
-         &                                   +1.0d0                              &
-         &                                   +1.0d0                              &
+         &                                 +(                                    &
+         &                                   +errorFractionalFixedSphere         &
+         &                                   *densityRatioInternalToSurface      &
          &                                   /(                                  &
          &                                     +densityRatioInternalToSurface    &
          &                                     -1.0d0                            &
-         &                                    )                              **2 &
-         &                                  )                                    &
+         &                                    )                                  &
+         &                                  )                                **2 &
          &                                 +errorConstant                    **2 &
          &                                )
     return

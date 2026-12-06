@@ -1664,6 +1664,7 @@ jobs:
         tests.dark_matter_profiles.heated.exe
         tests.dark_matter_profiles.heated_tidal_NFW.exe
         tests.dark_matter_halo_radius_enclosing_mass.exe
+        tests.nbody_halo_mass_errors.exe
         tests.dark_matter_profiles.tidal_tracks.exe
         tests.dark_matter_profiles.generic.exe
         tests.dark_matter_profiles.finite_resolution.exe
