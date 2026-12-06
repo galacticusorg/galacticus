@@ -25,6 +25,7 @@ Contains a module which implements error reporting for the  Galacticus package.
 
 ! Specify an explicit dependence on the C interface files.
 !: $(BUILDPATH)/system/errno.o
+!: $(BUILDPATH)/system/signal_thread.o
 
 module Error
   !!{RST
@@ -453,24 +454,61 @@ contains
     !!{RST
     Register signal handlers.
     !!}
-    use, intrinsic :: ISO_C_Binding, only : c_funptr
+    use, intrinsic :: ISO_C_Binding, only : c_funloc          , c_funptr, c_int
     use            :: Interface_GSL, only : gslSetErrorHandler
     implicit none
-    type(c_funptr) :: standardGslErrorHandler
+    interface
+       function signalThreadStart(callback,signals,countSignals) bind(c,name='signalThreadStart')
+         !!{RST
+         Interface to the ``signalThreadStart`` function.
+         !!}
+         import c_funptr, c_int
+         integer(c_int)                              :: signalThreadStart
+         type   (c_funptr), value                    :: callback
+         integer(c_int   ), dimension(*), intent(in) :: signals
+         integer(c_int   ), value                    :: countSignals
+       end function signalThreadStart
+    end interface
+    type   (c_funptr)               :: standardGslErrorHandler
+    integer(c_int   ), dimension(3) :: signalsTerminating
 
-    call Signal(Kernel_SIGINT ,Signal_Handler_SIGINT )
-    call Signal(Kernel_SIGILL ,Signal_Handler_SIGILL )
-    call Signal(Kernel_SIGBUS ,Signal_Handler_SIGBUS )
-    call Signal(Kernel_SIGFPE ,Signal_Handler_SIGFPE )
-    call Signal(Kernel_SIGUSR1,Signal_Handler_SIGUSR1)
-    call Signal(Kernel_SIGSEGV,Signal_Handler_SIGSEGV)
-    call Signal(Kernel_SIGTERM,Signal_Handler_SIGINT )
-    call Signal(Kernel_SIGXCPU,Signal_Handler_SIGXCPU)
+    ! The terminating signals (SIGINT, SIGTERM, SIGXCPU) are handled by a dedicated thread, outside of signal context, since
+    ! their handlers write messages, allocate memory, close HDF5, and call `exit()`, none of which is safe in a signal handler:
+    ! each can deadlock if the signal interrupted a thread holding a lock which it needs (see `source/system/signal_thread.c`).
+    ! If that thread can not be started, they are handled directly, as before.
+    signalsTerminating=[Kernel_SIGINT,Kernel_SIGTERM,Kernel_SIGXCPU]
+    if (signalThreadStart(c_funloc(signalTerminatingDispatch),signalsTerminating,size(signalsTerminating,kind=c_int)) /= 0) then
+       call Signal(Kernel_SIGINT ,Signal_Handler_SIGINT )
+       call Signal(Kernel_SIGTERM,Signal_Handler_SIGINT )
+       call Signal(Kernel_SIGXCPU,Signal_Handler_SIGXCPU)
+    end if
+    call    Signal(Kernel_SIGILL ,Signal_Handler_SIGILL )
+    call    Signal(Kernel_SIGBUS ,Signal_Handler_SIGBUS )
+    call    Signal(Kernel_SIGFPE ,Signal_Handler_SIGFPE )
+    call    Signal(Kernel_SIGUSR1,Signal_Handler_SIGUSR1)
+    call    Signal(Kernel_SIGSEGV,Signal_Handler_SIGSEGV)
     !$omp critical(gslErrorHandler)
     standardGslErrorHandler=gslSetErrorHandler(errorHandlerGSL)
     !$omp end critical(gslErrorHandler)
     return
   end subroutine Error_Handler_Register
+
+  subroutine signalTerminatingDispatch(signalNumber) bind(c)
+    !!{RST
+    Call the handler for a terminating signal (``SIGINT``, ``SIGTERM``, or ``SIGXCPU``). This is called by the signal-handling
+    thread (see ``source/system/signal_thread.c``), in normal (not signal) context.
+    !!}
+    use, intrinsic :: ISO_C_Binding, only : c_int
+    implicit none
+    integer(c_int), value :: signalNumber
+
+    if (signalNumber == Kernel_SIGXCPU) then
+       call Signal_Handler_SIGXCPU()
+    else
+       call Signal_Handler_SIGINT ()
+    end if
+    return
+  end subroutine signalTerminatingDispatch
 
   logical function terminationFirst()
     !!{RST
@@ -500,13 +538,12 @@ contains
 
   subroutine Signal_Handler_SIGINT()
     !!{RST
-    Handle ``SIGINT`` signals, by flushing all data and then aborting.
+    Handle ``SIGINT`` (and ``SIGTERM``) signals, by flushing all data and then aborting.
     !!}
     use   , intrinsic :: ISO_Fortran_Env   , only : error_unit        , output_unit
 #ifdef USEMPI
     use               :: MPI_F08           , only : MPI_Comm_Rank     , MPI_Comm_World
 #endif
-    !$ use            :: OMP_Lib           , only : OMP_Get_Thread_Num, OMP_In_Parallel
     use               :: Display           , only : displayBold       , displayRed     , displayReset
     use               :: System_Output     , only : stdOutIsATTY
     use               :: ISO_Varying_String, only : char
@@ -524,16 +561,12 @@ contains
     else
        write (error_unit,*)                              'Galacticus was interrupted - will try to flush data before exiting.'
     end if
-    !$ if (omp_in_parallel()) then
-    !$    write (error_unit,*) " => Error occurred in thread ",omp_get_thread_num()
-    !$ else
-    !$    write (error_unit,*) " => Error occurred in master thread"
-    !$ end if
+    ! No thread number or backtrace is reported: this runs in the signal-handling thread (see `Error_Handler_Register`), not in
+    ! the thread which the signal interrupted. (`SIGUSR1` gives a backtrace of a running model.)
     write (error_unit,*) " => Command line was: ",char(commandLine())
 #ifndef UNCLEANEXIT
     call closeHDF5()
 #endif
-    call BackTrace  (           )
     call Warn_Review(           )
     call Flush      (output_unit)
     call Flush      ( error_unit)
