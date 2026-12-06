@@ -729,11 +729,11 @@ metrics:
   direct_path: ''
   bench_path: ''
   valid_path: dev/valid/concentrationConvergence/
-  last_commit_id: 934e2c2629c8e9c85b741a18ccdc949dd2080f6f
-  last_commit_short: 934e2c2
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/934e2c2629c8e9c85b741a18ccdc949dd2080f6f
-  last_ts: 1753189803000
-  last_ts_iso: '2025-07-22 13:10:03+00:00'
+  last_commit_id: c04fbf70eb9fc4aedfec6921fc6c31d562c677a4
+  last_commit_short: c04fbf7
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c04fbf70eb9fc4aedfec6921fc6c31d562c677a4
+  last_ts: 1796049201000
+  last_ts_iso: '2026-11-30 06:33:21-08:00'
   status: unknown
   status_detail: bespoke schema
   status_value: null
@@ -746,11 +746,11 @@ metrics:
   direct_path: ''
   bench_path: ''
   valid_path: dev/valid/mergerTreeConvergence/
-  last_commit_id: 652adff20d18a9a4f629e6d15a8f15f96016ee2a
-  last_commit_short: 652adff
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/652adff20d18a9a4f629e6d15a8f15f96016ee2a
-  last_ts: 1744122604000
-  last_ts_iso: '2025-04-08 07:30:04-07:00'
+  last_commit_id: c04fbf70eb9fc4aedfec6921fc6c31d562c677a4
+  last_commit_short: c04fbf7
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c04fbf70eb9fc4aedfec6921fc6c31d562c677a4
+  last_ts: 1796049201000
+  last_ts_iso: '2026-11-30 06:33:21-08:00'
   status: unknown
   status_detail: bespoke schema
   status_value: null
@@ -822,4 +822,4 @@ metrics:
   status: ok
   status_detail: static artifact
   status_value: null
-generated_at: '2026-12-05T07:17:01.957396+00:00'
+generated_at: '2026-12-06T19:02:53.861458+00:00'

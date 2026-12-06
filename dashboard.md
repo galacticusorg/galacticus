@@ -8,7 +8,7 @@ nav_order: 2
 
 Latest pass / warn / fail status for every published validation, plus the most recent commit that produced each result. Click a metric name to drill into the detail page.
 
-Generated 2026-12-05 07:17 UTC.
+Generated 2026-12-06 19:02 UTC.
 
 | Group | Metric | Status | Detail | Last commit | When |
 |-------|--------|--------|--------|-------------|------|
@@ -51,8 +51,8 @@ Generated 2026-12-05 07:17 UTC.
 | Halo mass function | [Symphony Group, z = 0](dev/valid/haloMassFunctionSymphonyGroup/) | `PASS`{: .label .label-green } | all 1 thresholded analyses pass | [`5dfb369`](https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a) | 2026-12-05 |
 | Halo mass function | [COZMIC Milky Way, z = 0](dev/valid/haloMassFunctionCOZMIC/) | `PASS`{: .label .label-green } | all 5 thresholded analyses pass | [`5dfb369`](https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a) | 2026-12-05 |
 | Milky Way model | [Local Group satellites](dev/valid/milkyWayModel/) | `PASS`{: .label .label-green } | all 7 thresholded analyses pass | [`5dfb369`](https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a) | 2026-12-05 |
-| Convergence tests | [Halo concentration convergence](dev/valid/concentrationConvergence/) | `N/A`{: .label .label-grey } | bespoke schema | [`934e2c2`](https://github.com/galacticusorg/galacticus/commit/934e2c2629c8e9c85b741a18ccdc949dd2080f6f) | 2025-07-22 |
-| Convergence tests | [Merger tree builder convergence](dev/valid/mergerTreeConvergence/) | `N/A`{: .label .label-grey } | bespoke schema | [`652adff`](https://github.com/galacticusorg/galacticus/commit/652adff20d18a9a4f629e6d15a8f15f96016ee2a) | 2025-04-08 |
+| Convergence tests | [Halo concentration convergence](dev/valid/concentrationConvergence/) | `N/A`{: .label .label-grey } | bespoke schema | [`c04fbf7`](https://github.com/galacticusorg/galacticus/commit/c04fbf70eb9fc4aedfec6921fc6c31d562c677a4) | 2026-11-30 |
+| Convergence tests | [Merger tree builder convergence](dev/valid/mergerTreeConvergence/) | `N/A`{: .label .label-grey } | bespoke schema | [`c04fbf7`](https://github.com/galacticusorg/galacticus/commit/c04fbf70eb9fc4aedfec6921fc6c31d562c677a4) | 2026-11-30 |
 | Strong lensing | [PonosV projected subhalo MF](dev/valid/strongLensing/) | `PASS`{: .label .label-green } | min realization fraction = 7.1% | [`5dfb369`](https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a) | 2026-12-05 |
 | Baryonic suppression | [Halo mass function ratio](dev/valid/baryonicSuppression/) | `N/A`{: .label .label-grey } | bespoke schema | [`5dfb369`](https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a) | 2026-12-05 |
 | Build metrics | [Build profile](dev/bench/meta/buildProfile.html) | `PASS`{: .label .label-green } | static artifact | — | — |
