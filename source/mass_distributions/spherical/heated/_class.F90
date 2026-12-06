@@ -613,6 +613,14 @@ contains
          &                                                              density       , jacobian
     type            (coordinateSpherical            )                :: coordinates
 
+    ! An initial radius of zero corresponds to a final radius within which the profile is destroyed (see radiusInitial()). No mass
+    ! remains there, so there is no contribution to the potential (which is constant within that region). Both limits of the
+    ! integral over initial radius are zero for an interval lying wholly within that region, and the heating, and the radius
+    ! transformation below, can not be evaluated at zero radius.
+    if (radius <= 0.0d0) then
+       integrand=0.0d0
+       return
+    end if
     massEnclosed          =+self%massDistribution_       %massEnclosedBySphere  (radius                       )
     energySpecific        =+self%massDistributionHeating_%specificEnergy        (radius,self%massDistribution_)
     energySpecificGradient=+self%massDistributionHeating_%specificEnergyGradient(radius,self%massDistribution_)

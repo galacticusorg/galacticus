@@ -111,6 +111,7 @@ program Test_Dark_Matter_Profiles_Heated_Unbound_Center
   call heatedConstruct(fractionHeating*heatingCritical,coefficientSecondOrder)
   call checkDestroyed(radiusCore*[1.0d-2*radiusUnboundFractional,1.0d-1*radiusUnboundFractional])
   call checkBound    (radiusCore*[1.0d+0                        ,1.0d+1                        ])
+  call checkPotential(radiusCore*1.0d1,radiusCore*1.0d-2*radiusUnboundFractional)
   call heatedDestroy()
   call Unit_Tests_End_Group()
   call Unit_Tests_End_Group()
@@ -169,6 +170,32 @@ contains
     end do
     return
   end subroutine checkDestroyed
+
+  subroutine checkPotential(radiusOuter,radiusInner)
+    !!{RST
+    Check that the potential of the heated profile can be found at radii stepping inward (in quarter octaves) from
+    ``radiusOuter``, outside the region in which the profile is destroyed, to ``radiusInner``, inside it. At some step the
+    tabulation of the potential is extended inward from a radius just inside the destroyed region whose tabulation extends outside
+    it, so that it includes intervals lying wholly inside that region (for which both limits of the integral over initial radius
+    are zero).
+    !!}
+    implicit none
+    double precision                     , intent(in   ) :: radiusOuter, radiusInner
+    double precision                                     :: radius     , potential
+    logical                                              :: finite
+    type            (coordinateSpherical)                :: coordinates
+
+    finite=.true.
+    radius=radiusOuter
+    do while (radius > radiusInner)
+       coordinates=[radius,0.0d0,0.0d0]
+       potential  =massDistributionHeated_%potential(coordinates)
+       finite     =finite .and. abs(potential) <= huge(0.0d0)
+       radius     =radius/2.0d0**0.25d0
+    end do
+    call Assert('potential is finite at radii stepping into the destroyed region',finite,.true.)
+    return
+  end subroutine checkPotential
 
   subroutine checkBound(radii)
     !!{RST
