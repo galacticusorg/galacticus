@@ -109,6 +109,11 @@ contains
        call compilerValidate(languageFortran,'CAMB')
        call Directory_Make(cambPath                                      )
        call File_Lock     (cambPath//"camb",fileLock,lockIsShared=.false.)
+       ! Another process may have built CAMB while we waited for the lock, so check again.
+       if (File_Exists(executable) .and. File_Exists(stampForUtils)) then
+          call File_Unlock(fileLock)
+          return
+       end if
        ! Unpack the code.
        if (.not.File_Exists(makeFile)) then
           ! Download CAMB if necessary.
@@ -148,8 +153,11 @@ contains
           if (status /= 0 .or. .not.File_Exists(stampForUtils)) call Error_Report('failed to stamp forutils version'//{introspection:location})
        end if
        call displayMessage("compiling CAMB code",verbosityLevelWorking)
+       ! The Makefiles are edited in place, and are not re-unpacked on a retry (e.g. after a failed build), so each edit must be
+       ! idempotent. In particular, "gfortran" is replaced by the compiler name only where it stands alone as a word: matching it
+       ! anywhere would turn an already-substituted "gfortran-16" into "gfortran-16-16", and "libgfortran" into "libgfortran-16".
        escapedCambPath=shellEscape(cambPath)
-       command='cd '//escapedCambPath//'; sed -E -i~ s/"ifortErr[[:space:]]*=.*"/"ifortErr = 1"/ Makefile; sed -E -i~ s/"gfortErr[[:space:]]*=.*"/"gfortErr = 0"/ Makefile; sed -E -i~ s/"gfortran"/"'//stringSubstitute(compiler(languageFortran),"/","\/")//'"/ Makefile; sed -E -i~ s/"gfortran"/"'//stringSubstitute(compiler(languageFortran),"/","\/")//'"/ ../forutils/Makefile_compiler; sed -E -i~ s/"^FFLAGS[[:space:]]*\+=[[:space:]]*\-march=native"/"FFLAGS+="/ Makefile; sed -E -i~ s/"^FFLAGS[[:space:]]*=[[:space:]]*.*"/"FFLAGS = -cpp -Ofast -fopenmp '//stringSubstitute(compilerOptions(languageFortran),"/","\/")
+       command='cd '//escapedCambPath//'; sed -E -i~ s/"ifortErr[[:space:]]*=.*"/"ifortErr = 1"/ Makefile; sed -E -i~ s/"gfortErr[[:space:]]*=.*"/"gfortErr = 0"/ Makefile; sed -E -i~ s/"(^|[^-_./[:alnum:]])gfortran([^-_./[:alnum:]]|$)"/"\1'//stringSubstitute(compiler(languageFortran),"/","\/")//'\2"/ Makefile; sed -E -i~ s/"(^|[^-_./[:alnum:]])gfortran([^-_./[:alnum:]]|$)"/"\1'//stringSubstitute(compiler(languageFortran),"/","\/")//'\2"/ ../forutils/Makefile_compiler; sed -E -i~ s/"^FFLAGS[[:space:]]*\+=[[:space:]]*\-march=native"/"FFLAGS+="/ Makefile; sed -E -i~ s/"^FFLAGS[[:space:]]*=[[:space:]]*.*"/"FFLAGS = -cpp -Ofast -fopenmp '//stringSubstitute(compilerOptions(languageFortran),"/","\/")
        if (static_) command=command//" -static -Wl,--whole-archive -lpthread -ldl -Wl,--no-whole-archive"
        command=command//'"/ Makefile'
        if (static_) command=command//'; cp "$GALACTICUS_EXEC_PATH/source/utility/OpenMP/workaround.c" '//escapedCambPath//'; gcc -DSTATIC -c workaround.c -o workaround.o; sed -E -i~ s/"\-o camb$"/"workaround\.o \-o camb"/ Makefile_main'
