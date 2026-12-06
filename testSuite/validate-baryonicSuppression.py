@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import sys
 import os
+import argparse
 import subprocess
 import numpy as np
 import h5py
@@ -10,6 +11,25 @@ from git import Repo
 
 # Run models to validate suppression of the halo mass function by baryons.
 # Andrew Benson (01-April-2024)
+#
+# Run with no arguments, this runs all three models and then validates their results. The models take several hours each, and
+# together can exceed the six hour limit on a CI job on a slow runner, so CI runs them as separate jobs (`--model NAME`), each
+# of which writes the mass functions of its model to `outputs/baryonicSuppression_massFunction_NAME.json`, and then validates
+# their results in a further job (`--combine`), which reads those files.
+models = ( "withoutBaryons", "withBaryons", "withBaryons_noReionization" )
+parser = argparse.ArgumentParser(description="Validate the suppression of the halo mass function by baryons.")
+mode   = parser.add_mutually_exclusive_group()
+mode.add_argument("--model"  , choices=models     , help="run only this model, and write its mass functions to a file"            )
+mode.add_argument("--combine", action="store_true", help="run no model, but validate the mass functions written by `--model` runs")
+arguments = parser.parse_args()
+if   arguments.combine:
+    modelsToRun = ()
+elif arguments.model is not None:
+    modelsToRun = ( arguments.model, )
+else:
+    modelsToRun = models
+def massFunctionFileName(suffix):
+    return "outputs/baryonicSuppression_massFunction_"+suffix+".json"
 
 # Define the target data for the mass function suppression. This was read from Figure 2 of Zheng et al. (2024;
 # https://ui.adsabs.harvard.edu/abs/2024arXiv240317044Z).
@@ -160,37 +180,38 @@ try:
 except FileExistsError:
     pass
 
-# Run the validate model.
-status = subprocess.run("cd ..; ./Galacticus.exe testSuite/parameters/validate_baryonicSuppression_IGM_evolution.xml",shell=True)
-if status.returncode != 0:
-    print("FAILED: baryonic suppression (IGM evolution) validation model failed to run")
-    sys.exit(0)
+if "withBaryons" in modelsToRun:
+    # Run the IGM evolution model. Its results are needed only by the `withBaryons` model.
+    status = subprocess.run("cd ..; ./Galacticus.exe testSuite/parameters/validate_baryonicSuppression_IGM_evolution.xml",shell=True)
+    if status.returncode != 0:
+        print("FAILED: baryonic suppression (IGM evolution) validation model failed to run")
+        sys.exit(0)
 
-# Read data and repackage into a file suitable for re-reading by other models.
-with h5py.File("outputs/validate_baryonicSuppression_IGM_evolution.hdf5","r") as model:
-    igmFile       = h5py.File("outputs/validate_baryonicSuppression_IGM.hdf5","w")
-    igmProperties = model['igmProperties']
-    data          = {}
-    for propertyName in ( 'redshift', 'temperature', 'densityHydrogen1', 'densityHydrogen2', 'densityHelium1', 'densityHelium2', 'densityHelium3' ):
-        data[propertyName] = igmProperties[propertyName][:]
-    data['hIonizedFraction' ] =  data['densityHydrogen2']                                                   /(data['densityHydrogen1']+data['densityHydrogen2']                       )
-    data['heIonizedFraction'] = (data['densityHelium2'  ]+data['densityHelium3']                           )/(data['densityHelium1'  ]+data['densityHelium2'  ]+data['densityHelium3'])
-    data['electronFraction' ] = (data['densityHydrogen2']+data['densityHelium2']+2.0*data['densityHelium3'])/(data['densityHydrogen1']+data['densityHydrogen2']                       )
-    igmFile['redshift'         ] = data['redshift'         ]
-    igmFile['matterTemperature'] = data['temperature'      ]
-    igmFile['hIonizedFraction' ] = data['hIonizedFraction' ]
-    igmFile['heIonizedFraction'] = data['heIonizedFraction']
-    igmFile['electronFraction' ] = data['electronFraction' ]
-    igmFile.attrs['extrapolationAllowed'] = 1
-    igmFile.attrs['fileFormat'          ] = 1
-    igmFile.close()
+    # Read data and repackage into a file suitable for re-reading by other models.
+    with h5py.File("outputs/validate_baryonicSuppression_IGM_evolution.hdf5","r") as model:
+        igmFile       = h5py.File("outputs/validate_baryonicSuppression_IGM.hdf5","w")
+        igmProperties = model['igmProperties']
+        data          = {}
+        for propertyName in ( 'redshift', 'temperature', 'densityHydrogen1', 'densityHydrogen2', 'densityHelium1', 'densityHelium2', 'densityHelium3' ):
+            data[propertyName] = igmProperties[propertyName][:]
+        data['hIonizedFraction' ] =  data['densityHydrogen2']                                                   /(data['densityHydrogen1']+data['densityHydrogen2']                       )
+        data['heIonizedFraction'] = (data['densityHelium2'  ]+data['densityHelium3']                           )/(data['densityHelium1'  ]+data['densityHelium2'  ]+data['densityHelium3'])
+        data['electronFraction' ] = (data['densityHydrogen2']+data['densityHelium2']+2.0*data['densityHelium3'])/(data['densityHydrogen1']+data['densityHydrogen2']                       )
+        igmFile['redshift'         ] = data['redshift'         ]
+        igmFile['matterTemperature'] = data['temperature'      ]
+        igmFile['hIonizedFraction' ] = data['hIonizedFraction' ]
+        igmFile['heIonizedFraction'] = data['heIonizedFraction']
+        igmFile['electronFraction' ] = data['electronFraction' ]
+        igmFile.attrs['extrapolationAllowed'] = 1
+        igmFile.attrs['fileFormat'          ] = 1
+        igmFile.close()
 
 # Establish bins in halo mass.
 massHaloLogarithmicBins = np.linspace(4.0,7.5,8)
 haloMassFunction        = {}
 
 # Run models with and without baryonic suppression.
-for suffix in "withoutBaryons", "withBaryons", "withBaryons_noReionization":
+for suffix in modelsToRun:
     print("Running model: '"+suffix+"'")
     status = subprocess.run("cd ..; ./Galacticus.exe testSuite/parameters/validate_baryonicSuppression_evolve_"+suffix+".xml",shell=True)
     if status.returncode != 0:
@@ -246,6 +267,24 @@ for suffix in "withoutBaryons", "withBaryons", "withBaryons_noReionization":
         haloMassFunction[suffix][outputIndex]                      = {}
         haloMassFunction[suffix][outputIndex]['massFunction'     ] =         np.histogram(massHaloLogarithmic,massHaloLogarithmicBinsEdges,weights=weight   )[0]
         haloMassFunction[suffix][outputIndex]['massFunctionError'] = np.sqrt(np.histogram(massHaloLogarithmic,massHaloLogarithmicBinsEdges,weights=weight**2)[0])
+    model.close()
+    # Write the mass functions of this model to file, so that they can be validated by a separate run of this script.
+    with open(massFunctionFileName(suffix),"w") as massFunctionFile:
+        json.dump({str(outputIndex): {name: list(map(float,haloMassFunction[suffix][outputIndex][name])) for name in ( 'massFunction', 'massFunctionError' )} for outputIndex in range(1,5)},massFunctionFile)
+if arguments.model is not None:
+    print(f"SUCCESS: model '{arguments.model}' ran (its results are validated by a run of this script with `--combine`)")
+    sys.exit(0)
+
+# Read the mass functions of all models.
+for suffix in models:
+    if not os.path.exists(massFunctionFileName(suffix)):
+        print(f"FAILED: baryonic suppression mass functions for model '{suffix}' were not found ({massFunctionFileName(suffix)})")
+        sys.exit(0)
+    with open(massFunctionFileName(suffix),"r") as massFunctionFile:
+        massFunctions = json.load(massFunctionFile)
+    haloMassFunction[suffix] = [None] * 5
+    for outputIndex in range(1,5):
+        haloMassFunction[suffix][outputIndex] = {name: np.array(massFunctions[str(outputIndex)][name]) for name in ( 'massFunction', 'massFunctionError' )}
 
 # Compute ratios of mass functions with the dark matter only model mass function.
 output     = {"model": {}, "target": {}}
