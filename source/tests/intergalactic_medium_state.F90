@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 program Tests_Intergalactic_Medium_State
   !!{RST
   Tests calculations of the state of the intergalactic medium---specifically, of the optical depth to electron scattering, which
@@ -37,7 +39,8 @@ program Tests_Intergalactic_Medium_State
   use :: Cosmology_Parameters            , only : cosmologyParametersSimple
   use :: Display                         , only : displayVerbositySet           , verbosityLevelStandard
   use :: Events_Hooks                    , only : eventsHooksInitialize
-  use :: Intergalactic_Medium_State      , only : intergalacticMediumStateSimple
+  use :: Intergalactic_Medium_State      , only : intergalacticMediumStateSimple, intergalacticMediumStateMetallicityFixed, intergalacticMediumStateMetallicityPolynomial, &
+       &                                          intergalacticMediumStateMetallicityAstraeusV
   use :: Numerical_Constants_Astronomical, only : gigaYear                      , heliumByMassPrimordial, hydrogenByMassPrimordial, massSolar, &
        &                                          megaParsec
   use :: Numerical_Constants_Atomic      , only : atomicMassHelium              , atomicMassHydrogen    , atomicMassUnit
@@ -54,6 +57,12 @@ program Tests_Intergalactic_Medium_State
   ! latest to the earliest, and one asked to invert them.
   type            (intergalacticMediumStateSimple)                          :: intergalacticMediumStateAscending_, intergalacticMediumStateDescending_, &
        &                                                                       intergalacticMediumStateInverse_
+  ! Simple states wrapped by each of the metallicity decorators, and the decorators themselves.
+  type            (intergalacticMediumStateSimple)                          :: intergalacticMediumStateFixedWrapped_ , intergalacticMediumStatePolynomialWrapped_, &
+       &                                                                       intergalacticMediumStateAstraeusVWrapped_
+  type            (intergalacticMediumStateMetallicityFixed     )           :: intergalacticMediumStateFixed_
+  type            (intergalacticMediumStateMetallicityPolynomial)           :: intergalacticMediumStatePolynomial_
+  type            (intergalacticMediumStateMetallicityAstraeusV )           :: intergalacticMediumStateAstraeusV_
   character       (len=1024                      )                          :: message
   integer                                                                   :: i
   double precision                                                          :: timePresent                       , opticalDepthNormalization
@@ -96,6 +105,31 @@ program Tests_Intergalactic_Medium_State
        &                                                             cosmologyFunctions_       =cosmologyFunctions_                  , &
        &                                                             cosmologyParameters_      =cosmologyParameters_                   &
        &                                                            )
+  ! Decorators which override the metallicity of a simple state. All other properties must pass through unchanged.
+  intergalacticMediumStateFixedWrapped_     =intergalacticMediumStateSimple(                                                         &
+       &                                                                    reionizationRedshift      = 1.00d3                     , &
+       &                                                                    reionizationTemperature   = 1.00d4                     , &
+       &                                                                    preReionizationTemperature= 1.00d4                     , &
+       &                                                                    cosmologyFunctions_       =cosmologyFunctions_         , &
+       &                                                                    cosmologyParameters_      =cosmologyParameters_          &
+       &                                                                   )
+  intergalacticMediumStatePolynomialWrapped_=intergalacticMediumStateSimple(                                                         &
+       &                                                                    reionizationRedshift      = 1.00d3                     , &
+       &                                                                    reionizationTemperature   = 1.00d4                     , &
+       &                                                                    preReionizationTemperature= 1.00d4                     , &
+       &                                                                    cosmologyFunctions_       =cosmologyFunctions_         , &
+       &                                                                    cosmologyParameters_      =cosmologyParameters_          &
+       &                                                                   )
+  intergalacticMediumStateAstraeusVWrapped_ =intergalacticMediumStateSimple(                                                         &
+       &                                                                    reionizationRedshift      = 1.00d3                     , &
+       &                                                                    reionizationTemperature   = 1.00d4                     , &
+       &                                                                    preReionizationTemperature= 1.00d4                     , &
+       &                                                                    cosmologyFunctions_       =cosmologyFunctions_         , &
+       &                                                                    cosmologyParameters_      =cosmologyParameters_          &
+       &                                                                   )
+  intergalacticMediumStateFixed_            =intergalacticMediumStateMetallicityFixed     (1.0d-3                                          ,intergalacticMediumStateFixedWrapped_     )
+  intergalacticMediumStatePolynomial_       =intergalacticMediumStateMetallicityPolynomial([-2.0d0,-0.5d0],cosmologyFunctions_             ,intergalacticMediumStatePolynomialWrapped_)
+  intergalacticMediumStateAstraeusV_        =intergalacticMediumStateMetallicityAstraeusV (                cosmologyFunctions_             ,intergalacticMediumStateAstraeusVWrapped_ )
   ! Find the times corresponding to our redshifts, and the analytic optical depths at those times.
   timePresent              =cosmologyFunctions_%cosmicTime(1.0d0)
   opticalDepthNormalization=+speedLight                             &
@@ -146,6 +180,19 @@ program Tests_Intergalactic_Medium_State
      write (message,'(a,f6.1,a)') "time at which a given optical depth is reached [z = ",redshift(i),"]"
      call Assert(trim(message),timeInverse(i),time(i),relTol=1.0d-3)
   end do
+  ! The metallicity decorators must pass the Jeans mass and the electron scattering optical depth (and its inverse) through from
+  ! the state that they wrap.
+  call Unit_Tests_Begin_Group("Metallicity decorators")
+  call Assert("Jeans mass: metallicityFixed"                  ,intergalacticMediumStateFixed_     %massJeans                     (time(4)                                ),intergalacticMediumStateInverse_%massJeans(time(4)),relTol=1.0d-6)
+  call Assert("Jeans mass: metallicityPolynomial"             ,intergalacticMediumStatePolynomial_%massJeans                     (time(4)                                ),intergalacticMediumStateInverse_%massJeans(time(4)),relTol=1.0d-6)
+  call Assert("Jeans mass: metallicityAstraeusV"              ,intergalacticMediumStateAstraeusV_ %massJeans                     (time(4)                                ),intergalacticMediumStateInverse_%massJeans(time(4)),relTol=1.0d-6)
+  call Assert("optical depth: metallicityFixed"               ,intergalacticMediumStateFixed_     %electronScatteringOpticalDepth(time(4)              ,assumeFullyIonized=.true.),opticalDepthAnalytic(4),relTol=1.0d-3)
+  call Assert("optical depth: metallicityPolynomial"          ,intergalacticMediumStatePolynomial_%electronScatteringOpticalDepth(time(4)              ,assumeFullyIonized=.true.),opticalDepthAnalytic(4),relTol=1.0d-3)
+  call Assert("optical depth: metallicityAstraeusV"           ,intergalacticMediumStateAstraeusV_ %electronScatteringOpticalDepth(time(4)              ,assumeFullyIonized=.true.),opticalDepthAnalytic(4),relTol=1.0d-3)
+  call Assert("optical depth inverse: metallicityFixed"       ,intergalacticMediumStateFixed_     %electronScatteringTime        (opticalDepthAnalytic(4),assumeFullyIonized=.true.),time                (4),relTol=1.0d-3)
+  call Assert("optical depth inverse: metallicityPolynomial"  ,intergalacticMediumStatePolynomial_%electronScatteringTime        (opticalDepthAnalytic(4),assumeFullyIonized=.true.),time                (4),relTol=1.0d-3)
+  call Assert("optical depth inverse: metallicityAstraeusV"   ,intergalacticMediumStateAstraeusV_ %electronScatteringTime        (opticalDepthAnalytic(4),assumeFullyIonized=.true.),time                (4),relTol=1.0d-3)
+  call Unit_Tests_End_Group()
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
