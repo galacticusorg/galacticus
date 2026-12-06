@@ -1942,6 +1942,7 @@ jobs:
                 test-outputAnalysisLikelihoods.py,
                 test-progenitorMassFunctionLikelihood.py,
                 test-morphologicalFractionGAMAMoffett2016.py,
+                test-star-forming-main-sequence-Schreiber2015.py,
                 test-dust-emission-energy-balance.py,
                 test-AGN-torus-misalignment.py,
                 test-AGN-torus-spectrum-check.py,
