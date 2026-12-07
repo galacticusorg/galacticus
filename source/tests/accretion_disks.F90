@@ -28,7 +28,10 @@ program Test_Accretion_Disks
   Tests of accretion disk functions. The expected :term:`ADAF` jet power efficiencies were computed using an independent
   implementation of the :cite:t:`benson_maximum_2009` model (``bensonBabul2009_galacticusAlpha.py`` in the `galacticusDevTools
   <https://github.com/galacticusorg/galacticusDevTools>`_ repository) with the :math:`\alpha(j)` fitting functions used by
-  Galacticus and the Kerr metric factor :math:`\mathcal{A}=1+j^2/r^2+2j^2/r^3`.
+  Galacticus and the Kerr metric factor :math:`\mathcal{A}=1+j^2/r^2+2j^2/r^3`. The expected spin-up rates, :math:`\mathrm{d}j/\mathrm{d}\ln
+  M`, are from the same implementation, with the angular momentum of the accreted material evaluated at the :term:`ISCO`, and
+  with the rotational energy extracted from the black hole reduced by the factor that limits the jet efficiency to
+  ``[efficiencyJetMaximum]`` (which applies for :math:`j \gtrsim 0.969`).
   !!}
   use :: Accretion_Disks             , only : accretionDisksADAF            , adafEnergyPureADAF    , adafFieldEnhancementExponential, adafRadiativeEfficiencyTypeFixed, &
           &                                   adafViscosityFit
@@ -42,6 +45,10 @@ program Test_Accretion_Disks
   double precision                                , dimension(6) :: spin            =[0.0000d+0,0.2000d+0,0.4000d+0,0.6000d+0,0.8000d+0,0.9500d+0]
   double precision                                , dimension(6) :: jetPowerExpected=[2.9928d-3,4.0715d-3,7.5336d-3,1.9602d-2,5.6359d-2,4.2037d-1]
   double precision                                , dimension(6) :: jetPower
+  double precision                                , dimension(5) :: spinRate        =[0.6000d+0,0.9500d+0,0.9700d+0,0.9900d+0,0.9980d+0]
+  double precision                                , dimension(5) :: spinUpExpected  =[1.35974d+0,-0.43903d+0,-1.50785d+0,-1.16135d+0,-0.880847d+0]
+  double precision                                , dimension(5) :: spinUp
+  double precision                                , dimension(3) :: jetPowerCapped
   type            (accretionDisksADAF            )               :: accretionDisk
   type            (nodeComponentBlackHoleStandard)               :: blackHole
   integer                                                        :: i
@@ -69,6 +76,17 @@ program Test_Accretion_Disks
   end do
   ! Test jet power efficiency.
   call Assert("Jet power efficiency vs. spin [ADAF]" ,jetPower,jetPowerExpected,compareEquals,relTol=1.0d-3)
+  ! Compute spin-up rates (dj/dln M, since the black hole mass and accretion rate are both unity).
+  do i=1,size(spinRate)
+     call blackHole%massSet(      1.0d0)
+     call blackHole%spinSet(spinRate(i))
+     spinUp(i)=accretionDisk%rateSpinUp(blackHole,accretionRateMass=1.0d0)
+     if (i > 2) jetPowerCapped(i-2)=accretionDisk%powerJet(blackHole,accretionRateMass=1.0d0)/(speedLight/kilo)**2
+  end do
+  ! Test spin-up rates, including those where the jet efficiency (and so the spin-down due to rotational energy extraction) is
+  ! limited.
+  call Assert("Spin-up rate vs. spin [ADAF]"                   ,spinUp        ,spinUpExpected,compareEquals,relTol=1.0d-3)
+  call Assert("Jet power efficiency limited to maximum [ADAF]" ,jetPowerCapped,[2.0d0,2.0d0,2.0d0],compareEquals,relTol=1.0d-6)
   ! End the unit testing.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
