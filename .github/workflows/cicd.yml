@@ -1761,6 +1761,7 @@ jobs:
         tests.initial_mass_functions.exe
         tests.stellar_populations.exe
         tests.stellar_populations.luminosities.exe
+        tests.output_analyses.IMF_conversion.exe
         tests.merger_tree_branching_CDM.exe
         tests.merger_tree_branching_WDM.exe
         tests.merger_tree_branching_modifiers.exe
