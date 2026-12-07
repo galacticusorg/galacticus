@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "5dfb369a96b783bac19c9c17bf6ae3021f367c1a",
-        "message": "Merge pull request #1975 from galacticusorg/rollup/2026-12-02\n\nchore(rollup): land #1956, #1957, #1958, #1959, #1960, #1961, #1962, #1963, #1964, #1965, #1966, #1967, #1969, #1970, #1971, #1972, #1976, #1977 and #2006\n",
-        "timestamp": "2026-12-05 06:31:40+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a"
+        "id": "116db52c2ed465f8cbfe921257cf862742547913",
+        "message": "Merge pull request #2027 from galacticusorg/rollup/2026-12-05\n\nchore(rollup): land #1954, #1968, #1973, #1974, #1978, #1979, #1980, #1981, #1982, #1984, #1985, #1986, #1987, #1988, #1989, #1990, #1991, #1994, #1995, #1996, #1997, #1998, #1999, #2000, #2001, #2002, #2003, #2004, #2005, #2007, #2008, #2009, #2010, #2011, #2012, #2013, #2014, #2015, #2016, #2017, #2018, #2019, #2020, #2021, #2022, #2023, #2024, #2025, #2026, #2028, #2029 and #2030\n",
+        "timestamp": "2026-12-07 15:30:00+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/116db52c2ed465f8cbfe921257cf862742547913"
     },
     "results": [
         {
@@ -22,7 +22,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Mau et al. (DES), 2022",
                 "comment": "Analysis of subhalo bound mass cumulative distribution function",
                 "description": "Subhalo bound mass cumulative distribution function (τ=20.0 Gyr; vₖ=20.0 km/s)",
-                "logLikelihood": "-20.770949822635682",
+                "logLikelihood": "-5.841535307932002",
                 "type": "function1D"
             },
             "data": {
@@ -38,15 +38,15 @@ window.ANALYSES_DATA = {
                     7742636826.811277
                 ],
                 "yDataset": [
-                    54.535791761104406,
-                    25.550276003681876,
-                    22.366234258282628,
-                    16.475416434256317,
-                    9.49103137811801,
-                    7.1714498294554305,
-                    3.52830814122107,
-                    3.0413594991315827,
-                    1.0714210912910478
+                    20.52840246419371,
+                    20.35501462795878,
+                    20.35501462795878,
+                    16.28369220242915,
+                    9.382640479624184,
+                    7.202693353225115,
+                    3.6122349156044273,
+                    3.041359499131533,
+                    1.2157412282620281
                 ],
                 "yDatasetTarget": [
                     27.0,
@@ -82,7 +82,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Mau et al. (DES), 2022",
                 "comment": "Analysis of subhalo orbital radius cumulative distribution function",
                 "description": "Subhalo orbital radius cumulative distribution function (τ=20.0 Gyr; vₖ=20.0 km/s)",
-                "logLikelihood": "-22.031176412968236",
+                "logLikelihood": "-25.52821335057404",
                 "type": "function1D"
             },
             "data": {
@@ -99,14 +99,14 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     0.0,
-                    0.18885611413785366,
-                    0.18885611413785366,
-                    5.92914138744414,
-                    24.592781477917423,
-                    47.69662735667333,
-                    55.21079366400371,
-                    55.21079366400371,
-                    55.21079366400371
+                    0.0,
+                    0.08333333333333333,
+                    0.7573020602368601,
+                    4.111479935312235,
+                    12.339530805150245,
+                    21.20340436709307,
+                    21.20340436709307,
+                    21.20340436709307
                 ],
                 "yDatasetTarget": [
                     0.0,

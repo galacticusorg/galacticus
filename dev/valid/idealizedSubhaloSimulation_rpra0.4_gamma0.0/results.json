@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "5dfb369a96b783bac19c9c17bf6ae3021f367c1a",
-        "message": "Merge pull request #1975 from galacticusorg/rollup/2026-12-02\n\nchore(rollup): land #1956, #1957, #1958, #1959, #1960, #1961, #1962, #1963, #1964, #1965, #1966, #1967, #1969, #1970, #1971, #1972, #1976, #1977 and #2006\n",
-        "timestamp": "2026-12-05 06:31:40+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/5dfb369a96b783bac19c9c17bf6ae3021f367c1a"
+        "id": "116db52c2ed465f8cbfe921257cf862742547913",
+        "message": "Merge pull request #2027 from galacticusorg/rollup/2026-12-05\n\nchore(rollup): land #1954, #1968, #1973, #1974, #1978, #1979, #1980, #1981, #1982, #1984, #1985, #1986, #1987, #1988, #1989, #1990, #1991, #1994, #1995, #1996, #1997, #1998, #1999, #2000, #2001, #2002, #2003, #2004, #2005, #2007, #2008, #2009, #2010, #2011, #2012, #2013, #2014, #2015, #2016, #2017, #2018, #2019, #2020, #2021, #2022, #2023, #2024, #2025, #2026, #2028, #2029 and #2030\n",
+        "timestamp": "2026-12-07 15:30:00+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/116db52c2ed465f8cbfe921257cf862742547913"
     },
     "results": [
         {
@@ -22,7 +22,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Simulations",
                 "comment": "Analysis of the satellite bound mass vs. time.",
                 "description": "Satellite bound mass fraction vs. time.",
-                "logLikelihood": "26.852052991610456",
+                "logLikelihood": "27.000361849196445",
                 "type": "function1D",
                 "xDataset": "time",
                 "yDataset": "fractionBoundMass",
@@ -41,13 +41,13 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     1.0,
-                    0.2493800263790277,
-                    0.12463353917378384,
-                    0.06672156627176737,
-                    0.03570779232008639,
-                    0.01844536144003208,
-                    0.008445042286876437,
-                    0.0024649903513814073
+                    0.24954230599149196,
+                    0.12474580846236362,
+                    0.06681058422442321,
+                    0.035771836944516903,
+                    0.01849531555781199,
+                    0.008480322625366828,
+                    0.002495967041930763
                 ],
                 "yDatasetTarget": [
                     1.0,
@@ -71,7 +71,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Simulations",
                 "comment": "Analysis of the satellite maximum circular velocity radius vs. time.",
                 "description": "Satellite maximum circular velocity radius fraction vs. time.",
-                "logLikelihood": "12.856480002921293",
+                "logLikelihood": "12.86720008582654",
                 "type": "function1D",
                 "xDataset": "time",
                 "yDataset": "fractionRadiusVelocityMaximum",
@@ -90,13 +90,13 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     1.0,
-                    0.6305587832364317,
-                    0.5047112526305507,
-                    0.44290471970039874,
-                    0.41338669436111,
-                    0.4049776701757088,
-                    0.4204544482406505,
-                    0.48214485609095464
+                    0.6307000941900466,
+                    0.5048317879968972,
+                    0.4429979615170055,
+                    0.41344330364833604,
+                    0.4049692944787978,
+                    0.42029942849889773,
+                    0.4815193220771541
                 ],
                 "yDatasetTarget": [
                     1.0,
@@ -120,7 +120,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Simulations",
                 "comment": "Analysis of the satellite maximum circular velocity vs. time.",
                 "description": "Satellite maximum circular velocity fraction vs. time.",
-                "logLikelihood": "11.535713814283861",
+                "logLikelihood": "11.514797887397894",
                 "type": "function1D",
                 "xDataset": "time",
                 "yDataset": "fractionVelocityMaximum",
@@ -139,13 +139,13 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     1.0,
-                    0.8254565108875968,
-                    0.6696509343530599,
-                    0.5345246419695027,
-                    0.42391858544552735,
-                    0.3287509759472046,
-                    0.24633871063461082,
-                    0.17218122779429743
+                    0.8255823062408548,
+                    0.6698582208274646,
+                    0.5347920227806965,
+                    0.4242297241535358,
+                    0.3290976054682834,
+                    0.24671838728257733,
+                    0.17260482612097122
                 ],
                 "yDatasetTarget": [
                     1.0,
