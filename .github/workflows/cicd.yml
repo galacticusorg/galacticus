@@ -1799,8 +1799,6 @@ jobs:
       executable: ${{ matrix.executable }}
       enabled: ${{ !contains(fromJSON(needs.Plan.outputs.skipEntries), matrix.executable) }}
       artifact: test-exec-${{ matrix.executable }}
-      # tests.merger_tree_branching.exe takes from two to more than three hours, depending on the runner.
-      timeoutMinutes: ${{ matrix.executable == 'tests.merger_tree_branching.exe' && 360 || 180 }}
     secrets: inherit
   ### Test equilibrium iteration limits using the already-built physical-reference executable
   Equilibrium-Iteration-Limit:
