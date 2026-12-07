@@ -161,7 +161,7 @@ contains
     return
   end subroutine Interface_CAMB_Initialize
 
-  subroutine Interface_CAMB_Transfer_Function(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,transferFunctionDarkMatter,transferFunctionBaryons,equationOfState0,equationOfStateA)
+  subroutine Interface_CAMB_Transfer_Function(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerLogInterval,fileName,wavenumberMaximumReached,transferFunctionDarkMatter,transferFunctionBaryons,equationOfState0,equationOfStateA)
     !!{RST
     Run CAMB as necessary to compute transfer functions. If given, ``equationOfState0`` and ``equationOfStateA`` are the
     parameters, :math:`w_0` and :math:`w_a`, of a CPL dark energy equation of state, :math:`w(a)=w_0+w_a(1-a)` (which CAMB is
@@ -194,7 +194,7 @@ contains
     class           (cosmologyParametersClass        ), intent(inout)                   :: cosmologyParameters_
     double precision                                  , intent(in   ), dimension(:    ) :: redshifts
     double precision                                  , intent(in   )                   :: wavenumberRequired                        , wavenumberMaximum
-    integer                                           , intent(in   ), optional         :: countPerDecade
+    integer                                           , intent(in   ), optional         :: countPerLogInterval
     type            (varying_string                  ), intent(  out), optional         :: fileName
     type            (table1DGeneric                  ), intent(  out), optional         :: transferFunctionDarkMatter                , transferFunctionBaryons
     logical                                           , intent(inout), optional         :: wavenumberMaximumReached
@@ -229,9 +229,9 @@ contains
     type            (inputParameters                 )                                  :: descriptor
     logical                                                                             :: allEpochsFound
     !![
-    <optionalArgument name="countPerDecade"   defaultsTo="0"     />
-    <optionalArgument name="equationOfState0" defaultsTo="-1.0d0"/>
-    <optionalArgument name="equationOfStateA" defaultsTo="+0.0d0"/>
+    <optionalArgument name="countPerLogInterval" defaultsTo="0"     />
+    <optionalArgument name="equationOfState0"    defaultsTo="-1.0d0"/>
+    <optionalArgument name="equationOfStateA"    defaultsTo="+0.0d0"/>
     !!]
 
     if (present(equationOfState0) .neqv. present(equationOfStateA)) &
@@ -260,8 +260,8 @@ contains
     write (parameterLabel,'(f4.2)') heliumByMassPrimordial
     call descriptor%addParameter("Y_He"          ,parameterLabel)
     ! Add wavenumber resolution to descriptor.
-    write (parameterLabel,'(i4)'  ) countPerDecade_
-    call descriptor%addParameter("countPerDecade",parameterLabel)
+    write (parameterLabel,'(i4)'  ) countPerLogInterval_
+    call descriptor%addParameter("countPerLogInterval",parameterLabel)
     ! Add the dark energy equation of state to the descriptor. This is done only if it is not a cosmological constant, so that the
     ! descriptor is unchanged in that (default) case.
     if     (                                                               &
@@ -462,7 +462,7 @@ contains
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'CMB_outputscale              ',7.42835025d12
              write (cambParameterFile,'(a,1x,"=",1x,a    )') 'transfer_high_precision      ','F'
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'transfer_kmax                ',wavenumberCAMB/cosmologyParameters_%HubbleConstant(units=hubbleUnitsLittleH)
-             write (cambParameterFile,'(a,1x,"=",1x,i3   )') 'transfer_k_per_logint        ',countPerDecade_
+             write (cambParameterFile,'(a,1x,"=",1x,i3   )') 'transfer_k_per_logint        ',countPerLogInterval_
              write (cambParameterFile,'(a,1x,"=",1x,i1   )') 'transfer_num_redshifts       ',countRedshiftsUnique
              write (cambParameterFile,'(a,1x,"=",1x,a    )') 'transfer_interp_matterpower  ','T'
              do i=countRedshiftsUnique,1,-1

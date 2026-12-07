@@ -47,7 +47,7 @@ Implements a transfer function class using the CAMB code.
      double precision                                   :: wavenumberMaximum                , equationOfState0, &
           &                                                equationOfStateA
      logical                                            :: wavenumberMaximumReached
-     integer                                            :: cambCountPerDecade
+     integer                                            :: cambCountPerLogInterval
    contains
      !![
      <methods docformat="rst">
@@ -86,7 +86,7 @@ contains
     class           (cosmologyFunctionsClass ), pointer       :: cosmologyFunctions_
     class           (darkMatterParticleClass ), pointer       :: darkMatterParticle_
     double precision                                          :: redshift
-    integer                                                   :: cambCountPerDecade
+    integer                                                   :: cambCountPerLogInterval
     type            (varying_string          )                :: transferFunctionType
 
     !![
@@ -107,18 +107,18 @@ contains
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
-      <name>cambCountPerDecade</name>
+      <name>cambCountPerLogInterval</name>
       <source>parameters</source>
       <defaultValue>0</defaultValue>
       <description>
-      The number of points per decade of wavenumber to compute in the CAMB transfer function. A value of 0 allows CAMB to choose what it considers to be optimal spacing of wavenumbers.
+      The number of points per unit interval in the natural logarithm of wavenumber (i.e. per e-fold, so about 2.3 times the number per decade) to compute in the CAMB transfer function. This is passed to CAMB as ``transfer_k_per_logint``. A value of 0 allows CAMB to choose what it considers to be optimal spacing of wavenumbers.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     <objectBuilder class="cosmologyFunctions"  name="cosmologyFunctions_"  source="parameters"/>
     <objectBuilder class="darkMatterParticle"  name="darkMatterParticle_"  source="parameters"/>
     !!]
-    self=transferFunctionCAMB(darkMatterParticle_,cosmologyParameters_,cosmologyFunctions_,enumerationTransferFunctionTypeEncode(char(transferFunctionType),includesPrefix=.false.),redshift,cambCountPerDecade)
+    self=transferFunctionCAMB(darkMatterParticle_,cosmologyParameters_,cosmologyFunctions_,enumerationTransferFunctionTypeEncode(char(transferFunctionType),includesPrefix=.false.),redshift,cambCountPerLogInterval)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyParameters_"/>
@@ -128,7 +128,7 @@ contains
     return
   end function cambConstructorParameters
 
-  function cambConstructorInternal(darkMatterParticle_,cosmologyParameters_,cosmologyFunctions_,transferFunctionType,redshift,cambCountPerDecade) result(self)
+  function cambConstructorInternal(darkMatterParticle_,cosmologyParameters_,cosmologyFunctions_,transferFunctionType,redshift,cambCountPerLogInterval) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`transferFunctionCAMB` transfer function class.
     !!}
@@ -143,9 +143,9 @@ contains
     class           (cosmologyFunctionsClass            ), intent(in   ), target   :: cosmologyFunctions_
     type            (enumerationTransferFunctionTypeType), intent(in   )           :: transferFunctionType
     double precision                                     , intent(in   )           :: redshift
-    integer                                              , intent(in   )           :: cambCountPerDecade
+    integer                                              , intent(in   )           :: cambCountPerLogInterval
     !![
-    <constructorAssign variables="cambCountPerDecade, transferFunctionType, redshift, *darkMatterParticle_, *cosmologyParameters_, *cosmologyFunctions_"/>
+    <constructorAssign variables="cambCountPerLogInterval, transferFunctionType, redshift, *darkMatterParticle_, *cosmologyParameters_, *cosmologyFunctions_"/>
     !!]
 
     ! Require that the dark matter be cold dark matter.
@@ -258,7 +258,7 @@ contains
        ! `cosmologicalMassVarianceFilteredPower`) may reach the maximum wavenumber anyway. The wavenumber required is set
        ! marginally below the maximum, by the same tolerance used to judge whether that maximum has been reached, so that a
        ! tabulation which ends a fraction short of it is accepted rather than recomputed on every run.
-       call Interface_CAMB_Transfer_Function(self%cosmologyParameters_,[self%redshift],self%wavenumberMaximum*exp(-0.01d0),self%wavenumberMaximum,self%cambCountPerDecade,self%fileName,self%wavenumberMaximumReached,equationOfState0=self%equationOfState0,equationOfStateA=self%equationOfStateA)
+       call Interface_CAMB_Transfer_Function(self%cosmologyParameters_,[self%redshift],self%wavenumberMaximum*exp(-0.01d0),self%wavenumberMaximum,self%cambCountPerLogInterval,self%fileName,self%wavenumberMaximumReached,equationOfState0=self%equationOfState0,equationOfStateA=self%equationOfStateA)
        ! Read the newly created file.
        call self%readFile(char(self%fileName),invalidateCache=.true.)
     end if

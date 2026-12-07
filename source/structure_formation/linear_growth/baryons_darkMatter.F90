@@ -54,7 +54,7 @@
           &                                                                          fractionDarkMatter                         , fractionBaryons                                , &
           &                                                                          normalizationMatterDominated               , redshiftInitial                                , &
           &                                                                          redshiftInitialDelta
-     integer                                                                      :: cambCountPerDecade
+     integer                                                                      :: cambCountPerLogInterval
      type            (table2DLogLogLin               )                            :: growthFactor
      ! Lattices to which the two axes of the tabulation are pinned. These are the source of truth for its extent; the limits
      ! above are derived from them. The time axis begins at the epoch from which the growth equations are integrated, so its
@@ -159,7 +159,7 @@ contains
     class           (cosmologyFunctionsClass      ), pointer       :: cosmologyFunctions_
     class           (intergalacticMediumStateClass), pointer       :: intergalacticMediumState_
     double precision                                               :: redshiftInitial                , redshiftInitialDelta
-    integer                                                        :: cambCountPerDecade
+    integer                                                        :: cambCountPerLogInterval
     logical                                                        :: darkMatterOnlyInitialConditions
 
     !![
@@ -180,11 +180,11 @@ contains
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
-      <name>cambCountPerDecade</name>
+      <name>cambCountPerLogInterval</name>
       <source>parameters</source>
       <defaultValue>0</defaultValue>
       <description>
-      The number of points per decade of wavenumber to compute in the CAMB transfer function. A value of 0 allows CAMB to choose what it considers to be optimal spacing of wavenumbers.
+      The number of points per unit interval in the natural logarithm of wavenumber (i.e. per e-fold, so about 2.3 times the number per decade) to compute in the CAMB transfer function. This is passed to CAMB as ``transfer_k_per_logint``. A value of 0 allows CAMB to choose what it considers to be optimal spacing of wavenumbers.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -208,7 +208,7 @@ contains
        <objectBuilder class="cosmologyParameters"      name="cosmologyParametersInitialConditions_" source="parameters"                                                     />
        !!]
     end if
-    self=baryonsDarkMatterConstructorInternal(redshiftInitial,redshiftInitialDelta,cambCountPerDecade,darkMatterOnlyInitialConditions,cosmologyParameters_,cosmologyParametersInitialConditions_,cosmologyFunctions_,intergalacticMediumState_)
+    self=baryonsDarkMatterConstructorInternal(redshiftInitial,redshiftInitialDelta,cambCountPerLogInterval,darkMatterOnlyInitialConditions,cosmologyParameters_,cosmologyParametersInitialConditions_,cosmologyFunctions_,intergalacticMediumState_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyParameters_"                 />
@@ -219,7 +219,7 @@ contains
     return
   end function baryonsDarkMatterConstructorParameters
 
-  function baryonsDarkMatterConstructorInternal(redshiftInitial,redshiftInitialDelta,cambCountPerDecade,darkMatterOnlyInitialConditions,cosmologyParameters_,cosmologyParametersInitialConditions_,cosmologyFunctions_,intergalacticMediumState_) result(self)
+  function baryonsDarkMatterConstructorInternal(redshiftInitial,redshiftInitialDelta,cambCountPerLogInterval,darkMatterOnlyInitialConditions,cosmologyParameters_,cosmologyParametersInitialConditions_,cosmologyFunctions_,intergalacticMediumState_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`linearGrowthBaryonsDarkMatter` linear growth class.
     !!}
@@ -229,14 +229,14 @@ contains
     implicit none
     type            (linearGrowthBaryonsDarkMatter)                           :: self
     double precision                                          , intent(in   ) :: redshiftInitial                , redshiftInitialDelta
-    integer                                                   , intent(in   ) :: cambCountPerDecade
+    integer                                                   , intent(in   ) :: cambCountPerLogInterval
     logical                                                   , intent(in   ) :: darkMatterOnlyInitialConditions
     class           (cosmologyParametersClass     ), target   , intent(in   ) :: cosmologyParameters_           , cosmologyParametersInitialConditions_
     class           (cosmologyFunctionsClass      ), target   , intent(in   ) :: cosmologyFunctions_
     class           (intergalacticMediumStateClass), target   , intent(in   ) :: intergalacticMediumState_
     double precision                                                          :: timeNow
     !![
-    <constructorAssign variables="redshiftInitial, redshiftInitialDelta, cambCountPerDecade, darkMatterOnlyInitialConditions, *cosmologyParameters_, *cosmologyParametersInitialConditions_, *cosmologyFunctions_, *intergalacticMediumState_"/>
+    <constructorAssign variables="redshiftInitial, redshiftInitialDelta, cambCountPerLogInterval, darkMatterOnlyInitialConditions, *cosmologyParameters_, *cosmologyParametersInitialConditions_, *cosmologyFunctions_, *intergalacticMediumState_"/>
     !!]
 
     ! The extent of the tabulation is not set here: it is determined entirely by the lattices to which the two axes are pinned,
@@ -414,7 +414,7 @@ contains
        call Interface_CLASS_Dark_Energy(self%cosmologyFunctions_,equationOfState0,equationOfStateA)
        call transferFunctionDarkMatter%destroy()
        call transferFunctionBaryons   %destroy()
-       call Interface_CAMB_Transfer_Function(self%cosmologyParametersInitialConditions_,redshiftsInitial,latticeWavenumber%maximum(),latticeWavenumber%maximum(),countPerDecade=self%cambCountPerDecade,transferFunctionDarkMatter=transferFunctionDarkMatter,transferFunctionBaryons=transferFunctionBaryons,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
+       call Interface_CAMB_Transfer_Function(self%cosmologyParametersInitialConditions_,redshiftsInitial,latticeWavenumber%maximum(),latticeWavenumber%maximum(),countPerLogInterval=self%cambCountPerLogInterval,transferFunctionDarkMatter=transferFunctionDarkMatter,transferFunctionBaryons=transferFunctionBaryons,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
        ! Record the extent of the tabulation already in hand, so that the columns carried over into the extended one can be
        ! identified, and then extend onto the new lattices. Carrying over is possible only if the time axis still begins where
        ! it did, since a column is resumed from the top of its carried block and must therefore reach back to the initial

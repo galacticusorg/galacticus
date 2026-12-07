@@ -161,7 +161,7 @@ program Tests_Halo_Mass_Function_Environmental_Average
    <constructor>
     transferFunctionCAMB                                        (                                                                                &amp;
      &amp;                                                       redshift                                =0.000d0                              , &amp;
-     &amp;                                                       cambCountPerDecade                      =0                                    , &amp;
+     &amp;                                                       cambCountPerLogInterval                 =0                                    , &amp;
      &amp;                                                       transferFunctionType                    =transferFunctionTypeDarkMatter       , &amp;
      &amp;                                                       cosmologyParameters_                    =cosmologyParameters_                 , &amp;
      &amp;                                                       cosmologyFunctions_                     =cosmologyFunctions_                  , &amp;
