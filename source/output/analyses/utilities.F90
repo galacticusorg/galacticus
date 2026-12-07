@@ -31,7 +31,7 @@ module Output_Analysis_Utilities
   private
   public :: Output_Analysis_Output_Weight_Survey_Volume, Output_Analysis_Log_Likelihood_Normal, &
        &    Output_Analysis_Log_Likelihood_Relation    , Output_Analysis_Log_Likelihood_Write , &
-       &    Output_Analysis_Mean_Covariance
+       &    Output_Analysis_Mean_Covariance            , Output_Analysis_Bin_Minimum_Likelihood
 
 contains
 
@@ -280,6 +280,42 @@ contains
     end if
     return
   end function Output_Analysis_Log_Likelihood_Normal
+
+  function Output_Analysis_Bin_Minimum_Likelihood(binCenterLogarithmic,valueMinimum) result(indexBinMinimum)
+    !!{RST
+    Return the index of the first bin to include in a likelihood calculation, given the (increasing) logarithmic bin centers,
+    ``binCenterLogarithmic``, and a minimum value, ``valueMinimum``, below which bins are excluded. A bin is excluded if it lies
+    wholly below the minimum, that is, if its upper edge (taken to be the midpoint between its center and the next bin center,
+    or, for the final bin, its center plus half the spacing to the previous bin center) is no greater than
+    :math:`\log_{10}(` ``valueMinimum`` :math:`)`. If ``valueMinimum`` is not positive, all bins are included.
+    !!}
+    use            :: Error        , only : Error_Report
+    use, intrinsic :: ISO_C_Binding, only : c_size_t
+    implicit none
+    integer         (c_size_t)                              :: indexBinMinimum
+    double precision          , dimension(:), intent(in   ) :: binCenterLogarithmic
+    double precision                        , intent(in   ) :: valueMinimum
+    double precision                                        :: binEdgeUpper
+    integer         (c_size_t)                              :: i
+
+    indexBinMinimum=1_c_size_t
+    if (valueMinimum <= 0.0d0) return
+    do i=1_c_size_t,size(binCenterLogarithmic,kind=c_size_t)
+       if (i < size(binCenterLogarithmic,kind=c_size_t)) then
+          binEdgeUpper=+0.5d0*(binCenterLogarithmic(i)+binCenterLogarithmic(i+1))
+       else if (i > 1_c_size_t) then
+          binEdgeUpper=+binCenterLogarithmic(i)+0.5d0*(binCenterLogarithmic(i)-binCenterLogarithmic(i-1))
+       else
+          binEdgeUpper=+huge(0.0d0)
+       end if
+       if (binEdgeUpper > log10(valueMinimum)) then
+          indexBinMinimum=i
+          return
+       end if
+    end do
+    call Error_Report('the minimum value excludes all bins from the likelihood'//{introspection:location})
+    return
+  end function Output_Analysis_Bin_Minimum_Likelihood
 
   double precision function Output_Analysis_Log_Likelihood_Relation(value,covariance,valueTarget,covarianceTarget,likelihoodBins,likelihoodBinsAutomatic,valueMinimum,likelihoodNormalize) result(logLikelihood)
     !!{RST
