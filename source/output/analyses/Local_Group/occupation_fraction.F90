@@ -174,7 +174,7 @@ contains
       <description>
       The minimum halo mass (in :math:`\mathrm{M}_\odot`) to include in the likelihood. Halo mass bins which lie wholly below this mass are
       ignored when finding the halo mass at which the occupation fraction is 50%. If the occupation fraction is at least 50% in all
-      remaining bins, that mass is below the lowest of them, consistent with the upper limit of Nadler et al. (2020), and the
+      remaining bins, that mass is below the lowest of them, consistent with the upper limit of :cite:t:`nadler_milky_2020`, and the
       log-likelihood is zero. This is typically set to the mass resolution of the merger trees, as bins below that resolution contain
       no resolved halos.
       </description>
