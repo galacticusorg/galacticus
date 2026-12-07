@@ -226,7 +226,14 @@ You can also explore the content of the HDF5 file using the ``h5dump`` tool, whi
    $ h5dump -A -g Outputs/Output2 haloMassFunction.hdf5
    HDF5 "haloMassFunction.hdf5" {
    GROUP "Outputs/Output2" {
-      COMMENT "Data for output number 2"
+      ATTRIBUTE "comment" {
+         .
+         .
+         .
+         DATA {
+         (0): "Data for output number 2"
+         }
+      }
       ATTRIBUTE "criticalOverdensity" {
          DATATYPE  H5T_IEEE_F64LE
          DATASPACE  SCALAR
@@ -238,14 +245,41 @@ You can also explore the content of the HDF5 file using the ``h5dump`` tool, whi
       .
       .
       DATASET "haloMass" {
-      COMMENT "The mass of the halo."
          DATATYPE  H5T_IEEE_F64LE
          DATASPACE  SIMPLE { ( 51 ) / ( 51 ) }
-         ATTRIBUTE "unitsInSI" {
-            DATATYPE  H5T_IEEE_F64LE
+         ATTRIBUTE "comment" {
+            .
+            .
+            .
+            DATA {
+            (0): "The mass of the halo."
+            }
+         }
+         ATTRIBUTE "units" {
+            DATATYPE  H5T_COMPOUND {
+               H5T_IEEE_F64LE "unitsInSI";
+               H5T_STRING {
+                  STRSIZE 512;
+                  STRPAD H5T_STR_NULLTERM;
+                  CSET H5T_CSET_ASCII;
+                  CTYPE H5T_C_S1;
+               } "description";
+               H5T_STRING {
+                  STRSIZE 512;
+                  STRPAD H5T_STR_NULLTERM;
+                  CSET H5T_CSET_ASCII;
+                  CTYPE H5T_C_S1;
+               } "quantity";
+               H5T_STD_I32LE "isComoving";
+            }
             DATASPACE  SCALAR
             DATA {
-            (0): 1.98892e+30
+            (0): {
+                  1.98892e+30,
+                  "M\37777777742\37777777630\37777777611",
+                  "solMass",
+                  0
+               }
             }
          }
       }
@@ -255,7 +289,14 @@ You can also explore the content of the HDF5 file using the ``h5dump`` tool, whi
    }
    }
 
-For example, you can see that the output group contains some "attributes" such as the critical linear theory overdensity for collapse at this epoch, and that each dataset has a description and a "``unitsInSI``" attribute which is the value you would multiply this dataset by to convert to SI units (and from there you can convert it to whatever units you want).
+For example, you can see that the output group contains some "attributes" such as the critical linear theory overdensity for collapse at this epoch, and that each dataset has a ``comment`` attribute describing it and a ``units`` attribute. The ``units`` attribute is a compound with four members:
+
+* ``unitsInSI``: the value you would multiply this dataset by to convert to SI units (and from there you can convert it to whatever units you want);
+* ``description``: a human-readable symbol for the units (here the solar mass symbol, which is UTF-8 encoded, so ``h5dump`` prints its bytes as escape codes);
+* ``quantity``: a machine-readable name for the units, in a form understood by `astropy <https://docs.astropy.org/en/stable/units/>`_ (here ``solMass``);
+* ``isComoving``: ``1`` if the quantity is in comoving units, ``0`` otherwise.
+
+In Python, for example, ``f["Outputs/Output2/haloMass"].attrs["units"]["unitsInSI"]`` (using ``h5py``) gives the conversion factor to SI units.
 
 More details on the output
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -287,6 +328,6 @@ The ``Outputs/OutputN`` groups contain attributes and datasets which give proper
 * ``haloScaleRadius``: The scale radius (in units of Mpc) of the current halo mass;
 * ``haloVelocityMaximum``: The peak of the rotation curve (in units of km/s) of the current halo mass;
 
-Dimensionful datasets have a ``unitsInSI`` attribute that gives their units in the SI system.
+Dimensionful datasets have a ``units`` attribute that gives their units (see above), including the ``unitsInSI`` factor that converts them to the SI system.
 
 Additionally, an attribute giving the critical density of the universe (in units of :math:`M_\odot \mathrm{Mpc}^{-3}`) is written to the ``cosmology`` group and, if such a scale is well-defined, an attribute giving the mass corresponding to the scale at which the power spectrum is reduced by half relative to a CDM power spectrum in units of :math:`M_\odot` is written as ``massHalfMode`` to the ``powerSpectrum`` group.

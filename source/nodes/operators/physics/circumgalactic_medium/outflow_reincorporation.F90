@@ -21,12 +21,15 @@
   Implements a node operator class that implements reincorporation of outflowing gas into the :term:`CGM`.
   !!}
 
-  use :: Circumgalactic_Medium_Outflows_Reincorporations, only : hotHaloOutflowReincorporationClass
+  use :: Circumgalactic_Medium_Outflows_Reincorporations, only : circumgalacticMediumOutflowReincorporationClass
 
   !![
   <nodeOperator name="nodeOperatorCGMOutflowReincorporation" docformat="rst">
    <description>
-   A node operator class that reincorporates gas previously ejected by stellar feedback back into the :term:`CGM` hot gas reservoir, using a :galacticus-class:`hotHaloOutflowReincorporationClass` to compute the reincorporation rate. ``includeSatellites`` controls whether satellite halos also have their outflowing gas reincorporated, or whether reincorporation is applied only to central galaxies.
+   A node operator class that reincorporates gas previously ejected by stellar feedback back into the :term:`CGM` hot gas
+   reservoir, using a :galacticus-class:`circumgalacticMediumOutflowReincorporationClass` to compute the reincorporation
+   rate. ``includeSatellites`` controls whether satellite halos also have their outflowing gas reincorporated, or whether
+   reincorporation is applied only to central galaxies.
    </description>
   </nodeOperator>
   !!]
@@ -35,8 +38,8 @@
      A node operator class that implements reincorporation of outflowing gas into the :term:`CGM`.
      !!}
      private
-     class  (hotHaloOutflowReincorporationClass), pointer :: hotHaloOutflowReincorporation_ => null()
-     logical                                              :: includeSatellites                       , outflowToColdMode
+     class  (circumgalacticMediumOutflowReincorporationClass), pointer :: circumgalacticMediumOutflowReincorporation_ => null()
+     logical                                                           :: includeSatellites                                    , outflowToColdMode
    contains
      final     ::                          cgmOutflowReincorporationDestructor
      procedure :: autoHook              => cgmOutflowReincorporationAutoHook
@@ -60,10 +63,10 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type   (nodeOperatorCGMOutflowReincorporation)                :: self
-    type   (inputParameters                      ), intent(inout) :: parameters
-    class  (hotHaloOutflowReincorporationClass   ), pointer       :: hotHaloOutflowReincorporation_
-    logical                                                       :: includeSatellites             , outflowToColdMode
+    type   (nodeOperatorCGMOutflowReincorporation          )                :: self
+    type   (inputParameters                                ), intent(inout) :: parameters
+    class  (circumgalacticMediumOutflowReincorporationClass), pointer       :: circumgalacticMediumOutflowReincorporation_
+    logical                                                                 :: includeSatellites                          , outflowToColdMode
 
     !![
     <inputParameter docformat="rst">
@@ -82,26 +85,26 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="hotHaloOutflowReincorporation" name="hotHaloOutflowReincorporation_" source="parameters"/>
+    <objectBuilder class="circumgalacticMediumOutflowReincorporation" name="circumgalacticMediumOutflowReincorporation_" source="parameters"/>
     !!]
-    self=nodeOperatorCGMOutflowReincorporation(includeSatellites,outflowToColdMode,hotHaloOutflowReincorporation_)
+    self=nodeOperatorCGMOutflowReincorporation(includeSatellites,outflowToColdMode,circumgalacticMediumOutflowReincorporation_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="hotHaloOutflowReincorporation_"/>
+    <objectDestructor name="circumgalacticMediumOutflowReincorporation_"/>
     !!]
     return
   end function cgmOutflowReincorporationConstructorParameters
 
-  function cgmOutflowReincorporationConstructorInternal(includeSatellites,outflowToColdMode,hotHaloOutflowReincorporation_) result(self)
+  function cgmOutflowReincorporationConstructorInternal(includeSatellites,outflowToColdMode,circumgalacticMediumOutflowReincorporation_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodeOperatorCGMOutflowReincorporation` node operator class.
     !!}
     implicit none
-    type   (nodeOperatorCGMOutflowReincorporation)                        :: self
-    class  (hotHaloOutflowReincorporationClass   ), intent(in   ), target :: hotHaloOutflowReincorporation_
-    logical                                       , intent(in   )         :: includeSatellites             , outflowToColdMode
+    type   (nodeOperatorCGMOutflowReincorporation          )                        :: self
+    class  (circumgalacticMediumOutflowReincorporationClass), intent(in   ), target :: circumgalacticMediumOutflowReincorporation_
+    logical                                                 , intent(in   )         :: includeSatellites                          , outflowToColdMode
     !![
-    <constructorAssign variables="includeSatellites, outflowToColdMode, *hotHaloOutflowReincorporation_"/>
+    <constructorAssign variables="includeSatellites, outflowToColdMode, *circumgalacticMediumOutflowReincorporation_"/>
     !!]
 
     return
@@ -131,7 +134,7 @@ contains
 
     if (satelliteMergerEvent%isAttached(self,satelliteMerger)) call satelliteMergerEvent%detach(self,satelliteMerger)
     !![
-    <objectDestructor name="self%hotHaloOutflowReincorporation_"/>
+    <objectDestructor name="self%circumgalacticMediumOutflowReincorporation_"/>
     !!]
     return
   end subroutine cgmOutflowReincorporationDestructor
@@ -140,54 +143,54 @@ contains
     !!{RST
     Update the :term:`CGM` outflowed content of a node as a result of promotion.
     !!}
-    use :: Galacticus_Nodes             , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes             , only : nodeComponentCGM
     use :: Abundances_Structure         , only : zeroAbundances
     use :: Chemical_Abundances_Structure, only : zeroChemicalAbundances 
     implicit none
     class(nodeOperatorCGMOutflowReincorporation), intent(inout) :: self
     type (treeNode                             ), intent(inout) :: node
     type (treeNode                             ), pointer       :: nodeParent
-    class(nodeComponentHotHalo                 ), pointer       :: hotHaloParent, hotHalo
+    class(nodeComponentCGM                     ), pointer       :: CGMParent , CGM
 
-    nodeParent    => node      %parent
-    hotHalo       => node      %hotHalo()
-    hotHaloParent => nodeParent%hotHalo()
+    nodeParent => node      %parent
+    CGM        => node      %CGM()
+    CGMParent  => nodeParent%CGM()
     ! If the parent node has a hot halo component, then add it to that of this node, and perform other changes needed prior to
     ! promotion.
-    select type (hotHaloParent)
-    type is (nodeComponentHotHalo)
+    select type (CGMParent)
+    type is (nodeComponentCGM)
        ! The parent has no hot halo component - nothing to do.
     class default
        ! If outflowed mass is non-positive, set mass and all related quantities to zero.
-       if (hotHalo%outflowedMass() <= 0.0d0) then
-          call        hotHalo%outflowedMassSet           (                 0.0d0)
-          if (hotHalo%outflowedAngularMomentumIsSettable())                       &
-               & call hotHalo%outflowedAngularMomentumSet(                 0.0d0)
-          call        hotHalo%outflowedAbundancesSet     (        zeroAbundances)
-          if (hotHalo%      outflowedChemicalsIsSettable())                       &
-               &  call hotHalo%outflowedChemicalsSet     (zeroChemicalAbundances)
+       if (CGM%outflowedMass() <= 0.0d0) then
+          call        CGM%outflowedMassSet           (                 0.0d0)
+          if (CGM%outflowedAngularMomentumIsSettable())                       &
+               & call CGM%outflowedAngularMomentumSet(                 0.0d0)
+          call        CGM%outflowedAbundancesSet     (        zeroAbundances)
+          if (CGM%      outflowedChemicalsIsSettable())                       &
+               &  call CGM%outflowedChemicalsSet     (zeroChemicalAbundances)
        end if
        ! Transfer CGM from the parent node.
-       if (hotHalo%           outflowedMassIsSettable())                                          &
-            & call hotHalo%           outflowedMassSet(                                           &
-            &                                           hotHalo      % outflowedMass           () &
-            &                                          +hotHaloParent% outflowedMass           () &
-            &                                         )
-       if (hotHalo%outflowedAngularMomentumIsSettable())                                          &
-            & call hotHalo%outflowedAngularMomentumSet(                                           &
-            &                                           hotHalo      % outflowedAngularMomentum() &
-            &                                          +hotHaloParent% outflowedAngularMomentum() &
-            &                                         )
-       if (hotHalo%     outflowedAbundancesIsSettable())                                          &
-            & call hotHalo%     outflowedAbundancesSet(                                           &
-            &                                           hotHalo      % outflowedAbundances     () &
-            &                                          +hotHaloParent% outflowedAbundances     () &
-            &                                         )
-       if (hotHalo%      outflowedChemicalsIsSettable())                                          &
-            & call hotHalo%      outflowedChemicalsSet(                                           &
-            &                                           hotHalo      % outflowedChemicals      () &
-            &                                          +hotHaloParent% outflowedChemicals      () &
-            &                                         )
+       if (CGM%           outflowedMassIsSettable())                                      &
+            & call CGM%           outflowedMassSet(                                       &
+            &                                       CGM      % outflowedMass           () &
+            &                                      +CGMParent% outflowedMass           () &
+            &                                     )
+       if (CGM%outflowedAngularMomentumIsSettable())                                      &
+            & call CGM%outflowedAngularMomentumSet(                                       &
+            &                                       CGM      % outflowedAngularMomentum() &
+            &                                      +CGMParent% outflowedAngularMomentum() &
+            &                                     )
+       if (CGM%     outflowedAbundancesIsSettable())                                      &
+            & call CGM%     outflowedAbundancesSet(                                       &
+            &                                       CGM      % outflowedAbundances     () &
+            &                                      +CGMParent% outflowedAbundances     () &
+            &                                     )
+       if (CGM%      outflowedChemicalsIsSettable())                                      &
+            & call CGM%      outflowedChemicalsSet(                                       &
+            &                                       CGM      % outflowedChemicals      () &
+            &                                      +CGMParent% outflowedChemicals      () &
+            &                                     )
     end select
     return
   end subroutine cgmOutflowReincorporationNodePromote
@@ -199,67 +202,67 @@ contains
     use :: Error                        , only : Error_Report
     use :: Abundances_Structure         , only : zeroAbundances
     use :: Chemical_Abundances_Structure, only : zeroChemicalAbundances 
-    use :: Galacticus_Nodes             , only : nodeComponentHotHalo  , nodeComponentSpin, nodeComponentBasic
+    use :: Galacticus_Nodes             , only : nodeComponentCGM      , nodeComponentSpin, nodeComponentBasic
     use :: ISO_Varying_String           , only : char
     use :: Function_Classes             , only : functionClass
     implicit none
-    class(*                   ), intent(inout)         :: self
-    type (treeNode            ), intent(inout), target :: node
-    type (treeNode            ), pointer               :: nodeHost
-    class(nodeComponentBasic  ), pointer               :: basicHost
-    class(nodeComponentHotHalo), pointer               :: hotHaloHost, hotHalo
-    class(nodeComponentSpin   ), pointer               :: spinHost
+    class(*                 ), intent(inout)         :: self
+    type (treeNode          ), intent(inout), target :: node
+    type (treeNode          ), pointer               :: nodeHost
+    class(nodeComponentBasic), pointer               :: basicHost
+    class(nodeComponentCGM  ), pointer               :: CGMHost, CGM
+    class(nodeComponentSpin ), pointer               :: spinHost
 
     select type (self)
     class is (nodeOperatorCGMOutflowReincorporation)
        ! Get the hot halo component.
-       hotHalo => node%hotHalo()
-       select type (hotHalo)
-       type is (nodeComponentHotHalo)
+       CGM => node%CGM()
+       select type (CGM)
+       type is (nodeComponentCGM)
           ! No hot halo exists - nothing to do.
        class default
           ! Find the node to merge with.
-          nodeHost    => node    %mergesWith(                 )
-          basicHost   => nodeHost%basic     (                 )
-          hotHaloHost => nodeHost%hotHalo   (autoCreate=.true.)
-          spinHost    => nodeHost%spin      (                 )
+          nodeHost  => node    %mergesWith(                 )
+          basicHost => nodeHost%basic     (                 )
+          CGMHost   => nodeHost%CGM       (autoCreate=.true.)
+          spinHost  => nodeHost%spin      (                 )
           ! Move the hot halo to the host.
-          call        hotHaloHost%           outflowedMassSet(                                       &
-               &                                              +hotHaloHost%outflowedMass          () &
-               &                                              +    hotHalo%outflowedMass          () &
-               &                                             )
-          if (hotHaloHost%outflowedAngularMomentumIsSettable())                                       &
-               & call hotHaloHost%outflowedAngularMomentumSet(                                        &
-               &                                               hotHaloHost%outflowedAngularMomentum() &
-               &                                              +hotHalo    %outflowedMass           () &
-               &                                              *spinHost   %         angularMomentum() &
-               &                                              /basicHost  %         mass           () &
-               &                                             )
-          if (hotHaloHost%     outflowedAbundancesIsSettable())                                       &
-               & call hotHaloHost%     outflowedAbundancesSet(                                        &
-               &                                               hotHaloHost%outflowedAbundances     () &
-               &                                              +hotHalo    %outflowedAbundances     () &
-               &                                             )
-          if (hotHaloHost%      outflowedChemicalsIsSettable())                                       &
-               & call hotHaloHost%      outflowedChemicalsSet(                                        &
-               &                                               hotHaloHost%outflowedChemicals      () &
-               &                                              +hotHalo    %outflowedChemicals      () &
-               &                                             )
-          call        hotHalo%               outflowedMassSet(                                        &
-               &                                               0.0d0                                  &
-               &                                             )
-          if (hotHalo    %outflowedAngularMomentumIsSettable())                                       &
-               & call hotHalo    %outflowedAngularMomentumSet(                                        &
-               &                                               0.0d0                                  &
-               &                                             )
-          if (hotHalo    %     outflowedAbundancesIsSettable())                                       &
-               & call hotHalo    %     outflowedAbundancesSet(                                        &
-               &                                               zeroAbundances                         &
-               &                                             )
-          if (hotHalo    %      outflowedChemicalsIsSettable())                                       &
-               & call hotHalo    %      outflowedChemicalsSet(                                        &
-               &                                               zeroChemicalAbundances                 &
-               &                                             )
+          call        CGMHost%           outflowedMassSet(                                      &
+               &                                          +CGMHost  %outflowedMass           () &
+               &                                          +CGM      %outflowedMass           () &
+               &                                         )
+          if (CGMHost%outflowedAngularMomentumIsSettable())                                     &
+               & call CGMHost%outflowedAngularMomentumSet(                                      &
+               &                                           CGMHost  %outflowedAngularMomentum() &
+               &                                          +CGM      %outflowedMass           () &
+               &                                          *spinHost %         angularMomentum() &
+               &                                          /basicHost%         mass           () &
+               &                                         )
+          if (CGMHost%     outflowedAbundancesIsSettable())                                     &
+               & call CGMHost%     outflowedAbundancesSet(                                      &
+               &                                           CGMHost  %outflowedAbundances     () &
+               &                                          +CGM      %outflowedAbundances     () &
+               &                                         )
+          if (CGMHost%      outflowedChemicalsIsSettable())                                     &
+               & call CGMHost%      outflowedChemicalsSet(                                      &
+               &                                           CGMHost  %outflowedChemicals      () &
+               &                                          +CGM      %outflowedChemicals      () &
+               &                                         )
+          call        CGM%               outflowedMassSet(                                      &
+               &                                                     0.0d0                      &
+               &                                         )
+          if (CGM    %outflowedAngularMomentumIsSettable())                                     &
+               & call CGM    %outflowedAngularMomentumSet(                                      &
+               &                                                     0.0d0                      &
+               &                                         )
+          if (CGM    %     outflowedAbundancesIsSettable())                                     &
+               & call CGM    %     outflowedAbundancesSet(                                      &
+               &                                                     zeroAbundances             &
+               &                                         )
+          if (CGM    %      outflowedChemicalsIsSettable())                                     &
+               & call CGM    %      outflowedChemicalsSet(                                      &
+               &                                                     zeroChemicalAbundances     &
+               &                                         )
        end select
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorCGMOutflowReincorporation] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
@@ -273,18 +276,18 @@ contains
     !!{RST
     Perform accretion of gas into the :term:`CGM`.
     !!}
-    use :: Abundances_Structure         , only : abundances          , operator(*)
-    use :: Chemical_Abundances_Structure, only : chemicalAbundances  , operator(*)
-    use :: Galacticus_Nodes             , only : nodeComponentHotHalo, propertyInactive
+    use :: Abundances_Structure         , only : abundances        , operator(*)
+    use :: Chemical_Abundances_Structure, only : chemicalAbundances, operator(*)
+    use :: Galacticus_Nodes             , only : nodeComponentCGM  , propertyInactive
     implicit none
     class           (nodeOperatorCGMOutflowReincorporation), intent(inout), target  :: self
     type            (treeNode                             ), intent(inout), target  :: node
     logical                                                , intent(inout)          :: interrupt
     procedure       (interruptTask                        ), intent(inout), pointer :: functionInterrupt
     integer                                                , intent(in   )          :: propertyType
-    class           (nodeComponentHotHalo                 )               , pointer :: hotHalo
-    type            (abundances                           ), save                   :: rateAbundancesReturn
-    type            (chemicalAbundances                   ), save                   :: rateChemicalsReturn
+    class           (nodeComponentCGM                   )                 , pointer :: CGM
+    type            (abundances                         ), save                     :: rateAbundancesReturn
+    type            (chemicalAbundances                 ), save                     :: rateChemicalsReturn
     !$omp threadprivate(rateAbundancesReturn,rateChemicalsReturn)
     double precision                                                                :: massOutflowed            , rateMassReturn, &
          &                                                                             rateAngularMomentumReturn
@@ -293,54 +296,54 @@ contains
     ! Return immediately if inactive variables are requested.
     if (propertyInactive(propertyType)) return
     ! Get the hot halo component.
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     ! Don't reincorporate gas for satellites if requested.
     if (.not.self%includeSatellites.and.node%isSatellite()) return
     ! Get the hot halo component.
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! No hot halo exists - nothing to do.
     class default
        ! Move outflowed material back to the hot reservoir.
-       massOutflowed =hotHalo                               %outflowedMass(    )
-       rateMassReturn=self   %hotHaloOutflowReincorporation_%rate         (node)
+       massOutflowed =CGM                                                %outflowedMass(    )
+       rateMassReturn=self   %circumgalacticMediumOutflowReincorporation_%rate         (node)
        if (massOutflowed > 0.0d0) then
-          rateAbundancesReturn     =+        rateMassReturn                                            &
-               &                    *hotHalo%outflowedAbundances     ()                                &
+          rateAbundancesReturn     =+        rateMassReturn                                        &
+               &                    *CGM%outflowedAbundances     ()                                &
                &                    /        massOutflowed
-          rateAngularMomentumReturn=+hotHalo%outflowedAngularMomentum()*(rateMassReturn/massOutflowed)
-          rateAbundancesReturn     =+hotHalo%outflowedAbundances     ()*(rateMassReturn/massOutflowed)
-          rateChemicalsReturn      =+hotHalo%outflowedChemicals      ()*(rateMassReturn/massOutflowed)
-          call            hotHalo%           outflowedMassRate(-           rateMassReturn)
-          call            hotHalo%outflowedAngularMomentumRate(-rateAngularMomentumReturn)
-          call            hotHalo%     outflowedAbundancesRate(-     rateAbundancesReturn)
-          if (hotHalo%outflowedChemicalsIsSettable()) &
-               & call     hotHalo%      outflowedChemicalsRate(-      rateChemicalsReturn)
+          rateAngularMomentumReturn=+CGM%outflowedAngularMomentum()*(rateMassReturn/massOutflowed)
+          rateAbundancesReturn     =+CGM%outflowedAbundances     ()*(rateMassReturn/massOutflowed)
+          rateChemicalsReturn      =+CGM%outflowedChemicals      ()*(rateMassReturn/massOutflowed)
+          call           CGM%           outflowedMassRate(-           rateMassReturn)
+          call           CGM%outflowedAngularMomentumRate(-rateAngularMomentumReturn)
+          call           CGM%     outflowedAbundancesRate(-     rateAbundancesReturn)
+          if (CGM%outflowedChemicalsIsSettable()) &
+               & call    CGM%      outflowedChemicalsRate(-      rateChemicalsReturn)
           if (self%outflowToColdMode) then
-             call        hotHalo%                massColdRate(+           rateMassReturn)
-             call        hotHalo%     angularMomentumColdRate( rateAngularMomentumReturn)
-             call        hotHalo%          abundancesColdRate(      rateAbundancesReturn)
+             call        CGM%                massColdRate(+           rateMassReturn)
+             call        CGM%     angularMomentumColdRate( rateAngularMomentumReturn)
+             call        CGM%          abundancesColdRate(      rateAbundancesReturn)
           else
-             call        hotHalo%                    massRate(+           rateMassReturn)
-             call        hotHalo%         angularMomentumRate( rateAngularMomentumReturn)
-             call        hotHalo%              abundancesRate(      rateAbundancesReturn)
-             if (hotHalo%outflowedChemicalsIsSettable()) &
-                  & call hotHalo%               chemicalsRate(       rateChemicalsReturn)
+             call        CGM%                    massRate(+           rateMassReturn)
+             call        CGM%         angularMomentumRate( rateAngularMomentumReturn)
+             call        CGM%              abundancesRate(      rateAbundancesReturn)
+             if (CGM%outflowedChemicalsIsSettable()) &
+                  & call CGM%               chemicalsRate(       rateChemicalsReturn)
           end if
           ! Trigger an event to allow other processes to respond to this reincorporation.
           !![ 
-	  <eventHook name="hotHaloMassReincorporation">
+	  <eventHook name="CGMMassReincorporation">
 	    <import>
-	      <module name="Galacticus_Nodes"     symbols="nodeComponentHotHalo"/>
-	      <module name="Abundances_Structure" symbols="abundances"          />
+	      <module name="Galacticus_Nodes"     symbols="nodeComponentCGM"/>
+	      <module name="Abundances_Structure" symbols="abundances"      />
 	    </import>
 	    <interface>
-	      class           (nodeComponentHotHalo), intent(inout) :: hotHalo
+	      class           (nodeComponentCGM), intent(inout) :: CGM
 	      double precision                      , intent(in   ) :: rateMassReturn
 	      type            (abundances          ), intent(in   ) :: rateAbundancesReturn
 	    </interface>
-	    <callWith>hotHalo,rateMassReturn,rateAbundancesReturn</callWith>
+	    <callWith>CGM,rateMassReturn,rateAbundancesReturn</callWith>
 	  </eventHook>
           !!]
        end if

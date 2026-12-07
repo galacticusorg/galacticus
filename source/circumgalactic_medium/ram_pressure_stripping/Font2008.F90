@@ -22,13 +22,13 @@
   !!}
 
   use :: Dark_Matter_Halo_Scales                  , only : darkMatterHaloScaleClass
-  use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : hotHaloRamPressureForce , hotHaloRamPressureForceClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : circumgalacticMediumRamPressureForce , circumgalacticMediumRamPressureForceClass
   use :: Kind_Numbers                             , only : kind_int8
   use :: Root_Finder                              , only : rootFinder
   use :: Mass_Distributions                       , only : massDistributionClass
 
   !![
-  <hotHaloRamPressureStripping name="hotHaloRamPressureStrippingFont2008" docformat="rst">
+  <circumgalacticMediumRamPressureStripping name="circumgalacticMediumRamPressureStrippingFont2008" docformat="rst">
    <description>
    A hot halo ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`. Specifically, the radius, :math:`r_\mathrm{rp}`, is computed as the solution of
 
@@ -37,56 +37,59 @@
       \alpha_\mathrm{rp} {\mathrm{G} M_\mathrm{satellite}(r_\mathrm{rp}) \rho_\mathrm{hot, satellite}(r_\mathrm{rp}) \over
       r_\mathrm{rp} } = \mathcal{F}_\mathrm{ram, hot, host},
 
-   where :math:`M_\mathrm{satellite}(r)` is the total mass of the satellite within radius :math:`r`, :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the hot halo (computed using the selected hot halo ram pressure force method; see :galacticus-class:`hotHaloRamPressureForce`). The parameter :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
+   where :math:`M_\mathrm{satellite}(r)` is the total mass of the satellite within radius :math:`r`,
+   :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the hot halo (computed using the selected hot halo
+   ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`). The parameter
+   :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
    </description>
-  </hotHaloRamPressureStripping>
+  </circumgalacticMediumRamPressureStripping>
   !!]
-  type, extends(hotHaloRamPressureStrippingClass) :: hotHaloRamPressureStrippingFont2008
+  type, extends(circumgalacticMediumRamPressureStrippingClass) :: circumgalacticMediumRamPressureStrippingFont2008
      !!{RST
      Implementation of a hot halo ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`.
      !!}
      private
-     class           (darkMatterHaloScaleClass    ), pointer :: darkMatterHaloScale_     => null()
-     class           (hotHaloRamPressureForceClass), pointer :: hotHaloRamPressureForce_ => null()
-     double precision                                        :: formFactor
-     logical                                                 :: solverFailureIsFatal
-     integer         (kind_int8                   )          :: uniqueIDLast             =  -1
-     double precision                                        :: radiusLast               =  -1.0d0
-     type            (rootFinder                  )          :: finder
+     class           (darkMatterHaloScaleClass                 ), pointer :: darkMatterHaloScale_                  => null()
+     class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_ => null()
+     double precision                                                     :: formFactor
+     logical                                                              :: solverFailureIsFatal
+     integer         (kind_int8                   )                       :: uniqueIDLast                          =  -1
+     double precision                                                     :: radiusLast                            =  -1.0d0
+     type            (rootFinder                  )                       :: finder
    contains
      final     ::                   font2008Destructor
      procedure :: radiusStripped => font2008RadiusStripped
-  end type hotHaloRamPressureStrippingFont2008
+  end type circumgalacticMediumRamPressureStrippingFont2008
 
-  interface hotHaloRamPressureStrippingFont2008
+  interface circumgalacticMediumRamPressureStrippingFont2008
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` hot halo ram pressure stripping class.
      !!}
      module procedure font2008ConstructorParameters
      module procedure font2008ConstructorInternal
-  end interface hotHaloRamPressureStrippingFont2008
+  end interface circumgalacticMediumRamPressureStrippingFont2008
 
   ! Global variables used in root finding.
-  class           (hotHaloRamPressureStrippingFont2008), pointer :: self_
-  type            (treeNode                           ), pointer :: node_
-  class           (massDistributionClass              ), pointer :: massDistribution__, massDistributionGas__
-  double precision                                               :: forceRamPressure
+  class           (circumgalacticMediumRamPressureStrippingFont2008), pointer :: self_
+  type            (treeNode                                        ), pointer :: node_
+  class           (massDistributionClass                           ), pointer :: massDistribution__, massDistributionGas__
+  double precision                                                            :: forceRamPressure
   !$omp threadprivate(self_,node_,forceRamPressure,massDistribution__, massDistributionGas__)
 
 contains
 
   function font2008ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureStrippingFont2008` hot halo ram pressure stripping class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` hot halo ram pressure stripping class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloRamPressureStrippingFont2008)                :: self
-    type            (inputParameters                    ), intent(inout) :: parameters
-    class           (darkMatterHaloScaleClass           ), pointer       :: darkMatterHaloScale_
-    class           (hotHaloRamPressureForceClass       ), pointer       :: hotHaloRamPressureForce_
-    double precision                                                     :: formFactor
-    logical                                                              :: solverFailureIsFatal
+    type            (circumgalacticMediumRamPressureStrippingFont2008)                :: self
+    type            (inputParameters                                 ), intent(inout) :: parameters
+    class           (darkMatterHaloScaleClass                        ), pointer       :: darkMatterHaloScale_
+    class           (circumgalacticMediumRamPressureForceClass       ), pointer       :: circumgalacticMediumRamPressureForce_
+    double precision                                                                  :: formFactor
+    logical                                                                           :: solverFailureIsFatal
     
     !![
     <inputParameter docformat="rst">
@@ -105,31 +108,31 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="darkMatterHaloScale"     name="darkMatterHaloScale_"     source="parameters"/>
-    <objectBuilder class="hotHaloRamPressureForce" name="hotHaloRamPressureForce_" source="parameters"/>
+    <objectBuilder class="darkMatterHaloScale"                  name="darkMatterHaloScale_"                  source="parameters"/>
+    <objectBuilder class="circumgalacticMediumRamPressureForce" name="circumgalacticMediumRamPressureForce_" source="parameters"/>
     !!]
-    self=hotHaloRamPressureStrippingFont2008(formFactor,solverFailureIsFatal,darkMatterHaloScale_,hotHaloRamPressureForce_)
+    self=circumgalacticMediumRamPressureStrippingFont2008(formFactor,solverFailureIsFatal,darkMatterHaloScale_,circumgalacticMediumRamPressureForce_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="darkMatterHaloScale_"    />
-    <objectDestructor name="hotHaloRamPressureForce_"/>
+    <objectDestructor name="darkMatterHaloScale_"                 />
+    <objectDestructor name="circumgalacticMediumRamPressureForce_"/>
     !!]
     return
   end function font2008ConstructorParameters
 
-  function font2008ConstructorInternal(formFactor,solverFailureIsFatal,darkMatterHaloScale_,hotHaloRamPressureForce_) result(self)
+  function font2008ConstructorInternal(formFactor,solverFailureIsFatal,darkMatterHaloScale_,circumgalacticMediumRamPressureForce_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` hot halo ram pressure stripping class.
     !!}
     implicit none
-    type            (hotHaloRamPressureStrippingFont2008)                        :: self
-    class           (darkMatterHaloScaleClass           ), intent(in   ), target :: darkMatterHaloScale_
-    class           (hotHaloRamPressureForceClass       ), intent(in   ), target :: hotHaloRamPressureForce_
-    double precision                                     , intent(in   )         :: formFactor
-    logical                                              , intent(in   )         :: solverFailureIsFatal
-    double precision                                     , parameter             :: toleranceAbsolute       =0.0d+0, toleranceRelative=1.0d-3
+    type            (circumgalacticMediumRamPressureStrippingFont2008)                        :: self
+    class           (darkMatterHaloScaleClass                        ), intent(in   ), target :: darkMatterHaloScale_
+    class           (circumgalacticMediumRamPressureForceClass       ), intent(in   ), target :: circumgalacticMediumRamPressureForce_
+    double precision                                                  , intent(in   )         :: formFactor
+    logical                                                           , intent(in   )         :: solverFailureIsFatal
+    double precision                                                  , parameter             :: toleranceAbsolute                    =0.0d+0, toleranceRelative=1.0d-3
     !![
-    <constructorAssign variables="formFactor, solverFailureIsFatal, *darkMatterHaloScale_, *hotHaloRamPressureForce_"/>
+    <constructorAssign variables="formFactor, solverFailureIsFatal, *darkMatterHaloScale_, *circumgalacticMediumRamPressureForce_"/>
     !!]
 
     ! Solver for the ram pressure stripping radius.
@@ -143,14 +146,14 @@ contains
 
   subroutine font2008Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` hot halo ram pressure stripping class.
     !!}
     implicit none
-    type(hotHaloRamPressureStrippingFont2008), intent(inout) :: self
+    type(circumgalacticMediumRamPressureStrippingFont2008), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%darkMatterHaloScale_"    />
-    <objectDestructor name="self%hotHaloRamPressureForce_"/>
+    <objectDestructor name="self%darkMatterHaloScale_"                 />
+    <objectDestructor name="self%circumgalacticMediumRamPressureForce_"/>
     !!]
     return
   end subroutine font2008Destructor
@@ -164,18 +167,18 @@ contains
     use :: Root_Finder               , only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
     use :: String_Handling           , only : operator(//)
     use :: Functions_Global          , only : State_Retrieve_          , State_Store_                 , mergerTreeStateStore_        , State_Set_
-    use :: Galactic_Structure_Options, only : componentTypeAll         , massTypeAll                  , componentTypeHotHalo         , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeAll         , massTypeAll                  , componentTypeCGM             , massTypeGaseous
 
     implicit none
-    class           (hotHaloRamPressureStrippingFont2008), intent(inout), target :: self
-    type            (treeNode                           ), intent(inout), target :: node
-    double precision                                     , parameter             :: radiusSmallestOverRadiusVirial=1.0d-6
-    double precision                                     , parameter             :: radiusTolerance               =1.0d-1
-    double precision                                                             :: radiusVirial                         , radiusVirialRoot, &
-         &                                                                          radiusSmallRoot
-    integer                                                                      :: status                               , line
-    type            (varying_string                     ), save                  :: message                              , reason          , &
-         &                                                                          file
+    class           (circumgalacticMediumRamPressureStrippingFont2008), intent(inout), target :: self
+    type            (treeNode                                        ), intent(inout), target :: node
+    double precision                                                  , parameter             :: radiusSmallestOverRadiusVirial=1.0d-6
+    double precision                                                  , parameter             :: radiusTolerance               =1.0d-1
+    double precision                                                                          :: radiusVirial                         , radiusVirialRoot, &
+         &                                                                                       radiusSmallRoot
+    integer                                                                      ::              status                               , line
+    type            (varying_string                     ), save                  ::              message                              , reason          , &
+         &                                                                                       file
     !$omp threadprivate(message,reason,file)
     integer                                                                      :: attempt
     character       (len=16                             )                        :: label
@@ -201,10 +204,10 @@ contains
        ! Retire this retry once those are pinned, and not before.
        do attempt=1,2
           ! Get the hot halo mass distributions.
-          massDistribution__    => node%massDistribution(componentTypeAll    ,massTypeAll    )
-          massDistributionGas__ => node%massDistribution(componentTypeHotHalo,massTypeGaseous)
+          massDistribution__    => node%massDistribution(componentTypeAll,massTypeAll    )
+          massDistributionGas__ => node%massDistribution(componentTypeCGM,massTypeGaseous)
           ! Get the ram pressure force due to the hot halo.
-          forceRamPressure      =  self%hotHaloRamPressureForce_%force(node)
+          forceRamPressure      =  self%circumgalacticMediumRamPressureForce_%force(node)
           ! Find the radial range within which the ram pressure radius must lie.
           radiusVirialRoot=font2008RadiusSolver(radiusVirial)
           if      (radiusVirialRoot >= 0.0d0) then
@@ -287,7 +290,7 @@ contains
                         &  .or.                             &
                         &   status /= errorStatusOutOfRange &
                         & ) then                   
-                      message="save state due to failure of hotHaloRamPressureStrippingFont2008 radius solver"
+                      message="save state due to failure of circumgalacticMediumRamPressureStrippingFont2008 radius solver"
                       call State_Set_           (var_str('debugState'))
                       call State_Store_         (message)
                       call mergerTreeStateStore_(node_%hostTree,'storedTree.dat')

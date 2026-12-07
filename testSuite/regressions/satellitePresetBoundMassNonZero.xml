@@ -5,7 +5,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <verbosityLevel value="standard"/>
   <componentDarkMatterProfile value="scaleFree"/>
@@ -48,9 +48,9 @@
   <coolingTimeAvailable value="whiteFrenk1991">
     <ageFactor value="0"/>
   </coolingTimeAvailable>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.1"/>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   <mergerTreeNodeEvolver value="standard">
     <odeToleranceRelative value="0.01"/>
     <odeToleranceAbsolute value="0.01"/>
@@ -81,7 +81,7 @@
   <mergerTreeMassResolution value="fixed">
     <massResolution value="5.0e9"/>
   </mergerTreeMassResolution>
-  <hotHaloMassDistribution value="betaProfile"/>
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
   <mergerTreeEvolver value="standard">
     <fractionTimestepSatelliteMinimum value="0.75"/>
     <allTreesExistAtFinalTime value="false"/>
@@ -89,7 +89,7 @@
     <timestepHostAbsolute value="1.0"/>
   </mergerTreeEvolver>
 
-  <hotHaloTemperatureProfile value="virial"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
   <virialDensityContrast value="kitayamaSuto1996"/>
   <mergerTreeNodeMerger value="singleLevelHierarchy"/>
   <stellarPopulation value="standard">
@@ -128,10 +128,10 @@
   </coolingSpecificAngularMomentum>
 
   <initialMassFunction value="chabrier2001"/>
-  <componentHotHalo value="verySimple">
+  <componentCGM value="verySimple">
     <fractionLossAngularMomentum value="0.0"/>
     <starveSatellites value="true"/>
-  </componentHotHalo>
+  </componentCGM>
   <randomNumberGenerator value="GSL">
     <seed value="828"/>
   </randomNumberGenerator>

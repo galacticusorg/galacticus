@@ -96,7 +96,11 @@
          &lt;ageEffective value="13.8"/&gt;
        &lt;/stellarPopulation&gt;
 
-    In this approximation: recycling and the yields of isolated stars are computed assuming that all stars with mass greater than ``massLongLived`` evolve instantaneously and that less massive stars never evolve; the yield from Type Ia supernovae is computed for a population of age ``ageEffective``; energy input (from stellar winds and supernovae) is computed assuming that stars with mass greater than ``massLongLived`` instantaneously reach an age of ``ageEffective``, while less massive stars contribute nothing; and all populations are treated as having Solar metallicity.
+    In this approximation: recycling and the yields of isolated stars are computed assuming that all stars with mass greater than
+    ``massLongLived`` evolve instantaneously and that less massive stars never evolve; the yield from, and mass returned by, Type
+    Ia supernovae are computed for a population of age ``ageEffective``; energy input (from stellar winds and supernovae) is
+    computed assuming that stars with mass greater than ``massLongLived`` instantaneously reach an age of ``ageEffective``, while
+    less massive stars contribute nothing; and all populations are treated as having Solar metallicity.
 
     Separately, the recycled fraction and metal yield of a population in the instantaneous approximation (as returned by the ``recycledFractionInstantaneous`` and ``yieldInstantaneous`` methods, used, for example, by :galacticus-class:`posteriorSampleLikelihoodSEDFit`) can be specified directly:
 
@@ -709,17 +713,31 @@ contains
 
   double precision function standardIntegrandRecycledFraction(massInitial)
     !!{RST
-    Integrand used in evaluating recycled fractions.
+    Integrand used in evaluating recycled fractions. Includes the mass ejected by isolated stars, and the mass returned by Type
+    Ia supernovae (beyond that already counted as ejected by isolated stars).
     !!}
     implicit none
     double precision, intent(in   ) :: massInitial
+    double precision                :: sneIaLifetime
 
+    ! Include mass ejected by isolated stars.
     if (self_%starIsEvolved(massInitial,metallicity_,lifetime_)) then
        standardIntegrandRecycledFraction=+initialMassFunction_%phi        (massInitial             ) &
             &                            *stellarAstrophysics_%massEjected(massInitial,metallicity_)
     else
        standardIntegrandRecycledFraction=+0.0d0
     end if
+    ! Include mass returned by Type Ia supernovae.
+    if (self_%instantaneousRecyclingApproximation) then
+       ! In the instantaneous stellar evolution approximation use the effective age to compute the SNeIa mass returned.
+       sneIaLifetime=self_%ageEffective
+    else
+       ! In the standard calculation simply use the current age.
+       sneIaLifetime=lifetime_
+    end if
+    standardIntegrandRecycledFraction=+standardIntegrandRecycledFraction                                                             &
+         &                            +initialMassFunction_%phi        (                     massInitial                           ) &
+         &                            *supernovaeTypeIa_   %massEjected(initialMassFunction_,massInitial,sneIaLifetime,metallicity_)
     return
   end function standardIntegrandRecycledFraction
 

@@ -110,7 +110,7 @@ contains
 
     ! Check that the properties we need are gettable.
     !![
-    <componentPropertyAssert class="hotHalo" properties="mass outerRadius" require="gettable"/>
+    <componentPropertyAssert class="CGM" properties="mass outerRadius" require="gettable"/>
     !!]
     return
   end function whiteFrenk1991ConstructorInternal
@@ -133,15 +133,15 @@ contains
     !!{RST
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for the :cite:t:`white_galaxy_1991` cooling rate model.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentHotHalo , treeNode
+    use :: Galacticus_Nodes          , only : nodeComponentCGM     , treeNode
     use :: Numerical_Constants_Math  , only : Pi
-    use :: Galactic_Structure_Options, only : componentTypeHotHalo , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
     implicit none
     class           (coolingRateWhiteFrenk1991), intent(inout) :: self
     type            (treeNode                 ), intent(inout) :: node
-    class           (nodeComponentHotHalo     ), pointer       :: hotHalo
+    class           (nodeComponentCGM         ), pointer       :: CGM
     class           (massDistributionClass    ), pointer       :: massDistribution_
     type            (coordinateSpherical      )                :: coordinates
     double precision                                           :: densityCooling        , radiusInfall  , &
@@ -156,24 +156,24 @@ contains
        return
     end if
     ! Get the outer radius of the hot halo.
-    hotHalo     => node   %hotHalo    ()
-    radiusOuter =  hotHalo%outerRadius()
+    CGM         => node%CGM        ()
+    radiusOuter =  CGM %outerRadius()
     ! Get the infall radius.
     radiusInfall=self%coolingInfallRadius_%radius(node)
     if (radiusInfall >= radiusOuter) then
        ! Infall radius exceeds the outer radius. Limit infall to the dynamical timescale.
-       whiteFrenk1991Rate=+hotHalo                     %mass              (    ) &
+       whiteFrenk1991Rate=+CGM                         %mass              (    ) &
             &             /self   %darkMatterHaloScale_%timescaleDynamical(node)
     else
        ! Find the density at the cooling radius.  
        coordinates              =  [radiusInfall,0.0d0,0.0d0]
-       massDistribution_        => node                                  %massDistribution  (componentTypeHotHalo,massTypeGaseous)
-       densityCooling           =  massDistribution_                     %density           (coordinates                         )
+       massDistribution_        => node                                  %massDistribution  (componentTypeCGM,massTypeGaseous)
+       densityCooling           =  massDistribution_                     %density           (coordinates                     )
        !![
        <objectDestructor name="massDistribution_"/>
        !!]       
        ! Find infall radius growth rate.
-       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(node                                )
+       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(node                            )
        ! Compute the infall rate.
        whiteFrenk1991Rate       =  +4.0d0                     &
             &                      *Pi                        &

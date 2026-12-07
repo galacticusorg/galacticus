@@ -74,8 +74,8 @@ contains
     type(nodeOperatorTrackOutflowedMass) :: self
 
     !![
-    <addMetaProperty component="hotHalo" name="massOutflowed"       id="self%massOutflowedID"       isEvolvable="yes" isCreator="yes"/>
-    <addMetaProperty component="hotHalo" name="massMetalsOutflowed" id="self%massMetalsOutflowedID" isEvolvable="yes" isCreator="yes"/>
+    <addMetaProperty component="CGM" name="massOutflowed"       id="self%massOutflowedID"       isEvolvable="yes" isCreator="yes"/>
+    <addMetaProperty component="CGM" name="massMetalsOutflowed" id="self%massMetalsOutflowedID" isEvolvable="yes" isCreator="yes"/>
     !!]
     return
   end function trackOutflowedMassConstructorInternal
@@ -84,13 +84,13 @@ contains
     !!{RST
     Attach to various event hooks.
     !!}
-    use :: Events_Hooks, only : openMPThreadBindingAtLevel, hotHaloMassEjectionEvent, hotHaloMassInflowEvent, hotHaloMassReincorporationEvent
+    use :: Events_Hooks, only : openMPThreadBindingAtLevel, CGMMassEjectionEvent, CGMMassInflowEvent, CGMMassReincorporationEvent
     implicit none
     class(nodeOperatorTrackOutflowedMass), intent(inout) :: self
 
-    call hotHaloMassEjectionEvent       %attach(self,trackOutflowedMassHotHaloMassRemoval        ,openMPThreadBindingAtLevel,label='trackOutflowedMass')
-    call hotHaloMassInflowEvent         %attach(self,trackOutflowedMassHotHaloMassRemoval        ,openMPThreadBindingAtLevel,label='trackOutflowedMass')
-    call hotHaloMassReincorporationEvent%attach(self,trackOutflowedMassHotHaloMassReincorporation,openMPThreadBindingAtLevel,label='trackOutflowedMass')
+    call CGMMassEjectionEvent       %attach(self,trackOutflowedMassCGMMassRemoval        ,openMPThreadBindingAtLevel,label='trackOutflowedMass')
+    call CGMMassInflowEvent         %attach(self,trackOutflowedMassCGMMassRemoval        ,openMPThreadBindingAtLevel,label='trackOutflowedMass')
+    call CGMMassReincorporationEvent%attach(self,trackOutflowedMassCGMMassReincorporation,openMPThreadBindingAtLevel,label='trackOutflowedMass')
     return
   end subroutine trackOutflowedMassAutoHook
 
@@ -98,13 +98,13 @@ contains
     !!{RST
     Destructor for the :galacticus-class:`nodeOperatorTrackOutflowedMass` node operator class.
     !!}
-    use :: Events_Hooks, only : hotHaloMassEjectionEvent, hotHaloMassInflowEvent, hotHaloMassReincorporationEvent
+    use :: Events_Hooks, only : CGMMassEjectionEvent, CGMMassInflowEvent, CGMMassReincorporationEvent
     implicit none
     type(nodeOperatorTrackOutflowedMass), intent(inout) :: self
 
-    if (hotHaloMassEjectionEvent       %isAttached(self,trackOutflowedMassHotHaloMassRemoval        )) call hotHaloMassEjectionEvent       %detach(self,trackOutflowedMassHotHaloMassRemoval        )
-    if (hotHaloMassInflowEvent         %isAttached(self,trackOutflowedMassHotHaloMassRemoval        )) call hotHaloMassInflowEvent         %detach(self,trackOutflowedMassHotHaloMassRemoval        )
-    if (hotHaloMassReincorporationEvent%isAttached(self,trackOutflowedMassHotHaloMassReincorporation)) call hotHaloMassReincorporationEvent%detach(self,trackOutflowedMassHotHaloMassReincorporation)
+    if (CGMMassEjectionEvent       %isAttached(self,trackOutflowedMassCGMMassRemoval        )) call CGMMassEjectionEvent       %detach(self,trackOutflowedMassCGMMassRemoval        )
+    if (CGMMassInflowEvent         %isAttached(self,trackOutflowedMassCGMMassRemoval        )) call CGMMassInflowEvent         %detach(self,trackOutflowedMassCGMMassRemoval        )
+    if (CGMMassReincorporationEvent%isAttached(self,trackOutflowedMassCGMMassReincorporation)) call CGMMassReincorporationEvent%detach(self,trackOutflowedMassCGMMassReincorporation)
     return
   end subroutine trackOutflowedMassDestructor
 
@@ -112,77 +112,77 @@ contains
     !!{RST
     Set absolute ODE solver scale for the outflowed mass in the :term:`CGM`.
     !!}
-    use :: Galacticus_Nodes                , only : nodeComponentHotHalo, nodeComponentBasic
-    use :: Numerical_Constants_Astronomical, only : gigaYear            , massSolar
+    use :: Galacticus_Nodes                , only : nodeComponentCGM, nodeComponentBasic
+    use :: Numerical_Constants_Astronomical, only : gigaYear        , massSolar
     implicit none
     class           (nodeOperatorTrackOutflowedMass), intent(inout) :: self
     type            (treeNode                      ), intent(inout) :: node
     double precision                                , parameter     :: scaleMassRelative=1.0d-3, scaleMetallicityRelative=1.0d-3
-    class           (nodeComponentHotHalo          ), pointer       :: hotHalo
-    class           (nodeComponentBasic            ), pointer       :: basic
+    class           (nodeComponentCGM            )  , pointer       :: CGM
+    class           (nodeComponentBasic          )  , pointer       :: basic
     double precision                                                :: massVirial
    
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! Hot halo does not exist - nothing to do here.
     class default
        basic      => node %basic()
        massVirial =  basic%mass ()
-       call hotHalo%floatRank0MetaPropertyScale(self%massOutflowedID      ,massVirial*scaleMassRelative                         )
-       call hotHalo%floatRank0MetaPropertyScale(self%massMetalsOutflowedID,massVirial*scaleMassRelative*scaleMetallicityRelative)
+       call CGM%floatRank0MetaPropertyScale(self%massOutflowedID      ,massVirial*scaleMassRelative                         )
+       call CGM%floatRank0MetaPropertyScale(self%massMetalsOutflowedID,massVirial*scaleMassRelative*scaleMetallicityRelative)
     end select
     return
   end subroutine trackOutflowedMassDifferentialEvolutionScales
 
-  subroutine trackOutflowedMassHotHaloMassRemoval(self,hotHalo,massRate)
+  subroutine trackOutflowedMassCGMMassRemoval(self,CGM,massRate)
     !!{RST
     Respond to mass removal from the hot halo component.
     !!}
     use :: Error             , only : Error_Report
-    use :: Galacticus_Nodes  , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes  , only : nodeComponentCGM
     use :: ISO_Varying_String, only : char
     use :: Function_Classes  , only : functionClass
     implicit none
-    class           (*                   ), intent(inout) :: self
-    class           (nodeComponentHotHalo), intent(inout) :: hotHalo
-    double precision                      , intent(in   ) :: massRate
+    class           (*               ), intent(inout) :: self
+    class           (nodeComponentCGM), intent(inout) :: CGM
+    double precision                  , intent(in   ) :: massRate
 
     select type (self)
     class is (nodeOperatorTrackOutflowedMass)
-       call hotHalo%floatRank0MetaPropertyRate(self%massOutflowedID      ,-hotHalo%floatRank0MetaPropertyGet(self%massOutflowedID      )*massRate/hotHalo%mass())
-       call hotHalo%floatRank0MetaPropertyRate(self%massMetalsOutflowedID,-hotHalo%floatRank0MetaPropertyGet(self%massMetalsOutflowedID)*massRate/hotHalo%mass())
+       call CGM%floatRank0MetaPropertyRate(self%massOutflowedID      ,-CGM%floatRank0MetaPropertyGet(self%massOutflowedID      )*massRate/CGM%mass())
+       call CGM%floatRank0MetaPropertyRate(self%massMetalsOutflowedID,-CGM%floatRank0MetaPropertyGet(self%massMetalsOutflowedID)*massRate/CGM%mass())
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorTrackOutflowedMass] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default
        call Error_Report('object is not of [nodeOperatorTrackOutflowedMass] class'//{introspection:location})
     end select
     return
-  end subroutine trackOutflowedMassHotHaloMassRemoval
+  end subroutine trackOutflowedMassCGMMassRemoval
 
-  subroutine trackOutflowedMassHotHaloMassReincorporation(self,hotHalo,rateMassReturn,rateAbundancesReturn)
+  subroutine trackOutflowedMassCGMMassReincorporation(self,CGM,rateMassReturn,rateAbundancesReturn)
     !!{RST
     Respond to mass removal from the hot halo component.
     !!}
     use :: Error               , only : Error_Report
-    use :: Galacticus_Nodes    , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : nodeComponentCGM
     use :: Abundances_Structure, only : abundances
     use :: ISO_Varying_String  , only : char
     use :: Function_Classes    , only : functionClass
     implicit none
-    class           (*                    ), intent(inout) :: self
-    class           (nodeComponentHotHalo ), intent(inout) :: hotHalo
+    class           (*                )    , intent(inout) :: self
+    class           (nodeComponentCGM )    , intent(inout) :: CGM
     double precision                       , intent(in   ) :: rateMassReturn
     type            (abundances           ), intent(in   ) :: rateAbundancesReturn
 
     select type (self)
     class is (nodeOperatorTrackOutflowedMass)
-       call hotHalo%floatRank0MetaPropertyRate(self%massOutflowedID      ,rateMassReturn                    )
-       call hotHalo%floatRank0MetaPropertyRate(self%massMetalsOutflowedID,rateAbundancesReturn%metallicity())
+       call CGM%floatRank0MetaPropertyRate(self%massOutflowedID      ,rateMassReturn                    )
+       call CGM%floatRank0MetaPropertyRate(self%massMetalsOutflowedID,rateAbundancesReturn%metallicity())
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorTrackOutflowedMass] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default
        call Error_Report('object is not of [nodeOperatorTrackOutflowedMass] class'//{introspection:location})
     end select
     return
-  end subroutine trackOutflowedMassHotHaloMassReincorporation
+  end subroutine trackOutflowedMassCGMMassReincorporation

@@ -88,7 +88,7 @@ contains
     !!]
     
     !![
-    <addMetaProperty component="hotHalo" name="massCooled" id="self%massCooledID" isEvolvable="yes" isCreator="no"/>
+    <addMetaProperty component="CGM" name="massCooled" id="self%massCooledID" isEvolvable="yes" isCreator="no"/>
     !!]
     return
   end function massCooledConstructorInternal
@@ -97,22 +97,22 @@ contains
     !!{RST
     Implement an output extractor for the mass of gas cooled out of the :term:`CGM`.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class(nodePropertyExtractorMassCooled), intent(inout), target   :: self
     type (treeNode                       ), intent(inout), target   :: node
     type (multiCounter                   ), intent(inout), optional :: instance
-    class(nodeComponentHotHalo           )               , pointer  :: hotHalo
+    class(nodeComponentCGM               )               , pointer  :: CGM
     !$GLC attributes unused :: instance
 
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! Spheroid does not yet exist.
        massCooledExtract=0.0d0
     class default
-       massCooledExtract=hotHalo%floatRank0MetaPropertyGet(self%massCooledID)
-       if (self%resetAfterExtract) call hotHalo%floatRank0MetaPropertySet(self%massCooledID,0.0d0)
+       massCooledExtract=CGM%floatRank0MetaPropertyGet(self%massCooledID)
+       if (self%resetAfterExtract) call CGM%floatRank0MetaPropertySet(self%massCooledID,0.0d0)
     end select
     return
   end function massCooledExtract
