@@ -24,13 +24,13 @@
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
 
   !![
-  <hotHaloRamPressureStripping name="hotHaloRamPressureStrippingVirialRadius" docformat="rst">
+  <circumgalacticMediumRamPressureStripping name="circumgalacticMediumRamPressureStrippingVirialRadius" docformat="rst">
    <description>
    A hot halo ram pressure stripping class which sets the ram pressure stripping radius equal to the virial radius of the halo. The effectively results in no ram pressure stripping.
    </description>
-  </hotHaloRamPressureStripping>
+  </circumgalacticMediumRamPressureStripping>
   !!]
-  type, extends(hotHaloRamPressureStrippingClass) :: hotHaloRamPressureStrippingVirialRadius
+  type, extends(circumgalacticMediumRamPressureStrippingClass) :: circumgalacticMediumRamPressureStrippingVirialRadius
      !!{RST
      Implementation of a hot halo ram pressure stripping class which simply returns the virial radius.
      !!}
@@ -39,32 +39,32 @@
    contains
      final     ::                   virialRadiusDestructor
      procedure :: radiusStripped => virialRadiusRadiusStripped
-  end type hotHaloRamPressureStrippingVirialRadius
+  end type circumgalacticMediumRamPressureStrippingVirialRadius
 
-  interface hotHaloRamPressureStrippingVirialRadius
+  interface circumgalacticMediumRamPressureStrippingVirialRadius
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureStrippingVirialRadius` hot halo ram pressure stripping class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureStrippingVirialRadius` hot halo ram pressure stripping class.
      !!}
      module procedure virialRadiusConstructorParameters
      module procedure virialRadiusConstructorInternal
-  end interface hotHaloRamPressureStrippingVirialRadius
+  end interface circumgalacticMediumRamPressureStrippingVirialRadius
 
 contains
 
   function virialRadiusConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureStrippingVirialRadius` hot halo ram pressure stripping class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingVirialRadius` hot halo ram pressure stripping class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type (hotHaloRamPressureStrippingVirialRadius)                :: self
-    type (inputParameters                        ), intent(inout) :: parameters
-    class(darkMatterHaloScaleClass               ), pointer       :: darkMatterHaloScale_
+    type (circumgalacticMediumRamPressureStrippingVirialRadius)                :: self
+    type (inputParameters                                     ), intent(inout) :: parameters
+    class(darkMatterHaloScaleClass                            ), pointer       :: darkMatterHaloScale_
 
     !![
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     !!]
-    self=hotHaloRamPressureStrippingVirialRadius(darkMatterHaloScale_)
+    self=circumgalacticMediumRamPressureStrippingVirialRadius(darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -74,11 +74,11 @@ contains
 
   function virialRadiusConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloRamPressureStrippingVirialRadius` hot halo ram pressure stripping class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingVirialRadius` hot halo ram pressure stripping class.
     !!}
     implicit none
-    type (hotHaloRamPressureStrippingVirialRadius)                        :: self
-    class(darkMatterHaloScaleClass               ), intent(in   ), target :: darkMatterHaloScale_
+    type (circumgalacticMediumRamPressureStrippingVirialRadius)                        :: self
+    class(darkMatterHaloScaleClass                            ), intent(in   ), target :: darkMatterHaloScale_
     !![
     <constructorAssign variables="*darkMatterHaloScale_"/>
     !!]
@@ -88,10 +88,10 @@ contains
 
   subroutine virialRadiusDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloRamPressureStrippingVirialRadius` hot halo ram pressure stripping class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingVirialRadius` hot halo ram pressure stripping class.
     !!}
     implicit none
-    type(hotHaloRamPressureStrippingVirialRadius), intent(inout) :: self
+    type(circumgalacticMediumRamPressureStrippingVirialRadius), intent(inout) :: self
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
@@ -104,8 +104,8 @@ contains
     Return the ram pressure stripping radius which is assumed to be equal to the virial radius.
     !!}
     implicit none
-    class(hotHaloRamPressureStrippingVirialRadius), intent(inout), target :: self
-    type (treeNode                               ), intent(inout), target :: node
+    class(circumgalacticMediumRamPressureStrippingVirialRadius), intent(inout), target :: self
+    type (treeNode                                            ), intent(inout), target :: node
 
     virialRadiusRadiusStripped=self%darkMatterHaloScale_%radiusVirial(node)
     return

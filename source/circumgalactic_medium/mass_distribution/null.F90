@@ -24,27 +24,27 @@ A null implementation of the hot halo mass distribution class.
 !!}
 
   !![
-  <hotHaloMassDistribution name="hotHaloMassDistributionNull" docformat="rst">
+  <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionNull" docformat="rst">
    <description>
    A hot halo mass distribution class that assumes no hot halo mass distribution. It is useful, for example, when performing dark matter-only calculations.
    </description>
-  </hotHaloMassDistribution>
+  </circumgalacticMediumMassDistribution>
   !!]
-  type, extends(hotHaloMassDistributionClass) :: hotHaloMassDistributionNull
+  type, extends(circumgalacticMediumMassDistributionClass) :: circumgalacticMediumMassDistributionNull
      !!{RST
      A null implementation of the hot halo mass distribution class.
      !!}
      private
    contains
      procedure :: get => nullGet
-  end type hotHaloMassDistributionNull
+  end type circumgalacticMediumMassDistributionNull
 
-  interface hotHaloMassDistributionNull
+  interface circumgalacticMediumMassDistributionNull
      !!{RST
      Constructors for the null hot halo mass distribution class.
      !!}
      module procedure nullConstructorParameters
-  end interface hotHaloMassDistributionNull
+  end interface circumgalacticMediumMassDistributionNull
 
 contains
 
@@ -54,10 +54,10 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type(hotHaloMassDistributionNull)                :: self
-    type(inputParameters            ), intent(inout) :: parameters
+    type(circumgalacticMediumMassDistributionNull)                :: self
+    type(inputParameters                         ), intent(inout) :: parameters
 
-    self=hotHaloMassDistributionNull()
+    self=circumgalacticMediumMassDistributionNull()
     !![
     <inputParametersValidate source="parameters"/>
     !!]
@@ -69,12 +69,12 @@ contains
     Return a null hot halo mass distribution.
     !!}
     implicit none
-    class  (massDistributionClass      ), pointer                 :: massDistribution_
-    class  (hotHaloMassDistributionNull), intent(inout)           :: self
-    type   (treeNode                   ), intent(inout)           :: node
-    type   (enumerationWeightByType    ), intent(in   ), optional :: weightBy
-    integer                             , intent(in   ), optional :: weightIndex
-    logical                             , intent(in   ), optional :: untruncated
+    class  (massDistributionClass                   ), pointer                 :: massDistribution_
+    class  (circumgalacticMediumMassDistributionNull), intent(inout)           :: self
+    type   (treeNode                                ), intent(inout)           :: node
+    type   (enumerationWeightByType                 ), intent(in   ), optional :: weightBy
+    integer                                          , intent(in   ), optional :: weightIndex
+    logical                                          , intent(in   ), optional :: untruncated
 
     massDistribution_ => null()
     return

@@ -115,7 +115,7 @@ contains
       <name>y</name>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The cusp amplitude parameter the cusp-NFW profile.
+      The cusp amplitude parameter, :math:`y`, of the cusp-NFW profile, which must satisfy :math:`0 \le y &lt; 1`.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -193,8 +193,7 @@ contains
     !!{RST
     Internal constructor for :galacticus-class:`massDistributionCuspNFW` mass distribution class.
     !!}
-    use :: Error                   , only : Error_Report
-    use :: Numerical_Constants_Math, only : Pi
+    use :: Error, only : Error_Report
     implicit none
     type            (massDistributionCuspNFW     )                          :: self
     double precision                              , intent(in   ), optional :: radiusScale               , concentration      , &
@@ -204,7 +203,6 @@ contains
     logical                                       , intent(in   ), optional :: dimensionless
     type            (enumerationComponentTypeType), intent(in   ), optional :: componentType
     type            (enumerationMassTypeType     ), intent(in   ), optional :: massType
-    double precision                                                        :: radiusScaleFree
     !![
     <constructorAssign variables="componentType, massType, toleranceRelativePotential"/>
     !!]
@@ -214,9 +212,11 @@ contains
          &   present(y            )      &
          &  ) then
        self%y                   =y
+       ! The enclosed mass, and other properties, are evaluated using closed-form solutions valid only for 0 ≤ y < 1.
+       if (self%y < 0.0d0 .or. self%y >= 1.0d0) call Error_Report('cusp amplitude "y" must satisfy 0 ≤ y < 1'//{introspection:location})
     else
        self%y                   =0.0d0
-       call Error_Report('no means to determinecusp amplitude' //{introspection:location})
+       call Error_Report('no means to determine cusp amplitude'//{introspection:location})
     end if
     ! Determine scale radius.
     if      (                            &
@@ -241,16 +241,11 @@ contains
          &   present(mass                ).and. &
          &   present(radiusVirial        )      &
          &  ) then
-       radiusScaleFree          =+     radiusVirial/self%radiusScale
-       self%densityNormalization=+mass                                                                                                                 &
-            &                    /self%radiusScale**3                                                                                                  &
-            &                    /4.0d0                                                                                                                &
-            &                    /Pi                                                                                                                   &
-            &                    /(                                                                                                                    &
-            &                      + 2.0d0                                 *asinh(sqrt(radiusScaleFree                 )/                 self%y     ) &
-            &                      -(2.0d0-self%y**2)/sqrt(1.0d0-self%y**2)*atanh(sqrt(radiusScaleFree*(1.0d0-self%y**2)/(radiusScaleFree+self%y**2))) &
-            &                      -sqrt(radiusScaleFree*(radiusScaleFree+self%y**2))/(1.0d0+radiusScaleFree)                                          &
-            &                     )
+       ! Choose the normalization such that the given mass is enclosed within the virial radius. The enclosed mass is evaluated
+       ! with unit normalization using the class's own function, which handles the limits of small y, including y=0 (the NFW
+       ! profile), in which the closed-form solution cannot be evaluated.
+       self%densityNormalization=+1.0d0
+       self%densityNormalization=+mass/self%massEnclosedBySphere(radiusVirial)
     else
        self%densityNormalization=+0.0d0
        call Error_Report('either "densityNormalization", or "mass" and "radiusVirial" must be specified'//{introspection:location})

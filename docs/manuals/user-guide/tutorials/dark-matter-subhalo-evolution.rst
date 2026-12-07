@@ -162,8 +162,8 @@ Halo spin parameters are also modeled using a random walk approach `Benson, Behr
      <!-- Halo accretion options -->
      <accretionHalo value="zero"/>
 
-     <!-- Hot halo gas model options -->
-     <hotHaloMassDistribution value="null"          />
+     <!-- Circumgalactic medium model options -->
+     <circumgalacticMediumMassDistribution value="null"/>
 
      <!-- Galactic structure solver options -->
      <galacticStructureSolver value="null"          />

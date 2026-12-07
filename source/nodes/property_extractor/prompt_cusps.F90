@@ -17,13 +17,12 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class for the parameters of prompt cusps in the :cite:t:`delos_cusp-halo_2025` model.
   !!}
 
-  use :: Dark_Matter_Halo_Scales , only : darkMatterHaloScaleClass
-  use :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOCuspNFW
-  
   !![
   <nodePropertyExtractor name="nodePropertyExtractorPromptCusps" docformat="rst">
    <description>
@@ -33,32 +32,23 @@
    the logarithmic slope of the cusp-NFW profile equals :math:`-2`, computed from the scale radius (equation 19 of
    :cite:t:`delos_cusp-halo_2025`). All are zero for a node which has no dark matter profile component.
    </description>
-   <deepCopy>
-    <functionClass variables="darkMatterProfileDMOCuspNFW"/>
-   </deepCopy>
-   <stateStorable>
-    <functionClass variables="darkMatterProfileDMOCuspNFW"/>
-   </stateStorable>
   </nodePropertyExtractor>
   !!]
   type, extends(nodePropertyExtractorTuple) :: nodePropertyExtractorPromptCusps
      !!{RST
-     A property extractor class for the velocity dispersion at a set of radii.
+     A property extractor class for the parameters of prompt cusps in the :cite:t:`delos_cusp-halo_2025` model.
      !!}
      private
-     class  (darkMatterHaloScaleClass   ), pointer :: darkMatterHaloScale_        => null()
-     type   (darkMatterProfileDMOCuspNFW), pointer :: darkMatterProfileDMOCuspNFW => null()
-     integer                                       :: promptCuspMassID                     , promptCuspAmplitudeID, &
-          &                                           promptCuspNFWYID                     , promptCuspNFWScaleID  , &
-          &                                           promptCuspNFWDensityID
+     integer :: promptCuspMassID      , promptCuspAmplitudeID, &
+          &     promptCuspNFWYID      , promptCuspNFWScaleID , &
+          &     promptCuspNFWDensityID
    contains
-     final     ::                       promptCuspsDestructor
-     procedure :: elementCount       => promptCuspsElementCount
-     procedure :: extract            => promptCuspsExtract
-     procedure :: names              => promptCuspsNames
-     procedure :: descriptions       => promptCuspsDescriptions
-     procedure :: unitsInSI          => promptCuspsUnitsInSI
-     procedure :: units       => promptCuspsUnits
+     procedure :: elementCount => promptCuspsElementCount
+     procedure :: extract      => promptCuspsExtract
+     procedure :: names        => promptCuspsNames
+     procedure :: descriptions => promptCuspsDescriptions
+     procedure :: unitsInSI    => promptCuspsUnitsInSI
+     procedure :: units        => promptCuspsUnits
   end type nodePropertyExtractorPromptCusps
 
   interface nodePropertyExtractorPromptCusps
@@ -77,66 +67,32 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type (nodePropertyExtractorPromptCusps)                :: self
-    type (inputParameters                 ), intent(inout) :: parameters
-    class(darkMatterHaloScaleClass        ), pointer       :: darkMatterHaloScale_
+    type(nodePropertyExtractorPromptCusps)                :: self
+    type(inputParameters                 ), intent(inout) :: parameters
 
-    !![
-    <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
-    !!]
-    self=nodePropertyExtractorPromptCusps(darkMatterHaloScale_)
+    self=nodePropertyExtractorPromptCusps()
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="darkMatterHaloScale_"/>
     !!]
     return
   end function promptCuspsConstructorParameters
 
-  function promptCuspsConstructorInternal(darkMatterHaloScale_) result(self)
+  function promptCuspsConstructorInternal() result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorPromptCusps` property extractor class.
     !!}
     implicit none
-    type (nodePropertyExtractorPromptCusps)                        :: self
-    class(darkMatterHaloScaleClass        ), intent(in   ), target :: darkMatterHaloScale_
-    !![
-    <constructorAssign variables="*darkMatterHaloScale_"/>
-    !!]
+    type(nodePropertyExtractorPromptCusps) :: self
 
-    allocate(self%darkMatterProfileDMOCuspNFW)
     !![
     <addMetaProperty component="darkMatterProfile" name="promptCuspAmplitude"  id="self%promptCuspAmplitudeID"  isEvolvable="no" isCreator="no"/>
     <addMetaProperty component="darkMatterProfile" name="promptCuspMass"       id="self%promptCuspMassID"       isEvolvable="no" isCreator="no"/>
     <addMetaProperty component="darkMatterProfile" name="promptCuspNFWY"       id="self%promptCuspNFWYID"       isEvolvable="no" isCreator="no"/>
     <addMetaProperty component="darkMatterProfile" name="promptCuspNFWScale"   id="self%promptCuspNFWScaleID"   isEvolvable="no" isCreator="no"/>
     <addMetaProperty component="darkMatterProfile" name="promptCuspNFWDensity" id="self%promptCuspNFWDensityID" isEvolvable="no" isCreator="no"/>
-    <referenceConstruct isResult="yes" owner="self" object="darkMatterProfileDMOCuspNFW">
-      <constructor>
-	darkMatterProfileDMOCuspNFW(                                                                      &amp;
-	 &amp;                      velocityDispersionUseSeriesExpansion      =.true.                   , &amp;
-	 &amp;                      toleranceRelativeVelocityDispersion       =1.0d-3                   , &amp;
-	 &amp;                      toleranceRelativeVelocityDispersionMaximum=1.0d-3                   , &amp;
-	 &amp;                      darkMatterHaloScale_                      =self%darkMatterHaloScale_  &amp;
-	 &amp;                     )
-      </constructor>
-    </referenceConstruct>
     !!]
     return
   end function promptCuspsConstructorInternal
-
-  subroutine promptCuspsDestructor(self)
-    !!{RST
-    Destructor for the :galacticus-class:`nodePropertyExtractorPromptCusps` property extractor class.
-    !!}
-    implicit none
-    type(nodePropertyExtractorPromptCusps), intent(inout) :: self
-
-    !![
-    <objectDestructor name="self%darkMatterHaloScale_"       />
-    <objectDestructor name="self%darkMatterProfileDMOCuspNFW"/>
-    !!]
-    return
-  end subroutine promptCuspsDestructor
 
   integer function promptCuspsElementCount(self,time)
     !!{RST
@@ -288,7 +244,7 @@ contains
 
     siValues=self%unitsInSI(time)
     allocate(units(6))
-    units(1)=unitType(siValues(1),description='M☉/Mpc^-1.5' ,quantity='solMass/Mpc^(3/2)')
+    units(1)=unitType(siValues(1),description='M☉/Mpc^1.5'  ,quantity='solMass/Mpc^(3/2)')
     units(2)=unitType(siValues(2),description='Solar masses',quantity='solMass'          )
     units(3)=unitType(siValues(3)                                                        )
     units(4)=unitType(siValues(4),description='Mpc'         ,quantity='Mpc'              )

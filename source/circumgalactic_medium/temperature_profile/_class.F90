@@ -31,8 +31,8 @@ module Circumgalactic_Medium_Temperature_Profiles
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloTemperatureProfile</name>
-   <descriptiveName>Hot halo temperature profiles</descriptiveName>
+   <name>circumgalacticMediumTemperatureProfile</name>
+   <descriptiveName>Circumgalactic Medium Temperature Profiles</descriptiveName>
    <description>
    Class providing the temperature profile of the hot gas atmosphere surrounding a galaxy, returned as a :galacticus-class:`kinematicsDistributionClass` object. The temperature profile enters the local cooling time calculation, determines the thermal pressure support against gravity, and sets the sound speed relevant for ram pressure estimates. Implementations range from an isothermal profile at the virial temperature to polytropic or observationally-motivated radially varying profiles.
    </description>

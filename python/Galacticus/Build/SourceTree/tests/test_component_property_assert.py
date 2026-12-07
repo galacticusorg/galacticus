@@ -148,17 +148,17 @@ def test_multiple_requirements_apply_to_every_property():
 
 
 def test_properties_accept_comma_separation():
-    parent, _ = _run({'class':      'hotHalo',
+    parent, _ = _run({'class':      'CGM',
                       'properties': 'mass, outerRadius',
                       'require':    'gettable'})
     text = _joined(_emitted(parent))
 
-    assert 'defaultHotHaloComponent%massIsGettable()' in text
-    assert 'defaultHotHaloComponent%outerRadiusIsGettable()' in text
+    assert 'defaultCGMComponent%massIsGettable()' in text
+    assert 'defaultCGMComponent%outerRadiusIsGettable()' in text
 
 
 def test_message_overrides_generated_text():
-    parent, _ = _run({'class':      'hotHalo',
+    parent, _ = _run({'class':      'CGM',
                       'properties': 'mass',
                       'require':    'gettable',
                       'message':    'cooling requires a hot halo mass.'})
@@ -170,7 +170,7 @@ def test_message_overrides_generated_text():
 
 def test_message_apostrophes_are_escaped():
     """An apostrophe in the message must be doubled or the literal breaks."""
-    parent, _ = _run({'class':      'hotHalo',
+    parent, _ = _run({'class':      'CGM',
                       'properties': 'mass',
                       'require':    'gettable',
                       'message':    "the halo's mass is required."})
@@ -180,12 +180,12 @@ def test_message_apostrophes_are_escaped():
 
 
 def test_generated_message_names_class_properties_and_requirement():
-    parent, _ = _run({'class':      'hotHalo',
+    parent, _ = _run({'class':      'CGM',
                       'properties': 'mass outerRadius',
                       'require':    'gettable'})
     text = _emitted(parent)
 
-    assert 'the "hotHalo" component must provide gettable' in text
+    assert 'the "CGM" component must provide gettable' in text
     assert '"mass" and "outerRadius" properties' in text
 
 

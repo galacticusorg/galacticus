@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Changes to state/store.xml for a model with a lightcone, used by test-stateRestore.py to check that individually output -->
+<!-- (lightcone) nodes are written correctly after a state restore.                                                              -->
+<changes>
+  <!-- Place every tree 100 Mpc along the line of sight of a lightcone, so that nodes cross it and are output individually. The -->
+  <!-- lightcone spans the range of output times, so two are needed.                                                            -->
+  <change type="append" path="">
+    <componentPosition value="cartesian"/>
+    <outputTimes value="list">
+      <redshifts value="0.2 0.0"/>
+    </outputTimes>
+    <geometryLightcone value="square">
+      <angularSize value="4.0"/>
+      <lengthHubbleExponent value="0"/>
+      <lengthReplication value="1000.0"/>
+      <lengthUnitsInSI value="3.08567758e+22"/>
+      <origin value="-66.6666666667 -33.3333333333 -66.6666666667"/>
+      <timeEvolvesAlongLightcone value="true"/>
+      <unitVector1 value="0.666666666667 0.333333333333 0.666666666667"/>
+      <unitVector2 value="0.0 0.894427191 -0.4472135955"/>
+      <unitVector3 value="-0.7453559925 0.298142397 0.596284794"/>
+    </geometryLightcone>
+    <mergerTreeEvolveTimestep value="multi">
+      <mergerTreeEvolveTimestep value="standard"/>
+      <mergerTreeEvolveTimestep value="lightconeCrossing">
+        <mergerTreeOutputter value="standard">
+          <outputReferences value="false"/>
+          <outputsGroupName value="Lightcone"/>
+        </mergerTreeOutputter>
+      </mergerTreeEvolveTimestep>
+    </mergerTreeEvolveTimestep>
+  </change>
+  <change type="update" path="stateFileRoot"  value="testSuite/outputs/stateLightcone"/>
+  <change type="update" path="outputFileName" value="testSuite/outputs/stateStoreLightcone.hdf5"/>
+</changes>

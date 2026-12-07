@@ -11,7 +11,7 @@
       <time>12.47</time>
       <mass>1.0e12</mass>
     </basic>
-    <hotHalo>
+    <CGM>
       <mass>1.0e11</mass>
       <unaccretedMass>0.0</unaccretedMass>
       <outerRadius>0.3</outerRadius>
@@ -19,7 +19,7 @@
       <abundances>
 	<metals>0.0189e11</metals>
       </abundances>
-    </hotHalo>
+    </CGM>
   </node>
   <node>
     <index>2</index>
@@ -30,7 +30,7 @@
       <time>13.47</time>
       <mass>1.0e12</mass>
     </basic>
-    <hotHalo>
+    <CGM>
       <mass>0.0</mass>
       <unaccretedMass>0.0e0</unaccretedMass>
       <outerRadius>0.2474</outerRadius>
@@ -38,6 +38,6 @@
       <abundances>
 	<metals>0.0189e11</metals>
       </abundances>
-    </hotHalo>
+    </CGM>
   </node>
 </tree>
