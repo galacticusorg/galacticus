@@ -403,13 +403,13 @@ contains
     type            (history                             ), intent(inout)                         :: historyStarFormation
     double precision                                      , intent(in   )                         :: timeBegin           , timeEnd
     double precision                                      , intent(in   ), dimension(:), optional :: timesCurrent
-    type            (metallicitySplitTimeStepRange       ), pointer                               :: timeStepFirst       , timeStepNext , &
+    type            (metallicitySplitTimeStepRange       ), pointer                               :: timeStepFirst       , timeStepNext    , &
          &                                                                                           timeStepNow
-    integer                                                                                       :: countTimeCoarse     , countTimeFine, &
+    integer                                                                                       :: countTimeCoarse     , countTimeFine   , &
          &                                                                                           countTime
     logical                                                                                       :: timeStepFirstFound  , rangeCoarseShort
-    double precision                                                                              :: timeCoarseBegin     , timeCoarseEnd, &
-         &                                                                                           timeFineBegin       , timeNext     , &
+    double precision                                                                              :: timeCoarseBegin     , timeCoarseEnd   , &
+         &                                                                                           timeFineBegin       , timeNext        , &
          &                                                                                           timeNow
 
     ! Exit with a null history if it would contain no time.
@@ -453,11 +453,11 @@ contains
        end if
        ! Determine the number of coarse time bins required for this history.
        rangeCoarseShort=.false.
-       if (timeCoarseEnd > timeCoarseBegin) then
-          countTimeCoarse=max(int((timeCoarseEnd-timeCoarseBegin)/self%timeStep)+1,2)
-       else if (countTimeFine == 0) then
-          countTimeCoarse=2
-          timeCoarseBegin=(timeCoarseEnd-timeNow)/3.0d0+timeNow
+       if      (timeCoarseEnd >  timeCoarseBegin) then
+          countTimeCoarse =max(int((timeCoarseEnd-timeCoarseBegin)/self%timeStep)+1,2)
+       else if (countTimeFine == 0              ) then
+          countTimeCoarse =2
+          timeCoarseBegin =(timeCoarseEnd-timeNow)/3.0d0+timeNow
           rangeCoarseShort=.true.
        else
           countTimeCoarse=0
