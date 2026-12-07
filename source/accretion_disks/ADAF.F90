@@ -516,6 +516,11 @@ contains
     double precision                                        :: spinBlackHole              , spinInverseBlackHole, &
          &                                                     spinToMassRateOfChangeRatio
 
+    ! A black hole with no mass can not be spun up (its spin is undefined).
+    if (blackHole%mass() <= 0.0d0) then
+       adafRateSpinUp=0.0d0
+       return
+    end if
     ! Get the black hole spin.
     spinBlackHole              =blackHole%spin()
     ! Get the "inverse spin parameter".

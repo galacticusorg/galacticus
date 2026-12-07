@@ -107,13 +107,13 @@ program Tests_Merger_Tree_Branching
   integer                                                                       , parameter                :: countIdentity             =6      , countRatio     = 6, &
        &                                                                                                      countClosedForm           =6      , countX         =16, &
        &                                                                                                      countAlpha                =5      , countGrid      =50, &
-       &                                                                                                      countSample               =20000   , countInverse   = 3
+       &                                                                                                      countSample               =20000  , countInverse   = 3
   type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), dimension(countIdentity  ) :: branchingIdentity_
   type            (mergerTreeBranchingProbabilityParkinsonColeHelly            ), dimension(countClosedForm) :: branchingClosedForm_
-  type            (mergerTreeBranchingProbabilityParkinsonColeHelly            )                           :: branchingOrdering_                , branchingPole_    , &
-       &                                                                                                      branchingGeneric_                 , branchingSampler_ , &
+  type            (mergerTreeBranchingProbabilityParkinsonColeHelly            )                           :: branchingOrdering_                , branchingPole_     , &
+       &                                                                                                      branchingGeneric_                 , branchingSampler_  , &
        &                                                                                                      branchingFresh_                   , branchingReference_, &
-       &                                                                                                      branchingSamplerGeneric_
+       &                                                                                                      branchingSamplerGeneric_          , branchingNear_
   type            (mergerTreeBranchingProbabilityPCHPlus                       ), dimension(            3) :: branchingPCHPlus_
   type            (mergerTreeBranchingProbabilityPCHPlus                       ), dimension(          3,2) :: branchingPCHPlusTabulation_
   type            (randomNumberGeneratorGSL                                    )                           :: randomNumberGenerator_
@@ -127,6 +127,12 @@ program Tests_Merger_Tree_Branching
   double precision                                                              , dimension(countClosedForm), parameter :: gamma1ClosedForm    =[ 0.00d0, 0.00d0,-1.00d0,-1.00d0,-3.00d0,-3.00d0]
   logical                                                                       , dimension(countClosedForm), parameter :: tabulateClosedForm  =[.true. ,.false.,.true. ,.false.,.true. ,.false.]
   double precision                                                              , dimension(countRatio     ), parameter :: ratioResolution     =[2.5d0,1.0d1,1.0d2,1.0d3,1.0d6,1.0d8]
+  ! Ratios of parent mass to mass resolution just above the smallest (two) at which a halo can branch at all - see the tests of the
+  ! bounds close to the resolution limit.
+  integer                                                                       , parameter                             :: countNear                 =6
+  double precision                                                              , dimension(countNear      ), parameter :: ratioNear           =[2.0002d0,2.002d0,2.02d0,2.1d0,2.3d0,2.6d0]
+  double precision                                                              , dimension(countNear      )            :: probabilityNear                 , boundLowerNear    , &
+       &                                                                                                                   boundUpperNear
   ! The three PCH+ configurations tested: a null one, one exercising only γ₄ and γ₅, and one exercising only γ₃.
   double precision                                                              , dimension(            3  ), parameter :: gamma3PCHPlus       =[0.0d0,0.0d0,0.3d0]                    , &
        &                                                                                                                   gamma4PCHPlus       =[0.0d0,0.5d0,0.0d0]                    , &
@@ -311,11 +317,19 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                       criticalOverdensity_                    =criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt_, &
        &                                                                                                                       linearGrowth_                           =linearGrowthCollisionlessMatter_                               &
        &                                                                                                                      )
+  ! Solving for the Farahi first crossing rate tables dominates the run time of this test. Their cost grows with the length of the
+  ! axis of the current halo's variance, which runs from zero to twice the largest variance requested, at `varianceNumberPerUnit`
+  ! points per unit of variance. That largest variance is set by the minimum mass of the generalized Press-Schechter branching rates
+  ! which use this class (σ²≈2500 at 10¹⁰M☉ in this cosmology, but ≈860 at 5×10¹⁰M☉), so the minimum mass is kept to half of the
+  ! mass resolution, and 8 points per unit suffice: halving the density from 16 changes none of the metrics tested below in its
+  ! first five figures. Together these reduce the time taken to solve for this table more than four-fold. The time axis of the
+  ! Brownian bridge table can not be coarsened in the same way: at 32, rather than 64, points per decade the error in the
+  ! constrained case at z=1 rises to 0.10, three times its tolerance.
   excursionSetFirstCrossingFarahiMidpoint_                      =excursionSetFirstCrossingFarahiMidpoint                      (                                                                                                        &
        &                                                                                                                       fractionalTimeStep                      =fractionalTimeStep                                           , &
        &                                                                                                                       fileName                                =var_str("auto")                                              , &
        &                                                                                                                       varianceNumberPerUnitProbability        =100                                                          , &
-       &                                                                                                                       varianceNumberPerUnit                   = 16                                                          , &
+       &                                                                                                                       varianceNumberPerUnit                   =  8                                                          , &
        &                                                                                                                       varianceNumberPerDecade                 = 32                                                          , &
        &                                                                                                                       varianceNumberPerDecadeNonCrossing      =  8                                                          , &
        &                                                                                                                       timeNumberPerDecade                     = 16                                                          , &
@@ -356,7 +370,7 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                        )
   mergerTreeBranchingProbabilityGeneralizedPressSchechter_(2)           =mergerTreeBranchingProbabilityGeneralizedPressSchechter(                                                                                                        &
        &                                                                                                                         deltaStepMaximum                        =1.0d-1                                                       , &
-       &                                                                                                                         massMinimum                             =1.0d-1*massResolution                                        , &
+       &                                                                                                                         massMinimum                             =5.0d-1*massResolution                                        , &
        &                                                                                                                         smoothAccretion                         =.false.                                                      , &
        &                                                                                                                         distributionFunctionLowerHalfOnly       =.true.                                                       , &
        &                                                                                                                         distributionFunctionNormalize           =.true.                                                       , &
@@ -368,7 +382,7 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                        )
   mergerTreeBranchingProbabilityGeneralizedPressSchechter_(3)           =mergerTreeBranchingProbabilityGeneralizedPressSchechter(                                                                                                        &
        &                                                                                                                         deltaStepMaximum                        =1.0d-1                                                       , &
-       &                                                                                                                         massMinimum                             =1.0d-1*massResolution                                        , &
+       &                                                                                                                         massMinimum                             =5.0d-1*massResolution                                        , &
        &                                                                                                                         smoothAccretion                         =.false.                                                      , &
        &                                                                                                                         distributionFunctionLowerHalfOnly       =.true.                                                       , &
        &                                                                                                                         distributionFunctionNormalize           =.true.                                                       , &
@@ -380,7 +394,7 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                        )
   mergerTreeBranchingProbabilityGeneralizedPressSchechter_(4)           =mergerTreeBranchingProbabilityGeneralizedPressSchechter(                                                                                                        &
        &                                                                                                                         deltaStepMaximum                        =1.0d-1                                                       , &
-       &                                                                                                                         massMinimum                             =1.0d-1*massResolution                                        , &
+       &                                                                                                                         massMinimum                             =5.0d-1*massResolution                                        , &
        &                                                                                                                         smoothAccretion                         =.true.                                                       , &
        &                                                                                                                         distributionFunctionLowerHalfOnly       =.true.                                                       , &
        &                                                                                                                         distributionFunctionNormalize           =.true.                                                       , &
@@ -392,7 +406,7 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                        )
   mergerTreeBranchingProbabilityGeneralizedPressSchechter_(5)           =mergerTreeBranchingProbabilityGeneralizedPressSchechter(                                                                                                        &
        &                                                                                                                         deltaStepMaximum                        =1.0d-1                                                       , &
-       &                                                                                                                         massMinimum                             =1.0d-1*massResolution                                        , &
+       &                                                                                                                         massMinimum                             =5.0d-1*massResolution                                        , &
        &                                                                                                                         smoothAccretion                         =.true.                                                       , &
        &                                                                                                                         distributionFunctionLowerHalfOnly       =.true.                                                       , &
        &                                                                                                                         distributionFunctionNormalize           =.true.                                                       , &
@@ -476,10 +490,10 @@ program Tests_Merger_Tree_Branching
      call Assert('Accretion rate'            ,accretionRate           ,accretionRateTarget           /rootVarianceParent,relTol=2.0d-3)
      call Unit_Tests_End_Group  (                                             )
      call Unit_Tests_Begin_Group("Generalized Press-Schechter general barrier branching rates")
-     smoothAccretionRateTargetGeneral     =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(4)%fractionSubresolution(massParent,criticalOverdensity_,time,1.0d-1*massResolution,node)
+     smoothAccretionRateTargetGeneral     =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(4)%fractionSubresolution(massParent,criticalOverdensity_,time,5.0d-1*massResolution,node)
      accretionRateTargetGeneral           =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(2)%fractionSubresolution(massParent,criticalOverdensity_,time,       massResolution,node)
      branchingProbabilityRateTargetGeneral=mergerTreeBranchingProbabilityGeneralizedPressSchechter_(2)%probability          (massParent,criticalOverdensity_,time,       massResolution,node)
-     smoothAccretionRate                  =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(5)%fractionSubresolution(massParent,criticalOverdensity_,time,1.0d-1*massResolution,node)
+     smoothAccretionRate                  =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(5)%fractionSubresolution(massParent,criticalOverdensity_,time,5.0d-1*massResolution,node)
      accretionRate                        =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(3)%fractionSubresolution(massParent,criticalOverdensity_,time,       massResolution,node)
      branchingProbabilityRate             =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(3)%probability          (massParent,criticalOverdensity_,time,       massResolution,node)
      call Assert('Branching probability rate',branchingProbabilityRate,branchingProbabilityRateTargetGeneral,relTol=2.5d-2)
@@ -710,6 +724,62 @@ program Tests_Merger_Tree_Branching
   call Unit_Tests_End_Group  (                                         )
 
   ! ----------------------------------------------------------------------------------------------------------------------------------
+  ! Bounds bound the probability close to the resolution limit.
+  !
+  ! As the parent mass approaches twice the mass resolution, the smallest at which it can branch at all, the exact bounds converge
+  ! onto the branching probability itself. A tabulated bound interpolated linearly in the logarithm of its argument then errs by an
+  ! amount which, relative to the bound, tends to a finite limit rather than to zero - so the tabulation decides on which side of the
+  ! probability the "bound" falls, and for some configurations it falls on the wrong one. The tree building algorithm draws
+  ! branching events at the rate given by the upper bound and thins them using the exact rate, so an upper bound below the
+  ! probability silently lowers the branching rate of halos just above twice the mass resolution, and a lower bound above it
+  ! raises the rate in the algorithm which uses that bound. Under the CDM assumptions and for constant α the bounds equal the
+  ! probability exactly, so the comparisons are limited only by the accuracy of the integrator with which the probability itself is
+  ! evaluated, and use the same tolerance as the identities above. Without the CDM assumptions (the last configuration) the bounds
+  ! are genuine inequalities, but they too converge onto the probability as the ratio approaches two.
+  ! ----------------------------------------------------------------------------------------------------------------------------------
+  call Unit_Tests_Begin_Group("Probability bounds bracket the probability close to the resolution limit")
+  branchingNear_=mergerTreeBranchingProbabilityParkinsonColeHelly(                                                                                         &
+       &                                                          G0                       =0.57d0                                                       , &
+       &                                                          gamma1                   =0.38d0                                                       , &
+       &                                                          gamma2                   =-0.01d0                                                      , &
+       &                                                          accuracyFirstOrder       =1.0d-1                                                       , &
+       &                                                          precisionHypergeometric  =1.0d-6                                                       , &
+       &                                                          hypergeometricTabulate   =.true.                                                       , &
+       &                                                          cdmAssumptions           =.false.                                                      , &
+       &                                                          tolerateRoundOffErrors   =.false.                                                      , &
+       &                                                          cosmologicalMassVariance_=cosmologicalMassVarianceFilteredPower_                       , &
+       &                                                          criticalOverdensity_     =criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt_  &
+       &                                                         )
+  do i=1,countIdentity+1
+     do j=1,countNear
+        massResolution_=massParent/ratioNear(j)
+        if (i <= countIdentity) then
+           probabilityNear(j)=branchingIdentity_(i)%probability     (massParent,deltaAnalytic,timeAnalytic,massResolution_                              ,node)
+           boundLowerNear (j)=branchingIdentity_(i)%probabilityBound(massParent,deltaAnalytic,timeAnalytic,massResolution_,mergerTreeBranchingBoundLower,node)
+           boundUpperNear (j)=branchingIdentity_(i)%probabilityBound(massParent,deltaAnalytic,timeAnalytic,massResolution_,mergerTreeBranchingBoundUpper,node)
+        else
+           probabilityNear(j)=branchingNear_       %probability     (massParent,deltaAnalytic,timeAnalytic,massResolution_                              ,node)
+           boundLowerNear (j)=branchingNear_       %probabilityBound(massParent,deltaAnalytic,timeAnalytic,massResolution_,mergerTreeBranchingBoundLower,node)
+           boundUpperNear (j)=branchingNear_       %probabilityBound(massParent,deltaAnalytic,timeAnalytic,massResolution_,mergerTreeBranchingBoundUpper,node)
+        end if
+     end do
+     if (i <= countIdentity) then
+        write (label,'(a,f5.2)') "γ₁ = ",gamma1Identity(i)
+        if (tabulateIdentity(i)) then
+           call Unit_Tests_Begin_Group(trim(label)//"; tabulated ₂F₁; CDM assumptions")
+        else
+           call Unit_Tests_Begin_Group(trim(label)//"; computed ₂F₁; CDM assumptions" )
+        end if
+     else
+        call Unit_Tests_Begin_Group("γ₁ =  0.38; tabulated ₂F₁; no CDM assumptions")
+     end if
+     call Assert('lower bound ≤ probability',boundLowerNear*(1.0d0-toleranceIdentityDirect),probabilityNear,compareLessThanOrEqual)
+     call Assert('probability ≤ upper bound',probabilityNear*(1.0d0-toleranceIdentityDirect),boundUpperNear,compareLessThanOrEqual)
+     call Unit_Tests_End_Group()
+  end do
+  call Unit_Tests_End_Group()
+
+  ! ----------------------------------------------------------------------------------------------------------------------------------
   ! Subresolution accretion rate against elementary closed forms.
   !
   ! The subresolution accretion rate is √(2/π) G₀ (δ_p/σ_p)^{γ₂}/σ_p multiplied by a factor which, in general, requires a
@@ -734,7 +804,7 @@ program Tests_Merger_Tree_Branching
           &                                                                   cdmAssumptions           =.false.                                                         , &
           &                                                                   tolerateRoundOffErrors   =.false.                                                         , &
           &                                                                   cosmologicalMassVariance_=cosmologicalMassVarianceFilteredPower_                          , &
-          &                                                                   criticalOverdensity_     =criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt_    &
+          &                                                                   criticalOverdensity_     =criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt_     &
           &                                                                  )
      do j=1,countX
         massResolution_        =massParent/(1.0d0+xTarget(j))**3

@@ -36,7 +36,7 @@
   !!]
   type, extends(mergerTreeBuildMassesClass) :: mergerTreeBuildMassesFixedMass
      !!{RST
-     Implementation of a merger tree masses class which samples masses from a distribution.
+     Implementation of a merger tree masses class which assigns fixed, user-specified halo masses.
      !!}
      private
      class           (cosmologyParametersClass  ), pointer                   :: cosmologyParameters_   => null()
@@ -122,7 +122,7 @@ contains
       <name>massTree</name>
       <defaultValue>spread(1.0d12,1,fixedHalosCount)</defaultValue>
       <description>
-      Specifies the masses of halos to use when building halos.
+      Specifies the masses (in :math:`\mathrm{M}_\odot`) of halos to use when building halos.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -138,7 +138,9 @@ contains
       <name>radiusTree</name>
       <defaultValue>spread(-1.0d0,1,fixedHalosCount)</defaultValue>
       <description>
-      Specifies the radii within which halo masses are specified when building halos.
+      The radii (in physical Mpc) within which the corresponding ``[massTree]`` are defined. Each such mass is the total (dark
+      matter plus baryonic, assuming the universal baryon fraction) mass enclosed within that radius, and is converted to the
+      virial mass of the halo. A non-positive value (the default) means that the corresponding ``[massTree]`` is the virial mass.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -170,6 +172,7 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`mergerTreeBuildMassesFixedMass` merger tree masses class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (mergerTreeBuildMassesFixedMass)                              :: self
     double precision                                , intent(in   ), dimension(:) :: massTree              , radiusTree
@@ -183,6 +186,7 @@ contains
     <constructorAssign variables="massTree, radiusTree, treeCount, massIntervalFractional, *cosmologyParameters_, *darkMatterHaloScale_, *nodeOperator_, *randomNumberGenerator_"/>
     !!]
 
+    if (any(treeCount < 0)) call Error_Report('[treeCount] must be non-negative'//{introspection:location})
     return
   end function fixedMassConstructorInternal
 
@@ -204,38 +208,41 @@ contains
 
   subroutine fixedMassConstruct(self,time,mass,massMinimum,massMaximum,weight)
     !!{RST
-    Construct a set of merger tree masses by sampling from a distribution.
+    Construct a set of merger tree masses from the fixed, user-specified halo masses.
     !!}
     use :: Calculations_Resets, only : Calculations_Reset
-    use :: Galacticus_Nodes   , only : nodeComponentBasic           , treeNode  , mergerTree
-    use :: Root_Finder        , only : rangeExpandMultiplicative    , rootFinder
-    use :: Sorting            , only : sort
+    use :: Galacticus_Nodes   , only : nodeComponentBasic       , treeNode  , mergerTree
+    use :: Root_Finder        , only : rangeExpandMultiplicative, rootFinder
+    use :: Sorting            , only : sortIndex
+    use, intrinsic :: ISO_C_Binding, only : c_size_t
     implicit none
     class           (mergerTreeBuildMassesFixedMass), intent(inout)                            :: self
     double precision                                , intent(in   )                            :: time
-    double precision                                , intent(  out), allocatable, dimension(:) :: mass                     , weight     , &
-         &                                                                                        massMinimum              , massMaximum
-    type            (rootFinder                    ), save                                     :: finder
-    logical                                         , save                                     :: finderConstructed=.false.
-    !$omp threadprivate(finder,finderConstructed)
+    double precision                                , intent(  out), allocatable, dimension(:) :: mass         , weight      , &
+         &                                                                                        massMinimum  , massMaximum
+    double precision                                               , allocatable, dimension(:) :: massVirial   , massDistinct
+    integer         (c_size_t                      )               , allocatable, dimension(:) :: order
+    integer                                                        , allocatable, dimension(:) :: countDistinct
+    type            (rootFinder                    )                                           :: finder
     type            (mergerTree                    )                                           :: tree
     type            (treeNode                      ), pointer                                  :: node
     class           (nodeComponentBasic            ), pointer                                  :: basic
-    integer                                                                                    :: indexStart               , i
+    integer                                                                                    :: indexStart   , i           , &
+         &                                                                                        distinctCount
     !$GLC attributes unused :: weight
 
-    if (.not.finderConstructed) then 
-       finder           =rootFinder(                                               &
-            &                       rootFunction       =massEnclosed             , &
-            &                       toleranceAbsolute  =1.0d-6                   , &
-            &                       toleranceRelative  =1.0d-6                   , &
-            &                       rangeExpandUpward  =2.0d+0                   , &
-            &                       rangeExpandDownward=0.5d+0                   , &
-            &                       rangeExpandType    =rangeExpandMultiplicative  &
-            &                      )
-       finderConstructed=.true.
-    end if
-    ! Restart the random number sequence.
+    ! Build the root finder. This is done on every call (not once, and saved) because the root function is an internal procedure,
+    ! which accesses variables of this host instance. A procedure pointer to it becomes undefined once this host returns, so a
+    ! finder saved from an earlier call would call it in the context of that earlier (and no longer existing) instance.
+    finder=rootFinder(                                               &
+         &            rootFunction       =massEnclosed             , &
+         &            toleranceAbsolute  =1.0d-6                   , &
+         &            toleranceRelative  =1.0d-6                   , &
+         &            rangeExpandUpward  =2.0d+0                   , &
+         &            rangeExpandDownward=0.5d+0                   , &
+         &            rangeExpandType    =rangeExpandMultiplicative  &
+         &           )
+    ! Create a random number generator for the temporary tree. Its sequence is restarted on each evaluation of the root function.
     tree%index=1
     allocate(tree%randomNumberGenerator_,mold=self%randomNumberGenerator_)
     !$omp critical(mergerTreeConstructBuildMassesFixedDeepCopyReset)
@@ -245,46 +252,64 @@ contains
     <deepCopyFinalize variables="tree%randomNumberGenerator_"/>
     !!]
     !$omp end critical(mergerTreeConstructBuildMassesFixedDeepCopyReset)
-    call tree%randomNumberGenerator_%seedSet(seed=tree%index,offset=.true.)
     node          => treeNode      (hostTree  =tree  )
     tree%nodeBase => node
     basic         => node    %basic(autoCreate=.true.)
     call basic%timeSet            (time)
     call basic%timeLastIsolatedSet(time)
+    ! Convert masses to virial masses where they are defined within a radius. The converted masses are kept in a local array, so
+    ! that the masses given (which are the targets of the root finding) remain unchanged.
+    massVirial=self%massTree
     do i=1,size(self%treeCount)
        if (self%radiusTree(i) > 0.0d0) then
           ! Set the halo mass.
           call Calculations_Reset(node)
-          ! Convert masses to virial masses.        
-          self%massTree(i)=finder%find(rootGuess=self%massTree(i))
+          ! Convert masses to virial masses.
+          massVirial(i)=finder%find(rootGuess=self%massTree(i))
        end if
     end do
     call tree%destroy()
-    allocate(mass       (sum(self%treeCount)))
-    allocate(massMinimum(sum(self%treeCount)))
-    allocate(massMaximum(sum(self%treeCount)))
-    indexStart=1
-    do i=1,size(self%treeCount)
-       mass      (indexStart:indexStart+self%treeCount(i)-1)=+self%massTree (i)
-       indexStart                                           =+self%treeCount(i) &
-            &                                                +indexStart
-    end do
-    call sort(mass)
-    indexStart=1
-    do i=1,size(self%treeCount)
-       massMinimum(indexStart:indexStart+self%treeCount(i)-1)=+self%massTree (i)/sqrt(1.0d0+self%massIntervalFractional)
-       massMaximum(indexStart:indexStart+self%treeCount(i)-1)=+self%massTree (i)*sqrt(1.0d0+self%massIntervalFractional)
-       if (i > 1 .and. massMinimum(indexStart) < massMaximum(indexStart-1)) then
-          massMinimum(indexStart                    :indexStart+self%treeCount(i)-1)=sqrt(                    &
-               &                                                                          +self%massTree(i-1) &
-               &                                                                          *self%massTree(i  ) &
-               &                                                                         )
-          massMaximum(indexStart-self%treeCount(i-1):indexStart                  -1)=sqrt(                    &
-               &                                                                          +self%massTree(i-1) &
-               &                                                                          *self%massTree(i  ) &
-               &                                                                         )
+    ! Sort the masses into ascending order, combining any repeated masses into a single entry. The mass intervals are built in
+    ! this order below, so that the interval of each mass is truncated only against those of the adjacent distinct masses, and
+    ! the build class (which pairs each mass with its interval, and shares an interval between trees of identical mass) receives
+    ! masses and intervals in matching order.
+    order=sortIndex(massVirial)
+    allocate(massDistinct (size(massVirial)))
+    allocate(countDistinct(size(massVirial)))
+    distinctCount=0
+    do i=1,size(order)
+       if (self%treeCount(order(i)) <= 0) cycle
+       if (distinctCount > 0) then
+          if (massVirial(order(i)) == massDistinct(distinctCount)) then
+             countDistinct(distinctCount)=countDistinct(distinctCount)+self%treeCount(order(i))
+             cycle
+          end if
        end if
-       indexStart=+self%treeCount(i)+indexStart
+       distinctCount               =distinctCount           +1
+       massDistinct (distinctCount)=massVirial    (order(i))
+       countDistinct(distinctCount)=self%treeCount(order(i))
+    end do
+    allocate(mass       (sum(countDistinct(1:distinctCount))))
+    allocate(massMinimum(sum(countDistinct(1:distinctCount))))
+    allocate(massMaximum(sum(countDistinct(1:distinctCount))))
+    indexStart=1
+    do i=1,distinctCount
+       mass       (indexStart:indexStart+countDistinct(i)-1)=+massDistinct(i)
+       massMinimum(indexStart:indexStart+countDistinct(i)-1)=+massDistinct(i)/sqrt(1.0d0+self%massIntervalFractional)
+       massMaximum(indexStart:indexStart+countDistinct(i)-1)=+massDistinct(i)*sqrt(1.0d0+self%massIntervalFractional)
+       if (i > 1) then
+          if (massMinimum(indexStart) < massMaximum(indexStart-1)) then
+             massMinimum(indexStart                   :indexStart+countDistinct(i)-1)=sqrt(                   &
+                  &                                                                        +massDistinct(i-1) &
+                  &                                                                        *massDistinct(i  ) &
+                  &                                                                       )
+             massMaximum(indexStart-countDistinct(i-1):indexStart                 -1)=sqrt(                   &
+                  &                                                                        +massDistinct(i-1) &
+                  &                                                                        *massDistinct(i  ) &
+                  &                                                                       )
+          end if
+       end if
+       indexStart=+countDistinct(i)+indexStart
     end do
     return
 
@@ -303,9 +328,14 @@ contains
       class           (massDistributionClass), pointer       :: massDistribution_
       double precision                                       :: massDark
 
-      call basic              %massSet           (massTree)
-      call self %nodeOperator_%nodeTreeInitialize(node    )
-      call self %nodeOperator_%nodeInitialize    (node    )
+      ! Restart the random number sequence. Node operators may draw random numbers when initializing the node (e.g. to add scatter
+      ! to some property), and these can change the mass enclosed within the radius. Restarting the sequence on each evaluation
+      ! ensures that the same random numbers are used for every trial mass, so that this function is a deterministic function of
+      ! the trial mass (as required for root finding), and that every mass is converted using the same random numbers.
+      call tree %randomNumberGenerator_%seedSet           (seed=tree%index,offset=.true.)
+      call basic                       %massSet           (massTree                     )
+      call self %nodeOperator_         %nodeTreeInitialize(node                         )
+      call self %nodeOperator_         %nodeInitialize    (node                         )
       call Calculations_Reset(node)
       massDistribution_ =>    node                                  %massDistribution    (massType=     massTypeDark   )
       massDark          =     massDistribution_                     %massEnclosedBySphere(         self%radiusTree  (i))

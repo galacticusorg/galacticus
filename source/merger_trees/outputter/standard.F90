@@ -25,9 +25,9 @@
 
   use :: Cosmology_Functions               , only : cosmologyFunctions   , cosmologyFunctionsClass
   use :: Galactic_Filters                  , only : galacticFilter       , galacticFilterClass
-  use :: IO_HDF5                           , only : hdf5File             , hdf5Group                , hdf5Dataset
+  use :: IO_HDF5                           , only : hdf5File             , hdf5Group                 , hdf5Dataset
   use :: Kind_Numbers                      , only : kind_int8
-  use :: Merger_Tree_Outputter_Buffer_Types, only : outputPropertyInteger, outputPropertyDouble     , propertyNameLengthMax
+  use :: Merger_Tree_Outputter_Buffer_Types, only : outputPropertyInteger, outputPropertyDouble      , propertyNameLengthMax
   use :: Node_Property_Extractors          , only : nodePropertyExtractor, nodePropertyExtractorClass
   use :: Locks                             , only : ompLock
 
@@ -110,6 +110,10 @@
     <restoreTo variables="outputsGroupOpened"                                                                                            state=".false."                    />
     <restoreTo variables="outputGroupsCount  , doublePropertiesWritten, integerPropertiesWritten, doubleBufferCount, integerBufferCount" state="0"                          />
     <restoreTo variables="doublePropertyCount, integerPropertyCount"                                                                     state="-1"                         />
+    <!-- The property names (in the excluded doubleProperty and integerProperty) are not stored, so the record of the output for -->
+    <!-- which they were established must be reset to force them to be re-established, as must the record of buffered output.  -->
+    <restoreTo variables="namesEstablishedOutputType, namesEstablishedCountInteger, namesEstablishedCountDouble"                         state="-1"                         />
+    <restoreTo variables="namesEstablishedIndexOutput, indexOutputBuffered"                                                              state="-1_c_size_t"                />
     <restoreTo variables="integerBufferSize  , doubleBufferSize"                                                                         state="standardBufferSizeIncrement"/>
     <exclude   variables="doubleProperty     , integerProperty        , outputGroups"                                                                                       />
    </stateStorable>
@@ -120,7 +124,9 @@
      Implementation of the standard merger tree outputter.
      !!}
      private
-     logical                                                                   :: outputReferences
+     logical                                                                   :: outputReferences                     , outputComponentProperties
+     integer                                                                   :: countNodesBuffered
+     integer         (c_size_t                    )                            :: indexOutputBuffered
      type            (varying_string              )                            :: outputsGroupName
      type            (hdf5Group                   )                            :: outputsGroup
      logical                                                                   :: outputsGroupOpened
@@ -130,6 +136,11 @@
      integer                                                                   :: doubleBufferCount                    , integerBufferCount
      integer                                                                   :: doubleScalarCount                    , integerScalarCount
      integer                                                                   :: integerBufferSize                    , doubleBufferSize
+     ! State recording for which output, output type, and property counts the names (and other metadata) of properties were last
+     ! established when outputting individual nodes, allowing that (possibly expensive) step to be skipped for subsequent nodes.
+     integer         (c_size_t                    )                            :: namesEstablishedIndexOutput
+     integer                                                                   :: namesEstablishedOutputType           , namesEstablishedCountInteger, &
+          &                                                                       namesEstablishedCountDouble
      type            (outputPropertyInteger       ), allocatable, dimension(:) :: integerProperty
      type            (outputPropertyDouble        ), allocatable, dimension(:) :: doubleProperty
      type            (outputGroup                 ), allocatable, dimension(:) :: outputGroups
@@ -139,16 +150,17 @@
    contains
      !![
      <methods docformat="rst">
-       <method description="Make an group in the Galacticus file in which to store ``tree``." method="makeGroup"             />
-       <method description="Dump the contents of the integer properties buffer to the Galacticus output file."    method="dumpIntegerBuffer"     />
-       <method description="Dump the contents of the double properties buffer to the Galacticus output file."     method="dumpDoubleBuffer"      />
-       <method description="Extend the size of the integer buffer."                                          method="extendIntegerBuffer"   />
-       <method description="Extend the size of the double buffer."                                           method="extendDoubleBuffer"    />
-       <method description="Count up the number of properties that will be output."                          method="propertiesCount"       />
-       <method description="Allocate buffers for storage of properties."                                     method="buffersAllocate"       />
-       <method description="Set names for the properties."                                                   method="propertyNamesEstablish"/>
-       <method description="Create a group in which to store this output."                                   method="outputGroupCreate"     />
-       <method description="Perform output of a single node."                                                method="output"                />
+       <method description="Make an group in the Galacticus file in which to store ``tree``."                  method="makeGroup"             />
+       <method description="Dump the contents of the integer properties buffer to the Galacticus output file." method="dumpIntegerBuffer"     />
+       <method description="Dump the contents of the double properties buffer to the Galacticus output file."  method="dumpDoubleBuffer"      />
+       <method description="Extend the size of the integer buffer."                                            method="extendIntegerBuffer"   />
+       <method description="Extend the size of the double buffer."                                             method="extendDoubleBuffer"    />
+       <method description="Count up the number of properties that will be output."                            method="propertiesCount"       />
+       <method description="Write to file any properties of individually output nodes which remain buffered."  method="buffersFlush"          />
+       <method description="Allocate buffers for storage of properties."                                       method="buffersAllocate"       />
+       <method description="Set names for the properties."                                                     method="propertyNamesEstablish"/>
+       <method description="Create a group in which to store this output."                                     method="outputGroupCreate"     />
+       <method description="Perform output of a single node."                                                  method="output"                />
      </methods>
      !!]
      final     ::                           standardDestructor
@@ -164,6 +176,9 @@
      procedure :: propertyNamesEstablish => standardPropertyNamesEstablish
      procedure :: outputGroupCreate      => standardOutputGroupCreate
      procedure :: output                 => standardOutput
+     procedure :: buffersFlush           => standardBuffersFlush
+     procedure :: finalize               => standardFinalize
+     procedure :: reduce                 => standardReduce
   end type mergerTreeOutputterStandard
 
   interface mergerTreeOutputterStandard
@@ -187,7 +202,8 @@ contains
     class  (galacticFilterClass        ), pointer       :: galacticFilter_
     class  (cosmologyFunctionsClass    ), pointer       :: cosmologyFunctions_
     class  (nodePropertyExtractorClass ), pointer       :: nodePropertyExtractor_
-    logical                                             :: outputReferences
+    logical                                             :: outputReferences      , outputComponentProperties
+    integer                                             :: countNodesBuffered
     type   (varying_string             )                :: outputsGroupName
 
     !![
@@ -207,11 +223,38 @@ contains
       Specifies whether or not references to individual merger tree datasets should be output.
       </description>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>outputComponentProperties</name>
+      <source>parameters</source>
+      <defaultValue>.true.</defaultValue>
+      <description>
+      Specifies whether the properties of node components (masses, radii, abundances, and so on, as defined by each component
+      implementation) are output. If false, only the properties given by the ``nodePropertyExtractor`` are output. This is
+      useful when postprocessing galaxies with the :galacticus-class:`taskPostprocessOutputs` task, for which node components
+      are only partially reconstructed, so that their properties would duplicate (or misrepresent) those in the original
+      output.
+      </description>
+    </inputParameter>
+    <inputParameter docformat="rst">
+      <name>countNodesBuffered</name>
+      <source>parameters</source>
+      <defaultValue>1</defaultValue>
+      <description>
+      The number of nodes, output individually (as opposed to as part of a tree), whose properties are accumulated before being
+      written to file. The default of 1 writes the properties of each such node as soon as it is output. A larger value reduces
+      the number of writes made, which can substantially speed output of large numbers of individual nodes, but means that the
+      order in which nodes are written is no longer the order in which they were output when more than one thread is writing,
+      so that any extra output made for each node by other classes will not be aligned with these properties. Properties which
+      remain buffered are written when the outputter is finalized or reduced, so a value greater than 1 must be used only where
+      one of those is guaranteed to occur for every copy of the outputter (as it is for the
+      :galacticus-class:`taskPostprocessOutputs` task).
+      </description>
+    </inputParameter>
     <objectBuilder class="galacticFilter"        name="galacticFilter_"        source="parameters"/>
     <objectBuilder class="cosmologyFunctions"    name="cosmologyFunctions_"    source="parameters"/>
     <objectBuilder class="nodePropertyExtractor" name="nodePropertyExtractor_" source="parameters"/>
     !!]
-    self=mergerTreeOutputterStandard(outputsGroupName,outputReferences,galacticFilter_,cosmologyFunctions_,nodePropertyExtractor_)
+    self=mergerTreeOutputterStandard(outputsGroupName,outputReferences,outputComponentProperties,countNodesBuffered,galacticFilter_,cosmologyFunctions_,nodePropertyExtractor_)
     !![
     <inputParametersValidate source="parameters"   />
     <objectDestructor name="galacticFilter_"       />
@@ -221,7 +264,7 @@ contains
     return
   end function standardConstructorParameters
 
-  function standardConstructorInternal(outputsGroupName,outputReferences,galacticFilter_,cosmologyFunctions_,nodePropertyExtractor_) result(self)
+  function standardConstructorInternal(outputsGroupName,outputReferences,outputComponentProperties,countNodesBuffered,galacticFilter_,cosmologyFunctions_,nodePropertyExtractor_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`mergerTreeOutputterStandard` merger tree outputter class.
     !!}
@@ -231,23 +274,29 @@ contains
     class  (galacticFilterClass        ), intent(in   ), target :: galacticFilter_
     class  (cosmologyFunctionsClass    ), intent(in   ), target :: cosmologyFunctions_
     class  (nodePropertyExtractorClass ), intent(in   ), target :: nodePropertyExtractor_
-    logical                             , intent(in   )         :: outputReferences
+    logical                             , intent(in   )         :: outputReferences      , outputComponentProperties
+    integer                             , intent(in   )         :: countNodesBuffered
     !![
-    <constructorAssign variables="outputsGroupName, outputReferences, *galacticFilter_, *cosmologyFunctions_, *nodePropertyExtractor_"/>
+    <constructorAssign variables="outputsGroupName, outputReferences, outputComponentProperties, countNodesBuffered, *galacticFilter_, *cosmologyFunctions_, *nodePropertyExtractor_"/>
     !!]
 
-    self%outputsGroupOpened      =.false.
-    self%outputGroupsCount       = 0
-    self%doublePropertyCount     =-1
-    self%integerPropertyCount    =-1
-    self%doubleScalarCount       =-1
-    self%integerScalarCount      =-1
-    self%doublePropertiesWritten = 0
-    self%integerPropertiesWritten= 0
-    self%doubleBufferCount       = 0
-    self%integerBufferCount      = 0
-    self%integerBufferSize       =standardBufferSizeIncrement
-    self%doubleBufferSize        =standardBufferSizeIncrement
+    self%outputsGroupOpened          =.false.
+    self%outputGroupsCount           = 0
+    self%doublePropertyCount         =-1
+    self%integerPropertyCount        =-1
+    self%doubleScalarCount           =-1
+    self%integerScalarCount          =-1
+    self%doublePropertiesWritten     = 0
+    self%integerPropertiesWritten    = 0
+    self%doubleBufferCount           = 0
+    self%integerBufferCount          = 0
+    self%indexOutputBuffered         =-1_c_size_t
+    self%namesEstablishedIndexOutput =-1_c_size_t
+    self%namesEstablishedOutputType  =-1
+    self%namesEstablishedCountInteger=-1
+    self%namesEstablishedCountDouble =-1
+    self%integerBufferSize           =standardBufferSizeIncrement
+    self%doubleBufferSize            =standardBufferSizeIncrement
     allocate(self%integerProperty(0))
     allocate(self% doubleProperty(0))
     !$omp critical(mergerTreeOutputterStandardInitialize)
@@ -278,13 +327,15 @@ contains
     !!{RST
     Write properties of nodes in ``tree`` to the Galacticus output file.
     !!}
-    use            :: Error              , only : Error_Report
-    use            :: Galacticus_Nodes   , only : mergerTree              , nodeComponentBasic, treeNode
-    use            :: HDF5               , only : hsize_t
-    use            :: HDF5_Access        , only : hdf5Access
-    use            :: IO_HDF5            , only : hdf5File
-    use, intrinsic :: ISO_C_Binding      , only : c_size_t
-    use            :: Merger_Tree_Walkers, only : mergerTreeWalkerAllNodes
+    use            :: Error                           , only : Error_Report
+    use            :: Galacticus_Nodes                , only : mergerTree              , nodeComponentBasic, treeNode
+    use            :: HDF5                            , only : hsize_t
+    use            :: HDF5_Access                     , only : hdf5Access
+    use            :: IO_HDF5                         , only : hdf5File
+    use, intrinsic :: ISO_C_Binding                   , only : c_size_t
+    use            :: Merger_Tree_Walkers             , only : mergerTreeWalkerAllNodes
+    use            :: Numerical_Constants_Astronomical, only : megaParsec
+    use            :: Units_MetaData                  , only : unitType
     implicit none
     class           (mergerTreeOutputterStandard   ), intent(inout)           :: self
     type            (mergerTree                    ), intent(inout), target   :: tree
@@ -302,6 +353,8 @@ contains
     <optionalArgument name="outputType" defaultsTo="outputGroupTypeTree"/>
     !!]
     
+    ! Write any properties of individually output nodes which remain buffered.
+    call self%buffersFlush()
     ! Create an output group.
     call self%outputGroupCreate(indexOutput,time,outputType_)
     ! Iterate over trees.
@@ -318,6 +371,8 @@ contains
           call self%buffersAllocate        (indexOutput)
           ! Get names for all properties to be output.
           call self%propertyNamesEstablish(time,node)
+          ! Names established here must not be assumed to remain valid for any subsequent output of individual nodes.
+          self%namesEstablishedIndexOutput=-1_c_size_t
           ! Loop over all nodes in the tree.
           self%integerPropertiesWritten=0
           self%doublePropertiesWritten =0
@@ -344,12 +399,13 @@ contains
           if (.not.treeLock%ownedByThread()) call treeLock%set()
           !$ call hdf5Access%set()
           referenceLength(1)=max(self%integerPropertiesWritten,self%doublePropertiesWritten)
-          ! Take the extent from a dataset handle already held open for this output, rather than probing for and re-opening the
-          ! dataset. The extent is read from the file through the handle, so it reflects the appends made by every thread, not
-          ! only this one.
-          extentWritten=standardDatasetExtent(self%outputGroups(indexOutput)%integerDataset,self%integerPropertyCount)
-          if (extentWritten < 0_hsize_t) &
-               & extentWritten=standardDatasetExtent(self%outputGroups(indexOutput)%doubleDataset,self%doublePropertyCount)
+          ! Find the extent of the node data written to this output. The extent is read from the file, so it reflects the appends
+          ! made by every thread, not only this one.
+          extentWritten=-1_hsize_t
+          if (                                self%integerPropertyCount > 0) &
+               & extentWritten=standardDatasetExtent(self%outputGroups(indexOutput)%integerDataset,self%outputGroups(indexOutput)%nodeDataGroup,self%integerProperty(1)%name)
+          if (extentWritten < 0_hsize_t .and. self% doublePropertyCount > 0) &
+               & extentWritten=standardDatasetExtent(self%outputGroups(indexOutput)% doubleDataset,self%outputGroups(indexOutput)%nodeDataGroup,self% doubleProperty(1)%name)
           if (extentWritten < 0_hsize_t) then
              ! Datasets do not yet exist therefore the start reference must be zero.
              referenceStart(1)=0
@@ -374,12 +430,12 @@ contains
           end if
           ! Store the start position and length of the node data for this tree, along with its volume weight. These go through
           ! handles held open for the lifetime of the output group, as the property datasets do.
-          call standardDatasetsAllocate           (self%outputGroups(indexOutput)%treeDataset,treeDatasetsCount                                                                                                                       )
-          call standardTreeDatasetAppendInteger8  (self%outputGroups(indexOutput)            ,treeDatasetIndexIndex ,[currentTree%index]                        ,"mergerTreeIndex"     ,"Index of each merger tree."                   )
-          call standardTreeDatasetAppendInteger8  (self%outputGroups(indexOutput)            ,treeDatasetIndexStart ,referenceStart                             ,"mergerTreeStartIndex","Index in nodeData datasets at which each merger tree begins.")
-          call standardTreeDatasetAppendInteger8  (self%outputGroups(indexOutput)            ,treeDatasetIndexCount ,referenceLength                            ,"mergerTreeCount"     ,"Number of nodes in nodeData datasets for each merger tree."  )
-          call standardTreeDatasetAppendDouble    (self%outputGroups(indexOutput)            ,treeDatasetIndexWeight,[currentTree%volumeWeight                 ],"mergerTreeWeight"    ,"Number density of each tree [Mpc⁻³]."         )
-          call standardTreeDatasetAppendInteger8  (self%outputGroups(indexOutput)            ,treeDatasetIndexSeed  ,[currentTree%randomNumberGenerator_%seed()],"mergerTreeSeed"      ,"Random number seed of each merger tree."      )
+          call standardDatasetsAllocate           (self%outputGroups(indexOutput)%treeDataset,treeDatasetsCount                                                                                                                                                                                                    )
+          call standardTreeDatasetAppendInteger8  (self%outputGroups(indexOutput)            ,treeDatasetIndexIndex ,[currentTree%index]                        ,"mergerTreeIndex"     ,"Index of each merger tree."                                                                                               )
+          call standardTreeDatasetAppendInteger8  (self%outputGroups(indexOutput)            ,treeDatasetIndexStart ,referenceStart                             ,"mergerTreeStartIndex","Index in nodeData datasets at which each merger tree begins."                                                             )
+          call standardTreeDatasetAppendInteger8  (self%outputGroups(indexOutput)            ,treeDatasetIndexCount ,referenceLength                            ,"mergerTreeCount"     ,"Number of nodes in nodeData datasets for each merger tree."                                                               )
+          call standardTreeDatasetAppendDouble    (self%outputGroups(indexOutput)            ,treeDatasetIndexWeight,[currentTree%volumeWeight                 ],"mergerTreeWeight"    ,"Number density of each tree [Mpc⁻³]."                        ,units=unitType(1.0d0/megaParsec**3,'Mpc⁻³','Mpc^-3',.true.))
+          call standardTreeDatasetAppendInteger8  (self%outputGroups(indexOutput)            ,treeDatasetIndexSeed  ,[currentTree%randomNumberGenerator_%seed()],"mergerTreeSeed"      ,"Random number seed of each merger tree."                                                                                  )
           !$ call hdf5Access%unset()
           if (treeLock%ownedByThread()) call treeLock%unset()
        end if
@@ -400,25 +456,83 @@ contains
     integer(c_size_t                      ), intent(in   )           :: indexOutput
     type   (enumerationOutputGroupTypeType), intent(in   ), optional :: outputType
     class  (nodeComponentBasic            ), pointer                 :: basic
+    integer                                                          :: countIntegerPrevious, countDoublePrevious, &
+         &                                                              countInteger        , countDouble
     !![
     <optionalArgument name="outputType" defaultsTo="outputGroupTypeNode"/>
     !!]
 
+    ! Write any buffered properties of nodes which were output to a different output.
+    if (self%indexOutputBuffered /= indexOutput) call self%buffersFlush()
     ! Create an output group.
     basic => node%basic()
     call self%outputGroupCreate(indexOutput,basic%time(),outputType_)
     ! Initialize output buffers.
     ! Count up the number of properties to be output.
-    call self%propertiesCount       (basic%time(),node)
+    countIntegerPrevious=self%integerPropertyCount
+    countDoublePrevious =self% doublePropertyCount
+    call self%propertiesCount(basic%time(),node)
+    if     (                                                     &
+         &   self%indexOutputBuffered  >= 0_c_size_t             &
+         &  .and.                                                &
+         &   (                                                   &
+         &     self%integerPropertyCount /= countIntegerPrevious &
+         &    .or.                                               &
+         &     self% doublePropertyCount /= countDoublePrevious  &
+         &   )                                                   &
+         & ) then
+       ! The number of properties has changed while properties of previously output nodes remain buffered. Write those, using
+       ! the numbers of properties with which they were buffered.
+       countInteger             =self%integerPropertyCount
+       countDouble              =self% doublePropertyCount
+       self%integerPropertyCount=countIntegerPrevious
+       self% doublePropertyCount=countDoublePrevious
+       call self%buffersFlush()
+       self%integerPropertyCount=countInteger
+       self% doublePropertyCount=countDouble
+    end if
     ! Ensure buffers are allocated for temporary property storage.
-    call self%buffersAllocate       (indexOutput      )
-    ! Get names for all properties to be output.
-    call self%propertyNamesEstablish(basic%time(),node)
+    call self%buffersAllocate(indexOutput)
+    ! Get names for all properties to be output. The names, descriptions, units, and other metadata of properties are used only
+    ! when the datasets to which they are written are first created, so need be established only once for each output. As
+    ! establishing them can be expensive (an SED, for example, has a description for each wavelength), and as this function is
+    ! called for each individual node output, they are re-established only if the output, type of output, or number of properties
+    ! has changed since they were last established.
+    if     (                                                                &
+         &   self%namesEstablishedIndexOutput  /= indexOutput               &
+         &  .or.                                                            &
+         &   self%namesEstablishedOutputType   /= outputType_%ID            &
+         &  .or.                                                            &
+         &   self%namesEstablishedCountInteger /= self%integerPropertyCount &
+         &  .or.                                                            &
+         &   self%namesEstablishedCountDouble  /= self%doublePropertyCount  &
+         & ) then
+       call self%propertyNamesEstablish(basic%time(),node)
+       self%namesEstablishedIndexOutput =indexOutput
+       self%namesEstablishedOutputType  =outputType_%ID
+       self%namesEstablishedCountInteger=self%integerPropertyCount
+       self%namesEstablishedCountDouble =self%doublePropertyCount
+    end if
     self%integerPropertiesWritten=0
     self%doublePropertiesWritten =0
     ! Perform our output.
     call self%output(node,indexOutput,basic%time(),outputType_)
-    ! Finished output.
+    ! Finished output. Write the properties to file once sufficiently many nodes have been accumulated.
+    self%indexOutputBuffered=indexOutput
+    if (max(self%integerBufferCount,self%doubleBufferCount) >= self%countNodesBuffered) call self%buffersFlush()
+    ! Ensure that the lock is released, as it may have been acquired while performing extra output for the node.
+    if (treeLock%ownedByThread()) call treeLock%unset()
+    return
+  end subroutine standardOutputNode
+
+  subroutine standardBuffersFlush(self)
+    !!{RST
+    Write to file any properties of individually output nodes which remain buffered.
+    !!}
+    implicit none
+    class(mergerTreeOutputterStandard), intent(inout) :: self
+
+    if (self%indexOutputBuffered < 0_c_size_t) return
     if     (                                                                     &
          &   (                                                                   &
          &     (self%integerPropertyCount > 0 .and. self%integerBufferCount > 0) &
@@ -428,11 +542,37 @@ contains
          &  .and.                                                                &
          &   .not.treeLock%ownedByThread()                                       &
          & ) call treeLock%set()
-    if (self%integerPropertyCount > 0 .and. self%integerBufferCount > 0) call self%dumpIntegerBuffer(indexOutput)
-    if (self% doublePropertyCount > 0 .and. self% doubleBufferCount > 0) call self%dumpDoubleBuffer (indexOutput)
+    if (self%integerPropertyCount > 0 .and. self%integerBufferCount > 0) call self%dumpIntegerBuffer(self%indexOutputBuffered)
+    if (self% doublePropertyCount > 0 .and. self% doubleBufferCount > 0) call self%dumpDoubleBuffer (self%indexOutputBuffered)
     if (treeLock%ownedByThread()) call treeLock%unset()
+    self%indexOutputBuffered=-1_c_size_t
     return
-  end subroutine standardOutputNode
+  end subroutine standardBuffersFlush
+
+  subroutine standardFinalize(self)
+    !!{RST
+    Finalize output, writing to file any properties of individually output nodes which remain buffered.
+    !!}
+    implicit none
+    class(mergerTreeOutputterStandard), intent(inout) :: self
+
+    call self%buffersFlush()
+    return
+  end subroutine standardFinalize
+
+  subroutine standardReduce(self,reduced)
+    !!{RST
+    Reduce the object onto another object of the class. Properties are written to file directly, so reduction requires only
+    that any properties of individually output nodes which remain buffered are written.
+    !!}
+    implicit none
+    class(mergerTreeOutputterStandard), intent(inout) :: self
+    class(mergerTreeOutputterClass   ), intent(inout) :: reduced
+    !$GLC attributes unused :: reduced
+
+    call self%buffersFlush()
+    return
+  end subroutine standardReduce
 
   subroutine standardOutput(self,node,indexOutput,time,outputType)
     !!{RST
@@ -492,7 +632,8 @@ contains
           ! Populate the output buffers with properties. We first populate with any "extra" properties that may be
           ! being computed, and then call the standard treeNode output method to populate with all "standard"
           ! properties.
-          call node%output(integerProperty,self%integerBufferCount,self%integerProperty,doubleProperty,self%doubleBufferCount,self%doubleProperty,time,instance)
+          if (self%outputComponentProperties) &
+               & call node%output(integerProperty,self%integerBufferCount,self%integerProperty,doubleProperty,self%doubleBufferCount,self%doubleProperty,time,instance)
           ! Handle any extracted properties.
           select type (extractor_ => self%nodePropertyExtractor_)
           type  is (nodePropertyExtractorNull         )
@@ -1082,7 +1223,7 @@ contains
 
     self%integerPropertyCount=0
     self%doublePropertyCount =0
-    call node%outputCount(self%integerPropertyCount,self%doublePropertyCount,time)
+    if (self%outputComponentProperties) call node%outputCount(self%integerPropertyCount,self%doublePropertyCount,time)
     self%integerScalarCount=self%integerPropertyCount
     self% doubleScalarCount=self% doublePropertyCount
     ! Handle extracted properties.
@@ -1178,21 +1319,25 @@ contains
           if (allocated(self%doubleProperty (i)%metaDataRank1)) deallocate(self%doubleProperty (i)%metaDataRank1)
           allocate(self%doubleProperty (i)%metaDataRank0)
           allocate(self%doubleProperty (i)%metaDataRank1)
+          ! Column descriptors are set below only for properties which have them, so clear any left by a property which previously
+          ! occupied this position.
+          if (allocated(self%doubleProperty (i)%rank1Descriptors     )) deallocate(self%doubleProperty (i)%rank1Descriptors     )
+          if (allocated(self%doubleProperty (i)%rank1DescriptorValues)) deallocate(self%doubleProperty (i)%rank1DescriptorValues)
           self%doubleProperty (i)%metaDataRank0=     doubleDictionary()
           self%doubleProperty (i)%metaDataRank1=rank1DoubleDictionary()
        end do
     end if
     integerProperty=0
     doubleProperty =0
-    call node%outputNames(integerProperty,self%integerProperty,doubleProperty,self%doubleProperty,time)
+    if (self%outputComponentProperties) call node%outputNames(integerProperty,self%integerProperty,doubleProperty,self%doubleProperty,time)
     ! Handle extracted properties.
     select type (extractor_ => self%nodePropertyExtractor_)
     type is (nodePropertyExtractorNull)
        ! Null extractor - simply ignore.
     class is (nodePropertyExtractorScalar       )
        ! Scalar property extractor - get the name, description, and units.
-       self%doubleProperty (doubleProperty +1                                                                 )%name      =extractor_%name        (                       )
-       self%doubleProperty (doubleProperty +1                                                                 )%comment   =extractor_%description (                       )
+       self%doubleProperty (doubleProperty +1                                                                 )%name      =extractor_%name       (                       )
+       self%doubleProperty (doubleProperty +1                                                                 )%comment   =extractor_%description(                       )
        self%doubleProperty (doubleProperty +1                                                                 )%units     =extractor_%units      (                       )
        call    extractor_%metaData(node      ,self%doubleProperty (doubleProperty +1)%metaDataRank0,self%doubleProperty (doubleProperty +1)%metaDataRank1)
        doubleProperty =doubleProperty +1
@@ -1222,7 +1367,7 @@ contains
           call extractor_%columnDescriptions(self%doubleProperty(doubleProperty+i)%rank1Descriptors,self%doubleProperty(doubleProperty+i)%rank1DescriptorValues,self%doubleProperty(doubleProperty+i)%rank1DescriptorComment,self%doubleProperty(doubleProperty+i)%rank1DescriptorUnits,time)
        end do
        do i=1,extractor_%elementCount(                   time)
-          call extractor_%metaData(node,i     ,self%doubleProperty (doubleProperty +i)%metaDataRank0,self%doubleProperty (doubleProperty +1)%metaDataRank1)
+          call extractor_%metaData(node,i     ,self%doubleProperty (doubleProperty +i)%metaDataRank0,self%doubleProperty (doubleProperty +i)%metaDataRank1)
        end do
        doubleProperty =doubleProperty +extractor_%elementCount(time)
        deallocate(namesTmp       )
@@ -1264,7 +1409,7 @@ contains
        self%integerProperty(integerProperty+1:integerProperty+extractor_%elementCount(                   time))%comment  =descriptionsTmp
        self%integerProperty(integerProperty+1:integerProperty+extractor_%elementCount(                   time))%units    =extractor_%units      (                   time)
        do i=1,extractor_%elementCount(                   time)
-          call extractor_%metaData(node,i     ,self%integerProperty(integerProperty+i)%metaDataRank0,self%integerProperty(integerProperty+1)%metaDataRank1)
+          call extractor_%metaData(node,i     ,self%integerProperty(integerProperty+i)%metaDataRank0,self%integerProperty(integerProperty+i)%metaDataRank1)
        end do
        integerProperty=integerProperty+extractor_%elementCount(time)
        deallocate(namesTmp       )
@@ -1375,12 +1520,12 @@ contains
           self%outputGroupsCount=max(self%outputGroupsCount+standardOutputGroupsIncrement,(indexOutput/standardOutputGroupsIncrement+1)*standardOutputGroupsIncrement)
           allocate(self%outputGroups(self%outputGroupsCount))
           !![
-	  <workaround type="gfortran" PR="57696" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=57696" docformat="rst">
-	    <seeAlso type="gfortran" PR="124012" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=124012"/>
+	  <workaround type="gfortran" PR="93690" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=93690" docformat="rst">
+	    <seeAlso type="gfortran" PR="57696" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=57696"/>
 	    <description>
-	    Type-bound defined assignment not done because multiple part array references would occur in intermediate expressions.
-
-	    After removing the workaround for PRs 46897/57696, an ICE in `gimplify_var_or_parm_decl` is triggered (see the `seeAlso` above). So the workaround is left in place for now.
+	    In an intrinsic assignment of an array, gfortran does not call the type-bound defined assignment of a component unless
+	    that defined assignment is elemental, so the HDF5 objects held by the output groups would be copied without their
+	    defined assignment. The output groups are therefore assigned one element at a time, which calls ``outputGroupAssign``.
 	    </description>
 	  !!]
           do i=1,size(outputGroupsTemporary)
@@ -1431,10 +1576,11 @@ contains
        self%outputGroups(indexOutput)%doubleAttributesWritten =.false.
        ! Record the "type" of output for this group.
        call self%outputGroups(indexOutput)%hdf5Group%writeAttribute(enumerationOutputGroupTypeDecode(outputType,includePrefix=.false.),'outputType')
-       ! Add the time to this group. For trajectory output the group accumulates records spanning a range of times, so a single
-       ! time attribute would be meaningless - the time of each record is instead available on a per-record basis via the
-       ! `nodePropertyExtractorTime` property extractor.
-       if (outputType == outputGroupTypeTrajectory) then
+       ! Add the time to this group. For trajectory output the group accumulates records spanning a range of times, and for
+       ! lightcone output each node is output at the time at which it crosses the lightcone, so in either case a single time
+       ! attribute would be meaningless - the time of each record is instead available on a per-record basis via the
+       ! `nodePropertyExtractorTime` property extractor (and the redshift via `nodePropertyExtractorRedshift`).
+       if (outputType == outputGroupTypeTrajectory .or. outputType == outputGroupTypeLightcone) then
           call self%outputGroups(indexOutput)%hdf5Group%writeAttribute(gigaYear        ,'timeUnitInSI'          )
           call self%outputGroups(indexOutput)%hdf5Group%writeAttribute(megaParsec      ,'distanceUnitInSI'      )
        else
@@ -1468,8 +1614,16 @@ contains
     to%opened                  =from%opened
     to%hdf5Group               =from%hdf5Group
     to%nodeDataGroup           =from%nodeDataGroup
-    ! The held dataset handles are copied one element at a time, for the same reason that `standardOutputGroupCreate` copies the
-    ! output groups themselves one at a time - see the gfortran workaround recorded there.
+    !![
+    <workaround type="gfortran" PR="93690" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=93690" docformat="rst">
+      <seeAlso type="gfortran" PR="57696" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=57696"/>
+      <description>
+      gfortran does not call the type-bound defined assignment of a component in an intrinsic assignment of an array (PR
+      93690), nor of an allocatable component (PR 57696), so the held dataset handles are copied one element at a time. If
+      both were fixed, intrinsic assignment would do the work of this procedure and of ``outputDatasetAssign``.
+      </description>
+    </workaround>
+    !!]
     if (allocated(from%integerDataset)) then
        allocate(to%integerDataset(size(from%integerDataset)))
        do i=1,size(from%integerDataset)
@@ -1587,61 +1741,78 @@ contains
          &                      hdf5DataTypeInteger8                                    , &
          &                      [int(size(values),kind=hsize_t)]                          &
          &                     )
-    call outputGroup_%treeDataset(indexDataset)%dataset%writeDataset(                                                          &
-         &                                                                       values                                      , &
-         &                                                          appendTo    =.true.                                       , &
+    call outputGroup_%treeDataset(indexDataset)%dataset%writeDataset(                                                            &
+         &                                                                       values                                        , &
+         &                                                          appendTo    =.true.                                        , &
          &                                                          preExistedIn=outputGroup_%treeDataset(indexDataset)%written  &
          &                                                         )
     outputGroup_%treeDataset(indexDataset)%written=.true.
     return
   end subroutine standardTreeDatasetAppendInteger8
 
-  subroutine standardTreeDatasetAppendDouble(outputGroup_,indexDataset,values,name,comment)
+  subroutine standardTreeDatasetAppendDouble(outputGroup_,indexDataset,values,name,comment,units)
     !!{RST
-    Append to one of the per-tree scalar double precision datasets of ``outputGroup_``, through a handle held open for it. Must be
-    called with ``hdf5Access`` held.
+    Append to one of the per-tree scalar double precision datasets of ``outputGroup_``, through a handle held open for it. If
+    ``units`` is given, it is written as the ``units`` attribute of the dataset when the dataset is created. Must be called with
+    ``hdf5Access`` held.
     !!}
-    use :: HDF5   , only : hsize_t
-    use :: IO_HDF5, only : hdf5DataTypeDouble
+    use :: HDF5          , only : hsize_t
+    use :: IO_HDF5       , only : hdf5DataTypeDouble
+    use :: Units_MetaData, only : unitType
     implicit none
-    type            (outputGroup), intent(inout)                :: outputGroup_
-    integer                      , intent(in   )                :: indexDataset
-    double precision             , intent(in   ), dimension(:  ) :: values
-    character       (len=*      ), intent(in   )                :: name        , comment
+    type            (outputGroup), intent(inout)                          :: outputGroup_
+    integer                      , intent(in   )                          :: indexDataset
+    double precision             , intent(in   ), dimension(:  )          :: values
+    character       (len=*      ), intent(in   )                          :: name        , comment
+    type            (unitType   ), intent(in   )                , optional :: units
 
-    call standardDatasetPrepare(                                                          &
-         &                      outputGroup_%treeDataset(indexDataset)                  , &
-         &                      outputGroup_%hdf5Group                                  , &
-         &                      name                                                    , &
-         &                      comment                                                 , &
-         &                      hdf5DataTypeDouble                                      , &
-         &                      [int(size(values),kind=hsize_t)]                          &
+    call standardDatasetPrepare(                                        &
+         &                      outputGroup_%treeDataset(indexDataset), &
+         &                      outputGroup_%hdf5Group                , &
+         &                      name                                  , &
+         &                      comment                               , &
+         &                      hdf5DataTypeDouble                    , &
+         &                      [int(size(values),kind=hsize_t)]        &
          &                     )
-    call outputGroup_%treeDataset(indexDataset)%dataset%writeDataset(                                                          &
-         &                                                                       values                                      , &
-         &                                                          appendTo    =.true.                                       , &
+    call outputGroup_%treeDataset(indexDataset)%dataset%writeDataset(                                                            &
+         &                                                                       values                                        , &
+         &                                                          appendTo    =.true.                                        , &
          &                                                          preExistedIn=outputGroup_%treeDataset(indexDataset)%written  &
          &                                                         )
+    if (present(units) .and. .not.outputGroup_%treeDataset(indexDataset)%written) &
+         & call outputGroup_%treeDataset(indexDataset)%dataset%writeAttribute(units,"units")
     outputGroup_%treeDataset(indexDataset)%written=.true.
     return
   end subroutine standardTreeDatasetAppendDouble
 
-  function standardDatasetExtent(datasets,propertyCount) result(extent_)
+  function standardDatasetExtent(datasets,nodeDataGroup,name) result(extent_)
     !!{RST
-    Return the extent of the first of ``datasets``, or a negative value if no handle is held for it - which is the case before
-    anything has been written to this output.
+    Return the number of nodes written to the dataset ``name`` in ``nodeDataGroup``, or a negative value if that dataset does not
+    yet exist. The extent is taken from the handle held in the first of ``datasets`` if that is open for this dataset. Otherwise
+    (as when this thread has not yet written to this output, although other threads may have) the dataset is opened to find its
+    extent. The extent is that along the final dimension of the dataset, along which nodes are appended - for a property which
+    is a rank-1 array, the first dimension is instead the length of that array.
     !!}
-    use :: HDF5, only : hsize_t
+    use :: HDF5   , only : hsize_t
+    use :: IO_HDF5, only : hdf5Dataset, hdf5Group
     implicit none
-    integer(kind=hsize_t )                                            :: extent_
-    type   (outputDataset), intent(inout), allocatable, dimension(:) :: datasets
-    integer               , intent(in   )                            :: propertyCount
+    integer  (kind=hsize_t )                                           :: extent_
+    type     (outputDataset), intent(inout), allocatable, dimension(:) :: datasets
+    type     (hdf5Group    ), intent(inout)                            :: nodeDataGroup
+    character(len=*        ), intent(in   )                            :: name
+    type     (hdf5Dataset  )                                           :: dataset_
 
     extent_=-1_hsize_t
-    if (propertyCount < 1       ) return
-    if (.not.allocated(datasets)) return
-    if (size(datasets) < 1      ) return
-    if (.not.datasets(1)%opened ) return
-    extent_=datasets(1)%dataset%size(1)
+    if (allocated(datasets)) then
+       if (size(datasets) > 0) then
+          if (datasets(1)%opened .and. trim(datasets(1)%name) == trim(name)) then
+             extent_=datasets(1)%dataset%size(datasets(1)%dataset%rank())
+             return
+          end if
+       end if
+    end if
+    if (.not.nodeDataGroup%hasDataset(name)) return
+    dataset_=nodeDataGroup%openDataset(name)
+    extent_ =dataset_%size(dataset_%rank())
     return
   end function standardDatasetExtent

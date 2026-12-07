@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- As cgmRamPressureOuterRadiusMinimum.xml, but with a non-default value of the
+     minimum CGM outer radius. -->
+<changes>
+  <change type="remove" path="nodeOperator/nodeOperator[@value='CGMOuterRadiusRamPressureStripping']/darkMatterHaloScale"/>
+  <change type="append" path="componentCGM">
+    <outerRadiusOverVirialRadiusMinimum value="0.3"/>
+  </change>
+  <change type="update" path="mergerTreeConstructor/fileName" value="testSuite/outputs/cgmRamPressureOuterRadiusMinimumTree.xml"/>
+  <change type="update" path="outputFileName" value="testSuite/outputs/cgmRamPressureOuterRadiusMinimumLarge.hdf5"/>
+</changes>

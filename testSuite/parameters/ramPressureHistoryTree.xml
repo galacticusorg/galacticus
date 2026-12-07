@@ -17,7 +17,7 @@
     <darkMatterProfile>
       <scale>0.0263</scale>
     </darkMatterProfile>
-    <hotHalo>
+    <CGM>
       <!-- Host CGM: supplies the ram pressure force on the satellite. Outer
            radius equals the host virial radius, so the host itself is in the
            ordinary regime. -->
@@ -25,7 +25,7 @@
       <mass>1.0e11</mass>
       <outerRadius>0.26312</outerRadius>
       <angularMomentum>1.0e11</angularMomentum>
-    </hotHalo>
+    </CGM>
   </node>
   <!-- Host halo at the final time (no growth: static universe, zero accretion). -->
   <node>
@@ -40,12 +40,12 @@
     <darkMatterProfile>
       <scale>0.0263</scale>
     </darkMatterProfile>
-    <hotHalo>
+    <CGM>
       <isInitialized>true</isInitialized>
       <mass>1.0e11</mass>
       <outerRadius>0.26312</outerRadius>
       <angularMomentum>1.0e11</angularMomentum>
-    </hotHalo>
+    </CGM>
   </node>
   <!-- Satellite, on an eccentric orbit inside the host virial radius. -->
   <node>
@@ -62,12 +62,12 @@
     <darkMatterProfile>
       <scale>0.0057</scale>
     </darkMatterProfile>
-    <hotHalo>
+    <CGM>
       <isInitialized>true</isInitialized>
       <mass>1.0e9</mass>
       <outerRadius>0.05671</outerRadius>
       <angularMomentum>1.0e9</angularMomentum>
-    </hotHalo>
+    </CGM>
     <satellite>
       <boundMass>1.0e10</boundMass>
       <tidalHeatingNormalized>0.0</tidalHeatingNormalized>

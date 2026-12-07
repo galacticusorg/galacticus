@@ -197,7 +197,7 @@ contains
           ! here is subsequently compiled and executed, its integrity is instead established by checking its content against the
           ! SHA-256 hash pinned below before it is compiled.
           fileNameSpectrumCode=inputPath(pathTypeDataDynamic)//"AGN_Spectrum/agn_spectrum.c"
-          call download("https://www.tapir.caltech.edu/~phopkins/Site/qlf_files/agn_spectrum.c",char(fileNameSpectrumCode),status=status,allowInsecure=.true.)
+          call download("https://www.tapir.caltech.edu/~phopkins/Site/qlf_files/agn_spectrum.c",char(fileNameSpectrumCode),retries=5,retryWait=60,status=status,allowInsecure=.true.)
           if (status /= 0 .or. .not.File_Exists(inputPath(pathTypeDataDynamic)//"AGN_Spectrum/agn_spectrum.c")) call Error_Report('failed to download agn_spectrum.c'//{introspection:location})
           ! Verify the integrity of the downloaded file. As the identity of the server can not be verified, this check is the only
           ! thing standing between an intercepted download and the compilation and execution of arbitrary code, so a mismatch is

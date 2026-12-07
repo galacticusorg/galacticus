@@ -41,6 +41,19 @@
   <nodeOperator name="nodeOperatorSatelliteMinimumDistance" docformat="rst">
     <description>
     A node operator class that tracks the minimum distance from the center that a satellite has ever reached in its current host halo.
+
+    With ``[relativeTo]=immediateHost`` the minimum is reset whenever the satellite moves to a new immediate host. With
+    ``[relativeTo]=isolatedHost`` it is reset only when the isolated halo in which the satellite orbits changes: when the
+    satellite (or any halo in its hierarchy of hosts) moves to a host in a different isolated halo, when its isolated host
+    itself merges into another halo (under a multi-level substructure hierarchy, the satellites of a merging halo remain its
+    satellites, but now orbit in a new isolated halo), or when a host in its hierarchy is promoted to be an isolated halo. On
+    reset the minimum is set to the current distance from the new isolated host. It is not reset when the satellite moves between
+    hosts within the same isolated halo (e.g. by sub-subhalo promotion), but the current distance is then included in the
+    minimum.
+
+    The minimum is updated at the end of each step in the evolution of the satellite, so is a lower limit only to the distances at
+    those times. For a satellite of a satellite, the distance depends on the positions of its hosts, which may have been evolved
+    to different times at that point.
     </description>
   </nodeOperator>
   !!]
@@ -49,12 +62,15 @@
      A node operator class that tracks the minimum distance from the center that a satellite has ever reached in its current host halo.
      !!}
      private
+     ! The isolatedHostID meta-property is non-zero once the minimum distance of a satellite is being tracked; zero indicates that
+     ! it must be (re)initialized to the current distance when the satellite is next evolved.
      integer                            :: satelliteDistanceMinimumID, isolatedHostID
      type   (enumerationRelativeToType) :: relativeTo
    contains
      !![
      <methods docformat="rst">
-       <method method="distanceRelative" description="Compute the distance to the center of the relevant host halo."/>
+       <method method="distanceRelative" description="Compute the distance to the center of the relevant host halo."                                                                                           />
+       <method method="satellitesReset"  description="Reset the minimum distances of all satellites (at all levels of the hierarchy) of a node, given the position of that node relative to its isolated host."/>
      </methods>
      !!]
      final     ::                              satelliteMinimumDistanceDestructor
@@ -62,6 +78,7 @@
      procedure :: nodesMerge                => satelliteMinimumDistanceNodesMerge
      procedure :: autoHook                  => satelliteMinimumDistanceAutoHook
      procedure :: distanceRelative          => satelliteMinimumDistanceDistanceRelative
+     procedure :: satellitesReset           => satelliteMinimumDistanceSatellitesReset
   end type nodeOperatorSatelliteMinimumDistance
   
   interface nodeOperatorSatelliteMinimumDistance
@@ -127,12 +144,13 @@ contains
     !!{RST
     Attach to various event hooks.
     !!}
-    use :: Events_Hooks, only : satelliteHostChangeEvent, subhaloPromotionEvent, openMPThreadBindingAtLevel
+    use :: Events_Hooks, only : satelliteHostChangeEvent, satellitePreHostChangeEvent, subhaloPromotionEvent, openMPThreadBindingAtLevel
     implicit none
     class(nodeOperatorSatelliteMinimumDistance), intent(inout) :: self
 
-    call satelliteHostChangeEvent%attach(self,satelliteHostChange ,openMPThreadBindingAtLevel,label='hierarchy')
-    call    subhaloPromotionEvent%attach(self,nodeSubhaloPromotion,openMPThreadBindingAtLevel,label='hierarchy')
+    call satellitePreHostChangeEvent%attach(self,satellitePreHostChange,openMPThreadBindingAtLevel,label='hierarchy')
+    call    satelliteHostChangeEvent%attach(self,satelliteHostChange   ,openMPThreadBindingAtLevel,label='hierarchy')
+    call       subhaloPromotionEvent%attach(self,nodeSubhaloPromotion  ,openMPThreadBindingAtLevel,label='hierarchy')
     return
   end subroutine satelliteMinimumDistanceAutoHook
 
@@ -140,12 +158,13 @@ contains
     !!{RST
     Destructor for the :galacticus-class:`nodeOperatorSatelliteMinimumDistance` node operator class.
     !!}
-    use :: Events_Hooks, only : satelliteHostChangeEvent, subhaloPromotionEvent
+    use :: Events_Hooks, only : satelliteHostChangeEvent, satellitePreHostChangeEvent, subhaloPromotionEvent
     implicit none
     type(nodeOperatorSatelliteMinimumDistance), intent(inout) :: self
 
-    if (satelliteHostChangeEvent%isAttached(self,satelliteHostChange )) call satelliteHostChangeEvent%detach(self,satelliteHostChange )
-    if (   subhaloPromotionEvent%isAttached(self,nodeSubhaloPromotion)) call    subhaloPromotionEvent%detach(self,nodeSubhaloPromotion)
+    if (satellitePreHostChangeEvent%isAttached(self,satellitePreHostChange)) call satellitePreHostChangeEvent%detach(self,satellitePreHostChange)
+    if (   satelliteHostChangeEvent%isAttached(self,satelliteHostChange   )) call    satelliteHostChangeEvent%detach(self,satelliteHostChange   )
+    if (      subhaloPromotionEvent%isAttached(self,nodeSubhaloPromotion  )) call       subhaloPromotionEvent%detach(self,nodeSubhaloPromotion  )
     return
   end subroutine satelliteMinimumDistanceDestructor
 
@@ -164,6 +183,11 @@ contains
     nodeIsolated => node%isolatedParent()
     call satellite%      floatRank0MetaPropertySet(self%satelliteDistanceMinimumID,self        %distanceRelative(node))
     call satellite%longIntegerRank0MetaPropertySet(self%            isolatedHostID,nodeIsolated%uniqueID        (    ))
+    ! The satellites of this node will now orbit in a different isolated halo (whether they remain satellites of this node, under
+    ! a multi-level hierarchy, or are moved to its new host). This is called before the merger is processed (so that this node is
+    ! not yet a satellite), but the position of this node relative to its new host is already set, so their distances from the new
+    ! isolated host are found by adding it.
+    if (self%relativeTo == relativeToIsolatedHost) call self%satellitesReset(node,satellite%position(),nodeIsolated%uniqueID())
     return
   end subroutine satelliteMinimumDistanceNodesMerge
 
@@ -217,27 +241,121 @@ contains
        satellite    => node%satellite     ()
        nodeIsolated => node%isolatedParent()
        ! Only apply if this node has already been operated on. This avoids opererating in cases where the node should be filtered
-       ! out.
-       if     (                                                                                                                                                &
-            &                                                       satellite%longIntegerRank0MetaPropertyGet(self%isolatedHostID) /= 0_c_size_t               &
-            &  .and.                                                                                                                                           &
-            &   (                                                                                                                                              &
-            &      self%relativeTo == relativeToImmediateHost                                                                                                  &
-            &    .or.                                                                                                                                          &
-            &     (self%relativeTo == relativeToIsolatedHost  .and. satellite%longIntegerRank0MetaPropertyGet(self%isolatedHostID) /= nodeIsolated%uniqueID()) &
-            &   )&
-            & ) then
-          call satellite%      floatRank0MetaPropertySet(self%satelliteDistanceMinimumID,self        %distanceRelative(node))
-          call satellite%longIntegerRank0MetaPropertySet(self%            isolatedHostID,nodeIsolated%uniqueID        (    ))
+       ! out. For distances relative to the isolated host, a change of isolated halo is handled before the host change (in
+       ! satellitePreHostChange()), and a move within the same isolated halo does not reset the minimum.
+       if (satellite%longIntegerRank0MetaPropertyGet(self%isolatedHostID) /= 0_c_size_t) then
+          if (self%relativeTo == relativeToImmediateHost) then
+             call satellite%      floatRank0MetaPropertySet(self%satelliteDistanceMinimumID,self        %distanceRelative(node))
+             call satellite%longIntegerRank0MetaPropertySet(self%            isolatedHostID,nodeIsolated%uniqueID        (    ))
+          else
+             ! The satellite remains in the same isolated halo, so its minimum distance is retained, but must include the current
+             ! distance (which may not have been seen since the hierarchy of hosts has changed since the satellite was last
+             ! evolved).
+             call satellite%floatRank0MetaPropertySet(                                                                          &
+                  &                                                                           self%satelliteDistanceMinimumID , &
+                  &                                   min(                                                                      &
+                  &                                       satellite%floatRank0MetaPropertyGet(self%satelliteDistanceMinimumID), &
+                  &                                       self     %distanceRelative         (node                           )  &
+                  &                                      )                                                                      &
+                  &                                  )
+          end if
        end if
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default
-       call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class'//{introspection:location})
+       call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class'                                              //{introspection:location})
     end select
     return
   end subroutine satelliteHostChange
   
+  subroutine satellitePreHostChange(self,node,nodeHostNew)
+    !!{RST
+    Mark the minimum distance of approach for reinitialization when a satellite is about to move to a host in a different isolated
+    halo (for distances relative to the isolated host). The isolated halos are compared before the move, as the satellites of
+    ``node`` (which move with it) are affected too.
+    !!}
+    use :: Error             , only : Error_Report
+    use :: Galacticus_Nodes  , only : nodeComponentSatellite
+    use :: ISO_Varying_String, only : char
+    use :: Function_Classes  , only : functionClass
+    implicit none
+    class(*                     ), intent(inout)         :: self
+    type (treeNode              ), intent(inout), target :: node     , nodeHostNew
+    class(nodeComponentSatellite), pointer               :: satellite
+
+    select type (self)
+    class is (nodeOperatorSatelliteMinimumDistance)
+       if (self%relativeTo == relativeToIsolatedHost .and. .not.associated(node%isolatedParent(),nodeHostNew%isolatedParent())) then
+          satellite => node%satellite()
+          ! The distances from the new isolated host can not be computed until after the move, so instead mark the satellite (and
+          ! its own satellites) as untracked, so that its minimum distance is set to the current distance when it is next evolved.
+          call satelliteMinimumDistanceUntrack(self,node)
+       end if
+    class is (functionClass)
+       call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
+    class default
+       call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class'                                              //{introspection:location})
+    end select
+    return
+  end subroutine satellitePreHostChange
+
+  recursive subroutine satelliteMinimumDistanceSatellitesReset(self,node,position,isolatedHostID)
+    !!{RST
+    Reset the minimum distances of all satellites (at all levels of the hierarchy) of ``node`` to their current distances from
+    the isolated host, given the ``position`` of ``node`` relative to that isolated host.
+    !!}
+    use :: Galacticus_Nodes, only : nodeComponentSatellite
+    use :: Vectors         , only : Vector_Magnitude
+    implicit none
+    class           (nodeOperatorSatelliteMinimumDistance), intent(inout)               :: self
+    type            (treeNode                            ), intent(inout), target       :: node
+    double precision                                      , intent(in   ), dimension(3) :: position
+    integer         (kind_int8                           ), intent(in   )               :: isolatedHostID
+    type            (treeNode                            ), pointer                     :: nodeSatellite
+    class           (nodeComponentSatellite              ), pointer                     :: satellite
+    double precision                                      , dimension(3)                :: positionSatellite
+
+    nodeSatellite => node%firstSatellite
+    do while (associated(nodeSatellite))
+       satellite         =>  nodeSatellite%satellite()
+       positionSatellite =  +position              &
+            &               +satellite    %position()
+       if (satellite%longIntegerRank0MetaPropertyGet(self%isolatedHostID) /= 0_c_size_t) then
+          call satellite%      floatRank0MetaPropertySet(self%satelliteDistanceMinimumID,Vector_Magnitude(positionSatellite))
+          call satellite%longIntegerRank0MetaPropertySet(self%            isolatedHostID,                 isolatedHostID    )
+       end if
+       call self%satellitesReset(nodeSatellite,positionSatellite,isolatedHostID)
+       nodeSatellite => nodeSatellite%sibling
+    end do
+    return
+  end subroutine satelliteMinimumDistanceSatellitesReset
+
+  recursive subroutine satelliteMinimumDistanceUntrack(self,node)
+    !!{RST
+    Mark the minimum distances of ``node`` and of all of its satellites (at all levels of the hierarchy) for reinitialization, by
+    setting them to :math:`-1` (undefined) and marking them as untracked, so that they are set to the current distance when the
+    satellite is next evolved.
+    !!}
+    use :: Galacticus_Nodes, only : nodeComponentSatellite
+    implicit none
+    class(nodeOperatorSatelliteMinimumDistance), intent(inout)         :: self
+    type (treeNode                            ), intent(inout), target :: node
+    type (treeNode                            ), pointer               :: nodeSatellite
+    class(nodeComponentSatellite              ), pointer               :: satellite
+
+    satellite => node%satellite()
+    if (satellite%longIntegerRank0MetaPropertyGet(self%isolatedHostID) /= 0_c_size_t) then
+       call satellite%      floatRank0MetaPropertySet(self%satelliteDistanceMinimumID,-1.0d0     )
+       call satellite%longIntegerRank0MetaPropertySet(self%            isolatedHostID, 0_c_size_t)
+    end if
+    nodeSatellite => node%firstSatellite
+    do while (associated(nodeSatellite))
+       call satelliteMinimumDistanceUntrack(self,nodeSatellite)
+       nodeSatellite => nodeSatellite%sibling
+    end do
+    return
+  end subroutine satelliteMinimumDistanceUntrack
+
   subroutine nodeSubhaloPromotion(self,node,nodePromotion)
     !!{RST
     Reset the minimum distance of approach when a satellite is promoted to be an isolated halo.
@@ -263,6 +381,8 @@ contains
           call satellite%      floatRank0MetaPropertySet(self%satelliteDistanceMinimumID,-1.0d0                 )
           call satellite%longIntegerRank0MetaPropertySet(self%            isolatedHostID,nodeIsolated%uniqueID())
        end if
+       ! The satellites of the promoted node now orbit in a new isolated halo (the promoted node itself, at the origin).
+       if (self%relativeTo == relativeToIsolatedHost) call self%satellitesReset(node,[0.0d0,0.0d0,0.0d0],node%uniqueID())
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorSatelliteMinimumDistance] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default

@@ -17,25 +17,6 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-! Copyright 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018,
-!!           2019, 2020
-!!    Andrew Benson <abenson@carnegiescience.edu>
-!!
-!! This file is part of Galacticus.
-!!
-!!    Galacticus is free software: you can redistribute it and/or modify
-!!    it under the terms of the GNU General Public License as published by
-!!    the Free Software Foundation, either version 3 of the License, or
-!!    (at your option) any later version.
-!!
-!!    Galacticus is distributed in the hope that it will be useful,
-!!    but WITHOUT ANY WARRANTY; without even the implied warranty of
-!!    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-!!    GNU General Public License for more details.
-!!
-!!    You should have received a copy of the GNU General Public License
-!!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
-
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
@@ -58,7 +39,9 @@
    .. code-block:: none
 
       &lt;!-- Simple initial conditions test case --&gt;
-      &lt;initialConditions&gt;
+      &lt;trees&gt;
+
+       &lt;tree&gt;
 
         &lt;node&gt;
           &lt;index&gt;2&lt;/index&gt;
@@ -102,13 +85,25 @@
           &lt;/position&gt;
         &lt;/node&gt;
 
-      &lt;/initialConditions&gt;
+       &lt;/tree&gt;
 
-   The document consists of a set of ``node`` elements, each of which defines a single node in the merger tree. Each ``node`` element must specify the ``index`` of the node, along with the index of the node's ``parent``, ``firstChild``, and ``sibling``.
+      &lt;/trees&gt;
 
-   Each ``node`` element may contain elements which specify the properties of a component in the node. For example, a ``basic`` element will specify properties of the "basic" component. If multiple elements for a given component type are present, then multiple instances of that component will be created in the node.
+   The document consists of one or more ``tree`` elements (which may be the root element of the document, as in a document
+   containing a single tree, or may be contained within some other root element, such as ``trees`` in the above example), each of
+   which defines a single merger tree. Each ``tree`` element contains a set of ``node`` elements, each of which defines a single
+   node in that merger tree. Each ``node`` element must specify the ``index`` of the node, along with the index of the node's
+   ``parent``, ``firstChild``, and ``sibling``, and may optionally specify the index of the node's ``firstSatellite``. An index of
+   ``-1`` indicates that there is no such node.
 
-   Within a component definition element scalar properties are set using an element with the same name as that property (e.g. ``mass`` in the ``basic`` components in the above example). Rank-1 properties are set using a list of elements with the same name as the property (e.g. ``position`` in the ``position`` component in the above example) - one element per value. A single element holding several values, such as
+   Each ``node`` element may contain elements which specify the properties of a component in the node. For example, a ``basic``
+   element will specify properties of the "basic" component. If multiple elements for a given component type are present, then
+   multiple instances of that component will be created in the node.
+
+   Within a component definition element scalar properties are set using an element with the same name as that property
+   (e.g. ``mass`` in the ``basic`` components in the above example). Rank-1 properties are set using a list of elements with the
+   same name as the property (e.g. ``position`` in the ``position`` component in the above example) - one element per value. A
+   single element holding several values, such as
 
    .. code-block:: none
 
@@ -230,6 +225,7 @@ contains
     <constructorAssign variables="fileName, countRealizations, *randomNumberGenerator_, *mergerTreeSeeds_"/>
     !!]
 
+    if (countRealizations <= 0_c_size_t) call Error_Report('[countRealizations] must be positive'//{introspection:location})
     !$omp critical (FoX_DOM_Access)
     if (.not.associated(self%document)) allocate(self%document)
     ! Parse the merger tree file.
@@ -289,8 +285,9 @@ contains
     use            :: Galacticus_Nodes  , only : mergerTree                  , treeNode       , treeNodeList
     use            :: IO_XML            , only : XML_Get_Elements_By_Tag_Name
     use, intrinsic :: ISO_C_Binding     , only : c_size_t
-    use            :: ISO_Varying_String, only : var_str                     , operator(//)
+    use            :: ISO_Varying_String, only : var_str                     , operator(//)   , varying_string  , assignment(=)
     use            :: Kind_Numbers      , only : kind_int8
+    use            :: Sorting           , only : sort
     use            :: String_Handling   , only : operator(//)
     implicit none
     type   (mergerTree                         ), pointer                     :: tree
@@ -302,6 +299,7 @@ contains
     type   (xmlNodeList                        ), allocatable  , dimension(:) :: nodes
     logical                                     , allocatable  , dimension(:) :: nodeVisited
     integer                                     , allocatable  , dimension(:) :: nodeStack
+    integer(kind_int8                          ), allocatable  , dimension(:) :: nodeIndices
     integer                                                                   :: i             , nodeCount       , &
          &                                                                       j             , countStack
     integer(kind_int8                          )                              :: indexValue    , treeNumberActual
@@ -335,8 +333,23 @@ contains
           call nodeArray(i)%node%indexSet(indexNode(nodeDefinition,'index'))
        end do
        !$omp end critical (FoX_DOM_Access)
+       ! Check that node indices are unique. Links are resolved by index, so a duplicated index would leave links to all but one of
+       ! the nodes sharing it unresolvable.
+       allocate(nodeIndices(nodeCount))
+       do i=1,nodeCount
+          nodeIndices(i)=nodeArray(i)%node%index()
+       end do
+       call sort(nodeIndices)
+       do i=2,nodeCount
+          if (nodeIndices(i) == nodeIndices(i-1))                                                                     &
+               & call Error_Report(                                                                                   &
+               &                   var_str("index ")//nodeIndices(i)//" is given to more than one node in the merger" &
+               &                   //" tree file"//{introspection:location}                                           &
+               &                  )
+       end do
+       deallocate(nodeIndices)
        ! Initialize the tree root to null.
-       tree%index             =  int(treeNumber)
+       tree%index             =  int(treeNumber,kind_int8)
        tree%volumeWeight      =  1.0d0
        tree%initializedUntil  =  0.0d0
        tree%isTreeInitialized =  .false.
@@ -391,7 +404,10 @@ contains
        if (.not.associated(tree%nodeBase)) call Error_Report('no root node was found'//{introspection:location})
        ! Check that every node specified in the file is reachable from the root of the constructed tree. A node which is
        ! specified but which is not the first child, sibling, or first satellite of any other node is simply absent from the
-       ! tree - which, without this check, leaves the tree quietly incomplete.
+       ! tree - which, without this check, leaves the tree quietly incomplete. While walking the tree, also check that the links
+       ! are consistent: each node must be reached exactly once (a node linked from two places, or a cycle of links, would
+       ! otherwise send the tree walkers around it forever), and the parent of each node must be the node of which it is the
+       ! first child or first satellite (or, for a sibling, the parent of the node of which it is the sibling).
        allocate(nodeVisited(nodeCount))
        allocate(nodeStack  (nodeCount))
        nodeVisited=.false.
@@ -400,19 +416,19 @@ contains
        do while (countStack > 0)
           j         =nodeStack(countStack)
           countStack=countStack-1
-          call nodeMark(nodeArray(j)%node%firstChild    )
-          call nodeMark(nodeArray(j)%node%sibling       )
-          call nodeMark(nodeArray(j)%node%firstSatellite)
+          call nodeMark(nodeArray(j)%node%firstChild    ,nodeArray(j)%node,'firstChild'    ,nodeArray(j)%node       )
+          call nodeMark(nodeArray(j)%node%sibling       ,nodeArray(j)%node,'sibling'       ,nodeArray(j)%node%parent)
+          call nodeMark(nodeArray(j)%node%firstSatellite,nodeArray(j)%node,'firstSatellite',nodeArray(j)%node       )
        end do
        do i=1,nodeCount
-          if (.not.nodeVisited(i))                                                                                     &
-               & call Error_Report(                                                                                    &
+          if (.not.nodeVisited(i))                                                                                      &
+               & call Error_Report(                                                                                     &
                &                   var_str("node ")//nodeArray(i)%node%index()//" is specified in the merger tree file" &
                &                   //" but is not reachable from the root of the tree"//char(10)//                      &
-               &                   displayGreen()//"HELP:"//displayReset()//                                           &
+               &                   displayGreen()//"HELP:"//displayReset()//                                            &
                &                   " check that this node is named as the 'firstChild', 'sibling', or 'firstSatellite'" &
-               &                   //" of some other node"//                                                           &
-               &                   {introspection:location}                                                            &
+               &                   //" of some other node"//                                                            &
+               &                   {introspection:location}                                                             &
                &                  )
        end do
        deallocate(nodeVisited)
@@ -427,20 +443,54 @@ contains
 
   contains
 
-    subroutine nodeMark(node_)
+    subroutine nodeMark(node_,nodeFrom,link,parentExpected)
       !!{RST
       Mark a node as reachable from the root of a fully-specified merger tree, and push it onto the stack of nodes whose own
-      links have yet to be followed. Nodes already marked, and null pointers, are ignored.
+      links have yet to be followed. Null pointers are ignored. If ``nodeFrom`` is present, the node was reached as the ``link``
+      of ``nodeFrom``, and its parent must be ``parentExpected``. A node may be marked only once.
       !!}
       use :: Galacticus_Nodes, only : treeNode
       implicit none
-      type   (treeNode), intent(in   ), pointer :: node_
-      integer                                   :: k
+      type     (treeNode      ), intent(in   ), pointer            :: node_
+      type     (treeNode      ), intent(in   ), pointer , optional :: nodeFrom         , parentExpected
+      character(len=*         ), intent(in   )          , optional :: link
+      integer                                                      :: k
+      logical                                                      :: parentMatches
+      type     (varying_string)                                    :: parentDescription
 
       if (.not.associated(node_)) return
+      if (present(nodeFrom)) then
+         if (associated(parentExpected)) then
+            parentMatches=associated(node_%parent,parentExpected)
+         else
+            parentMatches=.not.associated(node_%parent)
+         end if
+         if (associated(parentExpected)) then
+            parentDescription=var_str("node ")//parentExpected%index()
+         else
+            parentDescription="absent (as that of the root node is)"
+         end if
+         if (.not.parentMatches)                                                                                            &
+              & call Error_Report(                                                                                          &
+              &                   var_str("node ")//node_%index()//" is the '"//link//"' of node "//nodeFrom%index()        &
+              &                   //" in the merger tree file, but its 'parent' is not "//parentDescription//char(10)//     &
+              &                   displayGreen()//"HELP:"//displayReset()//                                                 &
+              &                   " a first child or first satellite must name as its 'parent' the node which links to it," &
+              &                   //" and a sibling must name the same 'parent' as the node which links to it"//            &
+              &                   {introspection:location}                                                                  &
+              &                  )
+      end if
       do k=1,nodeCount
          if (associated(nodeArray(k)%node,node_)) then
-            if (nodeVisited(k)) return
+            if (nodeVisited(k))                                                                                                  &
+                 & call Error_Report(                                                                                            &
+                 &                   var_str("node ")//node_%index()//" is reached more than once (as the '"//link//"' of node " &
+                 &                   //nodeFrom%index()//") in the merger tree file"//char(10)//                                 &
+                 &                   displayGreen()//"HELP:"//displayReset()//                                                   &
+                 &                   " check for a node named as the 'firstChild', 'sibling', or 'firstSatellite' of more"       &
+                 &                   //" than one node, or for a cycle of such links"//                                          &
+                 &                   {introspection:location}                                                                    &
+                 &                  )
             nodeVisited(k         )=.true.
             countStack             =countStack+1
             nodeStack  (countStack)=k

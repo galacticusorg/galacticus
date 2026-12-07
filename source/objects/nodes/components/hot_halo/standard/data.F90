@@ -21,7 +21,7 @@
 Contains a module which provides data for the standard hot halo node component.
 !!}
 
-module Node_Component_Hot_Halo_Standard_Data
+module Node_Component_CGM_Standard_Data
   !!{RST
   Provides data for the standard hot halo node component.
   !!}
@@ -34,7 +34,8 @@ module Node_Component_Hot_Halo_Standard_Data
   ! Control for starvation of satellites.
   logical                     :: starveSatellites
   logical                     :: starveSatellitesOutflowed
-  ! Tolerances.
-  double precision, parameter :: outerRadiusOverVirialRadiusMinimum=1.0d-3
+  ! Minimum outer radius (in units of the virial radius). A default value is given here so that this is defined even if the standard
+  ! hot halo component is not in use.
+  double precision            :: outerRadiusOverVirialRadiusMinimum=1.0d-1
 
-end module Node_Component_Hot_Halo_Standard_Data
+end module Node_Component_CGM_Standard_Data

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a cooling rate class in which the cooling rate scales with the mass of the halo.
   !!}
@@ -36,10 +38,10 @@
 
    .. math::
 
-      \tau_\mathrm{cool}=\tau_\mathrm{cool,0} (1+z)^{\beta_\mathrm{cool}} \exp \left(\left[{M_\mathrm{halo} \over
-      M_\mathrm{transition}}\right]^{\gamma_\mathrm{cool}}\right),
+      \tau_\mathrm{cool}=\tau_\mathrm{cool,0} (1+z)^{\beta_\mathrm{cool}} \left( 1 + \exp\left[{\log_{10}(M_\mathrm{halo}/M_\mathrm{transition})
+      \over \Delta_\mathrm{cool}}\right]\right)^{\gamma_\mathrm{cool}},
 
-   :math:`\tau_\mathrm{cool,0}=`\ ``[timescale]``, :math:`\beta_\mathrm{cool}=`\ ``[exponentRedshift]``, :math:`M_\mathrm{transition}=`\ ``[massCutOff]``, and :math:`\gamma_\mathrm{cool}=`\ ``[exponentCutOff]``.
+   :math:`\tau_\mathrm{cool,0}=`\ ``[timescale]``, :math:`\beta_\mathrm{cool}=`\ ``[exponentRedshift]``, :math:`M_\mathrm{transition}=`\ ``[massCutOff]``, :math:`\Delta_\mathrm{cool}=`\ ``[widthCutOff]``, and :math:`\gamma_\mathrm{cool}=`\ ``[exponentCutOff]``.
    </description>
   </coolingRate>
   !!]
@@ -52,7 +54,7 @@
      ! Parameters controlling the cooling rate.
      double precision                                   :: timescale                         , exponentRedshift , &
           &                                                widthCutOff                       , massCutOff       , &
-          &                                                exponentCutOff                    , normalization
+          &                                                exponentCutOff
      ! Stored values for rapid re-use.
      double precision                                   :: expansionFactorPrevious           , massBasicPrevious, &
           &                                                coolingRateStored
@@ -114,7 +116,8 @@ contains
       <source>parameters</source>
       <defaultValue>1.0d0</defaultValue>
       <description>
-      The width appearing in the exponential term for cooling timescale in the simple scaling cooling rate model.
+      The width (in dex of halo mass) appearing in the exponential term for cooling timescale in the simple scaling cooling rate
+      model.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -139,6 +142,7 @@ contains
     !!{RST
     Internal constructor for the simple scaling cooling rate class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (coolingRateSimpleScaling)                        :: self
     double precision                          , intent(in   )         :: timeScale          , exponentRedshift, &
@@ -149,10 +153,13 @@ contains
     !![
     <constructorAssign variables="timeScale, exponentRedshift, massCutOff, widthCutOff, exponentCutOff, *cosmologyFunctions_"/>
     !!]
+    ! Validate parameters.
+    if (timeScale   <= 0.0d0) call Error_Report('[timescale] must be positive'  //{introspection:location})
+    if (widthCutOff == 0.0d0) call Error_Report('[widthCutOff] must be non-zero'//{introspection:location})
     ! Check that the properties we need are gettable.
     !![
-    <componentPropertyAssert class="hotHalo" properties="mass"      require="gettable"/>
-    <componentPropertyAssert class="basic"   properties="mass time" require="gettable"/>
+    <componentPropertyAssert class="CGM"   properties="mass"      require="gettable"/>
+    <componentPropertyAssert class="basic" properties="mass time" require="gettable"/>
     !!]
     ! Initialize stored solutions.
     self%expansionFactorPrevious=-1.0d0
@@ -178,19 +185,19 @@ contains
     !!{RST
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for a model in which this rate scales with the mass of the halo.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentCGM, treeNode
     implicit none
     class           (coolingRateSimpleScaling), intent(inout) :: self
     type            (treeNode                ), intent(inout) :: node
     double precision                          , parameter     :: expArgumentMaximum=100.0d0
-    class           (nodeComponentBasic      ), pointer       :: basic
-    class           (nodeComponentHotHalo    ), pointer       :: hotHalo
+    class           (nodeComponentBasic    )  , pointer       :: basic
+    class           (nodeComponentCGM      )  , pointer       :: CGM
     double precision                                          :: expFactor                 , expansionFactor, &
          &                                                       expArgument
 
     ! Compute expansion factor.
     basic               => node                    %basic          (            )
-    hotHalo             => node                    %hotHalo        (            )
+    CGM                 => node                    %CGM            (            )
     expansionFactor     =  self%cosmologyFunctions_%expansionFactor(basic%time())
     if (expansionFactor /= self%expansionFactorPrevious .or. basic%mass() /= self%massBasicPrevious) then
        expArgument=+log10(                 &
@@ -209,6 +216,6 @@ contains
        self%expansionFactorPrevious= expansionFactor
        self%massBasicPrevious      = basic          %mass()
     end if
-    simpleScalingRate=hotHalo%mass()*self%coolingRateStored
+    simpleScalingRate=CGM%mass()*self%coolingRateStored
     return
   end function simpleScalingRate

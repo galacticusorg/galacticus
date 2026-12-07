@@ -24,7 +24,9 @@ Implements a cooling energy radiated property extractor class.
   !![
   <nodePropertyExtractor name="nodePropertyExtractorCoolingEnergyRadiated" docformat="rst">
    <description>
-   Extracts the total energy radiated by the hot halo gas through radiative cooling processes, tracking the cumulative energy loss from the :galacticus-class:`nodeComponentHotHalo` component. This quantity drives the supply of cold gas onto the galactic disk and ultimately powers star formation.
+   Extracts the total energy radiated by the hot halo gas through radiative cooling processes, tracking the cumulative energy loss
+   from the :galacticus-class:`nodeComponentCGM` component. This quantity drives the supply of cold gas onto the galactic disk and
+   ultimately powers star formation.
    </description>
   </nodePropertyExtractor>
   !!]
@@ -76,7 +78,7 @@ contains
     type (nodePropertyExtractorCoolingEnergyRadiated) :: self
 
     !![
-    <addMetaProperty component="hotHalo" name="energyRadiatedBensonBower2010" id="self%energyRadiatedID" isEvolvable="yes"/>
+    <addMetaProperty component="CGM" name="energyRadiatedBensonBower2010" id="self%energyRadiatedID" isEvolvable="yes"/>
     !!]
     return
   end function coolingEnergyRadiatedConstructorInternal
@@ -85,16 +87,16 @@ contains
     !!{RST
     Implement a cooling energy radiated property extractor.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class(nodePropertyExtractorCoolingEnergyRadiated), intent(inout), target   :: self
     type (treeNode                                  ), intent(inout), target   :: node
     type (multiCounter                              ), intent(inout), optional :: instance
-    class(nodeComponentHotHalo                      ), pointer                 :: hotHalo
+    class(nodeComponentCGM                          ), pointer                 :: CGM
     !$GLC attributes unused :: instance
 
-    hotHalo                      => node   %hotHalo                  (                     )
-    coolingEnergyRadiatedExtract =  hotHalo%floatRank0MetaPropertyGet(self%energyRadiatedID)
+    CGM                          => node%CGM                      (                     )
+    coolingEnergyRadiatedExtract =  CGM %floatRank0MetaPropertyGet(self%energyRadiatedID)
     return
   end function coolingEnergyRadiatedExtract
 

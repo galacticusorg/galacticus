@@ -32,6 +32,10 @@
   <coolingTimeAvailable name="coolingTimeAvailableBensonBower2010" docformat="rst">
    <description>
    A time available for cooling class implementing the model of :cite:t:`benson_galaxy_2010-1`. The time available for cooling is the energy radiated by the hot halo, :math:`\mathcal{E}`, divided by its current rate of increase, :math:`\dot{\mathcal{E}}`. The radiated energy is accumulated by the :galacticus-class:`nodeOperatorCoolingEnergyRadiated` node operator, which must therefore be included, and which limits it such that the time available for cooling does not exceed the cooling time of the hot halo gas at the outer radius of the hot halo.
+
+   As the time available for cooling is evolved, rather than computed from the time, it can not be used with
+   :galacticus-class:`coolingRateCole2000`, which requires the time available for cooling of the formation node to grow with the
+   current time.
    </description>
    <deepCopy>
     <functionClass variables="radiation"/>
@@ -80,7 +84,11 @@ contains
     class(coolingFunctionClass               ), pointer       :: coolingFunction_
     class(chemicalStateClass                 ), pointer       :: chemicalState_
 
+    ! The time available for cooling is evolved, so is known only at the time of the node on which it is evaluated. It can
+    ! therefore not grow with the current time if evaluated on another node (e.g. the formation node, as in the `cole2000`
+    ! cooling rate).
     !![
+    <modelExclusive name="cooling:timeAvailable:growth" description="growth of the time available for cooling through the evolved energy radiated by the hot halo, by the `bensonBower2010` time available for cooling (&lt;coolingTimeAvailable value=&quot;bensonBower2010&quot;/&gt;)"/>
     <objectBuilder class="coolingFunction"    name="coolingFunction_"    source="parameters"/>
     <objectBuilder class="cosmologyFunctions" name="cosmologyFunctions_" source="parameters"/>
     <objectBuilder class="chemicalState"      name="chemicalState_"      source="parameters"/>
@@ -111,7 +119,7 @@ contains
     allocate(self%radiation)
     !![
     <referenceConstruct isResult="yes" owner="self" object="radiation" constructor="radiationFieldCosmicMicrowaveBackground(cosmologyFunctions_)"/>
-    <addMetaProperty component="hotHalo" name="energyRadiatedBensonBower2010" isEvolvable="yes" id="self%energyRadiatedID"/>
+    <addMetaProperty component="CGM" name="energyRadiatedBensonBower2010" isEvolvable="yes" id="self%energyRadiatedID"/>
     !!]
     return
   end function bensonBower2010ConstructorInternal
@@ -132,34 +140,36 @@ contains
     return
   end subroutine bensonBower2010Destructor
 
-  double precision function bensonBower2010TimeAvailable(self,node)
+  double precision function bensonBower2010TimeAvailable(self,node,time)
     !!{RST
     Returns the time available for cooling (in units of Gyr).
     !!}
-    use :: Galacticus_Nodes         , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes         , only : nodeComponentCGM
     use :: Cooling_Benson_Bower_2010, only : coolingBensonBower2010Properties
     implicit none
-    class           (coolingTimeAvailableBensonBower2010), intent(inout) :: self
-    type            (treeNode                           ), intent(inout) :: node
-    class           (nodeComponentHotHalo               ), pointer       :: hotHalo
-    double precision                                                     :: numberDensityHydrogen, coolingFunction, &
-         &                                                                  countParticles
+    class           (coolingTimeAvailableBensonBower2010), intent(inout)           :: self
+    type            (treeNode                           ), intent(inout)           :: node
+    double precision                                     , intent(in   ), optional :: time
+    class           (nodeComponentCGM               )    , pointer                 :: CGM
+    double precision                                                               :: numberDensityHydrogen, coolingFunction, &
+         &                                                                            countParticles
+    !$GLC attributes unused :: time
 
     if (.not.coolingBensonBower2010Properties(node,self%coolingFunction_,self%chemicalState_,self%radiation,coolingFunction,numberDensityHydrogen,countParticles)) then
        bensonBower2010TimeAvailable=0.0d0
        return
     end if
     ! Compute the time available for cooling (Benson & Bower 2010; eqn. 16).
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     if (coolingFunction > 0.0d0) then
        ! Note that the "cooling function" here is λ(T,Z) = Λ(T,Z) nₕ², where Λ(T,Z) is the usual cooling function and nₕ is the
        ! number density of hydrogen atoms. We want to evaluate the integral ∫ dt Λ(T,Z) nₕ N where N is the total number of
        ! particles in the halo. This can be written as ∫ dt λ(T,Z) nₕ⁻¹ N.
-       bensonBower2010TimeAvailable=+hotHalo%floatRank0MetaPropertyGet(self%energyRadiatedID) &
-            &                       /coolingFunction                                          &
-            &                       *numberDensityHydrogen                                    &
+       bensonBower2010TimeAvailable=+CGM%floatRank0MetaPropertyGet(self%energyRadiatedID) &
+            &                       /coolingFunction                                      &
+            &                       *numberDensityHydrogen                                &
             &                       /countParticles
-    else if (hotHalo%floatRank0MetaPropertyGet(self%energyRadiatedID) == 0.0d0) then
+    else if (CGM%floatRank0MetaPropertyGet(self%energyRadiatedID) == 0.0d0) then
        bensonBower2010TimeAvailable=+0.0d0
     else
        bensonBower2010TimeAvailable=+huge(0.0d0)
@@ -167,14 +177,15 @@ contains
     return
   end function bensonBower2010TimeAvailable
 
-  double precision function bensonBower2010TimeAvailableIncreaseRate(self,node)
+  double precision function bensonBower2010TimeAvailableIncreaseRate(self,node,time)
     !!{RST
     Compute the rate of increase of the time available for cooling. We return a rate of 1.
     !!}
     implicit none
-    class(coolingTimeAvailableBensonBower2010), intent(inout) :: self
-    type (treeNode                           ), intent(inout) :: node
-    !$GLC attributes unused :: self, node
+    class           (coolingTimeAvailableBensonBower2010), intent(inout)           :: self
+    type            (treeNode                           ), intent(inout)           :: node
+    double precision                                     , intent(in   ), optional :: time
+    !$GLC attributes unused :: self, node, time
 
     bensonBower2010TimeAvailableIncreaseRate=1.0d0
     return

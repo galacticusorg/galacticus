@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a supernovae type Ia class with no supernovae.
   !!}
@@ -24,7 +26,7 @@
   !![
   <supernovaeTypeIa name="supernovaeTypeIaZero" docformat="rst">
    <description>
-   A supernovae type Ia class which produces zero supernovae.
+   A type Ia supernovae class in which no type Ia supernovae occur: the number of supernovae, and their yields, are always zero.
    </description>
   </supernovaeTypeIa>
   !!]
@@ -36,6 +38,7 @@
    contains
      procedure :: massInitialRange => zeroMassInitialRange
      procedure :: number           => zeroNumber
+     procedure :: massEjected      => zeroMassEjected
      procedure :: yield            => zeroYield
   end type supernovaeTypeIaZero
 
@@ -96,6 +99,21 @@ contains
     number=0.0d0
     return
   end function zeroNumber
+
+  double precision function zeroMassEjected(self,initialMassFunction_,initialMass,age,metallicity) result(massEjected)
+    !!{RST
+    Compute the cumulative mass returned to the interstellar medium by Type Ia supernovae which is always zero.
+    !!}
+    implicit none
+    class           (supernovaeTypeIaZero    ), intent(inout), target :: self
+    class           (initialMassFunctionClass), intent(inout), target :: initialMassFunction_
+    double precision                          , intent(in   )         :: age                 , initialMass, &
+         &                                                               metallicity
+    !$GLC attributes unused :: self, initialMassFunction_, initialMass, age, metallicity
+
+    massEjected=0.0d0
+    return
+  end function zeroMassEjected
 
   double precision function zeroYield(self,initialMassFunction_,initialMass,age,metallicity,atomIndex) result(yield)
     !!{RST

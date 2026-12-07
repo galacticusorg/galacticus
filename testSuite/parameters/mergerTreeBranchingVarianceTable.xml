@@ -2,7 +2,7 @@
 <!-- Test of the branchingVariance merger tree operator: accumulate the n1 tables, and export the trees for the analysis script. -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f1963bd72182cbcb31d58faa2ce8f319b5074741" time="2026-11-03T11:03:21"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
   <verbosityLevel value="working"/>
   <task value="evolveForests"/>
   <evolveForestsWorkShare value="cyclic"/>
@@ -51,7 +51,7 @@
   <componentSpin value="null"/>
   <componentBlackHole value="null"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSpheroid value="null"/>
   <mergerTreeConstructor value="build">
     <redshiftBase value="0.0"/>
@@ -95,6 +95,8 @@
       <redshiftTarget value="1.0"/>
       <binWidthMass value="0.0125"/>
       <binWidthOmega value="0.025"/>
+      <!-- Write the omega of each node, so that the analysis script bins nodes exactly as the operator does. -->
+      <outputNodeOmegas value="true"/>
     </mergerTreeOperator>
   </mergerTreeOperator>
   <nodeOperator value="multi">

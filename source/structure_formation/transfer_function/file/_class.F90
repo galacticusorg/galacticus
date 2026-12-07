@@ -156,7 +156,8 @@
      type            (table1DGeneric                     )                            :: transfer
      logical                                                                          :: massHalfModeAvailable                        , massQuarterModeAvailable, &
           &                                                                              transferFunctionReferenceAvailable           , extrapolateSmooth       , &
-          &                                                                              acceptNegativeValues                         , useLock
+          &                                                                              acceptNegativeValues                         , useLock                 , &
+          &                                                                              acceptNegativeValuesIsParameter
      double precision                                                                 :: time                                         , redshift                , &
           &                                                                              massHalfMode                                 , massQuarterMode         , &
           &                                                                              factorWavenumberSmoothExtrapolation          , slopeSmooth             , &
@@ -193,7 +194,7 @@
 
   ! Cached copies of tabulated solutions. These are used to avoid re-reading from file if the same transfer function is requested multiple times.
   type :: cachedTransferFunction
-     type            (varying_string                  )                            :: hashedDescriptor
+     type            (varying_string                  )                            :: hashedDescriptor        , fileName
      type            (enumerationExtrapolationTypeType)                            :: extrapolateWavenumberLow, extrapolateWavenumberHigh
      double precision                                  , allocatable, dimension(:) :: wavenumber              , transfer
   end type cachedTransferFunction
@@ -256,7 +257,10 @@ contains
       <source>parameters</source>
       <defaultValue>.false.</defaultValue>
       <description>
-      If true, negative values in the transfer function are allowed (and the absolute value is taken prior to interpolation). Otherwise, negative values result in an error.
+      If true, negative values in the transfer function are allowed (and the absolute value is taken prior to
+      interpolation). Otherwise, negative values result in an error. For a ``total`` transfer function this applies to the total:
+      its dark matter and baryon components are combined with their signs, so a baryon component which passes through zero is
+      accepted as long as the total stays positive.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
@@ -304,8 +308,9 @@ contains
     <constructorAssign variables="fileName, transferFunctionType, redshift, acceptNegativeValues, factorWavenumberSmoothExtrapolation, *cosmologyParameters_, *cosmologyFunctions_, *transferFunctionReference"/>
     !!]
     
-    self%useLock=.false.    
-    self%time   =self%cosmologyFunctions_%cosmicTime(self%cosmologyFunctions_%expansionFactorFromRedshift(redshift))
+    self%useLock                        =.false.
+    self%acceptNegativeValuesIsParameter=.true.
+    self%time                           =self%cosmologyFunctions_%cosmicTime(self%cosmologyFunctions_%expansionFactorFromRedshift(redshift))
     call self%readFile(fileName)
     ! Compute half and quarter-mode masses.
     self%transferFunctionReferenceAvailable=present(transferFunctionReference)
@@ -335,6 +340,7 @@ contains
     use :: File_Utilities              , only : File_Name_Expand                , File_Lock                         , File_Unlock
     use :: Table_Labels                , only : enumerationExtrapolationTypeType, enumerationExtrapolationTypeEncode, extrapolationTypeExtrapolate
     use :: String_Handling             , only : stringXMLFormat
+    use :: ISO_Varying_String          , only : assignment(=)
     use :: Numerical_Constants_Physical, only : speedLight
     use :: Numerical_Constants_Prefixes, only : kilo
     implicit none
@@ -344,6 +350,7 @@ contains
     double precision                                  , allocatable  , dimension(:) :: transfer                       , wavenumber                     , &
          &                                                                             transferLogarithmic            , wavenumberLogarithmic          , &
          &                                                                             transferDarkMatter             , transferBaryons
+    character       (len=11                          )                              :: label
     class           (cosmologyParametersClass        ), pointer                     :: cosmologyParametersFile
     double precision                                  , parameter                   :: toleranceUniformity     =1.0d-6, toleranceSlopeLargeScale=1.0d-2
     double precision                                                                :: HubbleConstant                 , OmegaBaryon                    , &
@@ -429,52 +436,40 @@ contains
        end block hdf5FileScope
        !$ call hdf5Access%unset()
        if (self%useLock) call File_Unlock(fileLock)
-       ! Validate the transfer functions.
-       if (allocated(transferDarkMatter)) then
-          if (any(transferDarkMatter == 0.0d0)) call Error_Report('tabulated transfer function contains points at which T(k) = 0 - all points must be non-zero'//{introspection:location})
-          if (any(transferDarkMatter <  0.0d0)) then
-             if (self%acceptNegativeValues) then
-                transferDarkMatter=abs(transferDarkMatter)
-             else
-                call Error_Report(                                                                                                                                                                                           &
-                     &            'tabulated dark matter transfer function contains points at which T(k) < 0 - all points must be positive'                                                           //char(10)          // &
-                     &            displayGreen()//"HELP: "//displayReset()//'set the highlighted option in your input parameter file as shown below:'                                                 //char(10)//char(10)// &
-                     &            stringXMLFormat('<transferFunction value="'//char(self%objectType(short=.true.))//'">**B<acceptNegativeValues value="true"/>**C</transferFunction>',indentInitial=6)//char(10)//char(10)// &
-                     &            'to interpolate in |T(k)| such that negative values are acceptable'                                                                                                                     // &
-                     &            {introspection:location}                                                                                                                                                                   &
-                     &           )
-             end if
-          end if
-       end if
-       if (allocated(transferBaryons   )) then
-          if (any(transferBaryons  == 0.0d0)) call Error_Report('tabulated transfer function contains points at which T(k) = 0 - all points must be non-zero'//{introspection:location})
-          if (any(transferBaryons  <  0.0d0)) then
-             if (self%acceptNegativeValues) then
-                transferBaryons =abs(transferBaryons )
-             else
-                call Error_Report(                                                                                                                                                                                           &
-                     &            'tabulated baryon transfer function contains points at which T(k) < 0 - all points must be positive'                                                                //char(10)          // &
-                     &            displayGreen()//"HELP: "//displayReset()//'set the highlighted option in your input parameter file as shown below:'                                                 //char(10)//char(10)// &
-                     &            stringXMLFormat('<transferFunction value="'//char(self%objectType(short=.true.))//'">**B<acceptNegativeValues value="true"/>**C</transferFunction>',indentInitial=6)//char(10)//char(10)// &
-                     &            'to interpolate in |T(k)| such that negative values are acceptable'                                                                                                                     // &
-                     &            {introspection:location}                                                                                                                                                                   &
-                     &           )
-             end if
-          end if
-       end if
-       ! Construct the final transfer function.
+       ! Construct the final transfer function. The components of the total transfer function are combined with their signs: the
+       ! baryon transfer function can oscillate through zero on scales below the baryonic Jeans scale while the total (dominated by
+       ! the dark matter) remains positive, so only the combined transfer function is required to be positive.
        select case (self%transferFunctionType%ID)
        case (transferFunctionTypeDarkMatter%ID)
           transfer=+ transferDarkMatter
+          label   ='dark matter'
        case (transferFunctionTypeTotal     %ID)
           transfer=+(                                               &
                &     +transferDarkMatter*(+OmegaMatter-OmegaBaryon) &
                &     +transferBaryons    *             OmegaBaryon  &
                &    )                                               &
                &   /                       OmegaMatter
+          label   ='total'
        case default
           call Error_Report('unknown transfer function type'//{introspection:location})
        end select
+       ! Validate the transfer function.
+       if (any(transfer == 0.0d0)) call Error_Report('tabulated '//trim(label)//' transfer function contains points at which T(k) = 0 - all points must be non-zero'//{introspection:location})
+       if (any(transfer <  0.0d0)) then
+          if (self%acceptNegativeValues) then
+             transfer=abs(transfer)
+          else if (self%acceptNegativeValuesIsParameter) then
+             call Error_Report(                                                                                                                                                                                           &
+                  &            'tabulated '//trim(label)//' transfer function contains points at which T(k) < 0 - all points must be positive'                                                     //char(10)          // &
+                  &            displayGreen()//"HELP: "//displayReset()//'set the highlighted option in your input parameter file as shown below:'                                                 //char(10)//char(10)// &
+                  &            stringXMLFormat('<transferFunction value="'//char(self%objectType(short=.true.))//'">**B<acceptNegativeValues value="true"/>**C</transferFunction>',indentInitial=6)//char(10)//char(10)// &
+                  &            'to interpolate in |T(k)| such that negative values are acceptable'                                                                                                                     // &
+                  &            {introspection:location}                                                                                                                                                                   &
+                  &           )
+          else
+             call Error_Report('tabulated '//trim(label)//' transfer function contains points at which T(k) < 0 - all points must be positive'//{introspection:location})
+          end if
+       end if
        ! In a curved universe, remove the factor 1-3K/k² (arising from the curvature term in the Poisson equation) from the
        ! transfer function. Here K is the curvature (in units of Mpc⁻²) of the cosmology in which the transfer function was
        ! computed.
@@ -534,6 +529,7 @@ contains
           deallocate(cachedTransferFunctions(useCache)%transfer  )
        end if
        cachedTransferFunctions(useCache)%hashedDescriptor         =self%hashedDescriptor()
+       cachedTransferFunctions(useCache)%fileName                 =fileName
        cachedTransferFunctions(useCache)%wavenumber               =wavenumber
        cachedTransferFunctions(useCache)%transfer                 =transfer
        cachedTransferFunctions(useCache)%extrapolateWavenumberLow =extrapolateWavenumberLow

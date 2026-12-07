@@ -72,6 +72,11 @@ The following make variables (settable on the command line or from the environme
 ``LTO``
    ``enabled`` (default) or ``disabled``. Link-time optimization uses ``-flto=jobserver`` so that the parallelism of the link-time recompilation is governed by make's job server rather than the machine's CPU count; disable on platforms where LTO causes problems (e.g. ``dsymutil`` memory exhaustion on Apple Silicon).
 
+``CONSOLIDATE_USES``
+   ``yes`` (default) or ``no``. Whether ``USE`` statements are consolidated before compilation. Galacticus code places ``USE`` statements in each procedure, but gfortran reads a module, and creates new copies of every symbol that the names imported reach, for every ``USE`` statement (`GCC PR 117474 <https://gcc.gnu.org/bugzilla/show_bug.cgi?id=117474>`_). For a class module, those symbols are the closure of every type and type-bound procedure reachable from it, so a single ``USE`` can cost hundreds of megabytes; the copies persist until the whole file is compiled, and the time taken to build the file's derived types grows as the square of their number. Before each preprocessed source is compiled, ``scripts/build/consolidateUses.py`` therefore moves ``USE`` statements from its procedures to its specification part (or removes them, where the module's specification part, or a submodule's parent, already provides the same entity), writing the result to ``*.pc.F90``, which is compiled in place of ``*.p.F90``. This reduced the time to compile the largest files by factors of up to 20, and their peak memory from 9--15 GB to under 1 GB. It also shrinks the module files that modules write.
+
+   A name is moved only where that cannot change what any name means: each procedure (or the specification part) which mentions the name must itself import the same entity, or be contained in a procedure which does. Imports which are conditional (inside a preprocessor conditional, or behind an OpenMP ``!$`` sentinel), in interface bodies, or from ``USE`` statements without an ``ONLY`` list are never moved, nor are ``assignment(=)`` and intrinsic operators, whose visibility can change the meaning of a statement which does not name them. Moved names are declared ``PRIVATE`` in a module whose default accessibility is public, so its interface is unchanged. Line numbers are preserved (moved statements are joined to the ``module`` or ``submodule`` statement with ``;``), so compiler diagnostics are mapped back to the original source as before. Any file whose structure the script does not understand is compiled unchanged. Set ``CONSOLIDATE_USES=no`` to compile the preprocessed sources as they are, for example to check that a problem is not caused by consolidation.
+
 ``LOCKMD5``
    ``yes`` (default) or ``no``. Whether the source-digest computation takes ``flock`` locks on its per-file ``.md5`` sidecar caches. Locks are only actually used under parallel make (``-j``); they serialize concurrent builds sharing a build directory (e.g. several executables linking at once, each running ``sourceDigests.py``). The Makefile forces ``no`` when only a single target was named on the command line.
 
@@ -321,7 +326,7 @@ Before being compiled, all Fortran source files are passed through a tree-based 
 
 marking the start of a run of lines in the preprocessed file that maps back to the given original location. The full set of source-tree process hooks is registered by importing ``Galacticus.Build.SourceTree.Process.all`` — every driver that runs the preprocessor imports this one module, so a new Process submodule is added in exactly one place.
 
-Every Fortran source file can be preprocessed, without compiling anything, with ``make preprocess``. Preprocessing needs only ~100 MB per process, whereas compiling the large generated ``_class`` units can take gigabytes each, so a build limited by memory can preprocess at much higher parallelism than it compiles — for example ``make -j$(nproc) preprocess`` followed by ``make -j2 Galacticus.exe``, as the CI builds do. Pass the same build options (e.g. ``DEBUGGING=yes``) to both commands, since they select the build directory and the build configuration.
+Every Fortran source file can be preprocessed, without compiling anything, with ``make preprocess``. Preprocessing needs only ~100 MB per process, whereas compiling the large generated ``_class`` units can take gigabytes each, so a build limited by memory can preprocess at much higher parallelism than it compiles — for example ``make -j$(nproc) preprocess`` followed by ``make -j4 Galacticus.exe``, as the CI builds do. Pass the same build options (e.g. ``DEBUGGING=yes``) to both commands, since they select the build directory and the build configuration.
 
 .. _manual-sec-buildPreprocessorSources:
 
@@ -333,10 +338,12 @@ Unlike the source-scanning rules above, this rule does **not** list the director
 
 Without this, editing a generator and rebuilding regenerated nothing: make reported success, the binary relinked, and the stale preprocessed Fortran was compiled — which also made "change a generator, rebuild, and diff the generated code", the natural way to verify a code-generation change, report a false "no change".
 
+Unless ``CONSOLIDATE_USES=no``, the ``%.o`` rule first runs ``consolidateUses.py`` (see :galacticus-ref:`buildKnobs`) on the preprocessed source, and compiles its output, ``*.pc.F90``. Its line numbers are those of the ``*.p.F90``, and file names in the diagnostics are rewritten to the ``*.p.F90``, so the steps below apply unchanged.
+
 Output from the compiler is captured to a diagnostics file and fed through the ``postprocess.py`` script, which:
 
 * uses the ``.lmap`` to translate line numbers in errors and warnings from the preprocessed source back to the original source;
-* filters out known-spurious warnings (e.g. GCC `PR58175 <https://gcc.gnu.org/bugzilla/show_bug.cgi?id=58175>`_ scalar-finalizer warnings) and warnings suppressed by ``!$GLC`` markers (see :galacticus-ref:`buildMarkers`);
+* filters out known-spurious warnings (e.g. GCC `PR86117 <https://gcc.gnu.org/bugzilla/show_bug.cgi?id=86117>`_ "used uninitialized" warnings) and warnings suppressed by ``!$GLC`` markers (see :galacticus-ref:`buildMarkers`);
 * exits immediately when the compiler produced no diagnostics (the common case).
 
 .. _manual-sec-buildStatusPropagation:
@@ -382,6 +389,11 @@ Scripts (all under ``scripts/build/``):
 ``buildProfiler.py``
    Generates an HTML report from a ``compileprof`` build log (see Section :galacticus-ref:`buildProfiling`);
 
+``buildProfileHistory.py``, ``buildProfileHistory.html``
+   Add the summary of a build to the build history, and display the history (see Section :galacticus-ref:`buildProfiling`);
+``buildProfileCompare.py``
+   Compares the build of a pull request with the build of master it was merged onto (see Section :galacticus-ref:`buildProfiling`);
+
 ``codeDirectivesParse.py``
    Discovers and parses directives embedded in source files. Generates ``make`` rules for the resulting dependencies (in ``Makefile_Directives``) and a file providing a mapping of which files contain each directive (``directiveLocations.xml``);
 
@@ -402,6 +414,9 @@ Scripts (all under ``scripts/build/``):
 
 ``libraryInterfaces.py``, ``libraryInterfacesDependencies.py``, ``libraryInterfacesAudit.py``
    Generate (and audit coverage of) the shared-library interface (see Section :galacticus-ref:`buildLibraryInterface`);
+
+``consolidateUses.py``
+   Consolidates the procedure-level ``USE`` statements of a preprocessed source into its specification part before it is compiled (see ``CONSOLIDATE_USES`` in Section :galacticus-ref:`buildKnobs`);
 
 ``moduleDependencies.py``
    Discovers (and generates rules for) dependencies of module files on their source file statements (see Section :galacticus-ref:`buildModulesProvided`);
@@ -531,23 +546,56 @@ Every command run by ``Make`` will be timed, its peak memory usage measured, and
 
    ++Task: {<start>|<stop>|<maxRSS>} '<command>'
 
-with RFC 3339 start/stop times and the peak resident set size in kilobytes (:math:`-1` when memory usage could not be measured, for example because GNU ``time`` is unavailable) — this format is the contract between ``profiler.sh`` (producer) and ``buildProfiler.py`` (consumer). While you can look through these manually a script is provided that generates a report from these timing data as a web page. For example:
+with RFC 3339 start/stop times (with microseconds where ``date`` supports them, as GNU ``date`` does, and whole seconds otherwise) and the peak resident set size in kilobytes (:math:`-1` when memory usage could not be measured, for example because GNU ``time`` is unavailable). A recipe line continued over several lines (with ``\``) is reported on one line. This format is the contract between ``profiler.sh`` (producer) and ``buildProfiler.py`` (consumer); ``buildProfiler.py`` also reads logs written before these two changes, taking a command whose stop time is before its start time (as in some logs written with the ``date`` of uutils coreutils, whose ``%6N`` drops leading zeros; ``profiler.sh`` now avoids this) to take no time. Each task is given a short name and a kind (``preprocess``, ``compile``, ``link``, the name of another build script, or ``other``), found from its command: a compile or link is named by its output file. While you can look through these manually a script is provided that generates a report from these timing data as a web page. For example:
 
 .. code-block:: none
 
-   ./scripts/build/buildProfiler.py build.log profile.html --durationMinimum 10
+   ./scripts/build/buildProfiler.py build.log profile.html --durationMinimum 10 --jobs 4 --memoryLimit 16
 
-will parse timing data from ``build.log`` and generate a web page ``profile.html`` showing the results. In this case the ``--durationMinimum 10`` option specifies that only commands which took 10 or more seconds to run should be included in the report. (Reducing this limit will lead to a very long report.)
+will parse timing data from ``build.log`` and generate a web page ``profile.html`` showing the results. The page is self-contained (its data are embedded in it, and it needs no external libraries), so it can be opened directly from disk. The options are:
 
-The profile report begins by listing the total time taken for the build, together with an estimate of the peak memory used by the build---found by summing, for each second of the build, the peak memory of all included tasks running at that time. Following that is a list of all commands performed ordered by *completion* time. Next to each command is a bar which extends from the start to the end time of the command. Each second of the bar is colored to indicate the degree of build parallelism at that time---green shows maximum parallelism, while red shows no parallelism (i.e. a single command was running at that time).
+``--durationMinimum``
+   the shortest duration (in seconds) of the commands listed in the report's table of costliest commands. It affects only that list (where the shorter commands of each kind are gathered into one row): the build's parallelism, the costs of commands, and its memory use are all found from every command;
 
-Finally, each command is assigned a "cost", :math:`\chi`. This is defined as:
+``--jobs``
+   the number of parallel make jobs (``-j``) of the build, drawn as a limit on the number of commands running;
+
+``--memoryLimit``
+   the memory (in GB) of the machine which ran the build, drawn as a limit on the memory used;
+
+``--makeDatabase``
+   make's database for the build, from which the dependencies between commands, and so the critical path (see below), are found. Print it once the build is done, from the same directory and with the same options, with ``make -pq Galacticus.exe > makeDatabase.txt`` (``-q`` runs no recipes). The database includes the environment, so do not publish it;
+
+``--detail LABEL=VALUE``
+   a detail of how the build was made, shown at the top of the report and recorded in the summary (e.g. ``--detail "Runner=ubuntu-latest"``). It may be given more than once. The report finds the Fortran compiler, the options given to every Fortran compile of an object, and the further options given to the link from the build's commands; a detail with the same label (e.g. ``Compiler``, to give the compiler's version) replaces what was found.
+
+The report begins with the details of the build, then lists the total time taken for the build, the number of commands, the mean and greatest number of them running together, an estimate of the peak memory used by the build, the length of the critical path, the time for which a single command ran, and the costliest command (see below). The peak memory is the greatest sum of the peak memory of all commands running together, so is an upper bound, since their peaks need not coincide.
+
+Next is a timeline of the build, in three panels sharing a time axis:
+
+* the number of commands running: the mean over short intervals (filled) and the greatest (line), against the job limit;
+* the summed peak memory of the commands running, against the machine's memory;
+* the commands themselves, packed into lanes (as few as the most commands running together) and colored by kind. Shell commands of kind ``other`` shorter than 0.05 seconds (most of a build's commands) are not drawn, but are counted in the panels above.
+
+Scroll to zoom about the pointer, drag to pan, and double-click (or use the button) to reset. Hovering over a command shows its name, kind, times, cost, peak memory and (for commands of 1 second or more) its full command line; hovering elsewhere shows the number of commands running and the memory in use. The page's address records the time range shown (as ``#<start>-<end>``, in seconds), so a link can show a chosen part of the build. Where the critical path is known, a check box outlines its commands.
+
+A scatter plot then shows the peak memory of each command drawn on the timeline against its duration (on a logarithmic axis). With ``--jobs`` and ``--memoryLimit`` a dashed line marks the machine's memory divided by the job limit: commands above it could not all run at once at that limit, so are the ones to watch as the job limit is raised. Clicking a command shows it on the timeline.
+
+A section on bottlenecks follows. With ``--makeDatabase`` it gives the critical path: the longest chain of commands each of which needs the one before, which, with commands taking as long as they did, sets the shortest time in which the build could finish however many jobs ran. Each target (an object, a preprocessed source, an executable, or a makefile made by a build script) is linked to the commands which make it (a link's recipe also runs build scripts, and compiles objects of its own, which are counted with it), and its dependencies are its nearest prerequisites made by commands, found by following the prerequisites which no command makes, such as module files. The build begins by remaking the makefiles which make reads, and then restarts: that prelude is taken to last as long as it did. The section also gives build times simulated at several numbers of jobs, in make's order (running first, of the commands ready, those which make started first) and critical path first, with the peak memory each would need (make does not limit memory) and, with ``--memoryLimit``, the time had commands been held back to keep within the machine's memory, as a memory-aware scheduler would. The simulation takes each command to last as long, and use as much memory, as it did, and assumes a free core for each job. It then lists the commands of the critical path, with how long each waited for a free job. Shell commands which make no known target (most of a build's commands, though little of its time) are left out of the graph and the simulation. The section then gives the time for which a single command ran and, with ``--jobs``, the time for which fewer commands than the job limit ran and the share of job slots left unused, and lists the commands which ran alone longest.
+
+Next, the cost of compiling and preprocessing the sources of each top-level source directory, with its costliest subdirectories, shows where in the code the build time goes.
+
+Each command is assigned a "cost", :math:`\chi`. This is defined as:
 
 .. math::
 
-   \chi = \sum_{i_\mathrm{start}}^{i_\mathrm{end}} N_i^{-1},
+   \chi = \int_{t_\mathrm{start}}^{t_\mathrm{end}} \frac{\mathrm{d}t}{N(t)},
 
-where :math:`i_\mathrm{start}` and :math:`i_\mathrm{end}` are the start and end times of the command, and :math:`N_i` is the number of commands running in parallel at time :math:`i`. Cost is therefore higher for commands which run longer and for commands which are executed with less parallelism. A ranked list of commands, from most to least costly is included in the report. The report also shows the peak memory used by each command, together with a ranking of commands from most to least memory-hungry, to help identify the largest memory consumers in the build.
+where :math:`t_\mathrm{start}` and :math:`t_\mathrm{end}` are the start and end times of the command, and :math:`N(t)` is the number of commands running in parallel at time :math:`t`. The costs of all commands sum to the time during which any command was running, so a command's cost is its share of the build's wall time. Cost is therefore higher for commands which run longer and for commands which are executed with less parallelism. The report ends with a table of the commands listed, from most to least costly, and of the 25 most memory-hungry commands. Peak memory is measured by GNU ``time``, so for a link using ``-flto=jobserver`` it is that of the largest single process, not the sum of its parallel jobs.
+
+The CI builds run the profiler with the limits of the runner. The report of each build of master is published at ``dev/bench/meta/buildProfile.html`` on the project's GitHub Pages site, and the report and raw log of every CI build are kept as the ``build-profile`` and ``build-log`` artifacts.
+
+The report also links to the build history, at ``dev/bench/meta/buildProfileHistory.html`` on the same site, which charts, over the builds of master, the build time (and the critical path, where it was found), the estimated peak memory, the mean number of commands running, and the share of the build time taken by each kind of command. It lists the commands whose duration or peak memory changed most since the previous build, and charts the duration and peak memory of any one command over the builds. Its data are in ``buildProfileHistory.json`` beside it. With the ``--summary <file>`` option ``buildProfiler.py`` writes a summary of a build (its totals, its sums by kind of command and by source directory, the length of its critical path, the time for which a single command ran, and the commands worth following from build to build: those of 5 seconds or more, of 1 GB or more, or among its 30 costliest), recording the commit and CI run given by the ``--commit`` and ``--runUrl`` options. For each build of master the CI/CD workflow adds this summary to the history with ``scripts/build/buildProfileHistory.py``, which keeps the most recent 1000 builds. For each pull request, the CI/CD workflow compares the summary of its build with that of the build of master it was merged onto (or, if that has not been recorded, the latest build of master), using ``scripts/build/buildProfileCompare.py``, and posts the comparison as a comment on the pull request, updated on each run: the totals side by side, the tasks whose duration (by 2 seconds and 20% or more) or peak memory (by 100 MB and 10% or more) changed most, and the tasks of 5 seconds or more in one build which took less than that in the other. Only builds measured in full, with the same number of jobs, are compared.
 
 A historical note
 ~~~~~~~~~~~~~~~~~

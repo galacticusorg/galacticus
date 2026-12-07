@@ -247,8 +247,10 @@ contains
     end if
     radiusInitial=self%radiusInitial(coordinates%rSpherical())
     if (radiusInitial <= 0.0d0 .or. radiusInitial >= radiusLarge) then
-       ! At zero radius the density is unchanged. Beyond the extent of the reference distribution there is no tracer material.
-       if (radiusInitial <= 0.0d0) then
+       ! At zero radius the density is unchanged. At non-zero radius, an initial radius of zero indicates that no bound shell
+       ! remains inside this radius (the reference distribution has been destroyed there), so there is no tracer
+       ! material. Beyond the extent of the reference distribution there is no tracer material.
+       if (radiusInitial <= 0.0d0 .and. coordinates%rSpherical() <= 0.0d0) then
           density=self%massDistribution_%density(coordinates)
        else
           density=0.0d0

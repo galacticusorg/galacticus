@@ -128,7 +128,7 @@ contains
     use :: Numerical_Integration       , only : integrator
     use :: Radiation_Fields            , only : radiationFieldCosmicMicrowaveBackground
     use :: Mass_Distributions          , only : massDistributionClass                  , kinematicsDistributionClass
-    use :: Galactic_Structure_Options  , only : componentTypeHotHalo                   , massTypeGaseous
+    use :: Galactic_Structure_Options  , only : componentTypeCGM                       , massTypeGaseous
     implicit none
     class           (nodePropertyExtractorICMXRayTemperature), intent(inout), target   :: self
     type            (treeNode                               ), intent(inout), target   :: node
@@ -146,8 +146,8 @@ contains
     <referenceConstruct object="radiation_" constructor="radiationFieldCosmicMicrowaveBackground(self%cosmologyFunctions_)"/>
     !!]
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeHotHalo,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                    )
+    massDistribution_       => node             %massDistribution      (componentTypeCGM,massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
     ! Compute luminosity and temperature.
     integratorLuminosity =integrator                     (integrandLuminosityXray ,toleranceRelative                           =1.0d-3)
     integratorTemperature=integrator                     (integrandTemperatureXray,toleranceRelative                           =1.0d-3)
@@ -182,8 +182,8 @@ contains
       use :: Numerical_Constants_Astronomical , only : megaParsec
       use :: Numerical_Constants_Math         , only : Pi
       use :: Numerical_Constants_Prefixes     , only : centi
-      use :: Coordinates                      , only : coordinateSpherical     , assignment(=)
-      use :: Hot_Halo_Composition             , only : Hot_Halo_Gas_Composition, Hydrogen_Number_Density
+      use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
+      use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition, Hydrogen_Number_Density
       implicit none
       double precision                      , intent(in   ) :: radius
       type            (coordinateSpherical )                :: coordinates
@@ -199,7 +199,7 @@ contains
       ! Get the temperature of the ICM.
       temperature             =  kinematicsDistribution_%temperature(coordinates)
       ! Get abundances and chemistry of the ICM, and the number density of hydrogen (in cm⁻³).
-      call Hot_Halo_Gas_Composition(node,abundancesICM,fractionChemicalICM)
+      call Circumgalactic_Medium_Gas_Composition(node,abundancesICM,fractionChemicalICM)
       numberDensityHydrogen=Hydrogen_Number_Density(density,abundancesICM)
       ! Evaluate the integrand.
       integrandLuminosityXray=+4.0d0                                                                                                                              &

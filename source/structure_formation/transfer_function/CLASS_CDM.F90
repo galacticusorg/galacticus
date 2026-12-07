@@ -33,6 +33,10 @@ Implements a transfer function class using the CLASS code.
    The dark energy equation of state of the cosmology is passed to CLASS, which requires it to be of the CPL form,
    :math:`w(a)=w_0+w_a(1-a)` (an error is reported otherwise).
    </description>
+   <!-- The file written by CLASS is a cache whose name is a hash of everything that determines its contents, so it is not a
+        run-time dependency: its modification time is unknown until the first evaluation, and changes whenever the file is
+        extended. -->
+   <runTimeFileDependencies paths=""/>
   </transferFunction>
   !!]
   type, extends(transferFunctionFile) :: transferFunctionCLASSCDM
@@ -155,6 +159,9 @@ contains
     end select
     ! Transfer functions are created on the fly, so locking must be used.
     self%useLock                            =  .true.
+    ! Do not permit negative values.
+    self%acceptNegativeValues               =  .false.
+    self%acceptNegativeValuesIsParameter    =  .false.
     ! Set initialization state.
     self%initialized                        =  .false.
     self%fileName                           =  ""
@@ -218,7 +225,10 @@ contains
           end do
        end if
        if (useCache /= 0 .and. wavenumber <= cachedTransferFunctions(useCache)%wavenumber(size(cachedTransferFunctions(useCache)%wavenumber))) then
-          ! We have a cached entry with sufficient extent, so "read" it.
+          ! We have a cached entry with sufficient extent, so "read" it. Set the name of the file from which it was read, so that
+          ! this object's descriptor (which can include the modification time of that file) is the same as that of an object
+          ! which read the file itself.
+          self%fileName=cachedTransferFunctions(useCache)%fileName
           call self%readFile(char(self%fileName),invalidateCache=.false.,lockCache=.false.)
           cacheUsed=.true.
        end if
@@ -237,8 +247,19 @@ contains
           makeTransferFunction=.true.
        end if
        if (.not.makeTransferFunction) return
-       ! Retrieve the transfer function.
-       call Interface_CLASS_Transfer_Function(self%cosmologyParameters_,[self%redshift],wavenumber,self%wavenumberMaximum,self%countPerDecade,self%fileName,self%wavenumberMaximumReached,equationOfState0=self%equationOfState0,equationOfStateA=self%equationOfStateA)
+       ! Retrieve the transfer function. It is always computed up to the maximum wavenumber, whatever wavenumber prompted this
+       ! call. Computing it only as far as the wavenumber requested, and extending it when a larger one is requested later, makes
+       ! the transfer function - and everything computed from it - depend on the order in which wavenumbers are requested: an
+       ! integral over the power spectrum (such as that for σ₈, from which the power spectrum normalization is fixed once and for
+       ! all) may be evaluated partly with one tabulation and partly with its replacement (from a fresh CLASS run), while a model
+       ! which finds the extended tabulation already stored on file uses only that. Results then depend on what is already in the
+       ! dynamic data cache. The cost is that a model which needs the transfer function only at small wavenumbers now pays for
+       ! the full calculation the first time it runs with an empty dynamic data cache (the result is stored there for later
+       ! runs). A model which tabulates σ(M) to small masses (see `massTableSeedMinimum` in
+       ! `cosmologicalMassVarianceFilteredPower`) may reach the maximum wavenumber anyway. The wavenumber required is set
+       ! marginally below the maximum, by the same tolerance used to judge whether that maximum has been reached, so that a
+       ! tabulation which ends a fraction short of it is accepted rather than recomputed on every run.
+       call Interface_CLASS_Transfer_Function(self%cosmologyParameters_,[self%redshift],self%wavenumberMaximum*exp(-0.01d0),self%wavenumberMaximum,self%countPerDecade,self%fileName,self%wavenumberMaximumReached,equationOfState0=self%equationOfState0,equationOfStateA=self%equationOfStateA)
        ! Read the newly created file. Any cached copy of the transfer function is invalidated, as it may have been read from this
        ! file before it was extended to larger wavenumbers.
        call self%readFile(char(self%fileName),invalidateCache=.true.)

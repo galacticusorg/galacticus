@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a kinematic distribution class for Burkert mass distributions.
   !!}
@@ -147,10 +149,13 @@ contains
                &                      /4.0d0                                                                                                                                                                        &
                &                     )                                                                                                                                                                              &
                &                    *sqrt(                                                                                                                                                                          &
-               &                          +gravitationalConstant_internal                                                                                                                                           &
-               &                          *massDistributionEmbedding%densityNormalization                                                                                                                           &
+               &                          +massDistributionEmbedding%densityNormalization                                                                                                                           &
                &                         )                                                                                                                                                                          &
                &                    *      massDistributionEmbedding%scaleLength
+          ! Convert to dimensionful units.
+          if (.not.massDistributionEmbedding%isDimensionless())           &
+               & velocityDispersion=+velocityDispersion                   &
+               &                    *sqrt(gravitationalConstant_internal)
           class default
              velocityDispersion=0.0d0
              call Error_Report('expecting a Burkert mass distribution, but received '//char(massDistributionEmbedding%objectType())//{introspection:location})

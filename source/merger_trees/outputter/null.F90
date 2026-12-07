@@ -24,7 +24,8 @@
   !![
   <mergerTreeOutputter name="mergerTreeOutputterNull" docformat="rst">
    <description>
-   A merger tree outputter which does no output.
+   A merger tree outputter which does no output: trees and nodes passed to it are ignored. Use it when no output of node
+   properties is required.
    </description>
   </mergerTreeOutputter>
   !!]

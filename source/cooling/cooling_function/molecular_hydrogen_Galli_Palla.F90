@@ -66,6 +66,13 @@
         - -35.28
         - 5.862
         - -0.5124
+
+   The H\ :math:`_2^+` cooling functions are applied only for :math:`10^3 &lt; T &lt; 10^4` K, and are zero outside of that range. The
+   low-density limit of the H--H\ :math:`_2` cooling function, the polynomial fit of :cite:t:`galli_chemistry_1998`, is stated by
+   them to be valid for :math:`10 \le T \le 10^4` K, but is applied (unchanged) at all temperatures below :math:`10^6` K. Above
+   :math:`10^4` K it declines steeply (by around 60 orders of magnitude by :math:`10^6` K), so that the H--H\ :math:`_2` cooling
+   function becomes negligible there - as is appropriate since molecular hydrogen is collisionally dissociated at such
+   temperatures. Above :math:`10^6` K, and at zero temperature, all of these cooling functions are taken to be zero.
    </description>
   </coolingFunction>
   !!]
@@ -206,8 +213,8 @@ contains
     class           (radiationFieldClass                       ), intent(inout) :: radiation
     !$GLC attributes unused :: node, radiation, gasAbundances
 
-    ! Check if the hydrogen density is sufficiently large and temperature is below the maximum.
-    if (numberDensityHydrogen > numberDensityHydrogenMinimum .and. temperature < temperatureMaximum) then
+    ! Check if the hydrogen density is sufficiently large and temperature is positive and below the maximum.
+    if (numberDensityHydrogen > numberDensityHydrogenMinimum .and. temperature > 0.0d0 .and. temperature < temperatureMaximum) then
        molecularHydrogenGalliPallaCoolingFunction=+self%coolingFunctionH_H2           (temperature,chemicalDensities) & ! H   - H₂ cooling function.
             &                                     +self%coolingFunctionH2Plus_Electron(temperature,chemicalDensities) & ! H₂⁺ - e⁻ cooling function.
             &                                     +self%coolingFunctionH_H2Plus       (temperature,chemicalDensities)   ! H₂⁺ - H  cooling function.
@@ -260,8 +267,8 @@ contains
          &                                                                         coolingFunctionCumulative
     !$GLC attributes unused :: node, radiation, gasAbundances
 
-    ! Check if the hydrogen density is sufficiently large and temperature is below the maximum.
-    if (numberDensityHydrogen > numberDensityHydrogenMinimum .and. temperature < temperatureMaximum) then
+    ! Check if the hydrogen density is sufficiently large and temperature is positive and below the maximum.
+    if (numberDensityHydrogen > numberDensityHydrogenMinimum .and. temperature > 0.0d0 .and. temperature < temperatureMaximum) then
        ! Initialize cumulative cooling function to zero.
        coolingFunctionCumulative=0.0d0
        ! H - H₂ cooling function.
@@ -344,8 +351,8 @@ contains
          &                                                                         coolingFunctionCumulative                                      , numberDensityAtomicHydrogen
     !$GLC attributes unused :: node, gasAbundances, radiation
 
-    ! Check if the hydrogen density is sufficiently large and temperature is below the maximum.
-    if (numberDensityHydrogen > numberDensityHydrogenMinimum .and. temperature < temperatureMaximum) then
+    ! Check if the hydrogen density is sufficiently large and temperature is positive and below the maximum.
+    if (numberDensityHydrogen > numberDensityHydrogenMinimum .and. temperature > 0.0d0 .and. temperature < temperatureMaximum) then
        coolingFunctionCumulative=0.0d0
        ! H - H₂ cooling function.
        coolingFunction          =+self%coolingFunctionH_H2(temperature,chemicalDensities)
@@ -368,11 +375,12 @@ contains
        ! Check if we need to recompute the low density limit cooling function gradient.
        if (temperature /= self%temperaturePrevious1) then
           logarithmic10Temperature=log10(temperature)
-          self%coolingFunctionLowDensityLimitTemperatureLogGradient=                             &
-               &                    +                          lowDensityLimitCoefficient(1)     &
-               &                    +logarithmic10Temperature*(lowDensityLimitCoefficient(2)     &
-               &                    +logarithmic10Temperature*(lowDensityLimitCoefficient(3)     &
-               &                    +logarithmic10Temperature*(lowDensityLimitCoefficient(4))))
+          ! The low density limit is a polynomial in log₁₀(T), so its logarithmic slope is the derivative of that polynomial.
+          self%coolingFunctionLowDensityLimitTemperatureLogGradient=                                  &
+               &                    +                                lowDensityLimitCoefficient(1)    &
+               &                    +logarithmic10Temperature*(2.0d0*lowDensityLimitCoefficient(2)    &
+               &                    +logarithmic10Temperature*(3.0d0*lowDensityLimitCoefficient(3)    &
+               &                    +logarithmic10Temperature*(4.0d0*lowDensityLimitCoefficient(4))))
           self%temperaturePrevious1=temperature
        end if
        if (coolingFunctionLowDensityLimit > 0.0d0) then
@@ -487,8 +495,8 @@ contains
              logarithmic10Temperature                                = &
                   & +log10(temperature)
              self%coolingFunctionH2PlusElectronTemperatureLogGradient= &
-                  & +H2PlusElectronCoefficient(1)                      &
-                  & +H2PlusElectronCoefficient(2)                      &
+                  & +      H2PlusElectronCoefficient(1)                &
+                  & +2.0d0*H2PlusElectronCoefficient(2)                &
                   & *logarithmic10Temperature
              self%temperaturePrevious3=temperature
           end if
@@ -507,8 +515,8 @@ contains
              logarithmic10Temperature                         = &
                   & +log10(temperature)
              self%coolingFunctionH2PlusHTemperatureLogGradient= &
-                  & +H2PlusHCoefficient(1)                      &
-                  & +H2PlusHCoefficient(2)                      &
+                  & +      H2PlusHCoefficient(1)                &
+                  & +2.0d0*H2PlusHCoefficient(2)                &
                   & *logarithmic10Temperature
              self%temperaturePrevious4=temperature
           end if
@@ -582,17 +590,18 @@ contains
           self%latticeTemperatureLogarithmic=latticeTemperatureLogarithmic
           logTemperatures     =self%interpolatorCoolingFunctionCommon%xs()
           temperaturesThousand=10.0d0**logTemperatures/1000.0d0
-          ! The expression from Galli & Palla (1998), assumes an equilibrium (1:3) ratio of para:ortho.
+          ! The expression from Galli & Palla (1998), assumes an equilibrium (1:3) ratio of para:ortho. The fit gives log₁₀ of the
+          ! cooling function, so its natural logarithm is tabulated directly - evaluating the cooling function itself would
+          ! underflow to zero (and so have no logarithm) at very low temperatures.
           call self%interpolatorCoolingFunctionCommon%populate(                                                                  &
-               &                                               log(                                                              &
-               &                                                   10.0d0**(                                                     &
-               &                                                                              lowDensityLimitCoefficient(0)      &
-               &                                                            +logTemperatures*(lowDensityLimitCoefficient(1)      &
-               &                                                            +logTemperatures*(lowDensityLimitCoefficient(2)      &
-               &                                                            +logTemperatures*(lowDensityLimitCoefficient(3)      &
-               &                                                            +logTemperatures*(lowDensityLimitCoefficient(4)))))  &
-               &                                                           )                                                     &
-               &                                                  )                                                            , &
+               &                                               +log(10.0d0)                                                      &
+               &                                               *(                                                                &
+               &                                                                   lowDensityLimitCoefficient(0)                 &
+               &                                                 +logTemperatures*(lowDensityLimitCoefficient(1)                 &
+               &                                                 +logTemperatures*(lowDensityLimitCoefficient(2)                 &
+               &                                                 +logTemperatures*(lowDensityLimitCoefficient(3)                 &
+               &                                                 +logTemperatures*(lowDensityLimitCoefficient(4)))))             &
+               &                                                )                                                              , &
                &                                               table=1                                                           &
                &                                              )
           ! Rotational and vibrational cooling functions from Hollenbach & McKee (1979; their equations 6.37 and 6.38).          
@@ -692,14 +701,15 @@ contains
     ! Get the relevant densities.
     electronDensity               =chemicalDensities%abundance(self%electronIndex               )
     molecularHydrogenCationDensity=chemicalDensities%abundance(self%molecularHydrogenCationIndex)
-    ! H₂⁺ - e⁻ cooling function.
-    if (temperature > 1.0d3 .and. temperature < 1.0d4) then
+    ! H₂⁺ - e⁻ cooling function. With no H₂⁺ or electrons (or negative densities, as can arise from numerical errors) there is no
+    ! cooling.
+    if (temperature > 1.0d3 .and. temperature < 1.0d4 .and. electronDensity > 0.0d0 .and. molecularHydrogenCationDensity > 0.0d0) then
        ! Recompute the temperature dependent part if necessary.
        if (temperature /= self%temperatureH2PlusElectronPrevious) then
           logarithmic10Temperature                           = &
                & +log10(temperature)
-          self%coolingFunctionElectronMolecularHydrogenCation=                                                  &
-               & +10.0d0**(                                                                                     &
+          self%coolingFunctionElectronMolecularHydrogenCation=                       &
+               & +10.0d0**(                                                          &
                &           +H2PlusElectronCoefficient(0)*logarithmic10Temperature**0 &
                &           +H2PlusElectronCoefficient(1)*logarithmic10Temperature**1 &
                &           +H2PlusElectronCoefficient(2)*logarithmic10Temperature**2 &
@@ -740,8 +750,9 @@ contains
     ! Get the relevant densities.
     atomicHydrogenDensity         =chemicalDensities%abundance(self%atomicHydrogenIndex         )
     molecularHydrogenCationDensity=chemicalDensities%abundance(self%molecularHydrogenCationIndex)
-    ! H - H₂⁺ cooling function.
-    if (temperature > 1.0d3 .and. temperature < 1.0d4) then
+    ! H - H₂⁺ cooling function. With no atomic hydrogen or H₂⁺ (or negative densities, as can arise from numerical errors) there is
+    ! no cooling.
+    if (temperature > 1.0d3 .and. temperature < 1.0d4 .and. atomicHydrogenDensity > 0.0d0 .and. molecularHydrogenCationDensity > 0.0d0) then
        ! Recompute the temperature dependent part if necessary.
        if (temperature /= self%temperatureHH2PlusPrevious) then
           logarithmic10Temperature                            =               &

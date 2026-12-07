@@ -7,7 +7,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
 
   <!-- Task and work control -->
@@ -19,10 +19,7 @@
   
   <!-- Component selection -->
   <componentBasic value="standard"/>
-  <componentBlackHole value="simple">
-    <efficiency value="0.00361121531459326"/>
-    <fractionJet value="0.0436415271218433"/>
-  </componentBlackHole>
+  <componentBlackHole value="simple"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk value="standard">
     <toleranceAbsoluteMass value="1.0e-6"/>
@@ -31,9 +28,9 @@
       <dimensionless value="true"/>
     </massDistributionDisk>
   </componentDisk>
-  <componentHotHalo value="standard">
+  <componentCGM value="standard">
     <starveSatellites value="true"/>
-  </componentHotHalo>
+  </componentCGM>
   <componentPosition value="cartesian"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="standard">
@@ -132,19 +129,19 @@
   </accretionHalo>
 
   <!-- CGM gas cooling model options -->
-  <hotHaloMassDistribution value="betaProfile"/>
-  <hotHaloTemperatureProfile value="virial"/>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.259511229019685"/>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   <coolingSpecificAngularMomentum value="constantRotation">
     <sourceAngularMomentumSpecificMean value="hotGas"/>
     <sourceNormalizationRotation value="hotGas"/>
   </coolingSpecificAngularMomentum>
-  <hotHaloOutflowReincorporation value="haloDynamicalTime">
+  <circumgalacticMediumOutflowReincorporation value="haloDynamicalTime">
     <multiplier value="8.24493150309934"/>
-  </hotHaloOutflowReincorporation>
-  <hotHaloOutflowStripping value="zero"/>
+  </circumgalacticMediumOutflowReincorporation>
+  <circumgalacticMediumOutflowStripping value="zero"/>
   <coolingInfallTorque value="fixed">
     <fractionLossAngularMomentum value="0.95"/>
   </coolingInfallTorque>
@@ -163,7 +160,7 @@
     <ageFactor value="0.835280449340279"/>
   </coolingTimeAvailable>
   <!-- Hot halo ram pressure stripping options -->
-  <hotHaloRamPressureStripping value="virialRadius"/>
+  <circumgalacticMediumRamPressureStripping value="virialRadius"/>
   <!-- Galactic structure options -->
   <galacticStructureSolver value="simple"/>
   <darkMatterProfile value="darkMatterOnly"/>
@@ -196,6 +193,7 @@
   <recycledFraction value="0.111679665936988"/> <!-- Used to allow setting of recycled fraction and stellar mass systematics as derived parameters -->
 
   <!-- AGN feedback options -->
+  <circumgalacticMediumHeating value="AGNFeedback"/>
   <blackHoleWind value="simple">
     <efficiencyWind value="0.00345361636349862"/>
   </blackHoleWind>
@@ -289,6 +287,8 @@
         <spin value="0"/>
       </blackHoleSeeds>
     </nodeOperator>
+    <nodeOperator value="blackHolesAccretion"/>
+    <nodeOperator value="blackHolesWinds"/>
     <!-- CGM physics -->
     <nodeOperator value="CGMAccretion">
       <allowNegativeCGMMass value="true"/>

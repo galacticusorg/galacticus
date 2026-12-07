@@ -17,10 +17,13 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class for the projected density at a set of radii.
   !!}
   use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale, darkMatterHaloScaleClass
+  use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
 
   !![
@@ -42,6 +45,8 @@
      !!}
      private
      class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_ => null()
+     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_ => null()
+     double precision                                             :: fractionDarkMatter
      integer                                                      :: radiiCount                    , elementCount_
      logical                                                      :: includeRadii                  , tolerateIntegrationFailures, &
           &                                                          zeroRadiusIsFatal
@@ -83,6 +88,7 @@ contains
     type   (inputParameters                      ), intent(inout)               :: parameters
     type   (varying_string                       ), allocatable  , dimension(:) :: radiusSpecifiers
     class  (darkMatterHaloScaleClass             ), pointer                     :: darkMatterHaloScale_
+    class  (cosmologyParametersClass             ), pointer                     :: cosmologyParameters_
     logical                                                                     :: includeRadii        , tolerateIntegrationFailures, &
          &                                                                         zeroRadiusIsFatal
 
@@ -124,16 +130,18 @@ contains
       <source>parameters</source>
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
+    <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     !!]
-    self=nodePropertyExtractorProjectedDensity(radiusSpecifiers,includeRadii,tolerateIntegrationFailures,zeroRadiusIsFatal,darkMatterHaloScale_)
+    self=nodePropertyExtractorProjectedDensity(radiusSpecifiers,includeRadii,tolerateIntegrationFailures,zeroRadiusIsFatal,darkMatterHaloScale_,cosmologyParameters_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
+    <objectDestructor name="cosmologyParameters_"/>
     !!]
     return
   end function projectedDensityConstructorParameters
 
-  function projectedDensityConstructorInternal(radiusSpecifiers,includeRadii,tolerateIntegrationFailures,zeroRadiusIsFatal,darkMatterHaloScale_) result(self)
+  function projectedDensityConstructorInternal(radiusSpecifiers,includeRadii,tolerateIntegrationFailures,zeroRadiusIsFatal,darkMatterHaloScale_,cosmologyParameters_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorProjectedDensity` property extractor class.
     !!}
@@ -141,10 +149,11 @@ contains
     type   (nodePropertyExtractorProjectedDensity)                              :: self
     type   (varying_string                       ), intent(in   ), dimension(:) :: radiusSpecifiers
     class  (darkMatterHaloScaleClass             ), intent(in   ), target       :: darkMatterHaloScale_
+    class  (cosmologyParametersClass             ), intent(in   ), target       :: cosmologyParameters_
     logical                                       , intent(in   )               :: includeRadii        , tolerateIntegrationFailures, &
          &                                                                         zeroRadiusIsFatal
     !![
-    <constructorAssign variables="radiusSpecifiers, includeRadii, tolerateIntegrationFailures, zeroRadiusIsFatal, *darkMatterHaloScale_"/>
+    <constructorAssign variables="radiusSpecifiers, includeRadii, tolerateIntegrationFailures, zeroRadiusIsFatal, *darkMatterHaloScale_, *cosmologyParameters_"/>
     !!]
 
     if (includeRadii) then
@@ -154,6 +163,12 @@ contains
     end if
     self%radiiCount      =size(radiusSpecifiers)
     call self%radii%decode(radiusSpecifiers)
+    ! Fraction of the bound mass of a satellite which is in its dark matter, for resolving "satelliteBoundMassFraction" radii.
+    self%fractionDarkMatter=+(                                         &
+         &                    +self%cosmologyParameters_%OmegaMatter() &
+         &                    -self%cosmologyParameters_%OmegaBaryon() &
+         &                   )                                         &
+         &                  /  self%cosmologyParameters_%OmegaMatter()
     return
   end function projectedDensityConstructorInternal
 
@@ -166,6 +181,7 @@ contains
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
+    <objectDestructor name="self%cosmologyParameters_"/>
     !!]
     return
   end subroutine projectedDensityDestructor
@@ -234,9 +250,9 @@ contains
     !$GLC attributes unused :: time, instance
 
     allocate(densityProjected(self%radiiCount,self%elementCount_))
-    resolver                                                   =  radiusResolver(self%radii,node,self%darkMatterHaloScale_,radiusVirialRequired=.true.)
-    radiusVirial                                               =  resolver%radiusVirial
-    integrator_=integrator(projectedDensityIntegrand,toleranceRelative=1.0d-3,hasSingularities=.true.,integrationRule=GSL_Integ_Gauss15)
+    resolver    =radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter,radiusVirialRequired=.true.)
+    radiusVirial=resolver%radiusVirial
+    integrator_ =integrator(projectedDensityIntegrand,toleranceRelative=1.0d-3,hasSingularities=.true.,integrationRule=GSL_Integ_Gauss15)
     do i=1,self%radiiCount
        call resolver%evaluate(i,radius_)
        if (radius_ < 0.0d0) then
@@ -497,7 +513,8 @@ contains
     !!{RST
     Return the units of the projectedDensity properties.
     !!}
-    use :: Units_MetaData, only : unitType
+    use :: Numerical_Constants_Astronomical, only : megaParsec
+    use :: Units_MetaData                  , only : unitType
     implicit none
     type            (unitType                             ), dimension(:), allocatable :: units
     class           (nodePropertyExtractorProjectedDensity), intent(inout)             :: self
@@ -510,5 +527,6 @@ contains
     do i=1,size(siValues)
        units(i)=unitType(siValues(i),description='M☉/Mpc²',quantity='solMass/Mpc**2')
     end do
+    if (self%includeRadii) units(2)=unitType(megaParsec,description='Mpc',quantity='Mpc')
     return
   end function projectedDensityUnits

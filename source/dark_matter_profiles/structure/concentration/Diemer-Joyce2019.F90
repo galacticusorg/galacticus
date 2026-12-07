@@ -27,6 +27,7 @@
   use :: Cosmology_Functions       , only : cosmologyFunctionsClass
   use :: Cosmology_Parameters      , only : cosmologyParametersClass
   use :: Dark_Matter_Profiles_DMO  , only : darkMatterProfileDMONFW
+  use :: Kind_Numbers              , only : kind_int8
   use :: Virial_Density_Contrast   , only : virialDensityContrastFixed
   use :: Linear_Growth             , only : linearGrowthClass
   use :: Root_Finder               , only : rootFinder
@@ -61,8 +62,8 @@
           &                                                          a0                                        , a1           , &
           &                                                          b0                                        , b1           , &
           &                                                          cAlpha                                    , timePrevious , &
-          &                                                          concentrationMeanPrevious                 , massPrevious , &
-          &                                                          GTildePrevious
+          &                                                          concentrationMeanPrevious                 , massPrevious
+     integer         (kind_int8                    )              :: uniqueIDPrevious
      logical                                                      :: truncateConcentration                     , includeUpturn, &
           &                                                          truncateUpturn
    contains
@@ -235,7 +236,7 @@ contains
     self%timePrevious             =-1.0d0
     self%massPrevious             =-1.0d0
     self%concentrationMeanPrevious=-1.0d0
-    self%GTildePrevious           =-1.0d0
+    self%uniqueIDPrevious         =-1_kind_int8
     self%finder                   =rootFinder(                                                             &
          &                                    rootFunction                 =GRoot                        , &
          &                                    rangeExpandDownward          =0.5d0                        , &
@@ -335,16 +336,20 @@ contains
     class           (darkMatterProfileConcentrationDiemerJoyce2019), intent(inout)          :: self
     type            (treeNode                                     ), intent(inout), target  :: node
     class           (nodeComponentBasic                           )               , pointer :: basic
-    double precision                                                                        :: peakHeight    , massHalo  , &
-         &                                                                                     alphaEffective, A         , &
-         &                                                                                     B             , C         , &
-         &                                                                                     GTilde        , termUpturn
+    double precision                                                                        :: peakHeight          , massHalo  , &
+         &                                                                                     alphaEffective      , A         , &
+         &                                                                                     B                   , C         , &
+         &                                                                                     GTilde              , termUpturn
+    double precision                                               , parameter              :: GTildeGuess   =5.0d0
 
     basic => node%basic()
-    if     (                                   &
-         &   basic%mass() /= self%massPrevious &
-         &  .or.                               &
-         &   basic%time() /= self%timePrevious &
+    ! The critical overdensity may depend on the node (e.g. on its environment), so the node is included in the memoization key.
+    if     (                                           &
+         &   node %uniqueID() /= self%uniqueIDPrevious &
+         &  .or.                                       &
+         &   basic%mass    () /= self%massPrevious     &
+         &  .or.                                       &
+         &   basic%time    () /= self%timePrevious     &
          & ) then
        peakHeight        =+self%criticalOverdensity_     %value                               (time=basic%time(),mass=basic%mass(),node=node) &
             &             /self%cosmologicalMassVariance_%rootVariance                        (time=basic%time(),mass=basic%mass()          )
@@ -382,18 +387,19 @@ contains
             & ) then
           GRoot_         =+2.0d0*A/sqrt(B)
        end if
-       ! Initial guess of the concentration.
-       if (self%GTildePrevious < 0.0d0) self%GTildePrevious=5.0d0
+       ! Initial guess of the concentration. This is fixed (rather than taken from the previous solution) so that the solution,
+       ! which is found only to within the tolerance of the root finder, depends only on the node, and not on the history of
+       ! earlier calls (which differs between threads).
        ! Solve for the concentration.
        if (self%truncateConcentration .and. GRoot(1.0d0) <= 0.0d0) then
           GTilde=1.0d0
        else
-          GTilde=self%finder%find(rootGuess=self%GTildePrevious)
+          GTilde=self%finder%find(rootGuess=GTildeGuess)
        end if
-       self%GTildePrevious              =   GTilde
-       self%concentrationMeanPrevious   = C*GTilde
-       self%massPrevious                = basic%mass()
-       self%timePrevious                = basic%time()
+       self%concentrationMeanPrevious=C*GTilde
+       self%massPrevious             =basic%mass    ()
+       self%timePrevious             =basic%time    ()
+       self%uniqueIDPrevious         =node %uniqueID()
     end if
     diemerJoyce2019ConcentrationMean=self%concentrationMeanPrevious
     return

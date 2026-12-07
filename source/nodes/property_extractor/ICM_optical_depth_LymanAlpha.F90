@@ -124,7 +124,7 @@ contains
     use :: Numerical_Integration       , only : integrator
     use :: Radiation_Fields            , only : radiationFieldCosmicMicrowaveBackground
     use :: Mass_Distributions          , only : massDistributionClass                  , kinematicsDistributionClass
-    use :: Galactic_Structure_Options  , only : componentTypeHotHalo                   , massTypeGaseous
+    use :: Galactic_Structure_Options  , only : componentTypeCGM                       , massTypeGaseous
     implicit none
     class(nodePropertyExtractorICMOpticalDepthLymanAlpha), intent(inout), target   :: self
     type (treeNode                                      ), intent(inout), target   :: node
@@ -141,8 +141,8 @@ contains
     <referenceConstruct object="radiation_" constructor="radiationFieldCosmicMicrowaveBackground(self%cosmologyFunctions_)"/>
     !!]
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeHotHalo,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                    )
+    massDistribution_       => node             %massDistribution      (componentTypeCGM,massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
     ! Compute luminosity and temperature.
     integrator_                     =integrator           (integrandOpticalDepth,toleranceRelative                           =1.0d-3)
     icmOpticalDepthLymanAlphaExtract=integrator_%integrate(0.0d0                ,self%darkMatterHaloScale_%radiusVirial(node)       )    
@@ -204,10 +204,10 @@ contains
     end function crossSectionLymanAlphaLineCenter
     
     subroutine icmProperties(radius,numberDensityHydrogen,temperature,abundancesICM,densityChemicalICM)
-      use :: Abundances_Structure         , only : abundances
-      use :: Chemical_Abundances_Structure, only : chemicalAbundances
-      use :: Coordinates                  , only : coordinateSpherical     , assignment(=)
-      use :: Hot_Halo_Composition         , only : Hot_Halo_Gas_Composition, Hydrogen_Number_Density
+      use :: Abundances_Structure             , only : abundances
+      use :: Chemical_Abundances_Structure    , only : chemicalAbundances
+      use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
+      use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition, Hydrogen_Number_Density
       implicit none
       double precision                      , intent(in   ) :: radius
       double precision                      , intent(  out) :: numberDensityHydrogen, temperature
@@ -223,7 +223,7 @@ contains
       ! Get the temperature of the ICM.
       temperature     =  kinematicsDistribution_%temperature(coordinates)
       ! Get abundances and chemistry of the ICM (as number densities in cm⁻³), and the number density of hydrogen (in cm⁻³).
-      call Hot_Halo_Gas_Composition(node,abundancesICM,densityChemicalICM)
+      call Circumgalactic_Medium_Gas_Composition(node,abundancesICM,densityChemicalICM)
       densityChemicalICM   =densityChemicalICM*density
       numberDensityHydrogen=Hydrogen_Number_Density(density,abundancesICM)
       return

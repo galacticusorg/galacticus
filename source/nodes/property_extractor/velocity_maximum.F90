@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a maximum circular velocity property extractor class.
 !!}
@@ -74,7 +76,8 @@ contains
       <defaultValue>var_str('VelocityMaximum')</defaultValue>
       <source>parameters</source>
       <description>
-      Name of the property.
+      The suffix of the name of the output property, which is named ``darkMatterProfileDMO`` followed by this suffix. Set it to
+      distinguish multiple instances of this extractor.
       </description>
     </inputParameter>
     <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" source="parameters"/>
@@ -117,7 +120,7 @@ contains
 
   double precision function velocityMaximumExtract(self,node,instance)
     !!{RST
-    Implement a last isolated redshift output analysis.
+    Extract the maximum rotation velocity of the dark matter profile of ``node``.
     !!}
     use :: Galacticus_Nodes  , only : nodeComponentBasic
     use :: Mass_Distributions, only : massDistributionClass
@@ -138,12 +141,11 @@ contains
 
   function velocityMaximumName(self)
     !!{RST
-    Return the name of the last isolated redshift property.
+    Return the name of the maximum rotation velocity property.
     !!}
     implicit none
     type (varying_string                      )                :: velocityMaximumName
     class(nodePropertyExtractorVelocityMaximum), intent(inout) :: self
-    !$GLC attributes unused :: self
 
     velocityMaximumName=var_str('darkMatterProfileDMO'//char(self%propertyName))
     return
@@ -164,7 +166,7 @@ contains
 
   double precision function velocityMaximumUnitsInSI(self)
     !!{RST
-    Return the units of the last isolated redshift property in the SI system.
+    Return the units of the maximum rotation velocity property in the SI system.
     !!}
     use :: Numerical_Constants_Prefixes, only : kilo
     implicit none
