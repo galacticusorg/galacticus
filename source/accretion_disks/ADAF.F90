@@ -345,6 +345,12 @@ contains
          & call Error_Report('radiation efficiency must be provided'//{introspection:location})
     if (viscosityOption         == adafViscosityFixed               .and. .not.present(viscosityAlpha     )) &
          & call Error_Report('viscosity parameter must be provided'//{introspection:location})
+    if (viscosityOption         == adafViscosityFixed               .and.      present(viscosityAlpha     )) then
+       ! A non-positive viscosity parameter is unphysical (and its logarithm is required by the fitting functions for the ADAF
+       ! structure).
+       if (viscosityAlpha <= 0.0d0)                                                               &
+            & call Error_Report('viscosity parameter must be positive'//{introspection:location})
+    end if
     ! Make assignments.
     !![
     <constructorAssign variables="energyOption, fieldEnhancementOption, efficiencyRadiationType, viscosityOption, efficiencyJetMaximum, efficiencyRadiation, adiabaticIndex, viscosityAlpha"/>

@@ -41,11 +41,11 @@ program Test_Accretion_Disks
   use :: Unit_Tests                  , only : Assert                        , Unit_Tests_Begin_Group, Unit_Tests_End_Group           , Unit_Tests_Finish               , &
           &                                   compareEquals
   implicit none
-  double precision                                , dimension(6) :: spin            =[0.0000d+0,0.2000d+0,0.4000d+0,0.6000d+0,0.8000d+0,0.9500d+0]
-  double precision                                , dimension(6) :: jetPowerExpected=[2.9928d-3,4.0715d-3,7.5336d-3,1.9602d-2,5.6359d-2,4.2037d-1]
+  double precision                                , dimension(6) :: spin                 =[0.0000d+0,0.2000d+0,0.4000d+0,0.6000d+0,0.8000d+0,0.9500d+0]
+  double precision                                , dimension(6) :: jetPowerExpected     =[2.9928d-3,4.0715d-3,7.5336d-3,1.9602d-2,5.6359d-2,4.2037d-1]
   double precision                                , dimension(6) :: jetPowerFixedExpected=[6.8812d-4,1.2853d-3,3.1617d-3,8.1174d-3,2.4564d-2,2.0189d-1]
-  double precision                                , dimension(6) :: jetPower                                                                  , viscosityParameter
-  type            (accretionDisksADAF            )               :: accretionDisk                                                             , accretionDiskFixed
+  double precision                                , dimension(6) :: jetPower                                                                           , viscosityParameter
+  type            (accretionDisksADAF            )               :: accretionDisk                                                                      , accretionDiskFixed
   type            (nodeComponentBlackHoleStandard)               :: blackHole
   integer                                                        :: i
 
@@ -91,8 +91,8 @@ program Test_Accretion_Disks
      jetPower          (i)=accretionDiskFixed%powerJet          (blackHole,accretionRateMass=1.0d0)/(speedLight/kilo)**2
   end do
   ! Test viscosity parameter and jet power efficiency.
-  call Assert("Viscosity parameter vs. spin [ADAF, fixed alpha]"  ,viscosityParameter,spread(0.1d0,1,size(spin)),compareEquals,relTol=1.0d-6)
-  call Assert("Jet power efficiency vs. spin [ADAF, fixed alpha]" ,jetPower          ,jetPowerFixedExpected     ,compareEquals,relTol=1.0d-3)
+  call Assert("Viscosity parameter vs. spin [ADAF, fixed α]" ,viscosityParameter,spread(0.1d0,1,size(spin)),compareEquals,relTol=1.0d-6)
+  call Assert("Jet power efficiency vs. spin [ADAF, fixed α]",jetPower          ,jetPowerFixedExpected     ,compareEquals,relTol=1.0d-3)
   ! End the unit testing.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
