@@ -476,10 +476,11 @@ contains
        ! Find the core mass, including the random offset.
        massCore           =+massCoreNormal       &
             &              *10.0d0**randomOffset
-       ! Compute the core radius.
-       radiusCore         =+5.5d6                           & ! Equation (14) of Chan et al. (2022; MNRAS; 551; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
+       ! Compute the physical core radius. Chan et al. (2022), equation (14), follows the comoving convention of Schive et al.
+       ! (2014; PRL; 113; 261302; https://arxiv.org/abs/1407.7762), stated explicitly after equation (3).
+       ! Converting r_physical=a*r_comoving cancels the factor 1/a in the mass-radius relation.
+       radiusCore         =+5.5d6                           & ! Equation (14) of Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
             &              /(self%massParticle/1.0d-23)**2  &
-            &              /expansionFactor                 &
             &              /massCore
        ! Compute the core density normalization such that the mass enclosed within the core radius equals the core mass, for the
        ! soliton density profile of Schive et al. (2014; PRL; 113; 1302; equation 3;
