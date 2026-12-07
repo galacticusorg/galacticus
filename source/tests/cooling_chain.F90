@@ -92,9 +92,9 @@ program Test_Cooling_Chain
   use            :: Error                      , only : Error_Handler_Register
   use            :: Events_Hooks               , only : eventsHooksInitialize
   use            :: Functions_Global_Utilities , only : Functions_Global_Set
-  use            :: Galactic_Structure_Options , only : componentTypeHotHalo               , massTypeGaseous
+  use            :: Galactic_Structure_Options , only : componentTypeCGM                   , massTypeGaseous
   use            :: Galacticus_Nodes           , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , &
-  &                                                     nodeComponentHotHalo               , treeNode
+  &                                                     nodeComponentCGM                   , treeNode
   use            :: IO_HDF5                    , only : ioHDF5AccessInitialize
   use            :: ISO_Varying_String         , only : assignment(=)                      , varying_string
   use            :: Input_Parameters           , only : inputParameters
@@ -112,11 +112,11 @@ program Test_Cooling_Chain
   class           (massDistributionClass   ), pointer                   :: massDistribution_
   type            (treeNode                ), pointer                   :: node                        , nodeParent                       , &
        &                                                                   nodeSibling
-  class           (nodeComponentBasic      ), pointer                   :: basic
-  class           (nodeComponentHotHalo    ), pointer                   :: hotHalo
-  type            (coordinateSpherical     )                            :: coordinates
-  type            (varying_string          )                            :: parameterFile
-  type            (inputParameters         )                            :: parameters
+  class           (nodeComponentBasic     ), pointer                   ::  basic
+  class           (nodeComponentCGM       ), pointer                   ::  CGM
+  type            (coordinateSpherical    )                            ::  coordinates
+  type            (varying_string         )                            ::  parameterFile
+  type            (inputParameters        )                            ::  parameters
   ! The fraction of the halo mass placed in the hot atmosphere.
   double precision                          , parameter                 :: massHotFraction             =1.0000000000d-01
   ! Test cases: halo masses and redshifts chosen to span the three branches of the cooling rate.
@@ -173,10 +173,10 @@ program Test_Cooling_Chain
 
   ! Build a halo with a hot atmosphere at each test mass and redshift, and evaluate the chain.
   do i=1,countCases
-     time    =  cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(redshift(i)))
-     node    => treeNode                   (                 )
-     basic   => node               %basic  (autoCreate=.true.)
-     hotHalo => node               %hotHalo(autoCreate=.true.)
+     time  =  cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(redshift(i)))
+     node  => treeNode                 (                 )
+     basic => node               %basic(autoCreate=.true.)
+     CGM   => node               %CGM  (autoCreate=.true.)
      call basic%massSet            (massHalo(i))
      call basic%timeSet            (time       )
      call basic%timeLastIsolatedSet(time       )
@@ -187,9 +187,9 @@ program Test_Cooling_Chain
      timeDynamicalComputed    (i)=darkMatterHaloScale_%timescaleDynamical(node)
      ! Populate the hot atmosphere. The outer radius getter clamps the stored value to lie between one tenth of the virial
      ! radius and the virial radius, so storing the virial radius returns it unchanged.
-     call hotHalo%massSet       (massHotFraction*massHalo(i))
-     call hotHalo%outerRadiusSet(radiusVirialComputed    (i))
-     call hotHalo%abundancesSet (zeroAbundances             )
+     call CGM%massSet       (massHotFraction*massHalo(i))
+     call CGM%outerRadiusSet(radiusVirialComputed    (i))
+     call CGM%abundancesSet (zeroAbundances             )
      ! The cooling chain.
      radiusCoolingComputed      (i)=coolingRadius_%radius          (node)
      radiusCoolingGrowthComputed(i)=coolingRadius_%radiusGrowthRate(node)
@@ -214,8 +214,8 @@ program Test_Cooling_Chain
      ! than any object constructed by this test.
      if (radiusCoolingComputed(i) > 0.0d0) then
         coordinates                =  [radiusCoolingComputed(i),0.0d0,0.0d0]
-        massDistribution_          => node             %massDistribution(componentTypeHotHalo,massTypeGaseous)
-        densityCoolingComputed  (i)=  massDistribution_%density         (coordinates                         )
+        massDistribution_          => node             %massDistribution(componentTypeCGM,massTypeGaseous)
+        densityCoolingComputed  (i)=  massDistribution_%density         (coordinates                     )
         !![
         <objectDestructor name="massDistribution_"/>
         !!]

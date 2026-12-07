@@ -66,7 +66,7 @@ def run(efficiencyDecay, virialOrbit=False):
         parameters = parameters.replace(
             '<nodePropertyExtractor value="ramPressureHistory"/>',
             '<nodePropertyExtractor value="ramPressureHistory">'
-            f'<hotHaloRamPressureHistory value="virialOrbit"><efficiencyDecay value="{efficiencyDecay}"/><toleranceRelative value="1.0e-8"/></hotHaloRamPressureHistory>'
+            f'<circumgalacticMediumRamPressureHistory value="virialOrbit"><efficiencyDecay value="{efficiencyDecay}"/><toleranceRelative value="1.0e-8"/></circumgalacticMediumRamPressureHistory>'
             '</nodePropertyExtractor>'
         )
     with open(f"outputs/ramPressureHistory{label}.xml", "w") as file:

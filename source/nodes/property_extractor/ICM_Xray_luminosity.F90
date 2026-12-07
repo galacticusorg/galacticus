@@ -128,7 +128,7 @@ contains
     use :: Numerical_Integration       , only : integrator
     use :: Radiation_Fields            , only : radiationFieldCosmicMicrowaveBackground
     use :: Mass_Distributions          , only : massDistributionClass                  , kinematicsDistributionClass
-    use :: Galactic_Structure_Options  , only : componentTypeHotHalo                   , massTypeGaseous
+    use :: Galactic_Structure_Options  , only : componentTypeCGM                       , massTypeGaseous
     implicit none
     class(nodePropertyExtractorICMXRayLuminosity ), intent(inout), target   :: self
     type (treeNode                               ), intent(inout), target   :: node
@@ -145,8 +145,8 @@ contains
     <referenceConstruct object="radiation_" constructor="radiationFieldCosmicMicrowaveBackground(self%cosmologyFunctions_)"/>
     !!]
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeHotHalo,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                    )
+    massDistribution_       => node             %massDistribution      (componentTypeCGM,massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
     ! Compute luminosity and temperature.
     integratorLuminosity    =integrator                     (integrandLuminosityXray ,toleranceRelative                           =1.0d-3)
     icmXRayLuminosityExtract=integratorLuminosity %integrate(0.0d0                   ,self%darkMatterHaloScale_%radiusVirial(node)       )

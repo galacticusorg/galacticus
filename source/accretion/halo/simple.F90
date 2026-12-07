@@ -290,13 +290,13 @@ contains
     !!{RST
     Computes the baryonic accretion rate onto ``node``.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentCGM, treeNode
     implicit none
     class           (accretionHaloSimple         ), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    class           (nodeComponentCGM            ), pointer       :: CGM
     double precision                                              :: growthRate    , unaccretedMass, &
          &                                                           failedFraction
 
@@ -306,8 +306,8 @@ contains
     ! Get the failed accretion fraction.
     failedFraction=self%failedFraction(node)
     ! Get the default cosmology.
-    basic                => node%basic         ()
-    hotHalo              => node%hotHalo       ()
+    basic              => node%basic()
+    CGM                => node%CGM  ()
     simpleAccretionRate=(self%cosmologyParameters_%OmegaBaryon()/self%cosmologyParameters_%OmegaMatter())*self%accretionHaloTotal_%accretionRate(node)*(1.0d0-failedFraction)
     ! Test for negative accretion.
     if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) then
@@ -315,8 +315,8 @@ contains
        simpleAccretionRate=0.0d0
     else
        ! Return the standard accretion rate.
-       unaccretedMass=hotHalo%unaccretedMass()
-       growthRate=self%accretionHaloTotal_%accretionRate(node)/self%accretionHaloTotal_%accretedMass(node)
+       unaccretedMass     =CGM%unaccretedMass()
+       growthRate         =self%accretionHaloTotal_%accretionRate(node)/self%accretionHaloTotal_%accretedMass(node)
        simpleAccretionRate=simpleAccretionRate+unaccretedMass*growthRate*(1.0d0-failedFraction)
     end if
     ! If accretion is allowed only on new growth, check for new growth and shut off accretion if growth is not new.
@@ -352,13 +352,13 @@ contains
     !!{RST
     Computes the baryonic accretion rate onto ``node``.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentCGM, treeNode
     implicit none
     class           (accretionHaloSimple         ), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    class           (nodeComponentCGM            ), pointer       :: CGM
     double precision                                              :: growthRate    , unaccretedMass, &
          &                                                           failedFraction
 
@@ -371,10 +371,10 @@ contains
     if (.not.self%accretionNegativeAllowed.and.self%accretionHaloTotal_%accretionRate(node) < 0.0d0) then
        simpleFailedAccretionRate=(self%cosmologyParameters_%OmegaBaryon()/self%cosmologyParameters_%OmegaMatter())*self%accretionHaloTotal_%accretionRate(node)
     else
-       hotHalo => node%hotHalo()
+       CGM => node%CGM()
        simpleFailedAccretionRate=(self%cosmologyParameters_%OmegaBaryon()/self%cosmologyParameters_%OmegaMatter())*self%accretionHaloTotal_%accretionRate(node)*failedFraction
-       unaccretedMass=hotHalo%unaccretedMass()
-       growthRate=self%accretionHaloTotal_%accretionRate(node)/self%accretionHaloTotal_%accretedMass(node)
+       unaccretedMass           =CGM%unaccretedMass()
+       growthRate               =self%accretionHaloTotal_%accretionRate(node)/self%accretionHaloTotal_%accretedMass(node)
        simpleFailedAccretionRate=simpleFailedAccretionRate-unaccretedMass*growthRate*(1.0d0-failedFraction)
     end if
     ! If accretion is allowed only on new growth, check for new growth and shut off accretion if growth is not new.
@@ -444,17 +444,17 @@ contains
     reservoir mass can not drive arbitrarily large metal rates.
     !!}
     use :: Abundances_Structure, only : metallicityTypeLinearByMass, adjustElementsReset
-    use :: Galacticus_Nodes    , only : nodeComponentBasic         , nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : nodeComponentBasic         , nodeComponentCGM
     implicit none
-    type (abundances          )                :: fractionMetals
-    class(accretionHaloSimple ), intent(inout) :: self
-    type (treeNode            ), intent(inout) :: node
-    class(nodeComponentBasic  ), pointer       :: basic
-    class(nodeComponentHotHalo), pointer       :: hotHalo
+    type (abundances         )                :: fractionMetals
+    class(accretionHaloSimple), intent(inout) :: self
+    type (treeNode           ), intent(inout) :: node
+    class(nodeComponentBasic ), pointer       :: basic
+    class(nodeComponentCGM   ), pointer       :: CGM
 
-    hotHalo => node%hotHalo()
-    if (hotHalo%unaccretedAbundancesIsGettable() .and. hotHalo%unaccretedMass() > 0.0d0) then
-       fractionMetals=simpleFractionMetalsLimited(hotHalo%unaccretedAbundances(),hotHalo%unaccretedMass())
+    CGM => node%CGM()
+    if (CGM%unaccretedAbundancesIsGettable() .and. CGM%unaccretedMass() > 0.0d0) then
+       fractionMetals=simpleFractionMetalsLimited(CGM%unaccretedAbundances(),CGM%unaccretedMass())
     else
        basic => node%basic()
        call fractionMetals%metallicitySet(self%intergalacticMediumState_%metallicity(basic%time()),metallicityTypeLinearByMass,adjustElementsReset,self%abundancePatternSolar)
@@ -476,36 +476,36 @@ contains
     ``simpleFractionMetalsLimited()``).
     !!}
     use :: Abundances_Structure, only : metallicityTypeLinearByMass, adjustElementsReset, zeroAbundances
-    use :: Galacticus_Nodes    , only : nodeComponentBasic         , nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : nodeComponentBasic         , nodeComponentCGM
     implicit none
     type            (abundances                  )                :: fractionMetals
     class           (accretionHaloSimple         ), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    class           (nodeComponentCGM            ), pointer       :: CGM
     type            (abundances                  ), save          :: massMetals
     !$omp threadprivate(massMetals)
     double precision                                              :: mass
     logical                                                       :: isTracked, useMetallicityIGM
 
-    hotHalo           => node%hotHalo()
+    CGM               => node%CGM()
     mass              =  0.0d0
     massMetals        =  zeroAbundances
     isTracked         =  .false.
     useMetallicityIGM =  .false.
-    if (accretionMode /= accretionModeCold .and. hotHalo%abundancesIsGettable()                                        ) then
+    if (accretionMode /= accretionModeCold .and. CGM%abundancesIsGettable()                                     ) then
        isTracked=.true.
-       if (hotHalo%mass    () > 0.0d0) then
-          mass      =+mass      +hotHalo%mass          ()
-          massMetals=+massMetals+hotHalo%abundances    ()
+       if (CGM%mass    () > 0.0d0) then
+          mass      =+mass      +CGM%mass          ()
+          massMetals=+massMetals+CGM%abundances    ()
        end if
     end if
-    if (accretionMode /= accretionModeHot  .and. hotHalo%massColdIsGettable() .and. hotHalo%abundancesColdIsGettable()) then
+    if (accretionMode /= accretionModeHot  .and. CGM%  massColdIsGettable() .and. CGM%abundancesColdIsGettable()) then
        isTracked=.true.
-       if (hotHalo%massCold() > 0.0d0) then
-          mass      =+mass      +hotHalo%massCold      ()
-          massMetals=+massMetals+hotHalo%abundancesCold()
+       if (CGM%massCold() > 0.0d0) then
+          mass      =+mass      +CGM%massCold      ()
+          massMetals=+massMetals+CGM%abundancesCold()
        else
           useMetallicityIGM=.true.
        end if
@@ -555,16 +555,16 @@ contains
     Computes the rate of mass of abundance accretion (in :math:`\mathrm{M}_\odot/`\ Gyr) onto ``node`` from the intergalactic medium.
     !!}
     use :: Abundances_Structure, only : metallicityTypeLinearByMass, adjustElementsReset
-    use :: Galacticus_Nodes    , only : nodeComponentBasic         , nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : nodeComponentBasic         , nodeComponentCGM
     implicit none
     type            (abundances                  )                :: simpleAccretionRateMetals
     class           (accretionHaloSimple         ), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
-    double precision                                              :: metallicityIGM    , rateReaccretionFractional, &
-         &                                                           rateMassReaccreted, rateMassFresh
+    class           (nodeComponentCGM            ), pointer       :: CGM
+    double precision                                              :: metallicityIGM           , rateReaccretionFractional, &
+         &                                                           rateMassReaccreted       , rateMassFresh
 
     ! For the total accretion rate, sum over modes, so that gas lost from the CGM in each mode carries the metallicity of that mode's
     ! CGM.
@@ -573,11 +573,11 @@ contains
             &                    +self%accretionRateMetals(node,accretionModeCold)
        return
     end if
-    basic                     => node%basic                    (                  )
-    hotHalo                   => node%hotHalo                  (                  )
+    basic                   => node%basic                  (                  )
+    CGM                     => node%CGM                    (                  )
     ! Split the mass accretion rate into gas reaccreted from the unaccreted reservoir, and gas freshly accreted from the IGM.
     rateReaccretionFractional =  self%rateReaccretionFractional(node,accretionMode)
-    rateMassReaccreted        = +hotHalo%unaccretedMass        (                  ) &
+    rateMassReaccreted        = +CGM%unaccretedMass            (                  ) &
          &                      *rateReaccretionFractional
     rateMassFresh             = +self   %accretionRate         (node,accretionMode) &
          &                      -rateMassReaccreted
@@ -595,18 +595,18 @@ contains
     ! Gas reaccreted from the unaccreted reservoir carries the metallicity of that reservoir. If the halo is losing mass this flow
     ! reverses, moving gas from the CGM into the unaccreted reservoir, and it then carries the CGM metallicity.
     if (rateReaccretionFractional >= 0.0d0) then
-       if (hotHalo%unaccretedAbundancesIsGettable()) then
-          simpleAccretionRateMetals=+simpleAccretionRateMetals                              &
-               &                    +hotHalo%unaccretedAbundances      (              )     &
+       if (CGM%unaccretedAbundancesIsGettable()) then
+          simpleAccretionRateMetals=+simpleAccretionRateMetals                         &
+               &                    +CGM %unaccretedAbundances    (                  ) &
                &                    *rateReaccretionFractional
        else
-          simpleAccretionRateMetals=+simpleAccretionRateMetals                              &
-               &                    +self   %fractionMetalsUnaccreted  (node              ) &
+          simpleAccretionRateMetals=+simpleAccretionRateMetals                         &
+               &                    +self%fractionMetalsUnaccreted(node              ) &
                &                    *rateMassReaccreted
        end if
     else
-       simpleAccretionRateMetals   =+simpleAccretionRateMetals                              &
-            &                       +self   %fractionMetalsHalo        (node,accretionMode) &
+       simpleAccretionRateMetals   =+simpleAccretionRateMetals                         &
+            &                       +self%fractionMetalsHalo      (node,accretionMode) &
             &                       *rateMassReaccreted
     end if
     return
@@ -640,23 +640,23 @@ contains
     Computes the rate of failed mass of abundance accretion (in :math:`\mathrm{M}_\odot/`\ Gyr) onto ``node`` from the intergalactic medium.
     !!}
     use :: Abundances_Structure, only : metallicityTypeLinearByMass, adjustElementsReset
-    use :: Galacticus_Nodes    , only : nodeComponentBasic         , nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : nodeComponentBasic         , nodeComponentCGM
     implicit none
     type            (abundances                  )                :: simpleFailedAccretionRateMetals
     class           (accretionHaloSimple         ), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
-    double precision                                              :: metallicityIGM    , rateReaccretionFractional, &
-         &                                                           rateMassReaccreted, rateMassFresh
+    class           (nodeComponentCGM            ), pointer       :: CGM
+    double precision                                              :: metallicityIGM                , rateReaccretionFractional, &
+         &                                                           rateMassReaccreted            , rateMassFresh
 
-    basic                     => node%basic                    (                  )
-    hotHalo                   => node%hotHalo                  (                  )
+    basic                   => node%basic                  (                  )
+    CGM                     => node%CGM                    (                  )
     ! Split the failed mass accretion rate into gas reaccreted from the unaccreted reservoir (which is subtracted), and gas freshly
     ! failing to accrete from the IGM.
     rateReaccretionFractional =  self%rateReaccretionFractional(node,accretionMode)
-    rateMassReaccreted        = +hotHalo%unaccretedMass        (                  ) &
+    rateMassReaccreted        = +CGM%unaccretedMass            (                  ) &
          &                      *rateReaccretionFractional
     rateMassFresh             = +self   %failedAccretionRate   (node,accretionMode) &
          &                      +rateMassReaccreted
@@ -674,27 +674,27 @@ contains
     ! Gas reaccreted from the unaccreted reservoir carries the metallicity of that reservoir. If the halo is losing mass this flow
     ! reverses, moving gas from the CGM into the unaccreted reservoir, and it then carries the CGM metallicity.
     if (rateReaccretionFractional >= 0.0d0) then
-       if (hotHalo%unaccretedAbundancesIsGettable()) then
-          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals          &
-               &                          -hotHalo%unaccretedAbundances      ()     &
+       if (CGM%unaccretedAbundancesIsGettable()) then
+          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals       &
+               &                          -CGM %unaccretedAbundances      (    ) &
                &                          *rateReaccretionFractional
        else
-          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals          &
-               &                          -self   %fractionMetalsUnaccreted  (node) &
+          simpleFailedAccretionRateMetals=+simpleFailedAccretionRateMetals       &
+               &                          -self%fractionMetalsUnaccreted  (node) &
                &                          *rateMassReaccreted
        end if
     else if (accretionMode == accretionModeTotal) then
        ! Gas enters the unaccreted reservoir from the CGM of each mode, carrying the metallicity of that mode's CGM.
-       simpleFailedAccretionRateMetals   =+simpleFailedAccretionRateMetals                           &
-            &                             -self   %fractionMetalsHalo       (node,accretionModeHot ) &
-            &                             *hotHalo%unaccretedMass           (                      ) &
-            &                             *self   %rateReaccretionFractional(node,accretionModeHot ) &
-            &                             -self   %fractionMetalsHalo       (node,accretionModeCold) &
-            &                             *hotHalo%unaccretedMass           (                      ) &
-            &                             *self   %rateReaccretionFractional(node,accretionModeCold)
+       simpleFailedAccretionRateMetals   =+simpleFailedAccretionRateMetals                        &
+            &                             -self%fractionMetalsHalo       (node,accretionModeHot ) &
+            &                             *CGM %unaccretedMass           (                      ) &
+            &                             *self%rateReaccretionFractional(node,accretionModeHot ) &
+            &                             -self%fractionMetalsHalo       (node,accretionModeCold) &
+            &                             *CGM %unaccretedMass           (                      ) &
+            &                             *self%rateReaccretionFractional(node,accretionModeCold)
     else
-       simpleFailedAccretionRateMetals   =+simpleFailedAccretionRateMetals                           &
-            &                             -self   %fractionMetalsHalo       (node,accretionMode    ) &
+       simpleFailedAccretionRateMetals   =+simpleFailedAccretionRateMetals                        &
+            &                             -self%fractionMetalsHalo       (node,accretionMode    ) &
             &                             *rateMassReaccreted
     end if
     return

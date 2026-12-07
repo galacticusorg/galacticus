@@ -30,8 +30,8 @@ module Circumgalactic_Medium_Outflows_Reincorporations
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloOutflowReincorporation</name>
-   <descriptiveName>Hot Halo Outflow Reincorporation</descriptiveName>
+   <name>circumgalacticMediumOutflowReincorporation</name>
+   <descriptiveName>Circumgalactic Medium Outflow Reincorporation</descriptiveName>
    <description>
    Class providing models of the mass reincorporation rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) at which gas that was previously ejected from the hot halo by supernova or AGN feedback is returned to the hot gas reservoir. Outflowed gas that escapes the halo but remains bound to the larger structure eventually falls back. The reincorporation timescale controls the delayed recycling of ejected gas and has a significant effect on the stellar mass---halo mass relation, particularly at low masses.
    </description>

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a merger tree masses class which reads masses from a file.
   !!}
@@ -24,7 +26,7 @@
   !![
   <mergerTreeBuildMasses name="mergerTreeBuildMassesRead" abstract="yes" docformat="rst">
    <description>
-   A merger tree masses class which samples masses from a distribution.
+   A merger tree masses class which reads masses from a file.
    </description>
    <runTimeFileDependencies paths="fileName"/>
   </mergerTreeBuildMasses>
@@ -60,6 +62,7 @@ contains
     !!{RST
     Construct a set of merger tree masses by reading from a file.
     !!}
+    use :: Error  , only : Error_Report
     use :: Sorting, only : sort
     implicit none
     class           (mergerTreeBuildMassesRead), intent(inout)                            :: self
@@ -70,9 +73,11 @@ contains
     integer                                                                               :: iStart        , iEnd        , &
          &                                                                                   iStartPrevious, iEndPrevious, &
          &                                                                                   i
+    logical                                                                               :: isBlockEnd
     !$GLC attributes unused :: time
 
     call self%read(mass,weight)
+    if (any(mass <= 0.0d0)) call Error_Report('tree masses must be positive'//{introspection:location})
     if (allocated(weight)) then
        call sort(mass,weight)
     else
@@ -87,24 +92,36 @@ contains
        i             =+     0
        do while (i <= size(mass))
           i=i+1
-          if (i == size(mass)+1 .or. mass(i) /= massPrevious) then
-             ! Process a block of trees of the same mass.
+          ! Determine if this is the end of a block of trees of the same mass. (Fortran does not short-circuit logical operators,
+          ! so `mass(i)` must not appear in a test that is evaluated when `i` is beyond the end of the array.)
+          if (i > size(mass)) then
+             isBlockEnd=.true.
+          else
+             isBlockEnd=mass(i) /= massPrevious
+          end if
+          if (isBlockEnd) then
+             ! Process a block of trees of the same mass. (The test on the previous mass skips the first pass, on which no block
+             ! has yet been found.)
              if (massPrevious > 0.0d0) then
                 massMinimum(iStart:iEnd)=+mass(iStart)/sqrt(1.0d0+self%massIntervalFractional)
                 massMaximum(iStart:iEnd)=+mass(iStart)*sqrt(1.0d0+self%massIntervalFractional)
-                if (iStart > 1 .and. massMinimum(iStart) < massMaximum(iStartPrevious)) then
-                   massMinimum(iStart        :iEnd        )=+sqrt(                             &
-                        &                                         +mass       (iStartPrevious) &
-                        &                                         *mass       (iStart        ) &
-                        &                                        )
-                   massMaximum(iStartPrevious:iEndPrevious)=+      massMinimum(iStart        )
+                ! If this block's interval overlaps that of the previous block, split the difference. (The tests are nested
+                ! as there is no previous block, and so `iStartPrevious` is not a valid index, for the first block.)
+                if (iStart > 1) then
+                   if (massMinimum(iStart) < massMaximum(iStartPrevious)) then
+                      massMinimum(iStart        :iEnd        )=+sqrt(                             &
+                           &                                         +mass       (iStartPrevious) &
+                           &                                         *mass       (iStart        ) &
+                           &                                        )
+                      massMaximum(iStartPrevious:iEndPrevious)=+      massMinimum(iStart        )
+                   end if
                 end if
              end if
              ! Update to the start of the next block.
              iStartPrevious=     iStart
              iEndPrevious  =     iEnd
              iStart        =     i
-             massPrevious  =mass(i     )
+             if (i <= size(mass)) massPrevious=mass(i)
           end if
           iEnd=i
        end do

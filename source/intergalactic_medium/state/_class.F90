@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which provides a class for calculations of the intergalactic medium thermal and ionization state.
 !!}
@@ -108,7 +110,13 @@ module Intergalactic_Medium_State
    </method>
    <method name="massJeans" >
     <description>
-    Return the instantaneous Jeans mass (in :math:`\mathrm{M}_\odot`) at the given time.
+    Return the instantaneous Jeans mass (in :math:`\mathrm{M}_\odot`) at the given time. This is the mass of a sphere of mean
+    matter density, :math:`\bar{\rho}`, whose radius is the Jeans wavelength, :math:`\lambda_\mathrm{J}=2\pi/k_\mathrm{J}=2\pi
+    c_\mathrm{s}/\sqrt{4\pi\mathrm{G}\bar{\rho}}` (with :math:`c_\mathrm{s}=\sqrt{k_\mathrm{B}T/\mu m_\mathrm{H}}`), i.e.
+    :math:`M_\mathrm{J}=(4\pi/3)\bar{\rho}(2\pi/k_\mathrm{J})^3`, following the convention of :cite:t:`gnedin_effect_2000`. Note that
+    the filtering masses computed by the :galacticus-class:`intergalacticMediumFilteringMassGnedin2000` and
+    :galacticus-class:`intergalacticMediumFilteringMassInternal` classes instead adopt a radius of :math:`\pi/k_\mathrm{F}` (following
+    :cite:t:`naoz_formation_2007`), so, for equal wavenumbers, the Jeans mass is a factor of 8 larger than the filtering mass.
     </description>
     <type>double precision</type>
     <pass>yes</pass>

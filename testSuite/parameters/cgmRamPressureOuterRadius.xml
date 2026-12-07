@@ -22,7 +22,7 @@
      erase the configuration under test. -->
 
 <parameters>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
   <formatVersion>2</formatVersion>
 
   <!-- Random number generation -->
@@ -39,7 +39,7 @@
   <componentBlackHole         value="null"    />
   <componentDarkMatterProfile value="scale"   />
   <componentDisk              value="null"    />
-  <componentHotHalo           value="standard"/>
+  <componentCGM value="standard"/>
   <componentSatellite         value="orbiting"/>
   <componentSpheroid          value="null"    />
   <componentSpin              value="null"    />
@@ -85,13 +85,13 @@
 
   <!-- Hot halo gas model: a beta profile gives a finite, non-zero density at
        the outer radius, which the stripping mass loss rate requires. -->
-  <hotHaloMassDistribution value="betaProfile"/>
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
 
   <!-- Ram pressure stripping physics -->
-  <hotHaloRamPressureStripping  value="font2008"          />
-  <hotHaloRamPressureForce      value="font2008"          />
-  <hotHaloRamPressureTimescale  value="haloDynamicalTime" />
-  <hotHaloOutflowStripping      value="zero"              />
+  <circumgalacticMediumRamPressureStripping value="font2008"/>
+  <circumgalacticMediumRamPressureForce value="font2008"/>
+  <circumgalacticMediumRamPressureTimescale value="haloDynamicalTime"/>
+  <circumgalacticMediumOutflowStripping value="zero"/>
 
   <!-- Galactic structure solver -->
   <galacticStructureSolver value="fixed"/>
