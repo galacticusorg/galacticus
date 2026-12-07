@@ -1471,6 +1471,10 @@ def validateEnergyBudget(grid):
         print("   the rate of continuum pumping of these lines using an approximate continuum shielding function (by default that of")
         print("   Federman et al. 1979), independent of the absorption that it computes on its fine continuum mesh, and the two need not")
         print("   agree (by ~20% in tests).")
+        print("   Note: an excess of emission (up to ~12% in tests) is also expected in models that are density bounded (in which the")
+        print("   outer radius cuts the cloud off before its ionization front; most prominent in young, massive, low-density, low-")
+        print("   metallicity models). In these, the outward recombination continuum at ionizing energies written by Cloudy's `save")
+        print("   continuum` also counts emission that its radiative transfer treats as absorbed on the spot.")
     print("")
 
 def validateAGN(grid,args):
@@ -1601,7 +1605,13 @@ def writeContinuum(tableFile,grid,unitsLuminosity,unitsLabel,isPerArea):
             "sequences, which Cloudy treats as scattering and omits from its outward line spectrum, but which re-emit light counted in "
             "luminosityAbsorbedLines. Zero for open geometries."
         ),
-        "luminosityContinuum"          : "Luminosity"+perArea+" emitted in the continuum at all wavelengths, including thermal emission from grains."
+        "luminosityContinuum"          : (
+            "Luminosity"+perArea+" emitted in the continuum at all wavelengths, including thermal emission from grains. In "
+            "density-bounded models (in which the cloud ends before its ionization front) this can be overestimated (by up to ~12% of "
+            "the absorbed luminosity in tests): the recombination continuum at ionizing wavelengths written by Cloudy's `save "
+            "continuum` also counts emission that its radiative transfer treats as absorbed on the spot. The stored nebular continuum "
+            "spectrum (at non-ionizing wavelengths) is not affected."
+        )
     }
     for name, description in descriptions.items():
         dataset = continuumGroup.create_dataset(name,data=np.transpose(grid['continuumData'][name]))
