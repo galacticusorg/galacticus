@@ -31,7 +31,7 @@ module Node_Component_CGM_Very_Simple
 
   !![
   <component docformat="rst">
-   <class>hotHalo</class>
+   <class>CGM</class>
    <name>verySimple</name>
    <description>
    A hot gaseous halo described by its mass, abundances, and outer radius, together with the mass which failed to accrete. Outflows from galactic components are received through the virtual ``outflowingMass`` and ``outflowingAbundances`` properties.
@@ -96,15 +96,15 @@ contains
     Initializes the very simple hot halo component module.
     !!}
     use :: Input_Parameters, only : inputParameters
-    use :: Galacticus_Nodes, only : nodeComponentHotHaloVerySimple
+    use :: Galacticus_Nodes, only : nodeComponentCGMVerySimple
     implicit none
-    type(inputParameters               ), intent(inout) :: parameters
-    type(nodeComponentHotHaloVerySimple)                :: hotHalo
+    type(inputParameters           ), intent(inout) :: parameters
+    type(nodeComponentCGMVerySimple)                :: CGM
     !$GLC attributes unused :: parameters
     
     ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
-    call hotHalo%      outflowingMassRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate           )
-    call hotHalo%outflowingAbundancesRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate)
+    call CGM%      outflowingMassRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate      )
+    call CGM%outflowingAbundancesRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate)
     return
   end subroutine Node_Component_CGM_Very_Simple_Initialize
 
@@ -112,12 +112,12 @@ contains
     !!{RST
     Accept outflowing gas from a galaxy and deposit it into very simple hot halo.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
-    class           (nodeComponentHotHalo), intent(inout)                    :: self
-    double precision                      , intent(in   )                    :: rate
-    logical                               , intent(inout), optional          :: interrupt
-    procedure       (                    ), intent(inout), optional, pointer :: interruptProcedure
+    class           (nodeComponentCGM), intent(inout)                    :: self
+    double precision                  , intent(in   )                    :: rate
+    logical                           , intent(inout), optional          :: interrupt
+    procedure       (                ), intent(inout), optional, pointer :: interruptProcedure
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     ! Funnel the outflow gas into the hot halo.
@@ -130,12 +130,12 @@ contains
     Accept outflowing gas abundances from a galaxy and deposit them into very simple hot halo.
     !!}
     use :: Abundances_Structure, only : abundances
-    use :: Galacticus_Nodes    , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : nodeComponentCGM
     implicit none
-    class    (nodeComponentHotHalo), intent(inout)                    :: self
-    type     (abundances          ), intent(in   )                    :: rate
-    logical                        , intent(inout), optional          :: interrupt
-    procedure(                    ), intent(inout), optional, pointer :: interruptProcedure
+    class    (nodeComponentCGM), intent(inout)                    :: self
+    type     (abundances      ), intent(in   )                    :: rate
+    logical                    , intent(inout), optional          :: interrupt
+    procedure(                ), intent(inout), optional, pointer :: interruptProcedure
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     ! Funnel the outflow gas abundances into the hot halo.
@@ -151,30 +151,30 @@ contains
     Set scales for properties of ``node``.
     !!}
     use :: Abundances_Structure, only : unitAbundances
-    use :: Galacticus_Nodes    , only : nodeComponentBasic     , nodeComponentHotHalo, nodeComponentHotHaloVerySimple, treeNode, &
-         &                              defaultHotHaloComponent
+    use :: Galacticus_Nodes    , only : nodeComponentBasic , nodeComponentCGM, nodeComponentCGMVerySimple, treeNode, &
+         &                              defaultCGMComponent
     implicit none
     type            (treeNode            ), intent(inout), pointer :: node
     double precision                      , parameter              :: scaleMassRelative=1.0d-2
-    class           (nodeComponentHotHalo)               , pointer :: hotHalo
-    class           (nodeComponentBasic  )               , pointer :: basic
+    class           (nodeComponentCGM  )               , pointer   :: CGM
+    class           (nodeComponentBasic)               , pointer   :: basic
     double precision                                               :: massVirial
 
     ! Check if we are the default method.
-    if (.not.defaultHotHaloComponent%verySimpleIsActive()) return
+    if (.not.defaultCGMComponent%verySimpleIsActive()) return
     ! Get the hot halo component.
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     ! Ensure that it is of the very simple class.
-    select type (hotHalo)
-    class is (nodeComponentHotHaloVerySimple)
+    select type (CGM)
+    class is (nodeComponentCGMVerySimple)
        ! The the basic component.
        basic => node%basic()
        ! Get virial properties.
        massVirial=basic%mass()
        ! Set the scale.
-       call hotHalo%          massScale(               massVirial*scaleMassRelative)
-       call hotHalo%unaccretedMassScale(               massVirial*scaleMassRelative)
-       call hotHalo%    abundancesScale(unitAbundances*massVirial*scaleMassRelative)
+       call CGM%          massScale(               massVirial*scaleMassRelative)
+       call CGM%unaccretedMassScale(               massVirial*scaleMassRelative)
+       call CGM%    abundancesScale(unitAbundances*massVirial*scaleMassRelative)
     end select
     return
   end subroutine Node_Component_CGM_Very_Simple_Scale_Set

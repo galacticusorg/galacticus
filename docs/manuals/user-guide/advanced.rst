@@ -573,10 +573,11 @@ The ``Outputs`` group contains one or more sub-groups corresponding to the outpu
    The type of the output---common types are ``snapshot`` (for outputs containing halos/galaxies at a single snapshot in time) and ``lightcone`` (for outputs containing halos/galaxies on an observer's past lightcone);
 
 ``outputTime`` *(attribute)*
-   The cosmic time (in Gyr) at this output;
+   The cosmic time (in Gyr) at this output. Absent for ``lightcone`` and ``trajectory`` outputs, whose nodes are each output at
+   their own time (available from the ``time`` and ``redshift`` node property extractors);
 
 ``outputExpansionFactor`` *(attribute)*
-   The expansion factor at this output;
+   The expansion factor at this output. Absent for ``lightcone`` and ``trajectory`` outputs;
 
 ``nodeData``
    A group of node properties as described below.

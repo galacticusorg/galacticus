@@ -22,13 +22,13 @@ An implementation of the hot halo outflow stripping class which gives zero strip
 !!}
 
   !![
-  <hotHaloOutflowStripping name="hotHaloOutflowStrippingZero" docformat="rst">
+  <circumgalacticMediumOutflowStripping name="circumgalacticMediumOutflowStrippingZero" docformat="rst">
    <description>
    An implementation of the hot halo outflow stripping class which gives zero stripping.
    </description>
-  </hotHaloOutflowStripping>
+  </circumgalacticMediumOutflowStripping>
   !!]
-  type, extends(hotHaloOutflowStrippingClass) :: hotHaloOutflowStrippingZero
+  type, extends(circumgalacticMediumOutflowStrippingClass) :: circumgalacticMediumOutflowStrippingZero
      !!{RST
      An implementation of the hot halo outflow stripping class which gives zero stripping.
      !!}
@@ -36,14 +36,14 @@ An implementation of the hot halo outflow stripping class which gives zero strip
    contains
      procedure :: neverStripped    => zeroNeverStripped
      procedure :: fractionStripped => zeroFractionStripped
-  end type hotHaloOutflowStrippingZero
+  end type circumgalacticMediumOutflowStrippingZero
 
-  interface hotHaloOutflowStrippingZero
+  interface circumgalacticMediumOutflowStrippingZero
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloOutflowStrippingZero` hot halo outflow stripping class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowStrippingZero` hot halo outflow stripping class.
      !!}
      module procedure zeroConstructorParameters
-  end interface hotHaloOutflowStrippingZero
+  end interface circumgalacticMediumOutflowStrippingZero
 
 contains
 
@@ -53,10 +53,10 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type(hotHaloOutflowStrippingZero)                :: self
-    type(inputParameters            ), intent(inout) :: parameters
+    type(circumgalacticMediumOutflowStrippingZero)                :: self
+    type(inputParameters                         ), intent(inout) :: parameters
 
-    self=hotHaloOutflowStrippingZero()
+    self=circumgalacticMediumOutflowStrippingZero()
     !![
     <inputParametersValidate source="parameters"/>
     !!]
@@ -68,8 +68,8 @@ contains
     Return true indicating that outflowing mass is never stripped in the hot halo.
     !!}
     implicit none
-    class(hotHaloOutflowStrippingZero), intent(inout) :: self
-    type (treeNode                   ), intent(inout) :: node
+    class(circumgalacticMediumOutflowStrippingZero), intent(inout) :: self
+    type (treeNode                                ), intent(inout) :: node
     !$GLC attributes unused :: self, node
 
     neverStripped=.true.
@@ -81,8 +81,8 @@ contains
     Return the fraction of outflowing mass stripped in the hot halo.
     !!}
     implicit none
-    class(hotHaloOutflowStrippingZero), intent(inout) :: self
-    type (treeNode                   ), intent(inout) :: node
+    class(circumgalacticMediumOutflowStrippingZero), intent(inout) :: self
+    type (treeNode                                ), intent(inout) :: node
     !$GLC attributes unused :: self, node
 
     fractionStripped=0.0d0

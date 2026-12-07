@@ -15,7 +15,7 @@
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <!-- Cosmology. Planck 2018 values. Note that `cosmologyFunctionsMatterLambda` includes no radiation term in its expansion
        rate, so the reference calculation excludes radiation also. -->
@@ -38,15 +38,15 @@
   <!-- Node components. Only the basic and hot halo components are needed. No chemicals are tracked, so the cooling radius
        class's requirement that the hot halo "chemicals" property be gettable is satisfied trivially. -->
   <componentBasic   value="standard"/>
-  <componentHotHalo value="standard">
-    <hotHaloMassDistribution value="betaProfile">
+  <componentCGM value="standard">
+    <circumgalacticMediumMassDistribution value="betaProfile">
       <beta value="0.666666666666666667"/>
-      <hotHaloMassDistributionCoreRadius value="virialFraction">
+      <circumgalacticMediumCoreRadius value="virialFraction">
         <coreRadiusOverVirialRadius value="0.3"/>
-      </hotHaloMassDistributionCoreRadius>
-    </hotHaloMassDistribution>
-    <hotHaloTemperatureProfile value="virial"/>
-  </componentHotHalo>
+      </circumgalacticMediumCoreRadius>
+    </circumgalacticMediumMassDistribution>
+    <circumgalacticMediumTemperatureProfile value="virial"/>
+  </componentCGM>
 
   <!-- The cooling chain. -->
   <coolingFunction value="atomicCIECloudy"/>

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a merger tree filter which passes if the tree matches the given index.
 !!}
@@ -26,7 +28,9 @@ Implements a merger tree filter which passes if the tree matches the given index
   !![
   <mergerTreeFilter name="mergerTreeFilterTreeIndex" docformat="rst">
    <description>
-   A merger tree filter which passes only the merger tree whose unique integer index matches a specified value, enabling selective processing or analysis of a single tree from a larger ensemble. The target tree index is specified by the ``[index]`` parameter.
+   A merger tree filter which passes only the merger tree whose unique integer index matches a specified value, enabling selective
+   processing or analysis of a single tree from a larger ensemble. The target tree index is specified by the ``[index]``
+   parameter. For a forest, only the index of the first tree in the forest is examined.
    </description>
   </mergerTreeFilter>
   !!]

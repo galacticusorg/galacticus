@@ -36,7 +36,7 @@
   !!]
   type, extends(mergerTreeBuildMassesClass) :: mergerTreeBuildMassesFixedMass
      !!{RST
-     Implementation of a merger tree masses class which samples masses from a distribution.
+     Implementation of a merger tree masses class which assigns fixed, user-specified halo masses.
      !!}
      private
      class           (cosmologyParametersClass  ), pointer                   :: cosmologyParameters_   => null()
@@ -122,7 +122,7 @@ contains
       <name>massTree</name>
       <defaultValue>spread(1.0d12,1,fixedHalosCount)</defaultValue>
       <description>
-      Specifies the masses of halos to use when building halos.
+      Specifies the masses (in :math:`\mathrm{M}_\odot`) of halos to use when building halos.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -138,7 +138,9 @@ contains
       <name>radiusTree</name>
       <defaultValue>spread(-1.0d0,1,fixedHalosCount)</defaultValue>
       <description>
-      Specifies the radii within which halo masses are specified when building halos.
+      The radii (in physical Mpc) within which the corresponding ``[massTree]`` are defined. Each such mass is the total (dark
+      matter plus baryonic, assuming the universal baryon fraction) mass enclosed within that radius, and is converted to the
+      virial mass of the halo. A non-positive value (the default) means that the corresponding ``[massTree]`` is the virial mass.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -206,7 +208,7 @@ contains
 
   subroutine fixedMassConstruct(self,time,mass,massMinimum,massMaximum,weight)
     !!{RST
-    Construct a set of merger tree masses by sampling from a distribution.
+    Construct a set of merger tree masses from the fixed, user-specified halo masses.
     !!}
     use :: Calculations_Resets, only : Calculations_Reset
     use :: Galacticus_Nodes   , only : nodeComponentBasic       , treeNode  , mergerTree
@@ -216,7 +218,7 @@ contains
     implicit none
     class           (mergerTreeBuildMassesFixedMass), intent(inout)                            :: self
     double precision                                , intent(in   )                            :: time
-    double precision                                , intent(  out), allocatable, dimension(:) :: mass         , weight       , &
+    double precision                                , intent(  out), allocatable, dimension(:) :: mass         , weight      , &
          &                                                                                        massMinimum  , massMaximum
     double precision                                               , allocatable, dimension(:) :: massVirial   , massDistinct
     integer         (c_size_t                      )               , allocatable, dimension(:) :: order
@@ -225,7 +227,7 @@ contains
     type            (mergerTree                    )                                           :: tree
     type            (treeNode                      ), pointer                                  :: node
     class           (nodeComponentBasic            ), pointer                                  :: basic
-    integer                                                                                    :: indexStart   , i            , &
+    integer                                                                                    :: indexStart   , i           , &
          &                                                                                        distinctCount
     !$GLC attributes unused :: weight
 
@@ -240,7 +242,7 @@ contains
          &            rangeExpandDownward=0.5d+0                   , &
          &            rangeExpandType    =rangeExpandMultiplicative  &
          &           )
-    ! Restart the random number sequence.
+    ! Create a random number generator for the temporary tree. Its sequence is restarted on each evaluation of the root function.
     tree%index=1
     allocate(tree%randomNumberGenerator_,mold=self%randomNumberGenerator_)
     !$omp critical(mergerTreeConstructBuildMassesFixedDeepCopyReset)
@@ -250,7 +252,6 @@ contains
     <deepCopyFinalize variables="tree%randomNumberGenerator_"/>
     !!]
     !$omp end critical(mergerTreeConstructBuildMassesFixedDeepCopyReset)
-    call tree%randomNumberGenerator_%seedSet(seed=tree%index,offset=.true.)
     node          => treeNode      (hostTree  =tree  )
     tree%nodeBase => node
     basic         => node    %basic(autoCreate=.true.)
@@ -327,9 +328,14 @@ contains
       class           (massDistributionClass), pointer       :: massDistribution_
       double precision                                       :: massDark
 
-      call basic              %massSet           (massTree)
-      call self %nodeOperator_%nodeTreeInitialize(node    )
-      call self %nodeOperator_%nodeInitialize    (node    )
+      ! Restart the random number sequence. Node operators may draw random numbers when initializing the node (e.g. to add scatter
+      ! to some property), and these can change the mass enclosed within the radius. Restarting the sequence on each evaluation
+      ! ensures that the same random numbers are used for every trial mass, so that this function is a deterministic function of
+      ! the trial mass (as required for root finding), and that every mass is converted using the same random numbers.
+      call tree %randomNumberGenerator_%seedSet           (seed=tree%index,offset=.true.)
+      call basic                       %massSet           (massTree                     )
+      call self %nodeOperator_         %nodeTreeInitialize(node                         )
+      call self %nodeOperator_         %nodeInitialize    (node                         )
       call Calculations_Reset(node)
       massDistribution_ =>    node                                  %massDistribution    (massType=     massTypeDark   )
       massDark          =     massDistribution_                     %massEnclosedBySphere(         self%radiusTree  (i))
