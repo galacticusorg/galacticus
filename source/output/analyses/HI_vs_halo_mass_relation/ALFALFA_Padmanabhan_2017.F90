@@ -53,8 +53,10 @@
      class           (darkMatterProfileDMOClass        ), pointer                     :: darkMatterProfileDMO_                => null()
      double precision                                   , allocatable  , dimension(:) :: systematicErrorPolynomialCoefficient
      integer         (c_size_t                         )                              :: likelihoodBin
+     double precision                                                                 :: scatterIntrinsic
    contains
-     final :: hiVsHaloMassRelationPadmanabhan2017Destructor
+     final     ::                  hiVsHaloMassRelationPadmanabhan2017Destructor
+     procedure :: logLikelihood => hiVsHaloMassRelationPadmanabhan2017LogLikelihood
   end type outputAnalysisHIVsHaloMassRelationPadmanabhan2017
   
   interface outputAnalysisHIVsHaloMassRelationPadmanabhan2017
@@ -88,6 +90,7 @@ contains
     class           (darkMatterProfileDMOClass                        ), pointer                     :: darkMatterProfileDMO_
     class           (*                                                ), pointer                     :: percolationObjects_
     integer         (c_size_t                                         )                              :: likelihoodBin
+    double precision                                                                                 :: scatterIntrinsic
 
     ! Check and read parameters.
     if (parameters%isPresent('systematicErrorPolynomialCoefficient')) then
@@ -113,6 +116,17 @@ contains
       If :math:`&gt;0` then use only the mass bin given by this value in the likelihood calculation.
       </description>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>scatterIntrinsic</name>
+      <source>parameters</source>
+      <defaultValue>0.1d0</defaultValue>
+      <description>
+      The scatter (in dex) about the fitted :math:`M_\mathrm{HI}(M_\mathrm{halo})` relation which is added, independently in
+      each bin, to the covariance of the target. The covariance propagated from the uncertainties of the fit parameters allows
+      only those departures from the relation which a change of the fit parameters can produce. This scatter allows also for
+      departures from its functional form.
+      </description>
+    </inputParameter>
     <objectBuilder class="cosmologyParameters"          name="cosmologyParameters_"          source="parameters"/>
     <objectBuilder class="cosmologyFunctions"           name="cosmologyFunctions_"           source="parameters"/>
     <objectBuilder class="outputTimes"                  name="outputTimes_"                  source="parameters"/>
@@ -121,7 +135,7 @@ contains
     <objectBuilder class="virialDensityContrast"        name="virialDensityContrast_"        source="parameters"/>
     !!]
     percolationObjects_ => Virial_Density_Contrast_Percolation_Objects_Constructor_(parameters)
-    self                =  outputAnalysisHIVsHaloMassRelationPadmanabhan2017(likelihoodBin,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_)
+    self                =  outputAnalysisHIVsHaloMassRelationPadmanabhan2017(likelihoodBin,scatterIntrinsic,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_)
     !![
     <inputParametersValidate source="parameters" extraAllowedNames="tolerateDefinitionConversionFailure"/>
     <objectDestructor name="cosmologyParameters_"         />
@@ -134,7 +148,7 @@ contains
     return
   end function hiVsHaloMassRelationPadmanabhan2017ConstructorParameters
 
-  function hiVsHaloMassRelationPadmanabhan2017ConstructorInternal(likelihoodBin,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_) result (self)
+  function hiVsHaloMassRelationPadmanabhan2017ConstructorInternal(likelihoodBin,scatterIntrinsic,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisHIVsHaloMassRelationPadmanabhan2017` output analysis class for internal use.
     !!}
@@ -162,6 +176,7 @@ contains
     implicit none
     type            (outputAnalysisHIVsHaloMassRelationPadmanabhan2017 )                                :: self
     integer         (c_size_t                                          ), intent(in   )                 :: likelihoodBin
+    double precision                                                    , intent(in   )                 :: scatterIntrinsic
     double precision                                                    , intent(in   ), dimension(:  ) :: systematicErrorPolynomialCoefficient
     class           (cosmologyParametersClass                          ), intent(inout), target         :: cosmologyParameters_
     class           (cosmologyFunctionsClass                           ), intent(inout), target         :: cosmologyFunctions_
@@ -205,16 +220,21 @@ contains
     double precision                                                    , parameter                     :: errorPolynomialZeroPoint                              =10.0d00
     double precision                                                    , parameter                     :: massHILimit                                           = 1.0d06
     logical                                                             , parameter                     :: likelihoodNormalize                                   =.false.
-    double precision                                                    , parameter                     :: alphaFit                                              =0.09d0        , betaFit                                      =-0.58d0, &
-         &                                                                                                 log10Velocity0Fit                                     =1.56d0        , log10Velocity1Fit                            =+4.64d0, &
-         &                                                                                                 massReferenceFit                                      =1.0d11        , errorAlphaFit                                =+0.02d0, &
-         &                                                                                                 errorBetaFit                                          =0.12d0        , errorLog10Velocity0Fit                       =+0.03d0, &
-         &                                                                                                 errorLog10Velocity1Fit                                =0.75d0
+    ! Best-fit parameters, and their uncertainties, from Table 3 of Padmanabhan, Refregier & Amara (2017). That work omits the
+    ! upper cut-off in virial velocity, v_c1, used in earlier fits, as those found it to be very large (∼10⁴ km/s).
+    double precision                                                    , parameter                     :: alphaFit                                              =+0.09d0       , betaFit                                      =-0.58d0, &
+         &                                                                                                 log10Velocity0Fit                                     =+1.56d0       , massReferenceFit                             =+1.0d11, &
+         &                                                                                                 errorAlphaFit                                         =+0.01d0       , errorBetaFit                                 =+0.06d0, &
+         &                                                                                                 errorLog10Velocity0Fit                                =+0.04d0
+    ! Primordial helium mass fraction of the cosmological model used by Padmanabhan, Refregier & Amara (2017). (This is not given
+    ! in that paper, which takes its cosmological model from Padmanabhan, Choudhury & Refregier (2016), where it is stated.)
+    double precision                                                    , parameter                     :: heliumByMassPrimordialData                            =+0.24d0
+    integer                                                             , parameter                     :: countParameters                                       =3
+    double precision                                                    , dimension(countParameters   ) :: errorParameters
+    double precision                                                    , allocatable  , dimension(:,:) :: jacobian
     double precision                                                                                    :: velocityVirial                                                       , fractionHydrogenCosmic                               , &
-         &                                                                                                 velocity0Fit                                                         , velocity1Fit                                         , &
-         &                                                                                                 jacobianAlpha                                                        , jacobianBeta                                         , &
-         &                                                                                                 jacobianVelocity0                                                    , jacobianVelocity1
-    integer         (c_size_t                                          )                                :: iBin
+         &                                                                                                 velocity0Fit
+    integer         (c_size_t                                          )                                :: iBin                                                                  , jBin
     type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="systematicErrorPolynomialCoefficient, *cosmologyParameters_, *cosmologyFunctions_, *darkMatterProfileDMO_, *virialDensityContrast_, *outputAnalysisMolecularRatio_"/>
@@ -372,11 +392,12 @@ contains
     basicWork => nodeWork%basic(autoCreate=.true.)
     call basicWork%timeSet            (cosmologyFunctionsData%cosmicTime(expansionFactor=1.0d0))
     call basicWork%timeLastIsolatedSet(cosmologyFunctionsData%cosmicTime(expansionFactor=1.0d0))
-    fractionHydrogenCosmic           =+cosmologyParametersData%OmegaBaryon() &
+    ! The cosmic hydrogen fraction, f_H,c = (1-Yₚ) Ω_b/Ω_m, as defined by Padmanabhan, Choudhury & Refregier (2016).
+    fractionHydrogenCosmic           =+(1.0d0-heliumByMassPrimordialData)      &
+         &                            *cosmologyParametersData%OmegaBaryon() &
          &                            /cosmologyParametersData%OmegaMatter()
-    massHILogarithmicCovarianceTarget=+0.0d0
     velocity0Fit                     =+10.0d0**log10Velocity0Fit
-    velocity1Fit                     =+10.0d0**log10Velocity1Fit
+    allocate(jacobian(massHaloCount,countParameters))
     do iBin=1,massHaloCount
        call basicWork%massSet(massHalo(iBin))
        ! Reset memoized calculations of the halo scale: the work node keeps its unique ID as its mass changes, so would
@@ -396,33 +417,31 @@ contains
             &                            /cosmologyParametersData%HubbleConstant(hubbleUnitsLittleH) &
             &                           )                                                            &
             &                         )**betaFit                                                     &
-            &                        *exp(-(velocity0Fit  /velocityVirial)**3)                       &
-            &                        *exp(-(velocityVirial/velocity1Fit  )**3)
-       jacobianAlpha    =+massHILogarithmicTarget(iBin)/alphaFit
-       jacobianBeta     =+massHILogarithmicTarget(iBin)*log(massHalo(iBin)/(massReferenceFit/cosmologyParametersData%HubbleConstant(hubbleUnitsLittleH)))
-       jacobianVelocity0=-massHILogarithmicTarget(iBin)*3.0d0*log(10.0d0)*velocity0Fit  **3/velocityVirial**3
-       jacobianVelocity1=+massHILogarithmicTarget(iBin)*3.0d0*log(10.0d0)*velocityVirial**3/velocity1Fit  **3
-       massHILogarithmicCovarianceTarget(iBin,iBin)=+jacobianAlpha    **2*errorAlphaFit         **2 &
-            &                                       +jacobianBeta     **2*errorBetaFit          **2 &
-            &                                       +jacobianVelocity0**2*errorLog10Velocity0Fit**2 &
-            &                                       +jacobianVelocity1**2*errorLog10Velocity1Fit**2
-       ! Convert to log10.
-       massHILogarithmicCovarianceTarget(iBin,iBin)=+      massHILogarithmicCovarianceTarget(iBin,iBin)     &
-            &                                       /      massHILogarithmicTarget          (iBin     ) **2 &
-            &                                       /log  (10.0d0                                      )**2
-       massHILogarithmicTarget          (iBin     )=+log10(massHILogarithmicTarget          (iBin     ))
+            &                        *exp(-(velocity0Fit  /velocityVirial)**3)
+       ! Derivatives of log₁₀(M_HI) with respect to the parameters (α, β, log₁₀v_c0).
+       jacobian(iBin,1)=+1.0d0/alphaFit/log(10.0d0)
+       jacobian(iBin,2)=+log10(massHalo(iBin)/(massReferenceFit/cosmologyParametersData%HubbleConstant(hubbleUnitsLittleH)))
+       jacobian(iBin,3)=-3.0d0*(velocity0Fit/velocityVirial)**3
+       massHILogarithmicTarget(iBin)=+log10(massHILogarithmicTarget(iBin))
+    end do
+    ! Construct the covariance of the target. The parameter uncertainties are propagated as J C Jᵀ, where J is the Jacobian above
+    ! and C the covariance of the parameters. Padmanabhan, Refregier & Amara (2017) give no correlations between the parameters,
+    ! so C is taken to be diagonal. J C Jᵀ is then of rank 3 - the target permits only those departures from the relation which
+    ! a change of the fit parameters can produce - so an intrinsic scatter is added to the diagonal to allow for departures from
+    ! its functional form.
+    errorParameters=[errorAlphaFit,errorBetaFit,errorLog10Velocity0Fit]
+    do iBin=1,massHaloCount
+       do jBin=1,massHaloCount
+          massHILogarithmicCovarianceTarget(iBin,jBin)=sum(jacobian(iBin,:)*jacobian(jBin,:)*errorParameters**2)
+       end do
+       massHILogarithmicCovarianceTarget(iBin,iBin)=+massHILogarithmicCovarianceTarget(iBin,iBin) &
+            &                                       +scatterIntrinsic                       **2
     end do
     call nodeWork%destroy()
     deallocate(nodeWork)
-    self%likelihoodBin=likelihoodBin
-    if (self%likelihoodBin > 0_c_size_t) then
-       ! Assume that only a single bin of the relation is to be populated. Set the target dataset in all other bins to zero so
-       ! that they do not contribute to the likelihood.
-       if (self%likelihoodBin > massHaloCount) call Error_Report('likelihoodBin is out of range'//{introspection:location})
-       do iBin=1,massHaloCount
-          if (iBin /= self%likelihoodBin) massHILogarithmicTarget(iBin)=0.0d0
-       end do
-    end if
+    self%likelihoodBin   =likelihoodBin
+    self%scatterIntrinsic=scatterIntrinsic
+    if (self%likelihoodBin > massHaloCount) call Error_Report('likelihoodBin is out of range'//{introspection:location})
     ! Build the object.
     outputAnalysisTargetData_=outputAnalysisTargetDataStandard(                                                                         &
          &                                                     xAxisLabel      =var_str('$M_\mathrm{halo}/\mathrm{M}_\odot$'         ), &
@@ -514,3 +533,43 @@ contains
     !!]
     return
   end subroutine hiVsHaloMassRelationPadmanabhan2017Destructor
+
+  double precision function hiVsHaloMassRelationPadmanabhan2017LogLikelihood(self) result(logLikelihood)
+    !!{RST
+    Return the log-likelihood of an :galacticus-class:`outputAnalysisHIVsHaloMassRelationPadmanabhan2017` output analysis. Only
+    those bins which the model populates are included (and, if ``[likelihoodBin]`` is set, only that bin): a bin in which the
+    model has no halos has no mean HI mass to compare with the target.
+    !!}
+    use :: Models_Likelihoods_Constants, only : logImprobable
+    use :: Output_Analysis_Utilities   , only : Output_Analysis_Log_Likelihood_Normal
+    implicit none
+    class           (outputAnalysisHIVsHaloMassRelationPadmanabhan2017), intent(inout)                 :: self
+    double precision                                                   , allocatable  , dimension(:,:) :: covarianceCombined
+    double precision                                                   , allocatable  , dimension(:  ) :: difference
+    logical                                                            , allocatable  , dimension(:  ) :: isIncluded
+    integer         (c_size_t                                         ), allocatable  , dimension(:  ) :: indices
+    integer         (c_size_t                                         )                                :: i
+
+    call self%finalizeAnalysis()
+    ! Find the bins to include. A bin which the model does not populate has a mean of zero. (Populated bins have a positive mean,
+    ! since only galaxies with HI masses above 10⁶M☉ are included in the analysis.)
+    allocate(isIncluded(size(self%meanValue)))
+    isIncluded=self%meanValue /= 0.0d0
+    if (self%likelihoodBin > 0_c_size_t) then
+       do i=1,size(isIncluded)
+          if (i /= self%likelihoodBin) isIncluded(i)=.false.
+       end do
+    end if
+    if (.not.any(isIncluded)) then
+       ! No bin is populated, so the model can not match the target.
+       logLikelihood=logImprobable
+       return
+    end if
+    indices           =pack([(i,i=1_c_size_t,size(isIncluded,kind=c_size_t))],isIncluded)
+    difference        =+self%meanValue                  (indices        ) &
+         &             -self%targetData_%valueTarget     (indices        )
+    covarianceCombined=+self%meanCovariance             (indices,indices) &
+         &             +self%targetData_%covarianceTarget(indices,indices)
+    logLikelihood     =Output_Analysis_Log_Likelihood_Normal(difference,covarianceCombined,self%likelihoodNormalize)
+    return
+  end function hiVsHaloMassRelationPadmanabhan2017LogLikelihood
