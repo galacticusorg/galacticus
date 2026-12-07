@@ -93,7 +93,25 @@
   !![
   <accretionDisks name="accretionDisksADAF" docformat="rst">
    <description>
-   A circumnuclear accretion disk class, in which accretion is via an :term:`ADAF` :cite:p:`narayan_advection-dominated_1994` which is radiatively inefficient and geometrically thick. The radiative efficiency of the flow, which will be zero for a pure :term:`ADAF`, is controlled by ``[efficiencyRadiationType]``. If set to ``fixed``, then the radiative efficiency is set to the value of the input parameter ``[efficiencyRadiation]``. Alternatively, if set to ``thinDisk`` the radiative efficiency will be set to that of a Shakura-Sunyaev thin disk. The spin up rate of the black hole and the jet power produced as material accretes into the black hole are computed using the method of :cite:t:`benson_maximum_2009`. The maximum efficiency of the jet (in units of the accretion power :math:`\dot{M} \mathrm{c}^2`) is set by ``[efficiencyJetMaximum]``---in the model of :cite:t:`benson_maximum_2009` the jet efficiency diverges as :math:`j\rightarrow 1`, setting a maximum is important to avoid numerical instabilities. Where the jet efficiency is limited, the rate at which rotational energy is extracted from the black hole (which spins it down) is reduced by the same factor, so that the energy extracted never exceeds that carried by the jet. The energy of the accreted material can be set equal to the energy at infinity (as expected for a pure :term:`ADAF`) or the energy at the :term:`ISCO` by use of the ``[energyOption]`` parameter (set to ``pureADAF`` or ``ISCO`` respectively). The :term:`ADAF` structure is controlled by the adiabatic index, :math:`\gamma`, and viscosity parameter, :math:`\alpha`, which are specified via the ``[adiabaticIndex]`` and ``[viscosityOption]`` input parameters respectively. The field-enhancing shear, :math:`g`, is computed using :math:`g=\exp(\omega \tau)` if ``[fieldEnhancementOption]`` is set to "exponential" where :math:`\omega` is the frame-dragging frequency and :math:`\tau` is the smaller of the radial inflow and azimuthal velocity timescales. If ``[fieldEnhancementOption]`` is set to "linear" then the alternative version, :math:`g=1+\omega \tau` is used instead. ``[viscosityOption]`` may be set to "``fit``", in which case the fitting function for :math:`\alpha` as a function of black hole spin is used:
+   A circumnuclear accretion disk class, in which accretion is via an :term:`ADAF` :cite:p:`narayan_advection-dominated_1994`
+   which is radiatively inefficient and geometrically thick. The radiative efficiency of the flow, which will be zero for a pure
+   :term:`ADAF`, is controlled by ``[efficiencyRadiationType]``. If set to ``fixed``, then the radiative efficiency is set to the
+   value of the input parameter ``[efficiencyRadiation]``. Alternatively, if set to ``thinDisk`` the radiative efficiency will be
+   set to that of a Shakura-Sunyaev thin disk. The spin up rate of the black hole and the jet power produced as material accretes
+   into the black hole are computed using the method of :cite:t:`benson_maximum_2009`. The maximum efficiency of the jet (in units
+   of the accretion power :math:`\dot{M} \mathrm{c}^2`) is set by ``[efficiencyJetMaximum]``---in the model of
+   :cite:t:`benson_maximum_2009` the jet efficiency diverges as :math:`j\rightarrow 1`, setting a maximum is important to avoid
+   numerical instabilities. Where the jet efficiency is limited, the rate at which rotational energy is extracted from the black
+   hole (which spins it down) is reduced by the same factor, so that the energy extracted never exceeds that carried by the
+   jet. The energy of the accreted material can be set equal to the energy at infinity (as expected for a pure :term:`ADAF`) or
+   the energy at the :term:`ISCO` by use of the ``[energyOption]`` parameter (set to ``pureADAF`` or ``ISCO`` respectively). The
+   :term:`ADAF` structure is controlled by the adiabatic index, :math:`\gamma`, and viscosity parameter, :math:`\alpha`, which are
+   specified via the ``[adiabaticIndex]`` and ``[viscosityOption]`` input parameters respectively. The field-enhancing shear,
+   :math:`g`, is computed using :math:`g=\exp(\omega \tau)` if ``[fieldEnhancementOption]`` is set to "exponential" where
+   :math:`\omega` is the frame-dragging frequency and :math:`\tau` is the smaller of the radial inflow and azimuthal velocity
+   timescales. If ``[fieldEnhancementOption]`` is set to "linear" then the alternative version, :math:`g=1+\omega \tau` is used
+   instead. ``[viscosityOption]`` may be set to "``fit``", in which case the fitting function for :math:`\alpha` as a function of
+   black hole spin is used:
 
    .. math::
 

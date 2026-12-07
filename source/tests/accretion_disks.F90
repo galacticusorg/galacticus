@@ -85,7 +85,7 @@ program Test_Accretion_Disks
   end do
   ! Test spin-up rates, including those where the jet efficiency (and so the spin-down due to rotational energy extraction) is
   ! limited.
-  call Assert("Spin-up rate vs. spin [ADAF]"                   ,spinUp        ,spinUpExpected,compareEquals,relTol=1.0d-3)
+  call Assert("Spin-up rate vs. spin [ADAF]"                   ,spinUp        ,spinUpExpected     ,compareEquals,relTol=1.0d-3)
   call Assert("Jet power efficiency limited to maximum [ADAF]" ,jetPowerCapped,[2.0d0,2.0d0,2.0d0],compareEquals,relTol=1.0d-6)
   ! End the unit testing.
   call Unit_Tests_End_Group()
