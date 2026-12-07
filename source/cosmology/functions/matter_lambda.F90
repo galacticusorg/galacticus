@@ -104,6 +104,7 @@
      procedure :: dominationEpochMatter           => matterLambdaDominationEpochMatter
      procedure :: temperatureCMBEpochal           => matterLambdaTemperatureCMBEpochal
      procedure :: distanceComoving                => matterLambdaDistanceComoving
+     procedure :: distanceComovingTransverse      => matterLambdaDistanceComovingTransverse
      procedure :: distanceLuminosity              => matterLambdaDistanceLuminosity
      procedure :: distanceAngular                 => matterLambdaDistanceAngular
      procedure :: timeAtDistanceComoving          => matterLambdaTimeAtDistanceComoving
@@ -1162,6 +1163,84 @@ contains
     return
   end function matterLambdaDistanceComoving
 
+  double precision function matterLambdaDistanceComovingTransverse(self,time)
+    !!{RST
+    Returns the transverse comoving distance to cosmological time ``time``.
+    !!}
+    implicit none
+    class           (cosmologyFunctionsMatterLambda), intent(inout) :: self
+    double precision                                , intent(in   ) :: time
+
+    matterLambdaDistanceComovingTransverse=matterLambdaDistanceTransverseFromComoving(self,self%distanceComoving(time))
+    return
+  end function matterLambdaDistanceComovingTransverse
+
+  double precision function matterLambdaDistanceTransverseFromComoving(self,distanceComoving) result(distanceTransverse)
+    !!{RST
+    Returns the transverse comoving distance, :math:`D_\mathrm{M}`, corresponding to a (line-of-sight) comoving distance,
+    :math:`\chi` :cite:`hogg_distance_1999`.
+    !!}
+    use :: Cosmology_Parameters            , only : hubbleUnitsTime
+    use :: Numerical_Constants_Astronomical, only : megaParsec     , gigaYear
+    use :: Numerical_Constants_Physical    , only : speedLight
+    implicit none
+    class           (cosmologyFunctionsMatterLambda), intent(inout) :: self
+    double precision                                , intent(in   ) :: distanceComoving
+    ! Below this magnitude of Ωₖ(χ/D_H)² the series expansion of sinh(x)/x (or sin(x)/x) is used. Truncated after its x⁶ term,
+    ! the series is then accurate to better than 3×10⁻¹⁸, below double precision.
+    double precision                                , parameter     :: curvatureTermSeriesMaximum=1.0d-3
+    double precision                                                :: distanceHubble                 , OmegaCurvature, &
+         &                                                             curvatureTerm
+
+    OmegaCurvature=+self%cosmologyParameters_%OmegaCurvature()
+    distanceHubble=+speedLight                                                &
+         &         /self%cosmologyParameters_%HubbleConstant(hubbleUnitsTime) &
+         &         *gigaYear                                                  &
+         &         /megaParsec
+    ! The term Ωₖ(χ/D_H)² is the square of the argument of sinh() (or, for Ωₖ < 0, the negated square of the argument of sin()).
+    curvatureTerm =+OmegaCurvature     &
+         &         *(                  &
+         &           +distanceComoving &
+         &           /distanceHubble   &
+         &          )**2
+    if (abs(curvatureTerm) < curvatureTermSeriesMaximum) then
+       ! Use the series expansion. This is used for flat universes (Ωₖ=0, for which it returns χ exactly) and for small
+       ! distances, where evaluating sinh(x)/x (or sin(x)/x) directly would lose precision.
+       distanceTransverse=+distanceComoving               &
+            &             *(                              &
+            &               +1.0d0                        &
+            &               +curvatureTerm/ 6.0d0         &
+            &               *(                            &
+            &                 +1.0d0                      &
+            &                 +curvatureTerm/20.0d0       &
+            &                 *(                          &
+            &                   +1.0d0                    &
+            &                   +curvatureTerm/42.0d0     &
+            &                  )                          &
+            &                )                            &
+            &              )
+    else if (OmegaCurvature > 0.0d0) then
+       ! Open universe.
+       distanceTransverse=+distanceHubble                 &
+            &             *sinh(                          &
+            &                   +sqrt(+OmegaCurvature)    &
+            &                   *distanceComoving         &
+            &                   /distanceHubble           &
+            &                  )                          &
+            &             /       sqrt(+OmegaCurvature)
+    else
+       ! Closed universe.
+       distanceTransverse=+distanceHubble                 &
+            &             *sin (                          &
+            &                   +sqrt(-OmegaCurvature)    &
+            &                   *distanceComoving         &
+            &                   /distanceHubble           &
+            &                  )                          &
+            &             /       sqrt(-OmegaCurvature)
+    end if
+    return
+  end function matterLambdaDistanceTransverseFromComoving
+
   double precision function matterLambdaDistanceLuminosity(self,time)
     !!{RST
     Returns the luminosity distance to cosmological time ``time``.
@@ -1171,7 +1250,7 @@ contains
     double precision                                , intent(in   ) :: time
 
     ! Compute the luminosity distance.
-    matterLambdaDistanceLuminosity=self%distanceComoving(time)/self%expansionFactor(time)
+    matterLambdaDistanceLuminosity=self%distanceComovingTransverse(time)/self%expansionFactor(time)
     return
   end function matterLambdaDistanceLuminosity
 
@@ -1187,42 +1266,43 @@ contains
     class           (cosmologyFunctionsMatterLambda), intent(inout)           :: self
     double precision                                , intent(in   )           :: time
     double precision                                , intent(in   ), optional :: timeOrigin
-    double precision                                                          :: distanceComoving, distanceComovingOrigin, &
-         &                                                                       distanceHubble  , OmegaCurvature
+    double precision                                                          :: distanceTransverse, distanceTransverseOrigin, &
+         &                                                                       distanceHubble    , OmegaCurvature
 
     if (present(timeOrigin)) then
        ! Case with the origin of the distance at some z>0.
        if (timeOrigin < time) call Error_Report('expected timeOrigin ≥ time'//{introspection:location})
        ! Use the solution from (Peebles, 1993, "Principles of Physical Cosmology", pp 336–33; see also Hogg 1999; equation 19;
-       ! arXiv:astro-ph/9905116; https://ui.adsabs.harvard.edu/abs/1999astro.ph..5116H).
-       distanceComoving      =+self%distanceComoving(time      )
-       distanceComovingOrigin=+self%distanceComoving(timeOrigin)
-       distanceHubble        =+speedLight                                                &
-            &                 /self%cosmologyParameters_%HubbleConstant(hubbleUnitsTime) &
-            &                 *gigaYear                                                  &
-            &                 /megaParsec
-       OmegaCurvature        =+self%cosmologyParameters_%OmegaCurvature()
+       ! arXiv:astro-ph/9905116; https://ui.adsabs.harvard.edu/abs/1999astro.ph..5116H), which is written in terms of the
+       ! transverse comoving distances.
+       distanceTransverse      =+self%distanceComovingTransverse(time      )
+       distanceTransverseOrigin=+self%distanceComovingTransverse(timeOrigin)
+       distanceHubble          =+speedLight                                                &
+            &                   /self%cosmologyParameters_%HubbleConstant(hubbleUnitsTime) &
+            &                   *gigaYear                                                  &
+            &                   /megaParsec
+       OmegaCurvature          =+self%cosmologyParameters_%OmegaCurvature()
        if (OmegaCurvature >= 0.0d0) then
-          distance=+(                                &
-               &     +distanceComoving               &
-               &     *sqrt(                          &
-               &           +1.0d0                    &
-               &           +OmegaCurvature           &
-               &           *(                        &
-               &             +distanceComovingOrigin &
-               &             /distanceHubble         &
-               &            )**2                     &
-               &          )                          &
-               &     -distanceComovingOrigin         &
-               &     *sqrt(                          &
-               &           +1.0d0                    &
-               &           +OmegaCurvature           &
-               &           *(                        &
-               &             +distanceComoving       &
-               &             /distanceHubble         &
-               &            )**2                     &
-               &          )                          &
-               &    )                                &
+          distance=+(                                  &
+               &     +distanceTransverse               &
+               &     *sqrt(                            &
+               &           +1.0d0                      &
+               &           +OmegaCurvature             &
+               &           *(                          &
+               &             +distanceTransverseOrigin &
+               &             /distanceHubble           &
+               &            )**2                       &
+               &          )                            &
+               &     -distanceTransverseOrigin         &
+               &     *sqrt(                            &
+               &           +1.0d0                      &
+               &           +OmegaCurvature             &
+               &           *(                          &
+               &             +distanceTransverse       &
+               &             /distanceHubble           &
+               &            )**2                       &
+               &          )                            &
+               &    )                                  &
                &   *self%expansionFactor(time)
        else
           ! For negative curvature cosmologies the above equation is not valid - see, for example, Hogg (1999;
@@ -1232,8 +1312,8 @@ contains
        end if
     else
        ! Standard case with the origin of the distance at z=0.
-       distance=+self%distanceComoving(time) &
-            &   *self%expansionFactor (time)
+       distance=+self%distanceComovingTransverse(time) &
+            &   *self%expansionFactor           (time)
     end if
     return
   end function matterLambdaDistanceAngular
@@ -1350,6 +1430,7 @@ contains
     type            (rangeLattice                  )                              :: latticeTime
     integer                                                                       :: iTime
     logical                                                                       :: carryOver
+    double precision                                                              :: distanceTransverse
     type            (integrator                    )                              :: integrator_
 
     ! Find the range of epochs to tabulate, pinning it to an absolute lattice so that the epochs tabulated - and therefore every
@@ -1404,7 +1485,7 @@ contains
             &                                    /megaParsec
     end do
     ! Make negated copies of the distances so that we have increasing arrays for use in interpolation routines. The luminosity
-    ! distances are simple functions of the comoving distance and of the expansion factor, so they are evaluated afresh at every
+    ! distances are simple functions of the comoving distance, of the cosmological parameters, and of the expansion factor, so they are evaluated afresh at every
     ! point rather than being carried over: the expansion factor is interpolated from a table whose values never change once
     ! computed, so for the points carried over this gives back exactly the values they had.
     if (allocated(self%distanceTableComovingDistanceNegated            )) deallocate(self%distanceTableComovingDistanceNegated            )
@@ -1415,11 +1496,14 @@ contains
     allocate(self%distanceTableLuminosityDistanceKCorrectedNegated(self%distanceTableNumberPoints))
     self%distanceTableComovingDistanceNegated=-self%distanceTableComovingDistance
     do iTime=1,self%distanceTableNumberPoints
+       ! Luminosity distances are computed from the transverse comoving distance, which differs from the (line-of-sight) comoving
+       ! distance in a non-flat universe.
+       distanceTransverse=matterLambdaDistanceTransverseFromComoving(self,self%distanceTableComovingDistance(iTime))
        self              %distanceTableLuminosityDistanceNegated              (iTime)   &
-            & =     -self%distanceTableComovingDistance                       (iTime)   &
+            & =     -distanceTransverse                                                 &
             &       /self%expansionFactor              (self%distanceTableTime(iTime))
        self              %distanceTableLuminosityDistanceKCorrectedNegated    (iTime)   &
-            & =     -self%distanceTableComovingDistance                       (iTime)   &
+            & =     -distanceTransverse                                                 &
             &  /sqrt(self%expansionFactor              (self%distanceTableTime(iTime)))
     end do
     ! Build interpolators.

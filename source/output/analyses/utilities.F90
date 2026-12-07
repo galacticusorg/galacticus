@@ -150,6 +150,9 @@ contains
                   &                   )
              timeMinimumFound     =min(timeMinimumFound,cosmologyFunctions_%timeAtDistanceComoving(distanceSurveyMaximum))
              timeMaximumFound     =max(timeMaximumFound,cosmologyFunctions_%timeAtDistanceComoving(distanceSurveyMinimum))
+             ! The volume of the shell between distanceMinimum and distanceMaximum is computed as for a flat universe. For Ωₖ≠0 it
+             ! should instead be the integral of the square of the transverse comoving distance over the (line-of-sight) comoving
+             ! distance.
              outputWeight                      (iOutput)  &
                   & =outputWeight              (iOutput)  &
                   & +surveyGeometry_%solidAngle(iField )  &
