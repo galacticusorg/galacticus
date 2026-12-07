@@ -808,7 +808,7 @@ def _config_strings(options):
         '  <componentBlackHole          value="null"      />\n'
         '  <componentDarkMatterProfile  value="scaleFree" />\n'
         '  <componentDisk               value="null"      />\n'
-        '  <componentHotHalo            value="null"      />\n'
+        '  <componentCGM                value="null"      />\n'
         '  <componentSatellite          value="null"      />\n'
         '  <componentSpheroid           value="null"      />\n'
         '  <componentSpin               value="null"      />\n'

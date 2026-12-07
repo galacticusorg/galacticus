@@ -1607,6 +1607,8 @@ def store_results(active_analyses, entries, options):
                     hdf.attrs['redshift']     = stat['redshift']
                     hdf.attrs['reference']    = stat['reference']
                     hdf.attrs['referenceURL'] = stat['referenceURL']
+                    # The number of hosts over which the subhalo counts are averaged.
+                    hdf.attrs['countHosts']   = np.int32(n)
                     hdf.attrs['provenance']   = (
                         'Computed from Symphony Rockstar `tree_?_?_?.dat` files at '
                         + datetime.now().isoformat() + '.'

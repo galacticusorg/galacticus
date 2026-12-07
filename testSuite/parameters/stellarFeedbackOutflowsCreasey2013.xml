@@ -4,13 +4,13 @@
 <!-- Andrew Benson, Claude (19-November-2026)                                                                                -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="a9511c71c4fcc7ef84ecc50201d3fc51fab25086" time="2026-11-19T12:00:00"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
   <componentBasic             value="standard"/>
   <componentDisk              value="standard"/>
   <componentSpheroid          value="standard"/>
   <componentBlackHole         value="null"    />
   <componentDarkMatterProfile value="null"    />
-  <componentHotHalo           value="null"    />
+  <componentCGM value="null"/>
   <componentSatellite         value="null"    />
   <componentSpin              value="null"    />
   <!-- An untruncated Kennicutt-Schmidt law, for which the outflow rate integrand falls off only slowly with radius. -->

@@ -144,7 +144,7 @@ contains
     !!}
     use :: Abundances_Structure      , only : abundances            , operator(*)
     use :: Cooling_Options           , only : coolingFromCurrentNode, coolingFromFormationNode
-    use :: Galacticus_Nodes          , only : nodeComponentHotHalo  , nodeComponentDisk       , nodeComponentSpheroid
+    use :: Galacticus_Nodes          , only : nodeComponentCGM      , nodeComponentDisk       , nodeComponentSpheroid
     use :: Galactic_Structure_Options, only : componentTypeDisk     , componentTypeSpheroid   , componentTypeNone
     use :: Error                     , only : Error_Report
     use :: Nodes_Formation_Node      , only : nodeFormationRequired
@@ -155,7 +155,7 @@ contains
     procedure       (interruptTask                ), intent(inout), pointer :: functionInterrupt
     integer                                        , intent(in   )          :: propertyType
     type            (treeNode                     )               , pointer :: nodeCooling
-    class           (nodeComponentHotHalo         )               , pointer :: hotHalo                    , hotHaloCooling
+    class           (nodeComponentCGM             )               , pointer :: CGM                        , CGMCooling
     class           (nodeComponentDisk            )               , pointer :: disk
     class           (nodeComponentSpheroid        )               , pointer :: spheroid
     type            (abundances                   )                         :: rateMassAbundancesInflow
@@ -164,16 +164,16 @@ contains
     !$GLC attributes unused :: propertyType
 
     ! Get the hot halo component.
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     ! Compute the cold mode infall rate in this halo.
     rateMassInflow=self%coldModeInfallRate_%infallRate(node)
     ! Ignore zero rates.
-    if     (                                       &
-         &          rateMassInflow        == 0.0d0 &
-         & .or.                                    &
-         &  hotHalo%massCold           () <= 0.0d0 &
-         & .or.                                    &
-         &  hotHalo%angularMomentumCold() <= 0.0d0 &
+    if     (                                   &
+         &      rateMassInflow        == 0.0d0 &
+         & .or.                                &
+         &  CGM%massCold           () <= 0.0d0 &
+         & .or.                                &
+         &  CGM%angularMomentumCold() <= 0.0d0 &
          & ) return
     ! Find the node to use for cooling calculations.
     select case (self%coolingFrom%ID)
@@ -185,27 +185,27 @@ contains
        nodeCooling => null()
        call Error_Report('unknown `coolingFrom` - this should not happen'//{introspection:location})
     end select
-    hotHaloCooling => nodeCooling%hotHalo()
+    CGMCooling => nodeCooling%CGM()
     ! Compute the infall rate of angular momentum.
-    rateAngularMomentumInflow  =rateMassInflow*hotHalo       %angularMomentumCold()/hotHalo       %massCold()
+    rateAngularMomentumInflow  =rateMassInflow*CGM       %angularMomentumCold()/CGM       %massCold()
     ! Get the rate of change of abundances.
-    rateMassAbundancesInflow   =rateMassInflow*hotHaloCooling%abundancesCold     ()/hotHaloCooling%massCold()
+    rateMassAbundancesInflow   =rateMassInflow*CGMCooling%abundancesCold     ()/CGMCooling%massCold()
     ! Find the fraction of angular momentum lost during infall.
     fractionLossAngularMomentum=self%coolingInfallTorque_%fractionAngularMomentumLoss(node)
     ! Remove mass, angular momentum, and abundances from the hot component, and add to whichever component they should flow to.
-    call    hotHalo %massColdRate           (-rateMassInflow                                       )
-    call    hotHalo %angularMomentumColdRate(-rateAngularMomentumInflow                            )
-    call    hotHalo %abundancesColdRate     (-rateMassAbundancesInflow                             )
+    call    CGM     %massColdRate           (-     rateMassInflow                                                                                           )
+    call    CGM     %angularMomentumColdRate(-     rateAngularMomentumInflow                                                                                )
+    call    CGM     %abundancesColdRate     (-     rateMassAbundancesInflow                                                                                 )
     if      (self%component == componentTypeDisk    ) then
        disk     => node%disk    ()
-       call disk    %massGasRate            (+rateMassInflow                                               ,interrupt,functionInterrupt)
+       call disk    %massGasRate            (+     rateMassInflow                                                               ,interrupt,functionInterrupt)
        call disk    %angularMomentumRate    (sign(+rateAngularMomentumInflow*(1.0d0-fractionLossAngularMomentum),rateMassInflow),interrupt,functionInterrupt)
-       call disk    %abundancesGasRate      (+rateMassAbundancesInflow                                     ,interrupt,functionInterrupt)
+       call disk    %abundancesGasRate      (+     rateMassAbundancesInflow                                                     ,interrupt,functionInterrupt)
     else if (self%component == componentTypeSpheroid) then
        spheroid => node%spheroid()
-       call spheroid%massGasRate            (+rateMassInflow                                               ,interrupt,functionInterrupt)
+       call spheroid%massGasRate            (+     rateMassInflow                                                               ,interrupt,functionInterrupt)
        call spheroid%angularMomentumRate    (sign(+rateAngularMomentumInflow*(1.0d0-fractionLossAngularMomentum),rateMassInflow),interrupt,functionInterrupt)
-       call spheroid%abundancesGasRate      (+rateMassAbundancesInflow                                     ,interrupt,functionInterrupt)
+       call spheroid%abundancesGasRate      (+     rateMassAbundancesInflow                                                     ,interrupt,functionInterrupt)
     else if (self%component /= componentTypeNone    ) then
           call Error_Report('unexpected component - this should not happen'//{introspection:location})
     end if

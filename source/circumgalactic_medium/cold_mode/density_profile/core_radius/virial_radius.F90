@@ -24,13 +24,13 @@ Implements a cold mode hot halo mass distribution core radius class which sets t
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
 
   !![
-  <hotHaloColdModeCoreRadii name="hotHaloColdModeCoreRadiiVirialFraction" docformat="rst">
+  <circumgalacticMediumColdModeCoreRadius name="circumgalacticMediumColdModeCoreRadiusVirialFraction" docformat="rst">
    <description>
    Provides an implementation of the cold mode hot halo mass distribution core radius class which sets the core radius to a fraction of the virial radius.
    </description>
-  </hotHaloColdModeCoreRadii>
+  </circumgalacticMediumColdModeCoreRadius>
   !!]
-  type, extends(hotHaloColdModeCoreRadiiClass) :: hotHaloColdModeCoreRadiiVirialFraction
+  type, extends(circumgalacticMediumColdModeCoreRadiusClass) :: circumgalacticMediumColdModeCoreRadiusVirialFraction
      !!{RST
      An implementation of the cold mode hot halo mass distribution core radius class which sets the core radius to a fraction of the virial radius.
      !!}
@@ -40,15 +40,15 @@ Implements a cold mode hot halo mass distribution core radius class which sets t
    contains
      final     ::           virialRadiusFractionDestructor
      procedure :: radius => virialRadiusFractionRadius
-  end type hotHaloColdModeCoreRadiiVirialFraction
+  end type circumgalacticMediumColdModeCoreRadiusVirialFraction
 
-  interface hotHaloColdModeCoreRadiiVirialFraction
+  interface circumgalacticMediumColdModeCoreRadiusVirialFraction
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloColdModeCoreRadiiVirialFraction` cold mode hot halo mass distribution core radius class.
+     Constructors for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode hot halo mass distribution core radius class.
      !!}
      module procedure virialRadiusFractionConstructorParameters
      module procedure virialRadiusFractionConstructorInternal
-  end interface hotHaloColdModeCoreRadiiVirialFraction
+  end interface circumgalacticMediumColdModeCoreRadiusVirialFraction
 
 contains
 
@@ -58,10 +58,10 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloColdModeCoreRadiiVirialFraction)                :: self
-    type            (inputParameters                       ), intent(inout) :: parameters
-    class           (darkMatterHaloScaleClass              ), pointer       :: darkMatterHaloScale_
-    double precision                                                        :: coreRadiusOverVirialRadius
+    type            (circumgalacticMediumColdModeCoreRadiusVirialFraction)                :: self
+    type            (inputParameters                                     ), intent(inout) :: parameters
+    class           (darkMatterHaloScaleClass                            ), pointer       :: darkMatterHaloScale_
+    double precision                                                                      :: coreRadiusOverVirialRadius
 
     !![
     <inputParameter docformat="rst">
@@ -74,7 +74,7 @@ contains
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     !!]
-    self=hotHaloColdModeCoreRadiiVirialFraction(coreRadiusOverVirialRadius,darkMatterHaloScale_)
+    self=circumgalacticMediumColdModeCoreRadiusVirialFraction(coreRadiusOverVirialRadius,darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -87,7 +87,7 @@ contains
     Default constructor for the ``virialRadiusFraction`` cold mode hot halo mass distribution core radius class.
     !!}
     implicit none
-    type            (hotHaloColdModeCoreRadiiVirialFraction)                        :: self
+    type            (circumgalacticMediumColdModeCoreRadiusVirialFraction)          :: self
     double precision                                        , intent(in   )         :: coreRadiusOverVirialRadius
     class           (darkMatterHaloScaleClass              ), intent(in   ), target :: darkMatterHaloScale_
     !![
@@ -99,10 +99,10 @@ contains
 
   subroutine virialRadiusFractionDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloColdModeCoreRadiiVirialFraction` cold mode hot halo mass distribution core radius class.
+    Destructor for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode hot halo mass distribution core radius class.
     !!}
     implicit none
-    type(hotHaloColdModeCoreRadiiVirialFraction), intent(inout) :: self
+    type(circumgalacticMediumColdModeCoreRadiusVirialFraction), intent(inout) :: self
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
@@ -115,8 +115,8 @@ contains
     Return the core radius of the hot halo mass distribution.
     !!}
     implicit none
-    class(hotHaloColdModeCoreRadiiVirialFraction), intent(inout) :: self
-    type (treeNode                              ), intent(inout) :: node
+    class(circumgalacticMediumColdModeCoreRadiusVirialFraction), intent(inout) :: self
+    type (treeNode                                            ), intent(inout) :: node
 
     virialRadiusFractionRadius=+self                     %coreRadiusOverVirialRadius       &
          &                     *self%darkMatterHaloScale_%radiusVirial              (node)

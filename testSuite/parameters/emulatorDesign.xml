@@ -3,7 +3,7 @@
      parameters/quickTest.xml, so that the change files can be applied to that model. -->
 
 <parameters>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
   <formatVersion>2</formatVersion>
 
   <task value="emulatorDesign">
@@ -28,7 +28,7 @@
     </modelParameter>
     <!-- A parameter with a uniform prior. -->
     <modelParameter value="active">
-      <name value="hotHaloOutflowReincorporation/multiplier"/>
+      <name value="circumgalacticMediumOutflowReincorporation/multiplier"/>
       <distributionFunction1DPrior value="uniform">
         <limitLower value="1.0"/>
         <limitUpper value="10.0"/>

@@ -28,12 +28,14 @@ program Test_Dark_Matter_Profiles_Gnedin2004
   Tests the implementation of the :cite:t:`gnedin_response_2004` dark matter profile.
   !!}
   use :: Calculations_Resets       , only : Calculations_Reset
+  use :: Coordinates               , only : coordinateSpherical                                           , assignment(=)
   use :: Cosmology_Parameters      , only : cosmologyParametersSimple
   use :: Cosmology_Functions       , only : cosmologyFunctionsMatterLambda
   use :: Dark_Matter_Halo_Scales   , only : darkMatterHaloScaleVirialDensityContrastDefinition
   use :: Dark_Matter_Profiles_DMO  , only : darkMatterProfileDMONFW
   use :: Dark_Matter_Profiles      , only : darkMatterProfileAdiabaticGnedin2004
-  use :: Mass_Distributions        , only : nonAnalyticSolversNumerical                                   , massDistributionClass            , massDistributionSphericalAdiabaticGnedin2004
+  use :: Numerical_Constants_Math  , only : Pi
+  use :: Mass_Distributions        , only : nonAnalyticSolversNumerical                                   , massDistributionClass            , massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionClass
   use :: File_Utilities            , only : Count_Lines_in_File
   use :: Virial_Density_Contrast   , only : virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt
   use :: Events_Hooks              , only : eventsHooksInitialize
@@ -49,10 +51,10 @@ program Test_Dark_Matter_Profiles_Gnedin2004
   use :: Unit_Tests                , only : Assert                                                        , Unit_Tests_Begin_Group           , Unit_Tests_End_Group                        , Unit_Tests_Finish             , &
        &                                    compareGreaterThan
   implicit none
-  type            (treeNode                                                      ), pointer                   :: node
+  type            (treeNode                                                      ), pointer                   :: node                                         , nodeSatellite
   class           (nodeComponentBasic                                            ), pointer                   :: basic
   class           (nodeComponentDarkMatterProfile                                ), pointer                   :: dmProfile
-  class           (nodeComponentSpheroid                                         ), pointer                   :: spheroid
+  class           (nodeComponentSpheroid                                         ), pointer                   :: spheroid                                     , spheroidSatellite
   class           (nodeComponentDisk                                             ), pointer                   :: disk
   double precision                                                                , parameter                 :: concentration                        =10.0d0, massVirial                                  =1.0d12, &
        &                                                                                                         fractionBaryons                      =0.15d0, radiusFractionalBaryons                     =0.03d0
@@ -63,13 +65,18 @@ program Test_Dark_Matter_Profiles_Gnedin2004
   type            (darkMatterHaloScaleVirialDensityContrastDefinition            ), pointer                   :: darkMatterHaloScale_
   type            (virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt), pointer                   :: virialDensityContrast_
   class           (massDistributionClass                                         ), pointer                   :: massDistribution_
+  class           (kinematicsDistributionClass                                   ), pointer                   :: kinematicsDistribution_
   type            (inputParameters                                               )                            :: parameters
+  type            (coordinateSpherical                                           )                            :: coordinates
   double precision                                                                , parameter                 :: A                                    =0.85d0, omega                                       =0.80d0, &
-       &                                                                                                         radiusFractionalOffset               =1.0d-6, fractionDisk                                =0.05d0
+       &                                                                                                         radiusFractionalOffset               =1.0d-6, fractionDisk                                =0.05d0, &
+       &                                                                                                         fractionBaryonsSuperUniversal        =0.50d0, fractionBaryonsSatellite                    =0.10d0
   double precision                                                                                            :: radiusScale                                  , radiusVirial                                      , &
        &                                                                                                         radiusFractionalFinalContra                  , radiusMatch                                       , &
        &                                                                                                         massInner                                    , massOuter                                         , &
-       &                                                                                                         radiusFractionalDisk
+       &                                                                                                         radiusFractionalDisk                         , radiusTest                                        , &
+       &                                                                                                         massDerivative                               , density                                           , &
+       &                                                                                                         velocityDispersion
   character       (len=3                                                         )                            :: label
   double precision                                                                , allocatable, dimension(:) :: radiusFractionalInitialContra                , radiusFractionalInitial
   integer                                                                                                     :: i                                            , fileUnit                                          , &
@@ -277,6 +284,76 @@ program Test_Dark_Matter_Profiles_Gnedin2004
      <objectDestructor name="massDistribution_"/>
      !!]
   end do
+  ! Test a halo with a super-universal baryon content: a compact spheroid whose mass exceeds the baryonic fraction of the halo
+  ! mass. The initial mass fraction, fᵢ, and the fraction distributed like the dark matter, fₓ, can not then satisfy
+  ! (fᵢ-fₓ) M = Mᵦ (the effective baryonic mass of the halo) with fᵢ ≤ 1, so the initial radius is limited to the matching radius
+  ! over a range of final radii (here, from about 0.77 of the matching radius outward), in which the enclosed mass is constant. The
+  ! enclosed mass must be continuous at the matching radius, the density must be consistent with it where the initial radius is not
+  ! limited, and the velocity dispersion from the Jeans equation must be defined where it is limited.
+  call disk    %massGasSet    (0.0d0                                     )
+  call spheroid%massStellarSet(fractionBaryonsSuperUniversal*  massVirial)
+  call spheroid%radiusSet     (radiusFractionalBaryons      *radiusVirial)
+  call Calculations_Reset(node)
+  massDistribution_ => darkMatterProfileAdiabaticGnedin2004Precise_%get(node)
+  select type (massDistribution_)
+  type is (massDistributionSphericalAdiabaticGnedin2004)
+     massInner=massDistribution_%massEnclosedBySphere(radiusMatch*(1.0d0-radiusFractionalOffset))
+     massOuter=massDistribution_%massEnclosedBySphere(radiusMatch*(1.0d0+radiusFractionalOffset))
+     call Assert('super-universal baryons: enclosed mass continuous at matching radius',massOuter/massInner,1.0d0,relTol=1.0d-5)
+     radiusTest    =0.10d0*radiusMatch
+     massDerivative=+(                                                                    &
+          &           +massDistribution_%massEnclosedBySphere(radiusTest*(1.0d0+1.0d-4))  &
+          &           -massDistribution_%massEnclosedBySphere(radiusTest*(1.0d0-1.0d-4))  &
+          &          )                                                                    &
+          &         /(2.0d-4*radiusTest)
+     coordinates   = [radiusTest,0.0d0,0.0d0]
+     density       =+massDistribution_%density(coordinates)
+     call Assert('super-universal baryons: density consistent with enclosed mass at 0.10 matching radii',4.0d0*Pi*radiusTest**2*density,massDerivative,relTol=1.0d-4)
+     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                               )
+     coordinates             =  [0.90d0*radiusMatch,0.0d0,0.0d0]
+     velocityDispersion      =  kinematicsDistribution_%velocityDispersion1D  (coordinates,massDistribution_,massDistribution_)
+     call Assert('super-universal baryons: velocity dispersion defined at 0.90 matching radii',velocityDispersion,0.0d0,compare=compareGreaterThan)
+     !![
+     <objectDestructor name="kinematicsDistribution_"/>
+     !!]
+  end select
+  !![
+  <objectDestructor name="massDistribution_"/>
+  !!]
+  ! Test a halo whose own baryons are sub-universal, but which, together with those in a satellite halo, exceed the universal
+  ! fraction. The baryonic mass in the satellite must be limited to whatever remains of the universal fraction, such that the
+  ! initial radius is not limited to the matching radius anywhere inside it. (If it were, the enclosed mass would be constant just
+  ! inside the matching radius, inconsistent with the density there.)
+  call spheroid%massStellarSet(fractionBaryonsSatellite*massVirial)
+  nodeSatellite        => treeNode              (                 )
+  nodeSatellite%parent => node
+  node%firstSatellite  => nodeSatellite
+  spheroidSatellite    => nodeSatellite%spheroid(autoCreate=.true.)
+  call spheroidSatellite%massStellarSet(fractionBaryonsSatellite*massVirial  )
+  call spheroidSatellite%radiusSet     (radiusFractionalBaryons *radiusVirial)
+  call Calculations_Reset(node)
+  massDistribution_ => darkMatterProfileAdiabaticGnedin2004Precise_%get(node)
+  select type (massDistribution_)
+  type is (massDistributionSphericalAdiabaticGnedin2004)
+     massInner=massDistribution_%massEnclosedBySphere(radiusMatch*(1.0d0-radiusFractionalOffset))
+     massOuter=massDistribution_%massEnclosedBySphere(radiusMatch*(1.0d0+radiusFractionalOffset))
+     call Assert('satellite baryons: enclosed mass continuous at matching radius',massOuter/massInner,1.0d0,relTol=1.0d-5)
+     radiusTest    =0.99d0*radiusMatch
+     massDerivative=+(                                                                    &
+          &           +massDistribution_%massEnclosedBySphere(radiusTest*(1.0d0+1.0d-4))  &
+          &           -massDistribution_%massEnclosedBySphere(radiusTest*(1.0d0-1.0d-4))  &
+          &          )                                                                    &
+          &         /(2.0d-4*radiusTest)
+     coordinates   = [radiusTest,0.0d0,0.0d0]
+     density       =+massDistribution_%density(coordinates)
+     call Assert('satellite baryons: density consistent with enclosed mass at 0.99 matching radii',4.0d0*Pi*radiusTest**2*density,massDerivative,relTol=1.0d-4)
+  end select
+  !![
+  <objectDestructor name="massDistribution_"/>
+  !!]
+  node%firstSatellite => null()
+  call nodeSatellite%destroy()
+  deallocate(nodeSatellite)
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

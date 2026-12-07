@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="6470db346a405444ba3218af479c1054625120f9" time="2026-11-13T00:00:00"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <!-- Base parameters for test-stateRestoreFarahi.py, which sets the state file, output file names, and tree processing order.
        Merger trees are built using generalized Press-Schechter branching rates computed from the Farahi excursion set
@@ -62,9 +62,9 @@
   <componentSpin value="null"/>
   <componentBlackHole value="null"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSpheroid value="null"/>
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
   <mergerRemnantSize value="null"/>
 
   <mergerTreeConstructor value="build">

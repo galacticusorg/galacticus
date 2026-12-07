@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a merger tree filter which passes if any node in the tree passes the given galactic filter.
 !!}
@@ -26,7 +28,21 @@ Implements a merger tree filter which passes if any node in the tree passes the 
   !![
   <mergerTreeFilter name="mergerTreeFilterAnyNode" docformat="rst">
    <description>
-   A merger tree filter which passes the entire tree if at least one node within it satisfies a given galactic node filter, allowing selection of trees containing particular galaxy types or halo properties. Optionally applies a label to passing nodes or their entire branch, configured via ``[label]`` and ``[labelBranch]``.
+   A merger tree filter which passes the entire tree if at least one node within it satisfies a given galactic node filter,
+   allowing selection of trees containing particular galaxy types or halo properties. All trees of a forest are
+   examined. Optionally applies a label to passing nodes or their entire branch, configured via ``[label]`` and ``[labelBranch]``.
+
+   Labels are applied to the tree as it exists when the filter is evaluated. In particular:
+
+   * if this filter is used within a multi-stage tree builder (such as :galacticus-class:`mergerTreeBuilderConstrained`),
+     progenitors attached to a labeled branch by later stages are not labeled. They acquire the label only when they are
+     promoted into a labeled node, as labels of a node are merged into its primary progenitor on promotion, so outputs at
+     earlier times will show them as unlabeled;
+   * labels are applied whenever this filter passes, even if a filter which combines it with others (such as
+     :galacticus-class:`mergerTreeFilterAll`) then rejects the tree. Within a multi-stage tree builder, labels applied to nodes
+     retained from earlier stages therefore persist even if the trial is rejected;
+   * filters which combine this filter with others may not evaluate it at all (see :galacticus-class:`mergerTreeFilterAny`), in
+     which case no labels are applied.
    </description>
   </mergerTreeFilter>
   !!]
@@ -80,7 +96,9 @@ contains
       <source>parameters</source>
       <defaultValue>.false.</defaultValue>
       <description>
-      If true apply the label to the entire branch of any node that passes the filter.
+      If true apply the label to the entire branch of any node that passes the filter. The branch is labeled as it exists when the
+      filter is evaluated - progenitors attached to it later (for example, by later stages of a multi-stage tree builder) are not
+      labeled until they are promoted into a labeled node.
       </description>
     </inputParameter>
     !!]

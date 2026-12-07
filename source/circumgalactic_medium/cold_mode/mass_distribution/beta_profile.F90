@@ -21,11 +21,11 @@
 An implementation of the hot halo cold mode mass distribution class for :math:`\beta`-profile distributions.
 !!}
 
-  use :: Circumgalactic_Medium_Cold_Mode_Density_Core_Radii, only : hotHaloColdModeCoreRadiiClass
+  use :: Circumgalactic_Medium_Cold_Mode_Density_Core_Radii, only : circumgalacticMediumColdModeCoreRadiusClass
   use :: Mass_Distributions                                , only : massDistributionBetaProfile
 
   !![
-  <hotHaloColdModeMassDistribution name="hotHaloColdModeMassDistributionBetaProfile" docformat="rst">
+  <circumgalacticMediumColdModeMassDistribution name="circumgalacticMediumColdModeMassDistributionBetaProfile" docformat="rst">
    <description>
    A hot halo cold mode mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the hot halo. Specifically,
 
@@ -33,50 +33,50 @@ An implementation of the hot halo cold mode mass distribution class for :math:`\
 
       \rho_\mathrm{hot halo}(r) \propto \left[ r^2 + r_\mathrm{core}^2 \right]^{3\beta/2},
 
-   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see :galacticus-class:`hotHaloColdModeCoreRadii`). The value of :math:`\beta` is specified by the ``[beta]`` parameter. The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`.
+   where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see :galacticus-class:`circumgalacticMediumColdModeCoreRadius`). The value of :math:`\beta` is specified by the ``[beta]`` parameter. The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`.
    </description>
-  </hotHaloColdModeMassDistribution>
+  </circumgalacticMediumColdModeMassDistribution>
   !!]
-  type, extends(hotHaloColdModeMassDistributionClass) :: hotHaloColdModeMassDistributionBetaProfile
+  type, extends(circumgalacticMediumColdModeMassDistributionClass) :: circumgalacticMediumColdModeMassDistributionBetaProfile
      !!{RST
      A :math:`\beta`-profile implementation of the hot halo mass distribution class.
      !!}
      private
-     double precision                                         :: beta
-     class           (hotHaloColdModeCoreRadiiClass), pointer :: hotHaloColdModeCoreRadii_ => null()
+     double precision                                                       :: beta
+     class           (circumgalacticMediumColdModeCoreRadiusClass), pointer :: circumgalacticMediumColdModeCoreRadius_ => null()
    contains
      final     ::        betaProfileDestructor
      procedure :: get => betaProfileGet
-  end type hotHaloColdModeMassDistributionBetaProfile
+  end type circumgalacticMediumColdModeMassDistributionBetaProfile
 
-  interface hotHaloColdModeMassDistributionBetaProfile
+  interface circumgalacticMediumColdModeMassDistributionBetaProfile
      !!{RST
      Constructors for the :math:`\beta`-profile hot halo cold mode mass distribution class.
      !!}
      module procedure betaProfileConstructorParameters
      module procedure betaProfileConstructorInternal
-  end interface hotHaloColdModeMassDistributionBetaProfile
+  end interface circumgalacticMediumColdModeMassDistributionBetaProfile
 
 contains
 
   function betaProfileConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloColdModeMassDistributionBetaProfile` hot halo cold mode mass distribution class which takes a parameter set as input.
+    Constructor for the :galacticus-class:`circumgalacticMediumColdModeMassDistributionBetaProfile` hot halo cold mode mass distribution class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloColdModeMassDistributionBetaProfile)                :: self
-    type            (inputParameters                           ), intent(inout) :: parameters
-    logical                                                     , save          :: initialized              =.false.
-    class           (hotHaloColdModeCoreRadiiClass             ), pointer       :: hotHaloColdModeCoreRadii_
-    double precision                                                            :: beta
+    type            (circumgalacticMediumColdModeMassDistributionBetaProfile)                 :: self
+    type            (inputParameters                                        ) , intent(inout) :: parameters
+    logical                                                                   , save          :: initialized                            =.false.
+    class           (circumgalacticMediumColdModeCoreRadiusClass             ), pointer       :: circumgalacticMediumColdModeCoreRadius_
+    double precision                                                                          :: beta
 
     if (.not.initialized) then
        !$omp critical(betaProfileColdModeInitialized)
        if (.not.initialized) then
           ! Check that required property is gettable.
           !![
-          <componentPropertyAssert class="hotHalo" properties="massCold outerRadius" require="gettable"/>
+          <componentPropertyAssert class="CGM" properties="massCold outerRadius" require="gettable"/>
           !!]
           initialized=.true.
        end if
@@ -92,26 +92,26 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="hotHaloColdModeCoreRadii" name="hotHaloColdModeCoreRadii_" source="parameters"/>
+    <objectBuilder class="circumgalacticMediumColdModeCoreRadius" name="circumgalacticMediumColdModeCoreRadius_" source="parameters"/>
     !!]
-    self=hotHaloColdModeMassDistributionBetaProfile(beta,hotHaloColdModeCoreRadii_)
+    self=circumgalacticMediumColdModeMassDistributionBetaProfile(beta,circumgalacticMediumColdModeCoreRadius_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="hotHaloColdModeCoreRadii_"/>
+    <objectDestructor name="circumgalacticMediumColdModeCoreRadius_"/>
     !!]
     return
   end function betaProfileConstructorParameters
 
-  function betaProfileConstructorInternal(beta,hotHaloColdModeCoreRadii_) result(self)
+  function betaProfileConstructorInternal(beta,circumgalacticMediumColdModeCoreRadius_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloColdModeMassDistributionBetaProfile` hot halo cold mode mass distribution class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumColdModeMassDistributionBetaProfile` hot halo cold mode mass distribution class.
     !!}
     implicit none
-    type            (hotHaloColdModeMassDistributionBetaProfile)                        :: self
-    double precision                                            , intent(in   )         :: beta
-    class           (hotHaloColdModeCoreRadiiClass             ), intent(in   ), target :: hotHaloColdModeCoreRadii_
+    type            (circumgalacticMediumColdModeMassDistributionBetaProfile)                         :: self
+    double precision                                                          , intent(in   )         :: beta
+    class           (circumgalacticMediumColdModeCoreRadiusClass             ), intent(in   ), target :: circumgalacticMediumColdModeCoreRadius_
     !![
-    <constructorAssign variables="beta, *hotHaloColdModeCoreRadii_"/>
+    <constructorAssign variables="beta, *circumgalacticMediumColdModeCoreRadius_"/>
     !!]
 
     return
@@ -119,13 +119,13 @@ contains
 
   subroutine betaProfileDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloColdModeMassDistributionBetaProfile` hot halo cold mode mass distribution class.
+    Destructor for the :galacticus-class:`circumgalacticMediumColdModeMassDistributionBetaProfile` hot halo cold mode mass distribution class.
     !!}
     implicit none
-    type(hotHaloColdModeMassDistributionBetaProfile), intent(inout) :: self
+    type(circumgalacticMediumColdModeMassDistributionBetaProfile), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%hotHaloColdModeCoreRadii_"/>
+    <objectDestructor name="self%circumgalacticMediumColdModeCoreRadius_"/>
     !!]
     return
   end subroutine betaProfileDestructor
@@ -134,17 +134,17 @@ contains
     !!{RST
     Return the :math:`\beta`-profile hot halo mass distribution for the given ``node``.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentHotHalo , treeNode
-    use :: Galactic_Structure_Options, only : componentTypeColdHalo, massTypeGaseous, weightByMass
+    use :: Galacticus_Nodes          , only : nodeComponentCGM    , treeNode
+    use :: Galactic_Structure_Options, only : componentTypeCGMCold, massTypeGaseous, weightByMass
     implicit none
-    class           (massDistributionClass                     ), pointer                 :: massDistribution_
-    class           (hotHaloColdModeMassDistributionBetaProfile), intent(inout)           :: self
-    type            (treeNode                                  ), intent(inout)           :: node
-    type            (enumerationWeightByType                   ), intent(in   ), optional :: weightBy
-    integer                                                     , intent(in   ), optional :: weightIndex
-    class           (nodeComponentHotHalo                      ), pointer                 :: hotHalo
-    double precision                                                                      :: radiusScale      , radiusOuter, &
-         &                                                                                   mass
+    class           (massDistributionClass                                  ), pointer                 :: massDistribution_
+    class           (circumgalacticMediumColdModeMassDistributionBetaProfile), intent(inout)           :: self
+    type            (treeNode                                               ), intent(inout)           :: node
+    type            (enumerationWeightByType                                ), intent(in   ), optional :: weightBy
+    integer                                                                  , intent(in   ), optional :: weightIndex
+    class           (nodeComponentCGM                      )                 , pointer                 :: CGM
+    double precision                                                                                   :: radiusScale      , radiusOuter, &
+         &                                                                                                mass
     !![
     <optionalArgument name="weightBy" defaultsTo="weightByMass" />
     !!]
@@ -154,10 +154,10 @@ contains
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
     ! Get properties of the hot halo.
-    radiusScale =  self   %hotHaloColdModeCoreRadii_%radius     (node)
-    hotHalo     => node                             %hotHalo    (    )
-    radiusOuter =  hotHalo                          %outerRadius(    )
-    mass        =  hotHalo                          %massCold   (    )
+    radiusScale =  self   %circumgalacticMediumColdModeCoreRadius_%radius     (node)
+    CGM         => node                                           %CGM        (    )
+    radiusOuter =  CGM                                            %outerRadius(    )
+    mass        =  CGM                                            %massCold   (    )
     ! If outer radius is non-positive return a null profile.
     if (radiusOuter <= 0.0d0 .or. mass <= 0.0d0) return
     ! Create the beta-profile distribution.
@@ -167,14 +167,14 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionBetaProfile(                                                  &amp;
-             &amp;                     beta                 =self%beta                 , &amp;
-             &amp;                     radiusCore           =     radiusScale          , &amp;
-             &amp;                     mass                 =     mass                 , &amp;
-             &amp;                     radiusOuter          =     radiusOuter          , &amp;
-             &amp;                     truncateAtOuterRadius=     .true.               , &amp;
-             &amp;                     componentType        =     componentTypeColdHalo, &amp;
-             &amp;                     massType             =     massTypeGaseous        &amp;
+           massDistributionBetaProfile(                                                 &amp;
+             &amp;                     beta                 =self%beta                , &amp;
+             &amp;                     radiusCore           =     radiusScale         , &amp;
+             &amp;                     mass                 =     mass                , &amp;
+             &amp;                     radiusOuter          =     radiusOuter         , &amp;
+             &amp;                     truncateAtOuterRadius=     .true.              , &amp;
+             &amp;                     componentType        =     componentTypeCGMCold, &amp;
+             &amp;                     massType             =     massTypeGaseous       &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

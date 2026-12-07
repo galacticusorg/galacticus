@@ -59,7 +59,6 @@
      type            (darkMatterHaloScaleVirialDensityContrastDefinition), pointer :: darkMatterHaloScaleDefinition       => null()
      logical                                                                       :: correctForConcentrationDefinition            , useMeanConcentration                     , &
           &                                                                           tolerateDefinitionConversionFailure
-     double precision                                                              :: massRatioPrevious
    contains
      final     ::           concentrationDestructor
      procedure :: radius => concentrationRadius
@@ -206,7 +205,6 @@ contains
        <referenceConstruct isResult="yes" owner="self" object="darkMatterHaloScaleDefinition"   constructor="darkMatterHaloScaleVirialDensityContrastDefinition(self%cosmologyParameters_,self%cosmologyFunctions_,self%virialDensityContrast_         )"/>
        !!]
     end if
-    self%massRatioPrevious                  =2.0d0
     self%tolerateDefinitionConversionFailure=.false.
     if (present(tolerateDefinitionConversionFailure)) self%tolerateDefinitionConversionFailure=tolerateDefinitionConversionFailure
     return
@@ -246,14 +244,16 @@ contains
     class           (darkMatterProfileScaleRadiusConcentration), intent(inout), target        :: self
     type            (treeNode                                 ), intent(inout), target        :: node
     class           (nodeComponentBasic                       ), pointer                      :: basic
-    double precision                                           , parameter                    :: massRatioBuffer      =1.1d0, massRatioShrink=0.99d0
+    ! The factor by which the range is expanded when bracketing the mass in the concentration definition. This is fixed (rather
+    ! than adapted to previous solutions) so that the solution, which is found only to within the tolerance of the root finder,
+    ! depends only on the node, and not on the history of earlier calls (which differs between threads).
+    double precision                                           , parameter                    :: massRatioExpand      =2.0d0
     ! The largest ratio of the mass in the concentration definition to the halo mass that is searched for. (Typical ratios are of
     ! order unity: this bound only serves to end the search where no solution exists.)
     double precision                                           , parameter                    :: massRatioMaximum     =1.0d3
     type            (concentrationState                       ), allocatable   , dimension(:) :: concentrationStateTmp
     type            (rootFinder                               ), pointer                      :: finder
-    double precision                                                                          :: concentration              , massDefinition        , &
-         &                                                                                       massRatio
+    double precision                                                                          :: concentration              , massDefinition
     integer                                                                                   :: i                          , status
 
     ! Increment the state stack.
@@ -301,7 +301,7 @@ contains
           call state_(stateCount)%basic%timeSet            (basic%time())
           call state_(stateCount)%basic%timeLastIsolatedSet(basic%time())
           ! Use the finder at this depth of the state stack - this allows this function to be called recursively. The range
-          ! expansion depends on the previous mass ratio, so is set on each call.
+          ! expansion depends on the mass of the node (through the upper limit), so is set on each call.
           if (.not.associated(state_(stateCount)%finder)) then
              allocate(state_(stateCount)%finder,source=rootFinder(                                         &
                   &                                               rootFunction     =concentrationMassRoot, &
@@ -310,8 +310,8 @@ contains
           end if
           finder => state_(stateCount)%finder
           call finder%rangeExpand(                                                                        &
-               &                  rangeExpandUpward            =1.0d0*self%massRatioPrevious            , &
-               &                  rangeExpandDownward          =1.0d0/self%massRatioPrevious            , &
+               &                  rangeExpandUpward            =1.0d0*massRatioExpand                   , &
+               &                  rangeExpandDownward          =1.0d0/massRatioExpand                   , &
                &                  rangeUpwardLimit             =state_(stateCount)%mass*massRatioMaximum, &
                &                  rangeExpandUpwardSignExpect  =rangeExpandSignExpectPositive           , &
                &                  rangeExpandDownwardSignExpect=rangeExpandSignExpectNegative           , &
@@ -351,22 +351,6 @@ contains
              nullify(state_(stateCount)%darkMatterProfile)
              stateCount=stateCount-1
              return
-          end if
-          ! Find the ratio of the recovered mass under the given definition to the input mass, defined to be always greater than
-          ! unity. This will be used as the basis of the range expansion for the next solution.
-          if (massDefinition > state_(stateCount)%mass) then
-             massRatio=1.0d0*(massDefinition/state_(stateCount)%mass)
-          else
-             massRatio=1.0d0/(massDefinition/state_(stateCount)%mass)
-          end if
-          ! Increase this mass ratio by a small factor.
-          massRatio=massRatioBuffer*massRatio
-          ! If this new mass ratio exceeds our previous mass ratio, update the previous mass ratio for use in the next
-          ! solution. Otherwise, shrink the previous mass ratio by a small amount.
-          if (massRatio > self%massRatioPrevious) then
-             self%massRatioPrevious=massRatio
-          else
-             self%massRatioPrevious=massRatioShrink*self%massRatioPrevious
           end if
           ! Update the work node properties and computed concentration.
           call state_(stateCount)%basic%massSet(massDefinition)
@@ -439,9 +423,10 @@ contains
     radiusCore=radiusOuterDefinition/concentrationDefinition
     call state_(stateCount)%darkMatterProfile%scaleSet(radiusCore)
     call Calculations_Reset(state_(stateCount)%nodeWork)
-    ! Find the non-alt density.
-    densityOuter=+state_(stateCount)%self%cosmologyFunctions_   %matterDensityEpochal(                                state_(stateCount)%basic%time()) &
-         &       *state_(stateCount)%self%virialDensityContrast_%densityContrast     (state_(stateCount)%basic%mass(),state_(stateCount)%basic%time())
+    ! Find the non-alt density. The density contrast is evaluated at the mass of the node (not at the trial definition mass), as
+    ! that is the mass to which this density contrast applies.
+    densityOuter=+state_(stateCount)%self%cosmologyFunctions_   %matterDensityEpochal(                        state_(stateCount)%basic%time()) &
+         &       *state_(stateCount)%self%virialDensityContrast_%densityContrast     (state_(stateCount)%mass,state_(stateCount)%basic%time())
     ! Get the current mass distribution.
     massDistribution_ => state_(stateCount)%self%darkMatterProfileDMODefinition%get(state_(stateCount)%nodeWork)
     ! Solve for radius which encloses required non-alt density.
