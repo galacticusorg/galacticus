@@ -184,7 +184,9 @@ contains
       <source>parameters</source>
       <defaultValue>0</defaultValue>
       <description>
-      The number of points per unit interval in the natural logarithm of wavenumber (i.e. per e-fold, so about 2.3 times the number per decade) to compute in the CAMB transfer function. This is passed to CAMB as ``transfer_k_per_logint``. A value of 0 allows CAMB to choose what it considers to be optimal spacing of wavenumbers.
+      The number of points per unit interval in the natural logarithm of wavenumber (i.e. per e-fold, so about 2.3 times the
+      number per decade) to compute in the CAMB transfer function. This is passed to CAMB as ``transfer_k_per_logint``. A value of
+      0 allows CAMB to choose what it considers to be optimal spacing of wavenumbers.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">

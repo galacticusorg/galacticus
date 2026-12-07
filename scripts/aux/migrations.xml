@@ -572,10 +572,10 @@
   </migration>
 
   <migration commit="59e3318e43291cfa958ad594e474510fd5d57753">
-    <!-- The CAMB and AxionCAMB wavenumber sampling parameters are passed to CAMB as `transfer_k_per_logint`, a number of    -->
+    <!-- The CAMB and AxionCAMB wavenumber sampling parameters are passed to CAMB as `transfer_k_per_logint`, a number of     -->
     <!-- points per unit interval of ln(k), but were named (and documented) as a number per decade. Rename them; the value is -->
     <!-- unchanged. Each rename is scoped to the implementation which reads it, so that the CLASS-based `countPerDecade`      -->
-    <!-- parameters (which really are per decade) are left alone.                                                            -->
+    <!-- parameters (which really are per decade) are left alone.                                                             -->
     <translation xpath="//transferFunction[@value='CAMB']/cambCountPerDecade[@value]">
       <name new="cambCountPerLogInterval"/>
     </translation>

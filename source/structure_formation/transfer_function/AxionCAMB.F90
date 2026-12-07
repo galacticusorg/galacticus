@@ -101,7 +101,9 @@ contains
       <source>parameters</source>
       <defaultValue>0</defaultValue>
       <description>
-      The number of points per unit interval in the natural logarithm of wavenumber (i.e. per e-fold, so about 2.3 times the number per decade) to compute in the AxionCAMB transfer function. This is passed to AxionCAMB as ``transfer_k_per_logint``. A value of 0 allows AxionCAMB to choose what it considers to be optimal spacing of wavenumbers.
+      The number of points per unit interval in the natural logarithm of wavenumber (i.e. per e-fold, so about 2.3 times the
+      number per decade) to compute in the AxionCAMB transfer function. This is passed to AxionCAMB as
+      ``transfer_k_per_logint``. A value of 0 allows AxionCAMB to choose what it considers to be optimal spacing of wavenumbers.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
