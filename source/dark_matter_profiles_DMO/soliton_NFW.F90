@@ -399,7 +399,7 @@ contains
 
   subroutine solitonNFWComputeProperties(self,node,radiusVirial,radiusScale,radiusCore,radiusSoliton,densityCore,densityScale,massCore)
     use :: Galacticus_Nodes                    , only : treeNode           , nodeComponentBasic       , nodeComponentDarkMatterProfile
-    use :: Mass_Distribution_Soliton_Schive2014, only : coefficientMassCore
+    use :: Mass_Distribution_Soliton_Schive2014, only : coefficientMassCore, massTotalPerMassCore
     use :: Numerical_Constants_Math            , only : Pi
     use :: Root_Finder                         , only : rootFinder         , rangeExpandMultiplicative, rangeExpandSignExpectPositive , rangeExpandSignExpectNegative
     implicit none
@@ -476,6 +476,10 @@ contains
        ! Find the core mass, including the random offset.
        massCore           =+massCoreNormal       &
             &              *10.0d0**randomOffset
+
+       ! Reject core masses exceeding the halo mass budget.
+       if (massTotalPerMassCore*massCore > massHalo) cycle
+
        ! Compute the physical core radius. Chan et al. (2022), equation (14), follows the comoving convention of Schive et al.
        ! (2014; PRL; 113; 261302; https://arxiv.org/abs/1407.7762), stated explicitly after equation (3).
        ! Converting r_physical=a*r_comoving cancels the factor 1/a in the mass-radius relation.
@@ -513,7 +517,7 @@ contains
     end do
     call darkMatterProfile%floatRank0MetaPropertySet(self%zetaID,zeta_z/zeta_0)
     ! If no valid solitonic solution was found, treat the halo as an NFW halo.
-    if (status /= errorStatusSuccess) call darkMatterProfile%integerRank0MetaPropertySet(self%solitonStatusID,solitonStatusNfwOnly%ID)
+    if (sampleCount > sampleCountMaximum) call darkMatterProfile%integerRank0MetaPropertySet(self%solitonStatusID,solitonStatusNfwOnly%ID)
     return
   end subroutine solitonNFWComputeProperties
 
