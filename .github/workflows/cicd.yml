@@ -2102,6 +2102,7 @@ jobs:
                 test-progenitor-mass-function-forests.py,
                 test-formationTimeDistribution.py,
                 test-single-epoch-survey-volume.py,
+                test-stellar-half-mass-radii.py,
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
                 test-black-hole-Eddington-limit.py,

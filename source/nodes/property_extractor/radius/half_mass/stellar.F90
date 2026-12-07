@@ -24,7 +24,7 @@ Implements a half-stellar mass radius output analysis property extractor class.
   !![
   <nodePropertyExtractor name="nodePropertyExtractorRadiusHalfMassStellar" docformat="rst">
    <description>
-   Extracts the projected half-stellar-mass radius (effective radius), the radius enclosing half the total stellar luminosity or stellar mass of a galaxy, a fundamental size observable used in galaxy structural studies.
+   Extracts the three-dimensional half-stellar-mass radius of a galaxy, the radius of the sphere enclosing half of its total stellar mass. For the projected radius enclosing half the stellar mass of the face-on galaxy, use the ``radiusEffectiveStellar`` extractor.
    </description>
   </nodePropertyExtractor>
   !!]
@@ -110,7 +110,7 @@ contains
     class(nodePropertyExtractorRadiusHalfMassStellar), intent(inout) :: self
     !$GLC attributes unused :: self
 
-    radiusHalfMassStellarDescription=var_str('The stellar half-mass radius.')
+    radiusHalfMassStellarDescription=var_str('The stellar half-mass radius (i.e. the radius of the sphere containing half the stellar mass).')
     return
   end function radiusHalfMassStellarDescription
 

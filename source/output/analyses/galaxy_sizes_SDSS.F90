@@ -26,7 +26,7 @@ Implements a galaxy size output analysis class for SDSS data.
   !![
   <outputAnalysis name="outputAnalysisGalaxySizesSDSS" docformat="rst">
    <description>
-   An output analysis class which computes the mass-dependent :math:`z\approx 0.07` galaxy size distribution of :cite:t:`shen_size_2003` from the :term:`SDSS`. The size function reported by :cite:t:`shen_size_2003` is converted to the appropriate cosmology for the given Galacticus model (assuming that sizes scale as the angular diameter distance, and masses as the square of the luminosity distance). The model sizes and masses are then used to construct a mass-dependent radius function by binning into a 2-D histogram using the size and mass bins reported by :cite:t:`shen_size_2003` (modified as described above) as the centers of the bins (with bin boundaries placed at the geometric means of consecutive bin centers). Distributions are computed for both late-type and early-type galaxies, classified on the basis of the stellar mass spheroid-to-total ratio, with the division at a ratio given by ``[massStellarRatio]``.
+   An output analysis class which computes the mass-dependent :math:`z\approx 0.07` galaxy size distribution of :cite:t:`shen_size_2003` from the :term:`SDSS`. The size function reported by :cite:t:`shen_size_2003` is converted to the appropriate cosmology for the given Galacticus model (assuming that sizes scale as the angular diameter distance, and masses as the square of the luminosity distance). The model sizes and masses are then used to construct a mass-dependent radius function by binning into a 2-D histogram using the size and mass bins reported by :cite:t:`shen_size_2003` (modified as described above) as the centers of the bins (with bin boundaries placed at the geometric means of consecutive bin centers). Distributions are computed for both late-type and early-type galaxies, classified on the basis of the stellar mass spheroid-to-total ratio, with the division at a ratio given by ``[massStellarRatio]``. The model size of each galaxy is the projected radius enclosing half of the stellar mass of the face-on galaxy. For late-type galaxies, the distribution of sizes is then convolved with the distribution of projected sizes of randomly inclined exponential disks.
    </description>
   </outputAnalysis>
   !!]
@@ -123,7 +123,7 @@ contains
     use :: HDF5_Access                             , only : hdf5Access
     use :: IO_HDF5                                 , only : hdf5File                                     , hdf5Group
     use :: ISO_Varying_String                      , only : var_str                                      , varying_string
-    use :: Node_Property_Extractors                , only : nodePropertyExtractorRadiusHalfMassStellar   , nodePropertyExtractorMassStellar
+    use :: Node_Property_Extractors                , only : nodePropertyExtractorRadiusEffectiveStellar  , nodePropertyExtractorMassStellar
     use :: Numerical_Constants_Astronomical        , only : megaParsec
     use :: Numerical_Constants_Prefixes            , only : kilo                                         , milli
     use :: Output_Analyses_Options                 , only : outputAnalysisCovarianceModelPoisson
@@ -145,7 +145,7 @@ contains
     class           (gravitationalLensingClass                      ), target     , intent(in   )  :: gravitationalLensing_
     type            (cosmologyParametersSimple                      ), pointer                     :: cosmologyParametersData
     type            (cosmologyFunctionsMatterLambda                 ), pointer                     :: cosmologyFunctionsData
-    type            (nodePropertyExtractorRadiusHalfMassStellar     ), pointer                     :: nodePropertyExtractor_
+    type            (nodePropertyExtractorRadiusEffectiveStellar    ), pointer                     :: nodePropertyExtractor_
     type            (nodePropertyExtractorMassStellar               ), pointer                     :: outputAnalysisWeightPropertyExtractor_
     type            (outputAnalysisPropertyOperatorCosmologyAngularDistance ), pointer                     :: outputAnalysisPropertyOperatorCosmologyAngularDistance_
     type            (outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc), pointer                     :: outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc_
@@ -250,10 +250,10 @@ contains
     do iBin=1,self%binCount
        outputWeight(iBin,:)=Output_Analysis_Output_Weight_Survey_Volume(surveyGeometry_,self%cosmologyFunctions_,outputTimes_,massStellarMinimum)
     end do
-    ! Create a half-mass radius property extractor.
+    ! Create a projected (face-on) half-mass radius property extractor.
     allocate(nodePropertyExtractor_        )
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                           constructor="nodePropertyExtractorRadiusHalfMassStellar       (                                                                                                                                                             )"/>
+    <referenceConstruct object="nodePropertyExtractor_"                           constructor="nodePropertyExtractorRadiusEffectiveStellar      (                                                                                                                                                             )"/>
     !!]
     ! Create a stellar mass property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_        )
@@ -412,7 +412,7 @@ contains
     !!]
     ! Construct the object. We convert radii to log10(radii) here.
     write (distributionName,'(i2.2)') distributionNumber
-    description="Distribution of half-mass radii; "
+    description="Distribution of projected half-mass radii; "
     if (isLateType) then
        description=description//"late-type; "
     else
