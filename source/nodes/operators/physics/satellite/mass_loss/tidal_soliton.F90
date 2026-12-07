@@ -295,12 +295,12 @@ contains
     satellite => node%satellite()
     ! Destruction is signaled through the destruction time of the satellite, so the satellite component must support it. (Components
     ! which do not support it return a destruction time of zero, which would be mistaken for a previous trigger below.)
-    if (.not.satellite%destructionTimeIsSettable())                                                                                                             &
-         & call Error_Report(                                                                                                                                   &
-         &                   'destruction of satellites by stripping of their solitonic cores requires a satellite component with a settable destruction time'//char(10)// &
-         &                   displayGreen()//'  HELP:'//displayReset()//' use a satellite component which supports this, for example:'                  //char(10)//char(10)// &
-         &                   stringXMLFormat('<componentSatellite value="orbiting"/>')                                                                       // &
-         &                   {introspection:location}                                                                                                           &
+    if (.not.satellite%destructionTimeIsSettable())                                                                                                                                  &
+         & call Error_Report(                                                                                                                                                        &
+         &                   'destruction of satellites by stripping of their solitonic cores requires a satellite component with a settable destruction time'          //char(10)// &
+         &                   displayGreen()//'  HELP:'//displayReset()//' use a satellite component which supports this, for example:'                        //char(10)//char(10)// &
+         &                   stringXMLFormat('<componentSatellite value="orbiting"/>')                                                                                            // &
+         &                   {introspection:location}                                                                                                                                &
          &                  )
     ! Destruction is carried out by the satelliteDestruction timestepper. If destruction was already triggered, but the satellite
     ! still exists, that timestepper must be missing. The destruction criterion would then be met again each time this satellite is
