@@ -1252,17 +1252,17 @@ contains
                         &                    *massDisk                              &
                         &                    /velocity
                    if (angularMomentumCorrection >= 0.0d0) then
-                      specificAngularMomentum=+2.0d0                                                                     &
-                           &                  *specificAngularMomentum**2                                                &
-                           &                  /(                                                                         &
-                           &                    +angularMomentumCorrection                                               &
-                           &                    +sqrt(angularMomentumCorrection**2+4.0d0*specificAngularMomentum**2)     &
+                      specificAngularMomentum=+2.0d0                                                                 &
+                           &                  *specificAngularMomentum**2                                            &
+                           &                  /(                                                                     &
+                           &                    +angularMomentumCorrection                                           &
+                           &                    +sqrt(angularMomentumCorrection**2+4.0d0*specificAngularMomentum**2) &
                            &                   )
                    else
-                      specificAngularMomentum=+0.5d0                                                                     &
-                           &                  *(                                                                         &
-                           &                    -angularMomentumCorrection                                               &
-                           &                    +sqrt(angularMomentumCorrection**2+4.0d0*specificAngularMomentum**2)     &
+                      specificAngularMomentum=+0.5d0                                                                 &
+                           &                  *(                                                                     &
+                           &                    -angularMomentumCorrection                                           &
+                           &                    +sqrt(angularMomentumCorrection**2+4.0d0*specificAngularMomentum**2) &
                            &                   )
                    end if
                 end if

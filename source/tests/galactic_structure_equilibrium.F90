@@ -98,21 +98,21 @@ program Test_Galactic_Structure_Equilibrium
   ! is accurate to 1.4e-9) and reports a largest fractional shift of 3e-11, so the tabulation no longer limits the agreement.
   ! What does is the contraction's `toleranceRelative` of 1.0e-6 (see the note in the parameter file): the radii agree with
   ! the reference values to 5.5e-6. The tolerance below is set well above that, rather than tuned to it.
-  double precision                                , parameter :: toleranceRelative       =1.0d-4
-  class           (cosmologyFunctionsClass       ), pointer   :: cosmologyFunctions_
-  class           (darkMatterHaloScaleClass      ), pointer   :: darkMatterHaloScale_
-  class           (galacticStructureSolverClass  ), pointer   :: galacticStructureSolver_
-  type            (treeNode                      ), pointer   :: node
-  class           (nodeComponentBasic            ), pointer   :: basic
-  class           (nodeComponentDarkMatterProfile), pointer   :: dmProfile
-  class           (nodeComponentDisk             ), pointer   :: disk
-  class           (nodeComponentSpheroid         ), pointer   :: spheroid
-  type            (inputParameters               )            :: parameters                    , parametersCole2000
-  character       (len=128                       )            :: message
+  double precision                                , parameter   :: toleranceRelative       =1.0d-4
+  class           (cosmologyFunctionsClass       ), pointer     :: cosmologyFunctions_
+  class           (darkMatterHaloScaleClass      ), pointer     :: darkMatterHaloScale_
+  class           (galacticStructureSolverClass  ), pointer     :: galacticStructureSolver_
+  type            (treeNode                      ), pointer     :: node
+  class           (nodeComponentBasic            ), pointer     :: basic
+  class           (nodeComponentDarkMatterProfile), pointer     :: dmProfile
+  class           (nodeComponentDisk             ), pointer     :: disk
+  class           (nodeComponentSpheroid         ), pointer     :: spheroid
+  type            (inputParameters               )              :: parameters                    , parametersCole2000
+  character       (len=128                       )              :: message
   character       (len=:                         ), allocatable :: parameterFile
-  integer                                                     :: argumentLength, argumentStatus
-  logical                                                     :: parameterFileGiven
-  double precision                                            :: time
+  integer                                                       :: argumentLength, argumentStatus
+  logical                                                       :: parameterFileGiven
+  double precision                                              :: time
 
   ! Set verbosity level, and register the error handler so that failures in the numerical libraries are reported rather than
   ! silently ignored.
@@ -184,12 +184,12 @@ contains
     ``label`` prefixes each message, so that the sets of models can be told apart in the log.
     !!}
     implicit none
-    character       (len=*                         ), intent(in   )                                 :: label
-    double precision                                , intent(in   ), dimension(countModels)           :: radiusDiskReference_, radiusSpheroidReference_
-    double precision                                , intent(in   ), dimension(countModels), optional :: radiusDiskStart
-    integer                                                                                           :: iModel
-    double precision                                                                                  :: radiusVirial        , differenceDisk          , &
-         &                                                                                               differenceSpheroid  , differenceMaximum
+    character       (len=*), intent(in   )                                   :: label
+    double precision       , intent(in   ), dimension(countModels)           :: radiusDiskReference_, radiusSpheroidReference_
+    double precision       , intent(in   ), dimension(countModels), optional :: radiusDiskStart
+    integer                                                                  :: iModel
+    double precision                                                         :: radiusVirial        , differenceDisk          , &
+         &                                                                      differenceSpheroid  , differenceMaximum
 
     differenceMaximum=0.0d0
     do iModel=1,countModels
@@ -200,22 +200,22 @@ contains
        dmProfile => node    %darkMatterProfile(autoCreate=.true.)
        disk      => node    %disk             (autoCreate=.true.)
        spheroid  => node    %spheroid         (autoCreate=.true.)
-       call basic    %timeSet            (time                            )
-       call basic    %timeLastIsolatedSet(time                            )
-       call basic    %massSet            (massHalo           (iModel)     )
+       call basic    %timeSet            (time            )
+       call basic    %timeLastIsolatedSet(time            )
+       call basic    %massSet            (massHalo(iModel))
        ! Set the halo scale radius from the concentration. The virial radius follows from the fixed density contrast, so this is
        ! the only structural property the halo needs.
        radiusVirial=darkMatterHaloScale_%radiusVirial(node)
        call dmProfile%scaleSet           (radiusVirial/concentration(iModel))
        ! Set the baryonic masses and angular momenta. Unless a starting radius is given for the disk, the radii are left unset, so
        ! that the solver makes its own initial estimate rather than being handed one.
-       call disk     %massStellarSet     (massDisk               (iModel) )
-       call disk     %angularMomentumSet (angularMomentumDisk    (iModel) )
-       call spheroid %massStellarSet     (massSpheroid           (iModel) )
-       call spheroid %angularMomentumSet (angularMomentumSpheroid(iModel) )
+       call disk     %massStellarSet     (massDisk               (iModel)          )
+       call disk     %angularMomentumSet (angularMomentumDisk    (iModel)          )
+       call spheroid %massStellarSet     (massSpheroid           (iModel)          )
+       call spheroid %angularMomentumSet (angularMomentumSpheroid(iModel)          )
        if (present(radiusDiskStart)) then
-          call disk  %radiusSet          (radiusDiskStart        (iModel)                    )
-          call disk  %velocitySet        (darkMatterHaloScale_%velocityVirial(node)          )
+          call disk  %radiusSet          (radiusDiskStart        (iModel)          )
+          call disk  %velocitySet        (darkMatterHaloScale_%velocityVirial(node))
        end if
        ! Solve for the equilibrium structure.
        call galacticStructureSolver_%solve(node)
