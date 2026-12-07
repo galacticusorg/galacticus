@@ -106,18 +106,18 @@ contains
     !!{RST
     Mark analytically-solvable properties.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class(nodeOperatorCGMOuterRadiusVirialRadius), intent(inout) :: self
     type (treeNode                              ), intent(inout) :: node
-    class(nodeComponentHotHalo                  ), pointer       :: hotHalo
+    class(nodeComponentCGM                      ), pointer       :: CGM
 
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! No hot halo exists - nothing to do.
     class default
-       call hotHalo%outerRadiusAnalytic()
+       call CGM%outerRadiusAnalytic()
     end select
     return
   end subroutine cgmOuterRadiusVirialRadiusDifferentialEvolutionAnalytics
@@ -126,20 +126,20 @@ contains
     !!{RST
     Set values of analytically-solvable properties.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class           (nodeOperatorCGMOuterRadiusVirialRadius), intent(inout) :: self
     type            (treeNode                              ), intent(inout) :: node
     double precision                                        , intent(in   ) :: time
-    class           (nodeComponentHotHalo                  ), pointer       :: hotHalo
+    class           (nodeComponentCGM                  )    , pointer       :: CGM
     !$GLC attributes unused :: time
     
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! No hot halo exists - nothing to do.
     class default
-       call hotHalo%outerRadiusSet(self%darkMatterHaloScale_%radiusVirial(node))
+       call CGM%outerRadiusSet(self%darkMatterHaloScale_%radiusVirial(node))
     end select
     return
   end subroutine cgmOuterRadiusVirialRadiusSolveAnalytics
@@ -148,18 +148,18 @@ contains
     !!{RST
     Act on a merger between nodes.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class(nodeOperatorCGMOuterRadiusVirialRadius), intent(inout) :: self
     type (treeNode                              ), intent(inout) :: node
-    class(nodeComponentHotHalo                  ), pointer       :: hotHalo
+    class(nodeComponentCGM                      ), pointer       :: CGM
 
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
        ! No hot halo exists - nothing to do.
     class default
-       call hotHalo%outerRadiusSet(self%darkMatterHaloScale_%radiusVirial(node))
+       call CGM%outerRadiusSet(self%darkMatterHaloScale_%radiusVirial(node))
     end select
     return
   end subroutine cgmOuterRadiusVirialRadiusNodesMerge

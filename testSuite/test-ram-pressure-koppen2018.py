@@ -291,12 +291,12 @@ def checkMerger():
     <darkMatterProfile>
       <scale>0.001</scale>
     </darkMatterProfile>
-    <hotHalo>
+    <CGM>
       <isInitialized>true</isInitialized>
       <mass>1.0e1</mass>
       <outerRadius>0.01</outerRadius>
       <angularMomentum>1.0e1</angularMomentum>
-    </hotHalo>
+    </CGM>
     <disk>
       <massStellar>0.0</massStellar>
       <massGas>{massGasMerger}</massGas>

@@ -300,10 +300,10 @@ contains
     !!{RST
     Store various properties in global arrays.
     !!}
-    use            :: Galactic_Structure_Options, only : componentTypeDisk    , componentTypeHotHalo, componentTypeSpheroid, massTypeGaseous      , &
+    use            :: Galactic_Structure_Options, only : componentTypeDisk    , componentTypeCGM  , componentTypeSpheroid, massTypeGaseous      , &
           &                                              massTypeStellar
     use            :: Error                     , only : Error_Report
-    use            :: Galacticus_Nodes          , only : mergerTree           , nodeComponentBasic  , nodeComponentDisk    , nodeComponentSpheroid, &
+    use            :: Galacticus_Nodes          , only : mergerTree           , nodeComponentBasic, nodeComponentDisk    , nodeComponentSpheroid, &
          &                                               treeNode
     use            :: Mass_Distributions        , only : massDistributionClass
     use, intrinsic :: ISO_C_Binding             , only : c_size_t
@@ -372,7 +372,7 @@ contains
        <objectDestructor name="massDistributionStellarSpheroid_"/>
        !!]
        ! Hot gas density.
-       massDistributionHotHalo_                                 =>    node                            %massDistribution      (componentType=componentTypeHotHalo                          )
+       massDistributionHotHalo_                                 =>    node                            %massDistribution      (componentType=componentTypeCGM                              )
        massHotGas                                               =  +  massDistributionHotHalo_        %massTotal             (                                                            )
        self%densityHotHaloGas                       (timeIndex) =  +  self                            %densityHotHaloGas     (timeIndex                                                   ) &
             &                                                      +                                   massHotGas                                                                           &

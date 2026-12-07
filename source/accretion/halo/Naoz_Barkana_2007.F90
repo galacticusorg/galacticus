@@ -408,11 +408,11 @@ contains
     that of the circumgalactic gas (hot, outflowed, and cold-mode), as baryons which have cooled into the galaxy are largely
     decoupled from the circumgalactic gas, and so do not affect its exchange of gas with the :term:`IGM`.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class           (accretionHaloNaozBarkana2007), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    class           (nodeComponentCGM            ), pointer       :: CGM
     double precision                                              :: fractionFiltered, fractionAccreted, &
          &                                                           growthRate      , massTotal       , &
          &                                                           massCGM
@@ -420,33 +420,33 @@ contains
     ! Check if node differs from previous one for which we performed calculations.
     if (node%uniqueID() /= self%lastUniqueID) call self%calculationReset(node,node%uniqueID())
     if (.not.self%rateMassCorrectionComputed) then
-       hotHalo => node%hotHalo()
+       CGM => node%CGM()
        ! Find the mass of circumgalactic gas - the hot gas, plus any outflowed and cold-mode gas that is tracked.
-       massCGM                                       =        hotHalo%mass         ()
-       if (hotHalo%outflowedMassIsGettable()) massCGM=massCGM+hotHalo%outflowedMass()
-       if (hotHalo%     massColdIsGettable()) massCGM=massCGM+hotHalo%     massCold()
+       massCGM                                   =        CGM%mass         ()
+       if (CGM%outflowedMassIsGettable()) massCGM=massCGM+CGM%outflowedMass()
+       if (CGM%     massColdIsGettable()) massCGM=massCGM+CGM%     massCold()
        massTotal=+massCGM                  &
-            &    +hotHalo%unaccretedMass()
+            &    +CGM%unaccretedMass()
        if (massTotal <= 0.0d0) then
           self%rateMassCorrectionStored=+0.0d0
        else
-          growthRate                   =+  self                     %rateAdjust                &
-               &                        /  self%darkMatterHaloScale_%timescaleDynamical (node)
-          fractionFiltered             =+  self                     %filteredFraction   (node)
-          fractionAccreted             =+massCGM                                               &
+          growthRate                   =+  self                     %rateAdjust               &
+               &                        /  self%darkMatterHaloScale_%timescaleDynamical(node)
+          fractionFiltered             =+  self                     %filteredFraction  (node)
+          fractionAccreted             =+massCGM                                              &
                &                        /massTotal
-          self%rateMassCorrectionStored=+(                                                     &
-               &                          +fractionAccreted                                    &
-               &                          -fractionFiltered                                    &
-               &                         )                                                     &
-               &                        *growthRate                                            &
+          self%rateMassCorrectionStored=+(                                                    &
+               &                          +fractionAccreted                                   &
+               &                          -fractionFiltered                                   &
+               &                         )                                                    &
+               &                        *growthRate                                           &
                &                        *massTotal
           ! Mass can be removed only from the hot gas, so any flow out of the circumgalactic gas is drawn from the hot gas in
           ! proportion to its share of the circumgalactic gas. (This ensures that the corrective flow can not drive the mass of
           ! hot gas negative.)
           if (self%rateMassCorrectionStored > 0.0d0)                          &
                & self%rateMassCorrectionStored=+self%rateMassCorrectionStored &
-               &                               *hotHalo%mass()                &
+               &                               *CGM%mass()                    &
                &                               /massCGM
        end if
        self%rateMassCorrectionComputed=.true.
@@ -731,14 +731,14 @@ contains
     !!{RST
     Computes the rate of mass of chemicals accretion (in :math:`\mathrm{M}_\odot/`\ Gyr) onto ``node`` from the intergalactic medium. Assumes a primordial mixture of hydrogen and helium and that accreted material is in collisional ionization equilibrium at the virial temperature.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentCGM
     implicit none
     type            (chemicalAbundances          )                :: naozBarkana2007AccretionRateChemicals
     class           (accretionHaloNaozBarkana2007), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    class           (nodeComponentCGM            ), pointer       :: CGM
     type            (chemicalAbundances          ), save          :: fractionChemicals
     !$omp threadprivate(fractionChemicals)
     double precision                                              :: massAccretionRate                    , rateMassCorrection, &
@@ -751,8 +751,8 @@ contains
     if (node         %isSatellite   ()                     ) return
     if (self         %countChemicals   ==                 0) return
     ! Get required objects.
-    basic   => node%basic  ()
-    hotHalo => node%hotHalo()
+    basic => node%basic()
+    CGM   => node%CGM  ()
     ! Find the post-filtering accretion rate fraction.
     filteredFractionRate=self%filteredFractionRate(node)
     ! Compute the mass accretion rate onto the halo.
@@ -773,18 +773,18 @@ contains
        if (rateMassCorrection > 0.0d0) then
           ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of chemicals in the hot
           ! halo.
-          if (hotHalo%mass() > massHotHaloMinimum) then
-             fractionChemicals= hotHalo%chemicals() &
-                  &            /hotHalo%mass     ()
+          if (CGM%mass() > massHotHaloMinimum) then
+             fractionChemicals= CGM%chemicals() &
+                  &            /CGM%mass     ()
           else
              call fractionChemicals%reset()
           end if
        else
           ! Mass is being moved from the unaccreted reservoir to the hot reservoir. Find the mass fraction of chemicals in the
           ! unaccreted gas.
-          if (hotHalo%unaccretedMass() > 0.0d0) then
-             fractionChemicals= self   %chemicalMasses(node,hotHalo%unaccretedMass(),accretionMode) &
-                  &            /hotHalo%unaccretedMass(                                           )
+          if (CGM%unaccretedMass() > 0.0d0) then
+             fractionChemicals= self%chemicalMasses(node,CGM%unaccretedMass(),accretionMode) &
+                  &            /CGM %unaccretedMass(                                       )
           else
              call fractionChemicals%reset()
           end if
