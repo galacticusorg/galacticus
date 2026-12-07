@@ -48,6 +48,16 @@ program Test_Galactic_Structure_Equilibrium
   included at one fixed set of dimensionless parameters to exercise that scaling, and the remaining twelve models vary the
   quantities which change the solution.
 
+  A second set of models applies the :cite:t:`cole_hierarchical_2000` correction to the disk's specific angular momentum,
+  solving the disk at 2.2 scale lengths, where the correction requires
+
+  .. math::
+
+     j^2 = v^2(R) R^2 + k \mathrm{G} M_\mathrm{disk} R,
+
+  with :math:`k > 0`. Each of these models is solved twice: once from scratch, and once starting from a disk radius at
+  which :math:`j^2 < k \mathrm{G} M_\mathrm{disk} R`, which once froze the disk at that radius while reporting convergence.
+
   All physics classes are declared in the parameter file rather than constructed here. The dark matter profile component builds
   its ``darkMatterProfile`` through an object builder reading those parameters, so the contracted profile the node reports -
   which is the profile the solver equilibrates against - can only be set there.
@@ -76,6 +86,12 @@ program Test_Galactic_Structure_Equilibrium
   double precision, dimension(countModels)     , parameter :: angularMomentumSpheroid=[ 6.464906565593948d+08, 3.232453282796975d+09, 1.616226641398487d+09, 8.081133206992437d+09, 6.464906565593948d+08, 3.232453282796975d+09, 1.616226641398487d+09, 8.081133206992437d+09, 6.464906565593948d+08, 3.232453282796975d+09, 1.616226641398487d+09, 8.081133206992437d+09, 5.571287589092195d+07, 1.200297525008433d+11]
   double precision, dimension(countModels)     , parameter :: radiusDiskReference    =[ 5.866076444012095d-03, 2.376271619863644d-03, 1.463563271584771d-02, 9.391846908615399d-03, 4.808213137308325d-03, 2.204504141405828d-03, 1.155191947632160d-02, 8.064051202100745d-03, 3.784058239341330d-03, 1.982335180512968d-03, 8.894749682392230d-03, 6.689961994158126d-03, 1.187397875626599d-03, 5.511412720563722d-03]
   double precision, dimension(countModels)     , parameter :: radiusSpheroidReference=[ 2.010649877337007d-03, 7.505791935858934d-04, 5.235467947185564d-03, 3.125177265434999d-03, 1.664179501597806d-03, 7.012607684294530d-04, 4.075153800186249d-03, 2.693429437297989d-03, 1.315663495473915d-03, 6.361119265877454d-04, 3.060245598370788d-03, 2.226357100342361d-03, 3.812302710950055d-04, 1.769514169349703d-03]
+  ! The same models, with the Cole et al. (2000) correction applied at 2.2 disk scale lengths, and the disk radius from which the
+  ! second pass starts (twice the radius beyond which j² < k G M R), emitted by `galacticStructureEquilibrium.py --fortran
+  ! --cole2000 --radiusStructureSolver 2.2`.
+  double precision, dimension(countModels)     , parameter :: radiusDiskReferenceCole2000    =[ 4.809663518375266d-03, 1.934562264961915d-03, 1.212120354696612d-02, 7.764439568467080d-03, 3.986917771610434d-03, 1.818091016910384d-03, 9.854490431071795d-03, 6.818106891796365d-03, 3.190965983662329d-03, 1.662042563733048d-03, 7.885459542778112d-03, 5.838338010951985d-03, 9.841225576474630d-04, 4.567892274482914d-03]
+  double precision, dimension(countModels)     , parameter :: radiusSpheroidReferenceCole2000=[ 1.896350879149348d-03, 6.946261369993000d-04, 5.080097778977231d-03, 2.935120815626988d-03, 1.585049183351242d-03, 6.530471504832330d-04, 3.994608324803486d-03, 2.560219228092341d-03, 1.267624909685976d-03, 5.973161887041396d-04, 3.025922244135464d-03, 2.147424548670152d-03, 3.560972839193173d-04, 1.652857176719756d-03]
+  double precision, dimension(countModels)     , parameter :: radiusDiskStartCole2000        =[ 1.746931304007479d-01, 3.493862608014957d-02, 1.091832065004674d+00, 2.183664130009348d-01, 1.746931304007479d-01, 3.493862608014957d-02, 1.091832065004674d+00, 2.183664130009348d-01, 1.746931304007479d-01, 3.493862608014957d-02, 1.091832065004674d+00, 2.183664130009348d-01, 2.027134208442430d-02, 9.409123506140868d-02]
   ! The assertion tolerance. The disk has Galacticus' default scale height (0.137 scale lengths), so its rotation curve is that
   ! of a thick disk, which Galacticus tabulates at 100 points per decade and interpolates with a cubic spline in ln V_c^2 vs
   ! ln R. `galacticStructureEquilibrium.py --tolerance` re-solves every model with that tabulation in place of its own (which
@@ -91,14 +107,12 @@ program Test_Galactic_Structure_Equilibrium
   class           (nodeComponentDarkMatterProfile), pointer   :: dmProfile
   class           (nodeComponentDisk             ), pointer   :: disk
   class           (nodeComponentSpheroid         ), pointer   :: spheroid
-  type            (inputParameters               )            :: parameters
+  type            (inputParameters               )            :: parameters                    , parametersCole2000
   character       (len=128                       )            :: message
   character       (len=:                         ), allocatable :: parameterFile
   integer                                                     :: argumentLength, argumentStatus
-  integer                                                     :: iModel
-  double precision                                            :: radiusVirial                  , time              , &
-       &                                                         differenceDisk                , differenceSpheroid, &
-       &                                                         differenceMaximum
+  logical                                                     :: parameterFileGiven
+  double precision                                            :: time
 
   ! Set verbosity level, and register the error handler so that failures in the numerical libraries are reported rather than
   ! silently ignored.
@@ -107,8 +121,9 @@ program Test_Galactic_Structure_Equilibrium
   ! Initialize event hooks, global functions and node components.
   ! An optional parameter file lets the iteration-limit regression test exercise the same reference galaxies with different
   ! limits, including deliberately insufficient and invalid values. With no argument, retain the usual reference test.
-  parameterFile='testSuite/parameters/galacticStructureEquilibrium.xml'
-  if (command_argument_count() > 0) then
+  parameterFile     ='testSuite/parameters/galacticStructureEquilibrium.xml'
+  parameterFileGiven=command_argument_count() > 0
+  if (parameterFileGiven) then
      call get_command_argument(1,length=argumentLength,status=argumentStatus)
      if (argumentStatus /= 0 .or. argumentLength == 0) call Error_Report('unable to read test parameter file argument'//{introspection:location})
      deallocate(parameterFile)
@@ -127,50 +142,29 @@ program Test_Galactic_Structure_Equilibrium
   <objectBuilder class="darkMatterHaloScale"     name="darkMatterHaloScale_"     source="parameters"/>
   <objectBuilder class="galacticStructureSolver" name="galacticStructureSolver_" source="parameters"/>
   !!]
+  time=cosmologyFunctions_%cosmicTime(1.0d0)
   call Unit_Tests_Begin_Group("Equilibrium galactic structure solver")
-  time             =cosmologyFunctions_%cosmicTime(1.0d0)
-  differenceMaximum=0.0d0
-  do iModel=1,countModels
-     ! Build a fresh node for every model. A node memoizes the mass distributions built from its components, so reusing one and
-     ! resetting its properties would leave the previous model's mass distribution in place.
-     node      => treeNode                  (                 )
-     basic     => node    %basic            (autoCreate=.true.)
-     dmProfile => node    %darkMatterProfile(autoCreate=.true.)
-     disk      => node    %disk             (autoCreate=.true.)
-     spheroid  => node    %spheroid         (autoCreate=.true.)
-     call basic    %timeSet            (time                            )
-     call basic    %timeLastIsolatedSet(time                            )
-     call basic    %massSet            (massHalo           (iModel)     )
-     ! Set the halo scale radius from the concentration. The virial radius follows from the fixed density contrast, so this is
-     ! the only structural property the halo needs.
-     radiusVirial=darkMatterHaloScale_%radiusVirial(node)
-     call dmProfile%scaleSet           (radiusVirial/concentration(iModel))
-     ! Set the baryonic masses and angular momenta. The radii are left unset, so that the solver makes its own initial estimate
-     ! rather than being handed one.
-     call disk     %massStellarSet     (massDisk               (iModel) )
-     call disk     %angularMomentumSet (angularMomentumDisk    (iModel) )
-     call spheroid %massStellarSet     (massSpheroid           (iModel) )
-     call spheroid %angularMomentumSet (angularMomentumSpheroid(iModel) )
-     ! Solve for the equilibrium structure.
-     call galacticStructureSolver_%solve(node)
-     ! Compare against the reference values. The fractional difference of each comparison is reported, not just whether it
-     ! passed, so that a reader of the log can see how much of the tolerance is actually being used - a test which passes only
-     ! because its tolerance is loose looks identical to one which passes sharply, unless the margin is shown.
-     differenceDisk    =abs(disk    %radius()/radiusDiskReference    (iModel)-1.0d0)
-     differenceSpheroid=abs(spheroid%radius()/radiusSpheroidReference(iModel)-1.0d0)
-     differenceMaximum =max(differenceMaximum,differenceDisk,differenceSpheroid)
-     write (message,'(a,i0,a,e12.5,a,e12.5)') 'model ',iModel,': fractional difference, disk ',differenceDisk,', spheroid ',differenceSpheroid
-     call displayMessage(trim(message))
-     write (message,'(a,i0)') 'disk radius, model ',iModel
-     call Assert(trim(message),disk    %radius(),radiusDiskReference    (iModel),relTol=toleranceRelative)
-     write (message,'(a,i0)') 'spheroid radius, model ',iModel
-     call Assert(trim(message),spheroid%radius(),radiusSpheroidReference(iModel),relTol=toleranceRelative)
-     call node%destroy()
-     deallocate(node)
-  end do
-  write (message,'(a,e12.5)') 'largest fractional difference over all models: ',differenceMaximum
-  call displayMessage(trim(message))
+  call solveModels('',radiusDiskReference,radiusSpheroidReference)
   call Unit_Tests_End_Group()
+  ! Solve the models again with the Cole et al. (2000) correction applied to the disk. The correction is selected by the disk
+  ! component's own parameters, which are read when the node components are initialized, so the components are uninitialized
+  ! and initialized again from a parameter file which differs only in those parameters. This is done only for the usual
+  ! reference test, not when a parameter file is given (as by the iteration-limit regression test).
+  if (.not.parameterFileGiven) then
+     call Node_Components_Thread_Uninitialize()
+     call Node_Components_Uninitialize       ()
+     call nodeClassHierarchyFinalize         ()
+     parametersCole2000=inputParameters(var_str('testSuite/parameters/galacticStructureEquilibriumCole2000.xml'))
+     call nodeClassHierarchyInitialize     (parametersCole2000)
+     call Node_Components_Initialize       (parametersCole2000)
+     call Node_Components_Thread_Initialize(parametersCole2000)
+     call Unit_Tests_Begin_Group("Equilibrium galactic structure solver, Cole et al. (2000) correction")
+     call solveModels('Cole (2000), from scratch, '              ,radiusDiskReferenceCole2000,radiusSpheroidReferenceCole2000                        )
+     ! Start the disk beyond the radius at which j² < k G M R. Its velocity is set to the halo's virial velocity, as the
+     ! starting state of a disk which has been solved before would have a non-zero velocity.
+     call solveModels('Cole (2000), started beyond j^2/(k G M), ',radiusDiskReferenceCole2000,radiusSpheroidReferenceCole2000,radiusDiskStartCole2000)
+     call Unit_Tests_End_Group()
+  end if
   call Unit_Tests_Finish   ()
   ! Clean up.
   call Node_Components_Thread_Uninitialize()
@@ -181,4 +175,68 @@ program Test_Galactic_Structure_Equilibrium
   <objectDestructor name="darkMatterHaloScale_"    />
   <objectDestructor name="galacticStructureSolver_"/>
   !!]
+contains
+
+  subroutine solveModels(label,radiusDiskReference_,radiusSpheroidReference_,radiusDiskStart)
+    !!{RST
+    Solve each model for its equilibrium structure, and compare the radii found against the given reference values. If
+    ``radiusDiskStart`` is present, the disk starts from that radius, rather than from the solver's own initial estimate. The
+    ``label`` prefixes each message, so that the sets of models can be told apart in the log.
+    !!}
+    implicit none
+    character       (len=*                         ), intent(in   )                                 :: label
+    double precision                                , intent(in   ), dimension(countModels)           :: radiusDiskReference_, radiusSpheroidReference_
+    double precision                                , intent(in   ), dimension(countModels), optional :: radiusDiskStart
+    integer                                                                                           :: iModel
+    double precision                                                                                  :: radiusVirial        , differenceDisk          , &
+         &                                                                                               differenceSpheroid  , differenceMaximum
+
+    differenceMaximum=0.0d0
+    do iModel=1,countModels
+       ! Build a fresh node for every model. A node memoizes the mass distributions built from its components, so reusing one and
+       ! resetting its properties would leave the previous model's mass distribution in place.
+       node      => treeNode                  (                 )
+       basic     => node    %basic            (autoCreate=.true.)
+       dmProfile => node    %darkMatterProfile(autoCreate=.true.)
+       disk      => node    %disk             (autoCreate=.true.)
+       spheroid  => node    %spheroid         (autoCreate=.true.)
+       call basic    %timeSet            (time                            )
+       call basic    %timeLastIsolatedSet(time                            )
+       call basic    %massSet            (massHalo           (iModel)     )
+       ! Set the halo scale radius from the concentration. The virial radius follows from the fixed density contrast, so this is
+       ! the only structural property the halo needs.
+       radiusVirial=darkMatterHaloScale_%radiusVirial(node)
+       call dmProfile%scaleSet           (radiusVirial/concentration(iModel))
+       ! Set the baryonic masses and angular momenta. Unless a starting radius is given for the disk, the radii are left unset, so
+       ! that the solver makes its own initial estimate rather than being handed one.
+       call disk     %massStellarSet     (massDisk               (iModel) )
+       call disk     %angularMomentumSet (angularMomentumDisk    (iModel) )
+       call spheroid %massStellarSet     (massSpheroid           (iModel) )
+       call spheroid %angularMomentumSet (angularMomentumSpheroid(iModel) )
+       if (present(radiusDiskStart)) then
+          call disk  %radiusSet          (radiusDiskStart        (iModel)                    )
+          call disk  %velocitySet        (darkMatterHaloScale_%velocityVirial(node)          )
+       end if
+       ! Solve for the equilibrium structure.
+       call galacticStructureSolver_%solve(node)
+       ! Compare against the reference values. The fractional difference of each comparison is reported, not just whether it
+       ! passed, so that a reader of the log can see how much of the tolerance is actually being used - a test which passes only
+       ! because its tolerance is loose looks identical to one which passes sharply, unless the margin is shown.
+       differenceDisk    =abs(disk    %radius()/radiusDiskReference_    (iModel)-1.0d0)
+       differenceSpheroid=abs(spheroid%radius()/radiusSpheroidReference_(iModel)-1.0d0)
+       differenceMaximum =max(differenceMaximum,differenceDisk,differenceSpheroid)
+       write (message,'(a,a,i0,a,e12.5,a,e12.5)') label,'model ',iModel,': fractional difference, disk ',differenceDisk,', spheroid ',differenceSpheroid
+       call displayMessage(trim(message))
+       write (message,'(a,a,a,i0)') 'disk radius, ',label,'model ',iModel
+       call Assert(trim(message),disk    %radius(),radiusDiskReference_    (iModel),relTol=toleranceRelative)
+       write (message,'(a,a,a,i0)') 'spheroid radius, ',label,'model ',iModel
+       call Assert(trim(message),spheroid%radius(),radiusSpheroidReference_(iModel),relTol=toleranceRelative)
+       call node%destroy()
+       deallocate(node)
+    end do
+    write (message,'(a,a,e12.5)') label,'largest fractional difference over all models: ',differenceMaximum
+    call displayMessage(trim(message))
+    return
+  end subroutine solveModels
+
 end program Test_Galactic_Structure_Equilibrium
