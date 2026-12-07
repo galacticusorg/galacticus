@@ -181,7 +181,7 @@ contains
           &                                                 galacticFilterSurveyGeometry                        , galacticFilterHighPass                    , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
     use :: Interface_Local_Group_DB                , only : comparisonEquals                                    , comparisonLessThan                        , localGroupDB                          , setOperatorIntersection                        , &
-          &                                                 setOperatorRelativeComplement                       , setOperatorUnion                          , attributeUncertainty
+          &                                                 setOperatorRelativeComplement                       , setOperatorUnion                          , attributeUncertainty, attributeLimitUpper, attributeLimitLower
     use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                    , nodePropertyExtractorRadiusHalfMassStellar
     use :: Numerical_Comparison                    , only : Values_Agree
     use :: Numerical_Constants_Astronomical        , only : massSolar
@@ -194,6 +194,7 @@ contains
           &                                                 propertyOperatorList
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
+    use :: Statistics_Censored_Normal              , only : Censored_Normal_Mean
     implicit none
     type            (outputAnalysisLocalGroupMassSizeRelation              )                                :: self
     integer                                                                 , intent(in   )                 :: covarianceBinomialBinsPerDecade
@@ -220,6 +221,10 @@ contains
     type            (filterList                                            )               , pointer        :: filters_
     type            (propertyOperatorList                                  )               , pointer        :: operators_                                                  , weightPropertyOperators_
     integer                                                                 , allocatable  , dimension(:  ) :: countTarget
+    integer         (c_size_t                                              ), allocatable  , dimension(:  ) :: binTarget
+    logical                                                                 , allocatable  , dimension(:  ) :: isInBin                                                     , isPresentSizesLimitsUpper                                    , &
+         &                                                                                                     isPresentSizesLimitsLower
+    double precision                                                        , allocatable  , dimension(:  ) :: sizesLimitsUpperTarget                                  , sizesLimitsLowerTarget
     logical                                                                 , allocatable  , dimension(:  ) :: isPresentMasses                                             , isPresentSizes                                                   , &
          &                                                                                                     isPresentSizesUncertainties
     double precision                                                        , allocatable  , dimension(:  ) :: masses                                                      , massesTarget                                                     , &
@@ -262,12 +267,20 @@ contains
     call localGroupDB_%getProperty('massStellar'       ,massesTarget            ,isPresentMasses                                          )
     call localGroupDB_%getProperty('radiusHalfLight'   ,sizesTarget             ,isPresentSizes                                           )
     call localGroupDB_%getProperty('radiusHalfLight'   ,sizesUncertaintiesTarget,isPresentSizesUncertainties,attributeUncertainty         )
+    call localGroupDB_%getProperty('radiusHalfLight',sizesLimitsUpperTarget,isPresentSizesLimitsUpper,attributeLimitUpper)
+    call localGroupDB_%getProperty('radiusHalfLight',sizesLimitsLowerTarget,isPresentSizesLimitsLower,attributeLimitLower)
     ! Convert sizes to logarithmic values.
     where (isPresentSizes .and. isPresentSizesUncertainties)
        sizesUncertaintiesTarget=sizesUncertaintiesTarget/sizesTarget/log(10.0d0)
     end where
     where (isPresentSizes)
        sizesTarget             =log10(sizesTarget)
+    end where
+    where (isPresentSizesLimitsUpper)
+       sizesLimitsUpperTarget=log10(sizesLimitsUpperTarget)
+    end where
+    where (isPresentSizesLimitsLower)
+       sizesLimitsLowerTarget=log10(sizesLimitsLowerTarget)
     end where
     ! Where sizes have no uncertainty, assign a default one. The default is a fractional uncertainty, converted to an uncertainty in the
     ! logarithm in the same way as measured uncertainties above.
@@ -285,32 +298,40 @@ contains
     functionVarianceMeasurementTarget=0.0d0
     functionVarianceSampleTarget     =0.0d0
     functionCovarianceTarget         =0.0d0
+    ! Assign each galaxy with a stellar mass to a stellar mass bin.
+    allocate(binTarget(size(massesTarget)))
+    binTarget=0_c_size_t
     do i=1,size(massesTarget)
-       if     (                                     &
-            &   .not.isPresentMasses            (i) &
-            &  .or.                                 &
-            &   .not.isPresentSizes             (i) &
-            & ) cycle
+       if (.not.isPresentMasses(i)) cycle
        ! Find the bin, rounding down (not toward zero) so that galaxies below the first bin are excluded, not placed in it.
        j=floor((log10(massesTarget(i))-log10(massMinimum))/(masses(2)-masses(1))+0.5d0,kind=c_size_t)+1_c_size_t
-       if (j > 0 .and. j <= binCount) then
-          functionValueTarget              (j)=functionValueTarget              (j)+sizesTarget             (i)
-          functionVarianceMeasurementTarget(j)=functionVarianceMeasurementTarget(j)+sizesUncertaintiesTarget(i)**2
-          functionVarianceSampleTarget     (j)=functionVarianceSampleTarget     (j)+sizesTarget             (i)**2
-          countTarget                      (j)=countTarget                      (j)+1
-       end if
+       if (j > 0 .and. j <= binCount) binTarget(i)=j
     end do
+    ! Find the target mean, and its variance, in each bin. Galaxies for which only an upper or lower limit is available are
+    ! included as censored data (see Censored_Normal_Mean()), so that their omission does not bias the mean. Bins which contain
+    ! no measured values are excluded.
+    !
+    ! The variance of the target mean is the sum of two terms: the uncertainty in the mean due to the scatter of the sample, and
+    ! that due to the measurement errors alone. The scatter of the sample already includes the scatter due to measurement errors,
+    ! so these errors are counted twice. They are included explicitly nevertheless, because in bins which contain few galaxies
+    ! the scatter of the sample is itself poorly determined - it may by chance be small, and is undefined for a single galaxy.
+    ! The measurement term ensures that the target uncertainty is never smaller than the measurement errors alone imply, so the
+    ! target uncertainty is conservative.
     do j=1,binCount
-       if (countTarget(j) > 0) then
-          functionValueTarget              (j  )=  functionValueTarget              (j)/dble(countTarget(j))
-          functionVarianceMeasurementTarget(j  )=  functionVarianceMeasurementTarget(j)/dble(countTarget(j))**2
-          functionVarianceSampleTarget     (j  )=(                                                              &
-               &                                  +functionVarianceSampleTarget     (j)/dble(countTarget(j))    &
-               &                                  -functionValueTarget              (j)                     **2 &
-               &                                 )                                     /dble(countTarget(j))
-          functionCovarianceTarget         (j,j)=+ functionVarianceMeasurementTarget(j)                         &
-               &                                 + functionVarianceSampleTarget     (j)
-       end if
+       isInBin       =binTarget == j .and. isPresentSizes
+       countTarget(j)=count(isInBin)
+       if (countTarget(j) == 0) cycle
+       call Censored_Normal_Mean(                                                                                                 &
+            &                    pack(sizesTarget           ,isInBin                                                          ), &
+            &                    pack(sizesLimitsUpperTarget,binTarget == j .and. .not.isPresentSizes .and. isPresentSizesLimitsUpper), &
+            &                    pack(sizesLimitsLowerTarget,binTarget == j .and. .not.isPresentSizes .and. isPresentSizesLimitsLower), &
+            &                    functionValueTarget         (j)                                                                , &
+            &                    functionVarianceSampleTarget(j)                                                                  &
+            &                   )
+       functionVarianceMeasurementTarget(j  )=+sum (pack(sizesUncertaintiesTarget,isInBin)**2) &
+            &                                 /dble(countTarget(j))**2
+       functionCovarianceTarget         (j,j)=+functionVarianceMeasurementTarget(j) &
+            &                                 +functionVarianceSampleTarget     (j)
     end do
     ! Find non-empty bins.
     binCountNonZero=count(countTarget > 0)
