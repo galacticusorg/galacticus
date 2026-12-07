@@ -1476,6 +1476,9 @@ jobs:
       - name: Validate the models
         working-directory: testSuite
         run: |
+          # The script records the commit through GitPython, which git refuses in the container's checkout unless it
+          # is marked safe (as `testModel.yml` does).
+          git config --global --add safe.directory $GALACTICUS_EXEC_PATH
           set -o pipefail
           ./validate-baryonicSuppression.py --combine 2>&1 | tee test.log
           ! grep -q -e FAIL test.log
