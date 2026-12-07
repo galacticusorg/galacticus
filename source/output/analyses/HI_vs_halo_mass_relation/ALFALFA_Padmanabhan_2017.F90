@@ -379,6 +379,9 @@ contains
     velocity1Fit                     =+10.0d0**log10Velocity1Fit
     do iBin=1,massHaloCount
        call basicWork%massSet(massHalo(iBin))
+       ! Reset memoized calculations of the halo scale: the work node keeps its unique ID as its mass changes, so would
+       ! otherwise be given the virial velocity computed for the first bin.
+       call darkMatterHaloScaleData%calculationReset(nodeWork,nodeWork%uniqueID())
        ! Compute virial velocity, including the extra factor of Ωₘ^⅙ to correct for incorrect definition of virial density
        ! contrast used by Padmanabhan & Refrigier (2017).
        velocityVirial               =+darkMatterHaloScaleData%velocityVirial(nodeWork)                &
