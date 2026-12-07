@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a merger tree filter class which is the "any" combination of a set of other filters.
 !!}
@@ -24,7 +26,9 @@ Implements a merger tree filter class which is the "any" combination of a set of
   !![
   <mergerTreeFilter name="mergerTreeFilterAny" docformat="rst">
    <description>
-   A merger tree filter class which is the ``any`` combination of a set of other filters.
+   A merger tree filter class which is the ``any`` combination of a set of other filters. Filters are evaluated in the order
+   given, and evaluation stops at the first filter that passes. Any later filters are not evaluated, so any side effects which
+   they have (such as the labels applied by :galacticus-class:`mergerTreeFilterAnyNode`) do not occur.
    </description>
    <linkedList type="filterList" variable="filters" next="next" object="filter_" objectType="mergerTreeFilterClass"/>
   </mergerTreeFilter>

@@ -26,7 +26,7 @@ double precision function Node_Component_CGM_Very_Simple_Delayed_Mass_Baryonic(s
   Return the baryonic mass for the very simple delayed hot halo component.
   !!}
   implicit none
-  class(nodeComponentHotHaloVerySimpleDelayed), intent(inout) :: self
+  class(nodeComponentCGMVerySimpleDelayed), intent(inout) :: self
 
   massBaryonic=+max(0.0d0,self%mass         ()) &
        &       +max(0.0d0,self%outflowedMass())

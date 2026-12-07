@@ -22,7 +22,7 @@
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <!-- Cosmology. Planck 2018 values, matching the reference calculation. -->
   <cosmologyParameters value="simple">
@@ -79,10 +79,10 @@
   <componentSatellite         value="orbiting"/>
   <componentBlackHole         value="null"    />
   <componentDisk              value="null"    />
-  <componentHotHalo           value="null"    />
+  <componentCGM value="null"/>
   <componentSpheroid          value="null"    />
   <componentSpin              value="null"    />
-  <hotHaloMassDistribution    value="null"    />
+  <circumgalacticMediumMassDistribution value="null"/>
   <mergerRemnantSize          value="null"    />
 
   <!-- The tree: one host, one satellite. -->

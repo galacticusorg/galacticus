@@ -137,22 +137,22 @@ contains
     !!}
     use :: Abundances_Structure         , only : abundances
     use :: Chemical_Abundances_Structure, only : chemicalAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentHotHalo       , treeNode
+    use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentCGM           , treeNode
     use :: Mass_Distributions           , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates                  , only : coordinateSpherical  , assignment(=)
-    use :: Galactic_Structure_Options   , only : componentTypeHotHalo , massTypeGaseous
+    use :: Galactic_Structure_Options   , only : componentTypeCGM     , massTypeGaseous
     implicit none
     class           (coolingRadiusBetaProfile   ), intent(inout)           :: self
     type            (treeNode                   ), intent(inout)           :: node
     double precision                             , intent(in   ), optional :: time
-    double precision                             , intent(  out)           :: timeAvailable          , outerRadius            , &
+    double precision                             , intent(  out)           :: timeAvailable          , outerRadius     , &
          &                                                                    coolingTimeZero        , coolingTimeOuter
     class           (nodeComponentBasic         ), pointer                 :: basic
-    class           (nodeComponentHotHalo       ), pointer                 :: hotHalo
+    class           (nodeComponentCGM           ), pointer                 :: CGM
     class           (massDistributionClass      ), pointer                 :: massDistribution_
     class           (kinematicsDistributionClass), pointer                 :: kinematicsDistribution_
     type            (coordinateSpherical        )                          :: coordinates
-    double precision                                                       :: densityZero            , densityOuter           , &
+    double precision                                                       :: densityZero            , densityOuter    , &
          &                                                                    temperature
     type            (abundances                 )                          :: hotAbundances
     type            (chemicalAbundances         )                          :: chemicalFractions
@@ -160,8 +160,8 @@ contains
     ! Get the time available for cooling in node.
     timeAvailable=self%coolingTimeAvailable_%timeAvailable(node,time)
     ! Get the abundances and chemicals for this node.
-    call self%hotHaloComposition(node,hotAbundances,chemicalFractions)
-    hotHalo => node%hotHalo()
+    call self%CGMComposition(node,hotAbundances,chemicalFractions)
+    CGM => node%CGM()
     ! Set epoch for radiation field.
     basic => node%basic()
     if (present(time)) then
@@ -170,10 +170,10 @@ contains
        call self%radiation%timeSet(basic%time())
     end if
     ! Get the outer radius.
-    outerRadius=hotHalo%outerRadius()
+    outerRadius=CGM%outerRadius()
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeHotHalo,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                    )
+    massDistribution_       => node             %massDistribution      (componentTypeCGM,massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
     ! Get the temperature.
     coordinates             =  [outerRadius,0.0d0,0.0d0]
     temperature             =  kinematicsDistribution_       %temperature(coordinates                                                                              )

@@ -15,9 +15,10 @@ import numpy as np
 #
 # Two otherwise identical models are run: one using the default yield table, and one using a copy of that table
 # in which every isotope yield has been doubled. Doubling the Type Ia yields must increase the metals produced
-# while leaving the stellar mass untouched, since the yields do not feed back on star formation in these models.
-# That second condition is the important one: it distinguishes "the yield table was read" from "the two models
-# differ for some unrelated reason".
+# while changing the stellar mass very little. (The yields do not feed back on star formation in these models, but the
+# mass returned per event by these classes is the total yield, so doubling the table also doubles the mass returned to
+# the gas by Type Ia supernovae, which slightly changes the gas supply.) That second condition is the important one: it
+# distinguishes "the yield table was read" from "the two models differ for some unrelated reason".
 #
 # Note that this needs a model which actually evaluates the yield integral. Parameter files which set
 # `recycledFraction` and `metalYield` explicitly on `stellarPopulation` -- `parameters/quickTest.xml` among them
@@ -91,14 +92,17 @@ else:
     print(f"FAILED: doubling Type Ia yields changed metals by {100.0*increase:.3f}%, "
           "which is outside the expected range of 0.5% to 50%")
 
-# Stellar mass must be unaffected: the yields do not feed back on star formation here, so any change would mean
-# the two models differ in something other than the yield table.
+# Stellar mass must be only slightly affected. These classes return the total yield per event to the interstellar medium,
+# so doubling the yields doubles the mass returned by Type Ia supernovae, a small perturbation to the gas supply. The
+# fractional change in stellar mass must therefore be far smaller than that in the metals (it is about 5 x 10^-4 of it in
+# these models). A change comparable to that of the metals would mean the two models differ in something other than the
+# yield table.
 massDifference = abs(models["Doubled"]["massStellar"]-models["Default"]["massStellar"]) \
                  /models["Default"]["massStellar"]
-if massDifference < 1.0e-6:
-    print("SUCCESS: stellar mass is unchanged by the yield table")
+if massDifference < 1.0e-2*abs(increase):
+    print(f"SUCCESS: stellar mass is only slightly changed by the yield table (by {100.0*massDifference:.3e}%)")
 else:
-    print(f"FAILED: stellar mass changed by {100.0*massDifference:.3e}% between the two models, so they differ "
-          "in more than the Type Ia yield table")
+    print(f"FAILED: stellar mass changed by {100.0*massDifference:.3e}% between the two models, compared to "
+          f"{100.0*increase:.3f}% for the metals, so they differ in more than the Type Ia yield table")
 
 sys.exit(0)

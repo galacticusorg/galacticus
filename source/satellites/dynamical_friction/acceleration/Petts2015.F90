@@ -166,6 +166,12 @@ contains
     velocity                =   satellite%velocity  (        )
     radiusOrbital           =   Vector_Magnitude    (position )
     speedOrbital            =   Vector_Magnitude    (velocity )
+    ! For zero speed the 90° deflection impact parameter (and so the minimum impact parameter) is infinite, so the Coulomb
+    ! logarithm is zero.
+    if (speedOrbital <= 0.0d0) then
+       coulombLogarithm=0.0d0
+       return
+    end if
     fractionDarkMatter      =  +(                                          &
          &                        +self%cosmologyParameters_%OmegaMatter() &
          &                        -self%cosmologyParameters_%OmegaBaryon() &
