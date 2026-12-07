@@ -9,7 +9,7 @@ finalized), then recomputes the mean in each bin directly from the Local Group d
 Previously, galaxies between 0.5 and 1.5 bin widths below the first bin center (e.g. Segue (I) and Draco II) were placed in the
 first bin, because the bin index was computed by truncation toward zero.
 
-Andrew Benson
+Andrew Benson, Claude
 """
 
 import math
