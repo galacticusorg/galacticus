@@ -198,7 +198,7 @@ contains
        else if (wavenumberFractional < sqrt(3.0d0)) then
           cosmologicalCubeLogarithmicDerivative=+cosmologicalCubeLogarithmicDerivative                                        &
                &                                -  1.0d0                                                                      &
-               &                                -  2.0d0*wavenumberFractional*asin(1.0d0/    (wavenumberFractional**2-1.0d0)) &
+               &                                +  2.0d0*wavenumberFractional*asin(1.0d0/    (wavenumberFractional**2-1.0d0)) &
                &                                /(                                                                            &
                &                                  +Pi                                                                         &
                &                                  +2.0d0*wavenumberFractional*asin(1.0d0/    (wavenumberFractional**2-1.0d0)) &
