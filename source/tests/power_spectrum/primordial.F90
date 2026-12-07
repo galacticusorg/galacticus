@@ -30,14 +30,14 @@ program Tests_Power_Spectrum_Primordial
   use :: Power_Spectra_Primordial, only : powerSpectrumPrimordialCosmologicalCube , powerSpectrumPrimordialPiecewisePowerLaw, powerSpectrumPrimordialPowerLaw
   use :: Unit_Tests              , only : Assert                                  , Unit_Tests_Begin_Group, Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
-  type            (powerSpectrumPrimordialPiecewisePowerLaw), pointer      :: powerSpectrumPrimordial_
-  type            (powerSpectrumPrimordialPowerLaw         ), pointer      :: powerSpectrumPrimordialPowerLaw_
-  type            (powerSpectrumPrimordialCosmologicalCube ), pointer      :: powerSpectrumPrimordialCosmologicalCube_
-  double precision                                          , parameter    :: wavenumbersCube         (4)=[1.2d0,1.5d0,1.6d0,1.7d0]
-  double precision                                          , parameter    :: tolerance                  =1.0d-6                    , stepLogarithmic                =1.0d-4
-  double precision                                          , parameter    :: wavenumbers             (4)=[0.1d0,3.0d0,5.0d0,20.0d0]
-  double precision                                          , dimension(4) :: logarithmicDerivative                                  , logarithmicDerivativeNumerical
-  integer                                                                  :: i
+  type            (powerSpectrumPrimordialPiecewisePowerLaw), pointer                 :: powerSpectrumPrimordial_
+  type            (powerSpectrumPrimordialPowerLaw         ), pointer                 :: powerSpectrumPrimordialPowerLaw_
+  type            (powerSpectrumPrimordialCosmologicalCube ), pointer                 :: powerSpectrumPrimordialCosmologicalCube_
+  double precision                                          , parameter, dimension(4) :: wavenumbersCube                         =[1.2d0,1.5d0,1.6d0,1.7d0]
+  double precision                                          , parameter               :: tolerance                               =1.0d-6                    , stepLogarithmic                =1.0d-4
+  double precision                                          , parameter, dimension(4) :: wavenumbers                             =[0.1d0,3.0d0,5.0d0,20.0d0]
+  double precision                                                     , dimension(4) :: logarithmicDerivative                                              , logarithmicDerivativeNumerical
+  integer                                                                             :: i
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -107,27 +107,27 @@ program Tests_Power_Spectrum_Primordial
   !!]
   ! Test that the logarithmic derivative of the cosmological cube power spectrum matches a numerical derivative of the power
   ! spectrum. The cube length is chosen such that the minimum wavenumber is 1, so the test wavenumbers span both the
-  ! 1 < k/k_min < sqrt(2) and sqrt(2) < k/k_min < sqrt(3) regimes.
+  ! 1 < k/k_min < √2 and √2 < k/k_min < √3 regimes.
   allocate(powerSpectrumPrimordialPowerLaw_        )
   allocate(powerSpectrumPrimordialCosmologicalCube_)
   !![
   <referenceConstruct object="powerSpectrumPrimordialPowerLaw_">
    <constructor>
-     powerSpectrumPrimordialPowerLaw        (                                                  &amp;
-      &amp;                                  index_                  =1.0d0                  , &amp;
-      &amp;                                  running                 =0.0d0                  , &amp;
-      &amp;                                  runningRunning          =0.0d0                  , &amp;
-      &amp;                                  wavenumberReference     =1.0d0                  , &amp;
-      &amp;                                  runningSmallScalesOnly  =.false.                  &amp;
+     powerSpectrumPrimordialPowerLaw        (                                                           &amp;
+      &amp;                                  index_                  =1.0d0                           , &amp;
+      &amp;                                  running                 =0.0d0                           , &amp;
+      &amp;                                  runningRunning          =0.0d0                           , &amp;
+      &amp;                                  wavenumberReference     =1.0d0                           , &amp;
+      &amp;                                  runningSmallScalesOnly  =.false.                           &amp;
       &amp;                                 )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="powerSpectrumPrimordialCosmologicalCube_">
    <constructor>
-     powerSpectrumPrimordialCosmologicalCube(                                                  &amp;
-      &amp;                                  lengthCube              =2.0d0*Pi               , &amp;
-      &amp;                                  wavenumberMinimumFactor =1.0d0                  , &amp;
-      &amp;                                  powerSpectrumPrimordial_=powerSpectrumPrimordialPowerLaw_ &amp;
+     powerSpectrumPrimordialCosmologicalCube(                                                           &amp;
+      &amp;                                  lengthCube              =2.0d0*Pi                        , &amp;
+      &amp;                                  wavenumberMinimumFactor =1.0d0                           , &amp;
+      &amp;                                  powerSpectrumPrimordial_=powerSpectrumPrimordialPowerLaw_  &amp;
       &amp;                                 )
    </constructor>
   </referenceConstruct>
