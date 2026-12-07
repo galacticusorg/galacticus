@@ -53,7 +53,7 @@
      class           (darkMatterProfileDMOClass        ), pointer                     :: darkMatterProfileDMO_                => null()
      double precision                                   , allocatable  , dimension(:) :: systematicErrorPolynomialCoefficient
      integer         (c_size_t                         )                              :: likelihoodBin
-     double precision                                                                 :: scatterIntrinsic
+     double precision                                                                 :: uncertaintySystematic
    contains
      final     ::                  hiVsHaloMassRelationPadmanabhan2017Destructor
      procedure :: logLikelihood => hiVsHaloMassRelationPadmanabhan2017LogLikelihood
@@ -90,7 +90,7 @@ contains
     class           (darkMatterProfileDMOClass                        ), pointer                     :: darkMatterProfileDMO_
     class           (*                                                ), pointer                     :: percolationObjects_
     integer         (c_size_t                                         )                              :: likelihoodBin
-    double precision                                                                                 :: scatterIntrinsic
+    double precision                                                                                 :: uncertaintySystematic
 
     ! Check and read parameters.
     if (parameters%isPresent('systematicErrorPolynomialCoefficient')) then
@@ -117,14 +117,16 @@ contains
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
-      <name>scatterIntrinsic</name>
+      <name>uncertaintySystematic</name>
       <source>parameters</source>
-      <defaultValue>0.1d0</defaultValue>
+      <defaultValue>0.2d0</defaultValue>
       <description>
-      The scatter (in dex) about the fitted :math:`M_\mathrm{HI}(M_\mathrm{halo})` relation which is added, independently in
-      each bin, to the covariance of the target. The covariance propagated from the uncertainties of the fit parameters allows
-      only those departures from the relation which a change of the fit parameters can produce. This scatter allows also for
-      departures from its functional form.
+      A systematic uncertainty (in dex) in the mean :math:`M_\mathrm{HI}(M_\mathrm{halo})` relation, added in quadrature,
+      independently in each bin, to the covariance of the target. The covariance propagated from the uncertainties of the fit
+      parameters allows only those departures from the relation which a change of the fit parameters can produce, and is
+      small (:math:`\approx 0.05`--:math:`0.07` dex between :math:`10^{11}` and :math:`10^{12}\mathrm{M}_\odot`). The fits
+      of the same functional form to different data by :cite:t:`padmanabhan_constraining_2017` and
+      :cite:t:`padmanabhan_halo_2017` differ by :math:`0.2`--:math:`0.3` dex at these masses, which sets the default value.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters"          name="cosmologyParameters_"          source="parameters"/>
@@ -135,7 +137,7 @@ contains
     <objectBuilder class="virialDensityContrast"        name="virialDensityContrast_"        source="parameters"/>
     !!]
     percolationObjects_ => Virial_Density_Contrast_Percolation_Objects_Constructor_(parameters)
-    self                =  outputAnalysisHIVsHaloMassRelationPadmanabhan2017(likelihoodBin,scatterIntrinsic,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_)
+    self                =  outputAnalysisHIVsHaloMassRelationPadmanabhan2017(likelihoodBin,uncertaintySystematic,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_)
     !![
     <inputParametersValidate source="parameters" extraAllowedNames="tolerateDefinitionConversionFailure"/>
     <objectDestructor name="cosmologyParameters_"         />
@@ -148,7 +150,7 @@ contains
     return
   end function hiVsHaloMassRelationPadmanabhan2017ConstructorParameters
 
-  function hiVsHaloMassRelationPadmanabhan2017ConstructorInternal(likelihoodBin,scatterIntrinsic,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_) result (self)
+  function hiVsHaloMassRelationPadmanabhan2017ConstructorInternal(likelihoodBin,uncertaintySystematic,systematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputAnalysisMolecularRatio_,outputTimes_,percolationObjects_) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisHIVsHaloMassRelationPadmanabhan2017` output analysis class for internal use.
     !!}
@@ -176,7 +178,7 @@ contains
     implicit none
     type            (outputAnalysisHIVsHaloMassRelationPadmanabhan2017 )                                :: self
     integer         (c_size_t                                          ), intent(in   )                 :: likelihoodBin
-    double precision                                                    , intent(in   )                 :: scatterIntrinsic
+    double precision                                                    , intent(in   )                 :: uncertaintySystematic
     double precision                                                    , intent(in   ), dimension(:  ) :: systematicErrorPolynomialCoefficient
     class           (cosmologyParametersClass                          ), intent(inout), target         :: cosmologyParameters_
     class           (cosmologyFunctionsClass                           ), intent(inout), target         :: cosmologyFunctions_
@@ -427,20 +429,20 @@ contains
     ! Construct the covariance of the target. The parameter uncertainties are propagated as J C Jᵀ, where J is the Jacobian above
     ! and C the covariance of the parameters. Padmanabhan, Refregier & Amara (2017) give no correlations between the parameters,
     ! so C is taken to be diagonal. J C Jᵀ is then of rank 3 - the target permits only those departures from the relation which
-    ! a change of the fit parameters can produce - so an intrinsic scatter is added to the diagonal to allow for departures from
-    ! its functional form.
+    ! a change of the fit parameters can produce - so a systematic uncertainty is added to the diagonal to allow for departures
+    ! from its functional form, and for the differences between fits to different data.
     errorParameters=[errorAlphaFit,errorBetaFit,errorLog10Velocity0Fit]
     do iBin=1,massHaloCount
        do jBin=1,massHaloCount
           massHILogarithmicCovarianceTarget(iBin,jBin)=sum(jacobian(iBin,:)*jacobian(jBin,:)*errorParameters**2)
        end do
        massHILogarithmicCovarianceTarget(iBin,iBin)=+massHILogarithmicCovarianceTarget(iBin,iBin) &
-            &                                       +scatterIntrinsic                       **2
+            &                                       +uncertaintySystematic                  **2
     end do
     call nodeWork%destroy()
     deallocate(nodeWork)
-    self%likelihoodBin   =likelihoodBin
-    self%scatterIntrinsic=scatterIntrinsic
+    self%likelihoodBin        =likelihoodBin
+    self%uncertaintySystematic=uncertaintySystematic
     if (self%likelihoodBin > massHaloCount) call Error_Report('likelihoodBin is out of range'//{introspection:location})
     ! Build the object.
     outputAnalysisTargetData_=outputAnalysisTargetDataStandard(                                                                         &
