@@ -7,7 +7,7 @@ import numpy as np
 
 # Run Galacticus models with and without parallelism in tree building, and check that the parallel builder assigns a unique
 # index to every node.
-# Andrew Benson (ported to Python)
+# Andrew Benson (ported to Python); node-index check added by Claude (5-December-2026)
 
 # Ensure output directory exists.
 subprocess.run("mkdir -p outputs", shell=True)
