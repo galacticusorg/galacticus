@@ -8,7 +8,7 @@
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="84c0ff625920c3d87efce19a5fe16adc0650dbd4" time="2026-11-21T10:30:00"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <cosmologyParameters value="simple">
     <HubbleConstant  value="67.36"  />
@@ -27,22 +27,22 @@
 
   <!-- Node components. Only the basic and hot halo components are needed. -->
   <componentBasic   value="standard"/>
-  <componentHotHalo value="coldMode"/>
+  <componentCGM value="coldMode"/>
   <accretionHalo    value="zero"    />
 
   <!-- The hot-mode and cold-mode mass distributions: beta=2/3 profiles with different core radii, so that the two can be
        told apart at radii inside the outer radius. -->
-  <hotHaloMassDistribution value="betaProfile">
+  <circumgalacticMediumMassDistribution value="betaProfile">
     <beta value="0.666666666666666667"/>
-  </hotHaloMassDistribution>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  </circumgalacticMediumMassDistribution>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.3"/>
-  </hotHaloMassDistributionCoreRadius>
-  <hotHaloTemperatureProfile value="virial"/>
-  <hotHaloColdModeMassDistribution value="betaProfile">
+  </circumgalacticMediumCoreRadius>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+  <circumgalacticMediumColdModeMassDistribution value="betaProfile">
     <beta value="0.666666666666666667"/>
-  </hotHaloColdModeMassDistribution>
-  <hotHaloColdModeCoreRadii value="virialFraction">
+  </circumgalacticMediumColdModeMassDistribution>
+  <circumgalacticMediumColdModeCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.05"/>
-  </hotHaloColdModeCoreRadii>
+  </circumgalacticMediumColdModeCoreRadius>
 </parameters>

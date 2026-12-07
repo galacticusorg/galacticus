@@ -39,7 +39,11 @@ module Intergalactic_Medium_Filtering_Masses
    <default>gnedin2000</default>
    <method name="massFiltering" >
     <description>
-    Return the filtering mass at the given ``time``.
+    Return the filtering mass at the given ``time``. Implementations define the filtering mass as the mass of a sphere of mean
+    matter density, :math:`\bar{\rho}`, whose radius is :math:`\pi/k_\mathrm{F}` (half of the filtering wavelength), i.e.
+    :math:`M_\mathrm{F}=(4\pi/3)\bar{\rho}(\pi/k_\mathrm{F})^3`, following :cite:t:`naoz_formation_2007`. This is a factor of 8
+    smaller than the :cite:t:`gnedin_effect_2000` convention, :math:`(4\pi/3)\bar{\rho}(2\pi/k_\mathrm{F})^3`, which is the
+    convention used for the Jeans mass returned by :galacticus-class:`intergalacticMediumState`.
     </description>
     <type>double precision</type>
     <pass>yes</pass>

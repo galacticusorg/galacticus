@@ -26,7 +26,7 @@ double precision function Node_Component_CGM_Very_Simple_Mass_Baryonic(self) res
   Return the baryonic mass for the very simple hot halo component.
   !!}
   implicit none
-  class(nodeComponentHotHaloVerySimple), intent(inout) :: self
+  class(nodeComponentCGMVerySimple), intent(inout) :: self
 
   massBaryonic=+max(0.0d0,self%mass())
   return

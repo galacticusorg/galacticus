@@ -156,7 +156,7 @@ def test_command_line(tmp_path, monkeypatch):
 def test_priors_from_parameter_file():
     """Priors are read from the `modelParameter` blocks of a real parameter file (that of the design test)."""
     path = os.path.join(os.path.dirname(os.path.abspath(ds.__file__)), '..', '..', '..', 'testSuite', 'parameters', 'emulatorDesign.xml')
-    names = ['hotHaloOutflowReincorporation/multiplier', 'blackHoleWind/efficiencyWind']
+    names = ['circumgalacticMediumOutflowReincorporation/multiplier', 'blackHoleWind/efficiencyWind']
     priors = ds.priors_from_file(path, names)
     assert [prior.class_name for prior in priors] == ['uniform', 'logUniform']
     assert priors[1].parameters['limitLower'] == 2.4e-4 and priors[1].parameters['limitUpper'] == 2.4e-2

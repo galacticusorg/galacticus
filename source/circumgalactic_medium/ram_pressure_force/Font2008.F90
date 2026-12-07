@@ -24,7 +24,7 @@
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
 
   !![
-  <hotHaloRamPressureForce name="hotHaloRamPressureForceFont2008" docformat="rst">
+  <circumgalacticMediumRamPressureForce name="circumgalacticMediumRamPressureForceFont2008" docformat="rst">
    <description>
    A hot halo ram pressure force class which follows the model of :cite:t:`font_colours_2008`. Specifically, the ram pressure force is
 
@@ -34,9 +34,9 @@
 
    where :math:`\rho_\mathrm{hot, host}(r)` is the hot halo density profile of the node's host halo, :math:`v(r)` is the orbital velocity of the node in that host, and :math:`r_\mathrm{peri}` is the pericentric radius of the node's orbit.
    </description>
-  </hotHaloRamPressureForce>
+  </circumgalacticMediumRamPressureForce>
   !!]
-  type, extends(hotHaloRamPressureForceClass) :: hotHaloRamPressureForceFont2008
+  type, extends(circumgalacticMediumRamPressureForceClass) :: circumgalacticMediumRamPressureForceFont2008
      !!{RST
      Implementation of a hot halo ram pressure force class which follows the model of :cite:t:`font_colours_2008`.
      !!}
@@ -45,32 +45,32 @@
    contains
      final     ::          font2008Destructor
      procedure :: force => font2008Force
-  end type hotHaloRamPressureForceFont2008
+  end type circumgalacticMediumRamPressureForceFont2008
 
-  interface hotHaloRamPressureForceFont2008
+  interface circumgalacticMediumRamPressureForceFont2008
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureForceFont2008` hot halo ram pressure force class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` hot halo ram pressure force class.
      !!}
      module procedure font2008ConstructorParameters
      module procedure font2008ConstructorInternal
-  end interface hotHaloRamPressureForceFont2008
+  end interface circumgalacticMediumRamPressureForceFont2008
 
 contains
 
   function font2008ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureForceFont2008` hot halo ram pressure force class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` hot halo ram pressure force class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type (hotHaloRamPressureForceFont2008)                :: self
-    type (inputParameters                ), intent(inout) :: parameters
-    class(darkMatterHaloScaleClass       ), pointer       :: darkMatterHaloScale_
+    type (circumgalacticMediumRamPressureForceFont2008)                :: self
+    type (inputParameters                             ), intent(inout) :: parameters
+    class(darkMatterHaloScaleClass                    ), pointer       :: darkMatterHaloScale_
 
     !![
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     !!]
-    self=hotHaloRamPressureForceFont2008(darkMatterHaloScale_)
+    self=circumgalacticMediumRamPressureForceFont2008(darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -80,11 +80,11 @@ contains
 
   function font2008ConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloRamPressureForceFont2008` hot halo ram pressure force class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` hot halo ram pressure force class.
     !!}
     implicit none
-    type (hotHaloRamPressureForceFont2008)                        :: self
-    class(darkMatterHaloScaleClass       ), intent(in   ), target :: darkMatterHaloScale_
+    type (circumgalacticMediumRamPressureForceFont2008)                        :: self
+    class(darkMatterHaloScaleClass                    ), intent(in   ), target :: darkMatterHaloScale_
     !![
     <constructorAssign variables="*darkMatterHaloScale_"/>
     !!]
@@ -94,10 +94,10 @@ contains
 
   subroutine font2008Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloRamPressureForceFont2008` hot halo ram pressure force class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` hot halo ram pressure force class.
     !!}
     implicit none
-    type(hotHaloRamPressureForceFont2008), intent(inout) :: self
+    type(circumgalacticMediumRamPressureForceFont2008), intent(inout) :: self
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
@@ -114,16 +114,16 @@ contains
     use :: Satellite_Orbits          , only : Satellite_Orbit_Extremum_Phase_Space_Coordinates, extremumPericenter
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Coordinates               , only : coordinateSpherical                             , assignment(=)
-    use :: Galactic_Structure_Options, only : componentTypeHotHalo                            , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGM                                , massTypeGaseous
     implicit none
-    class           (hotHaloRamPressureForceFont2008), intent(inout) :: self
-    type            (treeNode                       ), intent(inout) :: node
-    class           (nodeComponentSatellite         ), pointer       :: satellite
-    type            (treeNode                       ), pointer       :: nodeHost
-    class           (massDistributionClass          ), pointer       :: massDistribution_
-    type            (coordinateSpherical            )                :: coordinates
-    type            (keplerOrbit                    )                :: orbit
-    double precision                                                 :: radiusOrbital    , velocityOrbital
+    class           (circumgalacticMediumRamPressureForceFont2008), intent(inout) :: self
+    type            (treeNode                                    ), intent(inout) :: node
+    class           (nodeComponentSatellite                      ), pointer       :: satellite
+    type            (treeNode                                    ), pointer       :: nodeHost
+    class           (massDistributionClass                       ), pointer       :: massDistribution_
+    type            (coordinateSpherical                         )                :: coordinates
+    type            (keplerOrbit                                 )                :: orbit
+    double precision                                                              :: radiusOrbital    , velocityOrbital
 
     ! Find the host node.
     nodeHost  => node     %parent
@@ -135,9 +135,9 @@ contains
     call Satellite_Orbit_Extremum_Phase_Space_Coordinates(nodeHost,orbit,extremumPericenter,radiusOrbital,velocityOrbital,self%darkMatterHaloScale_)
     ! Find the ram pressure force at pericenter.
     coordinates       =  [radiusOrbital,0.0d0,0.0d0]
-    massDistribution_ =>  nodeHost         %massDistribution(componentTypeHotHalo,massTypeGaseous)
-    font2008Force     =  +massDistribution_%density         (coordinates                         )    &
-         &               *velocityOrbital                                                         **2
+    massDistribution_ =>  nodeHost         %massDistribution(componentTypeCGM,massTypeGaseous)
+    font2008Force     =  +massDistribution_%density         (coordinates                     )    &
+         &               *velocityOrbital                                                     **2
     !![
     <objectDestructor name="massDistribution_"/>
     !!]          

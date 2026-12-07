@@ -1,0 +1,42 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Tests that CLASS transfer functions computed for more than one epoch are stored under the correct redshift labels. The       -->
+<!-- amplitudeScalar normalizer requests the CLASS transfer function at z=0, after which the CLASSCDM transfer function requests -->
+<!-- it at z=99, so CLASS is run for both epochs together.                                                                       -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="921da3f474652139ec045cc894d3926c58f3a875" time="2026-12-03T00:00:00"/>
+  <task value="powerSpectra">
+    <pointsPerDecade   value="20"   />
+    <wavenumberMinimum value="1.0e-3"/>
+    <wavenumberMaximum value="5.0e+0"/>
+  </task>
+  <cosmologyFunctions value="matterLambda"/>
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="70.0"   />
+    <OmegaMatter     value="0.30"   />
+    <OmegaDarkEnergy value="0.70"   />
+    <OmegaBaryon     value="0.045"  />
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
+  <darkMatterParticle value="CDM"/>
+  <transferFunction value="CLASSCDM">
+    <redshift value="99.0"/>
+  </transferFunction>
+  <powerSpectrumPrimordial value="powerLaw">
+    <index               value="0.900"/>
+    <wavenumberReference value="1.000"/>
+    <running             value="0.000"/>
+  </powerSpectrumPrimordial>
+  <powerSpectrumPrimordialTransferred value="simple"/>
+  <powerSpectrumNormalizer value="amplitudeScalar">
+    <amplitudeScalar value="2.1e-9"/>
+  </powerSpectrumNormalizer>
+  <cosmologicalMassVariance value="filteredPower">
+    <tolerance value="1.0e-4"/>
+  </cosmologicalMassVariance>
+  <linearGrowth value="collisionlessMatter"/>
+  <outputFileName value="testSuite/outputs/CLASSMultiEpoch.hdf5"/>
+  <outputTimes value="list">
+    <redshifts value="0.0"/>
+  </outputTimes>
+</parameters>

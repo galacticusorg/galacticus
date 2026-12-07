@@ -188,7 +188,8 @@ contains
     logical                                   , intent(inout), optional         :: wavenumberMaximumReached
     double precision                          , intent(in   ), optional         :: equationOfState0                    , equationOfStateA
     double precision                          , allocatable  , dimension(:    ) :: wavenumbers                         , wavenumbersLogarithmic      , &
-         &                                                                         perturbations_                      , redshiftsCombined
+         &                                                                         perturbations_                      , redshiftsCombined           , &
+         &                                                                         redshiftsUnique
     double precision                          , allocatable  , dimension(:,:,:) :: perturbations
     character       (len= 9                  ), allocatable  , dimension(:    ) :: redshiftLabels                      , redshiftLabelsCombined
     integer         (c_size_t                ), allocatable  , dimension(:    ) :: redshiftRanks                       , redshiftRanksCombined
@@ -326,8 +327,14 @@ contains
              i=i+1
           end if
        end do
+       ! Build the corresponding array of unique redshifts, sorted in ascending order. These are passed to CLASS so that each of its
+       ! output epochs corresponds, in order, to one of these labels.
+       allocate(redshiftsUnique(countRedshiftsUnique))
+       do i=1,countRedshiftsUnique
+          read (redshiftLabelsCombined(i),*) redshiftsUnique(i)
+       end do
        ! Run CLASS to get perturbations.
-       call Interface_CLASS_Run(cosmologyParameters_,redshiftsCombined,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,perturbations=perturbations,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
+       call Interface_CLASS_Run(cosmologyParameters_,redshiftsUnique  ,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,perturbations=perturbations,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
        ! Construct the output HDF5 file.
        !$ call hdf5Access  %set()
        hdf5WriteScope: block
@@ -508,7 +515,8 @@ contains
     logical                                   , intent(inout), optional         :: wavenumberMaximumReached
     double precision                          , intent(in   ), optional         :: equationOfState0                        , equationOfStateA
     double precision                          , allocatable  , dimension(:    ) :: wavenumbers                             , wavenumbersLogarithmic      , &
-         &                                                                         transferFunctionLogarithmic             , redshiftsCombined
+         &                                                                         transferFunctionLogarithmic             , redshiftsCombined           , &
+         &                                                                         redshiftsUnique
     double precision                          , allocatable  , dimension(:,:,:) :: transferFunctions
     character       (len= 9                  ), allocatable  , dimension(:    ) :: redshiftLabels                          , redshiftLabelsCombined
     integer         (c_size_t                ), allocatable  , dimension(:    ) :: redshiftRanks                           , redshiftRanksCombined
@@ -646,8 +654,14 @@ contains
              i=i+1
           end if
        end do
+       ! Build the corresponding array of unique redshifts, sorted in ascending order. These are passed to CLASS so that each of its
+       ! output epochs corresponds, in order, to one of these labels.
+       allocate(redshiftsUnique(countRedshiftsUnique))
+       do i=1,countRedshiftsUnique
+          read (redshiftLabelsCombined(i),*) redshiftsUnique(i)
+       end do
        ! Run CLASS to get transfer functions.
-       call Interface_CLASS_Run(cosmologyParameters_,redshiftsCombined,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,transferFunctions,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
+       call Interface_CLASS_Run(cosmologyParameters_,redshiftsUnique  ,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,transferFunctions,equationOfState0=equationOfState0,equationOfStateA=equationOfStateA)
        ! Construct the output HDF5 file.
        !$ call hdf5Access%set()
        hdf5WriteScope: block
@@ -923,7 +937,8 @@ contains
 
   subroutine Interface_CLASS_Run(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,wavenumberMaximumReached,wavenumbers,transferFunctions,perturbations,ratioSigma8SquaredAs,indexSpectral,indexSpectralRunning,wavenumberPivot,equationOfState0,equationOfStateA)
     !!{RST
-    Run CLASS and extract required information.
+    Run CLASS and extract required information. Transfer functions and perturbations are returned in order of ascending
+    redshift, whatever the order of ``redshifts``, which should contain no duplicates.
     !!}
 #ifdef USEMPI
     use               :: MPI_Utilities                   , only : mpiSelf
@@ -1064,10 +1079,12 @@ contains
        write        (classParameterFile,'(a,1x,"=",1x,e12.6)') 'P_k_max_1/Mpc      ',wavenumberCLASS
        if (countPerDecade_ > 0) &
             & write (classParameterFile,'(a,1x,"=",1x,i3   )') 'k_per_decade_for_pk',countPerDecade_
+       ! CLASS keeps the z_pk list in the order given, and numbers its output files in that order. Write the redshifts in ascending
+       ! order, so that output file "output_z<j>_tk.dat" holds the j-th smallest redshift, the order in which they are read below.
        write        (classParameterFile,'(a,1x,"=",$       )') 'z_pk               '
-       do i=size(redshifts),1,-1
+       do i=1,size(redshifts)
           write     (classParameterFile,'(1x,a,$           )') trim(adjustl(redshiftLabels(i)))
-          if (i > 1 ) write (classParameterFile,'(",",$)')
+          if (i < size(redshifts)) write (classParameterFile,'(",",$)')
        end do
     end if
     write (classParameterFile,'(a)') ''

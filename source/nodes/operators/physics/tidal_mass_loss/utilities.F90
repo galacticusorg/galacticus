@@ -56,7 +56,7 @@ contains
     with that ID) is increased at the same rate.
     !!}
     use :: Abundances_Structure          , only : operator(*)
-    use :: Galacticus_Nodes              , only : {tidalcomponent¦intrinsic}, nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes              , only : {tidalcomponent¦intrinsic}, nodeComponentCGM, treeNode
     use :: Histories                     , only : operator(*)               , history
     use :: Stellar_Luminosities_Structure, only : operator(*)               , stellarLuminosities , zeroStellarLuminosities, max
     use :: Tidal_Stripping_Mass_Loss_Rate, only : tidalStrippingClass
@@ -67,7 +67,7 @@ contains
     double precision                            , intent(in   ), optional :: ratioSpecificAngularMomentum    , ratioSpecificAngularMomentumGas
     integer                                     , intent(in   ), optional :: truncationGasID
     class           ({tidalcomponent¦intrinsic})               , pointer  :: component
-    class           (nodeComponentHotHalo      )               , pointer  :: hotHalo
+    class           (nodeComponentCGM          )               , pointer  :: CGM
     type            (stellarLuminosities       ), save                    :: luminositiesTransferRate
     !$omp threadprivate(luminositiesTransferRate)
     double precision                                                      :: fractionGas                     , fractionStellar               , &
@@ -93,15 +93,15 @@ contains
     end if
     ! Transfer stripped material from the component.
     !! Gas is moved to the hot halo component.
-    hotHalo         => node%hotHalo()
+    CGM             => node%CGM()
     fractionGas     =  min(1.0d0,max(0.0d0,component%massGas()/(component%massGas()+component%massStellar())))
     fractionStellar =  1.0d0-fractionGas
     if (fractionGas     > 0.0d0 .and. component%massGas    () > 0.0d0) then
-       call component       %                  massGasRate(-fractionGas    *massLossRate                                                                                                             )
-       call component       %            abundancesGasRate(-fractionGas    *massLossRate*component%abundancesGas    ()/ component%massGas()                                                          )
-       call   hotHalo       %           outflowingMassRate(+fractionGas    *massLossRate                                                                                                             )
-       call   hotHalo       %     outflowingAbundancesRate(+fractionGas    *massLossRate*component%abundancesGas    ()/ component%massGas()                                                          )
-       call   hotHalo       %outflowingAngularMomentumRate(+fractionGas    *massLossRate*component%angularMomentum  ()/(component%massGas()+component%massStellar())*ratioSpecificAngularMomentumGas_)
+       call component%                  massGasRate(-fractionGas*massLossRate                                                                                                           )
+       call component%            abundancesGasRate(-fractionGas*massLossRate*component%abundancesGas  ()/ component%massGas()                                                          )
+       call CGM      %           outflowingMassRate(+fractionGas*massLossRate                                                                                                           )
+       call CGM      %     outflowingAbundancesRate(+fractionGas*massLossRate*component%abundancesGas  ()/ component%massGas()                                                          )
+       call CGM      %outflowingAngularMomentumRate(+fractionGas*massLossRate*component%angularMomentum()/(component%massGas()+component%massStellar())*ratioSpecificAngularMomentumGas_)
     end if
     ! Stellar mass is simply removed.
     if (fractionStellar > 0.0d0 .and. component%massStellar() > 0.0d0) then
