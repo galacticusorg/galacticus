@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a mass distribution class that mimics the "hydrostatic" profile used by the Enzo simulation code.
   !!}
@@ -28,10 +30,15 @@
 
     .. math::
 
-       \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1} r^{-1} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}
-       r_\mathrm{core}^{-1} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
+       \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1}(r) r^{-3} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}(r_\mathrm{core})
+       r_\mathrm{core}^{-3} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
 
-    where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see :galacticus-class:`hotHaloMassDistributionCoreRadius`). The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO` hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
+    (For a temperature :math:`T(r) = \mathrm{G} M(&lt;r) \mu m_\mathrm{H}/3 \mathrm{k}_\mathrm{B} r`, hydrostatic equilibrium
+    gives :math:`\mathrm{d}\ln(\rho T)/\mathrm{d}\ln r = -3` for any :math:`M(r)`, so that :math:`\rho \propto T^{-1} r^{-3}`.)
+    The core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
+    :galacticus-class:`circumgalacticMediumCoreRadius`). The profile is normalized such that the current mass in the hot gas
+    profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO`
+    hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
     </description>
   </massDistribution>
   !!]
@@ -210,7 +217,7 @@ contains
 
   double precision function enzoHydrostaticDensityGradientRadial(self,coordinates,logarithmic) result(densityGradientRadial)
     !!{RST
-    Return the density at the specified ``coordinates`` in an EnzoHydrostatic :cite:p:`navarro_structure_1996` mass distribution.
+    Return the radial density gradient at the specified ``coordinates`` in an EnzoHydrostatic mass distribution.
     !!}
     implicit none
     class  (massDistributionEnzoHydrostatic), intent(inout), target   :: self

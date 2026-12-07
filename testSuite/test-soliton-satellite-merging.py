@@ -18,12 +18,17 @@ Three properties of the model make this checkable from the outputs:
 
 The host's core mass (solitonMassCore) is recomputed only when its density profile is evaluated, so the value which it held
 at the moment of the merger is known only approximately, and is checked against a bracket rather than exactly.
+
+A second model, with a more massive particle and more massive halos, has a host in which no soliton forms (an NFW-only halo,
+marked by a negative core mass) and a satellite which has one. The host must remain NFW-only, with a negative core mass, after
+the satellite merges with it.
 """
 import os
 import subprocess
 import sys
 import h5py
 import numpy as np
+from lxml import etree
 
 # Parameters of the core-halo mass relation from Chan et al. (2022; MNRAS; 511; 943).
 alpha = 0.515
@@ -182,4 +187,65 @@ elif growth < 0.0 or growth > growthCoreMaximum:
     print(f"FAILED: host's core mass after the merger ({massCoreHostPostmerger[0]:.6e}) implies a host core mass at the merger {growth:+.2%} relative to its value at the last output before it - expected growth between 0% and {growthCoreMaximum:.0%}")
 else:
     print(f"SUCCESS: host's core mass after the merger matches {fractionMassRetained} × (host + satellite) (implied growth of host core mass since the last output of {growth:+.2%})")
+
+# Second model: a satellite which has a soliton merges with a host in which no soliton formed. The solitonNFW profile marks such
+# a host (permanently) by a negative core mass. The host must remain so after the merger: it must not acquire a core mass from
+# the satellite which its (NFW-only) density profile would never use. For a sufficiently massive particle, and a more massive
+# host and satellite than in the first model, the host admits no soliton while the satellite still does.
+massParticleNfwOnlyHost   = 500.0 # In units of 1.0e-22 eV.
+pathParametersNfwOnlyHost = os.path.abspath("outputs/test-soliton-satellite-merging/satelliteMergingSolitonNfwOnlyHost.xml" )
+pathOutputLogNfwOnlyHost  = os.path.abspath("outputs/test-soliton-satellite-merging/test-soliton-satellite-merging-nfw-only-host.log" )
+pathOutputModelNfwOnlyHost= os.path.abspath("outputs/test-soliton-satellite-merging/test-soliton-satellite-merging-nfw-only-host.hdf5")
+parameters = etree.parse(pathParameters)
+parameters.find("darkMatterParticle/mass"         ).set("value",str(massParticleNfwOnlyHost)                              )
+parameters.find("mergerTreeConstructor/fileName"  ).set("value","testSuite/parameters/fdmSatelliteMergerTreeNfwOnlyHost.xml")
+parameters.find("outputFileName"                  ).set("value",pathOutputModelNfwOnlyHost                                )
+parameters.write(pathParametersNfwOnlyHost)
+print("Running model with an NFW-only host...")
+with open(pathOutputLogNfwOnlyHost,"w") as log:
+    status = subprocess.run(f"cd ..; ./Galacticus.exe {pathParametersNfwOnlyHost}",stdout=log,stderr=log,shell=True)
+print("...done ("+str(status)+")")
+if status.returncode != 0:
+    print("FAILED: model run (NFW-only host):")
+    subprocess.run(f"cat {pathOutputLogNfwOnlyHost}",shell=True)
+    sys.exit(0)
+status = subprocess.run(f"grep -q -i -e fatal -e aborted -e \"Galacticus experienced an error in the GSL library\" {pathOutputLogNfwOnlyHost}",shell=True)
+if status.returncode == 0:
+    print("FAILED: model run (NFW-only host; errors):")
+    subprocess.run(f"cat {pathOutputLogNfwOnlyHost}",shell=True)
+    sys.exit(0)
+print("SUCCESS: model run (NFW-only host)")
+with h5py.File(pathOutputModelNfwOnlyHost,'r') as model:
+    outputs            = sorted(model['Outputs'].values(),key=lambda output: output.attrs['outputTime'])
+    statusNfwOnly      = None
+    massCoreSatellite  = []
+    massCoreHostMerged = []
+    for output in outputs:
+        nodes      = output['nodeData']
+        isIsolated = nodes['nodeIsIsolated'][:] == 1
+        host       = np.flatnonzero(isIsolated)[0]
+        if np.any(~isIsolated):
+            massCoreSatellite.append(nodes['solitonMassCore'][np.flatnonzero(~isIsolated)[0]])
+        if len(nodes['mergedSubhaloTimeCurrent'][host]) > 0:
+            massCoreHostMerged.append(nodes['solitonMassCore'][host])
+            statusHost = nodes['solitonStatus'][host]
+    # Find the identifier of the NFW-only state from the description of the status property.
+    description = outputs[0]['nodeData/solitonStatus'].attrs['comment'].decode()
+    for state in description.split(":")[1].split(","):
+        identifier, name = state.strip().rstrip(".").split("=")
+        if name == "NFW-only":
+            statusNfwOnly = int(identifier)
+if len(massCoreHostMerged) == 0:
+    print("FAILED: the satellite did not merge with the NFW-only host")
+    sys.exit(0)
+if statusNfwOnly is None or statusHost != statusNfwOnly:
+    print("FAILED: the host is not NFW-only - this test can not check the merging of a satellite into such a host")
+    sys.exit(0)
+if not np.any(np.array(massCoreSatellite) > 0.0):
+    print("FAILED: the satellite has no soliton - its merger would not be triggered by the satelliteMergingSoliton operator")
+    sys.exit(0)
+if np.any(np.array(massCoreHostMerged) >= 0.0):
+    print(f"FAILED: the NFW-only host acquired a core mass ({max(massCoreHostMerged):.6e}) from the merger")
+else:
+    print("SUCCESS: the NFW-only host acquired no core mass from the merger")
 sys.exit(0)

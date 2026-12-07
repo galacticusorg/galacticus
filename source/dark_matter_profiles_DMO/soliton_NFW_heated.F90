@@ -530,9 +530,7 @@ contains
                  &amp;                           fractionRadiusFinalSmall              =self%fractionRadiusFinalSmall              , &amp;
                  &amp;                           toleranceRelativePotential            =self%toleranceRelativePotential            , &amp;
                  &amp;                           massDistribution_                     =     massDistributionNFW_                  , &amp;
-                 &amp;                           massDistributionHeating_              =     massDistributionHeating_              , &amp;
-                 &amp;                           componentType                         =     componentTypeDarkHalo                 , &amp;
-                 &amp;                           massType                              =     massTypeDark                            &amp;
+                 &amp;                           massDistributionHeating_              =     massDistributionHeating_                &amp;
                  &amp;                          )
                 </constructor>
              </referenceConstruct>
@@ -687,15 +685,13 @@ contains
 	 <constructor>
            massDistributionSphericalHeated(                                                                                    &amp;
             &amp;                          nonAnalyticSolver                     =self%nonAnalyticSolver                     , &amp;
-	        &amp;                          tolerateVelocityMaximumFailure        =self%tolerateVelocityMaximumFailure        , &amp;
-	        &amp;                          tolerateEnclosedMassIntegrationFailure=self%tolerateEnclosedMassIntegrationFailure, &amp;
-	        &amp;                          toleratePotentialIntegrationFailure   =self%toleratePotentialIntegrationFailure   , &amp;
-	        &amp;                          fractionRadiusFinalSmall              =self%fractionRadiusFinalSmall              , &amp;
-	        &amp;                          toleranceRelativePotential            =self%toleranceRelativePotential            , &amp;
+	    &amp;                          tolerateVelocityMaximumFailure        =self%tolerateVelocityMaximumFailure        , &amp;
+	    &amp;                          tolerateEnclosedMassIntegrationFailure=self%tolerateEnclosedMassIntegrationFailure, &amp;
+	    &amp;                          toleratePotentialIntegrationFailure   =self%toleratePotentialIntegrationFailure   , &amp;
+	    &amp;                          fractionRadiusFinalSmall              =self%fractionRadiusFinalSmall              , &amp;
+	    &amp;                          toleranceRelativePotential            =self%toleranceRelativePotential            , &amp;
             &amp;                          massDistribution_                     =     massDistributionDecorated             , &amp;
-            &amp;                          massDistributionHeating_              =     massDistributionHeating_              , &amp;
-            &amp;                          componentType                         =     componentTypeDarkHalo                 , &amp;
-            &amp;                          massType                              =     massTypeDark                            &amp;
+            &amp;                          massDistributionHeating_              =     massDistributionHeating_                &amp;
             &amp;                         )
 	 </constructor>
        </referenceConstruct>

@@ -8,7 +8,7 @@
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="b7f4fd1e25a2dc392718435937a0b7171f27c69b" time="2026-10-30T14:54:43"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <cosmologyParameters value="simple">
     <HubbleConstant  value="67.36"  />
@@ -27,20 +27,20 @@
 
   <!-- Node components. Only the basic and hot halo components are needed. -->
   <componentBasic   value="standard"/>
-  <componentHotHalo value="standard"/>
+  <componentCGM value="standard"/>
 
   <!-- The hot halo mass distribution: a beta=2/3 profile with a core radius of 0.3 times the virial radius, matching the
        reference values. -->
-  <hotHaloMassDistribution value="betaProfile">
+  <circumgalacticMediumMassDistribution value="betaProfile">
     <beta value="0.666666666666666667"/>
-  </hotHaloMassDistribution>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  </circumgalacticMediumMassDistribution>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.3"/>
-  </hotHaloMassDistributionCoreRadius>
-  <hotHaloTemperatureProfile value="virial"/>
+  </circumgalacticMediumCoreRadius>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
 
   <!-- Outflow stripping. The efficiency must match that in the test. -->
-  <hotHaloOutflowStripping value="standard">
+  <circumgalacticMediumOutflowStripping value="standard">
     <efficiency value="0.25"/>
-  </hotHaloOutflowStripping>
+  </circumgalacticMediumOutflowStripping>
 </parameters>

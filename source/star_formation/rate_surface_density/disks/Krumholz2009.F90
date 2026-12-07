@@ -314,7 +314,7 @@ contains
 
   subroutine krumholz2009CalculationReset(self,node,uniqueID)
     !!{RST
-    Reset the Kennicutt-Schmidt relation calculation.
+    Reset the :cite:t:`krumholz_star_2009` star formation rate surface density calculation.
     !!}
     use :: Kind_Numbers, only : kind_int8
     implicit none

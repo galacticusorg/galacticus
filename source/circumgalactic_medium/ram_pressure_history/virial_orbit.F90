@@ -29,7 +29,7 @@
   use :: Mass_Distributions     , only : massDistributionClass
 
   !![
-  <hotHaloRamPressureHistory name="hotHaloRamPressureHistoryVirialOrbit" docformat="rst">
+  <circumgalacticMediumRamPressureHistory name="circumgalacticMediumRamPressureHistoryVirialOrbit" docformat="rst">
    <description>
    A hot halo ram pressure history class which reconstructs the history of the ram pressure experienced by a satellite by
    integrating its orbit through its host, starting from its virial orbit at the time of infall. It therefore requires only the
@@ -50,11 +50,11 @@
    pericenter.)
 
    The orbit is integrated afresh each time the history of a satellite is requested at a new time, so this class is
-   substantially more expensive than :galacticus-class:`hotHaloRamPressureHistoryAccumulated`.
+   substantially more expensive than :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated`.
    </description>
-  </hotHaloRamPressureHistory>
+  </circumgalacticMediumRamPressureHistory>
   !!]
-  type, extends(hotHaloRamPressureHistoryClass) :: hotHaloRamPressureHistoryVirialOrbit
+  type, extends(circumgalacticMediumRamPressureHistoryClass) :: circumgalacticMediumRamPressureHistoryVirialOrbit
      !!{RST
      Implementation of a hot halo ram pressure history class which integrates the satellite's virial orbit through its host.
      !!}
@@ -74,21 +74,21 @@
      procedure :: forceMaximum        => virialOrbitForceMaximum
      procedure :: forceTimeIntegrated => virialOrbitForceTimeIntegrated
      procedure :: compute             => virialOrbitCompute
-  end type hotHaloRamPressureHistoryVirialOrbit
+  end type circumgalacticMediumRamPressureHistoryVirialOrbit
 
-  interface hotHaloRamPressureHistoryVirialOrbit
+  interface circumgalacticMediumRamPressureHistoryVirialOrbit
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
      !!}
      module procedure virialOrbitConstructorParameters
      module procedure virialOrbitConstructorInternal
-  end interface hotHaloRamPressureHistoryVirialOrbit
+  end interface circumgalacticMediumRamPressureHistoryVirialOrbit
 
   ! Objects used in the ODE functions.
-  class           (hotHaloRamPressureHistoryVirialOrbit), pointer :: self_
-  class           (massDistributionClass               ), pointer :: massDistributionHost_     , massDistributionHotHalo_, &
-       &                                                             massDistributionSatellite_
-  double precision                                                :: massBoundSatellite_       , timescaleDynamicalHost_
+  class           (circumgalacticMediumRamPressureHistoryVirialOrbit), pointer :: self_
+  class           (massDistributionClass                            ), pointer :: massDistributionHost_     , massDistributionHotHalo_, &
+       &                                                                          massDistributionSatellite_
+  double precision                                                ::              massBoundSatellite_       , timescaleDynamicalHost_
   !$omp threadprivate(self_,massDistributionHost_,massDistributionHotHalo_,massDistributionSatellite_,massBoundSatellite_,timescaleDynamicalHost_)
 
   ! Indices of the variables in the ODE system.
@@ -98,15 +98,15 @@ contains
 
   function virialOrbitConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureHistoryVirialOrbit` hot halo ram pressure history class which builds
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` hot halo ram pressure history class which builds
     the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloRamPressureHistoryVirialOrbit)                :: self
-    type            (inputParameters                     ), intent(inout) :: parameters
-    class           (darkMatterHaloScaleClass            ), pointer       :: darkMatterHaloScale_
-    double precision                                                      :: efficiencyDecay     , toleranceRelative
+    type            (circumgalacticMediumRamPressureHistoryVirialOrbit)                :: self
+    type            (inputParameters                                  ), intent(inout) :: parameters
+    class           (darkMatterHaloScaleClass                         ), pointer       :: darkMatterHaloScale_
+    double precision                                                                   :: efficiencyDecay     , toleranceRelative
 
     !![
     <inputParameter docformat="rst">
@@ -127,7 +127,7 @@ contains
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     !!]
-    self=hotHaloRamPressureHistoryVirialOrbit(efficiencyDecay,toleranceRelative,darkMatterHaloScale_)
+    self=circumgalacticMediumRamPressureHistoryVirialOrbit(efficiencyDecay,toleranceRelative,darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -137,13 +137,13 @@ contains
 
   function virialOrbitConstructorInternal(efficiencyDecay,toleranceRelative,darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
     !!}
     use :: Error, only : Error_Report
     implicit none
-    type            (hotHaloRamPressureHistoryVirialOrbit)                        :: self
-    class           (darkMatterHaloScaleClass            ), intent(in   ), target :: darkMatterHaloScale_
-    double precision                                      , intent(in   )         :: efficiencyDecay     , toleranceRelative
+    type            (circumgalacticMediumRamPressureHistoryVirialOrbit)                        :: self
+    class           (darkMatterHaloScaleClass                         ), intent(in   ), target :: darkMatterHaloScale_
+    double precision                                      , intent(in   )                      :: efficiencyDecay     , toleranceRelative
     !![
     <constructorAssign variables="efficiencyDecay, toleranceRelative, *darkMatterHaloScale_"/>
     !!]
@@ -162,10 +162,10 @@ contains
 
   subroutine virialOrbitDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
     !!}
     implicit none
-    type(hotHaloRamPressureHistoryVirialOrbit), intent(inout) :: self
+    type(circumgalacticMediumRamPressureHistoryVirialOrbit), intent(inout) :: self
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
@@ -178,8 +178,8 @@ contains
     Return the running maximum of the ram pressure force along the satellite's virial orbit.
     !!}
     implicit none
-    class(hotHaloRamPressureHistoryVirialOrbit), intent(inout) :: self
-    type (treeNode                            ), intent(inout) :: node
+    class(circumgalacticMediumRamPressureHistoryVirialOrbit), intent(inout) :: self
+    type (treeNode                                         ), intent(inout) :: node
 
     call self%compute(node)
     virialOrbitForceMaximum=self%forceMaximumPrevious
@@ -191,8 +191,8 @@ contains
     Return the time integral of the ram pressure force along the satellite's virial orbit.
     !!}
     implicit none
-    class(hotHaloRamPressureHistoryVirialOrbit), intent(inout) :: self
-    type (treeNode                            ), intent(inout) :: node
+    class(circumgalacticMediumRamPressureHistoryVirialOrbit), intent(inout) :: self
+    type (treeNode                                         ), intent(inout) :: node
 
     call self%compute(node)
     virialOrbitForceTimeIntegrated=self%forceTimeIntegratedPrevious
@@ -204,26 +204,26 @@ contains
     Compute the history of the ram pressure force along the satellite's virial orbit, by integrating the orbit from the time of
     infall to the present time.
     !!}
-    use            :: Galactic_Structure_Options      , only : componentTypeHotHalo, massTypeGaseous
-    use            :: Galacticus_Nodes                , only : nodeComponentBasic  , nodeComponentSatellite
+    use            :: Galactic_Structure_Options      , only : componentTypeCGM  , massTypeGaseous
+    use            :: Galacticus_Nodes                , only : nodeComponentBasic, nodeComponentSatellite
     use, intrinsic :: ISO_C_Binding                   , only : c_size_t
     use            :: Kepler_Orbits                   , only : keplerOrbit
     use            :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr
     use            :: Numerical_Constants_Math        , only : Pi
     use            :: Numerical_ODE_Solvers           , only : odeSolver
     implicit none
-    class           (hotHaloRamPressureHistoryVirialOrbit), intent(inout), target     :: self
-    type            (treeNode                            ), intent(inout)             :: node
-    class           (nodeComponentBasic                  ), pointer                   :: basic                     , basicHost
-    class           (nodeComponentSatellite              ), pointer                   :: satellite
-    type            (treeNode                            ), pointer                   :: nodeHost
-    double precision                                      , dimension(countVariables) :: variables                 , scales
-    double precision                                      , parameter                 :: fractionStepInitial=1.0d-3
-    type            (odeSolver                           )                            :: solver
-    type            (keplerOrbit                         )                            :: orbit
-    double precision                                                                  :: time                      , timeInfall    , &
-         &                                                                               radiusVirial              , velocityVirial, &
-         &                                                                               ramPressureVirial
+    class           (circumgalacticMediumRamPressureHistoryVirialOrbit), intent(inout)            , target  :: self
+    type            (treeNode                                         ), intent(inout)                      :: node
+    class           (nodeComponentBasic                               )                           , pointer :: basic                     , basicHost
+    class           (nodeComponentSatellite                           )                           , pointer :: satellite
+    type            (treeNode                                         )                           , pointer :: nodeHost
+    double precision                                                   , dimension(countVariables)          :: variables                 , scales
+    double precision                                                   , parameter                          :: fractionStepInitial=1.0d-3
+    type            (odeSolver                           )                                                  :: solver
+    type            (keplerOrbit                         )                                                  :: orbit
+    double precision                                                                                        :: time                      , timeInfall    , &
+         &                                                                                                     radiusVirial              , velocityVirial, &
+         &                                                                                                     ramPressureVirial
 
     ! Non-satellites have no ram pressure history.
     if (.not.node%isSatellite()) then
@@ -250,11 +250,11 @@ contains
     orbit     =  satellite%virialOrbit()
     ! Get the mass distributions needed in the ODE functions.
     self_                      => self
-    massDistributionHost_      => nodeHost                      %massDistribution  (                                    )
-    massDistributionHotHalo_   => nodeHost                      %massDistribution  (componentTypeHotHalo,massTypeGaseous)
-    massDistributionSatellite_ => node                          %massDistribution  (                                    )
-    massBoundSatellite_        =  satellite                     %boundMass         (                                    )
-    timescaleDynamicalHost_    =  self     %darkMatterHaloScale_%timescaleDynamical(nodeHost                            )
+    massDistributionHost_      => nodeHost                      %massDistribution  (                                )
+    massDistributionHotHalo_   => nodeHost                      %massDistribution  (componentTypeCGM,massTypeGaseous)
+    massDistributionSatellite_ => node                          %massDistribution  (                                )
+    massBoundSatellite_        =  satellite                     %boundMass         (                                )
+    timescaleDynamicalHost_    =  self     %darkMatterHaloScale_%timescaleDynamical(nodeHost                        )
     ! Set scales for the ODE variables. The ram pressure scale is the mean density within the host's virial radius times its virial
     ! velocity squared, and the scale for its time integral is that times the virial crossing time.
     radiusVirial     =+self%darkMatterHaloScale_%radiusVirial  (nodeHost)

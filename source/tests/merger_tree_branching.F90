@@ -317,11 +317,19 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                       criticalOverdensity_                    =criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt_, &
        &                                                                                                                       linearGrowth_                           =linearGrowthCollisionlessMatter_                               &
        &                                                                                                                      )
+  ! Solving for the Farahi first crossing rate tables dominates the run time of this test. Their cost grows with the length of the
+  ! axis of the current halo's variance, which runs from zero to twice the largest variance requested, at `varianceNumberPerUnit`
+  ! points per unit of variance. That largest variance is set by the minimum mass of the generalized Press-Schechter branching rates
+  ! which use this class (σ²≈2500 at 10¹⁰M☉ in this cosmology, but ≈860 at 5×10¹⁰M☉), so the minimum mass is kept to half of the
+  ! mass resolution, and 8 points per unit suffice: halving the density from 16 changes none of the metrics tested below in its
+  ! first five figures. Together these reduce the time taken to solve for this table more than four-fold. The time axis of the
+  ! Brownian bridge table can not be coarsened in the same way: at 32, rather than 64, points per decade the error in the
+  ! constrained case at z=1 rises to 0.10, three times its tolerance.
   excursionSetFirstCrossingFarahiMidpoint_                      =excursionSetFirstCrossingFarahiMidpoint                      (                                                                                                        &
        &                                                                                                                       fractionalTimeStep                      =fractionalTimeStep                                           , &
        &                                                                                                                       fileName                                =var_str("auto")                                              , &
        &                                                                                                                       varianceNumberPerUnitProbability        =100                                                          , &
-       &                                                                                                                       varianceNumberPerUnit                   = 16                                                          , &
+       &                                                                                                                       varianceNumberPerUnit                   =  8                                                          , &
        &                                                                                                                       varianceNumberPerDecade                 = 32                                                          , &
        &                                                                                                                       varianceNumberPerDecadeNonCrossing      =  8                                                          , &
        &                                                                                                                       timeNumberPerDecade                     = 16                                                          , &
@@ -362,7 +370,7 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                        )
   mergerTreeBranchingProbabilityGeneralizedPressSchechter_(2)           =mergerTreeBranchingProbabilityGeneralizedPressSchechter(                                                                                                        &
        &                                                                                                                         deltaStepMaximum                        =1.0d-1                                                       , &
-       &                                                                                                                         massMinimum                             =1.0d-1*massResolution                                        , &
+       &                                                                                                                         massMinimum                             =5.0d-1*massResolution                                        , &
        &                                                                                                                         smoothAccretion                         =.false.                                                      , &
        &                                                                                                                         distributionFunctionLowerHalfOnly       =.true.                                                       , &
        &                                                                                                                         distributionFunctionNormalize           =.true.                                                       , &
@@ -374,7 +382,7 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                        )
   mergerTreeBranchingProbabilityGeneralizedPressSchechter_(3)           =mergerTreeBranchingProbabilityGeneralizedPressSchechter(                                                                                                        &
        &                                                                                                                         deltaStepMaximum                        =1.0d-1                                                       , &
-       &                                                                                                                         massMinimum                             =1.0d-1*massResolution                                        , &
+       &                                                                                                                         massMinimum                             =5.0d-1*massResolution                                        , &
        &                                                                                                                         smoothAccretion                         =.false.                                                      , &
        &                                                                                                                         distributionFunctionLowerHalfOnly       =.true.                                                       , &
        &                                                                                                                         distributionFunctionNormalize           =.true.                                                       , &
@@ -386,7 +394,7 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                        )
   mergerTreeBranchingProbabilityGeneralizedPressSchechter_(4)           =mergerTreeBranchingProbabilityGeneralizedPressSchechter(                                                                                                        &
        &                                                                                                                         deltaStepMaximum                        =1.0d-1                                                       , &
-       &                                                                                                                         massMinimum                             =1.0d-1*massResolution                                        , &
+       &                                                                                                                         massMinimum                             =5.0d-1*massResolution                                        , &
        &                                                                                                                         smoothAccretion                         =.true.                                                       , &
        &                                                                                                                         distributionFunctionLowerHalfOnly       =.true.                                                       , &
        &                                                                                                                         distributionFunctionNormalize           =.true.                                                       , &
@@ -398,7 +406,7 @@ program Tests_Merger_Tree_Branching
        &                                                                                                                        )
   mergerTreeBranchingProbabilityGeneralizedPressSchechter_(5)           =mergerTreeBranchingProbabilityGeneralizedPressSchechter(                                                                                                        &
        &                                                                                                                         deltaStepMaximum                        =1.0d-1                                                       , &
-       &                                                                                                                         massMinimum                             =1.0d-1*massResolution                                        , &
+       &                                                                                                                         massMinimum                             =5.0d-1*massResolution                                        , &
        &                                                                                                                         smoothAccretion                         =.true.                                                       , &
        &                                                                                                                         distributionFunctionLowerHalfOnly       =.true.                                                       , &
        &                                                                                                                         distributionFunctionNormalize           =.true.                                                       , &
@@ -482,10 +490,10 @@ program Tests_Merger_Tree_Branching
      call Assert('Accretion rate'            ,accretionRate           ,accretionRateTarget           /rootVarianceParent,relTol=2.0d-3)
      call Unit_Tests_End_Group  (                                             )
      call Unit_Tests_Begin_Group("Generalized Press-Schechter general barrier branching rates")
-     smoothAccretionRateTargetGeneral     =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(4)%fractionSubresolution(massParent,criticalOverdensity_,time,1.0d-1*massResolution,node)
+     smoothAccretionRateTargetGeneral     =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(4)%fractionSubresolution(massParent,criticalOverdensity_,time,5.0d-1*massResolution,node)
      accretionRateTargetGeneral           =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(2)%fractionSubresolution(massParent,criticalOverdensity_,time,       massResolution,node)
      branchingProbabilityRateTargetGeneral=mergerTreeBranchingProbabilityGeneralizedPressSchechter_(2)%probability          (massParent,criticalOverdensity_,time,       massResolution,node)
-     smoothAccretionRate                  =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(5)%fractionSubresolution(massParent,criticalOverdensity_,time,1.0d-1*massResolution,node)
+     smoothAccretionRate                  =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(5)%fractionSubresolution(massParent,criticalOverdensity_,time,5.0d-1*massResolution,node)
      accretionRate                        =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(3)%fractionSubresolution(massParent,criticalOverdensity_,time,       massResolution,node)
      branchingProbabilityRate             =mergerTreeBranchingProbabilityGeneralizedPressSchechter_(3)%probability          (massParent,criticalOverdensity_,time,       massResolution,node)
      call Assert('Branching probability rate',branchingProbabilityRate,branchingProbabilityRateTargetGeneral,relTol=2.5d-2)

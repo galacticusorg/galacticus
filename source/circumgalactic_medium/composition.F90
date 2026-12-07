@@ -41,27 +41,27 @@ contains
     use :: Abundances_Structure             , only : abundances
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Fraction_Conversion
-    use :: Galacticus_Nodes                 , only : nodeComponentHotHalo                 , treeNode
+    use :: Galacticus_Nodes                 , only : nodeComponentCGM                     , treeNode
     implicit none
-    type            (treeNode            ), intent(inout)           :: node
-    type            (abundances          ), intent(  out)           :: abundancesGas
-    type            (chemicalAbundances  ), intent(  out), optional :: fractionsChemical
-    class           (nodeComponentHotHalo), pointer                 :: hotHalo
-    type            (chemicalAbundances  )                          :: massChemical
-    double precision                                                :: massToDensityConversion
+    type            (treeNode          ), intent(inout)           :: node
+    type            (abundances        ), intent(  out)           :: abundancesGas
+    type            (chemicalAbundances), intent(  out), optional :: fractionsChemical
+    class           (nodeComponentCGM  ), pointer                 :: CGM
+    type            (chemicalAbundances)                          :: massChemical
+    double precision                                              :: massToDensityConversion
 
     ! Get the abundances as mass fractions.
-    hotHalo       => node   %hotHalo   ()
-    abundancesGas =  hotHalo%abundances()
-    call abundancesGas%massToMassFraction(hotHalo%mass())
+    CGM           => node%CGM       ()
+    abundancesGas =  CGM %abundances()
+    call abundancesGas%massToMassFraction(CGM%mass())
     ! Get the chemicals, if requested.
     if (present(fractionsChemical)) then
        ! Scale all chemical masses by their mass in atomic mass units to get a number density.
-       massChemical=hotHalo%chemicals()
+       massChemical=CGM%chemicals()
        call massChemical%massToNumber(fractionsChemical)
        ! Compute factor converting mass of chemicals in (M☉) to number density in cm⁻³ per total mass density.
-       if (hotHalo%mass() > 0.0d0) then
-          massToDensityConversion=Chemicals_Mass_To_Fraction_Conversion(hotHalo%mass())
+       if (CGM%mass() > 0.0d0) then
+          massToDensityConversion=Chemicals_Mass_To_Fraction_Conversion(CGM%mass())
        else
           massToDensityConversion=0.0d0
        end if

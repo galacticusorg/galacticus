@@ -2,7 +2,7 @@
 <!-- Reference subhalo orbits model -->
 
 <parameters>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <formatVersion>2</formatVersion>
   
@@ -15,9 +15,9 @@
       <dimensionless value="true"/>
     </massDistributionDisk>
   </componentDisk>
-  <componentHotHalo           value="standard" >
+  <componentCGM value="standard">
     <starveSatellites            value="false"/>
-  </componentHotHalo>
+  </componentCGM>
   <componentPosition          value="null"      active="[mergerTreeConstructor] == build"/>
   <componentPosition          value="cartesian" active="[mergerTreeConstructor] == read" />
   <componentSatellite         value="preset"   />
@@ -52,21 +52,21 @@
   </intergalacticMediumState>
 
   <!-- Hot halo gas cooling model options -->
-  <hotHaloMassDistribution           value="betaProfile"       />
-  <hotHaloTemperatureProfile         value="virial"            />
-  <hotHaloMassDistributionCoreRadius value="virialFraction"     >
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.3"/>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   <coolingSpecificAngularMomentum     value="constantRotation">
     <sourceAngularMomentumSpecificMean value="hotGas"/>
     <sourceNormalizationRotation       value="hotGas"/>
   </coolingSpecificAngularMomentum>
-  <hotHaloOutflowReincorporation      value="haloDynamicalTime" >
+  <circumgalacticMediumOutflowReincorporation value="haloDynamicalTime">
     <multiplier value="5.0"/>
-  </hotHaloOutflowReincorporation>
-  <hotHaloOutflowStripping value="standard">
+  </circumgalacticMediumOutflowReincorporation>
+  <circumgalacticMediumOutflowStripping value="standard">
      <efficiency value="0.1"/>
-  </hotHaloOutflowStripping>
+  </circumgalacticMediumOutflowStripping>
   <coolingInfallTorque value="fixed">
      <fractionLossAngularMomentum value="0.3"/>
   </coolingInfallTorque>
@@ -87,11 +87,11 @@
   <circumgalacticMediumHeating value="AGNFeedback"/>
 
   <!-- Hot halo ram pressure stripping options -->
-  <hotHaloRamPressureStripping value="font2008">
+  <circumgalacticMediumRamPressureStripping value="font2008">
     <solverFailureIsFatal value="false"/>
-  </hotHaloRamPressureStripping>
-  <hotHaloRamPressureForce     value="orbitalPosition"        />
-  <hotHaloRamPressureTimescale value="ramPressureAcceleration"/>
+  </circumgalacticMediumRamPressureStripping>
+  <circumgalacticMediumRamPressureForce value="orbitalPosition"/>
+  <circumgalacticMediumRamPressureTimescale value="acceleration"/>
   
   <!-- Galactic structure solver options -->
   <galacticStructureSolver value="equilibrium"/>

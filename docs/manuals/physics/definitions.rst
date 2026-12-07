@@ -42,7 +42,7 @@ This returns a :galacticus-class:`massDistributionComposite`---the superposition
 Component and Mass Types
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-The allowed ``componentType`` values are ``all``, ``disk``, ``spheroid``, ``nuclearStarCluster``, ``hotHalo``, ``coldHalo``, ``darkHalo``, ``blackHole``, and ``darkMatterOnly``; the allowed ``massType`` values are ``all``, ``dark``, ``baryonic``, ``galactic``, ``gaseous``, ``stellar``, and ``blackHole``. (These are the same enumerations used by the :ref:`radius specifiers <manual-sec-radiusSpecifiers>`.)
+The allowed ``componentType`` values are ``all``, ``disk``, ``spheroid``, ``nuclearStarCluster``, ``CGM``, ``CGMCold``, ``darkHalo``, ``blackHole``, and ``darkMatterOnly``; the allowed ``massType`` values are ``all``, ``dark``, ``baryonic``, ``galactic``, ``gaseous``, ``stellar``, and ``blackHole``. (These are the same enumerations used by the :ref:`radius specifiers <manual-sec-radiusSpecifiers>`.)
 
 Selection is hierarchical---``massTypeBaryonic`` matches both gaseous and stellar mass, while ``massTypeGalactic`` matches gaseous, stellar, and black hole mass, but only in the disk, spheroid, and black hole components (i.e. it excludes the circumgalactic medium). Thus, for example,
 
@@ -147,12 +147,12 @@ The elements of this colon-separated specifier determine the radius at which a p
    the numerical value of the radius at which to compute the property (with units specified by the ``radiusType`` element);
 
 ``radiusType``
-   specifies the units of the ``radius`` element---valid options are ``diskRadius``, ``hotHaloOuterRadius``, ``diskHalfMassRadius``, ``spheroidRadius``, ``spheroidHalfMassRadius``, ``darkMatterScaleRadius``, ``virialRadius``, ``solitonRadiusCore``, ``solitonRadiusSoliton``, just ``radius`` (which implies radii are given in units of Mpc), ``galacticMassFraction{<fraction>}``, ``stellarMassFraction{<fraction>}``, or  ``galacticLightFraction{<fraction>}{<luminosity>}``, where the final three form specify a radius containing a fixed ``<fraction>`` of the galactic or stellar mass, or light respectively (for the case of galactic light, ``<luminosity>`` specifies the band, e.g. ``SDSS_r:rest:z0.0000``);
+   specifies the units of the ``radius`` element---valid options are ``diskRadius``, ``CGMOuterRadius``, ``diskHalfMassRadius``, ``spheroidRadius``, ``spheroidHalfMassRadius``, ``darkMatterScaleRadius``, ``virialRadius``, ``solitonRadiusCore``, ``solitonRadiusSoliton``, just ``radius`` (which implies radii are given in units of Mpc), ``galacticMassFraction{<fraction>}``, ``stellarMassFraction{<fraction>}``, or  ``galacticLightFraction{<fraction>}{<luminosity>}``, where the final three form specify a radius containing a fixed ``<fraction>`` of the galactic or stellar mass, or light respectively (for the case of galactic light, ``<luminosity>`` specifies the band, e.g. ``SDSS_r:rest:z0.0000``);
 
    The ``solitonRadiusCore`` and ``solitonRadiusSoliton`` options express radii in units of the core and transition radii of the :term:`FDM` soliton respectively. These are meaningful only in models which grow solitons---see :galacticus-class:`darkMatterProfileDMOSolitonNFW`. Where they are not (because the model contains no soliton-forming dark matter profile, or because no soliton formed in the halo in question), the radius is *undefined*: no property is computed there, and a large negative sentinel value is written to the output instead. Filter such entries out before analysis;
 
 ``componentType``
-   specifies which components of the node should be counted---allowed values are ``all``, ``disk``, ``spheroid``, ``hotHalo``, ``darkHalo``, and ``blackHole``;
+   specifies which components of the node should be counted---allowed values are ``all``, ``disk``, ``spheroid``, ``CGM``, ``darkHalo``, and ``blackHole``;
 
 ``massType``
    specifies which types of mass should be counted---allowed values are ``all``, ``dark``, ``baryonic``, ``galactic``, ``gaseous``, ``stellar``, and ``blackHole``.

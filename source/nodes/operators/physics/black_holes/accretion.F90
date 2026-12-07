@@ -116,7 +116,7 @@ contains
     !!{RST
     Account for accretion onto black holes.
     !!}
-    use :: Galacticus_Nodes            , only : nodeComponentBlackHole, nodeComponentSpheroid, nodeComponentHotHalo, nodeComponentNSC, &
+    use :: Galacticus_Nodes            , only : nodeComponentBlackHole, nodeComponentSpheroid, nodeComponentCGM, nodeComponentNSC, &
          &                                      propertyInactive
     use :: Numerical_Constants_Physical, only : speedLight
     use :: Numerical_Constants_Prefixes, only : kilo
@@ -128,7 +128,7 @@ contains
     integer                                          , intent(in   )          :: propertyType
     class           (nodeComponentBlackHole         )               , pointer :: blackHole
     class           (nodeComponentSpheroid          )               , pointer :: spheroid
-    class           (nodeComponentHotHalo           )               , pointer :: hotHalo
+    class           (nodeComponentCGM               )               , pointer :: CGM
     class           (nodeComponentNSC               )               , pointer :: nuclearStarCluster
     integer                                                                   :: countBlackHole       , indexBlackHole
     double precision                                                          :: rateAccretionSpheroid, rateAccretionHotHalo           , &
@@ -144,7 +144,7 @@ contains
     if (countBlackHole < 1) return
     ! Get spheroid, hot halo, and nuclear star cluster components so that accreted mass can be removed from them.
     spheroid           => node%spheroid()
-    hotHalo            => node%hotHalo ()
+    CGM                => node%CGM     ()
     nuclearStarCluster => node%NSC     ()
     ! Iterate over all black holes in the node.
     do indexBlackHole=1,countBlackHole
@@ -156,21 +156,29 @@ contains
             &        +rateAccretionNuclearStarCluster
        ! Finish if there is no accretion.
        if (rateAccretion <= 0.0d0) cycle
-       ! Find the radiative and jet efficiencies - these will be subtracted from the black hole mass growth rate.
-       efficiencyRadiative=+self%accretionDisks_%efficiencyRadiative(blackHole,rateAccretion)
-       efficiencyJet      =+self%accretionDisks_%powerJet           (blackHole,rateAccretion) &
-            &              /                                                   rateAccretion  &
-            &              /                    (speedLight/kilo)**2
+       if (blackHole%mass() > 0.0d0) then
+          ! Find the radiative and jet efficiencies - these will be subtracted from the black hole mass growth rate.
+          efficiencyRadiative=+self%accretionDisks_%efficiencyRadiative(blackHole,rateAccretion)
+          efficiencyJet      =+self%accretionDisks_%powerJet           (blackHole,rateAccretion) &
+               &              /                                                   rateAccretion  &
+               &              /                    (speedLight/kilo)**2
+          ! Find the spin-up rate for this black hole.
+          rateSpinUp         =+self%accretionDisks_%rateSpinUp         (blackHole,rateAccretion)
+       else
+          ! A black hole of zero mass has zero Eddington accretion rate and gravitational radius, so the accretion disk models
+          ! (radiative and jet efficiencies, and the spin-up rate) are undefined. (This can occur with accretion rate models
+          ! which do not depend on the black hole mass.) Instead, the black hole grows at the full accretion rate, without
+          ! radiative or jet losses, and with no change in spin, until it has non-zero mass.
+          efficiencyRadiative=+0.0d0
+          efficiencyJet      =+0.0d0
+          rateSpinUp         =+0.0d0
+       end if
        ! Find the rate of increase in mass of the black hole.
        rateAccretionReduced=rateAccretion*(1.0d0-efficiencyRadiative-efficiencyJet)
-       ! Skip to the next black hole if this one has non-positive mass and a negative accretion rate.
-       if (blackHole%mass() <= 0.0d0 .and. rateAccretionReduced < 0.0d0) cycle
-       ! Find the spin-up rate for this black hole.
-       rateSpinUp=+self%accretionDisks_%rateSpinUp(blackHole,rateAccretion)
        ! Accumulate rates of mass accretion/loss to the relevant components.
        call blackHole         %       massRate(+rateAccretionReduced                                       )
        call spheroid          %massGasSinkRate(-rateAccretionSpheroid                                      )
-       call hotHalo           %   massSinkRate(-rateAccretionHotHalo           ,interrupt,functionInterrupt)
+       call CGM               %   massSinkRate(-rateAccretionHotHalo           ,interrupt,functionInterrupt)
        call nuclearStarCluster%massGasSinkRate(-rateAccretionNuclearStarCluster                            )
        ! Set spin-up rate due to accretion.
        call blackHole         %       spinRate(+rateSpinUp                                                 )
