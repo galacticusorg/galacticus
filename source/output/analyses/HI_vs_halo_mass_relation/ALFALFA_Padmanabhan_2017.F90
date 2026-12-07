@@ -190,10 +190,10 @@ contains
     integer         (c_size_t                                          ), parameter                     :: massHaloCount                                         =26
     double precision                                                    , parameter                     :: massHaloMinimum                                       = 1.0d10, massHaloMaximum                                     =1.0d15
     integer                                                             , parameter                     :: covarianceBinomialBinsPerDecade                       =10
-    double precision                                                    , parameter                     :: covarianceBinomialMassHaloMinimum                     = 1.0d08        , covarianceBinomialMassHaloMaximum           =1.0d16
-    double precision                                                    , allocatable  , dimension(:  ) :: massHalo                                                              , massHILogarithmicTarget                              , &
+    double precision                                                    , parameter                     :: covarianceBinomialMassHaloMinimum                     = 1.0d08, covarianceBinomialMassHaloMaximum           =1.0d16
+    double precision                                                    , allocatable  , dimension(:  ) :: massHalo                                                      , massHILogarithmicTarget                              , &
          &                                                                                                 massHaloLogarithmic
-    double precision                                                    , allocatable  , dimension(:,:) :: outputWeight                                                          , massHILogarithmicCovarianceTarget
+    double precision                                                    , allocatable  , dimension(:,:) :: outputWeight                                                  , massHILogarithmicCovarianceTarget
     type            (galacticFilterISMMass                             ), pointer                       :: galacticFilterISMMass_
     type            (galacticFilterHaloIsolated                        ), pointer                       :: galacticFilterHaloIsolated_
     type            (galacticFilterAll                                 ), pointer                       :: galacticFilterAll_
@@ -201,9 +201,9 @@ contains
     type            (outputAnalysisDistributionOperatorIdentity        ), pointer                       :: outputAnalysisDistributionOperator_
     type            (outputAnalysisWeightOperatorIdentity              ), pointer                       :: outputAnalysisWeightOperator_
     type            (outputAnalysisPropertyOperatorHIMass              ), pointer                       :: outputAnalysisWeightPropertyOperatorHIMass_
-    type            (outputAnalysisPropertyOperatorLog10               ), pointer                       :: outputAnalysisPropertyOperator_                                      , outputAnalysisWeightPropertyOperatorLog10_            , &
+    type            (outputAnalysisPropertyOperatorLog10               ), pointer                       :: outputAnalysisPropertyOperator_                               , outputAnalysisWeightPropertyOperatorLog10_            , &
          &                                                                                                 outputAnalysisWeightPropertyOperatorLog10Second_
-    type            (outputAnalysisPropertyOperatorAntiLog10           ), pointer                       :: outputAnalysisPropertyUnoperator_                                    , outputAnalysisWeightPropertyOperatorAntiLog10_
+    type            (outputAnalysisPropertyOperatorAntiLog10           ), pointer                       :: outputAnalysisPropertyUnoperator_                             , outputAnalysisWeightPropertyOperatorAntiLog10_
     type            (outputAnalysisPropertyOperatorSequence            ), pointer                       :: outputAnalysisWeightPropertyOperator_
     type            (outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc   ), pointer                       :: outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_
     type            (outputAnalysisPropertyOperatorSystematicPolynomial   ), pointer                       :: outputAnalysisWeightPropertyOperatorSystematicPolynomial_
@@ -224,9 +224,9 @@ contains
     logical                                                             , parameter                     :: likelihoodNormalize                                   =.false.
     ! Best-fit parameters, and their uncertainties, from Table 3 of Padmanabhan, Refregier & Amara (2017). That work omits the
     ! upper cut-off in virial velocity, v_c1, used in earlier fits, as those found it to be very large (∼10⁴ km/s).
-    double precision                                                    , parameter                     :: alphaFit                                              =+0.09d0       , betaFit                                      =-0.58d0, &
-         &                                                                                                 log10Velocity0Fit                                     =+1.56d0       , massReferenceFit                             =+1.0d11, &
-         &                                                                                                 errorAlphaFit                                         =+0.01d0       , errorBetaFit                                 =+0.06d0, &
+    double precision                                                    , parameter                     :: alphaFit                                              =+0.09d0, betaFit                                      =-0.58d0, &
+         &                                                                                                 log10Velocity0Fit                                     =+1.56d0, massReferenceFit                             =+1.0d11, &
+         &                                                                                                 errorAlphaFit                                         =+0.01d0, errorBetaFit                                 =+0.06d0, &
          &                                                                                                 errorLog10Velocity0Fit                                =+0.04d0
     ! Primordial helium mass fraction of the cosmological model used by Padmanabhan, Refregier & Amara (2017). (This is not given
     ! in that paper, which takes its cosmological model from Padmanabhan, Choudhury & Refregier (2016), where it is stated.)
@@ -234,10 +234,10 @@ contains
     integer                                                             , parameter                     :: countParameters                                       =3
     double precision                                                    , dimension(countParameters   ) :: errorParameters
     double precision                                                    , allocatable  , dimension(:,:) :: jacobian
-    double precision                                                                                    :: velocityVirial                                                       , fractionHydrogenCosmic                               , &
+    double precision                                                                                    :: velocityVirial                                                , fractionHydrogenCosmic                               , &
          &                                                                                                 velocity0Fit
-    integer         (c_size_t                                          )                                :: iBin                                                                  , jBin
-    type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
+    integer         (c_size_t                                          )                                :: iBin                                                          , jBin
+    type            (outputAnalysisTargetDataStandard                  )                                :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="systematicErrorPolynomialCoefficient, *cosmologyParameters_, *cosmologyFunctions_, *darkMatterProfileDMO_, *virialDensityContrast_, *outputAnalysisMolecularRatio_"/>
     !!]
@@ -395,7 +395,7 @@ contains
     call basicWork%timeSet            (cosmologyFunctionsData%cosmicTime(expansionFactor=1.0d0))
     call basicWork%timeLastIsolatedSet(cosmologyFunctionsData%cosmicTime(expansionFactor=1.0d0))
     ! The cosmic hydrogen fraction, f_H,c = (1-Yₚ) Ω_b/Ω_m, as defined by Padmanabhan, Choudhury & Refregier (2016).
-    fractionHydrogenCosmic           =+(1.0d0-heliumByMassPrimordialData)      &
+    fractionHydrogenCosmic           =+(1.0d0-heliumByMassPrimordialData)    &
          &                            *cosmologyParametersData%OmegaBaryon() &
          &                            /cosmologyParametersData%OmegaMatter()
     velocity0Fit                     =+10.0d0**log10Velocity0Fit
@@ -568,9 +568,9 @@ contains
        return
     end if
     indices           =pack([(i,i=1_c_size_t,size(isIncluded,kind=c_size_t))],isIncluded)
-    difference        =+self%meanValue                  (indices        ) &
+    difference        =+self%meanValue                   (indices        ) &
          &             -self%targetData_%valueTarget     (indices        )
-    covarianceCombined=+self%meanCovariance             (indices,indices) &
+    covarianceCombined=+self%meanCovariance              (indices,indices) &
          &             +self%targetData_%covarianceTarget(indices,indices)
     logLikelihood     =Output_Analysis_Log_Likelihood_Normal(difference,covarianceCombined,self%likelihoodNormalize)
     return
