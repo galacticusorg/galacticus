@@ -59,23 +59,23 @@ contains
     !!}
     use :: Error, only : Error_Report
     implicit none
-    double precision, intent(in   ), dimension(:) :: values                    , limitsUpper     , &
-         &                                           limitsLower
-    double precision, intent(  out)               :: mean                      , varianceMean
-    integer         , parameter                   :: countIterationsMaximum=100
-    double precision, parameter                   :: toleranceRelative     =1.0d-12, stepFractionMinimum=1.0d-12
-    double precision, dimension(2  )              :: gradient                  , step                      , &
-         &                                           parameters                , parametersTrial           , &
-         &                                           jacobian
-    double precision, dimension(2,2)              :: hessian                   , covariance
-    double precision                              :: logLikelihood             , logLikelihoodTrial        , &
-         &                                           dispersion                , stepFraction              , &
-         &                                           determinant
-    integer                                       :: countValues               , countLimits               , &
-         &                                           countTotal                , iteration
-    logical                                       :: converged
+    double precision, intent(in   ), dimension(:  ) :: values                        , limitsUpper                , &
+         &                                             limitsLower
+    double precision, intent(  out)                 :: mean                          , varianceMean
+    integer         , parameter                     :: countIterationsMaximum=100
+    double precision, parameter                     :: toleranceRelative     =1.0d-12, stepFractionMinimum=1.0d-12
+    double precision               , dimension(2  ) :: gradient                      , step                       , &
+         &                                             parameters                    , parametersTrial            , &
+         &                                             jacobian
+    double precision               , dimension(2,2) :: hessian                       , covariance
+    double precision                                :: logLikelihood                 , logLikelihoodTrial         , &
+         &                                             dispersion                    , stepFraction               , &
+         &                                             determinant
+    integer                                         :: countValues                   , countLimits                , &
+         &                                             countTotal                    , iteration
+    logical                                         :: converged
 
-    countValues=size(values)
+    countValues=size(values     )
     countLimits=size(limitsUpper)+size(limitsLower)
     countTotal =countValues+countLimits
     if (countValues == 0) call Error_Report('at least one value is required'//{introspection:location})
@@ -96,7 +96,7 @@ contains
        ! Find the Newton-Raphson step, Δ=-H⁻¹g, solving the 2x2 system directly.
        determinant=+hessian(1,1)*hessian(2,2) &
             &      -hessian(1,2)*hessian(2,1)
-       step       =-[                                               &
+       step       =-[                                                    &
             &        +hessian(2,2)*gradient(1)-hessian(1,2)*gradient(2), &
             &        -hessian(2,1)*gradient(1)+hessian(1,1)*gradient(2)  &
             &       ]                                                    &
@@ -118,10 +118,10 @@ contains
        end if
        parameters=parametersTrial
        call evaluate(parameters,logLikelihood,gradient,hessian)
-       if     (                                                                                    &
+       if     (                                                                              &
             &   abs(stepFraction*step(1)) <= toleranceRelative*max(abs(parameters(1)),1.0d0) &
-            &  .and.                                                                           &
-            &   abs(stepFraction*step(2)) <= toleranceRelative*    parameters(2)               &
+            &  .and.                                                                         &
+            &   abs(stepFraction*step(2)) <= toleranceRelative*        parameters(2)         &
             & ) then
           converged=.true.
           exit
@@ -136,7 +136,7 @@ contains
     covariance =-reshape([hessian(2,2),-hessian(2,1),-hessian(1,2),hessian(1,1)],[2,2])/determinant
     jacobian   =[+1.0d0/parameters(2),-parameters(1)/parameters(2)**2]
     varianceMean=+dot_product(jacobian,matmul(covariance,jacobian)) &
-         &       *dble(countTotal  )                                 &
+         &       *dble(countTotal  )                                &
          &       /dble(countTotal-1)
     return
 
@@ -152,9 +152,9 @@ contains
       double precision, intent(  out)                           :: logLikelihood
       double precision, intent(  out), dimension(2  ), optional :: gradient
       double precision, intent(  out), dimension(2,2), optional :: hessian
-      double precision                                          :: gamma       , theta   , &
-           &                                                       residual    , argument, &
-           &                                                       ratioMills  , curvature
+      double precision                                          :: gamma        , theta    , &
+           &                                                       residual     , argument , &
+           &                                                       ratioMills   , curvature
       integer                                                   :: i
 
       gamma        =parameters(1)
@@ -201,9 +201,9 @@ contains
     double precision, intent(in   ) :: x
 
     if (x < 0.0d0) then
-       logNormalCDF=log(0.5d0*erfc_scaled(-x/sqrt(2.0d0)))-0.5d0*x**2
+       logNormalCDF=log(     +0.5d0*erfc_scaled(-x/sqrt(2.0d0)))-0.5d0*x**2
     else
-       logNormalCDF=log(1.0d0-0.5d0*erfc(x/sqrt(2.0d0)))
+       logNormalCDF=log(1.0d0-0.5d0*erfc       (+x/sqrt(2.0d0)))
     end if
     return
   end function logNormalCDF
@@ -217,9 +217,9 @@ contains
     double precision, intent(in   ) :: x
 
     if (x < 0.0d0) then
-       inverseMillsRatio=sqrt(2.0d0/Pi)/erfc_scaled(-x/sqrt(2.0d0))
+       inverseMillsRatio=                 sqrt(2.0d0/Pi)/             erfc_scaled(-x/sqrt(2.0d0))
     else
-       inverseMillsRatio=exp(-0.5d0*x**2)/sqrt(2.0d0*Pi)/(1.0d0-0.5d0*erfc(x/sqrt(2.0d0)))
+       inverseMillsRatio=exp(-0.5d0*x**2)/sqrt(2.0d0*Pi)/(1.0d0-0.5d0*erfc       (+x/sqrt(2.0d0)))
     end if
     return
   end function inverseMillsRatio

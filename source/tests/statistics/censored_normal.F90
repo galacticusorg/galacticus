@@ -50,19 +50,19 @@ program Tests_Statistics_Censored_Normal
   ! 10⁻⁶ in its variance, so the tolerances here are set accordingly. The first sample is log₁₀ of the measured velocity dispersions (in
   ! km/s), and of the largest upper limits, of the galaxies in the lowest stellar mass bin (10^2.5-10^3.5 M☉) of the
   ! localGroupMassVelocityDispersionRelation analysis.
-  call Censored_Normal_Mean(                                                                                                                   &
-       &                    [0.322219294734d0,0.079181246048d0,0.633468455580d0,0.690196080029d0,0.732393759823d0,0.934498451244d0, &
-       &                     0.556302500767d0,1.021189299070d0,0.672097857936d0                                                     ], &
-       &                    [0.892094602690d0,0.301029995664d0,0.531478917042d0,0.342422680822d0,0.544068044350d0                   ], &
-       &                    none                                                                                                     , &
-       &                    mean                                                                                                     , &
-       &                    varianceMean                                                                                               &
+  call Censored_Normal_Mean(                                                                                                          &
+       &                    [0.322219294734d0,0.079181246048d0,0.633468455580d0,0.690196080029d0,0.732393759823d0,0.934498451244d0,   &
+       &                     0.556302500767d0,1.021189299070d0,0.672097857936d0                                                    ], &
+       &                    [0.892094602690d0,0.301029995664d0,0.531478917042d0,0.342422680822d0,0.544068044350d0                  ], &
+       &                    none                                                                                                    , &
+       &                    mean                                                                                                    , &
+       &                    varianceMean                                                                                              &
        &                   )
-  call Assert('upper limits: mean'        ,mean        ,0.4881358670d0  ,relTol=1.0d-6)
-  call Assert('upper limits: variance'    ,varianceMean,9.7568977d-03   ,relTol=1.0d-5)
+  call Assert('upper limits: mean'              ,mean        ,0.4881358670d+0,relTol=1.0d-6)
+  call Assert('upper limits: variance'          ,varianceMean,9.7568977000d-3,relTol=1.0d-5)
   call Censored_Normal_Mean([0.2d0,-0.3d0,0.5d0,0.1d0,-0.1d0,0.4d0],[-0.5d0,0.0d0],[0.6d0],mean,varianceMean)
-  call Assert('upper and lower limits: mean'    ,mean        ,0.0602761417d0  ,relTol=1.0d-6)
-  call Assert('upper and lower limits: variance',varianceMean,3.1366293d-02   ,relTol=1.0d-5)
+  call Assert('upper and lower limits: mean'    ,mean        ,0.0602761417d+0,relTol=1.0d-6)
+  call Assert('upper and lower limits: variance',varianceMean,3.1366293000d-2,relTol=1.0d-5)
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

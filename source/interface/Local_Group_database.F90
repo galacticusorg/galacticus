@@ -357,16 +357,16 @@ contains
     call XML_Get_Elements_By_Tag_Name(propertyElement,'limit',limits)
     do i=0,size(limits)-1
        limitElementCurrent => limits(i)%element
-       if (.not.hasAttribute(limitElementCurrent,'type')         ) cycle
-       if (getAttribute(limitElementCurrent,'type') /= limitType) cycle
+       if (.not.hasAttribute(limitElementCurrent,'type')             ) cycle
+       if (     getAttribute(limitElementCurrent,'type') /= limitType) cycle
        attributeNode => getAttributeNode(limitElementCurrent,'value')
        call extractDataContent(attributeNode,limitValueCurrent)
-       if     (                                                                    &
-            &    .not.associated(limitElement)                                     &
-            &  .or.                                                                &
-            &   (limitType == 'upper' .and. limitValueCurrent > limitValue)        &
-            &  .or.                                                                &
-            &   (limitType == 'lower' .and. limitValueCurrent < limitValue)        &
+       if     (                                                             &
+            &    .not.associated(limitElement)                              &
+            &  .or.                                                         &
+            &   (limitType == 'upper' .and. limitValueCurrent > limitValue) &
+            &  .or.                                                         &
+            &   (limitType == 'lower' .and. limitValueCurrent < limitValue) &
             & ) then
           limitElement => limitElementCurrent
           limitValue   =  limitValueCurrent

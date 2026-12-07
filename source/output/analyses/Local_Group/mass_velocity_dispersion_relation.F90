@@ -189,12 +189,13 @@ contains
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisLocalGroupMassVelocityDispersionRelation` output analysis class for internal use.
     !!}
-    use :: Galactic_Filters                        , only : filterList                                          , galacticFilterAll                         , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                    , &
-          &                                                 galacticFilterSurveyGeometry                        , galacticFilterHighPass                    , enumerationPositionTypeType
+    use :: Galactic_Filters                        , only : filterList                                          , galacticFilterAll                         , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                       , &
+         &                                                  galacticFilterSurveyGeometry                        , galacticFilterHighPass                    , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
     use :: Galactic_Structure_Options              , only : componentTypeAll                                    , massTypeGalactic
-    use :: Interface_Local_Group_DB                , only : comparisonEquals                                    , comparisonLessThan                        , localGroupDB                          , setOperatorIntersection                        , &
-          &                                                 setOperatorRelativeComplement                       , setOperatorUnion                          , attributeUncertainty, attributeLimitUpper, attributeLimitLower
+    use :: Interface_Local_Group_DB                , only : comparisonEquals                                    , comparisonLessThan                        , localGroupDB                          , setOperatorIntersection                           , &
+         &                                                  setOperatorRelativeComplement                       , setOperatorUnion                          , attributeUncertainty                  , attributeLimitUpper                               , &
+         &                                                  attributeLimitLower
     use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                    , nodePropertyExtractorVelocityDispersion   , nodePropertyExtractorScalarizer
     use :: Numerical_Comparison                    , only : Values_Agree
     use :: Numerical_Constants_Astronomical        , only : massSolar
@@ -209,61 +210,61 @@ contains
     use :: Output_Times                            , only : outputTimesClass
     use :: Statistics_Censored_Normal              , only : Censored_Normal_Mean
     implicit none
-    type            (outputAnalysisLocalGroupMassVelocityDispersionRelation)                                :: self
-    integer                                                                 , intent(in   )                 :: covarianceBinomialBinsPerDecade
-    double precision                                                        , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                                 , &
-         &                                                                                                     randomErrorMinimum                                         , randomErrorMaximum
-    double precision                                                        , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient                              , &
-         &                                                                                                     velocityDispersionSystematicErrorPolynomialCoefficient
-    type            (enumerationPositionTypeType                           ), intent(in   )                 :: positionType
-    class           (outputTimesClass                                      ), intent(inout), target         :: outputTimes_
-    class           (darkMatterHaloScaleClass                              ), intent(in   ), target         :: darkMatterHaloScale_
-    class           (cosmologyParametersClass                              ), intent(in   ), target         :: cosmologyParameters_
-    type            (nodePropertyExtractorMassStellar                      )               , pointer        :: nodePropertyExtractor_
-    type            (nodePropertyExtractorScalarizer                       )               , pointer        :: outputAnalysisWeightPropertyScalarizer_
-    type            (nodePropertyExtractorVelocityDispersion               )               , pointer        :: outputAnalysisWeightPropertyExtractor_
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial       )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_           , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
-    type            (outputAnalysisPropertyOperatorLog10                   )               , pointer        :: outputAnalysisPropertyOperatorLog10_                       , outputAnalysisWeightPropertyOperatorLog10_
-    type            (outputAnalysisPropertyOperatorSequence                )               , pointer        :: outputAnalysisPropertyOperator_                            , outputAnalysisWeightPropertyOperator_
-    type            (outputAnalysisPropertyOperatorAntiLog10               )               , pointer        :: outputAnalysisPropertyUnoperator_
-    type            (outputAnalysisWeightOperatorSubsampling               )               , pointer        :: outputAnalysisWeightOperator_
-    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial   )               , pointer        :: outputAnalysisDistributionOperator_
-    type            (surveyGeometryFullSky                                 )               , pointer        :: surveyGeometry_
-    type            (galacticFilterHaloNotIsolated                         )               , pointer        :: galacticFilterHaloNotIsolated_
-    type            (galacticFilterHostMassRange                           )               , pointer        :: galacticFilterHostMassRange_
-    type            (galacticFilterSurveyGeometry                          )               , pointer        :: galacticFilterSurveyGeometry_
-    type            (galacticFilterHighPass                                )               , pointer        :: galacticFilterHighPass_
-    type            (galacticFilterAll                                     )               , pointer        :: galacticFilter_
-    type            (filterList                                            )               , pointer        :: filters_
-    type            (propertyOperatorList                                  )               , pointer        :: operators_                                                  , weightPropertyOperators_
-    integer                                                                 , allocatable  , dimension(:  ) :: countTarget
-    integer         (c_size_t                                              ), allocatable  , dimension(:  ) :: binTarget
-    logical                                                                 , allocatable  , dimension(:  ) :: isInBin                                                     , isPresentVelocityDispersionsLimitsUpper                                    , &
-         &                                                                                                     isPresentVelocityDispersionsLimitsLower
-    double precision                                                        , allocatable  , dimension(:  ) :: velocityDispersionsLimitsUpperTarget                                  , velocityDispersionsLimitsLowerTarget
-    logical                                                                 , allocatable  , dimension(:  ) :: isPresentMasses                                             , isPresentVelocityDispersions                                     , &
-         &                                                                                                     isPresentVelocityDispersionsUncertainties
-    double precision                                                        , allocatable  , dimension(:  ) :: masses                                                      , massesTarget                                                     , &
-         &                                                                                                     velocityDispersionsTarget                                   , functionValueTarget                                              , &
-         &                                                                                                     velocityDispersionsUncertaintiesTarget                      , functionVarianceMeasurementTarget                                , &
-         &                                                                                                     functionVarianceSampleTarget                                , functionValueTargetNonZero                                       , &
-         &                                                                                                     massesNonZero
-    double precision                                                        , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget                                         , &
-         &                                                                                                     functionCovarianceTargetNonZero
-    double precision                                                        , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d+0   , &
-         &                                                                                                     velocityDispersionErrorPolynomialZeroPoint      =+1.0d+0    , covarianceLarge                                      = 1.00d+0   , &
-         &                                                                                                     velocityDispersionUndefined                     =+1.3d+0    , toleranceRelative                                    = 1.00d-2   , &
-         &                                                                                                     velocityDispersionMinimum                       =+1.0d-3
-    integer         (c_size_t                                              ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
-    double precision                                                        , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d+9   , &
-         &                                                                                                     radiusOuter                                     =+3.0d-1    , velocityDispersionUncertaintyDefault                 = 0.25d+0
-    logical                                                                 , parameter                     :: likelihoodNormalize                             =.false.
-    integer         (c_size_t                                              )                                :: i                                                           , j                                                                , &
-         &                                                                                                     bufferCount                                                 , binCountNonZero
-    type            (localGroupDB                                          )                                :: localGroupDB_
-    double precision                                                                                        :: massesWidthBin
-    type            (varying_string                                        )               , dimension(1)   :: radiusSpecifier
-    type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
+    type            (outputAnalysisLocalGroupMassVelocityDispersionRelation )                                :: self
+    integer                                                                  , intent(in   )                 :: covarianceBinomialBinsPerDecade
+    double precision                                                         , intent(in   )                 :: covarianceBinomialMassHaloMinimum                           , covarianceBinomialMassHaloMaximum                                , &
+         &                                                                                                      randomErrorMinimum                                          , randomErrorMaximum
+    double precision                                                         , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                            , systematicErrorPolynomialCoefficient                             , &
+         &                                                                                                      velocityDispersionSystematicErrorPolynomialCoefficient
+    type            (enumerationPositionTypeType                            ), intent(in   )                 :: positionType
+    class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
+    class           (darkMatterHaloScaleClass                               ), intent(in   ), target         :: darkMatterHaloScale_
+    class           (cosmologyParametersClass                               ), intent(in   ), target         :: cosmologyParameters_
+    type            (nodePropertyExtractorMassStellar                       )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorScalarizer                        )               , pointer        :: outputAnalysisWeightPropertyScalarizer_
+    type            (nodePropertyExtractorVelocityDispersion                )               , pointer        :: outputAnalysisWeightPropertyExtractor_
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_         , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
+    type            (outputAnalysisPropertyOperatorLog10                    )               , pointer        :: outputAnalysisPropertyOperatorLog10_                        , outputAnalysisWeightPropertyOperatorLog10_
+    type            (outputAnalysisPropertyOperatorSequence                 )               , pointer        :: outputAnalysisPropertyOperator_                             , outputAnalysisWeightPropertyOperator_
+    type            (outputAnalysisPropertyOperatorAntiLog10                )               , pointer        :: outputAnalysisPropertyUnoperator_
+    type            (outputAnalysisWeightOperatorSubsampling                )               , pointer        :: outputAnalysisWeightOperator_
+    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer        :: outputAnalysisDistributionOperator_
+    type            (surveyGeometryFullSky                                  )               , pointer        :: surveyGeometry_
+    type            (galacticFilterHaloNotIsolated                          )               , pointer        :: galacticFilterHaloNotIsolated_
+    type            (galacticFilterHostMassRange                            )               , pointer        :: galacticFilterHostMassRange_
+    type            (galacticFilterSurveyGeometry                           )               , pointer        :: galacticFilterSurveyGeometry_
+    type            (galacticFilterHighPass                                 )               , pointer        :: galacticFilterHighPass_
+    type            (galacticFilterAll                                      )               , pointer        :: galacticFilter_
+    type            (filterList                                             )               , pointer        :: filters_
+    type            (propertyOperatorList                                   )               , pointer        :: operators_                                                  , weightPropertyOperators_
+    integer                                                                  , allocatable  , dimension(:  ) :: countTarget
+    integer         (c_size_t                                               ), allocatable  , dimension(:  ) :: binTarget
+    logical                                                                  , allocatable  , dimension(:  ) :: isInBin                                                     , isPresentVelocityDispersionsLimitsUpper                          , &
+         &                                                                                                      isPresentVelocityDispersionsLimitsLower
+    double precision                                                         , allocatable  , dimension(:  ) :: velocityDispersionsLimitsUpperTarget                                  , velocityDispersionsLimitsLowerTarget
+    logical                                                                  , allocatable  , dimension(:  ) :: isPresentMasses                                             , isPresentVelocityDispersions                                     , &
+         &                                                                                                      isPresentVelocityDispersionsUncertainties
+    double precision                                                         , allocatable  , dimension(:  ) :: masses                                                      , massesTarget                                                     , &
+         &                                                                                                      velocityDispersionsTarget                                   , functionValueTarget                                              , &
+         &                                                                                                      velocityDispersionsUncertaintiesTarget                      , functionVarianceMeasurementTarget                                , &
+         &                                                                                                      functionVarianceSampleTarget                                , functionValueTargetNonZero                                       , &
+         &                                                                                                      massesNonZero
+    double precision                                                         , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget                                         , &
+         &                                                                                                      functionCovarianceTargetNonZero
+    double precision                                                         , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d+0   , &
+         &                                                                                                      velocityDispersionErrorPolynomialZeroPoint      =+1.0d+0    , covarianceLarge                                      = 1.00d+0   , &
+         &                                                                                                      velocityDispersionUndefined                     =+1.3d+0    , toleranceRelative                                    = 1.00d-2   , &
+         &                                                                                                      velocityDispersionMinimum                       =+1.0d-3
+    integer         (c_size_t                                               ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
+    double precision                                                         , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d+9   , &
+         &                                                                                                      radiusOuter                                     =+3.0d-1    , velocityDispersionUncertaintyDefault                 = 0.25d+0
+    logical                                                                  , parameter                     :: likelihoodNormalize                             =.false.
+    integer         (c_size_t                                               )                                :: i                                                           , j                                                                , &
+         &                                                                                                      bufferCount                                                 , binCountNonZero
+    type            (localGroupDB                                           )                                :: localGroupDB_
+    double precision                                                                                         :: massesWidthBin
+    type            (varying_string                                         )               , dimension(1  ) :: radiusSpecifier
+    type            (outputAnalysisTargetDataStandard                       )                                :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="*outputTimes_, *darkMatterHaloScale_, *cosmologyParameters_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, velocityDispersionSystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType"/>
     !!]
@@ -284,14 +285,14 @@ contains
     call localGroupDB_%getProperty('massStellar'              ,massesTarget                          ,isPresentMasses                                                        )
     call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsTarget             ,isPresentVelocityDispersions                                           )
     call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsUncertaintiesTarget,isPresentVelocityDispersionsUncertainties,attributeUncertainty         )
-    call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsLimitsUpperTarget,isPresentVelocityDispersionsLimitsUpper,attributeLimitUpper)
-    call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsLimitsLowerTarget,isPresentVelocityDispersionsLimitsLower,attributeLimitLower)
+    call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsLimitsUpperTarget  ,isPresentVelocityDispersionsLimitsUpper  ,attributeLimitUpper          )
+    call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsLimitsLowerTarget  ,isPresentVelocityDispersionsLimitsLower  ,attributeLimitLower          )
     ! Convert velocity dispersions to logarithmic values.
     where (isPresentVelocityDispersions .and. isPresentVelocityDispersionsUncertainties)
        velocityDispersionsUncertaintiesTarget=velocityDispersionsUncertaintiesTarget/velocityDispersionsTarget/log(10.0d0)
     end where
     where (isPresentVelocityDispersions)
-       velocityDispersionsTarget             =log10(velocityDispersionsTarget)
+       velocityDispersionsTarget           =log10(velocityDispersionsTarget           )
     end where
     where (isPresentVelocityDispersionsLimitsUpper)
        velocityDispersionsLimitsUpperTarget=log10(velocityDispersionsLimitsUpperTarget)
@@ -338,12 +339,12 @@ contains
        isInBin       =binTarget == j .and. isPresentVelocityDispersions
        countTarget(j)=count(isInBin)
        if (countTarget(j) == 0) cycle
-       call Censored_Normal_Mean(                                                                                                 &
-            &                    pack(velocityDispersionsTarget           ,isInBin                                                          ), &
+       call Censored_Normal_Mean(                                                                                                                                                 &
+            &                    pack(velocityDispersionsTarget           ,isInBin                                                                                             ), &
             &                    pack(velocityDispersionsLimitsUpperTarget,binTarget == j .and. .not.isPresentVelocityDispersions .and. isPresentVelocityDispersionsLimitsUpper), &
             &                    pack(velocityDispersionsLimitsLowerTarget,binTarget == j .and. .not.isPresentVelocityDispersions .and. isPresentVelocityDispersionsLimitsLower), &
-            &                    functionValueTarget         (j)                                                                , &
-            &                    functionVarianceSampleTarget(j)                                                                  &
+            &                    functionValueTarget         (j)                                                                                                                , &
+            &                    functionVarianceSampleTarget(j)                                                                                                                  &
             &                   )
        functionVarianceMeasurementTarget(j  )=+sum (pack(velocityDispersionsUncertaintiesTarget,isInBin)**2) &
             &                                 /dble(countTarget(j))**2
