@@ -200,16 +200,16 @@ contains
     Return the specific angular momentum of cooling gas in the constantRotation model.
     !!}
     use :: Error                     , only : Error_Report
-    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentHotHalo, nodeComponentSpin, treeNode
+    use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentCGM, nodeComponentSpin, treeNode
     use :: Mass_Distributions        , only : massDistributionClass
-    use :: Galactic_Structure_Options, only : componentTypeHotHalo , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
     implicit none
     class           (coolingSpecificAngularMomentumConstantRotation), intent(inout) :: self
     type            (treeNode                                      ), intent(inout) :: node
     double precision                                                , intent(in   ) :: radius
     class           (nodeComponentBasic                            ), pointer       :: basic
     class           (nodeComponentSpin                             ), pointer       :: spin
-    class           (nodeComponentHotHalo                          ), pointer       :: hotHalo
+    class           (nodeComponentCGM                              ), pointer       :: CGM
     class           (massDistributionClass                         ), pointer       :: massDistribution_
     double precision                                                                :: angularMomentumSpecificMean, normalizationRotation
 
@@ -229,9 +229,9 @@ contains
                &                         /basic              %mass ()
        case (angularMomentumSourceHotGas    %ID)
           ! Compute mean specific angular momentum from the hot halo component.
-          hotHalo => node%hotHalo()
-          angularMomentumSpecificMean=+hotHalo%angularMomentum() &
-               &                      /hotHalo%mass           ()
+          CGM => node%CGM()
+          angularMomentumSpecificMean=+CGM%angularMomentum() &
+               &                      /CGM%mass           ()
        case default
           angularMomentumSpecificMean=0.0d0
           call Error_Report('unknown profile type'//{introspection:location})
@@ -239,17 +239,17 @@ contains
        ! Compute the rotation normalization.
        select case (self%sourceNormalizationRotation      %ID)
        case (angularMomentumSourceDarkMatter%ID)
-          massDistribution_     =>  self             %darkMatterProfileDMO_%get                (node                                                                                         )
-          normalizationRotation =  +massDistribution_                      %densityRadialMoment(moment       =2.0d0               ,radiusMaximum=self%darkMatterHaloScale_%radiusVirial(node)) &
-               &                   /massDistribution_                      %densityRadialMoment(moment       =3.0d0               ,radiusMaximum=self%darkMatterHaloScale_%radiusVirial(node))
+          massDistribution_     =>  self             %darkMatterProfileDMO_%get                (node                                                                                     )
+          normalizationRotation =  +massDistribution_                      %densityRadialMoment(moment       =2.0d0           ,radiusMaximum=self%darkMatterHaloScale_%radiusVirial(node)) &
+               &                   /massDistribution_                      %densityRadialMoment(moment       =3.0d0           ,radiusMaximum=self%darkMatterHaloScale_%radiusVirial(node))
           !![
 	  <objectDestructor name="massDistribution_"/>
           !!]          
        case (angularMomentumSourceHotGas    %ID)
-          hotHalo               =>  node                                   %hotHalo            (                                                                                             )
-          massDistribution_     =>  node                                   %massDistribution   (componentType=componentTypeHotHalo,massType     =massTypeGaseous                             )
-          normalizationRotation =  +massDistribution_                      %densityRadialMoment(moment       =2.0d0               ,radiusMaximum=hotHalo                  %outerRadius (    )) &
-               &                   /massDistribution_                      %densityRadialMoment(moment       =3.0d0               ,radiusMaximum=hotHalo                  %outerRadius (    ))
+          CGM                   =>  node                                   %CGM                (                                                                                         )
+          massDistribution_     =>  node                                   %massDistribution   (componentType=componentTypeCGM,massType     =massTypeGaseous                             )
+          normalizationRotation =  +massDistribution_                      %densityRadialMoment(moment       =2.0d0           ,radiusMaximum=CGM                      %outerRadius (    )) &
+               &                   /massDistribution_                      %densityRadialMoment(moment       =3.0d0           ,radiusMaximum=CGM                      %outerRadius (    ))
           !![
 	  <objectDestructor name="massDistribution_"/>
           !!]          
@@ -266,17 +266,17 @@ contains
        ! Return the computed value.
        if (self%useInteriorMean) then
           ! Find the specific angular momentum interior to the specified radius.
-          massDistribution_                       =>  node             %massDistribution               (componentType=componentTypeHotHalo,massType     =massTypeGaseous)
-          constantRotationAngularMomentumSpecific =  +self             %angularMomentumSpecificPrevious                                                                   &
-               &                                     *massDistribution_%densityRadialMoment            (moment       =3.0d0               ,radiusMaximum=radius         ) &
-               &                                     /massDistribution_%densityRadialMoment            (moment       =2.0d0               ,radiusMaximum=radius         )
+          massDistribution_                       =>  node             %massDistribution               (componentType=componentTypeCGM,massType     =massTypeGaseous)
+          constantRotationAngularMomentumSpecific =  +self             %angularMomentumSpecificPrevious                                                               &
+               &                                     *massDistribution_%densityRadialMoment            (moment       =3.0d0           ,radiusMaximum=radius         ) &
+               &                                     /massDistribution_%densityRadialMoment            (moment       =2.0d0           ,radiusMaximum=radius         )
           !![
 	  <objectDestructor name="massDistribution_"/>
           !!]          
        else
           ! Find the specific angular momentum at the specified radius.
-          constantRotationAngularMomentumSpecific =  +self             %angularMomentumSpecificPrevious                                                                   &
-               &                                     *                                                                                                   radius
+          constantRotationAngularMomentumSpecific =  +self             %angularMomentumSpecificPrevious                                                               &
+               &                                     *                                                                                               radius
        end if
     else
        ! Radius is non-positive - return zero.

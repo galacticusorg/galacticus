@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <parameters formatVersion="2" version="0.9.4">
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <lastModified/>
 
@@ -123,7 +123,7 @@
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="null"/>
   <componentSpin value="vector"/>
@@ -193,7 +193,7 @@
   </satelliteMergingTimescales>
 
   <!-- Disable all baryonic physics -->
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
   <accretionHalo value="zero"/>
   <mergerRemnantSize value="null"/>
   <satelliteTidalField value="null"/>

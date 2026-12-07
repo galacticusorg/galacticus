@@ -46,7 +46,7 @@ os.chdir(root)
 
 directory = 'testSuite/outputs/emulatorParity'
 # The varied parameters, and their (uniform) priors.
-parametersVaried = [('hotHaloOutflowReincorporation/multiplier', (1.0, 10.0)),
+parametersVaried = [('circumgalacticMediumOutflowReincorporation/multiplier', (1.0, 10.0)),
                     ('progenitorMassFunctionParameters/errorAmplitude', (0.05, 0.3))]
 countDesign = 4
 # The analyses: the label, the bins (in log10 stellar mass), and the target data.

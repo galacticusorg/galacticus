@@ -181,7 +181,7 @@ def _find_constructor(function_nodes, label, implementation_count):
 
 # A local parameter handle is bound to a nested element via
 #   <var> = <something>%subParameters('elementName' [, ...])
-# e.g. `subParameters = parameters%subParameters('componentHotHalo')` or
+# e.g. `subParameters = parameters%subParameters('componentCGM')` or
 # `parametersMassDefinitions = parameters%subParameters('massDefinitions')`.
 _SUBPARAMETERS_RE = re.compile(
     r"(\w+)\s*=\s*[\w%]+%subParameters\s*\(\s*['\"]([^'\"]+)['\"]")
