@@ -1,0 +1,51 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameter file used by tests.cooling_radius_simple_instances.exe, which checks that the cooling radius growth rate computed by
+     one instance of the simple cooling radius class is unaffected by another instance computing a cooling radius for a different
+     node in between.
+
+     Compton cooling off the cosmic microwave background is included alongside collisional ionization equilibrium cooling, so that
+     the density dependence of the cooling function (and hence the cooling radius growth rate) depends on the metallicity of the
+     gas. With collisional ionization equilibrium cooling alone the cooling rate per unit volume scales as density squared at any
+     metallicity, and, as the hot halo is isothermal, the growth rate would then not depend on the gas composition. -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="1d860eb8200cebe15f3fc653a1a7838c55aa20bc" time="2026-12-05T18:40:54"/>
+
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="67.36"  />
+    <OmegaMatter     value="0.3153" />
+    <OmegaDarkEnergy value="0.6847" />
+    <OmegaBaryon     value="0.0493" />
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
+  <cosmologyFunctions value="matterLambda"/>
+
+  <virialDensityContrast value="fixed">
+    <densityContrastValue value="200.0"/>
+    <densityType          value="mean" />
+  </virialDensityContrast>
+  <darkMatterHaloScale value="virialDensityContrastDefinition"/>
+
+  <componentBasic   value="standard"/>
+  <componentCGM value="standard">
+    <circumgalacticMediumMassDistribution value="betaProfile">
+      <beta value="0.666666666666666667"/>
+      <circumgalacticMediumCoreRadius value="virialFraction">
+        <coreRadiusOverVirialRadius value="0.3"/>
+      </circumgalacticMediumCoreRadius>
+    </circumgalacticMediumMassDistribution>
+    <circumgalacticMediumTemperatureProfile value="virial"/>
+  </componentCGM>
+
+  <coolingFunction value="summation">
+    <coolingFunction value="atomicCIECloudy"/>
+    <coolingFunction value="CMBCompton"     />
+  </coolingFunction>
+  <chemicalState   value="atomicCIECloudy"/>
+  <coolingTime     value="simple">
+    <degreesOfFreedom value="3.0"/>
+  </coolingTime>
+  <coolingTimeAvailable value="whiteFrenk1991">
+    <ageFactor value="0.0"/>
+  </coolingTimeAvailable>
+</parameters>

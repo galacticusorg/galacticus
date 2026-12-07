@@ -22,27 +22,28 @@ An implementation of the hot halo outflow reincorporation class which gives zero
 !!}
 
   !![
-  <hotHaloOutflowReincorporation name="hotHaloOutflowReincorporationZero" docformat="rst">
+  <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationZero" docformat="rst">
    <description>
    An implementation of the hot halo outflow reincorporation class which gives zero reincorporation rate.
    </description>
-  </hotHaloOutflowReincorporation>
+  </circumgalacticMediumOutflowReincorporation>
   !!]
-  type, extends(hotHaloOutflowReincorporationClass) :: hotHaloOutflowReincorporationZero
+  type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationZero
      !!{RST
      An implementation of the hot halo outflow reincorporation class which gives zero reincorporation rate.
      !!}
      private
    contains
      procedure :: rate => zeroRate
-  end type hotHaloOutflowReincorporationZero
+  end type circumgalacticMediumOutflowReincorporationZero
 
-  interface hotHaloOutflowReincorporationZero
+  interface circumgalacticMediumOutflowReincorporationZero
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloOutflowReincorporationZero` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationZero` hot halo outflow reincorporation
+     class.
      !!}
      module procedure zeroConstructorParameters
-  end interface hotHaloOutflowReincorporationZero
+  end interface circumgalacticMediumOutflowReincorporationZero
 
 contains
 
@@ -52,10 +53,10 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type(hotHaloOutflowReincorporationZero)                :: self
-    type(inputParameters                  ), intent(inout) :: parameters
+    type(circumgalacticMediumOutflowReincorporationZero)                :: self
+    type(inputParameters                               ), intent(inout) :: parameters
 
-    self=hotHaloOutflowReincorporationZero()
+    self=circumgalacticMediumOutflowReincorporationZero()
     !![
     <inputParametersValidate source="parameters"/>
     !!]
@@ -67,8 +68,8 @@ contains
     Return the rate of mass reincorporation for outflowed gas in the hot halo.
     !!}
     implicit none
-    class(hotHaloOutflowReincorporationZero), intent(inout) :: self
-    type (treeNode                         ), intent(inout) :: node
+    class(circumgalacticMediumOutflowReincorporationZero), intent(inout) :: self
+    type (treeNode                                      ), intent(inout) :: node
     !$GLC attributes unused :: self, node
 
     zeroRate=0.0d0

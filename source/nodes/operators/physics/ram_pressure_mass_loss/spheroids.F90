@@ -103,7 +103,7 @@ contains
     !!{RST
     Perform ram pressure stripping-induced in a spheroid.
     !!}
-    use :: Galacticus_Nodes    , only : propertyInactive, nodeComponentSpheroid, nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : propertyInactive, nodeComponentSpheroid, nodeComponentCGM
     use :: Abundances_Structure, only : operator(*)
     implicit none
     class           (nodeOperatorRamPressureMassLossSpheroids), intent(inout), target  :: self
@@ -112,7 +112,7 @@ contains
     procedure       (interruptTask                           ), intent(inout), pointer :: functionInterrupt
     integer                                                   , intent(in   )          :: propertyType
     class           (nodeComponentSpheroid                   )               , pointer :: spheroid
-    class           (nodeComponentHotHalo                    )               , pointer :: hotHalo
+    class           (nodeComponentCGM                        )               , pointer :: CGM
     double precision                                                                   :: massLossRate
 
     ! Do nothing during inactive property solving.
@@ -121,13 +121,13 @@ contains
     if (spheroid%massGas() <= 0.0d0   ) return
     massLossRate=self%ramPressureStripping_%rateMassLoss(spheroid)
     if (massLossRate       <= 0.0d0   ) return
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     call spheroid%                  massGasRate(-massLossRate                                                                       )
     call spheroid%          angularMomentumRate(-massLossRate*spheroid%angularMomentum()/(spheroid%massGas()+spheroid%massStellar()))
     call spheroid%            abundancesGasRate(-massLossRate*spheroid%abundancesGas  ()/ spheroid%massGas()                        )
-    call hotHalo %           outflowingMassRate(+massLossRate                                                                       )
-    call hotHalo %outflowingAngularMomentumRate(+massLossRate*spheroid%angularMomentum()/(spheroid%massGas()+spheroid%massStellar()))
-    call hotHalo %     outflowingAbundancesRate(+massLossRate*spheroid%abundancesGas  ()/ spheroid%massGas()                        )
+    call CGM     %           outflowingMassRate(+massLossRate                                                                       )
+    call CGM     %outflowingAngularMomentumRate(+massLossRate*spheroid%angularMomentum()/(spheroid%massGas()+spheroid%massStellar()))
+    call CGM     %     outflowingAbundancesRate(+massLossRate*spheroid%abundancesGas  ()/ spheroid%massGas()                        )
     return
   end subroutine ramPressureMassLossSpheroidsDifferentialEvolution
 

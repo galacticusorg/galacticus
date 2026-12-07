@@ -7,7 +7,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
 
   <verbosityLevel value="standard"/>
@@ -27,7 +27,7 @@
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSatellite value="orbiting"/>
   <componentSpheroid value="null"/>
   <componentSpin value="vector"/>
@@ -239,11 +239,11 @@
   </accretionHalo>
 
   <!-- Hot halo gas cooling model options -->
-  <hotHaloMassDistribution value="null"/>
-  <hotHaloTemperatureProfile value="virial"/>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  <circumgalacticMediumMassDistribution value="null"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.3"/>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   <coolingSpecificAngularMomentum value="constantRotation">
     <sourceAngularMomentumSpecificMean value="hotGas"/>
     <sourceNormalizationRotation value="hotGas"/>

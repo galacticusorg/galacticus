@@ -44,4 +44,16 @@
        and on the default burst criterion, which changed from bulge-to-total to the satellite-to-central mass ratio. -->
   <mergerMassMovements value="baugh2005"/>
 
+  <!-- Hot halo parameters and labels, renamed to circumgalactic medium. Implementations whose names were shortened are included. -->
+  <hotHaloOutflowReincorporation value="velocityMaximumScaling">
+    <timeScale value="1.0"/>
+  </hotHaloOutflowReincorporation>
+  <hotHaloRamPressureTimescale value="ramPressureAcceleration"/>
+  <nodePropertyExtractor value="densityProfile">
+    <radiusSpecifiers value="hotHaloOuterRadius:all:dark:0.9 radius:hotHalo:gaseous:0.1 radius:coldHalo:gaseous:0.1"/>
+  </nodePropertyExtractor>
+  <modelParameter value="active">
+    <name value="hotHaloOutflowReincorporation/timeScale"/>
+  </modelParameter>
+
 <componentHotHalo value="standard"/></parameters>
