@@ -283,7 +283,9 @@ module Cosmology_Functions
    </method>
    <method name="comovingVolumeElementRedshift" >
     <description>
-    Returns the differential comoving volume element :math:`\mathrm{d}V/\mathrm{d}z = D_\mathrm{M}^2(t) \mathrm{c} H^{-1}(t)` (where :math:`D_\mathrm{M}` is the transverse comoving distance to time :math:`t` and :math:`H(t)` is the Hubble parameter at that time) for unit solid angle at the specified ``time``.
+    Returns the differential comoving volume element :math:`\mathrm{d}V/\mathrm{d}z = D_\mathrm{M}^2(t) \mathrm{c} H^{-1}(t)`
+    (where :math:`D_\mathrm{M}` is the transverse comoving distance to time :math:`t` and :math:`H(t)` is the Hubble parameter at
+    that time) for unit solid angle at the specified ``time``.
     </description>
     <type>double precision</type>
     <pass>yes</pass>
@@ -293,7 +295,9 @@ module Cosmology_Functions
    </method>
    <method name="comovingVolumeElementTime" >
     <description>
-    Returns the differential comoving volume element :math:`\mathrm{d}V/\mathrm{d}t = D_\mathrm{M}^2(t) \mathrm{c} / a(t)` (where :math:`D_\mathrm{M}` is the transverse comoving distance to time :math:`t` and :math:`a(t)` is the expansion factor at that time) for unit solid angle at the specified ``time``.
+    Returns the differential comoving volume element :math:`\mathrm{d}V/\mathrm{d}t = D_\mathrm{M}^2(t) \mathrm{c} / a(t)` (where
+    :math:`D_\mathrm{M}` is the transverse comoving distance to time :math:`t` and :math:`a(t)` is the expansion factor at that
+    time) for unit solid angle at the specified ``time``.
     </description>
     <type>double precision</type>
     <pass>yes</pass>

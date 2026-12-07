@@ -21,11 +21,11 @@
 
 program Tests_Comoving_Distance
   !!{RST
-  Tests comoving distance calculations for various universes. Distances calculated using Python `implementation <http://www.astro.ucla.edu/~wright/CC.python>`_ of Ned Wright's cosmology calculator,
-  except those for the closed universe and the transverse comoving distances (and the angular diameter distances between two
-  redshifts), which were computed by direct numerical integration of :math:`\chi = D_\mathrm{H} \int_0^z \mathrm{d}z^\prime/E(z^\prime)`
-  followed by the transformations to transverse comoving distance and to angular diameter distance given by :cite:`hogg_distance_1999`
-  (equations 16 and 19).
+  Tests comoving distance calculations for various universes. Distances calculated using Python `implementation
+  <http://www.astro.ucla.edu/~wright/CC.python>`_ of Ned Wright's cosmology calculator, except those for the closed universe and
+  the transverse comoving distances (and the angular diameter distances between two redshifts), which were computed by direct
+  numerical integration of :math:`\chi = D_\mathrm{H} \int_0^z \mathrm{d}z^\prime/E(z^\prime)` followed by the transformations to
+  transverse comoving distance and to angular diameter distance given by :cite:`hogg_distance_1999` (equations 16 and 19).
   !!}
   use :: Cosmology_Functions             , only : cosmologyFunctions       , cosmologyFunctionsClass, cosmologyFunctionsMatterLambda, cosmologyFunctionsStaticUniverse
   use :: Cosmology_Functions_Options     , only : distanceTypeComoving
@@ -45,17 +45,17 @@ program Tests_Comoving_Distance
   double precision                                  , dimension(8), target    :: distanceTransverseClosed               =[2.9429542d0,23.6113806d0,44.4608779d0,61.4225143d0,72.1043867d0, 77.4979797d0, 80.0486366d0,  81.5394928d0]
   ! Angular diameter distances from z=1 to z=3 (Hogg 1999, equation 19).
   double precision                                                , parameter :: distanceAngularRelativeEdS             =3.1044526d0, distanceAngularRelativeOpen=4.3229730d0, distanceAngularRelativeCosmologicalConstant=5.3407491d0
-  double precision                                  , dimension(:), pointer   :: distance_                                            , distanceTransverse_
+  double precision                                  , dimension(:), pointer   :: distance_                                                                                                                                           , distanceTransverse_
   class           (cosmologyFunctionsClass         )              , pointer   :: cosmologyFunctions_
-  type            (cosmologyParametersSimple       )                          :: cosmologyParametersCosmologicalConstant                                                                                                             , cosmologyParametersOpen, &
+  type            (cosmologyParametersSimple       )                          :: cosmologyParametersCosmologicalConstant                                                                                                             , cosmologyParametersOpen  , &
        &                                                                         cosmologyParametersEdS                                                                                                                              , cosmologyParametersClosed
-  type            (cosmologyFunctionsMatterLambda  )              , target    :: cosmologyFunctionsCosmologicalConstant                                                                                                              , cosmologyFunctionsOpen , &
+  type            (cosmologyFunctionsMatterLambda  )              , target    :: cosmologyFunctionsCosmologicalConstant                                                                                                              , cosmologyFunctionsOpen   , &
        &                                                                         cosmologyFunctionsEdS                                                                                                                               , cosmologyFunctionsClosed
   type            (cosmologyFunctionsStaticUniverse)              , target    :: cosmologyFunctionsStatic
   character       (len=1024                        )                          :: message
   integer                                                                     :: i                                                                                                                                                   , iExpansion
-  double precision                                                            :: distance                                                                                                                                            , distanceModulus        , &
-       &                                                                         time                                                                                                                                                , timeLookup             , &
+  double precision                                                            :: distance                                                                                                                                            , distanceModulus          , &
+       &                                                                         time                                                                                                                                                , timeLookup               , &
        &                                                                         distanceAngularRelative                                                                                                                             , timeOrigin
 
   ! Set verbosity level.

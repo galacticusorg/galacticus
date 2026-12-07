@@ -1189,7 +1189,7 @@ contains
     ! Below this magnitude of Ωₖ(χ/D_H)² the series expansion of sinh(x)/x (or sin(x)/x) is used. Truncated after its x⁶ term,
     ! the series is then accurate to better than 3×10⁻¹⁸, below double precision.
     double precision                                , parameter     :: curvatureTermSeriesMaximum=1.0d-3
-    double precision                                                :: distanceHubble                 , OmegaCurvature, &
+    double precision                                                :: distanceHubble                   , OmegaCurvature, &
          &                                                             curvatureTerm
 
     OmegaCurvature=+self%cosmologyParameters_%OmegaCurvature()
@@ -1206,37 +1206,37 @@ contains
     if (abs(curvatureTerm) < curvatureTermSeriesMaximum) then
        ! Use the series expansion. This is used for flat universes (Ωₖ=0, for which it returns χ exactly) and for small
        ! distances, where evaluating sinh(x)/x (or sin(x)/x) directly would lose precision.
-       distanceTransverse=+distanceComoving               &
-            &             *(                              &
-            &               +1.0d0                        &
-            &               +curvatureTerm/ 6.0d0         &
-            &               *(                            &
-            &                 +1.0d0                      &
-            &                 +curvatureTerm/20.0d0       &
-            &                 *(                          &
-            &                   +1.0d0                    &
-            &                   +curvatureTerm/42.0d0     &
-            &                  )                          &
-            &                )                            &
+       distanceTransverse=+distanceComoving            &
+            &             *(                           &
+            &               +    1.0d0                 &
+            &               +    curvatureTerm/ 6.0d0  &
+            &               *(                         &
+            &                 +  1.0d0                 &
+            &                 +  curvatureTerm/20.0d0  &
+            &                 *(                       &
+            &                   +1.0d0                 &
+            &                   +curvatureTerm/42.0d0  &
+            &                  )                       &
+            &                )                         &
             &              )
     else if (OmegaCurvature > 0.0d0) then
        ! Open universe.
-       distanceTransverse=+distanceHubble                 &
-            &             *sinh(                          &
-            &                   +sqrt(+OmegaCurvature)    &
-            &                   *distanceComoving         &
-            &                   /distanceHubble           &
-            &                  )                          &
-            &             /       sqrt(+OmegaCurvature)
+       distanceTransverse=+distanceHubble              &
+            &             *sinh(                       &
+            &                   +sqrt(+OmegaCurvature) &
+            &                   *distanceComoving      &
+            &                   /distanceHubble        &
+            &                  )                       &
+            &             /      sqrt(+OmegaCurvature)
     else
        ! Closed universe.
-       distanceTransverse=+distanceHubble                 &
-            &             *sin (                          &
-            &                   +sqrt(-OmegaCurvature)    &
-            &                   *distanceComoving         &
-            &                   /distanceHubble           &
-            &                  )                          &
-            &             /       sqrt(-OmegaCurvature)
+       distanceTransverse=+distanceHubble              &
+            &             *sin (                       &
+            &                   +sqrt(-OmegaCurvature) &
+            &                   *distanceComoving      &
+            &                   /distanceHubble        &
+            &                  )                       &
+            &             /      sqrt(-OmegaCurvature)
     end if
     return
   end function matterLambdaDistanceTransverseFromComoving
@@ -1485,9 +1485,9 @@ contains
             &                                    /megaParsec
     end do
     ! Make negated copies of the distances so that we have increasing arrays for use in interpolation routines. The luminosity
-    ! distances are simple functions of the comoving distance, of the cosmological parameters, and of the expansion factor, so they are evaluated afresh at every
-    ! point rather than being carried over: the expansion factor is interpolated from a table whose values never change once
-    ! computed, so for the points carried over this gives back exactly the values they had.
+    ! distances are simple functions of the comoving distance, of the cosmological parameters, and of the expansion factor, so
+    ! they are evaluated afresh at every point rather than being carried over: the expansion factor is interpolated from a table
+    ! whose values never change once computed, so for the points carried over this gives back exactly the values they had.
     if (allocated(self%distanceTableComovingDistanceNegated            )) deallocate(self%distanceTableComovingDistanceNegated            )
     if (allocated(self%distanceTableLuminosityDistanceNegated          )) deallocate(self%distanceTableLuminosityDistanceNegated          )
     if (allocated(self%distanceTableLuminosityDistanceKCorrectedNegated)) deallocate(self%distanceTableLuminosityDistanceKCorrectedNegated)
