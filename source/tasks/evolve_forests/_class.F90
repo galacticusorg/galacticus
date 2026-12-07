@@ -855,16 +855,15 @@ contains
           ! Get the next time to which the tree should be evolved.
           treeTimeEarliest=tree%earliestTime()
           outputTimeNext  =self%outputTimes_%timeNext(treeTimeEarliest,indexOutput=iOutput)
-          ! For new trees, if the earliest time in the tree exactly coincides with an output
-          ! time, then process the tree to that output. This ensures that we include all
-          ! halos from this time in the output, even though they will be devoid of any
-          ! galaxies. If the earliest time is at (or after) the final output time there is no next output time, and
-          ! `timeNext()` returns a negative index, so that case is checked separately. Note that this adjustment applies only to
-          ! new trees: a tree whose evolution was first limited by a universal event is resumed later, and is not adjusted.
+          ! For new trees, if the earliest time in the tree exactly coincides with an output time, then process the tree to that
+          ! output. This ensures that we include all halos from this time in the output, even though they will be devoid of any
+          ! galaxies. If the earliest time is at (or after) the final output time there is no next output time, and `timeNext()`
+          ! returns a negative index, so that case is checked separately. Note that this adjustment applies only to new trees: a
+          ! tree whose evolution was first limited by a universal event is resumed later, and is not adjusted.
           if (treeIsNew) then
-             if      (iOutput > 1                                                          ) then
+             if      (iOutput > 1                                    ) then
                 if (treeTimeEarliest == self%outputTimes_%time(iOutput-1)) iOutput=iOutput-1
-             else if (iOutput < 0                     .and. self%outputTimes_%count() > 0  ) then
+             else if (iOutput < 0 .and. self%outputTimes_%count() > 0) then
                 if (treeTimeEarliest == self%outputTimes_%time(self%outputTimes_%count())) then
                    iOutput       =self%outputTimes_%count()
                    outputTimeNext=treeTimeEarliest
