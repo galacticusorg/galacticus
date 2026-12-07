@@ -63,7 +63,7 @@
      module procedure darkMatterProfileSolitonConstructorInternal
   end interface nodeOperatorDarkMatterProfileSoliton
 
-  ! Best-fitting parameters from Chan et al. (2022; MNRAS; 551; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
+  ! Best-fitting parameters from Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
   double precision, parameter :: alpha=0.515d0          , beta=8.0d6, &
        &                         gamma=10.0d0**(-5.73d0)
 
@@ -128,12 +128,14 @@ contains
     class default
        call Error_Report('expected a `darkMatterParticleFuzzyDarkMatter` dark matter particle object'//{introspection:location})
     end select
-
-    ! Minimum soliton core mass in FDM.
-    ! Using Mc,min ~ 0.25 × Mmin,halo (soliton-dominated limit), from Schive et al. (2014; PRL; 113; 1302; https://ui.adsabs.harvard.edu/abs/2014PhRvL.113z1302S).
-    ! The minimum halo-mass scaling is mentioned in the abstract of Hui et al. (2017; PRD; 95; 3541; https://ui.adsabs.harvard.edu/abs/2017PhRvD..95d3541H).
-    self%massCoreMinimum  =+0.25d0*1.0d7*(self%massParticle/1.0d-22)**(-1.5d0)
-
+    ! Minimum core mass scale used to set the absolute ODE solver scale for core mass evolution.
+    ! Adopt the low-mass limit of the core-halo relation given by the first term of equation (15) of
+    ! Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C), evaluated at a=1.
+    self%massCoreMinimum=+beta                         &
+         &               *(                            &
+         &                 +self%massParticle          &
+         &                 /8.0d-23                    &
+         &                )**(-1.5d0)
     return
   end function darkMatterProfileSolitonConstructorInternal
 
@@ -208,12 +210,12 @@ contains
     zeta_0            =+self %virialDensityContrast_%densityContrast            (massHalo,expansionFactor=      1.0d0            )
     zeta_z            =+self %virialDensityContrast_%densityContrast            (massHalo,expansionFactor=      expansionFactor  )
     zetaRate          =+self %virialDensityContrast_%densityContrastRateofChange(massHalo,expansionFactor=      expansionFactor  )
-    ! first term of Equation 15 from Chan et al. (2022; MNRAS; 551; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
+    ! first term of Equation 15 from Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
     A                   =+self%massParticle            &
          &               /8.0d-23
     K0                  =+beta                         &
          &               *A**(-1.5d0)
-    ! second term of Equation 15 from Chan et al. (2022; MNRAS; 551; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
+    ! second term of Equation 15 from Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
     K1                  =(sqrt(                        &
          &                     +zeta_z                 &
          &                     /zeta_0                 &
@@ -266,7 +268,7 @@ contains
     massHalo       =+basic                       %mass           (                                                )
     zeta_0         =+self %virialDensityContrast_%densityContrast(massHalo,expansionFactor=      1.0d0            )
     zeta_z         =+self %virialDensityContrast_%densityContrast(massHalo,expansionFactor=      expansionFactor  )
-    ! Evaluate the core mass using equation (15) of Chan et al. (2022; MNRAS; 551; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
+    ! Evaluate the core mass using equation (15) of Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
     massCoreNormal     =+(                          &
          &                +beta                     &
          &                *(                        &
