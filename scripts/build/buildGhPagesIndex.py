@@ -440,6 +440,24 @@ AGGREGATORS = {
 
 # --- Threshold sidecar ---------------------------------------------------
 
+def results_status(manifest, thresholds_map, suffix, results_path):
+    """Return the ``(status, detail)`` that the dashboard would show for the
+    metric ``suffix`` given its results file ``results_path``, without a
+    gh-pages checkout. Used to report a validation's status before (or
+    without) publishing it."""
+    m = (manifest.get("metrics") or {}).get(suffix)
+    if m is None:
+        return "unknown", f"'{suffix}' is not in the manifest"
+    data = parse_js_data(Path(results_path).read_text(encoding="utf-8"))
+    if data is None:
+        return "unknown", "results file could not be read"
+    agg = AGGREGATORS.get(m.get("aggregator", "none"), AGGREGATORS["none"])
+    m_with_thresh = dict(m)
+    m_with_thresh["analyses"] = (thresholds_map or {}).get(suffix, {})
+    status, detail, _ = agg({"data": data}, {}, m_with_thresh)
+    return status, detail
+
+
 def load_thresholds(thresholds_path):
     """Load the per-analysis logLikelihood thresholds emitted by
     ``--bootstrap-thresholds``. Returns a ``{metric_suffix: {analysis_name:

@@ -1,5 +1,6 @@
 """Tests for the dashboard status rules of the convergence validations in the gh-pages index builder."""
 
+import json
 import math
 import sys
 from pathlib import Path
@@ -130,6 +131,16 @@ def test_distribution_excluded_analysis_is_ignored():
     })
     assert status == "ok", detail
     assert "all 1 analyses" in detail
+
+
+def test_results_status_reads_a_results_file(tmp_path):
+    results = tmp_path / "results.json"
+    results.write_text("window.VALIDATION_DATA = " + json.dumps(
+        {"commit": {"id": "a" * 40}, "results": {"mergeProbability": [ratio_entry([0.0, 0.10], [0.01, 0.01])]}}))
+    manifest = {"metrics": {"mergerTreeConvergence": dict(RATIO, aggregator="convergenceRatio")}}
+    status, detail = index.results_status(manifest, {}, "mergerTreeConvergence", results)
+    assert status == "warn", detail
+    assert index.results_status(manifest, {}, "notListed", results)[0] == "unknown"
 
 
 def test_manifest_configures_the_convergence_metrics():

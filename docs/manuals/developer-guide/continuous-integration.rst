@@ -47,7 +47,8 @@ whole run unattended: it updates the checkout it is in, builds
 models as further SLURM jobs), and publishes the results of those that succeed.
 It is intended to be run monthly from ``scrontab``, from a checkout kept for
 that purpose; the comments at the top of the script give an example entry and
-describe its options.
+describe its options. Given ``--notify``, it reports the outcome of each run,
+including the dashboard status of each validation, to a Slack workflow.
 
 Results are published by ``scripts/aux/publishValidationResults.sh``, which
 copies a validation's ``results.json`` to its directory under ``dev/valid/`` on

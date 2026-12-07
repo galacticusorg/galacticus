@@ -21,10 +21,17 @@
 #   #SCRON --cpus-per-task=1
 #   #SCRON --mem=32G
 #   #SCRON --output=/home/me/convergence/logs/driver-%j.log
-#   0 3 1 * * /home/me/convergence/galacticus/scripts/aux/convergenceValidation.sh --work /home/me/convergence --environment /home/me/convergence/environment.sh --partition obs
+#   0 3 1 * * /home/me/convergence/galacticus/scripts/aux/convergenceValidation.sh --work /home/me/convergence --environment /home/me/convergence/environment.sh --partition obs --notify /home/me/.config/galacticus/convergenceSlackWebhook
 #
 # The job that runs this script does little itself - it waits for the jobs it submits, then reads their output and makes plots -
 # so needs only one core, but it must be allowed to run for as long as the validations take.
+#
+# With `--notify <file>`, a message reporting the outcome is sent when the run ends (however it ends) to the Slack workflow
+# webhook whose URL is the first line of `<file>`. The URL is a secret - anyone who has it can post to the channel - so keep the
+# file readable only by yourself, and out of the repository. The message is a JSON object of four text variables, which the
+# Slack workflow (started "From a webhook") must declare: `status` (SUCCESS, FAILED or SKIPPED), `run` (the run name),
+# `commit` (the commit validated) and `details` (the outcome of each step, and where the logs are). A failure to send the
+# message is reported in the log, and does not change the exit status.
 #
 # Usage:
 #
@@ -43,6 +50,7 @@
 #   --skip-build               do not build `Galacticus.exe`
 #   --skip-publish             do not publish the results
 #   --dry-run-publish          do everything for publishing the results except the final push
+#   --notify <file>            send a Slack message when the run ends, to the webhook URL in <file> (see above)
 #
 # A run can be repeated under the same name: the validations do not re-run a model whose output already exists, so a run that
 # failed part way through carries on from where it stopped. To continue with the same build, add `--skip-update --skip-build`.
@@ -56,12 +64,89 @@
 set -uo pipefail
 
 usage() {
-    sed -n '3,54p' "${BASH_SOURCE[0]}" | sed -e 's/^# \{0,1\}//'
+    # The comment block at the top of this file.
+    awk 'NR >= 3 { if (/^#/) print; else exit }' "${BASH_SOURCE[0]}" | sed -e 's/^# \{0,1\}//'
+}
+
+# What the notification sent at the end of the run reports. These are global, as they are read by the `EXIT` trap.
+notifyFile=""
+notifyStatus=""
+notifyRun=""
+notifyCommit=""
+notifyStarted=""
+notifyLogs=""
+notifyLines=()
+# The lock held by this run, removed when it ends.
+lockHeld=""
+
+# Print a line, and add it to those reported in the notification.
+report() {
+    echo "$*"
+    notifyLines+=("$*")
 }
 
 fail() {
     echo "FAILED: $*" >&2
+    notifyLines+=("FAILED: $*")
     exit 1
+}
+
+# Escape a string for use as a JSON string value.
+jsonEscape() {
+    local text="$1"
+    text="${text//\\/\\\\}"
+    text="${text//\"/\\\"}"
+    text="${text//$'\n'/\\n}"
+    text="${text//$'\t'/\\t}"
+    text="${text//$'\r'/}"
+    # Drop any other control characters, which JSON does not allow unescaped.
+    printf '%s' "${text}" | tr -d '\000-\010\013\014\016-\037'
+}
+
+# Send the notification of how the run ended, if one was asked for.
+notify() {
+    local exitStatus="$1"
+    [[ -n "${notifyFile}" ]] || return 0
+    if [[ ! -r "${notifyFile}" ]]; then
+        echo "WARNING: can not read the webhook file '${notifyFile}' - no Slack message was sent" >&2
+        return 0
+    fi
+    local url
+    url=$(head -n 1 "${notifyFile}" | tr -d '[:space:]')
+    if [[ ! "${url}" =~ ^https://[^\"]+$ ]]; then
+        echo "WARNING: the first line of '${notifyFile}' is not an https URL - no Slack message was sent" >&2
+        return 0
+    fi
+    local status="${notifyStatus}"
+    if [[ -z "${status}" ]]; then
+        if [[ "${exitStatus}" -eq 0 ]]; then status="SUCCESS"; else status="FAILED"; fi
+    fi
+    local details line
+    details="Ran on $(hostname)${SLURM_JOB_ID:+ as SLURM job ${SLURM_JOB_ID}}, from ${notifyStarted:-?} to $(date '+%Y-%m-%d %H:%M %Z')."
+    for line in ${notifyLines[@]+"${notifyLines[@]}"}; do
+        details+=$'\n'"${line}"
+    done
+    [[ -z "${notifyLogs}" ]] || details+=$'\n'"Logs: ${notifyLogs}"
+    details+=$'\n'"Dashboard: https://galacticusorg.github.io/galacticus/dashboard.html"
+    local payload
+    payload=$(printf '{"status": "%s", "run": "%s", "commit": "%s", "details": "%s"}' \
+                     "$(jsonEscape "${status}")" "$(jsonEscape "${notifyRun:-?}")" "$(jsonEscape "${notifyCommit:-?}")" "$(jsonEscape "${details}")")
+    # The URL is given to curl on its standard input, so that it does not appear on a command line which others can see.
+    if printf 'url = "%s"\n' "${url}"                                                                                   \
+        | curl --silent --show-error --fail --max-time 30 --retry 3 --config - --header "Content-Type: application/json" \
+               --data-binary "${payload}" --output /dev/null; then
+        echo "Sent the Slack notification (${status})"
+    else
+        echo "WARNING: could not send the Slack notification" >&2
+    fi
+}
+
+# Run when the script exits, however it exits.
+finish() {
+    local exitStatus=$?
+    [[ -z "${lockHeld}" ]] || rm -rf "${lockHeld}"
+    notify "${exitStatus}"
+    exit "${exitStatus}"
 }
 
 # Report whether the run that holds a lock is still active. The lock records where that run is: a SLURM job, or a process.
@@ -89,9 +174,11 @@ main() {
     local validations="mergerTreeConvergence concentrationConvergence" runName="" branch="master"
     local skipUpdate="no" skipBuild="no" skipPublish="no" dryRunPublish="no"
     local arguments=("$@")
+    notifyStarted=$(date '+%Y-%m-%d %H:%M %Z')
+    trap finish EXIT
     while [[ $# -gt 0 ]]; do
         case "$1" in
-            --work|--environment|--partition|--job-maximum|--build-cpus|--build-memory|--validations|--run-name|--branch)
+            --work|--environment|--partition|--job-maximum|--build-cpus|--build-memory|--validations|--run-name|--branch|--notify)
                 [[ $# -ge 2 ]] || fail "'$1' needs an argument"
                 case "$1" in
                     --work)         pathWork="$2"        ;;
@@ -103,6 +190,7 @@ main() {
                     --validations)  validations="$2"     ;;
                     --run-name)     runName="$2"         ;;
                     --branch)       branch="$2"          ;;
+                    --notify)       notifyFile="$2"      ;;
                 esac
                 shift 2
                 ;;
@@ -118,6 +206,7 @@ main() {
     [[ "${jobMaximum}" =~ ^[0-9]+$ && "${buildCPUs}" =~ ^[0-9]+$ ]] || fail "'--job-maximum' and '--build-cpus' must be integers"
     [[ -n "${runName}" ]] || runName=$(date +%Y-%m)
     [[ "${runName}" =~ ^[A-Za-z0-9_.-]+$ ]] || fail "'${runName}' is not a valid run name"
+    notifyRun="${runName}"
     local validation
     for validation in ${validations}; do
         [[ "${validation}" =~ ^[A-Za-z0-9]+$ ]] || fail "'${validation}' is not a valid validation name"
@@ -158,7 +247,8 @@ main() {
     if [[ "${CONVERGENCE_VALIDATION_LOCKED:-}" != "${pathLock}" ]]; then
         if ! mkdir "${pathLock}" 2> /dev/null; then
             if lockIsActive "${pathLock}"; then
-                echo "A previous run ($(cat "${pathLock}/holder")) is still active - not starting another."
+                notifyStatus="SKIPPED"
+                report "A previous run ($(cat "${pathLock}/holder")) is still active - not starting another."
                 exit 0
             fi
             echo "Removing the lock of a previous run ($(cat "${pathLock}/holder" 2> /dev/null)) which is no longer active."
@@ -172,8 +262,8 @@ main() {
         fi
         export CONVERGENCE_VALIDATION_LOCKED="${pathLock}"
     fi
-    # shellcheck disable=SC2064
-    trap "rm -rf '${pathLock}'" EXIT
+    lockHeld="${pathLock}"
+    notifyLogs="${pathRun}/logs"
 
     echo "Convergence validation run '${runName}' started at $(date)"
     cd "${pathRepository}" || fail "can not enter '${pathRepository}'"
@@ -184,11 +274,16 @@ main() {
         git fetch --quiet origin "${branch}" || fail "could not fetch '${branch}'"
         local commitBefore commitAfter
         commitBefore=$(git rev-parse HEAD)
+        # The run restarts from the new version of this script, so a commit without it would leave nothing to run - this run
+        # would end without reporting, and later runs (started from this path) would not start at all.
+        git cat-file -e "FETCH_HEAD:scripts/aux/convergenceValidation.sh" 2> /dev/null \
+            || fail "'${branch}' does not have scripts/aux/convergenceValidation.sh - not updating the checkout to it"
         git checkout --quiet --detach FETCH_HEAD || fail "could not check out '${branch}'"
         commitAfter=$(git rev-parse HEAD)
         if [[ "${commitBefore}" != "${commitAfter}" ]]; then
             # The update may have changed this script, which bash reads as it runs - so start again, from the new version.
             echo "Updated the checkout from ${commitBefore} to ${commitAfter} - restarting"
+            # The new version takes over the lock, and sends the notification.
             trap - EXIT
             # Restart from where this run started, so that any relative paths among the arguments mean what they did.
             cd "${pathStart}" || fail "can not return to '${pathStart}'"
@@ -198,6 +293,7 @@ main() {
     local commit
     commit=$(git rev-parse HEAD)
     echo "Validating commit ${commit}"
+    notifyCommit="${commit:0:10}"
 
     # Check that Python has the modules needed, now, and not after a build and weeks of models.
     python3 -c "import h5py, numpy, lxml, matplotlib, scipy, git, num2tex" || fail "Python is missing modules that the validations need"
@@ -260,10 +356,24 @@ CONFIG
            && grep -q '^SUCCESS' "${pathRun}/logs/${validation}.log"                         \
            && ! grep -q -e 'FAIL' -e 'Traceback' "${pathRun}/logs/${validation}.log"         \
            && [[ -s "${pathRun}/${validation}/results.json" ]]; then
-            echo "SUCCESS: the ${validation} validation completed"
+            report "SUCCESS: the ${validation} validation completed"
+            # A validation which ran to completion may still show that the code has not converged: report the status that
+            # the dashboard gives its results.
+            local statusDashboard
+            statusDashboard=$(python3 - "${validation}" "${pathRun}/${validation}/results.json" 2>&1 <<'PYTHON'
+import sys
+sys.path.insert(0, "scripts/build")
+import buildGhPagesIndex as index
+manifest   = index.load_manifest  ("scripts/build/ghPagesMetricsManifest.yml"  )
+thresholds = index.load_thresholds("scripts/build/ghPagesAnalysisThresholds.yml")
+status, detail = index.results_status(manifest, thresholds, sys.argv[1], sys.argv[2])
+print(f"{status.upper()} ({detail})")
+PYTHON
+                           ) || statusDashboard="could not be determined"
+            report "Dashboard status of ${validation}: ${statusDashboard}"
             published+=(--results "${validation}=${pathRun}/${validation}/results.json")
         else
-            echo "FAILED: the ${validation} validation failed (exit status ${statusValidation}) - see ${pathRun}/logs/${validation}.log"
+            report "FAILED: the ${validation} validation failed (exit status ${statusValidation}) - see ${pathRun}/logs/${validation}.log"
             status=1
         fi
     done
@@ -272,7 +382,14 @@ CONFIG
     if [[ "${skipPublish}" == "no" && ${#published[@]} -gt 0 ]]; then
         local optionsPublish=()
         [[ "${dryRunPublish}" == "no" ]] || optionsPublish=(--dry-run)
-        ./scripts/aux/publishValidationResults.sh "${published[@]}" ${optionsPublish[@]+"${optionsPublish[@]}"} || status=1
+        local outputPublish line
+        outputPublish=$(./scripts/aux/publishValidationResults.sh "${published[@]}" ${optionsPublish[@]+"${optionsPublish[@]}"} 2>&1) \
+            || status=1
+        echo "${outputPublish}"
+        # Report the outcome of publishing in the notification too.
+        while IFS= read -r line; do
+            [[ ! "${line}" =~ ^(SUCCESS|FAILED): ]] || notifyLines+=("${line}")
+        done <<< "${outputPublish}"
     fi
 
     echo "Convergence validation run '${runName}' of commit ${commit} finished at $(date)"
