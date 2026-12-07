@@ -3267,6 +3267,32 @@ jobs:
           fi
           git checkout -
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+      - name: Push model maps
+        run: |
+          # Map the reference models, from the source of this commit, and publish the maps with a page listing them. The maps
+          # are made from the source alone, without running the models. They and the page are made before checking out
+          # gh-pages, which removes the source.
+          pip install --quiet lxml
+          tmp=$(mktemp -d)
+          export GALACTICUS_EXEC_PATH=`pwd`
+          python3 scripts/build/parameterCatalog.py `pwd` "$tmp/parameters.catalog.json"
+          for model in milkyWay darkMatterOnlySubHalos; do
+            python3 scripts/parameters/parametersGraph.py parameters/reference/$model.xml \
+              --catalog "$tmp/parameters.catalog.json" --html "$tmp/$model.html"
+          done
+          cp scripts/parameters/modelMaps.md "$tmp/index.md"
+          git checkout gh-pages
+          mkdir -p models
+          mv "$tmp/milkyWay.html" "$tmp/darkMatterOnlySubHalos.html" "$tmp/index.md" models/
+          git config --local user.email "github@users.noreply.github.com"
+          git config --local user.name "github-action-validate"
+          git add models
+          if ! git diff --cached --quiet; then
+            git commit -m "Update model maps"
+            git push --set-upstream origin gh-pages
+          fi
+          git checkout -
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
   # Gate
   ## The one status check which branch protection needs to require. It needs every job which builds or tests, runs whatever
   ## became of them, and passes only if the plan succeeded, no job failed or was canceled, and every job which was planned
