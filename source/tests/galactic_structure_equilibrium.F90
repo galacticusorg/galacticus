@@ -97,7 +97,8 @@ program Test_Galactic_Structure_Equilibrium
   ! ln R. `galacticStructureEquilibrium.py --tolerance` re-solves every model with that tabulation in place of its own (which
   ! is accurate to 1.4e-9) and reports a largest fractional shift of 3e-11, so the tabulation no longer limits the agreement.
   ! What does is the contraction's `toleranceRelative` of 1.0e-6 (see the note in the parameter file): the radii agree with
-  ! the reference values to 5.5e-6. The tolerance below is set well above that, rather than tuned to it.
+  ! the reference values to 3.9e-5 (4.6e-5 for the solves with the Cole (2000) correction, whose parameter file tightens that
+  ! tolerance to 1.0e-8). The tolerance below is set above that, rather than tuned to it.
   double precision                                , parameter   :: toleranceRelative       =1.0d-4
   class           (cosmologyFunctionsClass       ), pointer     :: cosmologyFunctions_
   class           (darkMatterHaloScaleClass      ), pointer     :: darkMatterHaloScale_
