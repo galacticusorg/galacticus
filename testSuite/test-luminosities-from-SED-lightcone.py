@@ -12,9 +12,12 @@ folded into the filter rather than the SED. Checked here are that:
    Inoue et al. (2014) evaluated independently and applied at the observed wavelength;
  * the IGM attenuation matters for the galaxies in the model, so that the above agreement is a test of how it is applied;
  * the template path, rather than the per-galaxy fallback, was the one used;
- * on the per-galaxy path, where the SED itself is computed in the observed frame and the postprocessing multiplier is
-   therefore applied inside the integrals over the star formation history, the ratio of an attenuated to an unattenuated SED
-   over the same band is the attenuation of Inoue et al. (2014) evaluated independently;
+ * on the per-galaxy path, where the SED itself is computed with its redshift-dependent postprocessing, so that the
+   postprocessing multiplier is applied inside the integrals over the star formation history at the redshift of each
+   galaxy, the ratio of an attenuated to an unattenuated SED over the same band is the attenuation of Inoue et al. (2014)
+   evaluated independently;
+ * an observed-frame SED at full resolution, whose wavelengths would differ between galaxies at different redshifts, is
+   reported as an error;
  * an SED which does not cover the blueshifted filter is reported as an error.
 
 Andrew Benson, with assistance from Claude.
@@ -37,7 +40,7 @@ TOLERANCE_INDEPENDENT = 5.0e-3
 EFFECT_IGM_MINIMUM    = 4.0*TOLERANCE_INDEPENDENT
 # Tolerance on the attenuation recovered from the ratio of a per-galaxy attenuated to unattenuated SED. The multiplier
 # factors out of the integrals over the star formation history exactly, so this is limited only by floating-point
-# reassociation of those sums, and not by the accuracy of the integration. Measured at 3e-13.
+# reassociation of those sums, and not by the accuracy of the integration. Measured at 2e-12.
 TOLERANCE_MULTIPLIER  = 1.0e-9
 
 # This script runs with the working directory set to testSuite/, while the model is run from the repository root, so the two
@@ -225,18 +228,19 @@ for filter in routes["diskStellarSED:inoue2014:{filter}:observed"][2]:
         else:
             print(f"SUCCESS: IGM attenuation reduces the top-hat luminosity by up to {effectIGM:.3f}")
 
-# On the per-galaxy path the SED itself is computed in the observed frame, so no single template can serve every galaxy and
-# the postprocessing multiplier is applied inside the integrals over the star formation history. This is the only path on
-# which that multiplier is neither zero nor unity, and so the only one which tests how it is applied. Because the multiplier
-# is independent of both the age and the metallicity of the stellar population it factors out of those integrals exactly, so
-# the ratio of an attenuated to an unattenuated SED over the same band must be the attenuation itself.
-print("Running model with per-galaxy observed-frame SEDs...")
+# On the per-galaxy path the SED itself is computed with its redshift-dependent postprocessing, so no single template can serve
+# every galaxy and the postprocessing multiplier is applied inside the integrals over the star formation history, at the
+# redshift of each galaxy. This is the only path on which that multiplier is neither zero nor unity, and so the only one which
+# tests how it is applied. Because the multiplier is independent of both the age and the metallicity of the stellar population
+# it factors out of those integrals exactly, so the ratio of an attenuated to an unattenuated SED over the same band must be
+# the attenuation itself. (The unattenuated SED is independent of redshift, so is computed from a template.)
+print("Running model with per-galaxy SEDs...")
 status, log = runModel("testSuite/parameters/test-luminosities-from-SED-lightcone.xml testSuite/parameters/test-luminosities-from-SED-lightcone-perGalaxy.xml","galacticusPerGalaxy.log")
 if status != 0 or re.search(r"fatal|aborted|Galacticus experienced an error in the GSL library",log,re.IGNORECASE) or not os.path.exists(perGalaxyPath):
-    print("FAILED: per-galaxy observed-frame model run:")
+    print("FAILED: per-galaxy model run:")
     print(log[-4000:])
     sys.exit(0)
-print("SUCCESS: per-galaxy observed-frame model run")
+print("SUCCESS: per-galaxy model run")
 
 with h5py.File(perGalaxyPath,"r") as model:
     try:
@@ -244,29 +248,25 @@ with h5py.File(perGalaxyPath,"r") as model:
         redshiftPerGalaxy   = nodesPerGalaxy["redshift"                            ][:]
         sedAttenuated       = nodesPerGalaxy["diskStellarSED:inoue2014"            ][:]
         sedUnattenuated     = nodesPerGalaxy["diskStellarSED:identity"             ][:]
-        wavelengthsObserved = nodesPerGalaxy["diskStellarSED:inoue2014ColumnValues"][:]
-        # The SED is tabulated in the observed frame of the output epoch.
-        expansionFactorOutput = model["Lightcone/Output1"].attrs["outputExpansionFactor"]
+        # The SED is tabulated in the rest frame, so at the same wavelengths for every galaxy.
+        wavelengthsRest     = nodesPerGalaxy["diskStellarSED:inoue2014ColumnValues"][:]
     except KeyError as e:
         print(f"FAILED: expected dataset missing from the per-galaxy output: {e}")
         sys.exit(0)
-    # No template may have been built here: if one was, this model did not exercise the per-galaxy path.
+    # No template may have been built for the attenuated SED: if one was, this model did not exercise the per-galaxy path.
     templatesPerGalaxy = []
     def findAnyTemplate(name,object):
-        if isinstance(object,h5py.Group):
+        if isinstance(object,h5py.Group) and object.attrs.get("stellarPopulationSpectraPostprocessor") == b"inoue2014":
             templatesPerGalaxy.extend([attribute for attribute in object.attrs if attribute.startswith("meta:sedMatrixFileName")])
     model["Parameters"].visititems(findAnyTemplate)
 
 if len(templatesPerGalaxy) > 0:
-    print("FAILED: an SED template was built for the observed-frame SED, so the per-galaxy path was not the one tested")
+    print("FAILED: an SED template was built for the attenuated SED, so the per-galaxy path was not the one tested")
     sys.exit(0)
-print("SUCCESS: no SED template was built, so each galaxy's observed-frame SED was computed individually")
+print("SUCCESS: no SED template was built for the attenuated SED, so each galaxy's SED was computed individually")
 
-# The multiplier is applied at the rest-frame wavelengths of the stellar population spectra templates, while the SED is
-# tabulated in the observed frame of the output. Those template wavelengths are therefore the tabulated ones scaled by the
-# expansion factor of the output, and - being a property of the templates rather than of any galaxy - are common to every
-# galaxy. The redshift at which the multiplier is evaluated is each galaxy's own.
-wavelengthsRest      = wavelengthsObserved*expansionFactorOutput
+# The multiplier is applied at the rest-frame wavelengths at which the SED is tabulated, which are common to every galaxy. The
+# redshift at which it is evaluated is each galaxy's own.
 attenuationReference = np.vstack(
     [
         inoue2014Attenuation(wavelengthsRest,redshiftGalaxy)
@@ -291,6 +291,17 @@ if effectIGMPerGalaxy < EFFECT_IGM_MINIMUM:
     print(f"FAILED: the per-galaxy IGM attenuation reaches only {effectIGMPerGalaxy:.3e}, too little to test how the multiplier is applied (minimum {EFFECT_IGM_MINIMUM:.1e})")
 else:
     print(f"SUCCESS: the per-galaxy IGM attenuation reaches {effectIGMPerGalaxy:.3f}, enough to test how the multiplier is applied")
+
+# An observed-frame SED at full resolution can not be output for a lightcone, and must be reported as an error.
+print("Running model with a full-resolution observed-frame SED...")
+status, log = runModel("testSuite/parameters/test-luminosities-from-SED-lightcone.xml testSuite/parameters/test-luminosities-from-SED-lightcone-perGalaxy.xml testSuite/parameters/test-luminosities-from-SED-lightcone-observedFullResolution.xml","galacticusObservedFullResolution.log")
+if status == 0:
+    print("FAILED: a model outputting a full-resolution observed-frame SED for a lightcone ran without error")
+elif not re.search(r"an observed-frame SED at full resolution can be output only at an output time",log):
+    print("FAILED: a model outputting a full-resolution observed-frame SED for a lightcone failed, but not with the expected error:")
+    print(log[-4000:])
+else:
+    print("SUCCESS: a full-resolution observed-frame SED for a lightcone is reported as an error")
 
 # An SED which does not cover the blueshifted filter must be reported as an error.
 print("Running model with insufficient SED wavelength coverage...")
