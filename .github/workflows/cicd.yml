@@ -2076,6 +2076,7 @@ jobs:
                 test-modelFacts.py,
                 test-haloTriaxiality.py,
                 test-parallelTreeBuild.py,
+                test-merger-tree-build-seeds.py,
                 test-duplicatedOutputPropertyName.py,
                 test-fullySpecifiedTreeMalformedProperty.py,
                 test-regridTimesSnap.py,
