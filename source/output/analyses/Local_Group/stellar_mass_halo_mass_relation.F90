@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements an output analysis class that computes the stellar mass-halo mass relation in the Local Group.
   !!}
@@ -230,7 +232,7 @@ contains
     integer         (c_size_t                                              ), parameter                     :: bufferCountMinimum                              = 5_c_size_t
     double precision                                                        , parameter                     :: radiusOuter                                     =+3.0d-1
     logical                                                                 , parameter                     :: likelihoodNormalize                             =.false.
-    double precision                                                        , parameter                     :: massStellarThreshold                            =+1.0d-3
+    double precision                                                        , parameter                     :: massStellarThreshold                            =+1.0d+0
     integer         (c_size_t                                              )                                :: i                                                           , bufferCount
     type            (hdf5File                                              )                                :: fileData
     type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
@@ -338,6 +340,9 @@ contains
     !![
     <referenceConstruct object="galacticFilterSurveyGeometry_"  constructor="galacticFilterSurveyGeometry     (positionType         ,surveyGeometry_            )"/>
     !!]
+    ! Select only luminous satellites. The threshold matches that used to define an occupied halo in the
+    ! :galacticus-class:`outputAnalysisLocalGroupOccupationFraction` analysis, since the target stellar mass-halo mass relation
+    ! is for luminous satellites, and subhalos with only trace stellar masses would otherwise bias the mean of log10(M*) low.
     allocate(galacticFilterStellarMass_    )
     !![
     <referenceConstruct object="galacticFilterStellarMass_"     constructor="galacticFilterStellarMass        (massStellarThreshold                             )"/>
