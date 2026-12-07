@@ -33,18 +33,18 @@
      An output analysis class for the Local Group stellar mass-halo mass relation.
      !!}
      private
-     class           (outputAnalysisClass        ), pointer                     :: outputAnalysis_                                 => null()
-     class           (outputTimesClass           ), pointer                     :: outputTimes_                                    => null()
-     double precision                             , allocatable  , dimension(:) :: randomErrorPolynomialCoefficient                         , systematicErrorPolynomialCoefficient, &
-          &                                                                        massStellarSystematicErrorPolynomialCoefficient
+     class           (outputAnalysisClass        ), pointer                       :: outputAnalysis_                                 => null()
+     class           (outputTimesClass           ), pointer                       :: outputTimes_                                    => null()
+     double precision                             , allocatable  , dimension(:  ) :: randomErrorPolynomialCoefficient                         , systematicErrorPolynomialCoefficient, &
+          &                                                                          massStellarSystematicErrorPolynomialCoefficient
      double precision                             , allocatable  , dimension(:,:) :: massStellarLogarithmicCovarianceTarget
      double precision                             , allocatable  , dimension(:  ) :: massStellarLogarithmicTarget
-     integer                                                                    :: covarianceBinomialBinsPerDecade
-     integer         (c_size_t                   )                              :: indexBinMinimum
-     double precision                                                           :: covarianceBinomialMassHaloMinimum                        , covarianceBinomialMassHaloMaximum   , &
-          &                                                                        randomErrorMinimum                                       , randomErrorMaximum                  , &
-          &                                                                        massHaloMinimum
-     type            (enumerationPositionTypeType)                              :: positionType
+     integer                                                                      :: covarianceBinomialBinsPerDecade
+     integer         (c_size_t                   )                                :: indexBinMinimum
+     double precision                                                             :: covarianceBinomialMassHaloMinimum                        , covarianceBinomialMassHaloMaximum   , &
+          &                                                                          randomErrorMinimum                                       , randomErrorMaximum                  , &
+          &                                                                          massHaloMinimum
+     type            (enumerationPositionTypeType)                                :: positionType
    contains
      final     ::                  localGroupStellarMassHaloMassRelationDestructor
      procedure :: analyze       => localGroupStellarMassHaloMassRelationAnalyze
@@ -215,44 +215,44 @@ contains
     use :: Output_Times                            , only : outputTimesClass
     use :: ISO_Varying_String, only : operator(//)
     implicit none
-    type            (outputAnalysisLocalGroupStellarMassHaloMassRelation   )                                :: self
-    integer                                                                 , intent(in   )                 :: covarianceBinomialBinsPerDecade
-    double precision                                                        , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                                 , &
-         &                                                                                                     randomErrorMinimum                                         , randomErrorMaximum                                                , &
-         &                                                                                                     massHaloMinimum
-    double precision                                                        , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient                              , &
-         &                                                                                                     massStellarSystematicErrorPolynomialCoefficient
-    type            (enumerationPositionTypeType                           ), intent(in   )                 :: positionType
-    class           (outputTimesClass                                      ), intent(inout), target         :: outputTimes_
-    type            (nodePropertyExtractorMassBasic                        )               , pointer        :: nodePropertyExtractor_
-    type            (nodePropertyExtractorMassStellar                      )               , pointer        :: outputAnalysisWeightPropertyExtractor_
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial       )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_           , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
-    type            (outputAnalysisPropertyOperatorLog10                   )               , pointer        :: outputAnalysisPropertyOperatorLog10_                       , outputAnalysisWeightPropertyOperatorLog10_
-    type            (outputAnalysisPropertyOperatorSequence                )               , pointer        :: outputAnalysisPropertyOperator_                            , outputAnalysisWeightPropertyOperator_
-    type            (outputAnalysisPropertyOperatorAntiLog10               )               , pointer        :: outputAnalysisPropertyUnoperator_
-    type            (outputAnalysisWeightOperatorSubsampling               )               , pointer        :: outputAnalysisWeightOperator_
-    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial   )               , pointer        :: outputAnalysisDistributionOperator_
-    type            (surveyGeometryFullSky                                 )               , pointer        :: surveyGeometry_
-    type            (galacticFilterHaloNotIsolated                         )               , pointer        :: galacticFilterHaloNotIsolated_
-    type            (galacticFilterHostMassRange                           )               , pointer        :: galacticFilterHostMassRange_
-    type            (galacticFilterSurveyGeometry                          )               , pointer        :: galacticFilterSurveyGeometry_
-    type            (galacticFilterStellarMass                             )               , pointer        :: galacticFilterStellarMass_
-    type            (galacticFilterAll                                     )               , pointer        :: galacticFilter_
-    type            (filterList                                            )               , pointer        :: filters_
-    type            (propertyOperatorList                                  )               , pointer        :: operators_                                                  , weightPropertyOperators_
-    double precision                                                        , allocatable  , dimension(:  ) :: masses                                                      , functionValueTarget                                              , &
-         &                                                                                                     massHaloData                                                , massStellarData                                                  , &
-         &                                                                                                     massStellarScatterData
-    double precision                                                        , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget
-    double precision                                                        , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d00   , &
-         &                                                                                                     massStellarErrorPolynomialZeroPoint             =-4.0d+0
-    integer         (c_size_t                                              ), parameter                     :: bufferCountMinimum                              = 5_c_size_t
-    double precision                                                        , parameter                     :: radiusOuter                                     =+3.0d-1
-    logical                                                                 , parameter                     :: likelihoodNormalize                             =.false.
-    double precision                                                        , parameter                     :: massStellarThreshold                            =+1.0d-3
-    integer         (c_size_t                                              )                                :: i                                                           , bufferCount
-    type            (hdf5File                                              )                                :: fileData
-    type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
+    type            (outputAnalysisLocalGroupStellarMassHaloMassRelation    )                                :: self
+    integer                                                                  , intent(in   )                 :: covarianceBinomialBinsPerDecade
+    double precision                                                         , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                                 , &
+         &                                                                                                      randomErrorMinimum                                         , randomErrorMaximum                                                , &
+         &                                                                                                      massHaloMinimum
+    double precision                                                         , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient                              , &
+         &                                                                                                      massStellarSystematicErrorPolynomialCoefficient
+    type            (enumerationPositionTypeType                            ), intent(in   )                 :: positionType
+    class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
+    type            (nodePropertyExtractorMassBasic                         )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorMassStellar                       )               , pointer        :: outputAnalysisWeightPropertyExtractor_
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_           , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
+    type            (outputAnalysisPropertyOperatorLog10                    )               , pointer        :: outputAnalysisPropertyOperatorLog10_                       , outputAnalysisWeightPropertyOperatorLog10_
+    type            (outputAnalysisPropertyOperatorSequence                 )               , pointer        :: outputAnalysisPropertyOperator_                            , outputAnalysisWeightPropertyOperator_
+    type            (outputAnalysisPropertyOperatorAntiLog10                )               , pointer        :: outputAnalysisPropertyUnoperator_
+    type            (outputAnalysisWeightOperatorSubsampling                )               , pointer        :: outputAnalysisWeightOperator_
+    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer        :: outputAnalysisDistributionOperator_
+    type            (surveyGeometryFullSky                                  )               , pointer        :: surveyGeometry_
+    type            (galacticFilterHaloNotIsolated                          )               , pointer        :: galacticFilterHaloNotIsolated_
+    type            (galacticFilterHostMassRange                            )               , pointer        :: galacticFilterHostMassRange_
+    type            (galacticFilterSurveyGeometry                           )               , pointer        :: galacticFilterSurveyGeometry_
+    type            (galacticFilterStellarMass                              )               , pointer        :: galacticFilterStellarMass_
+    type            (galacticFilterAll                                      )               , pointer        :: galacticFilter_
+    type            (filterList                                             )               , pointer        :: filters_
+    type            (propertyOperatorList                                   )               , pointer        :: operators_                                                  , weightPropertyOperators_
+    double precision                                                         , allocatable  , dimension(:  ) :: masses                                                      , functionValueTarget                                              , &
+         &                                                                                                      massHaloData                                                , massStellarData                                                  , &
+         &                                                                                                      massStellarScatterData
+    double precision                                                         , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget
+    double precision                                                         , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d00   , &
+         &                                                                                                      massStellarErrorPolynomialZeroPoint             =-4.0d+0
+    integer         (c_size_t                                               ), parameter                     :: bufferCountMinimum                              = 5_c_size_t
+    double precision                                                         , parameter                     :: radiusOuter                                     =+3.0d-1
+    logical                                                                  , parameter                     :: likelihoodNormalize                             =.false.
+    double precision                                                         , parameter                     :: massStellarThreshold                            =+1.0d-3
+    integer         (c_size_t                                               )                                :: i                                                           , bufferCount
+    type            (hdf5File                                               )                                :: fileData
+    type            (outputAnalysisTargetDataStandard                       )                                :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="*outputTimes_, positionType, randomErrorMinimum, randomErrorMaximum, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, massStellarSystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, massHaloMinimum"/>
     !!]
@@ -544,10 +544,10 @@ contains
     call self%outputAnalysis_%finalize(groupName)
     ! Overwrite log-likelihood with our own calculation, which excludes bins below the minimum halo mass.
     !$ call hdf5Access%set()
-    analysesGroup =  outputFile   %openGroup('analyses'                         )
+    analysesGroup =  outputFile   %openGroup('analyses'     )
     inGroup       => analysesGroup
     if (present(groupName)) then
-       subGroup   =  analysesGroup%openGroup(char(groupName)                    )
+       subGroup   =  analysesGroup%openGroup(char(groupName))
        inGroup    => subGroup
     end if
     analysisGroup=inGroup%openGroup('localGroupStellarMassHaloMassRelation','Stellar mass-halo mass relation of Local Group satellites')
@@ -574,13 +574,13 @@ contains
     type is (outputAnalysisMeanFunction1D)
        call outputAnalysis_%results(meanValue=massStellarLogarithmic,meanCovariance=massStellarLogarithmicCovariance)
        associate (i => self%indexBinMinimum)
-         localGroupStellarMassHaloMassRelationLogLikelihood=Output_Analysis_Log_Likelihood_Normal(                                                                  &
-              &                                                                                  +     massStellarLogarithmic                (i:   )                  &
-              &                                                                                  -self%massStellarLogarithmicTarget          (i:   )               ,  &
-              &                                                                                  +     massStellarLogarithmicCovariance      (i:,i:)                  &
-              &                                                                                  +self%massStellarLogarithmicCovarianceTarget(i:,i:)               ,  &
-              &                                                                                        likelihoodNormalize                                            &
-              &                                                                                 )
+         localGroupStellarMassHaloMassRelationLogLikelihood=Output_Analysis_Log_Likelihood_Normal(                                                     &
+              &                                                                                   +     massStellarLogarithmic                (i:   )  &
+              &                                                                                   -self%massStellarLogarithmicTarget          (i:   ), &
+              &                                                                                   +     massStellarLogarithmicCovariance      (i:,i:)  &
+              &                                                                                   +self%massStellarLogarithmicCovarianceTarget(i:,i:), &
+              &                                                                                         likelihoodNormalize                            &
+              &                                                                                  )
        end associate
     end select
     return

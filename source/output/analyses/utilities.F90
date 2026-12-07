@@ -29,8 +29,8 @@ module Output_Analysis_Utilities
   !!}
   implicit none
   private
-  public :: Output_Analysis_Output_Weight_Survey_Volume, Output_Analysis_Log_Likelihood_Normal, &
-       &    Output_Analysis_Log_Likelihood_Relation    , Output_Analysis_Log_Likelihood_Write , &
+  public :: Output_Analysis_Output_Weight_Survey_Volume, Output_Analysis_Log_Likelihood_Normal , &
+       &    Output_Analysis_Log_Likelihood_Relation    , Output_Analysis_Log_Likelihood_Write  , &
        &    Output_Analysis_Mean_Covariance            , Output_Analysis_Bin_Minimum_Likelihood
 
 contains
@@ -302,7 +302,7 @@ contains
     if (valueMinimum <= 0.0d0) return
     do i=1_c_size_t,size(binCenterLogarithmic,kind=c_size_t)
        if (i < size(binCenterLogarithmic,kind=c_size_t)) then
-          binEdgeUpper=+0.5d0*(binCenterLogarithmic(i)+binCenterLogarithmic(i+1))
+          binEdgeUpper=                        +0.5d0*(binCenterLogarithmic(i)+binCenterLogarithmic(i+1))
        else if (i > 1_c_size_t) then
           binEdgeUpper=+binCenterLogarithmic(i)+0.5d0*(binCenterLogarithmic(i)-binCenterLogarithmic(i-1))
        else

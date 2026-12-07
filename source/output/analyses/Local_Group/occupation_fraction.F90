@@ -274,12 +274,12 @@ contains
     ! Create a stellar mass property extractor.
     allocate(nodePropertyExtractor_                                )
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                                 constructor="nodePropertyExtractorMassBasic                (                                                                                    )"/>
+    <referenceConstruct object="nodePropertyExtractor_"                                    constructor="nodePropertyExtractorMassBasic                   (                                                                                    )"/>
     !!]
     ! Create a stellar mass weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorMassStellar               (                                                                                   )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                    constructor="nodePropertyExtractorMassStellar                  (                                                                                   )"/>
     !!]
     ! Build a size weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
@@ -288,15 +288,15 @@ contains
     !!]
     allocate(outputAnalysisWeightPropertyOperatorLog10_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorLog10_"             constructor="outputAnalysisPropertyOperatorLog10              (                                                                                 )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorLog10_"                constructor="outputAnalysisPropertyOperatorLog10               (                                                                                   )"/>
     !!]
     allocate(outputAnalysisWeightPropertyOperatorFilterHighPass_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorFilterHighPass_"    constructor="outputAnalysisPropertyOperatorFilterHighPass    (log10(massStellarThreshold)                                                       )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorFilterHighPass_"       constructor="outputAnalysisPropertyOperatorFilterHighPass      (log10(massStellarThreshold)                                                        )"/>
     !!]
     allocate(outputAnalysisWeightPropertyOperatorBoolean_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorBoolean_"           constructor="outputAnalysisPropertyOperatorBoolean           (.false.                                                                           )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorBoolean_"              constructor="outputAnalysisPropertyOperatorBoolean             (.false.                                                                            )"/>
     !!]
     allocate(weightPropertyOperators_                              )
     allocate(weightPropertyOperators_%next                         )
