@@ -36,8 +36,10 @@
      !!}
      private
    contains
-     procedure :: build    => cole2000ParallelBuild
-     procedure :: onBranch => cole2000ParallelOnBranch
+     procedure :: build              => cole2000ParallelBuild
+     procedure :: onBranch           => cole2000ParallelOnBranch
+     procedure :: nodeIndexNext      => cole2000ParallelNodeIndexNext
+     procedure :: controlTimeMaximum => cole2000ParallelControlTimeMaximum
   end type mergerTreeBuilderCole2000Parallel
 
   interface mergerTreeBuilderCole2000Parallel
@@ -386,3 +388,36 @@ contains
     !$omp end task
     return
   end subroutine cole2000ParallelOnBranch
+
+  function cole2000ParallelNodeIndexNext(self) result(nodeIndex)
+    !!{RST
+    Increment the node index counter and return the new value, which is the index for a new node. Several tasks may build
+    branches of the same tree concurrently, so the counter is updated and read within a single critical section. (An atomic
+    update followed by a separate read would allow two tasks to read the same value.)
+    !!}
+    implicit none
+    integer(kind_int8                        )                :: nodeIndex
+    class  (mergerTreeBuilderCole2000Parallel), intent(inout) :: self
+
+    !$omp critical (mergerTreeBuilderCole2000ParallelNodeIndex)
+    nodeIndex=self%mergerTreeBuilderCole2000%nodeIndexNext()
+    !$omp end critical (mergerTreeBuilderCole2000ParallelNodeIndex)
+    return
+  end function cole2000ParallelNodeIndexNext
+
+  logical function cole2000ParallelControlTimeMaximum(self,node,massBranch,criticalOverdensityBranch) result(continueBuild)
+    !!{RST
+    Allow the build controller to respond to a timestep limited by it. The controller may create nodes, and so update the
+    node index counter. Several tasks may build branches of the same tree concurrently, so this is done within the critical
+    section that guards the counter.
+    !!}
+    implicit none
+    class           (mergerTreeBuilderCole2000Parallel), intent(inout)          :: self
+    type            (treeNode                         ), intent(inout), pointer :: node
+    double precision                                   , intent(in   )          :: massBranch, criticalOverdensityBranch
+
+    !$omp critical (mergerTreeBuilderCole2000ParallelNodeIndex)
+    continueBuild=self%mergerTreeBuilderCole2000%controlTimeMaximum(node,massBranch,criticalOverdensityBranch)
+    !$omp end critical (mergerTreeBuilderCole2000ParallelNodeIndex)
+    return
+  end function cole2000ParallelControlTimeMaximum
