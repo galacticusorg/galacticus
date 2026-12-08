@@ -287,14 +287,176 @@ def _agg_ponosv(valid, defaults, metric):
     return status, f"min realization fraction = {worst:.1f}%", worst
 
 
+# The convergence validations (testSuite/validate-mergerTreeConvergence.py and
+# validate-concentrationConvergence.py) compare, for each numerical parameter
+# (an "analysis"), a model run with an updated value of that parameter against
+# a run with its default value. A difference is a sign of non-convergence only
+# if it is both larger than a tolerance (so that a difference too small to
+# matter is not flagged however precisely it is measured) and significant
+# compared with its statistical error (so that noise, e.g. in sparsely
+# populated bins, is not flagged however large it is).
+
+def _is_discrepant(difference, error, tolerance, significance):
+    """True if ``difference`` exceeds both ``tolerance`` and ``significance``
+    times ``error`` in magnitude. Non-finite inputs are never discrepant."""
+    if not (math.isfinite(difference) and math.isfinite(error)):
+        return False
+    return abs(difference) > tolerance and abs(difference) > significance * abs(error)
+
+
+def _convergence_analyses(valid, metric):
+    """Return ``(name, entries)`` for each analysis in a convergence
+    ``results.json``, skipping those named in the metric's ``exclude`` list.
+    ``entries`` is a list (one per redshift, say) even if the analysis stores
+    a single entry."""
+    results = valid["data"].get("results") or {}
+    if not isinstance(results, dict):
+        return []
+    exclude = set(metric.get("exclude") or [])
+    analyses = []
+    for name, value in results.items():
+        if name in exclude:
+            continue
+        entries = value if isinstance(value, list) else [value]
+        entries = [e for e in entries if isinstance(e, dict)]
+        if entries:
+            analyses.append((name, entries))
+    return analyses
+
+
+def _float_list(values):
+    """Convert a list to floats, mapping anything unconvertible to NaN."""
+    converted = []
+    for v in values or []:
+        try:
+            converted.append(float(v))
+        except (TypeError, ValueError):
+            converted.append(math.nan)
+    return converted
+
+
+def _agg_convergence_ratio(valid, defaults, metric):
+    """Convergence of a fractional difference (``ratio``, with ``error``) at a
+    set of points, as written by validate-mergerTreeConvergence.py. A point is
+    discrepant if its ratio exceeds ``tolerance`` and ``significance`` times
+    its error. An analysis warns if it has any discrepant point, and fails if
+    it has ``count_fail`` or more; the metric reports the worst analysis."""
+    tolerance = float(metric.get("tolerance", 0.05))
+    significance = float(metric.get("significance", 3.0))
+    count_fail = int(metric.get("count_fail", 3))
+    counts = {}
+    for name, entries in _convergence_analyses(valid, metric):
+        count = None
+        for entry in entries:
+            if "ratio" not in entry or "error" not in entry:
+                continue
+            count = count or 0
+            for r, e in zip(_float_list(entry["ratio"]), _float_list(entry["error"])):
+                count += _is_discrepant(r, e, tolerance, significance)
+        if count is not None:
+            counts[name] = count
+    if not counts:
+        return "unknown", "no convergence ratios found", None
+    criterion = f"differ by >{100.0 * tolerance:g}% and >{significance:g}σ"
+    failing = [n for n, c in counts.items() if c >= count_fail]
+    warning = [n for n, c in counts.items() if 0 < c < count_fail]
+    offenders = failing or warning
+    if not offenders:
+        return "ok", f"all {len(counts)} analyses converged (no points {criterion})", 0
+    status = "fail" if failing else "warn"
+    head = ", ".join(f"{n} ({counts[n]} {'point' if counts[n] == 1 else 'points'})" for n in offenders[:2]) \
+        + ("…" if len(offenders) > 2 else "")
+    return status, f"{len(offenders)}/{len(counts)} {status}: {head} {criterion}", max(counts.values())
+
+
+def _distribution_mean(edges, density, error):
+    """Return the mean of a binned distribution, and its statistical error
+    (treating the bins as independent), or ``None`` if it is empty."""
+    centers = [0.5 * (a + b) for a, b in zip(edges[:-1], edges[1:])]
+    widths = [b - a for a, b in zip(edges[:-1], edges[1:])]
+    bins = [(x, w, p, e) for x, w, p, e in zip(centers, widths, density, error)
+            if math.isfinite(x) and math.isfinite(w) and math.isfinite(p) and math.isfinite(e)]
+    norm = sum(w * p for _, w, p, _ in bins)
+    if not bins or norm <= 0.0:
+        return None
+    mean = sum(x * w * p for x, w, p, _ in bins) / norm
+    variance = sum((w * (x - mean) * e / norm) ** 2 for x, w, _, e in bins)
+    return mean, math.sqrt(variance)
+
+
+def _agg_convergence_distribution(valid, defaults, metric):
+    """Convergence of a binned distribution (``pdf``, with ``error``, over bin
+    edges ``radius``) against that of the default model (``pdfDefault``,
+    ``errorDefault``), as written by validate-concentrationConvergence.py.
+    Compares the means of the two distributions: an analysis warns if the
+    shift exceeds ``tolerance_warn`` and ``significance`` times its error, and
+    fails if it exceeds ``tolerance_fail`` and that significance."""
+    tolerance_warn = float(metric.get("tolerance_warn", 0.02))
+    tolerance_fail = float(metric.get("tolerance_fail", 0.05))
+    significance = float(metric.get("significance", 3.0))
+    shifts = {}
+    for name, entries in _convergence_analyses(valid, metric):
+        for entry in entries:
+            if not all(k in entry for k in ("radius", "pdf", "error", "pdfDefault", "errorDefault")):
+                continue
+            edges = _float_list(entry["radius"])
+            updated = _distribution_mean(edges, _float_list(entry["pdf"]), _float_list(entry["error"]))
+            default = _distribution_mean(edges, _float_list(entry["pdfDefault"]), _float_list(entry["errorDefault"]))
+            if updated is None or default is None:
+                continue
+            shift = (updated[0] - default[0], math.hypot(updated[1], default[1]))
+            # Keep the worst entry of the analysis.
+            if name not in shifts or abs(shift[0]) > abs(shifts[name][0]):
+                shifts[name] = shift
+    if not shifts:
+        return "unknown", "no convergence distributions found", None
+    statuses = {}
+    for name, (shift, error) in shifts.items():
+        if _is_discrepant(shift, error, tolerance_fail, significance):
+            statuses[name] = "fail"
+        elif _is_discrepant(shift, error, tolerance_warn, significance):
+            statuses[name] = "warn"
+        else:
+            statuses[name] = "ok"
+    worst = max(abs(s) for s, _ in shifts.values())
+    for status in ("fail", "warn"):
+        offenders = [n for n, s in statuses.items() if s == status]
+        if offenders:
+            head = ", ".join(f"{n} (mean shifted {shifts[n][0]:+.3f}, {abs(shifts[n][0]) / shifts[n][1]:.0f}σ)"
+                             if shifts[n][1] > 0 else f"{n} (mean shifted {shifts[n][0]:+.3f})"
+                             for n in offenders[:2]) + ("…" if len(offenders) > 2 else "")
+            return status, f"{len(offenders)}/{len(shifts)} {status}: {head}", worst
+    return "ok", f"all {len(shifts)} analyses converged (largest mean shift {worst:.3f})", worst
+
+
 AGGREGATORS = {
-    "standardLogLikelihood": _agg_standard_log_likelihood,
-    "ponosVPercentile":      _agg_ponosv,
-    "none":                  lambda v, d, m: ("unknown", "bespoke schema", None),
+    "standardLogLikelihood":   _agg_standard_log_likelihood,
+    "ponosVPercentile":        _agg_ponosv,
+    "convergenceRatio":        _agg_convergence_ratio,
+    "convergenceDistribution": _agg_convergence_distribution,
+    "none":                    lambda v, d, m: ("unknown", "bespoke schema", None),
 }
 
 
 # --- Threshold sidecar ---------------------------------------------------
+
+def results_status(manifest, thresholds_map, suffix, results_path):
+    """Return the ``(status, detail)`` that the dashboard would show for the
+    metric ``suffix`` given its results file ``results_path``, without a
+    gh-pages checkout. Used to report a validation's status before (or
+    without) publishing it."""
+    m = (manifest.get("metrics") or {}).get(suffix)
+    if m is None:
+        return "unknown", f"'{suffix}' is not in the manifest"
+    data = parse_js_data(Path(results_path).read_text(encoding="utf-8"))
+    if data is None:
+        return "unknown", "results file could not be read"
+    agg = AGGREGATORS.get(m.get("aggregator", "none"), AGGREGATORS["none"])
+    m_with_thresh = dict(m)
+    m_with_thresh["analyses"] = (thresholds_map or {}).get(suffix, {})
+    status, detail, _ = agg({"data": data}, {}, m_with_thresh)
+    return status, detail
+
 
 def load_thresholds(thresholds_path):
     """Load the per-analysis logLikelihood thresholds emitted by
