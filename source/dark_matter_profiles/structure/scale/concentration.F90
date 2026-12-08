@@ -50,15 +50,15 @@
      A dark matter halo profile scale radius class which computes radii from the concentration.
      !!}
      private
-     class           (cosmologyParametersClass                          ), pointer :: cosmologyParameters_              => null()
-     class           (cosmologyFunctionsClass                           ), pointer :: cosmologyFunctions_               => null()
-     class           (darkMatterHaloScaleClass                          ), pointer :: darkMatterHaloScale_              => null()
-     class           (darkMatterProfileDMOClass                         ), pointer :: darkMatterProfileDMO_             => null(), darkMatterProfileDMODefinition  => null()
-     class           (virialDensityContrastClass                        ), pointer :: virialDensityContrast_            => null(), virialDensityContrastDefinition => null()
-     class           (darkMatterProfileConcentrationClass               ), pointer :: darkMatterProfileConcentration_   => null()
-     type            (darkMatterHaloScaleVirialDensityContrastDefinition), pointer :: darkMatterHaloScaleDefinition     => null()
-     logical                                                                       :: correctForConcentrationDefinition          , useMeanConcentration
-     double precision                                                              :: massRatioPrevious
+     class           (cosmologyParametersClass                          ), pointer :: cosmologyParameters_                => null()
+     class           (cosmologyFunctionsClass                           ), pointer :: cosmologyFunctions_                 => null()
+     class           (darkMatterHaloScaleClass                          ), pointer :: darkMatterHaloScale_                => null()
+     class           (darkMatterProfileDMOClass                         ), pointer :: darkMatterProfileDMO_               => null(), darkMatterProfileDMODefinition  => null()
+     class           (virialDensityContrastClass                        ), pointer :: virialDensityContrast_              => null(), virialDensityContrastDefinition => null()
+     class           (darkMatterProfileConcentrationClass               ), pointer :: darkMatterProfileConcentration_     => null()
+     type            (darkMatterHaloScaleVirialDensityContrastDefinition), pointer :: darkMatterHaloScaleDefinition       => null()
+     logical                                                                       :: correctForConcentrationDefinition            , useMeanConcentration                     , &
+          &                                                                           tolerateDefinitionConversionFailure
    contains
      final     ::           concentrationDestructor
      procedure :: radius => concentrationRadius
@@ -75,9 +75,18 @@
   ! Container type used to maintain a stack of state. The root finder is built on first use at each depth of the stack and then
   ! retained (it is not released when the stack is popped), so that a root finder is not constructed and destroyed on every
   ! call. It is held by pointer so that it remains at a fixed address when the stack is grown. It is created using
-  ! "allocate(...,source=rootFinder(...))" because gfortran 16 miscompiles intrinsic assignment of a constructor result to a
-  ! pointer target of this type (writing through a null pointer). The bitwise copy made by "source=" bypasses reference counting,
-  ! which is safe here as a newly-constructed root finder holds no managed resources (its GSL objects are created on first use).
+  ! "allocate(...,source=rootFinder(...))" (see the workaround below). The bitwise copy made by "source=" bypasses reference
+  ! counting, which is safe here as a newly-constructed root finder holds no managed resources (its GSL objects are created on
+  ! first use).
+  !![
+  <workaround type="gfortran" PR="128833" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=128833" docformat="rst">
+  <description>
+  Intrinsic assignment of a constructor result to a scalar pointer of this type writes through a null pointer (the
+  compiler-generated temporary copy of the old value is itself a pointer that is never allocated), so
+  ``allocate(...,source=rootFinder(...))`` is used instead.
+  </description>
+  </workaround>
+  !!]
   type :: concentrationState
      class           (darkMatterProfileScaleRadiusConcentration), pointer :: self                  => null()
      type            (treeNode                                 ), pointer :: nodeWork              => null(), node => null()
@@ -108,7 +117,8 @@ contains
     class  (darkMatterProfileDMOClass                ), pointer       :: darkMatterProfileDMO_
     class  (virialDensityContrastClass               ), pointer       :: virialDensityContrast_
     class  (darkMatterProfileConcentrationClass      ), pointer       :: darkMatterProfileConcentration_
-    logical                                                           :: correctForConcentrationDefinition, useMeanConcentration
+    logical                                                           :: correctForConcentrationDefinition  , useMeanConcentration, &
+         &                                                               tolerateDefinitionConversionFailure
 
     !![
     <inputParameter docformat="rst">
@@ -127,6 +137,17 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>tolerateDefinitionConversionFailure</name>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, then when ``[correctForConcentrationDefinition]`` is true and no halo mass in the definition used by the
+      concentration class corresponds to the mass of the halo (as can happen for a definition profile with a finite central
+      density, such as Einasto, at high density contrasts), a warning is issued and the uncorrected concentration is
+      used. Otherwise this is a fatal error.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     <objectBuilder class="cosmologyParameters"            name="cosmologyParameters_"            source="parameters"/>
     <objectBuilder class="cosmologyFunctions"             name="cosmologyFunctions_"             source="parameters"/>
     <objectBuilder class="darkMatterHaloScale"            name="darkMatterHaloScale_"            source="parameters"/>
@@ -134,7 +155,7 @@ contains
     <objectBuilder class="virialDensityContrast"          name="virialDensityContrast_"          source="parameters"/>
     <objectBuilder class="darkMatterProfileConcentration" name="darkMatterProfileConcentration_" source="parameters"/>
     !!]
-    self=darkMatterProfileScaleRadiusConcentration(correctForConcentrationDefinition,useMeanConcentration,cosmologyParameters_,cosmologyFunctions_,darkMatterHaloScale_,darkMatterProfileDMO_,virialDensityContrast_,darkMatterProfileConcentration_)
+    self=darkMatterProfileScaleRadiusConcentration(correctForConcentrationDefinition,useMeanConcentration,cosmologyParameters_,cosmologyFunctions_,darkMatterHaloScale_,darkMatterProfileDMO_,virialDensityContrast_,darkMatterProfileConcentration_,tolerateDefinitionConversionFailure)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyParameters_"           />
@@ -147,31 +168,45 @@ contains
     return
   end function concentrationConstructorParameters
 
-  function concentrationConstructorInternal(correctForConcentrationDefinition,useMeanConcentration,cosmologyParameters_,cosmologyFunctions_,darkMatterHaloScale_,darkMatterProfileDMO_,virialDensityContrast_,darkMatterProfileConcentration_) result(self)
+  function concentrationConstructorInternal(correctForConcentrationDefinition,useMeanConcentration,cosmologyParameters_,cosmologyFunctions_,darkMatterHaloScale_,darkMatterProfileDMO_,virialDensityContrast_,darkMatterProfileConcentration_,tolerateDefinitionConversionFailure) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`darkMatterProfileScaleRadiusConcentration` dark matter halo profile scale radius class.
+    If ``tolerateDefinitionConversionFailure`` is not given, a failure to convert the concentration between halo definitions is
+    fatal.
     !!}
     implicit none
-    type   (darkMatterProfileScaleRadiusConcentration)                        :: self
-    class  (cosmologyParametersClass                 ), intent(in   ), target :: cosmologyParameters_
-    class  (cosmologyFunctionsClass                  ), intent(in   ), target :: cosmologyFunctions_
-    class  (darkMatterHaloScaleClass                 ), intent(in   ), target :: darkMatterHaloScale_
-    class  (darkMatterProfileDMOClass                ), intent(in   ), target :: darkMatterProfileDMO_
-    class  (virialDensityContrastClass               ), intent(in   ), target :: virialDensityContrast_
-    class  (darkMatterProfileConcentrationClass      ), intent(in   ), target :: darkMatterProfileConcentration_
-    logical                                           , intent(in   )         :: correctForConcentrationDefinition, useMeanConcentration
+    type   (darkMatterProfileScaleRadiusConcentration)                          :: self
+    class  (cosmologyParametersClass                 ), intent(in   ), target   :: cosmologyParameters_
+    class  (cosmologyFunctionsClass                  ), intent(in   ), target   :: cosmologyFunctions_
+    class  (darkMatterHaloScaleClass                 ), intent(in   ), target   :: darkMatterHaloScale_
+    class  (darkMatterProfileDMOClass                ), intent(in   ), target   :: darkMatterProfileDMO_
+    class  (virialDensityContrastClass               ), intent(in   ), target   :: virialDensityContrast_
+    class  (darkMatterProfileConcentrationClass      ), intent(in   ), target   :: darkMatterProfileConcentration_
+    logical                                           , intent(in   )           :: correctForConcentrationDefinition  , useMeanConcentration
+    logical                                           , intent(in   ), optional :: tolerateDefinitionConversionFailure
     !![
     <constructorAssign variables="correctForConcentrationDefinition, useMeanConcentration, *cosmologyParameters_, *cosmologyFunctions_, *darkMatterHaloScale_, *darkMatterProfileDMO_, *virialDensityContrast_, *darkMatterProfileConcentration_"/>
     !!]
 
-    ! Get definitions of virial density contrast and dark matter profile as used by the concentration definition.
+    ! Get definitions of virial density contrast and dark matter profile as used by the concentration definition. These are needed
+    ! only if the concentration is to be corrected for its definition, and are not requested otherwise (as some concentration
+    ! classes can not supply definitions applicable to the target cosmology).
     allocate(self%darkMatterHaloScaleDefinition)
-    !![
-    <referenceAcquire   isResult="yes" owner="self" target="virialDensityContrastDefinition" source="self%darkMatterProfileConcentration_%     densityContrastDefinition()"/>
-    <referenceAcquire   isResult="yes" owner="self" target="darkMatterProfileDMODefinition"  source="self%darkMatterProfileConcentration_%darkMatterProfileDMODefinition()"/>
-    <referenceConstruct isResult="yes" owner="self" object="darkMatterHaloScaleDefinition"   constructor="darkMatterHaloScaleVirialDensityContrastDefinition(self%cosmologyParameters_,self%cosmologyFunctions_,self%virialDensityContrastDefinition)"/>
-    !!]
-    self%massRatioPrevious=2.0d0
+    if (self%correctForConcentrationDefinition) then
+       !![
+       <referenceAcquire   isResult="yes" owner="self" target="virialDensityContrastDefinition" source="self%darkMatterProfileConcentration_%     densityContrastDefinition()"/>
+       <referenceAcquire   isResult="yes" owner="self" target="darkMatterProfileDMODefinition"  source="self%darkMatterProfileConcentration_%darkMatterProfileDMODefinition()"/>
+       <referenceConstruct isResult="yes" owner="self" object="darkMatterHaloScaleDefinition"   constructor="darkMatterHaloScaleVirialDensityContrastDefinition(self%cosmologyParameters_,self%cosmologyFunctions_,self%virialDensityContrastDefinition)"/>
+       !!]
+    else
+       ! The definition halo scale is not used in this case, but is always built since its state is stored and restored
+       ! unconditionally. Use the virial density contrast of the target model for it.
+       !![
+       <referenceConstruct isResult="yes" owner="self" object="darkMatterHaloScaleDefinition"   constructor="darkMatterHaloScaleVirialDensityContrastDefinition(self%cosmologyParameters_,self%cosmologyFunctions_,self%virialDensityContrast_         )"/>
+       !!]
+    end if
+    self%tolerateDefinitionConversionFailure=.false.
+    if (present(tolerateDefinitionConversionFailure)) self%tolerateDefinitionConversionFailure=tolerateDefinitionConversionFailure
     return
   end function concentrationConstructorInternal
 
@@ -201,18 +236,25 @@ contains
     Compute the scale radius of the dark matter profile of ``node``.
     !!}
     use :: Calculations_Resets , only : Calculations_Reset
+    use :: Error               , only : Error_Report             , Warn                         , errorStatusSuccess, &
+         &                              errorStatusOutOfRange
     use :: Numerical_Comparison, only : Values_Differ
     use :: Root_Finder         , only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
     implicit none
     class           (darkMatterProfileScaleRadiusConcentration), intent(inout), target        :: self
     type            (treeNode                                 ), intent(inout), target        :: node
     class           (nodeComponentBasic                       ), pointer                      :: basic
-    double precision                                           , parameter                    :: massRatioBuffer      =1.1d0, massRatioShrink=0.99d0
+    ! The factor by which the range is expanded when bracketing the mass in the concentration definition. This is fixed (rather
+    ! than adapted to previous solutions) so that the solution, which is found only to within the tolerance of the root finder,
+    ! depends only on the node, and not on the history of earlier calls (which differs between threads).
+    double precision                                           , parameter                    :: massRatioExpand      =2.0d0
+    ! The largest ratio of the mass in the concentration definition to the halo mass that is searched for. (Typical ratios are of
+    ! order unity: this bound only serves to end the search where no solution exists.)
+    double precision                                           , parameter                    :: massRatioMaximum     =1.0d3
     type            (concentrationState                       ), allocatable   , dimension(:) :: concentrationStateTmp
     type            (rootFinder                               ), pointer                      :: finder
-    double precision                                                                          :: concentration              , massDefinition        , &
-         &                                                                                       massRatio
-    integer                                                                                   :: i
+    double precision                                                                          :: concentration              , massDefinition
+    integer                                                                                   :: i                          , status
 
     ! Increment the state stack.
     if (.not.allocated(state_)) then
@@ -259,7 +301,7 @@ contains
           call state_(stateCount)%basic%timeSet            (basic%time())
           call state_(stateCount)%basic%timeLastIsolatedSet(basic%time())
           ! Use the finder at this depth of the state stack - this allows this function to be called recursively. The range
-          ! expansion depends on the previous mass ratio, so is set on each call.
+          ! expansion depends on the mass of the node (through the upper limit), so is set on each call.
           if (.not.associated(state_(stateCount)%finder)) then
              allocate(state_(stateCount)%finder,source=rootFinder(                                         &
                   &                                               rootFunction     =concentrationMassRoot, &
@@ -267,29 +309,48 @@ contains
                   &                                              ))
           end if
           finder => state_(stateCount)%finder
-          call finder%rangeExpand(                                                             &
-               &                  rangeExpandUpward            =1.0d0*self%massRatioPrevious , &
-               &                  rangeExpandDownward          =1.0d0/self%massRatioPrevious , &
-               &                  rangeExpandUpwardSignExpect  =rangeExpandSignExpectPositive, &
-               &                  rangeExpandDownwardSignExpect=rangeExpandSignExpectNegative, &
-               &                  rangeExpandType              =rangeExpandMultiplicative      &
+          call finder%rangeExpand(                                                                        &
+               &                  rangeExpandUpward            =1.0d0*massRatioExpand                   , &
+               &                  rangeExpandDownward          =1.0d0/massRatioExpand                   , &
+               &                  rangeUpwardLimit             =state_(stateCount)%mass*massRatioMaximum, &
+               &                  rangeExpandUpwardSignExpect  =rangeExpandSignExpectPositive           , &
+               &                  rangeExpandDownwardSignExpect=rangeExpandSignExpectNegative           , &
+               &                  rangeExpandType              =rangeExpandMultiplicative                 &
                &                 )
-          massDefinition=finder%find(rootGuess=state_(stateCount)%mass)
-          ! Find the ratio of the recovered mass under the given definition to the input mass, defined to be always greater than
-          ! unity. This will be used as the basis of the range expansion for the next solution.
-          if (massDefinition > state_(stateCount)%mass) then
-             massRatio=1.0d0*(massDefinition/state_(stateCount)%mass)
+          ! Check that a solution exists below the largest mass ratio searched. For a definition profile with a finite central
+          ! density (e.g. Einasto), the mass enclosed at the density contrast of the halo can stay below the halo mass for every
+          ! trial mass (as the concentration, and so the central density, falls with increasing mass), so that the root function
+          ! never becomes positive and the search would continue without end. (No check is needed below: as the trial mass falls
+          ! the enclosed mass falls to zero, so the root function always becomes negative there.) This check is made before, and
+          ! independently of, the search itself. Where it passes, the root function is non-negative at that mass, so the search
+          ! (whose upward expansion is limited to it, so that a large expansion factor cannot step beyond it) always brackets a
+          ! root.
+          if (concentrationMassRoot(state_(stateCount)%mass*massRatioMaximum) < 0.0d0) then
+             status=errorStatusOutOfRange
           else
-             massRatio=1.0d0/(massDefinition/state_(stateCount)%mass)
+             massDefinition=finder%find(rootGuess=state_(stateCount)%mass)
+             status        =errorStatusSuccess
           end if
-          ! Increase this mass ratio by a small factor.
-          massRatio=massRatioBuffer*massRatio
-          ! If this new mass ratio exceeds our previous mass ratio, update the previous mass ratio for use in the next
-          ! solution. Otherwise, shrink the previous mass ratio by a small amount.
-          if (massRatio > self%massRatioPrevious) then
-             self%massRatioPrevious=massRatio
-          else
-             self%massRatioPrevious=massRatioShrink*self%massRatioPrevious
+          if (status /= errorStatusSuccess) then
+             ! No mass in the concentration definition corresponds to the mass of the halo.
+             if (.not.self%tolerateDefinitionConversionFailure)                                                                                                        &
+                  & call Error_Report(                                                                                                                                 &
+                  &                   'unable to find a halo mass in the concentration definition corresponding to the mass of this halo'//char(10)//                  &
+                  &                   ' HELP: set [tolerateDefinitionConversionFailure]=true to issue a warning and use the uncorrected concentration in such cases'// &
+                  &                   {introspection:location}                                                                                                         &
+                  &                  )
+             call Warn('unable to convert a concentration to the halo definition used here - using the uncorrected concentration')
+             concentrationRadius=+self%darkMatterHaloScale_%radiusVirial(node) &
+                  &              /state_(stateCount)%concentrationOriginal
+             call state_(stateCount)%nodeWork%destroy()
+             deallocate(state_(stateCount)%nodeWork)
+             nullify(state_(stateCount)%self             )
+             nullify(state_(stateCount)%nodeWork         )
+             nullify(state_(stateCount)%node             )
+             nullify(state_(stateCount)%basic            )
+             nullify(state_(stateCount)%darkMatterProfile)
+             stateCount=stateCount-1
+             return
           end if
           ! Update the work node properties and computed concentration.
           call state_(stateCount)%basic%massSet(massDefinition)
@@ -362,9 +423,10 @@ contains
     radiusCore=radiusOuterDefinition/concentrationDefinition
     call state_(stateCount)%darkMatterProfile%scaleSet(radiusCore)
     call Calculations_Reset(state_(stateCount)%nodeWork)
-    ! Find the non-alt density.
-    densityOuter=+state_(stateCount)%self%cosmologyFunctions_   %matterDensityEpochal(                                state_(stateCount)%basic%time()) &
-         &       *state_(stateCount)%self%virialDensityContrast_%densityContrast     (state_(stateCount)%basic%mass(),state_(stateCount)%basic%time())
+    ! Find the non-alt density. The density contrast is evaluated at the mass of the node (not at the trial definition mass), as
+    ! that is the mass to which this density contrast applies.
+    densityOuter=+state_(stateCount)%self%cosmologyFunctions_   %matterDensityEpochal(                        state_(stateCount)%basic%time()) &
+         &       *state_(stateCount)%self%virialDensityContrast_%densityContrast     (state_(stateCount)%mass,state_(stateCount)%basic%time())
     ! Get the current mass distribution.
     massDistribution_ => state_(stateCount)%self%darkMatterProfileDMODefinition%get(state_(stateCount)%nodeWork)
     ! Solve for radius which encloses required non-alt density.

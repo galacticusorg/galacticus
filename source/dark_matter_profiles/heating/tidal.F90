@@ -31,6 +31,10 @@
    <deepCopy>
      <deallocate variables="pool"/>
    </deepCopy>
+   <stateStorable>
+    <!-- Not stored: pool - a pool of reusable scratch objects, holding no model state. -->
+    <exclude variables="pool"/>
+   </stateStorable>
   </darkMatterProfileHeating>
   !!]
   type, extends(darkMatterProfileHeatingClass) :: darkMatterProfileHeatingTidal
@@ -94,7 +98,10 @@ contains
     </inputParameter>
     <inputParameter docformat="rst">
       <name>correlationVelocityRadius</name>
-      <defaultValue>-1.0d0</defaultValue>
+      <defaultSource>
+      :cite:p:`benson_tidal_2022`
+      </defaultSource>
+      <defaultValue>-0.333d0</defaultValue>
       <source>parameters</source>
       <description>
       The velocity-position correlation function, :math:`\chi_\mathrm{r,v}`, as defined by :cite:t:`gnedin_self-consistent_1999` which controls the strength of the second order heating term.
@@ -103,6 +110,7 @@ contains
     !!]
     self=darkMatterProfileHeatingTidal(coefficientSecondOrder0,coefficientSecondOrder1,coefficientSecondOrder2,correlationVelocityRadius)
     !![
+    <modelRequire name="satellite:tidalHeatingNormalized:evolved" reason="tidal heating of dark matter halos requires that the tidal heating of satellites is evolved"/>
     <inputParametersValidate source="parameters"/>
     !!]
     return

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a switched (ADAF/thin) accretion disk.
   !!}
@@ -118,7 +120,8 @@ contains
       <source>parameters</source>
       <defaultValue>'0.3d0'</defaultValue>
       <description>
-      The accretion rate (in Eddington units) above which a switched accretion disk becomes an ADAF.
+      The accretion rate (in Eddington units) above which a switched accretion disk becomes an ADAF. If both this and
+      ``[accretionRateThinDiskMinimum]`` are given, this must be the larger.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -165,6 +168,7 @@ contains
     !!{RST
     Internal constructor for the switched accretion disk class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (accretionDisksSwitched)                        :: self
     class           (accretionDisksClass   ), intent(in   ), target :: accretionDisksADAF_         , accretionDisksShakuraSunyaev_
@@ -177,6 +181,15 @@ contains
 
     self%accretionRateThinDiskMinimumExists=accretionRateThinDiskMinimum >      0.0d0
     self%accretionRateThinDiskMaximumExists=accretionRateThinDiskMaximum < huge(0.0d0)
+    ! The thin disk regime must lie between the minimum and maximum accretion rates. (If the minimum exceeded the maximum the
+    ! ADAF fraction would exceed unity between them.)
+    if     (                                                                        &
+         &   self%accretionRateThinDiskMinimumExists                                &
+         &  .and.                                                                   &
+         &   self%accretionRateThinDiskMaximumExists                                &
+         &  .and.                                                                   &
+         &   self%accretionRateThinDiskMinimum >= self%accretionRateThinDiskMaximum &
+         & ) call Error_Report('[accretionRateThinDiskMinimum] must be less than [accretionRateThinDiskMaximum]'//{introspection:location})
     if (self%accretionRateThinDiskMinimumExists) self%accretionRateThinDiskMinimumLogarithmic=log(self%accretionRateThinDiskMinimum)
     if (self%accretionRateThinDiskMaximumExists) self%accretionRateThinDiskMaximumLogarithmic=log(self%accretionRateThinDiskMaximum)
     return

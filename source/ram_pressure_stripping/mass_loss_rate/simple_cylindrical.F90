@@ -21,12 +21,13 @@
   Implementation of a simple ram pressure stripping class for cylindrically symmetric systems.
   !!}
 
-  use :: Hot_Halo_Ram_Pressure_Forces, only : hotHaloRamPressureForceClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : circumgalacticMediumRamPressureForceClass
 
   !![
   <ramPressureStripping name="ramPressureStrippingSimpleCylindrical" docformat="rst">
    <description>
-   A ram pressure stripping class which applies to systems with cylindrical symmetry (e.g. disks), and computes the mass loss rate to be:
+   A ram pressure stripping class which applies to systems with cylindrical symmetry (e.g. disks), and computes the mass loss rate
+   to be:
 
    .. math::
 
@@ -34,7 +35,13 @@
       \Sigma_\mathrm{gas}(r_\mathrm{half}) \Sigma_\mathrm{total}(r_\mathrm{half})}, R_\mathrm{maximum}\right) {M_\mathrm{gas,
       disk} \over \tau_\mathrm{dyn, disk}},
 
-   where :math:`\mathcal{F}_\mathrm{hot, host}` is the ram pressure force due to the hot halo of the node's host (computed using the selected hot halo ram pressure force method; see :galacticus-class:`hotHaloRamPressureForce`), :math:`\Sigma_\mathrm{gas}(r)` is the gas surface density in the disk, :math:`\Sigma_\mathrm{total}(r)` is the total surface density in the disk, :math:`r_\mathrm{half}` is the disk half-mass radius, :math:`M_\mathrm{gas, disk}` is the total gas mass in the disk, :math:`\tau_\mathrm{dyn, disk} = r_\mathrm{disk}/v_\mathrm{disk}` is the dynamical time in the disk, :math:`\beta=`\ ``[beta]`` scales the rate of mass loss, and :math:`R_\mathrm{maximum}=`\ ``[rateFractionalMaximum]`` controls the maximum allowed rate of mass loss.
+   where :math:`\mathcal{F}_\mathrm{hot, host}` is the ram pressure force due to the hot halo of the node's host (computed using
+   the selected hot halo ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`),
+   :math:`\Sigma_\mathrm{gas}(r)` is the gas surface density in the disk, :math:`\Sigma_\mathrm{total}(r)` is the total surface
+   density in the disk, :math:`r_\mathrm{half}` is the disk half-mass radius, :math:`M_\mathrm{gas, disk}` is the total gas mass
+   in the disk, :math:`\tau_\mathrm{dyn, disk} = r_\mathrm{disk}/v_\mathrm{disk}` is the dynamical time in the disk,
+   :math:`\beta=`\ ``[beta]`` scales the rate of mass loss, and :math:`R_\mathrm{maximum}=`\ ``[rateFractionalMaximum]`` controls
+   the maximum allowed rate of mass loss.
    </description>
   </ramPressureStripping>
   !!]
@@ -43,8 +50,8 @@
      Implementation of a simple model of ram pressure stripping of cylindrically symmetric systems.
      !!}
      private
-     class           (hotHaloRamPressureForceClass), pointer :: hotHaloRamPressureForce_ => null()
-     double precision                                        :: rateFractionalMaximum             , beta
+     class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_ => null()
+     double precision                                                     :: rateFractionalMaximum                          , beta
    contains
      final     ::                 simpleCylindricalDestructor
      procedure :: rateMassLoss => simpleCylindricalRateMassLoss
@@ -66,10 +73,10 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (ramPressureStrippingSimpleCylindrical)                :: self
-    type            (inputParameters                      ), intent(inout) :: parameters
-    class           (hotHaloRamPressureForceClass         ), pointer       :: hotHaloRamPressureForce_
-    double precision                                                       :: rateFractionalMaximum   , beta
+    type            (ramPressureStrippingSimpleCylindrical    )                :: self
+    type            (inputParameters                          ), intent(inout) :: parameters
+    class           (circumgalacticMediumRamPressureForceClass), pointer       :: circumgalacticMediumRamPressureForce_
+    double precision                                                           :: rateFractionalMaximum                , beta
 
     !![
     <inputParameter docformat="rst">
@@ -88,26 +95,26 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="hotHaloRamPressureForce" name="hotHaloRamPressureForce_" source="parameters"/>
+    <objectBuilder class="circumgalacticMediumRamPressureForce" name="circumgalacticMediumRamPressureForce_" source="parameters"/>
     !!]
-    self=ramPressureStrippingSimpleCylindrical(rateFractionalMaximum,beta,hotHaloRamPressureForce_)
+    self=ramPressureStrippingSimpleCylindrical(rateFractionalMaximum,beta,circumgalacticMediumRamPressureForce_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="hotHaloRamPressureForce_"/>
+    <objectDestructor name="circumgalacticMediumRamPressureForce_"/>
     !!]
     return
   end function simpleCylindricalConstructorParameters
 
-  function simpleCylindricalConstructorInternal(rateFractionalMaximum,beta,hotHaloRamPressureForce_) result(self)
+  function simpleCylindricalConstructorInternal(rateFractionalMaximum,beta,circumgalacticMediumRamPressureForce_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`ramPressureStrippingSimpleCylindrical` model of ram pressure stripping of disks class.
     !!}
     implicit none
-    type            (ramPressureStrippingSimpleCylindrical)                        :: self
-    double precision                                       , intent(in   )         :: rateFractionalMaximum   , beta
-    class           (hotHaloRamPressureForceClass         ), intent(in   ), target :: hotHaloRamPressureForce_
+    type            (ramPressureStrippingSimpleCylindrical)                                     :: self
+    double precision                                                    , intent(in   )         :: rateFractionalMaximum                , beta
+    class           (circumgalacticMediumRamPressureForceClass         ), intent(in   ), target :: circumgalacticMediumRamPressureForce_
     !![
-    <constructorAssign variables="rateFractionalMaximum, beta, *hotHaloRamPressureForce_"/>
+    <constructorAssign variables="rateFractionalMaximum, beta, *circumgalacticMediumRamPressureForce_"/>
     !!]
 
     return
@@ -121,7 +128,7 @@ contains
     type(ramPressureStrippingSimpleCylindrical), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%hotHaloRamPressureForce_"/>
+    <objectDestructor name="self%circumgalacticMediumRamPressureForce_"/>
     !!]
     return
   end subroutine simpleCylindricalDestructor
@@ -140,7 +147,7 @@ contains
 
        \alpha = \beta F_\mathrm{ram}/F_\mathrm{gravity},
 
-    :math:`F_\mathrm{ram}` is the ram pressure force from the hot halo (see :galacticus-class:`hotHaloRamPressureForce`), and
+    :math:`F_\mathrm{ram}` is the ram pressure force from the hot halo (see :galacticus-class:`circumgalacticMediumRamPressureForce`), and
 
     .. math::
 
@@ -175,7 +182,7 @@ contains
     node => component%hostNode
     if (.not.node%isSatellite()) return
     ! Get the ram pressure force due to the hot halo.
-    forceRamPressure=self%hotHaloRamPressureForce_%force(node)
+    forceRamPressure=self%circumgalacticMediumRamPressureForce_%force(node)
     ! Get required properties.
     select type (component)
     class is (nodeComponentDisk)

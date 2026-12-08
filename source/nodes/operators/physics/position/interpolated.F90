@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Andrew Benson, Claude.
+!+    Contributions to this file made by: Andrew Benson, Claude, Andrew Robertson, Codex.
 
   !!{RST
   Implements a node operator class that interpolates positions of nodes using the approach of :cite:t:`merson_lightcone_2013`.
@@ -87,9 +87,11 @@
      Type used for tracing nodes through their positional history.
      !!}
      double precision                                 :: time
-     type            (treeNode ), pointer             :: node             => null() , nodeHost => null()
+     type            (treeNode ), pointer             :: node             => null() , nodeHost        => null()
+     type            (treeNode ), pointer             :: nodeHostDecayStart => null()
      type            (nodeTrace), pointer             :: next             => null()
      logical                                          :: isSatellite
+     logical                                          :: useIncomingHost  =  .true. , useOutgoingHost =  .true.
      integer         (c_size_t )                      :: iHistory
      logical                                          :: isOrphanDecaying =  .false.
      double precision           , dimension(10)       :: orbitOrphan
@@ -287,6 +289,15 @@ contains
     coefficients => position%floatRank1MetaPropertyGetReference(self%coefficientsID)
     ! Determine the number of steps in the interpolation.
     countTrace  =size(coefficients)/(2_c_size_t+countCoefficientsCubicPolynomial+countCoefficientsLogarithmicSpiral)
+    ! A node which exists at only a single time (e.g. a tree consisting of a single node) has a trace with a single entry, and
+    ! so no interval to interpolate across. Its position and velocity are those it was given - leave them unchanged.
+    if (countTrace == 0_c_size_t) then
+       if (report) then
+          call displayMessage("No interpolation intervals - position unchanged")
+          call displayUnindent("")
+       end if
+       return
+    end if
     ! Find the appropriate time.
     iTrace=1_c_size_t
     do while (iTrace < countTrace .and. time >= coefficients(iTrace+1_c_size_t))
@@ -400,9 +411,11 @@ contains
     class           (nodeOperatorPositionInterpolated), intent(inout)  , target      :: self
     type            (treeNode                        ), intent(inout)  , target      :: node
     type            (treeNode                        )                 , pointer     :: nodeDescendant      , nodeHost                  , &
-         &                                                                              nodeMergeTarget     , nodeMergeTargetPrevious
+         &                                                                              nodeMergeTarget     , nodeMergeTargetPrevious   , &
+         &                                                                              nodeHostBeforeJump  , nodeJumpPending           , &
+         &                                                                              nodeOrphan
     class           (nodeComponentBasic              )                 , pointer     :: basic               , basicHost                 , &
-         &                                                                              basicMergeTarget
+         &                                                                              basicMergeTarget    , basicJump
     class           (nodeComponentPosition           )                 , pointer     :: position            , positionMergeTarget
     class           (nodeComponentSatellite          )                 , pointer     :: satellite
     class           (nodeEvent                       )                 , pointer     :: event               , eventPrior
@@ -471,12 +484,19 @@ contains
     ! present-time check (findEvents(presentOnly=.true.)) is reached only after the time has been advanced to the next history
     ! step. We therefore apply it explicitly here, so that satellite positions are interpolated relative to the correct host
     ! from the very first step - consistent with how the merger logic follows such jumps when another branch merges onto this node.
+    nullify(nodeHostBeforeJump)
+    nullify(nodeJumpPending   )
+    nullify(nodeOrphan        )
     eventPrior => node%event
     do while (associated(eventPrior))
        select type (eventPrior)
        type is (nodeEventBranchJump)
           if (eventPrior%time == time .and. associated(eventPrior%task)) then
-             if (associated(nodeDescendant,nodeHost)) nodeDescendant => eventPrior%node
+             if (associated(nodeDescendant,nodeHost)) then
+                nodeDescendant => eventPrior%node
+             else
+                call rememberIncomingHost(eventPrior%node)
+             end if
              nodeHost => eventPrior%node
           end if
        end select
@@ -520,6 +540,9 @@ contains
           iHistory    =-1_c_size_t
           countHistory=+0_c_size_t
        end if
+       ! Record the node while it is followed as a satellite (or on a decaying orbit). If it is later orphanized and follows its
+       ! host, any branch jump of the node remains attached to this node (not to the host), so must still be searched for.
+       if (.not.associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) nodeOrphan => nodeDescendant
        ! Find any future events associated with this descendant.
        call findEvents(presentOnly=.false.)
        ! Determine any merger time for this node.
@@ -594,17 +617,22 @@ contains
        ! Append this step to the trace - unless an orphan has just reverted from a decaying orbit to following its host, in which
        ! case the final step in the trace has already been updated to describe this step.
        if (.not.isOrphanReverted) then
-          countTrace=countTrace+1_c_size_t
-          if (associated(traceTail)) then
-             allocate(traceTail%next)
-             traceTail => traceTail%next
+          if (associated(traceTail) .and. traceTail%time == time) then
+             ! This step is at the same time as the previous one. This happens, for example, for a node that is a satellite
+             ! from its first appearance and has no position history: it is followed in its host, and if that host's parent
+             ! is a clone of it (existing at the same time) the trace then moves to that clone. Both steps describe the same
+             ! position at the same time, and there is no interval between them to interpolate across, so the later state
+             ! (which may, for example, have a position history) replaces the earlier one.
+             traceTail%isOrphanDecaying=.false.
           else
-             allocate(traceHead     )
-             traceTail => traceHead
-          end if
-          if (reporting) then
-             write (label,'(i12,1x,i12,1x,e12.6,1x,e12.6,1x,l1,1x,i4,1x,i4)') nodeDescendant%index(),nodeHost%index(),time,basicHost%time(),isSatellite,iHistory,countHistory
-             call displayMessage(trim(adjustl(label)))
+             countTrace=countTrace+1_c_size_t
+             if (associated(traceTail)) then
+                allocate(traceTail%next)
+                traceTail => traceTail%next
+             else
+                allocate(traceHead     )
+                traceTail => traceHead
+             end if
           end if
           traceTail%time        =  time
           traceTail%isSatellite =  isSatellite
@@ -612,15 +640,41 @@ contains
           traceTail%node        => nodeDescendant
           traceTail%nodeHost    => nodeHost
           traceTail%next        => null()
+          if (associated(nodeHostBeforeJump) .and. isSatellite .and. haveHistory .and. iHistory > 0) then
+             if (positionHistory%time(iHistory) == time) then
+                ! The satellite is still in its old host at this snapshot. The jump points to the new host at a later snapshot.
+                ! Use the old host for the interval ending here if its position was measured at this snapshot.
+                traceTail%nodeHost        => nodeHostBeforeJump
+                basicHost                 => nodeHostBeforeJump%basic()
+                traceTail%useIncomingHost =  basicHost%time() == time
+                ! If the satellite remains resolved, interpolate across the transfer using its measured positions and velocities.
+                traceTail%useOutgoingHost =  .false.
+             end if
+          end if
+          if (reporting) then
+             write (label,'(i12,1x,i12,1x,e12.6,1x,e12.6,1x,l1,1x,i4,1x,i4)') nodeDescendant%index(),traceTail%nodeHost%index(),time,basicHost%time(),isSatellite,iHistory,countHistory
+             call displayMessage(trim(adjustl(label)))
+          end if
           if (isOrphanDecaying) then
              traceTail%isOrphanDecaying=.true.
              traceTail%orbitOrphan     =orbitOrphan
           end if
        end if
+       nullify(nodeHostBeforeJump)
        isOrphanReverted=.false.
        ! Move to the next step.
+       !! Case where an orphan has reached a branch jump whose destination exists only at a later time.
+       if (associated(nodeJumpPending)) then
+          ! The current step (at the time of the jump) is now in the trace, so move to the destination of the jump. Any decaying
+          ! orbit ends, and the orphan follows its new host from here.
+          nodeDescendant   => nodeJumpPending
+          nodeHost         => nodeJumpPending
+          isOrphanDecaying =  .false.
+          nullify(nodeJumpPending)
+          basic => nodeDescendant%basic()
+          time  =  basic         %time ()
        !! Case where we are following the decaying orbit of an orphan.
-       if (isOrphanDecaying) then
+       else if (isOrphanDecaying) then
           call orphanDecayStep()
           if (isOrphanReverted) cycle
           ! Update the time if the orphan has reverted to following its host.
@@ -652,6 +706,7 @@ contains
              timeMerger         =  huge(0.0d0)
              nodeMergeTarget    => null()
              isOrphanDecayEnded =  .false.
+             nullify(nodeOrphan)
           else
              ! A satellite which has reached the end of its position history may become an orphan following a decaying orbit.
              isOrphanBegun=.false.
@@ -662,8 +717,13 @@ contains
                 call orphanDecayStep()
                 if (isOrphanReverted) cycle
              else
-                ! Always move to the host's parent - this allows us to correctly handle satellites that have been orphanized.
-                if (.not.associated(nodeDescendant,nodeHost) .and. associated(nodeHost%parent) .and. nodeHost%parent%index() == nodeHost%index()) then
+                ! Always move to the host's parent - this allows us to correctly handle satellites that have been orphanized. The
+                ! exception is a host which exists only after the current time (the destination of a branch jump to a later
+                ! node), which is itself the next step.
+                basicHost => nodeHost%basic()
+                if (basicHost%time() > time) then
+                   nodeDescendant => nodeHost                     ! Host is later than the current time, use directly.
+                else if (.not.associated(nodeDescendant,nodeHost) .and. associated(nodeHost%parent) .and. nodeHost%parent%index() == nodeHost%index()) then
                    nodeDescendant => nodeHost      %parent%parent ! Parent is a clone (and descendant is a satellite), so skip over it.
                 else
                    nodeDescendant => nodeHost      %parent        ! Parent is not a clone, use directly.
@@ -728,6 +788,7 @@ contains
                 timeMerger         =  huge(0.0d0)
                 nodeMergeTarget    => null()
                 isOrphanDecayEnded =  .false.
+                nullify(nodeOrphan)
              else
                 if (orphanDecayBegin()) then
                    ! The satellite becomes an orphan following a decaying orbit. Step back to the final entry in the history, which
@@ -737,9 +798,15 @@ contains
                    if (isOrphanReverted) cycle
                 else
                    ! This descendant becomes orphanized in its parent, so move our pointer to that parent such that we will follow
-                   ! its position.
-                   nodeDescendant => nodeHost      %parent
-                   nodeHost       => nodeDescendant        ! This is always an isolated halo by construction, so must be self-hosting.
+                   ! its position - unless the host exists only after the current time (the destination of a branch jump to a
+                   ! later node), in which case it is itself the next step.
+                   basicHost => nodeHost%basic()
+                   if (basicHost%time() > time) then
+                      nodeDescendant => nodeHost
+                   else
+                      nodeDescendant => nodeHost      %parent
+                   end if
+                   nodeHost          => nodeDescendant        ! This is always an isolated halo by construction, so must be self-hosting.
                 end if
              end if
              ! Update the time if the descendant exists.
@@ -830,7 +897,8 @@ contains
           nodeMergeTarget    => null()
           isOrphanDecayEnded =  .false.
           ! We have merged - forget any pre-existing branch jumps.
-          haveBranchJump=.false.          
+          haveBranchJump=.false.
+          nullify(nodeOrphan)
        end if
        ! Check for any event associated with this node if it is a satellite. In a case where node "A" merges with node "B" at
        ! some time, t, and node "B" has a branch jump event at that same time, t, we want to follow the host node through the
@@ -842,9 +910,25 @@ contains
           call displayMessage("trace events - branch jump?, time, timeJump: "//trim(adjustl(label)))
        end if
        if (haveBranchJump .and. time == timeBranchJump) then
-          if (associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) nodeDescendant => event%node ! Orphanized, so descendant always follows the host.
-          nodeHost         => event%node
-          isOrphanDecaying =  .false.
+          basicJump => event%node%basic()
+          if ((associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) .and. basicJump%time() > time) then
+             ! An orphan jumps to a destination which exists only at a later time. The orphan remains with its current host (or on
+             ! its decaying orbit) at the time of the jump, so that this step is included in the trace, and moves to the
+             ! destination at the next step. Nodes of the destination's branch between these two times are intentionally not
+             ! included: the tree places the satellite in the destination only at the destination's time, so the orphan is
+             ! interpolated directly from its position at the time of the jump to the destination.
+             nodeJumpPending => event%node
+             nullify(nodeOrphan)
+          else
+             if (associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) then
+                nodeDescendant => event%node ! Orphanized, so descendant always follows the host.
+             else
+                call rememberIncomingHost(event%node)
+             end if
+             nodeHost         => event%node
+             isOrphanDecaying =  .false.
+             nullify(nodeOrphan)
+          end if
        end if
     end do
     if (reporting) call displayUnindent("")
@@ -856,12 +940,15 @@ contains
     ! Extract the final position to use as a reference point when handling periodic boundaries.
     position => traceTail%node%position()
     if (traceTail%isSatellite) then
-       positionHistory  = position                           %positionHistory(                      )
-       positionReference=+positionHistory                    %data           (traceTail%iHistory,1:3) &
-            &            /self           %cosmologyFunctions_%expansionFactor(traceTail%time        )
+       ! The reference point is the comoving position at the final entry in the position history, so the physical position
+       ! there is divided by the expansion factor at the time of that entry. (This can differ from the time of the final step in
+       ! the trace if the trace ended on a decaying orphan orbit.)
+       positionHistory  = position                           %positionHistory(                                            )
+       positionReference=+positionHistory                    %data           (                     traceTail%iHistory ,1:3) &
+            &            /self           %cosmologyFunctions_%expansionFactor(positionHistory%time(traceTail%iHistory)    )
     else
-       positionReference=+position                           %position       (                      ) &
-            &            /self           %cosmologyFunctions_%expansionFactor(traceTail%time        )
+       positionReference=+position                           %position       (                                            ) &
+            &            /self           %cosmologyFunctions_%expansionFactor(traceTail      %time                        )
     end if
     ! Walk through the trace and compute interpolations.
     if (reporting) then
@@ -909,7 +996,17 @@ contains
                 call displayMessage("     host: "//trim(message))
                 call displayUnindent("")
              end if
-          else if (traceTail%isSatellite .and. traceTail%next%isSatellite .and. .not.traceTail%isOrphanDecaying) then
+          else if (                                     &
+               &         traceTail%isSatellite          &
+               &   .and.                                &
+               &         traceTail%next%isSatellite     &
+               &   .and.                                &
+               &    .not.traceTail%isOrphanDecaying     &
+               &   .and.                                &
+               &         traceTail%useOutgoingHost      &
+               &   .and.                                &
+               &         traceTail%next%useIncomingHost &
+               &  ) then
              ! Logarithmic spiral interpolation - the node is a satellite at this step, and at the next step.
              coefficients(1_c_size_t+(countTrace-1_c_size_t)+iTrace)=interpolationLogarithmicSpiral
              !! Get the logarithmic spiral interpolation for the host halo.
@@ -931,7 +1028,7 @@ contains
              end if
           else
              ! Polynomial interpolation - whenever the node is not a satellite at this and the next step, or is ending a decaying
-             ! orbit as an orphan.
+             ! orbit as an orphan, or crosses between host frames.
              coefficients(1_c_size_t+(countTrace-1_c_size_t)+iTrace)=interpolationCubicPolynomial
              !! Get the cubic polynomial coefficients.
              coefficientsCubic=computeCoefficientsCubicPolynomial   (traceTail,useHost=.false.)
@@ -939,7 +1036,7 @@ contains
              offset                                                                 =2_c_size_t*(countTrace-1_c_size_t)+(countCoefficientsCubicPolynomial+countCoefficientsLogarithmicSpiral)*iTrace
              coefficients(offset+1_c_size_t:offset+countCoefficientsCubicPolynomial)=reshape(coefficientsCubic,[countCoefficientsCubicPolynomial])
              if (reporting) then
-                call displayIndent("non-satellite")
+                call displayIndent("cubic")
                 write (message,'(12(e12.6,1x))') reshape(coefficientsCubic ,[countCoefficientsCubicPolynomial  ])
                 call displayMessage("     self: "//trim(message))
                 call displayUnindent("")
@@ -959,14 +1056,30 @@ contains
 
   contains
 
+    subroutine rememberIncomingHost(destination)
+      !!{RST
+      Record the current host of a satellite which is about to undergo a branch jump. If the ``destination`` host of the jump
+      exists only at a later time than the jump, the satellite remains in its current host until then, so that host is retained
+      (in ``nodeHostBeforeJump``) for use at the time of the jump. Only the first such host is recorded.
+      !!}
+      implicit none
+      type (treeNode          ), intent(inout) :: destination
+      class(nodeComponentBasic), pointer       :: basicDestination
+
+      basicDestination => destination%basic()
+      if (basicDestination%time() > time .and. .not.associated(nodeHostBeforeJump)) nodeHostBeforeJump => nodeHost
+    end subroutine rememberIncomingHost
+
     subroutine findEvents(presentOnly)
       !!{RST
-      Locate events associated with this node.
+      Locate events associated with this node. Branch jumps of any node which has been orphanized and now follows its host (see
+      ``nodeOrphan``) are also located, as they are attached to that node rather than to the host.
       !!}
       implicit none
       logical                    , intent(in   ) :: presentOnly
       class           (nodeEvent), pointer       :: event_
       double precision                           :: timeEvent
+      integer                                    :: iNode
 
       ! Find any future events associated with this descendant.
       haveBranchJump       =  .false.
@@ -975,30 +1088,41 @@ contains
       timeBranchJump       =  huge(0.0d0)
       timeSubhaloPromotion =  huge(0.0d0)
       event                => null(     )
-      event_               => nodeDescendant%event
-      do while (associated(event_))
-         ! Only consider events that occur earlier than the currently found event time. Also, ignore the paired event in the
-         ! receiving halo.
-         if (event_%time < timeEvent .and. associated(event_%task)) then
-            ! Look for a handled event type in the future. Subhalo promotions and branch jumps are handled.
-            select type (event_)
-            type is (nodeEventSubhaloPromotion)
-               if ((.not. presentOnly .and. event_%time > time) .or. (presentOnly .and. event_%time == time)) then
-                  haveSubhaloPromotion =  .true.
-                  timeSubhaloPromotion =  event_%time
-                  event                => event_
-                  timeEvent            =  event %time
-               end if
-            type is (nodeEventBranchJump      )
-               if ((.not. presentOnly .and. event_%time > time) .or. (presentOnly .and. event_%time == time)) then
-                  haveBranchJump =  .true.
-                  timeBranchJump =  event_%time
-                  event          => event_
-                  timeEvent      =  event %time
-               end if
-            end select
+      do iNode=1,2
+         if (iNode == 1) then
+            event_ => nodeDescendant%event
+         else
+            ! Search for branch jumps of an orphan which now follows its host.
+            if (.not.associated(nodeOrphan) .or. associated(nodeOrphan,nodeDescendant)) exit
+            event_ => nodeOrphan    %event
          end if
-         event_ => event_%next
+         do while (associated(event_))
+            ! Only consider events that occur earlier than the currently found event time. Also, ignore the paired event in the
+            ! receiving halo.
+            if (event_%time < timeEvent .and. associated(event_%task)) then
+               ! Look for a handled event type in the future. Subhalo promotions and branch jumps are handled. Only the earliest
+               ! event is retained (in ``event``), so finding one clears any event of the other type found previously.
+               select type (event_)
+               type is (nodeEventSubhaloPromotion)
+                  if (iNode == 1 .and. ((.not. presentOnly .and. event_%time > time) .or. (presentOnly .and. event_%time == time))) then
+                     haveSubhaloPromotion =  .true.
+                     haveBranchJump       =  .false.
+                     timeSubhaloPromotion =  event_%time
+                     event                => event_
+                     timeEvent            =  event %time
+                  end if
+               type is (nodeEventBranchJump      )
+                  if (                 (.not. presentOnly .and. event_%time > time) .or. (presentOnly .and. event_%time == time) ) then
+                     haveBranchJump       =  .true.
+                     haveSubhaloPromotion =  .false.
+                     timeBranchJump       =  event_%time
+                     event                => event_
+                     timeEvent            =  event %time
+                  end if
+               end select
+            end if
+            event_ => event_%next
+         end do
       end do
       return
     end subroutine findEvents
@@ -1013,6 +1137,7 @@ contains
       implicit none
       class           (nodeComponentPosition), pointer      :: positionSatellite, positionHost_
       class           (nodeComponentBasic   ), pointer      :: basicHost_
+      type            (treeNode             ), pointer      :: decayHost, progenitor
       type            (history              )               :: positionHistory_
       double precision                       , dimension(3) :: positionRelative , velocityRelative   , &
            &                                                   vectorRadial     , vectorTangential   , &
@@ -1032,9 +1157,25 @@ contains
       if (     timeMerger       <= traceTail%time       ) return
       ! Find the final position and velocity of the satellite relative to its host. As for the logarithmic spiral interpolation,
       ! the physical position of the host is translated to that at the expansion factor of the satellite.
-      positionSatellite   => traceTail%node    %position       ()
-      positionHost_       => traceTail%nodeHost%position       ()
-      basicHost_          => traceTail%nodeHost%basic          ()
+      decayHost => traceTail%nodeHost
+      if (.not.traceTail%useOutgoingHost) then
+         ! The last measurement belongs to the old host, but the orphan will orbit the destination. Use its primary
+         ! progenitor at the handoff time when available. Otherwise retain the usual expansion-factor correction
+         ! for a host sampled at a different epoch.
+         decayHost  => nodeHost
+         progenitor => nodeHost
+         do while (associated(progenitor))
+            basicHost_ => progenitor%basic()
+            if (basicHost_%time() <= traceTail%time) then
+               if (basicHost_%time() == traceTail%time .and. .not.progenitor%isSatellite()) decayHost => progenitor
+               exit
+            end if
+            progenitor => progenitor%firstChild
+         end do
+      end if
+      positionSatellite   => traceTail%node%position           ()
+      positionHost_       => decayHost     %position           ()
+      basicHost_          => decayHost     %basic              ()
       positionHistory_    =  positionSatellite %positionHistory()
       expansionFactor     =  self%cosmologyFunctions_%expansionFactor(traceTail %time  )
       expansionFactorHost =  self%cosmologyFunctions_%expansionFactor(basicHost_%time())
@@ -1081,6 +1222,12 @@ contains
       isOrphanDecaying          =.true.
       traceTail%isOrphanDecaying=.true.
       traceTail%orbitOrphan     =orbitOrphan
+      if (.not.traceTail%useOutgoingHost) then
+         ! Advance along the same host branch used to define the new orbit. Keep nodeHost on the trace intact
+         ! for the resolved interpolation ending at this point.
+         traceTail%nodeHostDecayStart => decayHost
+         nodeHost                     => decayHost
+      end if
       orphanDecayBegin          =.true.
       if (reporting) then
          write (message,'(10(e12.6,1x))') orbitOrphan
@@ -1328,6 +1475,7 @@ contains
       class           (nodeComponentBasic              )                , pointer     :: basic
       class           (nodeComponentPosition           )                , pointer     :: position
       type            (nodeTrace                       )                , pointer     :: trace_
+      type            (treeNode                        )                , pointer     :: host
       double precision                                  , dimension(2  )              :: times
       double precision                                  , dimension(2,3)              :: positionComoving            , velocityComoving, &
            &                                                                             positionPhysical            , velocityPhysical
@@ -1348,8 +1496,10 @@ contains
          end select
          times(i)=trace_%time
          if (useHost) then
-            position        => trace_%nodeHost           %position       (              )
-            basic           => trace_%nodeHost           %basic          (              )
+            host => trace_%nodeHost
+            if (i == 1 .and. associated(trace_%nodeHostDecayStart)) host => trace_%nodeHostDecayStart
+            position        => host                      %position       (              )
+            basic           => host                      %basic          (              )
             expansionFactor =  self  %cosmologyFunctions_%expansionFactor(basic%time ( ))
          else
             position        => trace_%node               %position       (              )

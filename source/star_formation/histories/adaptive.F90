@@ -46,6 +46,10 @@
 
    The metallicity bins are arranged logarithmically in metallicity with ``[countMetallicities]`` bins between ``[metallicityMinimum]`` and ``[metallicityMaximum]`` (specified in Solar units). Note that the metallicity associated with each bin is the maximum metallicity for that bin, with the minimum metallicity corresponding to the value associated with the previous bin (or zero metallicity for the first bin). Note that a final bin, extending to infinite metallicity, is always added automatically. If ``[countMetallicities]``\ :math:`=0` is set, then the star formation history is not split by metallicity (i.e. a single metallicity bin encompassing all metallicities from zero to infinity is used). Alternatively, specific metallicity bin boundaries can be set via the ``[metallicityBoundaries]`` parameter---a final boundary corresponding to infinity is always added automatically.
    </description>
+   <stateStorable>
+    <!-- Not stored: intervals - set by the constructor and never changed afterwards. -->
+    <exclude variables="intervals"/>
+   </stateStorable>
   </starFormationHistory>
   !!]
   type, extends(starFormationHistoryClass) :: starFormationHistoryAdaptive
@@ -577,6 +581,8 @@ contains
     !$GLC attributes unused :: allowTruncation
     
     if (.not.present(indexOutput)                                 ) call Error_Report('`indexOutput` is required'//{introspection:location})
+    if (indexOutput < 1_c_size_t .or. indexOutput > size(self%intervals,kind=c_size_t))                                   &
+         & call Error_Report('`indexOutput` is out of range - times for this star formation history are available only at output times'//{introspection:location})
     ! Set the times. These are just our tabulated intervals, except for the final time which is pinned to the output time. This is
     ! because our final interval may extend past the output time due to the finite size of our minimum interval. Pinning to the
     ! output time gives a better estimate of the effective size of the bin (since, by definition, no star formation can have

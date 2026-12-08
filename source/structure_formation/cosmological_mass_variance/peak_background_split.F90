@@ -17,12 +17,11 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of cosmological density field mass variance which modifies another member of the class by offsetting for the peak-background split.
   !!}
-
-  use :: Cosmology_Functions , only : cosmologyFunctionsClass
-  use :: Cosmology_Parameters, only : cosmologyParametersClass
 
   !![
   <cosmologicalMassVariance name="cosmologicalMassVariancePeakBackgroundSplit" docformat="rst">
@@ -34,12 +33,10 @@
 
   type, extends(cosmologicalMassVarianceClass) :: cosmologicalMassVariancePeakBackgroundSplit
      !!{RST
-     A cosmological mass variance class computing variance from a filtered power spectrum.
+     A cosmological mass variance class which offsets the variance from another class by the variance of the background in the peak-background split model.
      !!}
      private
-     class           (cosmologyParametersClass     ), pointer :: cosmologyParameters_      => null()
      class           (cosmologicalMassVarianceClass), pointer :: cosmologicalMassVariance_ => null()
-     class           (cosmologyFunctionsClass      ), pointer :: cosmologyFunctions_       => null()
      class           (haloEnvironmentClass         ), pointer :: haloEnvironment_          => null()
      double precision                                         :: massBackground                     , factorMassEnvironment     , &
           &                                                      timePrevious                       , varianceBackgroundPrevious
@@ -49,14 +46,15 @@
        <method description="Compute the variance of the background at this time." method="varianceBackground" />
      </methods>
      !!]
-     final     ::                                       variancePeakBackgroundSplitDestructor
-     procedure :: sigma8                             => variancePeakBackgroundSplitSigma8
-     procedure :: rootVariance                       => variancePeakBackgroundSplitRootVariance
-     procedure :: rootVarianceLogarithmicGradient    => variancePeakBackgroundSplitRootVarianceLogarithmicGradient
-     procedure :: rootVarianceAndLogarithmicGradient => variancePeakBackgroundSplitRootVarianceAndLogarithmicGradient
-     procedure :: mass                               => variancePeakBackgroundSplitMass
-     procedure :: growthIsMassDependent              => variancePeakBackgroundSplitGrowthIsMassDependent
-     procedure :: varianceBackground                 => variancePeakBackgroundSplitVarianceBackground
+     final     ::                                        variancePeakBackgroundSplitDestructor
+     procedure :: sigma8                              => variancePeakBackgroundSplitSigma8
+     procedure :: rootVariance                        => variancePeakBackgroundSplitRootVariance
+     procedure :: rootVarianceLogarithmicGradient     => variancePeakBackgroundSplitRootVarianceLogarithmicGradient
+     procedure :: rootVarianceLogarithmicGradientTime => variancePeakBackgroundSplitRootVarianceLogarithmicGradientTime
+     procedure :: rootVarianceAndLogarithmicGradient  => variancePeakBackgroundSplitRootVarianceAndLogarithmicGradient
+     procedure :: mass                                => variancePeakBackgroundSplitMass
+     procedure :: growthIsMassDependent               => variancePeakBackgroundSplitGrowthIsMassDependent
+     procedure :: varianceBackground                  => variancePeakBackgroundSplitVarianceBackground
   end type cosmologicalMassVariancePeakBackgroundSplit
 
   interface cosmologicalMassVariancePeakBackgroundSplit
@@ -79,8 +77,6 @@ contains
     type            (inputParameters                            ), intent(inout) :: parameters
     class           (haloEnvironmentClass                       ), pointer       :: haloEnvironment_
     class           (cosmologicalMassVarianceClass              ), pointer       :: cosmologicalMassVariance_
-    class           (cosmologyParametersClass                   ), pointer       :: cosmologyParameters_
-    class           (cosmologyFunctionsClass                    ), pointer       :: cosmologyFunctions_
     double precision                                                             :: factorMassEnvironment
 
     !![
@@ -94,21 +90,17 @@ contains
     </inputParameter>
     <objectBuilder class="haloEnvironment"          name="haloEnvironment_"          source="parameters"/>
     <objectBuilder class="cosmologicalMassVariance" name="cosmologicalMassVariance_" source="parameters"/>
-    <objectBuilder class="cosmologyParameters"      name="cosmologyParameters_"      source="parameters"/>
-    <objectBuilder class="cosmologyFunctions"       name="cosmologyFunctions_"       source="parameters"/>
     !!]
-    self=cosmologicalMassVariancePeakBackgroundSplit(factorMassEnvironment,haloEnvironment_,cosmologicalMassVariance_,cosmologyParameters_,cosmologyFunctions_)
+    self=cosmologicalMassVariancePeakBackgroundSplit(factorMassEnvironment,haloEnvironment_,cosmologicalMassVariance_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="haloEnvironment_"         />
     <objectDestructor name="cosmologicalMassVariance_"/>
-    <objectDestructor name="cosmologyParameters_"     />
-    <objectDestructor name="cosmologyFunctions_"      />
     !!]
     return
   end function variancePeakBackgroundSplitConstructorParameters
 
-  function variancePeakBackgroundSplitConstructorInternal(factorMassEnvironment,haloEnvironment_,cosmologicalMassVariance_,cosmologyParameters_,cosmologyFunctions_) result(self)
+  function variancePeakBackgroundSplitConstructorInternal(factorMassEnvironment,haloEnvironment_,cosmologicalMassVariance_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`cosmologicalMassVariancePeakBackgroundSplit` cosmological mass variance class.
     !!}
@@ -116,11 +108,9 @@ contains
     type            (cosmologicalMassVariancePeakBackgroundSplit)                        :: self
     class           (haloEnvironmentClass                       ), intent(in   ), target :: haloEnvironment_
     class           (cosmologicalMassVarianceClass              ), intent(in   ), target :: cosmologicalMassVariance_
-    class           (cosmologyParametersClass                   ), intent(in   ), target :: cosmologyParameters_
-    class           (cosmologyFunctionsClass                    ), intent(in   ), target :: cosmologyFunctions_
     double precision                                             , intent(in   )         :: factorMassEnvironment
     !![
-    <constructorAssign variables="factorMassEnvironment, *haloEnvironment_, *cosmologicalMassVariance_, *cosmologyParameters_, *cosmologyFunctions_"/>
+    <constructorAssign variables="factorMassEnvironment, *haloEnvironment_, *cosmologicalMassVariance_"/>
     !!]
 
     ! Evaluate and store the mass of the background.
@@ -142,37 +132,19 @@ contains
     !![
     <objectDestructor name="self%haloEnvironment_"         />
     <objectDestructor name="self%cosmologicalMassVariance_"/>
-    <objectDestructor name="self%cosmologyParameters_"     />
-    <objectDestructor name="self%cosmologyFunctions_"      />
     !!]
     return
   end subroutine variancePeakBackgroundSplitDestructor
 
   double precision function variancePeakBackgroundSplitSigma8(self)
     !!{RST
-    Return the value of :math:`\sigma_8`.
+    Return the value of :math:`\sigma_8`. This is the present-day, cosmological value, and so is left unchanged by the peak-background
+    split.
     !!}
-    use :: Cosmology_Parameters    , only : hubbleUnitsLittleH
-    use :: Numerical_Constants_Math, only : Pi
     implicit none
-    class           (cosmologicalMassVariancePeakBackgroundSplit), intent(inout) :: self
-    ! Radius for σ(M) normalization in Mpc/h.
-    double precision                                             , parameter     :: radiusNormalization=8.0d0
+    class(cosmologicalMassVariancePeakBackgroundSplit), intent(inout) :: self
 
-    variancePeakBackgroundSplitSigma8=self%rootVariance(                                                                  &
-         &                                              +(                                                                &
-         &                                                +4.0d0                                                          &
-         &                                                /3.0d0                                                          &
-         &                                                *Pi                                                             &
-         &                                               )                                                                &
-         &                                              *  self%cosmologyParameters_%OmegaMatter    (                  )  &
-         &                                              *  self%cosmologyParameters_%densityCritical(                  )  &
-         &                                              *(                                                                &
-         &                                                +radiusNormalization                                            &
-         &                                                /self%cosmologyParameters_%HubbleConstant (hubbleUnitsLittleH)  &
-         &                                               )**3                                                           , &
-         &                                                 self%cosmologyFunctions_ %cosmicTime     (1.0d0             )  &
-         &                                             )
+    variancePeakBackgroundSplitSigma8=self%cosmologicalMassVariance_%sigma8()
     return
   end function variancePeakBackgroundSplitSigma8
 
@@ -221,6 +193,42 @@ contains
     end if
     return
   end function variancePeakBackgroundSplitRootVarianceLogarithmicGradient
+
+  double precision function variancePeakBackgroundSplitRootVarianceLogarithmicGradientTime(self,mass,time)
+    !!{RST
+    Return the logarithmic gradient with respect to time of the root-variance of the cosmological density field in a spherical
+    region containing the given ``mass`` on average. Since :math:`\sigma_\mathrm{c}^2 = \sigma^2(M) - \sigma^2(M_\mathrm{b})`, this is
+    :math:`[\sigma^2(M) \gamma(M) - \sigma^2(M_\mathrm{b}) \gamma(M_\mathrm{b})]/[\sigma^2(M) - \sigma^2(M_\mathrm{b})]`, where
+    :math:`\gamma = \mathrm{d}\log\sigma/\mathrm{d}\log t` for the decorated class.
+    !!}
+    implicit none
+    class           (cosmologicalMassVariancePeakBackgroundSplit), intent(inout) :: self
+    double precision                                             , intent(in   ) :: mass                  , time
+    double precision                                                             :: varianceTotal         , varianceBackground, &
+         &                                                                          gradientTimeBackground
+
+    varianceTotal     =self%cosmologicalMassVariance_%rootVariance      (mass,time)**2
+    varianceBackground=self                          %varianceBackground(     time)
+    if (varianceTotal > varianceBackground) then
+       ! The background term is absent for an infinite environment (zero background variance).
+       if (varianceBackground > 0.0d0) then
+          gradientTimeBackground=self%cosmologicalMassVariance_%rootVarianceLogarithmicGradientTime(self%massBackground,time)
+       else
+          gradientTimeBackground=0.0d0
+       end if
+       variancePeakBackgroundSplitRootVarianceLogarithmicGradientTime=+(                                                                                                  &
+            &                                                           +varianceTotal     *self%cosmologicalMassVariance_%rootVarianceLogarithmicGradientTime(mass,time) &
+            &                                                           -varianceBackground*gradientTimeBackground                                                        &
+            &                                                          )                                                                                                  &
+            &                                                         /(                                                                                                  &
+            &                                                           +varianceTotal                                                                                    &
+            &                                                           -varianceBackground                                                                               &
+            &                                                          )
+    else
+       variancePeakBackgroundSplitRootVarianceLogarithmicGradientTime=+0.0d0
+    end if
+    return
+  end function variancePeakBackgroundSplitRootVarianceLogarithmicGradientTime
 
   subroutine variancePeakBackgroundSplitRootVarianceAndLogarithmicGradient(self,mass,time,rootVariance,rootVarianceLogarithmicGradient)
     !!{RST

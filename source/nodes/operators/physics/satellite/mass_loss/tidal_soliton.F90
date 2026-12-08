@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+    Contributions to this file made by: Yu Zhao
+  !+    Contributions to this file made by: Yu Zhao, Claude.
 
   !!{RST
   Implements a node operator class that applies conditional mass loss to orbiting satellite halos.
@@ -44,9 +44,9 @@
      A node operator class that applies tidal mass loss to orbiting satellite halos.
      !!}
      private
-     integer                                              :: massCoreID                              , solitonStatusID                       , &
-          &                                                  massCoreNormalID                        , radiusSolitonID                       , &
-          &                                                  massCoreTransitionID                    , randomOffsetID
+     integer                                              :: solitonStatusID                         , massCoreNormalID                      , &
+          &                                                  radiusSolitonID                         , massCoreTransitionID                  , &
+          &                                                  randomOffsetID
      double precision                                     :: fractionMassCoreDestruction
      class  (satelliteTidalStrippingClass      ), pointer :: satelliteTidalStrippingOuter_  => null(), satelliteTidalStrippingCore_ => null()
      class  (satelliteTidalStrippingRadiusClass), pointer :: satelliteTidalStrippingRadius_ => null()
@@ -132,7 +132,6 @@ contains
     <addMetaProperty component="darkMatterProfile" name="solitonRandomOffset"       id="self%randomOffsetID"       isEvolvable="no"  isCreator="no" />
     <addMetaProperty component="darkMatterProfile" name="solitonRadiusSoliton"      id="self%radiusSolitonID"      isEvolvable="no"  isCreator="no" />
     <addMetaProperty component="darkMatterProfile" name="solitonMassCoreNormal"     id="self%massCoreNormalID"     isEvolvable="yes" isCreator="no" />
-    <addMetaProperty component="darkMatterProfile" name="solitonMassCore"           id="self%massCoreID"           isEvolvable="no"  isCreator="no" />
     <addMetaProperty component="darkMatterProfile" name="solitonStatus"             id="self%solitonStatusID"      type="integer"    isCreator="no" />
     !!]
 
@@ -170,7 +169,8 @@ contains
     double precision                                                            :: massLossRateOuter, massLossRateCore  , &
               &                                                                    massCore         , radiusTidal       , &
               &                                                                    radiusSoliton    , massCoreTransition, &
-              &                                                                    randomOffset     , massSoliton
+              &                                                                    randomOffset     , massBound         , &
+              &                                                                    massCoreNormal   , massSoliton
     type     (enumerationSolitonStatusType            )                         :: solitonStatus
     !$GLC attributes unused :: propertyType
 
@@ -178,7 +178,6 @@ contains
     ! Get required quantities from the satellite node.
     satellite         => node%satellite        ()
     darkMatterProfile => node%darkMatterProfile()
-    massCore          =  darkMatterProfile%floatRank0MetaPropertyGet(self%massCoreID)
     solitonStatus     =  enumerationSolitonStatusType(darkMatterProfile%integerRank0MetaPropertyGet(self%solitonStatusID))
     ! Apply tidal mass loss according to the halo state:
     !  - solitonNFW : strip only the outer NFW component, until the bound mass or tidal radius reaches the soliton.
@@ -190,7 +189,11 @@ contains
         ! or equal to `radiusSoliton` under precisely the same conditions as `radiusTidal` itself.
         radiusSoliton=darkMatterProfile%floatRank0MetaPropertyGet            (self%radiusSolitonID)
         radiusTidal  =self             %satelliteTidalStrippingRadius_%radius(node                )
-        massSoliton  =+massTotalPerMassCore*massCore
+        massCoreNormal=+darkMatterProfile%floatRank0MetaPropertyGet(self%massCoreNormalID)
+        randomOffset  =+darkMatterProfile%floatRank0MetaPropertyGet(self%randomOffsetID)
+        massCore      =+massCoreNormal &
+             &         *10.0d0**randomOffset
+        massSoliton   =+massTotalPerMassCore*massCore
         if     (                                                          &
              &   satellite%boundMass() <= toleranceMassSoliton*massSoliton &
              &  .or.                                                      &
@@ -211,22 +214,30 @@ contains
         massLossRateCore =+self%satelliteTidalStrippingCore_%massLossRate(node)
         call satellite%boundMassRate(massLossRateCore)
         ! Convert the rate of loss of bound mass into a rate of change of the *unscattered* core mass, which is the evolved
-        ! property. Dividing by massTotalPerMassCore converts from the bound mass to the core mass, since the bound mass in this
-        ! state is taken to be the total mass of the soliton. A further factor of
-        ! 10^(-randomOffset) converts from the core mass to the unscattered core mass, as the dark matter profile applies the
-        ! log-normal scatter of the core-halo mass relation via massCore = massCoreNormal * 10^randomOffset. Without it the
-        ! *fractional* rate of decay of the core mass would be wrong by a factor of 10^randomOffset, and so would differ from
-        ! halo to halo for no physical reason.
-        randomOffset=+darkMatterProfile%floatRank0MetaPropertyGet(self%randomOffsetID)
-        call darkMatterProfile%floatRank0MetaPropertyRate(                       &
-                &                                         self%massCoreNormalID, &
-                &                                         +massLossRateCore      &
-                &                                         /massTotalPerMassCore  &
-                &                                         /10.0d0**randomOffset  &
-                &                                        )
+        ! property. In this state the bound mass is taken to be proportional to the mass of the soliton, so the bound mass and
+        ! the core mass decay at the same fractional rate. The unscattered core mass also decays at that fractional rate, since
+        ! the dark matter profile applies the log-normal scatter of the core-halo mass relation as a fixed factor, via massCore =
+        ! massCoreNormal * 10^randomOffset.
+        massBound     =+satellite%boundMass()
+        massCoreNormal=+darkMatterProfile%floatRank0MetaPropertyGet(self%massCoreNormalID)
+        if (massBound > 0.0d0) then
+           call darkMatterProfile%floatRank0MetaPropertyRate(                       &
+                &                                            self%massCoreNormalID, &
+                &                                            +massLossRateCore      &
+                &                                            *massCoreNormal        &
+                &                                            /massBound             &
+                &                                           )
+        end if
+        randomOffset  =+darkMatterProfile%floatRank0MetaPropertyGet(self%randomOffsetID)
         ! Test whether the solitonic core has been stripped down to the destruction threshold. Under the Du et al. (2018) model
         ! the core mass decays exponentially, approaching zero without ever reaching it, so destruction must be triggered at some
         ! finite fraction of the core mass at the point at which stripping of the core began.
+        ! The core mass is computed here from the evolved (unscattered) core mass, in the same way as the dark matter profile
+        ! computes it, rather than read from the `solitonMassCore` meta-property. That meta-property is set only when the dark
+        ! matter profile constructs this node's mass distribution, which need not have happened yet in this evaluation, and so it
+        ! may correspond to an earlier state of the node.
+        massCore          =+massCoreNormal          &
+             &             *10.0d0**randomOffset
         massCoreTransition=darkMatterProfile%floatRank0MetaPropertyGet(self%massCoreTransitionID)
         if     (                                                                          &
              &   massCoreTransition > 0.0d0                                               &
@@ -267,8 +278,11 @@ contains
     darkMatterProfile => node             %darkMatterProfile                    (                     )
     radiusSoliton     =  darkMatterProfile%floatRank0MetaPropertyGet            (self_%radiusSolitonID)
     radiusTidal       =  self_            %satelliteTidalStrippingRadius_%radius(      node           )
-    massCore          = +darkMatterProfile%floatRank0MetaPropertyGet            (self_%massCoreID     )
-    massSoliton       = +massTotalPerMassCore*massCore
+    ! Compute the current core mass from the evolved unscattered core mass and random offset.
+    randomOffset  =+darkMatterProfile%floatRank0MetaPropertyGet(self_%randomOffsetID)
+    massCore      =+darkMatterProfile%floatRank0MetaPropertyGet(self_%massCoreNormalID) &
+         &         *10.0d0**randomOffset
+    massSoliton   =+massTotalPerMassCore*massCore
     ! Transition to the soliton-only state once the tidal radius has reached the soliton radius or the bound mass
     ! has fallen to within the specified tolerance of the total soliton mass.
     if     (                                                          &
@@ -281,13 +295,11 @@ contains
        ! Reduce the core mass if the remaining bound mass is smaller than the total soliton mass,
        ! preserving the random offset in the core-halo mass relation.
        if (satellite%boundMass() < massSoliton) then
-          massCore    =+satellite%boundMass()/massTotalPerMassCore
-          randomOffset=+darkMatterProfile%floatRank0MetaPropertyGet(self_%randomOffsetID)
+          massCore=+satellite%boundMass()/massTotalPerMassCore
           call darkMatterProfile%floatRank0MetaPropertySet(self_%massCoreNormalID,massCore/10.0d0**randomOffset)
-          call darkMatterProfile%floatRank0MetaPropertySet(self_%massCoreID      ,massCore                     )
        end if
        call darkMatterProfile%integerRank0MetaPropertySet(self_%solitonStatusID     ,solitonStatusSolitonOnly%ID)
-       call darkMatterProfile%floatRank0MetaPropertySet  (self_%massCoreTransitionID,massCore                   )
+       call darkMatterProfile%floatRank0MetaPropertySet  (self_%massCoreTransitionID,massCore                  )
     end if
     return
   end subroutine solitonPhaseTransition

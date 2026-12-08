@@ -46,6 +46,11 @@
    <description>
    An emission line luminosity property extractor class. The luminosities of the named emission lines (given by the ``lineNames`` parameter) are computed.
    </description>
+   <stateStorable>
+    <!-- Not stored: templates - templates built on demand, and each records whether it has been built, so a restored object
+         rebuilds them when needed. -->
+    <exclude variables="templates"/>
+   </stateStorable>
    <runTimeFileDependencies paths="cloudyTableFileName"/>
   </nodePropertyExtractor>
   !!]
@@ -391,21 +396,23 @@ contains
           end do
        end do
     end do
-    ! Normalize reduced luminosities to the total fraction of HII regions in the luminosity/mass interval spanned by the table. Also,
-    ! find the mean ionizing luminosity of HII regions in this luminosity/mass interval.
+    ! Find the mean stellar mass (or ionizing luminosity) of HII regions in the mass (or luminosity) interval spanned by the
+    ! table, and normalize the reduced luminosities to the fraction of HII regions in the density interval spanned by the
+    ! table. The reduced luminosities and the mean mass (or ionizing luminosity) are both averages over all HII regions (i.e.
+    ! they are not normalized to the fraction of HII regions in the interval spanned by the table), such that their ratio is
+    ! the mean line luminosity per unit mass (or ionizing luminosity) of HII regions within that interval. HII regions outside
+    ! of the tabulated intervals are therefore assumed to have the same mean line luminosity per unit mass (or ionizing
+    ! luminosity) as those within the intervals.
     if (self%tabulatedByMass) then
        massStellarMinimum                 =+massStellar               (                              1 )/sqrt(deltaMassStellar               )
        massStellarMaximum                 =+massStellar               (size(massStellar               ))*sqrt(deltaMassStellar               )
-       fractionNormalization              =+self%hiiRegionMassFunction_      %cumulativeDistributionFunction(                massStellarMinimum,                massStellarMaximum)
     else
        rateHydrogenIonizingPhotonsMinimum =+ionizingLuminosityHydrogen(                              1 )/sqrt(deltaIonizingLuminosityHydrogen)
        rateHydrogenIonizingPhotonsMaximum =+ionizingLuminosityHydrogen(size(ionizingLuminosityHydrogen))*sqrt(deltaIonizingLuminosityHydrogen)
-       fractionNormalization              =+self%hiiRegionLuminosityFunction_%cumulativeDistributionFunction(rateHydrogenIonizingPhotonsMinimum,rateHydrogenIonizingPhotonsMaximum)
     end if
     densityHydrogenMinimum                =+densityHydrogen           (                              1 )/sqrt(deltaDensityHydrogen           )
     densityHydrogenMaximum                =+densityHydrogen           (size(           densityHydrogen))*sqrt(deltaDensityHydrogen           )
     self%luminositiesReduced              =+self%                              luminositiesReduced                                                                                   &
-         &                                 /                                   fractionNormalization                                                                                 &
          &                                 /self%hiiRegionDensityDistribution_%cumulativeDensityDistribution (            densityHydrogenMinimum,            densityHydrogenMaximum)
     if (self%tabulatedByMass) then
        self%massStellarMean               =+self%hiiRegionMassFunction_       %cumulativeMass                (                massStellarMinimum,                massStellarMaximum)
@@ -975,6 +982,7 @@ contains
     call self%starFormationHistory_        %descriptor(descriptor)
     call self%outputTimes_                 %descriptor(descriptor)
     call self%hiiRegionLuminosityFunction_ %descriptor(descriptor)
+    call self%hiiRegionMassFunction_       %descriptor(descriptor)
     call self%hiiRegionDensityDistribution_%descriptor(descriptor)
     call self%hiiRegionEscapeFraction_     %descriptor(descriptor)
     ! Add descriptors for star formation history tabulation.
@@ -1051,7 +1059,7 @@ contains
     siValues=self%unitsInSI(time)
     allocate(units(size(siValues)))
     do i=1,size(siValues)
-       units(i)=unitType(siValues(i),description='ergs',quantity='erg')
+       units(i)=unitType(siValues(i),description='erg s⁻¹',quantity='erg/s')
     end do
     return
   end function emissionLineLuminosityUnits

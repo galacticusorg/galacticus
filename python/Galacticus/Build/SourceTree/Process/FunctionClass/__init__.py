@@ -29,6 +29,7 @@ from Galacticus.Build                                        import Catalogs
 from Galacticus.Build.StateStorables                         import (
     function_class_names    as _shared_function_class_names,
     function_class_instances as _shared_function_class_instances,
+    warn_unstored_member,
 )
 from Galacticus.Build.SourceTree                             import (
     walk_tree, parse_code, parse_file, insert_after_node,
@@ -1434,7 +1435,16 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
         cls = non_abstract
         while cls is not None:
             if 'runTimeFileDependencies' in cls:
-                if not file_modification_added:
+                # The declaration nearest to the implementation overrides
+                # any inherited one. An implementation can so replace the
+                # dependencies of the implementation which it extends or,
+                # with an empty list of paths, remove them (e.g. for a file
+                # which is a cache generated from the parameters that the
+                # descriptor already includes).
+                paths = (
+                    cls['runTimeFileDependencies']
+                    .get('paths') or '').split()
+                if paths and not file_modification_added:
                     descriptor_code = (
                         "integer :: status\n"
                         "character(len=30) :: timeModification\n"
@@ -1447,13 +1457,11 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                     descriptor_modules['String_Handling'] = True
                     descriptor_modules['Error']           = True
                     file_modification_added = True
-                descriptor_code += (
-                    "if (includeFileModificationTimes_) then\n"
-                    "countRunTimeFileDependency=0\n"
-                )
-                paths = (
-                    cls['runTimeFileDependencies']
-                    .get('paths', '')).split()
+                if paths:
+                    descriptor_code += (
+                        "if (includeFileModificationTimes_) then\n"
+                        "countRunTimeFileDependency=0\n"
+                    )
                 for path in paths:
                     rank = 0
                     for declaration in potential_names.get(
@@ -1501,7 +1509,9 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                     if rank > 0:
                         for _ in range(rank):
                             descriptor_code += "end do\n"
-                descriptor_code += "end if\n"
+                if paths:
+                    descriptor_code += "end if\n"
+                break
             cls = (None if cls.get('extends') == directive['name']
                    else classes.get(cls.get('extends')))
         # Remember whether the parameter-loop section needs `parameterValues`
@@ -1573,6 +1583,10 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
     }
 
     # --- hashedDescriptor ---
+    # <workaround type="gfortran" PR="102845" url="https://gcc.gnu.org/bugzilla/show_bug.cgi?id=102845"/>
+    # The threadprivate cache of the previous descriptor and its hash is disabled (commented out
+    # in the generated code below) because of a memory leak with nested OpenMP parallelism, so
+    # the MD5 hash is recomputed on every call.
     directive_name = directive['name']
     hashed = (
         "logical                        :: includeSourceDigest_\n"
@@ -2009,8 +2023,19 @@ def _build_allowed_parameters_method(directive, classes_ordered, methods):
                             f"call self%{obj_name}%allowedParameters"
                             f"(allowedParameters,'{src}',.true.)\n"
                         )
+                    held_calls = []
                     for held in slot.get('held') or []:
                         parameters_present = True
+                        # An object declared without a function only has its
+                        # name allowed: its holder keeps no member on which a
+                        # function could be called. Several objects held in one
+                        # member share one call.
+                        if not held.get('function'):
+                            continue
+                        held_call = (held['variable'], held['function'])
+                        if held_call in held_calls:
+                            continue
+                        held_calls.append(held_call)
                         code += (
                             f"  if (associated(self%{held['variable']})) "
                             f"call {held['function']}(self%{held['variable']},"
@@ -2563,6 +2588,7 @@ def _build_state_store_methods(directive, non_abstract_classes, classes,
     state_store_code   += "select type (self)\n"
     state_restore_code += "select type (self)\n"
 
+    unstored_reported = set()
     for non_abstract in non_abstract_classes:
         state_store = {
             'staticVariables':      [],
@@ -2630,6 +2656,8 @@ def _build_state_store_methods(directive, non_abstract_classes, classes,
                 state_store['excludes'] = []
 
             # Walk declarations (descending into `contains` blocks).
+            state_store['owner']       = cls.get('name')
+            state_store['ownerSource'] = cls.get('file')
             walker = node.get('firstChild')
             while walker is not None:
                 if walker.get('type') == 'declaration':
@@ -2682,6 +2710,8 @@ def _build_state_store_methods(directive, non_abstract_classes, classes,
             state_store['excludes'] = []
 
         # Base-class <data> declarations.
+        state_store['owner']       = f"{directive['name']}Class"
+        state_store['ownerSource'] = None
         for data in as_array(directive.get('data')):
             declaration_source = None
             if isinstance(data, dict):
@@ -2724,6 +2754,16 @@ def _build_state_store_methods(directive, non_abstract_classes, classes,
 
         if state_store['staticVariables']:
             state_stores['stateFileUsed'] = True
+
+        # Warn about owned members that will not be stored (issue #1786).
+        # Members of a parent class are seen once for each of its
+        # descendants, so warn about each only once.
+        for owner, member, type_name, source in state_store.get(
+                'unstored', []):
+            if (owner, member.lower()) in unstored_reported:
+                continue
+            unstored_reported.add((owner, member.lower()))
+            warn_unstored_member(owner, member, type_name, source)
 
         if state_store['hasCustomStateStore']:
             loc_node = non_abstract.get('node') or {}
@@ -2828,7 +2868,7 @@ def _build_state_store_methods(directive, non_abstract_classes, classes,
         if state_stores['dimensionalsFound']:
             prefix += (
                 'integer(c_size_t), allocatable, dimension(:) '
-                ':: storedShape\n')
+                ':: storedBounds\n')
         prefix += ('logical                                      '
                    ':: wasAllocated\n')
         state_restore_code = prefix + state_restore_code
@@ -3315,6 +3355,46 @@ def _generate_constructor(directive, classes_ordered, non_abstract_classes,
     )
 
 
+def _submodule_file_name(class_file, build_path):
+    """Return the path of the `.p.F90` file for the submodule of `class_file`.
+
+    The source file's `.F90` is swapped for `.p.F90`, and the file is placed
+    under `build_path` at its path *relative to* `$GALACTICUS_EXEC_PATH/source`,
+    mirroring the hierarchical source tree (e.g.
+    `source/cosmology/parameters/simple.F90` ->
+    `$BUILDPATH/cosmology/parameters/simple.p.F90`), which is where the
+    Makefile's `%.p.F90` rule writes it and where the compile rule reads it.
+
+    A class file that is not under `$GALACTICUS_EXEC_PATH/source` (most often
+    because the variable names a different checkout from the one being built,
+    since `directiveLocations.xml` lists absolute paths in the checkout that
+    `make` runs in) is an error. Falling back to the basename, as was once done,
+    wrote the submodule to `$BUILDPATH/<basename>.p.F90`, where nothing reads it
+    (and where same-named members, e.g. two `_class.F90`, overwrite each other),
+    so `make` went on to compile the stale `.p.F90` with no error.
+    """
+    exec_path = os.environ.get('GALACTICUS_EXEC_PATH')
+    if not exec_path:
+        raise RuntimeError(
+            "process_function_class: GALACTICUS_EXEC_PATH is not set, so the "
+            f"submodule for '{class_file}' cannot be placed in the build tree; "
+            "export GALACTICUS_EXEC_PATH as the root of the checkout being built"
+        )
+    # Compare resolved paths, so a checkout reached through a symbolic link (by
+    # `pwd`, which wrote directiveLocations.xml, or by the variable) still matches.
+    source_root = os.path.realpath(os.path.join(exec_path, 'source'))
+    abs_class   = os.path.realpath(class_file)
+    if not abs_class.startswith(source_root + os.sep):
+        raise RuntimeError(
+            f"process_function_class: class file '{class_file}' is not under "
+            f"'{source_root}'; GALACTICUS_EXEC_PATH ('{exec_path}') must be the "
+            "root of the checkout being built (export GALACTICUS_EXEC_PATH=`pwd` "
+            "in the same command as make)"
+        )
+    rel = re.sub(r'\.F90$', '.p.F90', os.path.relpath(abs_class, source_root))
+    return os.path.join(build_path, rel) if build_path else rel
+
+
 def _generate_class_submodules(directive, classes_ordered, non_abstract_classes,
                                pre, code_content, node):
     """Populate `code_content['submodule'][<class>]` and append module-level
@@ -3336,25 +3416,7 @@ def _generate_class_submodules(directive, classes_ordered, non_abstract_classes,
     for class_record in classes_ordered:
         set_visibility(parent, class_record['type'], 'public')
 
-        # Submodule output path: swap the source file's `.F90` for `.p.F90`
-        # and place it under BUILDPATH, preserving the file's path *relative
-        # to the source tree* so the hierarchical layout is mirrored (e.g.
-        # `source/cosmology/parameters/simple.F90` ->
-        # `$BUILDPATH/cosmology/parameters/simple.p.F90`).  Using only the
-        # basename would flatten every implementation into `$BUILDPATH/` and
-        # collide / mis-locate them once the source tree is hierarchical.
-        class_file = class_record.get('file') or ''
-        exec_path  = os.environ.get('GALACTICUS_EXEC_PATH')
-        rel = None
-        if exec_path:
-            source_root = os.path.abspath(os.path.join(exec_path, 'source'))
-            abs_class   = os.path.abspath(class_file)
-            if abs_class.startswith(source_root + os.sep):
-                rel = os.path.relpath(abs_class, source_root)
-        if rel is None:
-            rel = os.path.basename(class_file)
-        rel = re.sub(r'\.F90$', '.p.F90', rel)
-        fn  = os.path.join(build_path, rel) if build_path else rel
+        fn = _submodule_file_name(class_record.get('file') or '', build_path)
         if build_path:
             os.makedirs(os.path.dirname(fn), exist_ok=True)
 

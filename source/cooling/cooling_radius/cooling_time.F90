@@ -63,13 +63,13 @@
      <methods docformat="rst">
        <method description="Reset memoized calculations." method="calculationReset" />
        <method description="Initialize the state shared by all cooling time-based cooling radius classes. Must be called by the constructor of each concrete class, after its cosmology functions object has been assigned." method="initialize" />
-       <method description="Return the abundances of gas in the hot atmosphere as mass fractions, and its chemical abundances as number densities per unit total mass density." method="hotHaloComposition" />
+       <method description="Return the abundances of gas in the hot atmosphere as mass fractions, and its chemical abundances as number densities per unit total mass density." method="CGMComposition" />
      </methods>
      !!]
-     procedure :: autoHook           => coolingTimeAutoHook
-     procedure :: calculationReset   => coolingTimeCalculationReset
-     procedure :: initialize         => coolingTimeInitialize
-     procedure :: hotHaloComposition => coolingTimeHotHaloComposition
+     procedure :: autoHook         => coolingTimeAutoHook
+     procedure :: calculationReset => coolingTimeCalculationReset
+     procedure :: initialize       => coolingTimeInitialize
+     procedure :: CGMComposition   => coolingTimeCGMComposition
   end type coolingRadiusCoolingTime
 
 contains
@@ -82,7 +82,7 @@ contains
     use :: Array_Utilities              , only : operator(.intersection.)
     use :: Chemical_Abundances_Structure, only : Chemicals_Property_Count
     use :: Error                        , only : Component_List           , Error_Report
-    use :: Galacticus_Nodes             , only : defaultHotHaloComponent
+    use :: Galacticus_Nodes             , only : defaultCGMComponent
     implicit none
     class(coolingRadiusCoolingTime), intent(inout) :: self
 
@@ -98,39 +98,39 @@ contains
     <referenceConstruct owner="self" object="radiation" constructor="radiationFieldCosmicMicrowaveBackground(self%cosmologyFunctions_)"/>
     !!]
     ! Check that required components are gettable.
-    if     (                                                                                                             &
-         &  .not.(                                                                                                       &
-         &         defaultHotHaloComponent%       massIsGettable() .and.                                                 &
-         &         defaultHotHaloComponent% abundancesIsGettable() .and.                                                 &
-         &         defaultHotHaloComponent%outerRadiusIsGettable() .and.                                                 &
-         &        (defaultHotHaloComponent%  chemicalsIsGettable() .or.  self%chemicalsCount == 0)                       &
-         &       )                                                                                                       &
-         & ) call Error_Report                                                                                           &
-         & (                                                                                                             &
-         &  'This method requires that the "mass", "abundances", "outerRadius", and "chemicals" '//                      &
-         &  '(if any chemicals are being used) properties of the hot halo are gettable.'         //                      &
-         &  Component_List(                                                                                              &
-         &                 'hotHalo'                                                                                  ,  &
-         &                  defaultHotHaloComponent%massAttributeMatch       (requireGettable=.true.                 )   &
-         &                 .intersection.                                                                                &
-         &                  defaultHotHaloComponent%abundancesAttributeMatch (requireGettable=.true.                 )   &
-         &                 .intersection.                                                                                &
-         &                  defaultHotHaloComponent%outerRadiusAttributeMatch(requireGettable=.true.                 )   &
-         &                 .intersection.                                                                                &
-         &                  defaultHotHaloComponent%chemicalsAttributeMatch  (requireGettable=self%chemicalsCount > 0)   &
-         &                )                                                                                           // &
-         &  {introspection:location}                                                                                     &
+    if     (                                                                                                         &
+         &  .not.(                                                                                                   &
+         &         defaultCGMComponent%       massIsGettable() .and.                                                 &
+         &         defaultCGMComponent% abundancesIsGettable() .and.                                                 &
+         &         defaultCGMComponent%outerRadiusIsGettable() .and.                                                 &
+         &        (defaultCGMComponent%  chemicalsIsGettable() .or.  self%chemicalsCount == 0)                       &
+         &       )                                                                                                   &
+         & ) call Error_Report                                                                                       &
+         & (                                                                                                         &
+         &  'This method requires that the "mass", "abundances", "outerRadius", and "chemicals" '//                  &
+         &  '(if any chemicals are being used) properties of the hot halo are gettable.'         //                  &
+         &  Component_List(                                                                                          &
+         &                 'CGM'                                                                                  ,  &
+         &                  defaultCGMComponent%massAttributeMatch       (requireGettable=.true.                 )   &
+         &                 .intersection.                                                                            &
+         &                  defaultCGMComponent%abundancesAttributeMatch (requireGettable=.true.                 )   &
+         &                 .intersection.                                                                            &
+         &                  defaultCGMComponent%outerRadiusAttributeMatch(requireGettable=.true.                 )   &
+         &                 .intersection.                                                                            &
+         &                  defaultCGMComponent%chemicalsAttributeMatch  (requireGettable=self%chemicalsCount > 0)   &
+         &                )                                                                                       // &
+         &  {introspection:location}                                                                                 &
          & )
     return
   end subroutine coolingTimeInitialize
 
-  subroutine coolingTimeHotHaloComposition(self,node,abundancesGas,fractionsChemical)
+  subroutine coolingTimeCGMComposition(self,node,abundancesGas,fractionsChemical)
     !!{RST
     Return the abundances of gas in the hot atmosphere of ``node`` as mass fractions, and (if any chemicals are being tracked)
     its chemical abundances as number densities (in cm⁻³) per unit total mass density (in M☉ Mpc⁻³).
     !!}
-    use :: Galacticus_Nodes    , only : treeNode
-    use :: Hot_Halo_Composition, only : Hot_Halo_Gas_Composition
+    use :: Galacticus_Nodes                 , only : treeNode
+    use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition
     implicit none
     class(coolingRadiusCoolingTime), intent(in   ) :: self
     type (treeNode                ), intent(inout) :: node
@@ -138,12 +138,12 @@ contains
     type (chemicalAbundances      ), intent(  out) :: fractionsChemical
 
     if (self%chemicalsCount > 0) then
-       call Hot_Halo_Gas_Composition(node,abundancesGas,fractionsChemical)
+       call Circumgalactic_Medium_Gas_Composition(node,abundancesGas,fractionsChemical)
     else
-       call Hot_Halo_Gas_Composition(node,abundancesGas                  )
+       call Circumgalactic_Medium_Gas_Composition(node,abundancesGas                  )
     end if
     return
-  end subroutine coolingTimeHotHaloComposition
+  end subroutine coolingTimeCGMComposition
 
   subroutine coolingTimeAutoHook(self)
     !!{RST

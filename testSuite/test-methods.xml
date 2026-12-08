@@ -27,7 +27,7 @@
   </slurm>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionDisks value="switched">
       <accretionDisksADAF value="ADAF"/>
       <accretionDisksShakuraSunyaev value="shakuraSunyaev"/>
@@ -38,14 +38,14 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <galacticDynamicsBarInstability value="efstathiou1982"/>
     <galacticDynamicsBarInstability value="stable"/>
     <galacticDynamicsBarInstability value="efstathiou1982Tidal"/>
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <task value="multi">
       <task value="evolveForests"/>
       <task value="powerSpectra">
@@ -68,7 +68,7 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <darkMatterProfileDMO value="NFW"/>
     <darkMatterProfileDMO value="isothermal"/>
     <darkMatterProfileDMO value="einasto">
@@ -146,10 +146,10 @@
       <darkMatterProfileDMO value="NFW"/>
       <darkMatterHaloSplashbackRadius value="diemerKravtsov2014" iterable="no"/>
     </darkMatterProfileDMO>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <darkMatterProfile value="darkMatterOnly"/>
     <galacticStructureSolver value="equilibrium">
       <darkMatterProfile value="adiabaticGnedin2004" parameterLevel="top"/>
@@ -172,7 +172,7 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <haloMassFunction value="shethTormen"/>
     <haloMassFunction value="tinker2008"/>
     <haloMassFunction value="tinker2008Generic"/>
@@ -183,14 +183,14 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <haloSpinDistribution value="bett2007"/>
     <haloSpinDistribution value="logNormal"/>
     <haloSpinDistribution value="deltaFunction"/>
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <chemicalState value="atomicCIECloudy"/>
     <chemicalState value="CIEFile">
       <fileName value="%DATASTATICPATH%/chemicalState/chemical_state_Atomic_CIE_Cloudy.hdf5"/>
@@ -200,7 +200,7 @@
   <!-- Tree construction methods -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <mergerTreeConstructor value="build">
       <redshiftBase value="0.0"/>
       <mergerTreeBuilder value="excursionSetSimulator">
@@ -274,8 +274,8 @@
     <mergerTreeConstructor value="read">
       <fileNames value="testSuite/test-MergerTrees.hdf5"/>
       <nodeOperatorTreeInitializor value="darkMatterProfileScaleSet"/>
-      <hotHaloRamPressureStripping value="virialRadius" parameterLevel="top"/>
-      <hotHaloOutflowStripping value="zero" parameterLevel="top"/>
+      <circumgalacticMediumRamPressureStripping value="virialRadius" parameterLevel="top"/>
+      <circumgalacticMediumOutflowStripping value="zero" parameterLevel="top"/>
       <presetOrbits value="true"/>
       <presetOrbitsBoundOnly value="true"/>
       <beginAt value="-1"/>
@@ -616,7 +616,7 @@
   
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <satelliteMergingTimescales value="boylanKolchin2008"/>
     <satelliteMergingTimescales value="laceyCole1993"/>
     <satelliteMergingTimescales value="jiang2008"/>
@@ -629,18 +629,18 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <stellarPopulationProperties value="instantaneous"/>
     <stellarPopulationProperties value="noninstantaneous"/>
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <stellarPopulationSpectra value="FSPS"/>
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <outputTimes value="list">
       <redshifts value="0.0 0.1"/>
     </outputTimes>
@@ -657,7 +657,7 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <transferFunction value="file">
       <fileName value="%DATASTATICPATH%/largeScaleStructure/transferFunctionMillenniumSimulation.hdf5"/>
       <cosmologyParameters value="simple" parameterLevel="top">
@@ -691,7 +691,7 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <virialDensityContrast value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
     <virialDensityContrast value="bryanNorman1998"/>
     <virialDensityContrast value="fixed"/>
@@ -699,7 +699,7 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <virialOrbit value="benson2005"/>
     <virialOrbit value="wetzel2010"/>
     <virialOrbit value="jiang2014"/>
@@ -712,7 +712,7 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <starFormationRateDisks value="timescale">
       <starFormationTimescale value="dynamicalTime"/>
       <starFormationTimescale value="baugh2005"/>
@@ -732,13 +732,13 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <mergerRemnantSize value="cole2000"/>
     <mergerRemnantSize value="covington2008"/>
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <darkMatterProfileConcentration value="gao2008"/>
     <darkMatterProfileConcentration value="zhao2009"/>
     <darkMatterProfileConcentration value="munozCuartas2011"/>
@@ -752,7 +752,7 @@
   <!-- Schneider 2015 concentration method -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <darkMatterProfileConcentration value="schneider2015">
       <reference value="" ignoreWarnings="true">
   	<criticalOverdensity value="fixed">
@@ -790,7 +790,7 @@
   <!-- Molecular hydrogen network and cooling. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <chemicalReactionRate value="hydrogenNetwork">
       <fast value="true"/>
     </chemicalReactionRate>
@@ -808,7 +808,7 @@
   <!-- Black hole binary methods. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <componentBlackHole value="nonCentral"/>
     <nodeOperator value="multi">
       <!-- Cosmological epoch -->
@@ -1027,7 +1027,7 @@
   </parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <componentBlackHole value="standard">
     <outputData value="true"/>
     <nodePropertyExtractor value="multi" parameterLevel="top">
@@ -1046,7 +1046,7 @@
   <!-- Cooling rate methods. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <coolingRate value="whiteFrenk1991"/>
     <coolingRate value="cole2000">
       <coolingTimeAvailable value="whiteFrenk1991" parameterLevel="top"/>
@@ -1115,12 +1115,12 @@
       </nodeOperator>
       <nodePropertyExtractor value="rateCooling" parameterLevel="top"/>
     </coolingRate>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
   
   <!-- Spheroid comopnents. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <componentSpheroid value="standard">
       <massDistributionSpheroid value="hernquist">
 	<dimensionless value="true"/>
@@ -1135,7 +1135,7 @@
   <!-- Black hole components. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <componentBlackHole value="standard"/>
     <componentBlackHole value="simple">
       <blackHoleAccretionRate value="spheroidTracking" parameterLevel="top">
@@ -1153,7 +1153,7 @@
   <!-- Infall and freefall radii. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <coolingInfallRadius value="coolingRadius"/>
     <coolingInfallRadius value="coolingFreefall">
       <freefallRadius value="darkMatterHalo"/>
@@ -1221,12 +1221,12 @@
 	<nodeOperator value="CGMOuterRadiusRamPressureStripping" iterable="no"/>
       </nodeOperator>
     </coolingInfallRadius>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
   
   <!-- Cooling time available. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <coolingTimeAvailable value="whiteFrenk1991"/>
     <coolingTimeAvailable value="formationTime">
       <nodeOperator value="multi" parameterLevel="top">
@@ -1292,12 +1292,12 @@
 	<nodeOperator value="CGMOuterRadiusRamPressureStripping" iterable="no"/>
       </nodeOperator>
     </coolingTimeAvailable>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
   
   <!-- Cooling specific angular momentum. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <coolingSpecificAngularMomentum value="mean"/>
     <coolingSpecificAngularMomentum value="constantRotation">
       <sourceAngularMomentumSpecificMean value="hotGas">
@@ -1311,7 +1311,7 @@
   <!-- Subhalo mass loss rates. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <darkMatterHaloMassLossRate value="zero"/>
     <darkMatterHaloMassLossRate value="vanDenBosch"/>
   </parameters>
@@ -1319,15 +1319,18 @@
   <!-- Merger mass movements. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <mergerMassMovements value="simple"/>
-    <mergerMassMovements value="baugh2005"/>
+    <mergerMassMovements value="baugh2005">
+      <burstCriterion value="bulgeToTotal" iterable="no"/>
+      <massRatioMajorMerger value="0.25" iterable="no"/>
+    </mergerMassMovements>
   </parameters>
   
   <!-- Star formation feedback. -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodeOperator value="multi">
       <!-- Cosmological epoch -->
       <nodeOperator value="cosmicTime" iterable="no"/>
@@ -1507,7 +1510,7 @@
   <!-- Test different IMFs -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <stellarPopulationSelector value="fixed">
       <initialMassFunction value="baugh2005TopHeavy" parameterLevel="top"/>
       <initialMassFunction value="chabrier2001" parameterLevel="top"/>
@@ -1534,18 +1537,18 @@
   <!-- Hot halo density profile -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
-    <hotHaloMassDistribution value="ricotti2000"/>
-    <hotHaloMassDistribution value="betaProfile">
-      <hotHaloMassDistributionCoreRadius value="virialFraction"/>
-      <hotHaloMassDistributionCoreRadius value="growing"/>
-    </hotHaloMassDistribution>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+    <circumgalacticMediumMassDistribution value="ricotti2000"/>
+    <circumgalacticMediumMassDistribution value="betaProfile">
+      <circumgalacticMediumCoreRadius value="virialFraction"/>
+      <circumgalacticMediumCoreRadius value="growing"/>
+    </circumgalacticMediumMassDistribution>
   </parameters>
   
   <!-- Output bar instability properties -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodePropertyExtractor value="multi">
       <nodePropertyExtractor value="adiabaticRatioOrbitalDisk" iterable="no"/>
       <nodePropertyExtractor value="timescaleBarInstability" iterable="no"/>
@@ -1555,7 +1558,7 @@
   <!-- Output density contrasts -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodePropertyExtractor value="densityContrasts">
       <densityContrasts value="200 500"/>
     </nodePropertyExtractor>
@@ -1564,7 +1567,7 @@
   <!-- Output half-light radii -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <outputTimes value="list">
       <redshifts value="0.0 0.1"/>
     </outputTimes>
@@ -1577,14 +1580,14 @@
   <!-- Output main branch -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodePropertyExtractor value="mainBranchStatus"/>
   </parameters>
 
   <!-- Output star formation rates -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodePropertyExtractor value="multi">
       <nodePropertyExtractor value="starFormationRate">
   	<component value="disk"/>
@@ -1598,21 +1601,21 @@
   <!-- Output star formation histories -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <starFormationHistory value="metallicitySplit"/>
   </parameters>
 
   <!-- Output virial quantities -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodePropertyExtractor value="virialProperties"/>
   </parameters>
   
   <!-- Output descendant indices -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodePropertyExtractor value="descendants"/>
     <componentSatellite value="standard"/>
   </parameters>
@@ -1620,14 +1623,14 @@
   <!-- Output most massive progenitors -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodePropertyExtractor value="mostMassiveProgenitor"/>
   </parameters>
   
   <!-- Calculation of luminosities -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <outputTimes value="list">
       <redshifts value="0.0 0.1"/>
     </outputTimes>
@@ -1642,7 +1645,7 @@
   <!-- Calculation of luminosities at all output redshifts -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <luminosityFilter value="RGO_I SDSS_g SDSS_r SDSS_i"/>
     <luminosityType value="rest observed observed observed"/>
     <luminosityRedshift value="all all all all"/>
@@ -1654,7 +1657,7 @@
   <!-- Calculation of luminosities with top-hat filters -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <luminosityFilter value="fixedResolutionTopHat_2000_10 fixedResolutionTopHat_4000_5 fixedResolutionTopHat_6000_3 fixedResolutionTopHat_7000_2"/>
     <luminosityType value="rest rest rest rest"/>
     <luminosityRedshift value="0.0 0.0 0.0 0.0"/>
@@ -1666,7 +1669,7 @@
   <!-- Calculation of luminosities with array of top-hat filters -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <luminosityFilter value="fixedResolutionTopHat_2000_7000_10"/>
     <luminosityType value="rest"/>
     <luminosityRedshift value="0.0"/>
@@ -1678,7 +1681,7 @@
   <!-- Black hole wind efficiencies -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <componentBlackHole value="standard">
       <efficiencyWindScalesWithEfficiencyRadiative value="false"/>
       <efficiencyWindScalesWithEfficiencyRadiative value="true"/>
@@ -1688,24 +1691,24 @@
   <!-- Hot halo ram pressure forces -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
-    <hotHaloRamPressureForce value="font2008"/>
-    <hotHaloRamPressureForce value="zero"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+    <circumgalacticMediumRamPressureForce value="font2008"/>
+    <circumgalacticMediumRamPressureForce value="zero"/>
   </parameters>
 
   <!-- Hot halo ram pressure mass loss rates -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
-    <hotHaloRamPressureForce value="font2008"/>
-    <hotHaloRamPressureTimescale value="haloDynamicalTime"/>
-    <hotHaloRamPressureTimescale value="ramPressureAcceleration"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+    <circumgalacticMediumRamPressureForce value="font2008"/>
+    <circumgalacticMediumRamPressureTimescale value="haloDynamicalTime"/>
+    <circumgalacticMediumRamPressureTimescale value="acceleration"/>
   </parameters>
 
   <!-- Disk and spheroid ram pressure mass loss rates -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodeOperator value="multi">
       <!-- Cosmological epoch -->
       <nodeOperator value="cosmicTime" iterable="no"/>
@@ -1771,10 +1774,10 @@
     <nodeOperator value="CGMOuterRadiusRamPressureStripping" iterable="no"/>
     </nodeOperator>
     <ramPressureStripping value="simpleCylindrical"/>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodeOperator value="multi">
       <!-- Cosmological epoch -->
       <nodeOperator value="cosmicTime" iterable="no"/>
@@ -1839,12 +1842,12 @@
     <nodeOperator value="CGMOuterRadiusRamPressureStripping" iterable="no"/>
     </nodeOperator>
     <ramPressureStripping value="simpleSpherical"/>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
 
   <!-- Disk and spheroid tidal mass loss rates -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodeOperator value="multi">
       <!-- Cosmological epoch -->
       <nodeOperator value="cosmicTime" iterable="no"/>
@@ -1910,10 +1913,10 @@
     </nodeOperator>
     <tidalStripping value="simple"/>
     <satelliteTidalField value="sphericalSymmetry"/>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodeOperator value="multi">
       <!-- Cosmological epoch -->
       <nodeOperator value="cosmicTime" iterable="no"/>
@@ -1980,12 +1983,12 @@
     </nodeOperator>
     <tidalStripping value="simple"/>
     <satelliteTidalField value="sphericalSymmetry"/>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
   
   <!-- Power spectrum window function methods -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <powerSpectrumWindowFunction value="topHat"/>
     <powerSpectrumWindowFunction value="sharpKSpace">
       <normalization value="2.5"/>
@@ -2006,7 +2009,7 @@
   <!-- Power spectrum normalization methods -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <cosmologicalMassVariance value="filteredPower"/>
     <powerSpectrumNormalizer value="sigma8">
       <sigma_8 value="0.807"/>
@@ -2019,7 +2022,7 @@
   <!-- Dark energy cosmology -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <cosmologyFunctions value="matterDarkEnergy">
       <darkEnergyEquationOfStateW0 value="-0.8"/>
       <darkEnergyEquationOfStateW1 value="0.0"/>
@@ -2033,7 +2036,7 @@
   <!-- Intergalactic medium state and internal background calculation -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <intergalacticMediumState value="recFast"/>
     <intergalacticMediumState value="file">
       <fileName value="%DATASTATICPATH%/intergalacticMedium/recFast_OmegaMatter0.308_OmegaDarkEnergy0.692_OmegaBaryon0.0484_HubbleConstant67.8_temperatureCMB2.725_YHe0.22.hdf5"/>
@@ -2044,9 +2047,9 @@
   <!-- Hot halo options -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
-    <componentHotHalo value="standard"/>
-    <componentHotHalo value="verySimple">
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+    <componentCGM value="standard"/>
+    <componentCGM value="verySimple">
       <coolingRate value="simple" parameterLevel="top"/>
       <circumgalacticMediumHeating value="zero" parameterLevel="top"/>
       <componentBlackHole value="null" parameterLevel="top"/>
@@ -2094,8 +2097,8 @@
 	<nodeOperator value="CGMAccretion" iterable="no"/>
 	<nodeOperator value="CGMStarvation" iterable="no"/>
       </nodeOperator>
-    </componentHotHalo>
-    <componentHotHalo value="verySimpleDelayed">
+    </componentCGM>
+    <componentCGM value="verySimpleDelayed">
       <coolingRate value="simple" parameterLevel="top"/>
       <circumgalacticMediumHeating value="zero" parameterLevel="top"/>
       <componentBlackHole value="null" parameterLevel="top"/>
@@ -2144,13 +2147,13 @@
 	<nodeOperator value="CGMStarvation" iterable="no"/>
 	<nodeOperator value="CGMOutflowReincorporation" iterable="no"/>
       </nodeOperator>
-    </componentHotHalo>
+    </componentCGM>
   </parameters>
   
   <!-- Internal IGM evolution -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <!-- IGM evolver -->
     <intergalacticMediumState value="internal"/>
     <universeOperator value="intergalacticMediumStateEvolve">
@@ -2179,7 +2182,7 @@
   <!-- Merger tree branching algorithms -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <mergerTreeBranchingProbability value="parkinsonColeHelly">
       <G0 value="+0.57"/>
       <gamma1 value="+0.38"/>
@@ -2198,7 +2201,7 @@
   <!-- Detailed satellite orbits -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
       <treesPerDecade value="4"/>
       <massTreeMinimum value="1.0e12"/>
@@ -2208,8 +2211,8 @@
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scale"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
-    <hotHaloMassDistribution value="null"/>
+    <componentCGM value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentSatellite value="orbiting"/>
     <componentSpheroid value="null">
       <massDistributionSpheroid value="hernquist">
@@ -2316,14 +2319,14 @@
   <!-- Merger tree augmenting -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
     <darkMatterProfileConcentration value="fixed">
       <concentration value="10.0"/>
     </darkMatterProfileConcentration>
     <darkMatterProfileScaleRadius value="zero"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
       <massTreeMaximum value="6.0e12"/>
@@ -2400,8 +2403,8 @@
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
-    <hotHaloMassDistribution value="null"/>
+    <componentCGM value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2412,14 +2415,14 @@
   <!-- Merger tree regridding -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
     <darkMatterProfileConcentration value="fixed">
       <concentration value="10.0"/>
     </darkMatterProfileConcentration>
     <darkMatterProfileScaleRadius value="zero"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
       <massTreeMaximum value="6.0e12"/>
@@ -2452,12 +2455,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2468,10 +2471,10 @@
   <!-- Merger tree conditional mass function -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
     <massTreeMaximum value="6.0e12"/>
@@ -2511,12 +2514,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2527,10 +2530,10 @@
   <!-- Merger tree information content -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
     <massTreeMaximum value="6.0e12"/>
@@ -2559,12 +2562,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2575,10 +2578,10 @@
   <!-- Merger tree profiler -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
     <massTreeMaximum value="6.0e12"/>
@@ -2610,12 +2613,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2626,10 +2629,10 @@
   <!-- Merger tree prune by mass -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
     <massTreeMaximum value="6.0e12"/>
@@ -2660,12 +2663,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2676,10 +2679,10 @@
   <!-- Merger tree prune by hierarchy -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
     <massTreeMaximum value="6.0e12"/>
@@ -2710,12 +2713,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2726,10 +2729,10 @@
   <!-- Merger tree prune by time -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
     <massTreeMaximum value="6.0e12"/>
@@ -2760,12 +2763,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2776,10 +2779,10 @@
   <!-- Merger tree particulate -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="fixedMass">
       <massTree value="4.0e12"/>
@@ -2819,7 +2822,7 @@
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="preset"/>
     <componentSpheroid value="null"/>
@@ -2830,10 +2833,10 @@
   <!-- Merger tree dump-to-GraphViz -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeBuildMasses value="sampledDistributionUniform">
     <massTreeMaximum value="6.0e12"/>
@@ -2864,12 +2867,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2880,14 +2883,14 @@
   <!-- Merger tree perturb masses -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
     <darkMatterProfileScaleRadius value="zero"/>
     <darkMatterProfileConcentration value="fixed">
       <concentration value="10.0"/>
     </darkMatterProfileConcentration>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeConstructor value="read">
       <fileNames value="testSuite/data/mergerTrees/splitForests-milliMillennium-tree1000019000000.hdf5"/>
@@ -2932,12 +2935,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -2948,14 +2951,14 @@
   <!-- Merger tree monotonize mass growth -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
     <darkMatterProfileScaleRadius value="zero"/>
     <darkMatterProfileConcentration value="fixed">
       <concentration value="10.0"/>
     </darkMatterProfileConcentration>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeConstructor value="read">
       <fileNames value="testSuite/data/mergerTrees/splitForests-milliMillennium-tree1000019000000.hdf5"/>
@@ -2996,12 +2999,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -3012,14 +3015,14 @@
   <!-- Merger tree output root masses -->
   <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <accretionHalo value="zero"/>
     <darkMatterProfileDMO value="isothermal"/>
     <darkMatterProfileScaleRadius value="zero"/>
     <darkMatterProfileConcentration value="fixed">
       <concentration value="10.0"/>
     </darkMatterProfileConcentration>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <cosmologicalMassVariance value="filteredPower"/>
     <powerSpectrumNormalizer value="sigma8">
@@ -3065,12 +3068,12 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scaleFree"/>
     <componentDisk value="null"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentPosition value="null"/>
     <componentSatellite value="standard"/>
     <componentSpheroid value="null"/>
@@ -3081,7 +3084,7 @@
   <!-- WDM model -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <nodeOperator value="multi">
       <!-- Cosmological epoch -->
       <nodeOperator value="cosmicTime" iterable="no"/>
@@ -3094,9 +3097,9 @@
       <nodeOperator value="satelliteMergingTime" iterable="no"/>
       <nodeOperator value="satelliteMassLoss" iterable="no"/>
     </nodeOperator>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <componentBasic value="standard"/>
-    <componentHotHalo value="null"/>
+    <componentCGM value="null"/>
     <componentBlackHole value="null"/>
     <componentDarkMatterProfile value="scale"/>
     <componentDisk value="null"/>
@@ -3225,7 +3228,7 @@
     <virialDensityContrast value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
     <darkMatterProfileDMO value="NFW"/>
     <accretionHalo value="zero"/>
-    <hotHaloMassDistribution value="null"/>
+    <circumgalacticMediumMassDistribution value="null"/>
     <mergerRemnantSize value="null"/>
     <mergerTreeNodeEvolver value="standard">
       <odeToleranceAbsolute value="0.01"/>
@@ -3252,7 +3255,7 @@
   <!-- Power spectrum calculation -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <task value="powerSpectra">
       <wavenumberMinimum value="1.0e-3"/>
       <wavenumberMaximum value="1.0e+3"/>
@@ -3274,7 +3277,7 @@
   <!-- Broadband luminosity tabulation -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <task value="buildBroadbandLuminosityTabulations"/>
     <outputTimes value="list">
       <redshifts value="0.0 1.0"/>
@@ -3287,7 +3290,7 @@
   <!-- Assign positions to subhalos -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <componentPosition value="cartesian"/>
     <nodeOperator value="multi">
       <!-- Cosmological epoch -->
@@ -3351,12 +3354,12 @@
       <nodeOperator value="positionTraceDarkMatter" iterable="no"/>
     <nodeOperator value="CGMOuterRadiusRamPressureStripping" iterable="no"/>
     </nodeOperator>
-  <componentHotHalo value="standard"/></parameters>
+  <componentCGM value="standard"/></parameters>
   
   <!-- Output time options -->
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
     <outputTimes value="list">
       <redshifts value="0.0 0.2 0.4"/>
     </outputTimes>

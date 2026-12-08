@@ -17,10 +17,13 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class for the projected mass at a set of radii.
   !!}
   use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale, darkMatterHaloScaleClass
+  use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
 
   !![
@@ -30,6 +33,10 @@
 
    A radius specifier can evaluate to zero---most often because the component on which it is based is absent or empty in the node in question. The projected mass is well defined there: the fraction of each spherical shell lying inside the cylinder vanishes in that limit, leaving only the mass of any central point mass, such as a black hole.
    </description>
+   <stateStorable>
+    <!-- Not stored: radii - radius definitions, set by the constructor and never changed afterwards. -->
+    <exclude variables="radii"/>
+   </stateStorable>
   </nodePropertyExtractor>
   !!]
   type, extends(nodePropertyExtractorArray) :: nodePropertyExtractorProjectedMass
@@ -37,8 +44,10 @@
      A property extractor class for the projected density at a set of radii.
      !!}
      private
-     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_          => null()
-     integer                                                      :: radiiCount                             , elementCount_
+     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_ => null()
+     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_ => null()
+     double precision                                             :: fractionDarkMatter
+     integer                                                      :: radiiCount                    , elementCount_
      logical                                                      :: includeRadii
      type   (varying_string          ), allocatable, dimension(:) :: radiusSpecifiers
      type   (radiusDefinitions       )                            :: radii
@@ -78,6 +87,7 @@ contains
     type   (inputParameters                   ), intent(inout)               :: parameters
     type   (varying_string                    ), allocatable  , dimension(:) :: radiusSpecifiers
     class  (darkMatterHaloScaleClass          ), pointer                     :: darkMatterHaloScale_
+    class  (cosmologyParametersClass          ), pointer                     :: cosmologyParameters_
     logical                                                                  :: includeRadii
 
     allocate(radiusSpecifiers(parameters%count('radiusSpecifiers')))
@@ -98,16 +108,18 @@ contains
       <source>parameters</source>
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
+    <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     !!]
-    self=nodePropertyExtractorProjectedMass(radiusSpecifiers,includeRadii,darkMatterHaloScale_)
+    self=nodePropertyExtractorProjectedMass(radiusSpecifiers,includeRadii,darkMatterHaloScale_,cosmologyParameters_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
+    <objectDestructor name="cosmologyParameters_"/>
     !!]
     return
   end function projectedMassConstructorParameters
 
-  function projectedMassConstructorInternal(radiusSpecifiers,includeRadii,darkMatterHaloScale_) result(self)
+  function projectedMassConstructorInternal(radiusSpecifiers,includeRadii,darkMatterHaloScale_,cosmologyParameters_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorProjectedMass` property extractor class.
     !!}
@@ -115,9 +127,10 @@ contains
     type   (nodePropertyExtractorProjectedMass)                              :: self
     type   (varying_string                    ), intent(in   ), dimension(:) :: radiusSpecifiers
     class  (darkMatterHaloScaleClass          ), intent(in   ), target       :: darkMatterHaloScale_
+    class  (cosmologyParametersClass          ), intent(in   ), target       :: cosmologyParameters_
     logical                                    , intent(in   )               :: includeRadii
     !![
-    <constructorAssign variables="radiusSpecifiers, includeRadii, *darkMatterHaloScale_"/>
+    <constructorAssign variables="radiusSpecifiers, includeRadii, *darkMatterHaloScale_, *cosmologyParameters_"/>
     !!]
 
     if (includeRadii) then
@@ -127,6 +140,12 @@ contains
     end if
     self%radiiCount      =size(radiusSpecifiers)
     call self%radii%decode(radiusSpecifiers)
+    ! Fraction of the bound mass of a satellite which is in its dark matter, for resolving "satelliteBoundMassFraction" radii.
+    self%fractionDarkMatter=+(                                         &
+         &                    +self%cosmologyParameters_%OmegaMatter() &
+         &                    -self%cosmologyParameters_%OmegaBaryon() &
+         &                   )                                         &
+         &                  /  self%cosmologyParameters_%OmegaMatter()
     return
   end function projectedMassConstructorInternal
 
@@ -139,6 +158,7 @@ contains
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
+    <objectDestructor name="self%cosmologyParameters_"/>
     !!]
     return
   end subroutine projectedMassDestructor
@@ -196,7 +216,7 @@ contains
     !$GLC attributes unused :: time, instance
 
     allocate(massProjected(self%radiiCount,self%elementCount_))
-    resolver    =radiusResolver(self%radii,node,self%darkMatterHaloScale_,radiusVirialRequired=.true.)
+    resolver    =radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter,radiusVirialRequired=.true.)
     radiusVirial=resolver%radiusVirial
     integrator_ =integrator(projectedMassIntegrand,toleranceRelative=1.0d-3,hasSingularities=.true.,integrationRule=GSL_Integ_Gauss15)
     do i=1,self%radiiCount
@@ -362,7 +382,8 @@ contains
     !!{RST
     Return the units of the projectedMass properties.
     !!}
-    use :: Units_MetaData, only : unitType
+    use :: Numerical_Constants_Astronomical, only : megaParsec
+    use :: Units_MetaData                  , only : unitType
     implicit none
     type            (unitType                          ), dimension(:) , allocatable :: units
     class           (nodePropertyExtractorProjectedMass), intent(inout)              :: self
@@ -375,5 +396,6 @@ contains
     do i=1,size(siValues)
        units(i)=unitType(siValues(i),description='Solar masses',quantity='solMass')
     end do
+    if (self%includeRadii) units(2)=unitType(megaParsec,description='Mpc',quantity='Mpc')
     return
   end function projectedMassUnits

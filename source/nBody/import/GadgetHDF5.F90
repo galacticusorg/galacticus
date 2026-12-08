@@ -102,7 +102,9 @@ contains
       <name>lengthSoftening</name>
       <source>parameters</source>
       <description>
-      The softening length.
+      The gravitational softening length of the simulation, in the units set by ``[unitLengthInSI]`` (times :math:`h^{-1}` if
+      ``[isCosmological]`` is true). It is converted to Mpc and stored as the ``lengthSoftening`` attribute of the imported
+      simulation.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">

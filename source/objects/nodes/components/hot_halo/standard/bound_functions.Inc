@@ -21,14 +21,14 @@
 Contains custom functions for the standard hot halo component.
 !!}
 
-double precision function Node_Component_Hot_Halo_Standard_Mass_Baryonic(self) result(massBaryonic)
+double precision function Node_Component_CGM_Standard_Mass_Baryonic(self) result(massBaryonic)
   !!{RST
   Return the baryonic mass for the hot halo standard component.
   !!}
   implicit none
-  class(nodeComponentHotHaloStandard), intent(inout) :: self
+  class(nodeComponentCGMStandard), intent(inout) :: self
 
   massBaryonic=+max(0.0d0,self%mass         ()) &
        &       +max(0.0d0,self%outflowedMass())
   return
-end function Node_Component_Hot_Halo_Standard_Mass_Baryonic
+end function Node_Component_CGM_Standard_Mass_Baryonic

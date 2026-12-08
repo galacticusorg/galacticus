@@ -43,6 +43,11 @@
    <description>
    A task which evolves galaxies within a set of merger tree forests.
    </description>
+   <stateStorable>
+    <!-- Not stored: universeProcessed, universeWaiting - tasks are not themselves state-stored: evolveForests stores and restores
+         its components directly. -->
+    <exclude variables="universeProcessed, universeWaiting"/>
+   </stateStorable>
   </task>
   !!]
   type, extends(taskClass) :: taskEvolveForests
@@ -271,6 +276,9 @@ contains
     <objectBuilder class="randomNumberGenerator"  name="randomNumberGenerator_"  source="parameters"/>
     <objectBuilder class="mergerTreeSeeds"        name="mergerTreeSeeds_"        source="parameters"/>
     !!]
+    ! Check that every fact required by the objects built so far is established. Objects owned by node components are built
+    ! later (in node component initialization) and are checked in the "perform" method.
+    call parameters%modelFactsValidate()
     if (associated(parametersRoot)) then
        self=taskEvolveForests(tolerateFailures,evolveForestsInParallel,countForestsMaximum,walltimeMaximum,timeIntervalReportProgress,estimateRunTimeOnly,suspendToRAM,suspendPath,timeIntervalCheckpoint,fileNameCheckpoint,mergerTreeConstructor_,metaTreeProcessingTime_,mergerTreeOperator_,nodeOperator_,evolveForestsWorkShare_,outputTimes_,universeOperator_,mergerTreeEvolver_,mergerTreeOutputter_,randomNumberGenerator_,mergerTreeSeeds_,parametersRoot)
     else
@@ -355,6 +363,7 @@ contains
              timeStepMinimum=min(self%outputTimes_%time(i)-self%outputTimes_%time(i-1),timeStepMinimum)
           end do
        end if
+       if (timeStepMinimum <= 0.0d0) call Error_Report('output times must be distinct, positive, and in increasing order'//{introspection:location})
        self%outputTimePrecision=max(2,-floor(log10(timeStepMinimum)))
        write (self%outputTimeFormat,'(a2,i2.2,a1,i2.2,a1)') "(f",self%outputTimePrecision+2+max(0,floor(log10(self%outputTimes_%time(self%outputTimes_%count())))),".",self%outputTimePrecision,")"
     else
@@ -651,6 +660,11 @@ contains
        !$omp end critical(evolveForestsInitialize)
     end if
     !$omp barrier
+    ! Every object in the model now exists (including those owned by node components, built just above), so check that every
+    ! fact required in the model is established. The registry is shared by all threads, so this need be done only once.
+    !$omp masked
+    call parameters%modelFactsValidate()
+    !$omp end masked
     ! Compute the tree census and (if a cost model is available) the total predicted work, then report the start-of-run estimate.
     ! This is performed on the master constructor, before the per-thread deep copies below, so that each thread's copy inherits the
     ! already-constructed set of tree masses---rather than re-constructing it, which for some mass distributions both duplicates work
@@ -816,12 +830,14 @@ contains
           end if
           ! If this is a new tree, perform any initialization and pre-evolution tasks on it.
           if (treeIsNew) then
-             ! Walk over all nodes and perform "node tree" initialization. This typically includes initialization related to
-             ! the static structure of the tree (e.g. assign scale radii, merging orbits, etc.). Initialization related to
-             ! evolution of the tree (e.g. growth rates of scale radii, baryonic component initialization) are typically handled
-             ! by the mergerTreeInitializor class, which is invoked by the mergerTreeEvolver class later.
-             call    mergerTreeOperator_%operatePreInitialization(tree)
+             ! Apply any pre-initialization operators, then walk over all nodes and perform "node tree" initialization. This
+             ! typically includes initialization related to the static structure of the tree (e.g. assign scale radii, merging
+             ! orbits, etc.). Initialization related to evolution of the tree (e.g. growth rates of scale radii, baryonic component
+             ! initialization) are typically handled by the mergerTreeInitializor class, which is invoked by the mergerTreeEvolver
+             ! class later. Both are skipped for a tree which is already initialized (e.g. by the filter merger tree constructor, or
+             ! restored from a saved state), as pre-initialization operators (e.g. scaleWeight) must be applied only once.
              if (.not.tree%isTreeInitialized) then
+                call mergerTreeOperator_%operatePreInitialization(tree)
                 treeWalkerAll=mergerTreeWalkerAllNodes(tree,spanForest=.true.)
                 do while (treeWalkerAll%next(node))
                    call nodeOperator_      %nodeTreeInitialize (node)

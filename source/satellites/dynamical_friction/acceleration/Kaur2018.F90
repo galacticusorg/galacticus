@@ -38,7 +38,21 @@
 
    where :math:`\mathbf{a}^\prime_\mathrm{df}` is the acceleration provided by the child dynamical friction class, and :math:`S_\mathrm{trail}(x)` and :math:`S_\mathrm{lead}(x)` are the torque suppression factors defined by :cite:t:`kaur_stalling_2018`. The functional forms for :math:`S(x)` are taken from Figure 8 of :cite:t:`kaur_stalling_2018`---extrapolation in :math:`\log(S)` vs. :math:`x` is used to extend :math:`S(x)` to lower :math:`x` than shown in that figure, while for values of :math:`x` higher than that shown in that figure the total suppression factor, :math:`S_\mathrm{trail}+S_\mathrm{lead}`, is set to 1 (i.e. the acceleration of the child class is returned unmodified, the Chandrasekhar limit to which the suppression tends at large radii; this is a step of about 4 per cent from the total of 1.044 at the largest :math:`x` shown).
 
-   The stalling radius, :math:`r_*`, is computed using equation (55) of :cite:t:`kaur_stalling_2018`. For dark matter halo profiles with a central cusp (for which that equation has no solution), the acceleration provided by the child dynamical friction class is returned unmodified.
+   The stalling radius, :math:`r_*`, is computed using equation (55) of :cite:t:`kaur_stalling_2018`,
+
+   .. math::
+
+      \frac{4\pi}{3} \rho(0) r_*^3 - M(&lt;r_*) = M_\mathrm{p},
+
+   where :math:`M_\mathrm{p}` is the bound mass of the satellite. For dark matter halo profiles with a central cusp (for which that equation has no solution), the acceleration provided by the child dynamical friction class is returned unmodified.
+
+   As an approximation, the central density, :math:`\rho(0)`, and enclosed mass, :math:`M(&lt;r)`, are those of the dark matter
+   only profile of the host halo (as given by the ``darkMatterProfileDMO`` object), and the test for a central cusp is applied to
+   that same profile. Any baryonic components of the host (e.g. a stellar spheroid or a central black hole), and the response of
+   the dark matter to them, are ignored. The stalling model of :cite:t:`kaur_stalling_2018` requires a harmonic core in the total
+   potential of the host, so this approximation is appropriate only for hosts whose central regions are dominated by dark matter -
+   a host with a significant central baryonic mass, or a cuspy baryonic component, may show no stalling, or stalling at a
+   different radius.
    </description>
   </satelliteDynamicalFriction>
   !!]
@@ -166,7 +180,7 @@ contains
 
   subroutine kaur2018Destructor(self)
     !!{RST
-    Destructor for the simple cooling radius class.
+    Destructor for the :galacticus-class:`satelliteDynamicalFrictionKaur2018` satellite dynamical friction class.
     !!}
     implicit none
     type(satelliteDynamicalFrictionKaur2018), intent(inout) :: self
@@ -195,7 +209,7 @@ contains
     type            (treeNode                          ), pointer               :: nodeHost
     class           (massDistributionClass             ), pointer               :: massDistribution_
     double precision                                    , dimension(3)          :: position
-    double precision                                    , parameter             :: toleranceAbsolute   =0.0d+0 , toleranceRelative                   =1.0d-3
+    double precision                                    , parameter             :: toleranceAbsolute   =0.0d+0 , toleranceRelative                   =1.0d-6
     double precision                                                            :: massSatellite               , densityHostCentral                         , &
          &                                                                         factorSuppression           , logSlopeDensityProfileDarkMatterHost       , &
          &                                                                         radiusOrbital               , radiusStalling                             , &
@@ -215,20 +229,25 @@ contains
     radiusOrbital =  sqrt(sum(position**2))
     ! Check for physically-plausible satellite.
     if (massSatellite <= 0.0d0) return
-    ! Check if the density profile has a finite density at the center. We do this by considering the logarithmic slope of the
-    ! density profile. For cusped density profiles, we assume no stalling.
+    ! The dark matter only profile of the host is used throughout - for the test for a central cusp, and for the central density and
+    ! enclosed mass which determine the stalling radius. This is an approximation (see the class description) which ignores any
+    ! baryonic components of the host - but it is also required for consistency: the stalling radius equation requires a finite
+    ! central density of the same distribution which gives the enclosed mass, and the central density of a cuspy baryonic
+    ! component (e.g. a Hernquist spheroid) or of a black hole is infinite.
     coordinates                          =  [0.0d0,0.0d0,0.0d0]
     massDistribution_                    => self             %darkMatterProfileDMO_%get                  (nodeHost                      )
+    ! Check if the density profile has a finite density at the center. We do this by considering the logarithmic slope of the
+    ! density profile. For cusped density profiles, we assume no stalling.
     logSlopeDensityProfileDarkMatterHost =  massDistribution_                      %densityGradientRadial(coordinates,logarithmic=.true.)
-    !![
-    <objectDestructor name="massDistribution_"/>
-    !!]
-    if (logSlopeDensityProfileDarkMatterHost < 0.0d0) return
+    if (logSlopeDensityProfileDarkMatterHost < 0.0d0) then
+       !![
+       <objectDestructor name="massDistribution_"/>
+       !!]
+       return
+    end if
     ! Find the stalling radius.
     self_              => self
-    massDistribution_  => nodeHost         %massDistribution(           )
-    densityHostCentral =  massDistribution_%density         (coordinates)
-    
+    densityHostCentral =  massDistribution_%density(coordinates)
     massDistribution__ => massDistribution_
     densityHostCentral_=  densityHostCentral
     massSatellite_     =  massSatellite
@@ -245,13 +264,19 @@ contains
             &                      )
        finderConstructed=.true.
     end if
-    radiusStalling=finder%find(rootGuess=radiusOrbital)
+    if (radiusOrbital > 0.0d0) then
+       radiusStalling     =finder%find(rootGuess=radiusOrbital)
+       radiusDimensionless=+radiusOrbital  &
+            &              /radiusStalling
+    else
+       ! A satellite at the center of its host is at zero dimensionless radius, whatever the stalling radius (which could not be
+       ! found by expanding a range multiplicatively from a guess of zero).
+       radiusDimensionless=0.0d0
+    end if
     !![
     <objectDestructor name="massDistribution_"/>
     !!]
     ! Compute the suppression factor.
-    radiusDimensionless=+radiusOrbital  &
-         &              /radiusStalling
     if (radiusDimensionless >= self%radiusDimensionlessMaximum) then
        factorSuppression=+ 1.0d0
     else

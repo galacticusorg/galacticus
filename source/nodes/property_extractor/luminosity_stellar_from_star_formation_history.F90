@@ -105,6 +105,10 @@ Implements a property extractor class for broadband stellar luminosities compute
    matches the tabulation's own treatment of metallicity, and which for age is bounded where a linear extrapolation of a steeply
    rising young-population luminosity need not be.
    </description>
+   <stateStorable>
+    <!-- Not stored: postprocessor - set by the constructor and never changed afterwards. -->
+    <exclude variables="postprocessor"/>
+   </stateStorable>
   </nodePropertyExtractor>
   !!]
   type, extends(nodePropertyExtractorTuple) :: nodePropertyExtractorLuminosityStellarFromStarFormationHistory
@@ -164,12 +168,11 @@ Implements a property extractor class for broadband stellar luminosities compute
   double precision, parameter :: redshiftSeparationMinimum=1.0d-4
 
   ! Counter from which luminosity indices are allocated. A luminosity index addresses one tabulation held by the
-  ! `stellarPopulationBroadBandLuminosities` object, and that object records only whether an index has been tabulated---not the
-  ! filter or the redshift which that tabulation is for. The object is shared with every other user of it which does not
-  ! declare its own: the evolved luminosities of `Stellar_Luminosities_Structure`, which use indices 1 to
-  ! `unitStellarLuminosities%luminosityCount()`, and any other object of this class. Two users given the same index would
-  ! silently share one tabulation, so indices are allocated here from a single counter which starts above the block reserved
-  ! for the evolved luminosities.
+  ! `stellarPopulationBroadBandLuminosities` object, which is shared with every other user of it which does not declare its own:
+  ! the evolved luminosities of `Stellar_Luminosities_Structure`, which use indices 1 to
+  ! `unitStellarLuminosities%luminosityCount()`, and any other object of this class. Two users given the same index for different
+  ! filters or redshifts would collide (which that object reports as an error), so indices are allocated here from a single
+  ! counter which starts above the block reserved for the evolved luminosities.
   integer                     :: luminosityIndexAllocated =-1
   ! The counter is threadprivate because indices need only be disjoint among the objects which share one tabulation, and a deep
   ! copy of this object---which is how each thread gets its own, inside the parallel region of `taskEvolveForests`---is given a

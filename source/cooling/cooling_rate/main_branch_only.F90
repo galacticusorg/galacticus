@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a cooling rate class which modifies another cooling rate by cutting off cooling side branches.
   !!}
@@ -42,7 +44,7 @@
 
   interface coolingRateMainBranchOnly
      !!{RST
-     Constructors for the cut off cooling rate class.
+     Constructors for the main branch only cooling rate class.
      !!}
      module procedure mainBranchOnlyConstructorParameters
      module procedure mainBranchOnlyConstructorInternal
@@ -52,7 +54,7 @@ contains
 
   function mainBranchOnlyConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the cut off cooling rate class which builds the object from a parameter set.
+    Constructor for the main branch only cooling rate class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -73,7 +75,7 @@ contains
 
   function mainBranchOnlyConstructorInternal(coolingRate_) result(self)
     !!{RST
-    Internal constructor for the cut off cooling rate class.
+    Internal constructor for the main branch only cooling rate class.
     !!}
     type (coolingRateMainBranchOnly)                        :: self
     class(coolingRateClass         ), intent(in   ), target :: coolingRate_
@@ -86,7 +88,7 @@ contains
 
   subroutine mainBranchOnlyDestructor(self)
     !!{RST
-    Destructor for the cut off cooling rate class.
+    Destructor for the main branch only cooling rate class.
     !!}
     implicit none
     type(coolingRateMainBranchOnly), intent(inout) :: self
@@ -106,8 +108,8 @@ contains
     type (treeNode                 ), intent(inout) :: node
 
     if (node%isOnMainBranch()) then
-    else
        mainBranchOnlyRate=self%coolingRate_%rate(node)
+    else
        mainBranchOnlyRate=0.0d0
     end if
     return

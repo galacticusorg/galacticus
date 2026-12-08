@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Claude.
+
   !!{RST
   An implementation of halo profile concentrations using the algorithm of :cite:t:`schneider_structure_2015`.
   !!}
@@ -34,9 +36,19 @@
    .. math::
 
       \delta_\mathrm{c}(z_\mathrm{c}) = \left( {\pi \over 2} \left[ \sigma^2(f M) - \sigma^2(M) \right]
-      \right)^{1/2}+\delta_\mathrm{c})(z_0),
+      \right)^{1/2}+\delta_\mathrm{c}(z_0),
 
-   where :math:`\delta_\mathrm{c}(z)` is the critical overdensity for collapse at redshift :math:`z`, and :math:`f` is the fraction of a halo's mass assembled at formation time (given by the ``[massFractionFormation]`` parameter. From this, the mass of a halo in the reference model with the same redshift of collapse is found, and the reference model is used to compute the concentration of a halo of that mass.
+   where :math:`\delta_\mathrm{c}(z)` is the critical overdensity for collapse at redshift :math:`z`, and :math:`f` is the
+   fraction of a halo's mass assembled at formation time (given by the ``[massFractionFormation]`` parameter). From this, the mass
+   of a halo in the reference model with the same redshift of collapse is found, and the reference model is used to compute the
+   concentration of a halo of that mass.
+
+   The concentration is defined (e.g. relative to :math:`200 \rho_\mathrm{c}`) by the virial density contrast and dark matter
+   profile definitions of the reference model, which are built with the reference cosmology. These definitions can be used (e.g.
+   by the :galacticus-class:`darkMatterProfileScaleRadiusConcentration` class when ``[correctForConcentrationDefinition]`` is
+   true) only if the reference and target models share the same background cosmology (the same cosmic time and matter density
+   parameter as functions of expansion factor). Otherwise they would be evaluated in the reference cosmology at the cosmic time of
+   the target model, which corresponds to a different redshift, so an error is reported if they are requested in that case.
    </description>
   </darkMatterProfileConcentration>
   !!]
@@ -51,6 +63,7 @@
      class           (cosmologicalMassVarianceClass      ), pointer :: referenceCosmologicalMassVariance => null(), cosmologicalMassVariance_ => null()
      type            (rootFinder                         )          :: finder
      double precision                                               :: massFractionFormation
+     logical                                                        :: backgroundCosmologyMatches
    contains
      !![
      <methods docformat="rst">
@@ -78,8 +91,8 @@
   type            (treeNode                                   ), pointer  :: node_
   double precision                                                        :: massReferencePrevious        , timeCollapseReference                  , &
        &                                                                     time_                        , referenceCollapseMassRootPrevious      , &
-       &                                                                     timeNowReference
-  !$omp threadprivate(self_,node_,massReferencePrevious,timeCollapseReference,time_,timeNowReference,referenceCollapseMassRootPrevious)
+       &                                                                     timeNowReference             , timeReference_
+  !$omp threadprivate(self_,node_,massReferencePrevious,timeCollapseReference,time_,timeNowReference,timeReference_,referenceCollapseMassRootPrevious)
 
   ! Upper limit to the reference mass used during root finding.
   double precision                                             , parameter :: massReferenceMinimum=1.0d-30, massReferenceMaximum             =1.0d30
@@ -141,28 +154,57 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`darkMatterProfileConcentrationSchneider2015` dark matter halo profile concentration class.
     !!}
-    use :: Root_Finder, only : rangeExpandMultiplicative
+    use :: Numerical_Comparison, only : Values_Differ
+    use :: Root_Finder         , only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
     implicit none
-    type            (darkMatterProfileConcentrationSchneider2015)                        :: self
-    class           (darkMatterProfileConcentrationClass        ), intent(in   ), target :: referenceConcentration
-    class           (criticalOverdensityClass                   ), intent(in   ), target :: referenceCriticalOverdensity           , criticalOverdensity_
-    class           (cosmologicalMassVarianceClass              ), intent(in   ), target :: referenceCosmologicalMassVariance      , cosmologicalMassvariance_
-    class           (cosmologyFunctionsClass                    ), intent(in   ), target :: referenceCosmologyFunctions            , cosmologyFunctions_
-    double precision                                             , intent(in   )         :: massFractionFormation
-    double precision                                             , parameter             :: toleranceAbsolute                =0.0d0, toleranceRelative        =1.0d-6
+    type            (darkMatterProfileConcentrationSchneider2015)                          :: self
+    class           (darkMatterProfileConcentrationClass        ), intent(in   ), target   :: referenceConcentration
+    class           (criticalOverdensityClass                   ), intent(in   ), target   :: referenceCriticalOverdensity                                       , criticalOverdensity_
+    class           (cosmologicalMassVarianceClass              ), intent(in   ), target   :: referenceCosmologicalMassVariance                                  , cosmologicalMassvariance_
+    class           (cosmologyFunctionsClass                    ), intent(in   ), target   :: referenceCosmologyFunctions                                        , cosmologyFunctions_
+    double precision                                             , intent(in   )           :: massFractionFormation
+    double precision                                             , parameter               :: toleranceAbsolute                =0.0d0                            , toleranceRelative        =1.0d-6
+    ! Expansion factors at which the background cosmologies of the reference and target models are compared.
+    double precision                                             , parameter, dimension(5) :: expansionFactors                 =[0.05d0,0.1d0,0.25d0,0.5d0,1.0d0]
+    double precision                                             , parameter               :: toleranceCosmology               =1.0d-6
+    integer                                                                                :: i
     !![
     <constructorAssign variables="massFractionFormation, *referenceConcentration, *referenceCriticalOverdensity, *referenceCosmologicalMassVariance, *referenceCosmologyFunctions, *criticalOverdensity_, *cosmologicalMassvariance_, *cosmologyFunctions_"/>
     !!]
 
-    self%finder=rootFinder(                                                            &
-         &                 rootFunction       =schneider2015ReferenceCollapseMassRoot, &
-         &                 toleranceAbsolute  =toleranceAbsolute                     , &
-         &                 toleranceRelative  =toleranceRelative                     , &
-         &                 rangeExpandUpward  =2.000d0                               , &
-         &                 rangeExpandDownward=0.999d0                               , &
-         &                 rangeExpandType    =rangeExpandMultiplicative             , &
-         &                 rangeUpwardLimit   =massReferenceMaximum                  , &
-         &                 rangeDownwardLimit =massReferenceMinimum                    &
+    ! Determine whether the reference and target models share the same background cosmology. If the cosmic time and the matter
+    ! density parameter agree at all expansion factors then so do the Hubble parameter and the mean and critical densities, and
+    ! so the virial density contrast and dark matter profile definitions of the reference model apply unchanged to the target.
+    self%backgroundCosmologyMatches=.true.
+    do i=1,size(expansionFactors)
+       if     (                                                                                                         &
+            &   Values_Differ(                                                                                          &
+            &                 self%referenceCosmologyFunctions%cosmicTime        (                expansionFactors(i)), &
+            &                 self%cosmologyFunctions_        %cosmicTime        (                expansionFactors(i)), &
+            &                 relTol=toleranceCosmology                                                                 &
+            &                )                                                                                          &
+            &  .or.                                                                                                     &
+            &   Values_Differ(                                                                                          &
+            &                 self%referenceCosmologyFunctions%omegaMatterEpochal(expansionFactor=expansionFactors(i)), &
+            &                 self%cosmologyFunctions_        %omegaMatterEpochal(expansionFactor=expansionFactors(i)), &
+            &                 relTol=toleranceCosmology                                                                 &
+            &                )                                                                                          &
+            & ) self%backgroundCosmologyMatches=.false.
+    end do
+    ! The root function decreases with reference mass (more massive halos collapse later in a hierarchical reference model), so
+    ! it is positive below the root and negative above it. Declaring these signs lets the finder expand only the end of the range
+    ! that has not yet bracketed the root.
+    self%finder=rootFinder(                                                                      &
+         &                 rootFunction                 =schneider2015ReferenceCollapseMassRoot, &
+         &                 toleranceAbsolute            =toleranceAbsolute                     , &
+         &                 toleranceRelative            =toleranceRelative                     , &
+         &                 rangeExpandUpward            =2.0d0                                 , &
+         &                 rangeExpandDownward          =0.5d0                                 , &
+         &                 rangeExpandType              =rangeExpandMultiplicative             , &
+         &                 rangeExpandUpwardSignExpect  =rangeExpandSignExpectNegative         , &
+         &                 rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive         , &
+         &                 rangeUpwardLimit             =massReferenceMaximum                  , &
+         &                 rangeDownwardLimit           =massReferenceMinimum                    &
          &                )
     return
   end function schneider2015ConstructorInternal
@@ -214,6 +256,7 @@ contains
     !!{RST
     Return the concentration of the dark matter halo profile of ``node`` using the algorithm of :cite:t:`schneider_structure_2015`.
     !!}
+    use :: Calculations_Resets     , only : Calculations_Reset
     use :: Error                   , only : Error_Report      , errorStatusSuccess
     use :: Galacticus_Nodes        , only : nodeComponentBasic, treeNode
     use :: Numerical_Constants_Math, only : Pi
@@ -224,10 +267,10 @@ contains
     class           (nodeComponentBasic                         )               , pointer :: basic
     double precision                                             , parameter              :: toleranceTimeRelative      =1.0d-6
     integer                                                                               :: status
-    double precision                                                                      :: mass                                            , &
-         &                                                                                   collapseCriticalOverdensity       , timeCollapse, &
-         &                                                                                   massReference                     , variance    , &
-         &                                                                                   timeNow
+    double precision                                                                      :: mass                                                , &
+         &                                                                                   collapseCriticalOverdensity       , timeCollapse    , &
+         &                                                                                   massReference                     , variance        , &
+         &                                                                                   timeNow                           , timeLastIsolated
 
     ! Get the basic component and the halo mass and time.
     basic => node %basic()
@@ -259,8 +302,11 @@ contains
     timeCollapse         =self%criticalOverdensity_%timeOfCollapse(collapseCriticalOverdensity,mass,node)
     ! Compute time of collapse in the reference model, assuming same redshift of collapse in both models.
     timeCollapseReference=self%referenceCosmologyFunctions%cosmicTime(self%cosmologyFunctions_%expansionFactor(timeCollapse))
+    ! Find the time in the reference model corresponding to the same redshift as that at which the halo is observed. The
+    ! reference model must be evaluated at this time, not at the time in the target cosmology.
+    timeReference_       =self%referenceCosmologyFunctions%cosmicTime(self%cosmologyFunctions_%expansionFactor(time_       ))
     ! Check for a collapse time very close to the present time.
-    if (timeCollapseReference > time_*(1.0d0-toleranceTimeRelative)) then
+    if (timeCollapseReference > timeReference_*(1.0d0-toleranceTimeRelative)) then
        ! Collapse is happening at the current time - which will correspond to arbitrarily massive halos in the reference model.
        massReference=massReferenceMaximum
     else
@@ -268,7 +314,7 @@ contains
        self_                 => self
        node_                 => node
        massReferencePrevious =  -1.0d0
-       if (schneider2015ReferenceCollapseMassRoot(massReferenceMaximum) > -time_*toleranceTimeRelative) then
+       if (schneider2015ReferenceCollapseMassRoot(massReferenceMaximum) > -timeReference_*toleranceTimeRelative) then
           ! No solution can be found even at the maximum allowed mass. Simply set the reference mass to the maximum allowed mass -
           ! the choice should not matter too much as the abundances of such halos should be hugely suppressed.
           massReference        =massReferenceMaximum
@@ -277,14 +323,25 @@ contains
           if (status /= errorStatusSuccess) call Error_Report('failed to determine reference mass'//{introspection:location})
        end if
     end if
-    ! Compute the concentration of a node of this mass in the reference model.
-    call basic%massSet(massReference)
+    ! Compute the concentration of a node of this mass in the reference model, observed at the same redshift (so both the time
+    ! and the time at which the node was last isolated are mapped into the reference cosmology). The node's own properties are
+    ! changed temporarily for this. Calculations memoized for the node (many are keyed only on its unique ID, not on its mass or
+    ! time) are reset after each change, so that the reference model sees none computed for the node's own mass and time, and
+    ! none computed for the reference mass and time remain once they are restored.
+    timeLastIsolated=basic%timeLastIsolated()
+    call basic%massSet            (                                                                                     massReference     )
+    call basic%timeSet            (                                                                                     timeReference_    )
+    call basic%timeLastIsolatedSet(self%referenceCosmologyFunctions%cosmicTime(self%cosmologyFunctions_%expansionFactor(timeLastIsolated)))
+    call Calculations_Reset(node)
     if (mean) then
        concentration=self%referenceConcentration%concentrationMean(node)
     else
        concentration=self%referenceConcentration%concentration    (node)
     end if
-    call basic%massSet(mass         )
+    call basic%massSet            (mass            )
+    call basic%timeSet            (time_           )
+    call basic%timeLastIsolatedSet(timeLastIsolated)
+    call Calculations_Reset(node)
     return
   end function schneider2015ConcentrationCompute
 
@@ -299,10 +356,10 @@ contains
     
     if (massReference /= massReferencePrevious) then
        massReferencePrevious            =+massReference
-       variance                         =max(                                                                                                           &
-            &                                +0.0d0                                                                                                   , &
-            &                                +self_%referenceCosmologicalMassVariance%rootVariance(massReference*self_%massFractionFormation,time_)**2  &
-            &                                -self_%referenceCosmologicalMassVariance%rootVariance(massReference                            ,time_)**2  &
+       variance                         =max(                                                                                                                    &
+            &                                +0.0d0                                                                                                            , &
+            &                                +self_%referenceCosmologicalMassVariance%rootVariance(massReference*self_%massFractionFormation,timeReference_)**2  &
+            &                                -self_%referenceCosmologicalMassVariance%rootVariance(massReference                            ,timeReference_)**2  &
             &                               )
        ! Find critical overdensity at collapse for this node. The critical overdensity at collapse is scaled by a factor
        ! σ(M,t₀)/σ(M,t), as the "timeOfCollapse" function expects a critical overdensity divided by the linear growth factor. (This
@@ -314,10 +371,10 @@ contains
             &                              /2.0d0                                                                                               &
             &                              *variance                                                                                            &
             &                             )                                                                                                     &
-            &                        +self_%referenceCriticalOverdensity     %value       (time=time_           ,mass=massReference,node=node_) &
+            &                        +self_%referenceCriticalOverdensity     %value       (time=timeReference_  ,mass=massReference,node=node_) &
             &                       )                                                                                                           &
             &                      *  self_%referenceCosmologicalMassVariance%rootVariance(time=timeNowReference,mass=massReference           ) &
-            &                      /  self_%referenceCosmologicalMassVariance%rootVariance(time=time_           ,mass=massReference           )
+            &                      /  self_%referenceCosmologicalMassVariance%rootVariance(time=timeReference_  ,mass=massReference           )
        ! Construct the root to get collapse at the required collapse time in the reference model.
        referenceCollapseMassRootPrevious=-self_%referenceCriticalOverdensity%timeOfCollapse       (collapseCriticalOverdensity,massReference,node_) &
             &                            +                                   timeCollapseReference
@@ -334,6 +391,7 @@ contains
     class(virialDensityContrastClass                 ), pointer       :: schneider2015DensityContrastDefinition
     class(darkMatterProfileConcentrationSchneider2015), intent(inout) :: self
 
+    call schneider2015DefinitionValidate(self)
     schneider2015DensityContrastDefinition => self%referenceConcentration%densityContrastDefinition()
     return
   end function schneider2015DensityContrastDefinition
@@ -346,6 +404,30 @@ contains
     class(darkMatterProfileDMOClass                  ), pointer       :: schneider2015DarkMatterProfileDefinition
     class(darkMatterProfileConcentrationSchneider2015), intent(inout) :: self
 
+    call schneider2015DefinitionValidate(self)
     schneider2015DarkMatterProfileDefinition => self%referenceConcentration%darkMatterProfileDMODefinition()
     return
   end function schneider2015DarkMatterProfileDefinition
+
+  subroutine schneider2015DefinitionValidate(self)
+    !!{RST
+    Report an error if the virial density contrast and dark matter profile definitions of the reference model are requested when
+    the reference and target models do not share the same background cosmology.
+    !!}
+    use :: Error, only : Error_Report
+    implicit none
+    class(darkMatterProfileConcentrationSchneider2015), intent(in   ) :: self
+
+    if (.not.self%backgroundCosmologyMatches)                                                                                       &
+         & call Error_Report(                                                                                                       &
+         &                   'the definition of concentration (virial density contrast and dark matter profile) of the reference'// &
+         &                   ' model is required, but the reference and target models have different background cosmologies'     // &
+         &                   ' - the definition would be evaluated in the reference cosmology at the cosmic time of the target'  // &
+         &                   ' model, which corresponds to a different redshift'//char(10)                                       // &
+         &                   'HELP: use the same background cosmology (Hubble constant, matter and dark energy density'          // &
+         &                   ' parameters) in the reference and target models, or do not correct for the concentration'          // &
+         &                   ' definition (e.g. set [correctForConcentrationDefinition]=false)'                                  // &
+         &                   {introspection:location}                                                                               &
+         &                  )
+    return
+  end subroutine schneider2015DefinitionValidate

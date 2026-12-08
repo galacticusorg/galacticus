@@ -72,17 +72,17 @@ contains
     !!{RST
     Return the specific angular momentum of cooling gas in the mean model.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentCGM, treeNode
     implicit none
     class           (coolingSpecificAngularMomentumMean ), intent(inout) :: self
     type            (treeNode                           ), intent(inout) :: node
     double precision                                     , intent(in   ) :: radius
-    class           (nodeComponentHotHalo               ), pointer       :: hotHalo
+    class           (nodeComponentCGM               )    , pointer       :: CGM
     !$GLC attributes unused :: self, radius
 
     ! Compute mean specific angular momentum from the hot halo component.
-    hotHalo                     =>  node   %hotHalo        ()
-    meanAngularMomentumSpecific =  +hotHalo%angularMomentum() &
-         &                         /hotHalo%mass           ()
+    CGM                         =>  node%CGM            ()
+    meanAngularMomentumSpecific =  +CGM %angularMomentum() &
+         &                         /CGM %mass           ()
     return
   end function meanAngularMomentumSpecific

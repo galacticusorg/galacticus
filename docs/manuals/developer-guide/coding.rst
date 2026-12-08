@@ -137,7 +137,7 @@ For example:
     !$ integer                                                              :: threadCount
        logical                                                              :: converged  =.false., iterating     =.true.
 
-A comment or a ``#ifdef`` between two runs of declarations does not break the alignment — the columns span it. These conventions are applied automatically by :ref:`manual-sec-formatDeclarations`.
+A comment or a ``#ifdef`` between two runs of declarations does not break the alignment — the columns span it. These conventions can be applied automatically by :ref:`manual-sec-formatDeclarations`, but for now align declarations by hand (see :ref:`the formatter policy <manual-sec-formatterPolicy>`).
 
 Module ``use`` statements
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -166,7 +166,7 @@ For example:
    #endif
     !$ use            :: OMP_Lib           , only : OMP_Get_Max_Threads
 
-These conventions are applied automatically by :ref:`manual-sec-formatModuleUses`, so there is no need to align them by hand.
+These conventions can be applied automatically by :ref:`manual-sec-formatModuleUses`, but for now align ``use`` blocks by hand (see :ref:`the formatter policy <manual-sec-formatterPolicy>`).
 
 Constants
 ~~~~~~~~~
@@ -618,6 +618,57 @@ This expands to a call which registers a meta-property named ``nodeFormationTime
 
 The error reporting described under ``isCreator`` is supported by the ``metaPropertyDatabase`` directive, which appears exactly once (in ``source/objects/nodes/_class.F90``) and synthesizes a database mapping each known meta-property name to the ``functionClass`` implementations that create it. It is internal build infrastructure, and never needs to be used when defining or using meta-properties.
 
+.. _manual-sec-modelFacts:
+
+Model Facts: Dependencies Between Objects
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+An object builds and owns the objects it needs (via ``objectBuilder``), but sometimes an object gives correct results only if some *other* object, which it neither owns nor builds, is also part of the model. For example, :galacticus-class:`galacticDiskHeatingImpulsive` reads the ``tidalHeatingNormalized`` property of satellites, which is evolved only if a :galacticus-class:`nodeOperatorSatelliteTidalHeating` node operator is present. Without it the property stays zero, and disks are silently never heated. Such dependencies are declared with the ``modelFact`` and ``modelRequire`` directives, conflicts between objects with the ``modelExclusive`` directive, and configurations which must agree with the ``modelConsistent`` directive. The class which establishes something declares a *fact*, named by a colon-separated token:
+
+.. code-block:: none
+
+    !![
+    <modelFact name="satellite:tidalHeatingNormalized:evolved"/>
+    !!]
+
+and the class which depends on it declares a *requirement* on that fact:
+
+.. code-block:: none
+
+    !![
+    <modelRequire name="satellite:tidalHeatingNormalized:evolved" reason="heating of disks requires that the tidal heating of satellites is evolved"/>
+    !!]
+
+Both directives belong in the class's *parameters* constructor, and accept an optional ``source`` attribute naming the ``inputParameters`` object to use (default ``parameters``). Facts and requirements are recorded in a registry held by the root parameter document, so they are shared by every object (and every OpenMP thread) built from one parameter file, and a new model built from a new parameter file starts with an empty registry. Recording a fact or requirement more than once has no further effect.
+
+Requirements are checked by ``inputParameters%modelFactsValidate()``, called at points where every object that might establish a fact has been built. :galacticus-class:`taskEvolveForests` checks at the end of its parameters constructor (so the check runs under ``--dry-run``), and again after node components have been initialized (so objects owned by components are included). The check therefore does not depend on the order in which objects are built, and costs nothing once it has been made. An unmet requirement is reported as an error giving the ``reason``, the class and implementation which would establish the fact, and the XML which selects it. That help text is generated at build time from every ``modelFact`` directive in the source, and a ``modelRequire`` naming a fact which no ``modelFact`` provides fails the build, so a misspelled token cannot go unnoticed.
+
+Some physics must be handled by only one object, or the model would double count it. For example, the tidal heating of spheroids can be applied either by the :galacticus-class:`nodeOperatorTidalHeatingSpheroids` node operator, or, along with the dark matter of the host halo, by the spheroid component's :galacticus-class:`galacticComponentHeatingClass`, but not by both. Each object which does such physics claims it exclusively, with a description of itself:
+
+.. code-block:: none
+
+    !![
+    <modelExclusive name="spheroid:tidalHeating" description="tidal heating of spheroids by the `tidalHeatingSpheroids` node operator"/>
+    !!]
+
+An object should make the claim only if it will actually do the physics; for example, the spheroid component makes its claim only if its :galacticus-class:`galacticComponentHeatingClass` is active. Claims are checked by ``inputParameters%modelFactsValidate()`` along with requirements. Claims on the same token from more than one place in the source are reported as an error listing the description of each claimant, while repeated claims from the same place (e.g. once per OpenMP thread) are not. A token which only one ``modelExclusive`` directive in the whole source claims could never conflict, and so fails the build, as it is most likely a misspelling.
+
+Some objects must agree on the configuration of another object which each builds for itself. For example, the standard disk component truncates its mass distribution using a :galacticus-class:`galacticComponentTruncationClass` object, while :galacticus-class:`nodeOperatorTidalMassLossDisks` uses its own such object to compute the angular momentum carried away by stripped material. If the two differ, the angular momentum of the disk becomes inconsistent with its mass distribution. Each such object declares the configuration it uses:
+
+.. code-block:: none
+
+    !![
+    <modelConsistent name="disk:galacticComponentTruncation" object="galacticComponentTruncation_" description="the `galacticComponentTruncation` of the `tidalMassLossDisks` node operator"/>
+    !!]
+
+where ``object`` names an object whose descriptor (serialized to a string) is the value compared. Alternatively, ``value`` gives a Fortran character expression to compare instead. Values are checked by ``inputParameters%modelFactsValidate()`` along with requirements, and differing values declared for one token are reported as an error listing the description and value of each declaration, and suggesting that the object be specified once, at the top level of the parameter file (which is how objects are made the same). As for ``modelExclusive``, a token which only one ``modelConsistent`` directive in the whole source declares fails the build.
+
+Some points to note:
+
+* Only objects built from parameters register. Code which builds objects with their internal constructors (e.g. unit tests) neither records nor checks facts, and must call ``modelFactProvide``, ``modelFactRequire``, ``modelFactExclusive``, ``modelFactConsistent`` and ``modelFactsValidate`` itself if it needs them.
+* A fact means only that some object establishing it was built. An object should declare a fact only if building it really does establish it.
+* Code which builds a new model from a parameter document that it reuses (as the posterior sampling likelihoods do) must call ``inputParameters%modelFactsReset()`` between models.
+
 .. _manual-sec-stateStorable:
 
 State Storing
@@ -640,6 +691,16 @@ Galacticus supports storing its internal state to file to allow :ref:`restarts <
     !!]
 
 This specifies that the ``table`` class (and all child classes) can and should be stored to file as part of the representation of the internal state. Code to store and restore all data associated with any object of this class (as well as restoring polymorphic objects to the correct type) will be generated. If certain variables of the class or subclass should be restored to specific values this can be specified through a ``restoreTo`` element placed within an element with the name of the class or subclass (e.g. the ``table1DGeneric`` in the above example). The ``restoreTo`` element should specify a comma-separated list of one or more variables to set in its ``variables`` attribute, and the state to which they should be restored in its ``state`` attribute. Any variables which should be excluded from state store/restore (e.g. if their values are known to be determined statically at construction) can be specified via a ``exclude`` element---a list of variables to exclude should be given as a comma-separated list in its ``variables`` attribute.
+
+The generated code stores a member of a class according to its type:
+
+* intrinsic-type members (including allocatable arrays, which are restored with their original bounds) and enumerations are stored directly;
+* members whose type is a ``functionClass``, or is itself declared ``stateStorable``, are stored through that type's own state store and restore functions;
+* ``tabulationInverse`` members are stored through that type's ``stateStore(stateFile)`` and ``stateRestore(stateFile)`` type-bound procedures;
+* pointers (other than pointers to ``functionClass`` objects) are not stored, since they reference objects owned elsewhere;
+* members of types which are handles to resources that exist only in the running process (locks, open files, C pointers, timers, and the like), or which are fully configured by their constructor (such as ``rootFinder``), are not stored. Nor are ``varying_string`` members: these are names, labels, and file names set by the constructor from parameters, some of which (output file names, for example) may legitimately differ between the storing and restoring runs. These types are listed in ``UNSTORED_TYPES`` in ``python/Galacticus/Build/StateStorables.py``. A class which changes such a member after construction must make sure it is consistent after a restore---for example, by excluding any flag which records that it has been changed.
+
+Any other member cannot be stored, and so would be left at the value it has in the freshly constructed object after a restore. This silently breaks restarts whenever a member that *is* restored refers to it---for example, a restored "initialized" flag guarding a table that was not restored, or a restored memoization key for a value that was not. The build therefore emits a warning for each such member, naming the class, the member, and its type. To resolve a warning, either make the type state-storable (with a ``stateStorable`` directive), or, if the member need not be stored, list it in an ``exclude`` element as described above (adding a brief comment explaining why). When excluding a member, also exclude (or use ``restoreTo`` to reset) any member whose restored value would be inconsistent with it---such as a flag recording that it has been initialized.
 
 In hand-written state store/restore subroutines (for example, those of node component classes, which are not generated via the ``functionClass`` machinery), the ``stateStore`` and ``stateRestore`` directives emit the necessary per-object serialization code. Each takes a ``variables`` attribute giving a space-separated list of pointers to ``functionClass`` objects. For example:
 
@@ -1176,7 +1237,25 @@ Constructors:
 Procedures:
    All required procedures (including constructors and destructors) should be given after a line containing the ``contains`` keyword. Galacticus coding policy is that all procedures associated with an implementation should be prefixed with the implementation name, ``simple`` in this case.
 
-Functionality to store and restore the state (see :ref:`here <manual-sec-restarting>`) of classes built via a ``functionClass`` directive are automatically built. If variables of a given implementation should be restored to a specific state, this can be specified by adding a ``restoreTo`` element to the directive declaring the implementation. The ``restoreTo`` element should specify a comma-separated list of one or more variables to set in its ``variables`` attribute, and the state to which they should be restored in its ``state`` attribute. Any variables which should be excluded from state store/restore (e.g. if their values are known to be determined statically at construction) can be specified via a ``exclude`` element---a list of variables to exclude should be given as a comma-separated list in its ``variables`` attribute.
+Functionality to store and restore the state (see :ref:`here <manual-sec-restarting>`) of classes built via a ``functionClass`` directive are automatically built. Which members are stored, and the build warning emitted for members which cannot be, are described :ref:`here <manual-sec-stateStorable>`. If variables of a given implementation should be restored to a specific state, this can be specified by adding a ``restoreTo`` element within a ``stateStorable`` element of the directive declaring the implementation. The ``restoreTo`` element should specify a comma-separated list of one or more variables to set in its ``variables`` attribute, and the state to which they should be restored in its ``state`` attribute. Any variables which should be excluded from state store/restore (e.g. if their values are known to be determined statically at construction) can be specified via a ``exclude`` element (also within the ``stateStorable`` element)---a list of variables to exclude should be given as a comma-separated list in its ``variables`` attribute. For example:
+
+.. code-block:: xml
+
+    <stellarAstrophysics name="stellarAstrophysicsFile">
+     <stateStorable>
+      <!-- Data read from file on demand: none of it, including the flag recording that it was read, is restored. -->
+      <exclude variables="readDone, tableMassEjected"/>
+     </stateStorable>
+    </stellarAstrophysics>
+
+An implementation which reads data from a file named at run time can declare that file in a ``runTimeFileDependencies`` element, giving a space-separated list of the members holding file names in its ``paths`` attribute. When its descriptor is computed with ``includeFileModificationTimes=.true.`` the name and modification time of each such file which exists are then included, so that a cache file named from the descriptor (see :ref:`here <manual-sec-growingATabulation>`) changes when the file is modified. An implementation which extends another inherits that implementation's ``runTimeFileDependencies`` element, unless it gives its own, which then replaces the inherited one. An empty ``paths`` attribute removes the inherited dependencies. This is appropriate for a file which is itself a cache, named from a hash of everything that determines its contents (as for the transfer functions computed by CAMB, CLASS and AxionCAMB, which extend ``transferFunctionFile``): such a file adds nothing to the descriptor, may not exist until the object is first used, and is rewritten whenever it is extended. For example:
+
+.. code-block:: xml
+
+    <transferFunction name="transferFunctionCAMB">
+     <description>...</description>
+     <runTimeFileDependencies paths=""/>
+    </transferFunction>
 
 .. _manual-sec-capabilities:
 
@@ -1232,7 +1311,18 @@ An implementation which holds an object as an unlimited polymorphic (``class(*)`
     </powerSpectrumPrimordialTransferred>
     !!]
 
-The parameter ``name``, read from the ``source`` parameters, is then allowed, and ``function`` (a global function, from ``module``) is called with the member ``variable`` to add the parameters which the held object allows. The global function takes the arguments of the ``allowedParameters`` method, preceded by the ``class(*)`` object, and calls that method on it. The ``allowedParameters`` element follows any ``assignment`` element.
+The parameter ``name``, read from the ``source`` parameters, is then allowed, and ``function`` (a global function, from ``module``) is called with the member ``variable`` to add the parameters which the held object allows. The global function takes the arguments of the ``allowedParameters`` method, preceded by the ``class(*)`` object, and calls that method on it. Several objects may be held in one member (a derived type which holds a set of objects, say): declare each, with the same ``variable`` and ``function``, and the function is called once, to add the parameters allowed by all of them. The ``allowedParameters`` element follows any ``assignment`` element.
+
+Where the implementation keeps no member which holds the object (it passes the object on to another which it builds by hand, say), omit ``variable``, ``function`` and ``module``. The name of the object is then allowed, but the parameters which the object itself allows are not added. The ``outputAnalysis`` implementations which build the objects of the ``percolation`` virial density contrast are examples:
+
+.. code-block:: none
+
+     <allowedParameters>
+      <object name="darkMatterProfileDMO" source="parameters"/>
+      ...
+     </allowedParameters>
+
+Declaring such objects also lets the parameter tools see them: ``scripts/parameters/parametersGraph.py`` reads these declarations to find what an implementation builds.
 
 .. _manual-sec-deepCopy:
 
@@ -1479,6 +1569,15 @@ The ``workaround`` directive annotates code that exists only to work around a bu
     !!]
 
 The ``type`` attribute (required) names the tool containing the bug (e.g. ``gfortran``), while the optional ``PR`` and ``url`` attributes identify the relevant bug report. A ``description`` element should explain the bug being worked around. Optional ``seeAlso`` elements (with the same ``type``/``PR``/``url`` attributes) can reference related bug reports.
+
+A workaround in the code generator (``python/``), the build scripts (``scripts/``) or the ``Makefile``---including one in the Fortran that the code generator emits---is marked instead by the opening tag of the directive, closed with ``/>``, as a comment, followed by comments explaining the bug:
+
+.. code-block:: python
+
+    # <workaround type="gfortran" PR="94446" url="https://gcc.gnu.org/bugzilla/show_bug.cgi?id=94446"/>
+    # Using sizeof() on a treeNode object causes a bogus "type mismatch" error, so the size is reported as zero.
+
+These are checked by ``workaroundChecker.py`` (below) like those in the Fortran source, but do not appear in the list of workarounds in this documentation. Directives in ``tests`` directories are not checked, as test fixtures contain example directives.
 
 The ``Workarounds`` workflow (``.github/workflows/workarounds.yml``) runs ``scripts/aux/workaroundChecker.py`` daily, which looks up the ``PR`` of every ``workaround`` directive in GCC's Bugzilla and fails if any of them has been marked ``RESOLVED``---so that fixed bugs do not leave dead workarounds behind. A bug being fixed upstream does not always mean the workaround can be removed immediately though: typically we must wait until the fix appears in a released compiler that is available on all of the platforms we build for. For such cases, open an issue recording what must happen before the workaround can be removed, and reference it from the directive with the optional ``issue`` attribute:
 
@@ -1747,7 +1846,7 @@ The directive accepts the following attributes:
    *(required)* The name of the constant.
 
 ``value``
-   The value of the constant. Alternatively, the value may be extracted automatically from a GSL header by giving ``gslSymbol`` and ``gslHeader`` attributes (or from a Linux kernel header via ``kernelSymbol`` and ``kernelHeader``)---at build time a small C program is compiled and run to extract the value, ensuring it stays synchronized with the library. For GSL enumerations, use ``type="enum"`` together with a ``members`` attribute listing the enumeration members.
+   The value of the constant. Alternatively, the value may be extracted automatically from a GSL header by giving ``gslSymbol`` and ``gslHeader`` attributes (or from a Linux kernel header via ``kernelSymbol`` and ``kernelHeader``)---at build time a small C program is compiled and run to extract the value, ensuring it stays synchronized with the library. A kernel symbol whose value is a pointer rather than an integer (such as ``SIG_IGN``, a signal handler) also needs ``kernelSymbolPointer="true"``, which gives the value of the pointer converted to an integer. For GSL enumerations, use ``type="enum"`` together with a ``members`` attribute listing the enumeration members.
 
 ``description``
    *(required)* A description of the constant, used in this documentation.

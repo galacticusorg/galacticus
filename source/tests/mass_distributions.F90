@@ -33,26 +33,30 @@ program Test_Mass_Distributions
   use :: Error                         , only : Error_Report
   use :: Events_Hooks                  , only : eventsHooksInitialize
   use :: Galactic_Component_Truncations, only : galacticComponentTruncationClass     , galacticComponentTruncationExponential
-  use :: Galactic_Structure_Options    , only : componentTypeSpheroid                , componentTypeDisk                     , radiusLarge
+  use :: Galactic_Structure_Options    , only : componentTypeSpheroid                , componentTypeDisk                     , radiusLarge                                 , componentTypeDarkHalo                       , &
+       &                                        massTypeDark
   use :: IO_HDF5                       , only : ioHDF5AccessInitialize
   use :: Linear_Algebra                , only : assignment(=)                        , vector
-  use :: Mass_Distributions            , only : massDistributionBetaProfile          , massDistributionClass                 , massDistributionExponentialDisk        , massDistributionGaussianEllipsoid           , &
-       &                                        massDistributionHernquist            , massDistributionSersic                , massDistributionSpherical              , massDistributionComposite                   , &
-       &                                        massDistributionList                 , massDistributionSymmetryCylindrical   , enumerationMassDistributionSymmetryType, massDistributionSphericalScaler             , &
-       &                                        massDistributionCylindricalScaler    , massDistributionCylindrical           , massDistributionPatejLoeb2015          , massDistributionNFW                         , &
-       &                                        massDistributionSIDMParametricProfile, massDistributionBlackHole             , massDistributionSoliton                , massDistributionSolitonNFW                  , &
-       &                                        massDistributionIsothermal           , kinematicsDistributionSphericalScaler , kinematicsDistributionNFW              , kinematicsDistributionCollisionlessTabulated, &
-       &                                        kinematicsDistributionClass          , kinematicsDistributionLocal           , massDistributionSphericalHeated        , massDistributionHeatingTidal                , &
-       &                                        massDistributionHeatingClass         , massDistributionSphericalHeatedTracer , nonAnalyticSolversNumerical            , massDistributionSphericalAccelerator
+  use :: Mass_Distributions            , only : massDistributionBetaProfile          , massDistributionClass                 , massDistributionExponentialDisk             , massDistributionGaussianEllipsoid           , &
+       &                                        massDistributionHernquist            , massDistributionSersic                , massDistributionSpherical                   , massDistributionComposite                   , &
+       &                                        massDistributionList                 , massDistributionSymmetryCylindrical   , enumerationMassDistributionSymmetryType     , massDistributionSphericalScaler             , &
+       &                                        massDistributionCylindricalScaler    , massDistributionCylindrical           , massDistributionPatejLoeb2015               , massDistributionNFW                         , &
+       &                                        massDistributionSIDMParametricProfile, massDistributionBlackHole             , massDistributionSoliton                     , massDistributionSolitonNFW                  , &
+       &                                        massDistributionIsothermal           , kinematicsDistributionSphericalScaler , kinematicsDistributionNFW                   , kinematicsDistributionCollisionlessTabulated, &
+       &                                        kinematicsDistributionClass          , kinematicsDistributionLocal           , massDistributionSphericalHeated             , massDistributionHeatingTidal                , &
+       &                                        massDistributionHeatingClass         , massDistributionSphericalHeatedTracer , nonAnalyticSolversNumerical                 , massDistributionSphericalAccelerator        , &
+       &                                        massDistributionDiemerKravtsov2014   , massDistributionSphericalAccretionFlow, sphericalAdiabaticGnedin2004Initializor     , nonAnalyticSolversFallThrough               , &
+       &                                        massDistributionSolitonNFWHeated     , kinematicsDistributionSolitonNFWHeated, massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionUndecorator
   use :: Numerical_Constants_Math      , only : Pi                                   , e
   use :: Tensors                       , only : assignment(=)
-  use :: Unit_Tests                    , only : Assert                               , Unit_Tests_Begin_Group                , Unit_Tests_End_Group                   , Unit_Tests_Finish                           , &
-       &                                        compareEquals                        , compareNotEqual                       , compareLessThan
+  use :: Unit_Tests                    , only : Assert                               , Unit_Tests_Begin_Group                , Unit_Tests_End_Group                        , Unit_Tests_Finish                           , &
+       &                                        compareEquals                        , compareNotEqual                       , compareLessThan                             , compareGreaterThan
   implicit none
   class           (massDistributionClass                  )                                    , allocatable :: massDistribution_                                                                                                       , massDistributionRotated         , &
        &                                                                                                        massDistributionDisk                                                                                                    , massDistributionSpheroid        , &
        &                                                                                                        massDistributionDMO                                                                                                     , massDistributionWrappedSpherical, &
        &                                                                                                        massDistributionWrappedCylindrical
+  class           (massDistributionClass                  )                                    , allocatable :: massDistributionDMOTruncated
   ! Dedicated objects for the spherical scaler memoization tests, so that those tests do not disturb (or
   ! depend on the allocation state of) the shared objects above.
   class           (massDistributionClass                  )                                    , pointer     :: massDistributionMomentInner
@@ -75,6 +79,12 @@ program Test_Mass_Distributions
   double precision                                         , dimension(truncationTableCount  )              :: truncationTableFraction              =[0.90d0           ,0.50d0           ,0.10d0           ,0.01d0           ], &
        &                                                                                                        truncationTableRadiusHalfMassTarget  =[2.0378552605d+00,1.0000000000d+00,2.8800715553d-01,7.6092056823d-02]
   type            (massDistributionList                   )                                    , pointer     :: massDistributions
+  class           (massDistributionSpherical              )                                    , pointer     :: massDistributionSolitonEnvelope_
+  type            (massDistributionSIDMParametricProfile  )                                                  :: sidmParametricBetaNearUnity
+  integer                                                  , parameter                                       :: solitonHeatedTableCount              =8
+  double precision                                         , dimension(solitonHeatedTableCount)              :: solitonHeatedTableRadiusFactor       =[0.1d0,0.5d0,0.9d0,0.99d0,1.01d0,1.5d0,3.0d0,10.0d0], &
+       &                                                                                                        solitonHeatedTableRadius                                                               , &
+       &                                                                                                        solitonHeatedTableRadiusDensity
   integer                                                  , parameter                                       :: sidmParametricTableCount              =7
   double precision                                         , dimension(sidmParametricTableCount)             :: sidmParametricTableRadius             =[+0.125000000000000d+0,+0.250000000000000d+0,+0.500000000000000d+0,+1.000000000000000d+0,+2.000000000000000d+0,+4.000000000000000d+0,+8.000000000000000d+0], &
        &                                                                                                        sidmParametricTableDensityTarget      =[+1.578707460302960d+0,+1.260746394893958d+0,+7.474634802255240d-1,+2.462395302527262d-1,+5.550143415127595d-2,+9.999389741552710d-3,+1.543203989720854d-3], &
@@ -136,7 +146,7 @@ program Test_Mass_Distributions
   double precision                                         , dimension(3  )                                  :: acceleration                                                                                                            , accelerationReference
   double precision                                         , dimension(4  )                                  :: massPatejLoeb                                                                                                           , densityPatejLoeb                                 , &
        &                                                                                                        densitySlopePatejLoeb                                                                                                   , densityMomentPatejLoeb                           , &
-       &                                                                                                        potentialPatejLoeb
+       &                                                                                                        potentialPatejLoeb                                                                                                      , potentialPatejLoebTruncated
   double precision                                         , dimension(4  )                                  :: massIsothermal                                                                                                          , densityIsothermal                                , &
        &                                                                                                        densitySlopeIsothermal                                                                                                  , densityMomentIsothermal                          , &
        &                                                                                                        potentialIsothermal                                                                                                     , fourierTransformIsothermal                       , &
@@ -199,9 +209,116 @@ program Test_Mass_Distributions
      call Assert("Radius enclosing density",sidmParametricTableRadiusDensity,sidmParametricTableRadius             ,relTol=1.0d-2)
      ! Also test the central density is respected when seeking the radius enclosing a density that exceeds the central density.
      call Assert("Radius enclosing density (central)",massDistribution_%radiusEnclosingDensity(1.0d2),0.0d0,absTol=1.0d-6)
+     ! Test the near-central series solution for the radius enclosing a mean density just below the central density
+     ! (ρ̅=0.9995ρc, with ρc=2 here). The target radius was found by numerical quadrature and root finding.
+     call Assert("Radius enclosing density (near-central)",massDistribution_%radiusEnclosingDensity(1.999d0),3.334667239620318d-4,relTol=1.0d-3)
+     ! Repeat for β=1.1, for which neither of the two leading terms of the series can be neglected.
+     sidmParametricBetaNearUnity=massDistributionSIDMParametricProfile(beta=1.1d0,densityNormalization=1.0d0,radiusScale=1.0d0,radiusCore=0.5d0)
+     call Assert("Radius enclosing density (near-central; β=1.1)",sidmParametricBetaNearUnity%radiusEnclosingDensity(1.999d0),2.360935730598397d-4,relTol=1.0d-3)
   end select
   nullify   (kinematicsDistribution_)
   deallocate(massDistribution_      )
+  call Unit_Tests_End_Group()
+
+  ! Soliton-NFW (heated) profile. Parameters are those of the Chowdhury et al. (2021) halo used in the fuzzy dark matter tests,
+  ! with a plain NFW envelope.
+  call Unit_Tests_Begin_Group("Soliton-NFW (heated) profile")
+  allocate(massDistributionNFW :: massDistributionSolitonEnvelope_)
+  select type (massDistributionSolitonEnvelope_)
+  type is (massDistributionNFW)
+     massDistributionSolitonEnvelope_=massDistributionNFW(scaleLength=1.0d-2,densityNormalization=5.5d14,dimensionless=.false.)
+  end select
+  allocate(massDistributionSolitonNFWHeated :: massDistribution_)
+  select type (massDistribution_)
+  type is (massDistributionSolitonNFWHeated)
+     massDistribution_=massDistributionSolitonNFWHeated(radiusCore=0.720d-3,radiusSoliton=1.944d-3,densitySolitonCentral=1.040d17,dimensionless=.false.,massDistributionHeated_=massDistributionSolitonEnvelope_)
+     allocate(kinematicsDistributionSolitonNFWHeated :: kinematicsDistribution_)
+     select type (kinematicsDistribution_)
+     type is (kinematicsDistributionSolitonNFWHeated)
+        kinematicsDistribution_=kinematicsDistributionSolitonNFWHeated(toleranceRelativeVelocityDispersion=1.0d-6,toleranceRelativeVelocityDispersionMaximum=1.0d-3)
+     end select
+     call massDistribution_%setKinematicsDistribution(kinematicsDistribution_)
+     ! Test that the radius enclosing a mean density recovers the radius at which that mean density was computed, both inside
+     ! and outside of the soliton radius.
+     do i=1,solitonHeatedTableCount
+        solitonHeatedTableRadius       (i)=solitonHeatedTableRadiusFactor(i)*1.944d-3
+        solitonHeatedTableRadiusDensity(i)=massDistribution_%radiusEnclosingDensity(density=3.0d0*massDistribution_%massEnclosedBySphere(solitonHeatedTableRadius(i))/4.0d0/Pi/solitonHeatedTableRadius(i)**3)
+     end do
+     call Assert("Radius enclosing density",solitonHeatedTableRadiusDensity,solitonHeatedTableRadius,relTol=3.0d-3)
+     ! Also test the central density is respected when seeking the radius enclosing a density that exceeds the central density.
+     call Assert("Radius enclosing density (central)",massDistribution_%radiusEnclosingDensity(2.0d0*1.040d17),0.0d0,absTol=1.0d-12)
+     ! Test that the velocity dispersion well inside the core (where the soliton density is constant) agrees with a direct
+     ! numerical solution of the Jeans equation.
+     position=[1.0d-3*0.720d-3,0.0d0,0.0d0]
+     call Assert("Velocity dispersion in the core",kinematicsDistribution_%velocityDispersion1D(position,massDistribution_,massDistribution_),kinematicsDistribution_%velocityDispersion1DNumerical(position,massDistribution_,massDistribution_),relTol=1.0d-2)
+  end select
+  nullify   (kinematicsDistribution_         )
+  nullify   (massDistributionSolitonEnvelope_)
+  deallocate(massDistribution_               )
+  call Unit_Tests_End_Group()
+
+  ! Diemer & Kravtsov (2014) accretion flow profile, with and without the mean density. The logarithmic density gradient is
+  ! compared with a numerical estimate.
+  call Unit_Tests_Begin_Group("Diemer & Kravtsov (2014) accretion flow profile")
+  position=[2.0d0,0.0d0,0.0d0]
+  allocate(massDistributionDiemerKravtsov2014 :: massDistribution_)
+  select type (massDistribution_)
+  type is (massDistributionDiemerKravtsov2014)
+     massDistribution_=massDistributionDiemerKravtsov2014(densityMean=1.0d0,radius200Mean=1.0d0,includeMean=.true. ,b=1.0d0,s=1.5d0)
+     call Assert("Logarithmic density gradient (mean included)",massDistribution_%densityGradientRadial(position,logarithmic=.true.),massDistribution_%densityGradientRadialNumerical(position,logarithmic=.true.),relTol=1.0d-6)
+     massDistribution_=massDistributionDiemerKravtsov2014(densityMean=1.0d0,radius200Mean=1.0d0,includeMean=.false.,b=1.0d0,s=1.5d0)
+     call Assert("Logarithmic density gradient (mean excluded)",massDistribution_%densityGradientRadial(position,logarithmic=.true.),massDistribution_%densityGradientRadialNumerical(position,logarithmic=.true.),relTol=1.0d-6)
+  end select
+  deallocate(massDistribution_)
+  call Unit_Tests_End_Group()
+
+  ! Accretion flow decorator. Following Diemer & Kravtsov (2014; eqn. 4), the density is that of the halo multiplied by the
+  ! transition function, plus that of the accretion flow, which is not suppressed by the transition function. The logarithmic
+  ! density gradient is compared with a numerical estimate.
+  call Unit_Tests_Begin_Group("Accretion flow decorator")
+  block
+    class           (massDistributionSpherical), pointer      :: halo_                                  , accretionFlow_, &
+         &                                                       decorated_
+    double precision                           , parameter    :: radiusTransition=0.45d0
+    double precision                           , dimension(3) :: radii           =[0.15d0,0.45d0,0.90d0]
+    double precision                                          :: multiplier
+    character       (len=32                   )               :: label
+    integer                                                   :: j
+
+    allocate(massDistributionNFW :: halo_)
+    select type (halo_)
+    type is (massDistributionNFW)
+       !![
+       <referenceConstruct object="halo_" constructor="massDistributionNFW(scaleLength=30.0d-3,radiusVirial=300.0d-3,mass=1.0d12,dimensionless=.false.)"/>
+       !!]
+    end select
+    allocate(massDistributionDiemerKravtsov2014 :: accretionFlow_)
+    select type (accretionFlow_)
+    type is (massDistributionDiemerKravtsov2014)
+       !![
+       <referenceConstruct object="accretionFlow_" constructor="massDistributionDiemerKravtsov2014(densityMean=4.0d10,radius200Mean=0.3d0,includeMean=.false.,b=1.0d0,s=1.5d0)"/>
+       !!]
+    end select
+    allocate(massDistributionSphericalAccretionFlow :: decorated_)
+    select type (decorated_)
+    type is (massDistributionSphericalAccretionFlow)
+       !![
+       <referenceConstruct object="decorated_" constructor="massDistributionSphericalAccretionFlow(radiusTransition=radiusTransition,nonAnalyticSolver=nonAnalyticSolversNumerical,massDistribution_=halo_,massDistributionAccretionFlow_=accretionFlow_)"/>
+       !!]
+    end select
+    do j=1,size(radii)
+       position  =[radii(j),0.0d0,0.0d0]
+       multiplier=1.0d0/(1.0d0+(radii(j)/radiusTransition)**4)**2
+       write (label,'(a,f4.2,a)') '(r=',radii(j),' Mpc)'
+       call Assert("Density "                     //trim(label),decorated_%density              (position                   ),multiplier*halo_%density(position)+accretionFlow_%density(position)   ,relTol=1.0d-12)
+       call Assert("Logarithmic density gradient "//trim(label),decorated_%densityGradientRadial(position,logarithmic=.true.),decorated_%densityGradientRadialNumerical(position,logarithmic=.true.),relTol=1.0d-06)
+    end do
+    !![
+    <objectDestructor name="decorated_"    />
+    <objectDestructor name="accretionFlow_"/>
+    <objectDestructor name="halo_"         />
+    !!]
+  end block
   call Unit_Tests_End_Group()
 
   ! Hernquist profile.
@@ -214,9 +331,9 @@ program Test_Mass_Distributions
   select type (massDistribution_)
   class is (massDistributionSpherical)
      position=[1.0d0,0.0d0,0.0d0]
-     call Assert("Half mass radius          (        dimensionless)",massDistribution_%radiusHalfMass      (        ), 1.0d0+sqrt(2.0d0)        ,absTol=1.0d-6)
-     call Assert("Mass within scale radius  (        dimensionless)",massDistribution_%massEnclosedBySphere(1.0d0   ), 0.25d0                   ,absTol=1.0d-6)
-     call Assert("Potential at scale radius (        dimensionless)",massDistribution_%potential           (position),-0.50d0                   ,absTol=1.0d-6)
+     call Assert("Half mass radius          (        dimensionless)",massDistribution_%radiusHalfMass        (        ), 1.0d0+sqrt(2.0d0)                                           ,absTol=1.0d-6)
+     call Assert("Mass within scale radius  (        dimensionless)",massDistribution_%massEnclosedBySphere  (1.0d0   ), 0.25d0                                                      ,absTol=1.0d-6)
+     call Assert("Potential at scale radius (        dimensionless)",massDistribution_%potential             (position),-0.50d0                                                      ,absTol=1.0d-6)
   end select
   deallocate(massDistribution_)
   allocate(massDistributionHernquist :: massDistribution_)
@@ -226,11 +343,11 @@ program Test_Mass_Distributions
   end select
   select type (massDistribution_)
   class is (massDistributionSpherical)
-     call Assert("Half mass radius          (        dimensionful )",massDistribution_%radiusHalfMass         (        ),2.0d0     *(+1.0d0+sqrt(2.0d0))                              ,absTol=1.0d-6)
-     call Assert("Mass within scale radius  (        dimensionful )",massDistribution_%massEnclosedBySphere   (2.0d0   ),2.0d0     *(+0.25d0           )                              ,absTol=1.0d-6)
-     call Assert("Mass within cylinder      (r=0.5rₛ; dimensionful )",massDistribution_%massEnclosedByCylinder(1.0d0   ),2.0d0/3.0d0*(-1.0d0+2.0d0*log(2.0d0+sqrt(3.0d0))/sqrt(3.0d0)),absTol=1.0d-6)
-     call Assert("Mass within cylinder      (r=1.0rₛ; dimensionful )",massDistribution_%massEnclosedByCylinder(2.0d0   ),2.0d0/3.0d0                                                  ,absTol=1.0d-6)
-     call Assert("Mass within cylinder      (r=2.0rₛ; dimensionful )",massDistribution_%massEnclosedByCylinder(4.0d0   ),8.0d0/3.0d0*(+1.0d0-Pi/3.0d0                    /sqrt(3.0d0)),absTol=1.0d-6)
+     call Assert("Half mass radius          (        dimensionful )",massDistribution_%radiusHalfMass         (       ),2.0d0     *(+1.0d0+sqrt(2.0d0))                              ,absTol=1.0d-6)
+     call Assert("Mass within scale radius  (        dimensionful )",massDistribution_%massEnclosedBySphere   (2.0d0  ),2.0d0     *(+0.25d0           )                              ,absTol=1.0d-6)
+     call Assert("Mass within cylinder      (r=0.5rₛ; dimensionful )",massDistribution_%massEnclosedByCylinder(1.0d0  ),2.0d0/3.0d0*(-1.0d0+2.0d0*log(2.0d0+sqrt(3.0d0))/sqrt(3.0d0)),absTol=1.0d-6)
+     call Assert("Mass within cylinder      (r=1.0rₛ; dimensionful )",massDistribution_%massEnclosedByCylinder(2.0d0  ),2.0d0/3.0d0                                                  ,absTol=1.0d-6)
+     call Assert("Mass within cylinder      (r=2.0rₛ; dimensionful )",massDistribution_%massEnclosedByCylinder(4.0d0  ),8.0d0/3.0d0*(+1.0d0-Pi/3.0d0                    /sqrt(3.0d0)),absTol=1.0d-6)
   end select
   deallocate(massDistribution_)
   call Unit_Tests_End_Group()
@@ -255,15 +372,15 @@ program Test_Mass_Distributions
   do i=1,truncationTableCount
      write (label,'(f4.2)') truncationTableFraction(i)
      massDistributionTruncated_ => galacticComponentTruncation_%massDistribution(massDistributionUntruncated_,truncationTableFraction(i))
-     call Assert("Mass retained           (f="//label//")",massDistributionTruncated_  %massTotal            (                                                         ),truncationTableFraction            (i),relTol=1.0d-3)
-     call Assert("Half-mass radius        (f="//label//")",massDistributionTruncated_  %radiusHalfMass       (                                                         ),truncationTableRadiusHalfMassTarget(i),relTol=1.0d-3)
+     call Assert("Mass retained           (f="//label//")",massDistributionTruncated_  %massTotal     (),truncationTableFraction            (i),relTol=1.0d-3)
+     call Assert("Half-mass radius        (f="//label//")",massDistributionTruncated_  %radiusHalfMass(),truncationTableRadiusHalfMassTarget(i),relTol=1.0d-3)
      !![
      <objectDestructor name="massDistributionTruncated_"/>
      !!]
   end do
   ! A negligible truncation should leave the distribution unchanged.
   massDistributionTruncated_ => galacticComponentTruncation_%massDistribution(massDistributionUntruncated_,1.0d0-1.0d-6)
-  call Assert("Negligible truncation (mass retained)"          ,massDistributionTruncated_  %massTotal            (                                               ),1.0d0,absTol=1.0d-12)
+  call Assert("Negligible truncation (mass retained)"     ,massDistributionTruncated_  %massTotal     (),1.0d0                                 ,absTol=1.0d-12)
   !![
   <objectDestructor name="massDistributionTruncated_"  />
   <objectDestructor name="massDistributionUntruncated_"/>
@@ -559,6 +676,12 @@ program Test_Mass_Distributions
           &      +(4.0d0-Pi)*Pi                                              , &
           &      absTol=1.0d-6                                                 &
           &     )
+     ! For β ≤ 1 the untruncated profile has infinite mass.
+     call Assert(                                                              &
+          &      "Total mass, unbounded, is infinite"                        , &
+          &      massDistribution_%massTotal() == huge(0.0d0)                , &
+          &      .true.                                                        &
+          &     )
      call Assert(                                                              &
           &      "Potential at scale radius"                                 , &
           &      +massDistribution_%potential            (position          )  &
@@ -632,6 +755,13 @@ program Test_Mass_Distributions
           &      +1.0d0/4.0d0                                                , &
           &      absTol=1.0d-6                                                 &
           &     )
+     ! Total mass, π^{3/2} Γ(3β/2-3/2)/Γ(3β/2) = π²/4 for β=2 in dimensionless units.
+     call Assert(                                                              &
+          &      "Total mass, unbounded"                                     , &
+          &      +massDistribution_%massTotal            (                 ) , &
+          &      +Pi**2/4.0d0                                                , &
+          &      relTol=1.0d-9                                                 &
+          &     )
   end select
   call Unit_Tests_End_Group()
   ! Ensure that a dimensionful profile produces the correct mass inside of its outer radius.
@@ -645,6 +775,14 @@ program Test_Mass_Distributions
   class is (massDistributionSpherical)
      call Assert("Mass within outer radius",massDistribution_%massEnclosedBySphere(0.12829569846196026d0),182582297.19568533d0,relTol=1.0d-6)
   end select
+  deallocate(massDistribution_)
+  ! Ensure that the total mass of a profile truncated at its outer radius is the mass within that radius.
+  allocate(massDistributionBetaProfile :: massDistribution_)
+  select type (massDistribution_)
+  type is (massDistributionBetaProfile)
+     massDistribution_=massDistributionBetaProfile(beta=2.0d0/3.0d0,radiusCore=3.8492316686261747d-002,mass=182582297.19568533d0,radiusOuter=0.12829569846196026d0,truncateAtOuterRadius=.true.)
+  end select
+  call Assert("Total mass, truncated at outer radius",massDistribution_%massTotal(),182582297.19568533d0,relTol=1.0d-6)
   deallocate(massDistribution_)
   ! Ensure that the potential of a dimensionful profile truncated at its outer radius matches (Φ(r)-Φ(0))/G=∫₀ʳ M(r′)/r′² dr′,
   ! found by direct numerical integration of the density (using mpmath), at radii well inside the core, inside the outer radius,
@@ -1477,6 +1615,47 @@ program Test_Mass_Distributions
        &      relTol=1.0d-6                                                                               &
        &     )
   deallocate(massDistribution_)
+  ! The same profile truncated at its outer radius. Since the normalization is set at the shock radius, which is here the outer
+  ! radius, the mass distribution inside the outer radius is unchanged by the truncation, and so differences in the potential
+  ! between radii inside the outer radius must match those of the untruncated profile. The dark matter distribution is built
+  ! afresh, in a variable of its own, as the reference to the previous one was released along with the untruncated profile.
+  allocate(massDistributionNFW :: massDistributionDMOTruncated)
+  select type (massDistributionDMOTruncated)
+  type is (massDistributionNFW)
+     massDistributionDMOTruncated=massDistributionNFW(scaleLength=30.0d-3,radiusVirial=300.0d-3,mass=1.0d12,dimensionless=.false.)
+  end select
+  allocate(massDistributionPatejLoeb2015 :: massDistribution_)
+  select type (massDistribution_)
+  type is (massDistributionPatejLoeb2015)
+     massDistribution_=massDistributionPatejLoeb2015(gamma=1.15d0,massDistribution_=massDistributionDMOTruncated,mass=1.0d11,radiusOuter=450.0d-3,radiusShock=450.0d-3,truncateAtOuterRadius=.true.)
+  end select
+  do i=1,4
+     radius                       =450.0d-3/2.0d0**(4-i)
+     position                     =[radius,0.0d0,0.0d0]
+     potentialPatejLoebTruncated(i)=massDistribution_%potential(position)
+  end do
+  call Assert(                                                                 &
+       &      "φ(r)-φ(rₛ) at r=[⅛,¼,½]rₛ, truncated"                         , &
+       &      potentialPatejLoebTruncated(1:3)-potentialPatejLoebTruncated(4), &
+       &      potentialPatejLoeb         (1:3)-potentialPatejLoeb         (4), &
+       &      relTol=1.0d-3                                                    &
+       &     )
+  ! Absolute values, inside and outside the outer radius, from an independent numerical integration of the truncated profile
+  ! (scipy quad), which reproduces the untruncated reference values above to about 2×10⁻⁵.
+  call Assert(                                                                                            &
+       &      "φ(r) at r=[⅛,¼,½,1]rₛ, truncated"                             , &
+       &      potentialPatejLoebTruncated                                    , &
+       &      [-3.51488d03,-2.62079d03,-1.71659d03,-9.55759d02]              , &
+       &      relTol=1.0d-3                                                    &
+       &     )
+  position=[900.0d-3,0.0d0,0.0d0]
+  call Assert(                                                                 &
+       &      "φ(r) at r=2rₛ, truncated"                                     , &
+       &      massDistribution_%potential(position)                          , &
+       &      -4.7788d02                                                     , &
+       &      relTol=1.0d-3                                                    &
+       &     )
+  deallocate(massDistribution_)
   call Unit_Tests_End_Group()
 
   ! Isothermal profile.
@@ -1877,6 +2056,13 @@ program Test_Mass_Distributions
     !!]
   end block
   call Unit_Tests_End_Group()
+  ! Adiabatically-contracted (Gnedin et al. 2004) profile. Beyond the matching radius there is no contraction, so the profile is
+  ! the uncontracted dark matter profile, i.e. the initial (total matter) NFW profile scaled by the dark matter fraction. Methods
+  ! with no solution for the contracted profile fall through (by default) to that uncontracted dark matter profile, so must also
+  ! include the dark matter fraction.
+  call Unit_Tests_Begin_Group("Adiabatically-contracted (Gnedin et al. 2004) profile")
+  call adiabaticGnedin2004Test()
+  call Unit_Tests_End_Group()
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
@@ -1905,5 +2091,137 @@ contains
     !!]
     return
   end subroutine scalerReinitializeEvaluate
+
+  subroutine adiabaticGnedin2004Test()
+    !!{RST
+    Test the adiabatically-contracted (:cite:t:`gnedin_response_2004`) mass distribution.
+    !!}
+    implicit none
+    class           (massDistributionClass                  ), pointer                 :: nfwInitial_                          , baryonic_                           , &
+         &                                                                                contracted_
+    class           (kinematicsDistributionClass            ), pointer                 :: kinematicsNFW_                       , kinematicsScaler_                   , &
+         &                                                                                kinematicsUndecorator_               , kinematicsContracted_
+    procedure       (sphericalAdiabaticGnedin2004Initializor), pointer                 :: initializationFunction
+    class           (*                                      ), pointer                 :: initializationSelf                   , initializationArgument
+    type            (coordinateSpherical                    )                          :: coordinates_
+    double precision                                         , parameter               :: fractionDarkMatter     =0.833d0      , radiusVirial_        =0.3d0
+    double precision                                         , dimension(2), parameter :: radiiOuter             =[0.5d0,1.0d0], radiiInner           =[0.01d0,0.05d0]
+    ! Contracted masses within radiiInner, from the code prior to scaling the fall-through methods by the dark matter fraction
+    ! (which does not change the contracted profile).
+    double precision                                         , dimension(2), parameter :: massInnerReference     =[0.4250728006084563d11,0.2361595698678934d12]
+    double precision                                                                   :: massFractionInitial                  , massEnclosed_
+    character       (len=24                                 )                          :: labelRadius                          , labelMass
+    integer                                                                            :: i_
+
+    initializationFunction => null()
+    initializationSelf     => null()
+    initializationArgument => null()
+    allocate(massDistributionNFW       :: nfwInitial_   )
+    allocate(massDistributionHernquist :: baryonic_     )
+    allocate(kinematicsDistributionNFW :: kinematicsNFW_)
+    select type (nfwInitial_)
+    type is (massDistributionNFW)
+       !![
+       <referenceConstruct object="nfwInitial_" constructor="massDistributionNFW(mass=1.0d12,radiusVirial=radiusVirial_,scaleLength=0.03d0,dimensionless=.false.)"/>
+       !!]
+    end select
+    select type (baryonic_)
+    type is (massDistributionHernquist)
+       !![
+       <referenceConstruct object="baryonic_" constructor="massDistributionHernquist(mass=1.0d11,scaleLength=0.005d0,dimensionless=.false.)"/>
+       !!]
+    end select
+    select type (kinematicsNFW_)
+    type is (kinematicsDistributionNFW)
+       !![
+       <referenceConstruct object="kinematicsNFW_" constructor="kinematicsDistributionNFW(useSeriesApproximation=.false.)"/>
+       !!]
+    end select
+    call nfwInitial_%setKinematicsDistribution(kinematicsNFW_)
+    ! Initial mass fraction such that the solution joins continuously onto the unperturbed profile at the matching radius.
+    massFractionInitial=+fractionDarkMatter                              &
+         &              +baryonic_  %massEnclosedBySphere(radiusVirial_) &
+         &              /nfwInitial_%massEnclosedBySphere(radiusVirial_)
+    allocate(massDistributionSphericalAdiabaticGnedin2004 :: contracted_)
+    select type (contracted_)
+    type is (massDistributionSphericalAdiabaticGnedin2004)
+       select type (nfwInitial_)
+       class is (massDistributionSpherical)
+          !![
+          <referenceConstruct object="contracted_">
+           <constructor>
+            massDistributionSphericalAdiabaticGnedin2004(                                                             &amp;
+             &amp;                                       A                            =0.80d0                       , &amp;
+             &amp;                                       omega                        =0.77d0                       , &amp;
+             &amp;                                       radiusVirial                 =radiusVirial_                , &amp;
+             &amp;                                       radiusFractionalPivot        =1.0d0                        , &amp;
+             &amp;                                       darkMatterFraction           =fractionDarkMatter           , &amp;
+             &amp;                                       darkMatterDistributedFraction=fractionDarkMatter           , &amp;
+             &amp;                                       massFractionInitial          =massFractionInitial          , &amp;
+             &amp;                                       toleranceRelative            =1.0d-6                       , &amp;
+             &amp;                                       nonAnalyticSolver            =nonAnalyticSolversFallThrough, &amp;
+             &amp;                                       massDistribution_            =nfwInitial_                  , &amp;
+             &amp;                                       massDistributionBaryonic     =baryonic_                    , &amp;
+             &amp;                                       initializationFunction       =initializationFunction       , &amp;
+             &amp;                                       initializationSelf           =initializationSelf           , &amp;
+             &amp;                                       initializationArgument       =initializationArgument       , &amp;
+             &amp;                                       componentType                =componentTypeDarkHalo        , &amp;
+             &amp;                                       massType                     =massTypeDark                   &amp;
+             &amp;                                      )
+           </constructor>
+          </referenceConstruct>
+          !!]
+       end select
+    end select
+    ! Attach kinematics as done by the "adiabaticGnedin2004" dark matter profile class for the fall-through solver: the kinematics
+    ! of the uncontracted dark matter profile.
+    allocate(kinematicsDistributionSphericalScaler :: kinematicsScaler_     )
+    allocate(kinematicsDistributionUndecorator     :: kinematicsUndecorator_)
+    select type (kinematicsScaler_)
+    type is (kinematicsDistributionSphericalScaler)
+       !![
+       <referenceConstruct object="kinematicsScaler_" constructor="kinematicsDistributionSphericalScaler(factorScalingLength=1.0d0,factorScalingMass=fractionDarkMatter,kinematicsDistribution_=kinematicsNFW_)"/>
+       !!]
+    end select
+    select type (kinematicsUndecorator_)
+    type is (kinematicsDistributionUndecorator)
+       !![
+       <referenceConstruct object="kinematicsUndecorator_" constructor="kinematicsDistributionUndecorator(kinematicsScaler_)"/>
+       !!]
+    end select
+    call contracted_%setKinematicsDistribution(kinematicsUndecorator_)
+    ! Check that the profile is contracted at small radii, and that the contracted profile is unchanged.
+    do i_=1,size(radiiInner)
+       write (labelRadius,'(f5.3)') radiiInner(i_)
+       massEnclosed_=contracted_%massEnclosedBySphere(radiiInner(i_))
+       write (labelMass,'(e24.16)') massEnclosed_
+       call displayMessage('contracted mass within r='//trim(labelRadius)//' Mpc: '//trim(labelMass))
+       call Assert("r="//trim(labelRadius)//" Mpc: profile is contracted"            ,massEnclosed_,fractionDarkMatter*nfwInitial_%massEnclosedBySphere(radiiInner(i_)),compare=compareGreaterThan)
+       call Assert("r="//trim(labelRadius)//" Mpc: contracted mass matches reference",massEnclosed_,massInnerReference(i_)                                             ,relTol=1.0d-6             )
+    end do
+    ! Check the uncontracted region.
+    do i_=1,size(radiiOuter)
+       write (labelRadius,'(f5.3)') radiiOuter(i_)
+       coordinates_ =[radiiOuter(i_),0.0d0,0.0d0]
+       massEnclosed_=contracted_%massEnclosedBySphere(radiiOuter(i_))
+       call Assert("r="//trim(labelRadius)//" Mpc: mass enclosed is that of the dark matter"   ,            massEnclosed_                          ,fractionDarkMatter*nfwInitial_%massEnclosedBySphere(radiiOuter  (i_)),relTol=1.0d-12)
+       call Assert("r="//trim(labelRadius)//" Mpc: radius enclosing mass inverts mass enclosed",contracted_%radiusEnclosingMass(mass=massEnclosed_),                                                    radiiOuter  (i_) ,relTol=1.0d-06)
+       call Assert("r="//trim(labelRadius)//" Mpc: potential is that of the dark matter"       ,contracted_%potential          (     coordinates_ ),fractionDarkMatter*nfwInitial_%potential           (coordinates_    ),relTol=1.0d-12)
+       kinematicsContracted_ => contracted_%kinematicsDistribution()
+       call Assert("r="//trim(labelRadius)//" Mpc: velocity dispersion is that of the dark matter",kinematicsContracted_%velocityDispersion1D(coordinates_,contracted_,contracted_),sqrt(fractionDarkMatter)*kinematicsNFW_%velocityDispersion1D(coordinates_,nfwInitial_,nfwInitial_),relTol=1.0d-6)
+       !![
+       <objectDestructor name="kinematicsContracted_"/>
+       !!]
+    end do
+    !![
+    <objectDestructor name="contracted_"           />
+    <objectDestructor name="kinematicsUndecorator_"/>
+    <objectDestructor name="kinematicsScaler_"     />
+    <objectDestructor name="kinematicsNFW_"        />
+    <objectDestructor name="baryonic_"             />
+    <objectDestructor name="nfwInitial_"           />
+    !!]
+    return
+  end subroutine adiabaticGnedin2004Test
 
 end program Test_Mass_Distributions

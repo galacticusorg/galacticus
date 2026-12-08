@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a cooling rate class in which the cooling rate scales with the peak circular velocity in the halo.
   !!}
@@ -40,10 +42,10 @@
 
       \tau_\mathrm{cool}=\hbox{max}\left[ \tau_\mathrm{infall} \left({V_\mathrm{max} \over 200
       \hbox{km/s}}\right)^{-\gamma_\mathrm{infall}} (1+z)^{\alpha_\mathrm{infall}} \left( 1 + \exp\left[
-      {\log_{10}(V_\mathrm{max}/(1+z)^{\delta_\mathrm{infall}}\mathcal{V}_\mathrm{infall})] \over \Delta \log_{10}
+      {\log_{10}(V_\mathrm{max}/(1+z)^{\delta_\mathrm{infall}}\mathcal{V}_\mathrm{infall}) \over \Delta \log_{10}
       \mathcal{V}_\mathrm{infall}}\right]\right)^{\beta_\mathrm{infall}}, \tau_\mathrm{infall,min} \right],
 
-   with :math:`\tau_\mathrm{infall}=`\ ``[timescale]``, :math:`\tau_\mathrm{infall,min}=`\ ``[timescaleMinimum]``, :math:`\alpha_\mathrm{infall}=`\ ``[exponentRedshift]``, :math:`\beta_\mathrm{infall}=`\ ``[exponentCutOff]``, :math:`\gamma_\mathrm{infall}=`\ ``[exponentVelocity]``, :math:`\delta_\mathrm{infall}=`\ ``[velocityCutOffExponentRedshift``, :math:`\mathcal{V}_\mathrm{infall}=`\ ``[velocityCutOff]``, and :math:`\Delta \log_{10} \mathcal{V}_\mathrm{infall}=`\ ``[widthCutOff]``.
+   with :math:`\tau_\mathrm{infall}=`\ ``[timescale]``, :math:`\tau_\mathrm{infall,min}=`\ ``[timescaleMinimum]``, :math:`\alpha_\mathrm{infall}=`\ ``[exponentRedshift]``, :math:`\beta_\mathrm{infall}=`\ ``[exponentCutOff]``, :math:`\gamma_\mathrm{infall}=`\ ``[exponentVelocity]``, :math:`\delta_\mathrm{infall}=`\ ``[velocityCutOffExponentRedshift]``, :math:`\mathcal{V}_\mathrm{infall}=`\ ``[velocityCutOff]``, and :math:`\Delta \log_{10} \mathcal{V}_\mathrm{infall}=`\ ``[widthCutOff]``.
    </description>
   </coolingRate>
   !!]
@@ -192,8 +194,8 @@ contains
 
     ! Check that the properties we need are gettable.
     !![
-    <componentPropertyAssert class="hotHalo" properties="mass"      require="gettable"/>
-    <componentPropertyAssert class="basic"   properties="mass time" require="gettable"/>
+    <componentPropertyAssert class="CGM"   properties="mass"      require="gettable"/>
+    <componentPropertyAssert class="basic" properties="mass time" require="gettable"/>
     !!]
     ! Compute normalization.
     self%normalization=+1.0d0                                        &
@@ -228,14 +230,14 @@ contains
     !!{RST
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for a model in which this rate scales with the maximum circular velocity of the halo.
     !!}
-    use :: Galacticus_Nodes  , only : nodeComponentBasic   , nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes  , only : nodeComponentBasic   , nodeComponentCGM, treeNode
     use :: Mass_Distributions, only : massDistributionClass
     implicit none
     class           (coolingRateVelocityMaximumScaling), intent(inout) :: self
     type            (treeNode                         ), intent(inout) :: node
     double precision                                   , parameter     :: expArgumentMaximum=100.0d0
     class           (nodeComponentBasic               ), pointer       :: basic
-    class           (nodeComponentHotHalo             ), pointer       :: hotHalo
+    class           (nodeComponentCGM                 ), pointer       :: CGM
     class           (massDistributionClass            ), pointer       :: massDistribution_
     double precision                                                   :: expFactor                 , expansionFactor, &
          &                                                                expArgument               , velocityMaximum
@@ -243,7 +245,7 @@ contains
     ! Compute expansion factor and maximum velocity.
     massDistribution_ => self                    %darkMatterProfileDMO_%get                         (node        )
     basic             => node                                          %basic                       (            )
-    hotHalo           => node                                          %hotHalo                     (            )
+    CGM               => node                                          %CGM                         (            )
     expansionFactor   =  self%cosmologyFunctions_                      %expansionFactor             (basic%time())
     velocityMaximum   =  massDistribution_                             %velocityRotationCurveMaximum(            )
     !![
@@ -272,7 +274,7 @@ contains
        self%expansionFactorPrevious=expansionFactor
        self%velocityMaximumPrevious=velocityMaximum
     end if
-    velocityMaximumScalingRate=hotHalo%mass()*self%coolingRateStored
+    velocityMaximumScalingRate=CGM%mass()*self%coolingRateStored
     return
   end function velocityMaximumScalingRate
 

@@ -47,10 +47,6 @@
             DATATYPE  H5T_STD_I32LE
             DATASPACE  SCALAR
          }
-         ATTRIBUTE "redshift" {
-            DATATYPE  H5T_STD_I32LE
-            DATASPACE  SCALAR
-         }
          GROUP "extrapolation" {
             GROUP "wavenumber" {
                ATTRIBUTE "high" {
@@ -73,65 +69,41 @@
                }
             }
          }
+         GROUP "darkMatter" {
+            DATASET "transferFunctionZ0.0000" {
+               DATATYPE  H5T_IEEE_F64LE
+               DATASPACE  SIMPLE { ( 1000 ) / ( 1000 ) }
+            }
+         }
          GROUP "parameters" {
             ATTRIBUTE "HubbleConstant" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 4;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "OmegaBaryon" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 6;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "OmegaDarkEnergy" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 5;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "OmegaMatter" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 5;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
+               DATASPACE  SCALAR
+            }
+            ATTRIBUTE "temperatureCMB" {
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "fuzzyDMMass" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 6;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
             ATTRIBUTE "fuzzyDMDensityFraction" {
-               DATATYPE  H5T_STRING {
-                  STRSIZE 6;
-                  STRPAD H5T_STR_NULLTERM;
-                  CSET H5T_CSET_ASCII;
-                  CTYPE H5T_C_S1;
-               }
+               DATATYPE  H5T_IEEE_F64LE
                DATASPACE  SCALAR
             }
-         }
-         DATASET "transferFunction" {
-            DATATYPE  H5T_IEEE_F64LE
-            DATASPACE  SIMPLE { ( 1000 ) / ( 1000 ) }
          }
          DATASET "wavenumber" {
             DATATYPE  H5T_IEEE_F64LE
@@ -139,6 +111,10 @@
          }
       }
       }
+
+   The transfer function at redshift :math:`z` is read from the dataset in the ``darkMatter`` group named ``transferFunctionZ``
+   followed by :math:`z` written with four decimal places (e.g. ``transferFunctionZ0.0000``). If ``[transferFunctionType]=total``, a ``baryons`` group holding
+   the matching baryon transfer function is also required. The ``fuzzyDMMass`` attribute is the particle mass in keV.
    </description>
   </transferFunction>
   !!]
@@ -217,7 +193,10 @@ contains
       <source>parameters</source>
       <defaultValue>.false.</defaultValue>
       <description>
-      If true, negative values in the transfer function are allowed (and the absolute value is taken prior to interpolation). Otherwise, negative values result in an error.
+      If true, negative values in the transfer function are allowed (and the absolute value is taken prior to
+      interpolation). Otherwise, negative values result in an error. For a ``total`` transfer function this applies to the total:
+      its dark matter and baryon components are combined with their signs, so a baryon component which passes through zero is
+      accepted as long as the total stays positive.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
@@ -252,8 +231,12 @@ contains
     !!]
 
     ! Transfer functions are created on the fly, so locking must be used.
-    self%useLock=.true.
-    self%time   =self%cosmologyFunctions_%cosmicTime(self%cosmologyFunctions_%expansionFactorFromRedshift(redshift))
+    self%useLock                           =.true.
+    ! No reference transfer function is used.
+    self%transferFunctionReferenceAvailable=.false.
+    ! Negative values can be accepted through a parameter.
+    self%acceptNegativeValuesIsParameter   =.true.
+    self%time                              =self%cosmologyFunctions_%cosmicTime(self%cosmologyFunctions_%expansionFactorFromRedshift(redshift))
     call self%readFile(fileName)
     return
   end function fileFuzzyDarkMatterConstructorInternal
@@ -288,8 +271,8 @@ contains
     double precision                                                               :: fuzzyDMMass    , fuzzyDMDensityFraction
     type            (lockDescriptor                     )                          :: fileLock
     
-    ! Open and read the HDF5 data file.
-    call File_Lock(self%fileName,fileLock)
+    ! Open and read the HDF5 data file. The file is only read here, so a shared lock suffices.
+    call File_Lock(self%fileName,fileLock,lockIsShared=.true.)
     !$ call hdf5Access%set()
     hdf5ReadScope: block
       type(hdf5File ) :: fileObject
@@ -320,7 +303,7 @@ contains
     !!{RST
     Compute the mass corresponding to the wavenumber at which the transfer function is suppressed by a factor of two relative to a :term:`CDM` transfer function. Here the fitting function from :cite:t:`hu_fuzzy_2000` has been used. Note that: (1) In :cite:t:`hu_fuzzy_2000`, the half-mode wavenumber is defined as the scale at which the matter power spectrum, instead of the transfer function, is suppressed by a factor of two. A correction factor has been added in the calculations to be consistent with the common definition. (2) For a mixed :term:`CDM` and :term:`FDM` model, the half-mode wavenumber is not well defined.
     !!}
-    use :: Error                       , only : errorStatusSuccess
+    use :: Error                       , only : errorStatusFail, errorStatusSuccess
     use :: Numerical_Constants_Math    , only : Pi
     use :: Numerical_Constants_Prefixes, only : kilo
     implicit none
@@ -353,6 +336,11 @@ contains
                &                            /wavenumberHalfMode &
                &                           )**3
        else
+          ! The half-mode mass is not defined for a mixed model. Report this to the caller if a status was requested, otherwise abort.
+          if (present(status)) then
+             status=errorStatusFail
+             return
+          end if
           call Error_Report('half-mode mass is not well defined for a mixed CDM and fuzzy dark matter model'//{introspection:location})
        end if
     class default
@@ -366,7 +354,7 @@ contains
     !!{RST
     Compute the mass corresponding to the wavenumber at which the transfer function is suppressed by a factor of four relative to a :term:`CDM` transfer function.
     !!}
-    use :: Error                       , only : errorStatusSuccess
+    use :: Error                       , only : errorStatusFail, errorStatusSuccess
     use :: Numerical_Constants_Math    , only : Pi
     use :: Numerical_Constants_Prefixes, only : kilo
     implicit none
@@ -399,6 +387,11 @@ contains
                &                               /wavenumberQuarterMode &
                &                              )**3
        else
+          ! The quarter-mode mass is not defined for a mixed model. Report this to the caller if a status was requested, otherwise abort.
+          if (present(status)) then
+             status=errorStatusFail
+             return
+          end if
           call Error_Report('quarter-mode mass is not well defined for a mixed CDM and fuzzy dark matter model'//{introspection:location})
        end if
     class default

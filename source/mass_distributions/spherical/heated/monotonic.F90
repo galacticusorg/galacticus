@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of heated dark matter halo profiles based on the energy ordering of shells.
   !!}
@@ -38,9 +40,15 @@
 
    .. math::
 
-      -r^{\prime -1} = -r^{-1} + \xi(r),
+      r^{\prime -1} = r^{-1} \left[ 1 - \xi(r) \right],
 
-   where :math:`\xi(r) = 2 \epsilon(r)/[\mathrm{G} M(r)/r]` measures the perturbation to the shell. To avoid shell crossing a monotonicity relation :math:`r_1 &lt; r_2 \implies \xi(r_1) \le \xi(r_2)` is enforced by starting at large radius and stepping inward, enforcing the condition in the next innermost shell as necessary.
+   where :math:`\xi(r) = 2 \epsilon(r)/[\mathrm{G} M(r)/r]` measures the perturbation to the shell. To avoid shell crossing, the perturbation is limited, starting at large radius and stepping inward, such that the mean density enclosed by each shell after heating does not increase outward. For consecutive tabulated shells, :math:`i` and :math:`i+1`, the limit is
+
+   .. math::
+
+      \xi_i \le 1 - \frac{r_i}{r_{i+1}} \left( \frac{M_i}{M_{i+1}} \right)^{-1/3} \left( 1 - \xi_{i+1} \right),
+
+   which is equivalent to :math:`M_i/r^{\prime 3}_i \ge M_{i+1}/r^{\prime 3}_{i+1}`. Since :math:`M_i &lt; M_{i+1}`, this ensures that :math:`r^\prime_i &lt; r^\prime_{i+1}`. It does not require :math:`\xi(r)` to increase outward: for example, :math:`\xi_i > \xi_{i+1}` is allowed where :math:`M(r) \propto r^2`, as at the center of an NFW profile.
 
    Not all methods have analytic solutions for this profile. If ``[nonAnalyticSolver]``\ :math:`=`\ ``fallThrough`` then attempts to call these methods in heated profiles will simply return the result from the unheated profile, otherwise a numerical calculation is performed.
    </description>
@@ -251,12 +259,23 @@ contains
     call self%computeSolution(radius)
     ! For bound halos, interpolate to find the density. For unbound halos the density is zero.
     if (self%isBound) then
-       radius_=max(radius,self%radiusFinalMinimum)
-       density=+    self%massProfile%derivative (log(radius_))  &
-            &  *exp(self%massProfile%interpolate(log(radius_))) &
-            &  /4.0d0                                           &
-            &  /Pi                                              &
-            &  /radius_**3
+       if (radius < self%radiusFinalMinimum) then
+          ! Below the minimum radius the density is constant, consistent with the enclosed mass, which is extrapolated as
+          ! M(r)=M(rₘᵢₙ) (r/rₘᵢₙ)³ (see massEnclosedBySphere).
+          radius_=self%radiusFinalMinimum
+          density=+3.0d0                                           &
+               &  *exp(self%massProfile%interpolate(log(radius_))) &
+               &  /4.0d0                                           &
+               &  /Pi                                              &
+               &  /radius_**3
+       else
+          radius_=radius
+          density=+    self%massProfile%derivative (log(radius_))  &
+               &  *exp(self%massProfile%interpolate(log(radius_))) &
+               &  /4.0d0                                           &
+               &  /Pi                                              &
+               &  /radius_**3
+       end if
     else
        density=+0.0d0
     end if

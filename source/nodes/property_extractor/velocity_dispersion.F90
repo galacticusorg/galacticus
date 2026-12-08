@@ -17,19 +17,26 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class for the velocity dispersion at a set of radii.
   !!}
-  use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale    , darkMatterHaloScaleClass
+  use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale     , darkMatterHaloScaleClass
+  use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
-  use :: Galactic_Structure_Options          , only : enumerationMassTypeType, enumerationComponentTypeType, enumerationWeightByType
-  use :: Mass_Distributions                  , only : massDistributionClass  , kinematicsDistributionClass
+  use :: Galactic_Structure_Options          , only : enumerationMassTypeType , enumerationComponentTypeType, enumerationWeightByType
+  use :: Mass_Distributions                  , only : massDistributionClass   , kinematicsDistributionClass
   
   !![
   <nodePropertyExtractor name="nodePropertyExtractorVelocityDispersion" docformat="rst">
    <description>
    A property extractor class for the velocity dispersion at a set of radii. The radii and types of projected density to output is specified by the ``radiusSpecifiers`` parameter. This parameter's value can contain multiple entries, each of which should be a valid :ref:`radius specifier &lt;manual-sec-radiusspecifiers&gt;`, but with an additional, colon-separated, value at the end indicating the direction in which the velocity dispersion should be computed. This direction should be one of ``radial`` (computes the radial component of velocity dispersion), ``lineOfSight{&lt;luminosity&gt;}`` (computes the line-of-sight velocity dispersion), ``lineOfSightInteriorAverage{&lt;luminosity&gt;}`` (computes the line-of-sight velocity dispersion averaged interior to the given radius), or ``lambdaR{&lt;luminosity&gt;}`` (computes the :math:`\lambda_\mathrm{R}` statistic of :cite:author:`cappellari_sauron_2007` :cite:year:`cappellari_sauron_2007`)---in the latter three cases ``{&lt;luminosity&gt;}`` specifies which band should be used to weight the velocity dispersion, alternatively setting ``{&lt;luminosity&gt;}``\ :math:`=`\ ``mass`` (or just leaving off this specifier entirely) will use mass weighting instead.
    </description>
+   <stateStorable>
+    <!-- Not stored: radii - radius definitions, set by the constructor and never changed afterwards. -->
+    <exclude variables="radii"/>
+   </stateStorable>
   </nodePropertyExtractor>
   !!]
   type, extends(nodePropertyExtractorArray) :: nodePropertyExtractorVelocityDispersion
@@ -37,9 +44,11 @@
      A property extractor class for the velocity dispersion at a set of radii.
      !!}
      private
-     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_          => null()
-     integer                                                      :: radiiCount                             , elementCount_
-     logical                                                      :: includeRadii                           , integrationFailureIsFatal
+     class  (darkMatterHaloScaleClass), pointer                   :: darkMatterHaloScale_ => null()
+     class  (cosmologyParametersClass), pointer                   :: cosmologyParameters_ => null()
+     double precision                                             :: fractionDarkMatter
+     integer                                                      :: radiiCount                    , elementCount_
+     logical                                                      :: includeRadii                  , integrationFailureIsFatal
      double precision                                             :: toleranceRelative
      type   (varying_string          ), allocatable, dimension(:) :: radiusSpecifiers
      type   (radiusDefinitions       )                            :: radii
@@ -89,6 +98,7 @@ contains
     type            (inputParameters                        ), intent(inout)               :: parameters
     type            (varying_string                         ), allocatable  , dimension(:) :: radiusSpecifiers
     class           (darkMatterHaloScaleClass               ), pointer                     :: darkMatterHaloScale_
+    class           (cosmologyParametersClass               ), pointer                     :: cosmologyParameters_
     double precision                                                                       :: toleranceRelative
     logical                                                                                :: includeRadii        , integrationFailureIsFatal
 
@@ -126,16 +136,18 @@ contains
       <source>parameters</source>
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
+    <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     !!]
-    self=nodePropertyExtractorVelocityDispersion(radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_)
+    self=nodePropertyExtractorVelocityDispersion(radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
+    <objectDestructor name="cosmologyParameters_"/>
     !!]
     return
   end function velocityDispersionConstructorParameters
 
-  function velocityDispersionConstructorInternal(radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_) result(self)
+  function velocityDispersionConstructorInternal(radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorVelocityDispersion` property extractor class.
     !!}
@@ -143,10 +155,11 @@ contains
     type            (nodePropertyExtractorVelocityDispersion)                              :: self
     type            (varying_string                         ), intent(in   ), dimension(:) :: radiusSpecifiers
     class           (darkMatterHaloScaleClass               ), intent(in   ), target       :: darkMatterHaloScale_
+    class           (cosmologyParametersClass               ), intent(in   ), target       :: cosmologyParameters_
     logical                                                  , intent(in   )               :: includeRadii        , integrationFailureIsFatal
     double precision                                         , intent(in   )               :: toleranceRelative
     !![
-    <constructorAssign variables="radiusSpecifiers, includeRadii, integrationFailureIsFatal, toleranceRelative, *darkMatterHaloScale_"/>
+    <constructorAssign variables="radiusSpecifiers, includeRadii, integrationFailureIsFatal, toleranceRelative, *darkMatterHaloScale_, *cosmologyParameters_"/>
     !!]
 
     if (includeRadii) then
@@ -156,6 +169,12 @@ contains
     end if
     self%radiiCount      =size(radiusSpecifiers)
     call self%radii%decode(radiusSpecifiers)
+    ! Fraction of the bound mass of a satellite which is in its dark matter, for resolving "satelliteBoundMassFraction" radii.
+    self%fractionDarkMatter=+(                                         &
+         &                    +self%cosmologyParameters_%OmegaMatter() &
+         &                    -self%cosmologyParameters_%OmegaBaryon() &
+         &                   )                                         &
+         &                  /  self%cosmologyParameters_%OmegaMatter()
     return
   end function velocityDispersionConstructorInternal
 
@@ -168,6 +187,7 @@ contains
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_"/>
+    <objectDestructor name="self%cosmologyParameters_"/>
     !!]
     return
   end subroutine velocityDispersionDestructor
@@ -235,7 +255,7 @@ contains
     integratorLambdaR1              =integrator(velocityDispersionLambdaRIntegrand1              ,toleranceRelative=1.0d-2)
     integratorLambdaR2              =integrator(velocityDispersionLambdaRIntegrand2              ,toleranceRelative=1.0d-2)
     allocate(velocityDispersionExtract(self%radiiCount,self%elementCount_))
-    resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_)
+    resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter)
     do i=1,self%radiiCount
        call resolver%evaluate(i,radius,radiusScale)
        if (radius < 0.0d0) then
@@ -682,19 +702,20 @@ contains
     !!{RST
     Return the units of the velocityDispersion properties.
     !!}
-    use :: Units_MetaData, only : unitType
+    use :: Numerical_Constants_Astronomical, only : megaParsec
+    use :: Units_MetaData                  , only : unitType
     implicit none
     type            (unitType                               ), dimension(:) , allocatable :: units
     class           (nodePropertyExtractorVelocityDispersion), intent(inout)              :: self
     double precision                                         , intent(in   ), optional    :: time
     double precision                                         , dimension(:) , allocatable :: siValues
     integer                                                                               :: i
-    !$GLC attributes unused :: self
 
     siValues=self%unitsInSI(time)
     allocate(units(size(siValues)))
     do i=1,size(siValues)
        units(i)=unitType(siValues(i),description='km/s',quantity='km/s')
     end do
+    if (self%includeRadii) units(2)=unitType(megaParsec,description='Mpc',quantity='Mpc')
     return
   end function velocityDispersionUnits

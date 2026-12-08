@@ -33,7 +33,19 @@
        \rho(\mathbf{x}) = \frac{f_\mathrm{M}}{f_\mathrm{r}^3} \rho^\prime(\mathbf{x}/f_\mathrm{r}),
 
     where :math:`\rho^\prime(\mathbf{x})` is the original mass distribution, and :math:`f_\mathrm{r}=`\ ``[factorScalingLength]``, and :math:`f_\mathrm{M}=`\ ``[factorScalingMass]``.
+
+    If the original mass distribution is dimensionless, all of its gravitational quantities (potential, rotation curve,
+    acceleration, tidal tensor, potential and kinetic energies, freefall radii, and specific angular momenta) are in units with
+    :math:`\mathrm{G}=1`. The scaled mass distribution is dimensionful, so it applies the appropriate factors of
+    :math:`\mathrm{G}` (and converts times to Gyr) when wrapping a dimensionless mass distribution.
     </description>
+   <stateStorable>
+    <!-- Not stored: tidalTensorPrevious - the memoized tidal tensor is not state-storable. -->
+    <!-- Reset on restore: positionTidalTensorPrevious - the key for that memoized tensor, reset so that it is recomputed after a
+         restore rather than taken from the unrestored memo. -->
+    <restoreTo variables="positionTidalTensorPrevious" state="-huge(0.0d0)"/>
+    <exclude variables="tidalTensorPrevious"/>
+   </stateStorable>
   </massDistribution>
   !!]
   type, public, extends(massDistributionSpherical) :: massDistributionSphericalScaler
@@ -48,8 +60,9 @@
    contains
      !![
      <methods docformat="rst">
-       <method method="initialize"   description="(Re)initialize the scaling factors of the scaled mass distribution."                                  />
-       <method method="reinitialize" description="Re-point the scaled mass distribution (e.g. when re-used from a pool) and clear stale memoized state."/>
+       <method method="initialize"   description="(Re)initialize the scaling factors of the scaled mass distribution."                                             />
+       <method method="reinitialize" description="Re-point the scaled mass distribution (e.g. when re-used from a pool) and clear stale memoized state."           />
+       <method method="timeScaling"  description="Return the factor by which times in the scaled mass distribution exceed those in the unscaled mass distribution."/>
      </methods>
      !!]
      final     ::                                      sphericalScalerDestructor
@@ -71,6 +84,7 @@
      procedure :: fourierTransform                  => sphericalScalerFourierTransform
      procedure :: radiusFreefall                    => sphericalScalerRadiusFreefall
      procedure :: radiusFreefallIncreaseRate        => sphericalScalerRadiusFreefallIncreaseRate
+     procedure :: timeScaling                       => sphericalScalerTimeScaling
      procedure :: energyPotential                   => sphericalScalerEnergyPotential
      procedure :: densitySphericalAverage           => sphericalScalerDensitySphericalAverage
      procedure :: rotationCurve                     => sphericalScalerRotationCurve
@@ -126,7 +140,10 @@ contains
       <defaultValue>.true.</defaultValue>
       <source>parameters</source>
       <description>
-      If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor accounting for the finite extent of the perturbing subhalo. If false, no such suppression is applied.
+      If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor
+      :math:`\min(1,M_\mathrm{sat}(&lt;r)/M_\mathrm{sat})`, where :math:`M_\mathrm{sat}(&lt;r)` is the mass of the perturbing
+      subhalo within a distance :math:`r` (its distance from the center of the host) of its own center, to account for the finite
+      extent of the subhalo. If false, no such suppression is applied.
       </description>
     </inputParameter>
     <objectBuilder class="massDistribution" name="massDistribution_" source="parameters"/>
@@ -543,49 +560,65 @@ contains
 
   double precision function sphericalScalerRadiusFreefall(self,time) result(radius)
     !!{RST
-    Compute the freefall radius at the given ``time`` in a spherical mass distribution.
+    Compute the freefall radius at the given ``time`` in a scaled spherical mass distribution.
     !!}
     implicit none
     class           (massDistributionSphericalScaler), intent(inout) :: self
     double precision                                 , intent(in   ) :: time
-    
-    radius=+self%massDistribution_%radiusFreefall(                                   &
-         &                                        +time                              &
-         &                                        *sqrt(                             &
-         &                                              +self%factorScalingMass      &
-         &                                              /self%factorScalingLength**3 &
-         &                                             )                             &
-         &                                       )                                   &
+
+    radius=+self%massDistribution_%radiusFreefall(                            &
+         &                                        +     time                  &
+         &                                        /self%timeScaling        () &
+         &                                       )                            &
          & *                                       self%factorScalingLength
     return
   end function sphericalScalerRadiusFreefall
   
   double precision function sphericalScalerRadiusFreefallIncreaseRate(self,time) result(radiusIncreaseRate)
     !!{RST
-    Compute the rate of increase of the freefall radius at the given ``time`` in an spherical mass distribution.
+    Compute the rate of increase of the freefall radius at the given ``time`` in a scaled spherical mass distribution.
     !!}
     implicit none
     class           (massDistributionSphericalScaler), intent(inout) :: self
     double precision                                 , intent(in   ) :: time
+    double precision                                                 :: timeScaling
 
-    radiusIncreaseRate=+self%massDistribution_%radiusFreefallIncreaseRate(                                   &
-         &                                                                +time                              &
-         &                                                                *sqrt(                             &
-         &                                                                      +self%factorScalingMass      &
-         &                                                                      /self%factorScalingLength**3 &
-         &                                                                     )                             &
-         &                                                               )                                   &
-         &             *                                                   sqrt(                             &
-         &                                                                      +self%factorScalingLength**5 &
-         &                                                                      /self%factorScalingMass      &
-         &                                                                     )
+    timeScaling       =+self%timeScaling()
+    radiusIncreaseRate=+self%massDistribution_%radiusFreefallIncreaseRate(                          &
+         &                                                                +time                     &
+         &                                                                /timeScaling              &
+         &                                                               )                          &
+         &             *                                                   self%factorScalingLength &
+         &             /                                                   timeScaling
     return
   end function sphericalScalerRadiusFreefallIncreaseRate
 
+  double precision function sphericalScalerTimeScaling(self) result(timeScaling)
+    !!{RST
+    Return the factor by which times in the scaled mass distribution exceed the corresponding times in the unscaled mass
+    distribution. Dynamical times scale as :math:`\sqrt{f_\mathrm{r}^3/f_\mathrm{M}}`. If the unscaled mass distribution is
+    dimensionless its times are in units with :math:`\mathrm{G}=1`, so are additionally converted to Gyr.
+    !!}
+    use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal, MpcPerKmPerSToGyr
+    implicit none
+    class(massDistributionSphericalScaler), intent(inout) :: self
+
+    timeScaling=+sqrt(                             &
+         &            +self%factorScalingLength**3 &
+         &            /self%factorScalingMass      &
+         &           )
+    if (self%massDistribution_%isDimensionless())            &
+         & timeScaling=+timeScaling                          &
+         &             /sqrt(gravitationalConstant_internal) &
+         &             *MpcPerKmPerSToGyr
+    return
+  end function sphericalScalerTimeScaling
+
   double precision function sphericalScalerEnergyPotential(self,radiusOuter) result(energy)
     !!{RST
-    Compute the potential energy within a given ``radius`` in a spherical mass distribution.
+    Compute the potential energy within a given ``radius`` in a scaled spherical mass distribution.
     !!}
+    use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
     implicit none
     class           (massDistributionSphericalScaler), intent(inout) :: self
     double precision                                 , intent(in   ) :: radiusOuter
@@ -593,6 +626,9 @@ contains
     energy =+self%massDistribution_%energyPotential(radiusOuter/self%factorScalingLength   ) &
          &  *                                                   self%factorScalingMass  **2  &
          &  /                                                   self%factorScalingLength
+    if (self%massDistribution_%isDimensionless()) &
+         & energy=+energy                         &
+         &        *gravitationalConstant_internal
     return
   end function sphericalScalerEnergyPotential
 
@@ -600,6 +636,7 @@ contains
     !!{RST
     Return the peak velocity in the rotation curve for an spherical scaled mass distribution.
     !!}
+    use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
     implicit none
     class(massDistributionSphericalScaler), intent(inout) :: self
 
@@ -608,6 +645,9 @@ contains
          &         +self%factorScalingMass                          &
          &         /self%factorScalingLength                        &
          &        )
+    if (self%massDistribution_%isDimensionless())                   &
+         & velocity=+velocity                                       &
+         &          *sqrt(gravitationalConstant_internal)
     return
   end function sphericalScalerVelocityRotationCurveMaximum
 
@@ -670,7 +710,7 @@ contains
        if (mass <= 0.0d0) then
           radius=+0.0d0
        else
-          radius=+self%massDistribution_%radiusCylindricalEnclosingMass(mass          =mass          *self%factorScalingMass)
+          radius=+self%massDistribution_%radiusCylindricalEnclosingMass(mass          =mass          /self%factorScalingMass)
        end if
     else
        radius=+0.0d0
@@ -714,17 +754,21 @@ contains
     !!{RST
     Computes the radius corresponding to a given specific angular momentum for sphericalScaler mass distributions.
     !!}
+    use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
     implicit none
     class           (massDistributionSphericalScaler), intent(inout), target :: self
     double precision                                 , intent(in   )         :: angularMomentumSpecific
-    
-    radius=+self%massDistribution_%radiusFromSpecificAngularMomentum(                                &
-         &                                                           +angularMomentumSpecific        &
-         &                                                           /sqrt(                          &
-         &                                                                 +self%factorScalingMass   &
-         &                                                                 *self%factorScalingLength &
-         &                                                           )                               &
-         &                                                          )                                &
-         & *                                                                self%factorScalingLength
+    double precision                                                         :: angularMomentumSpecificScaled
+
+    angularMomentumSpecificScaled=+angularMomentumSpecific        &
+         &                        /sqrt(                          &
+         &                              +self%factorScalingMass   &
+         &                              *self%factorScalingLength &
+         &                             )
+    if (self%massDistribution_%isDimensionless())                              &
+         & angularMomentumSpecificScaled=+angularMomentumSpecificScaled        &
+         &                               /sqrt(gravitationalConstant_internal)
+    radius=+self%massDistribution_%radiusFromSpecificAngularMomentum(angularMomentumSpecificScaled) &
+         & *                                                         self%factorScalingLength
     return
   end function sphericalScalerRadiusFromSpecificAngularMomentum

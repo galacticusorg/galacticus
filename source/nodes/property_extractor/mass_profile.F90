@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class for the enclosed mass at a set of radii.
   !!}
@@ -29,6 +31,10 @@
    <description>
    A property extractor that returns the enclosed mass profile (in :math:`\mathrm{M}_\odot`) at a user-specified set of radii, supporting a variety of radius definitions (virial radius multiples, disk/spheroid scale radii, half-mass radii, galactic mass or light fractions, and satellite bound-mass fractions). The ``radiusSpecifiers`` parameter specifies the list of radii; if ``includeRadii`` is ``true``, the actual radii in Mpc are also written to the output. The dark matter fraction from cosmological parameters is used to translate satellite bound mass into a corresponding dark matter radius.
    </description>
+   <stateStorable>
+    <!-- Not stored: radii - radius definitions, set by the constructor and never changed afterwards. -->
+    <exclude variables="radii"/>
+   </stateStorable>
   </nodePropertyExtractor>
   !!]
   type, extends(nodePropertyExtractorArray) :: nodePropertyExtractorMassProfile
@@ -103,6 +109,7 @@ contains
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
+    <objectDestructor name="cosmologyParameters_"/>
     !!]
     return
   end function massProfileConstructorParameters
@@ -299,7 +306,8 @@ contains
     !!{RST
     Return the units of the mass profile properties.
     !!}
-    use :: Units_MetaData, only : unitType
+    use :: Numerical_Constants_Astronomical, only : megaParsec
+    use :: Units_MetaData                  , only : unitType
     implicit none
     type            (unitType                        ), dimension(:) , allocatable :: units
     class           (nodePropertyExtractorMassProfile), intent(inout)              :: self
@@ -312,5 +320,6 @@ contains
     do i=1,size(siValues)
        units(i)=unitType(siValues(i),description='Solar masses',quantity='solMass')
     end do
+    if (self%includeRadii) units(2)=unitType(megaParsec,description='Mpc',quantity='Mpc')
     return
   end function massProfileUnits

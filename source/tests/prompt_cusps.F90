@@ -291,7 +291,6 @@ program Test_Prompt_Cusps
   <referenceConstruct object="nodePropertyExtractor_"             >
    <constructor>
     nodePropertyExtractorPromptCusps                              (                                                                                                              &amp;
-     &amp;                                                         darkMatterHaloScale_                      =darkMatterHaloScale_                                               &amp;
      &amp;                                                        )
    </constructor>
   </referenceConstruct>

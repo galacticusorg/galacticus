@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a merger tree constructor class which builds merger trees after drawing masses at random from a mass distribution.
   !!}
@@ -126,7 +128,7 @@ contains
       <name>treeBeginAt</name>
       <defaultValue>0</defaultValue>
       <description>
-      The index (in order of increasing base halo mass) of the tree at which to begin when building merger trees. A value of "0" means to begin with tree number 1 (if processing trees in ascending order), or equal to the number of trees (otherwise).
+      The position, in processing order, of the tree at which to begin when building merger trees. Trees are processed in order of decreasing base halo mass if ``[processDescending]`` is true, and of increasing base halo mass otherwise, so a value of :math:`k` begins with the :math:`k^\mathrm{th}` most (or least) massive tree. A value of "0" is equivalent to "1", i.e. begins with the first tree in processing order.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -262,11 +264,10 @@ contains
     ! Retrieve stored internal state if possible.
     call State_Retrieve_()
     if (treeStateStoreSequence > 0_c_size_t) then
-       if (self%processDescending) then
-          self%treeNumberOffset=self%treeCount-treeStateStoreSequence
-       else
-          self%treeNumberOffset=              +treeStateStoreSequence-1_c_size_t
-       end if
+       ! The stored sequence is the tree number (i.e. the position in the processing sequence) of the tree whose state was
+       ! stored, not its index. Offsetting tree numbers by one less than this resumes processing at that tree, in either
+       ! processing order, since tree indices are derived from tree numbers below.
+       self%treeNumberOffset=treeStateStoreSequence-1_c_size_t
     end if
     ! Determine the index of the tree to process.
     if (self%processDescending) then
@@ -297,7 +298,9 @@ contains
        call self                 %randomSequenceNonDeterministicWarn(tree)
        call self%mergerTreeSeeds_%set                               (tree)
        ! Store the internal state.
-       if (treeStateStoreSequence == -1_c_size_t) treeStateStoreSequence=treeNumber
+       ! Record the position of this tree in the full processing sequence (including any offset from `[treeBeginAt]` or from a
+       ! previous state retrieve), so that a retrieve resumes at this tree.
+       if (treeStateStoreSequence == -1_c_size_t) treeStateStoreSequence=treeNumber+self%treeNumberOffset
        message=var_str('Storing state for tree #')//treeNumber
        call State_Store_(message)
        ! Initialize.

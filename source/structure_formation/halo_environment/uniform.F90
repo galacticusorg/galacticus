@@ -26,7 +26,9 @@ Implements a uniform halo environment.
   !![
   <haloEnvironment name="haloEnvironmentUniform" docformat="rst">
    <description>
-   Implements a uniform halo environment.
+   A halo environment class for a uniform density field: every halo has zero linear and non-linear overdensity, with zero rate of
+   change, and its environment has infinite radius and mass. The distribution of overdensity is a delta function at zero, so its
+   PDF can not be evaluated, and attempting to set a non-zero overdensity is an error.
    </description>
   </haloEnvironment>
   !!]

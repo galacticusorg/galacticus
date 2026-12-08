@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a merger tree masses class which reads masses from an HDF5 file.
   !!}
@@ -115,6 +117,7 @@ contains
     !!{RST
     Read merger tree masses from file.
     !!}
+    use :: Error      , only : Error_Report
     use :: HDF5_Access, only : hdf5Access
     use :: IO_HDF5    , only : hdf5File
     implicit none
@@ -128,6 +131,9 @@ contains
     if (treeFile%hasDataset('treeWeight'))                  &
          & call treeFile  %readDataset('treeWeight'  ,weight)
     !$ call hdf5Access%unset()
+    if (allocated(weight)) then
+       if (size(weight) /= size(mass)) call Error_Report('`treeRootMass` and `treeWeight` datasets must have the same size'//{introspection:location})
+    end if
     return
   end subroutine readHDF5Read
 

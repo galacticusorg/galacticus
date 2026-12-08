@@ -23,8 +23,8 @@
   Implements a node operator class that accumulates the ram pressure history of orbiting satellites.
   !!}
 
-  use :: Dark_Matter_Halo_Scales     , only : darkMatterHaloScaleClass
-  use :: Hot_Halo_Ram_Pressure_Forces, only : hotHaloRamPressureForceClass
+  use :: Dark_Matter_Halo_Scales                  , only : darkMatterHaloScaleClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : circumgalacticMediumRamPressureForceClass
 
   !![
   <nodeOperator name="nodeOperatorRamPressureHistory" docformat="rst">
@@ -46,7 +46,7 @@
       \dot{P} = - \epsilon_\mathrm{decay} P / T_\mathrm{orb},
 
    with :math:`P` reset to :math:`p` after any ODE step at the end of which :math:`p > P`. Here :math:`p` is the instantaneous ram
-   pressure, given by the :galacticus-class:`hotHaloRamPressureForceClass`, :math:`T_\mathrm{orb}` is the satellite's orbital
+   pressure, given by the :galacticus-class:`circumgalacticMediumRamPressureForceClass`, :math:`T_\mathrm{orb}` is the satellite's orbital
    period, and :math:`\epsilon_\mathrm{decay}=`\ ``[efficiencyDecay]``. The decay terms make both quantities refer, effectively, to
    the most recent pericentric passage rather than to the entire orbital history, so that a disk which regrows between passages
    can be stripped again. Setting ``[efficiencyDecay]`` to zero instead accumulates both quantities over the whole time since
@@ -54,8 +54,8 @@
    start from zero at infall. They are not reset if a new virial orbit is later assigned to an existing satellite.
 
    The instantaneous ram pressure must be evaluated at the satellite's current position, so a
-   :galacticus-class:`hotHaloRamPressureForceClass` such as :galacticus-class:`hotHaloRamPressureForceOrbitalPosition` should be
-   used here. One which returns a value fixed along the orbit, such as :galacticus-class:`hotHaloRamPressureForceFont2008` (which
+   :galacticus-class:`circumgalacticMediumRamPressureForceClass` such as :galacticus-class:`circumgalacticMediumRamPressureForceOrbitalPosition` should be
+   used here. One which returns a value fixed along the orbit, such as :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` (which
    evaluates the ram pressure at pericenter), would give meaningless results. This operator requires a satellite component which
    tracks the satellite's position and velocity, such as the ``orbiting`` component.
    </description>
@@ -66,10 +66,10 @@
      A node operator class that accumulates the ram pressure history of orbiting satellites.
      !!}
      private
-     class           (hotHaloRamPressureForceClass), pointer :: hotHaloRamPressureForce_    => null()
-     class           (darkMatterHaloScaleClass    ), pointer :: darkMatterHaloScale_        => null()
-     double precision                                        :: efficiencyDecay
-     integer                                                 :: ramPressureTimeIntegratedID          , ramPressureMaximumID
+     class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_    => null()
+     class           (darkMatterHaloScaleClass                 ), pointer :: darkMatterHaloScale_                     => null()
+     double precision                                                     :: efficiencyDecay
+     integer                                                              :: ramPressureTimeIntegratedID          , ramPressureMaximumID
    contains
      final     ::                                  ramPressureHistoryDestructor
      procedure :: differentialEvolutionScales   => ramPressureHistoryDifferentialEvolutionScales
@@ -93,11 +93,11 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type            (nodeOperatorRamPressureHistory)                :: self
-    type            (inputParameters               ), intent(inout) :: parameters
-    class           (hotHaloRamPressureForceClass  ), pointer       :: hotHaloRamPressureForce_
-    class           (darkMatterHaloScaleClass      ), pointer       :: darkMatterHaloScale_
-    double precision                                                :: efficiencyDecay
+    type            (nodeOperatorRamPressureHistory           )                :: self
+    type            (inputParameters                          ), intent(inout) :: parameters
+    class           (circumgalacticMediumRamPressureForceClass), pointer       :: circumgalacticMediumRamPressureForce_
+    class           (darkMatterHaloScaleClass                 ), pointer       :: darkMatterHaloScale_
+    double precision                                                           :: efficiencyDecay
 
     !![
     <inputParameter docformat="rst">
@@ -108,30 +108,30 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="hotHaloRamPressureForce" name="hotHaloRamPressureForce_" source="parameters"/>
-    <objectBuilder class="darkMatterHaloScale"     name="darkMatterHaloScale_"     source="parameters"/>
+    <objectBuilder class="circumgalacticMediumRamPressureForce" name="circumgalacticMediumRamPressureForce_" source="parameters"/>
+    <objectBuilder class="darkMatterHaloScale"                  name="darkMatterHaloScale_"                  source="parameters"/>
     !!]
-    self=nodeOperatorRamPressureHistory(efficiencyDecay,hotHaloRamPressureForce_,darkMatterHaloScale_)
+    self=nodeOperatorRamPressureHistory(efficiencyDecay,circumgalacticMediumRamPressureForce_,darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="hotHaloRamPressureForce_"/>
-    <objectDestructor name="darkMatterHaloScale_"    />
+    <objectDestructor name="circumgalacticMediumRamPressureForce_"/>
+    <objectDestructor name="darkMatterHaloScale_"                 />
     !!]
     return
   end function ramPressureHistoryConstructorParameters
 
-  function ramPressureHistoryConstructorInternal(efficiencyDecay,hotHaloRamPressureForce_,darkMatterHaloScale_) result(self)
+  function ramPressureHistoryConstructorInternal(efficiencyDecay,circumgalacticMediumRamPressureForce_,darkMatterHaloScale_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodeOperatorRamPressureHistory` node operator class.
     !!}
     use :: Error, only : Error_Report
     implicit none
-    type            (nodeOperatorRamPressureHistory)                        :: self
-    class           (hotHaloRamPressureForceClass  ), intent(in   ), target :: hotHaloRamPressureForce_
-    class           (darkMatterHaloScaleClass      ), intent(in   ), target :: darkMatterHaloScale_
-    double precision                                , intent(in   )         :: efficiencyDecay
+    type            (nodeOperatorRamPressureHistory           )                        :: self
+    class           (circumgalacticMediumRamPressureForceClass), intent(in   ), target :: circumgalacticMediumRamPressureForce_
+    class           (darkMatterHaloScaleClass                 ), intent(in   ), target :: darkMatterHaloScale_
+    double precision                                           , intent(in   )         :: efficiencyDecay
     !![
-    <constructorAssign variables="efficiencyDecay, *hotHaloRamPressureForce_, *darkMatterHaloScale_"/>
+    <constructorAssign variables="efficiencyDecay, *circumgalacticMediumRamPressureForce_, *darkMatterHaloScale_"/>
     !!]
 
     if (efficiencyDecay < 0.0d0) call Error_Report('[efficiencyDecay] must be non-negative'//{introspection:location})
@@ -151,8 +151,8 @@ contains
     type(nodeOperatorRamPressureHistory), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%hotHaloRamPressureForce_"/>
-    <objectDestructor name="self%darkMatterHaloScale_"    />
+    <objectDestructor name="self%circumgalacticMediumRamPressureForce_"/>
+    <objectDestructor name="self%darkMatterHaloScale_"                 />
     !!]
     return
   end subroutine ramPressureHistoryDestructor
@@ -215,7 +215,7 @@ contains
     satellite => node%satellite()
     ! Do not compute rates at zero radius, where the orbital period is undefined.
     if (Vector_Magnitude(satellite%position()) <= 0.0d0) return
-    call satellite%floatRank0MetaPropertyRate(self%ramPressureTimeIntegratedID,+self%hotHaloRamPressureForce_%force(node))
+    call satellite%floatRank0MetaPropertyRate(self%ramPressureTimeIntegratedID,+self%circumgalacticMediumRamPressureForce_%force(node))
     if (self%efficiencyDecay <= 0.0d0) return
     periodOrbital=Satellite_Orbit_Period(node,self%darkMatterHaloScale_)
     call satellite%floatRank0MetaPropertyRate(                                                                        &
@@ -247,8 +247,8 @@ contains
     double precision                                                :: ramPressure
 
     if (.not.node%isSatellite()) return
-    satellite   => node                         %satellite(    )
-    ramPressure =  self%hotHaloRamPressureForce_%force    (node)
+    satellite   => node                                      %satellite(    )
+    ramPressure =  self%circumgalacticMediumRamPressureForce_%force    (node)
     if (ramPressure > satellite%floatRank0MetaPropertyGet(self%ramPressureMaximumID)) then
        call satellite%floatRank0MetaPropertySet(self%ramPressureMaximumID,ramPressure)
        ! Signal that the node state was changed, without requiring the ODE evolution to be reset.

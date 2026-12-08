@@ -17,10 +17,13 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class for the dark matter only density at a set of radii.
   !!}
   use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScaleClass
+  use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Dark_Matter_Profiles_DMO            , only : darkMatterProfileDMOClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
 
@@ -31,6 +34,10 @@
 
    A radius specifier can evaluate to zero---most often because the component on which it is based is absent or empty in the node in question. The density is then finite only if the dark matter profile has a finite central density, which is not the case for the cuspy profiles typically used. By default this is reported as a fatal error naming the offending specifier; setting ``zeroRadiusIsFatal`` to ``false`` instead writes the undefined-value sentinel in place of the density.
    </description>
+   <stateStorable>
+    <!-- Not stored: radii - radius definitions, set by the constructor and never changed afterwards. -->
+    <exclude variables="radii"/>
+   </stateStorable>
   </nodePropertyExtractor>
   !!]
   type, extends(nodePropertyExtractorArray) :: nodePropertyExtractorDensityDMOProfile
@@ -39,6 +46,8 @@
      !!}
      private
      class  (darkMatterHaloScaleClass ), pointer                   :: darkMatterHaloScale_  => null()
+     class  (cosmologyParametersClass ), pointer                   :: cosmologyParameters_  => null()
+     double precision                                              :: fractionDarkMatter
      class  (darkMatterProfileDMOClass), pointer                   :: darkMatterProfileDMO_ => null()
      integer                                                       :: radiiCount                     , elementCount_
      logical                                                       :: includeRadii                   , zeroRadiusIsFatal
@@ -76,6 +85,7 @@ contains
     type   (inputParameters                       ), intent(inout)               :: parameters
     type   (varying_string                        ), allocatable  , dimension(:) :: radiusSpecifiers
     class  (darkMatterHaloScaleClass              ), pointer                     :: darkMatterHaloScale_
+    class  (cosmologyParametersClass              ), pointer                     :: cosmologyParameters_
     class  (darkMatterProfileDMOClass             ), pointer                     :: darkMatterProfileDMO_
     logical                                                                      :: includeRadii         , zeroRadiusIsFatal
 
@@ -107,18 +117,20 @@ contains
       <source>parameters</source>
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale"  name="darkMatterHaloScale_"  source="parameters"/>
+    <objectBuilder class="cosmologyParameters" name="cosmologyParameters_"  source="parameters"/>
     <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" source="parameters"/>
     !!]
-    self=nodePropertyExtractorDensityDMOProfile(radiusSpecifiers,includeRadii,zeroRadiusIsFatal,darkMatterHaloScale_,darkMatterProfileDMO_)
+    self=nodePropertyExtractorDensityDMOProfile(radiusSpecifiers,includeRadii,zeroRadiusIsFatal,darkMatterHaloScale_,cosmologyParameters_,darkMatterProfileDMO_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_" />
+    <objectDestructor name="cosmologyParameters_" />
     <objectDestructor name="darkMatterProfileDMO_"/>
     !!]
     return
   end function densityDMOProfileConstructorParameters
 
-  function densityDMOProfileConstructorInternal(radiusSpecifiers,includeRadii,zeroRadiusIsFatal,darkMatterHaloScale_,darkMatterProfileDMO_) result(self)
+  function densityDMOProfileConstructorInternal(radiusSpecifiers,includeRadii,zeroRadiusIsFatal,darkMatterHaloScale_,cosmologyParameters_,darkMatterProfileDMO_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorDensityDMOProfile` property extractor class.
     !!}
@@ -128,10 +140,11 @@ contains
     type   (nodePropertyExtractorDensityDMOProfile)                              :: self
     type   (varying_string                        ), intent(in   ), dimension(:) :: radiusSpecifiers
     class  (darkMatterHaloScaleClass              ), intent(in   ), target       :: darkMatterHaloScale_
+    class  (cosmologyParametersClass              ), intent(in   ), target       :: cosmologyParameters_
     class  (darkMatterProfileDMOClass             ), intent(in   ), target       :: darkMatterProfileDMO_
     logical                                        , intent(in   )               :: includeRadii         , zeroRadiusIsFatal
     !![
-    <constructorAssign variables="radiusSpecifiers, includeRadii, zeroRadiusIsFatal, *darkMatterHaloScale_, *darkMatterProfileDMO_"/>
+    <constructorAssign variables="radiusSpecifiers, includeRadii, zeroRadiusIsFatal, *darkMatterHaloScale_, *cosmologyParameters_, *darkMatterProfileDMO_"/>
     !!]
 
     if (includeRadii) then
@@ -143,6 +156,12 @@ contains
     call self%radii%decode(radiusSpecifiers)
     if (any(self%radii%specifiers%component /= componentTypeDarkMatterOnly                                               )) call Error_Report('only the dark halo component can be output'//{introspection:location})
     if (any(self%radii%specifiers%mass      /= massTypeDark                .and.self%radii%specifiers%mass /= massTypeAll)) call Error_Report('only the dark matter can be output'        //{introspection:location})
+    ! Fraction of the bound mass of a satellite which is in its dark matter, for resolving "satelliteBoundMassFraction" radii.
+    self%fractionDarkMatter=+(                                         &
+         &                    +self%cosmologyParameters_%OmegaMatter() &
+         &                    -self%cosmologyParameters_%OmegaBaryon() &
+         &                   )                                         &
+         &                  /  self%cosmologyParameters_%OmegaMatter()
     return
   end function densityDMOProfileConstructorInternal
 
@@ -155,6 +174,7 @@ contains
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_" />
+    <objectDestructor name="self%cosmologyParameters_" />
     <objectDestructor name="self%darkMatterProfileDMO_"/>
     !!]
     return
@@ -210,7 +230,7 @@ contains
     !$GLC attributes unused :: time, instance
 
     allocate(densityDMOProfileExtract(self%radiiCount,self%elementCount_))
-    resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_)
+    resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter)
     do i=1,self%radiiCount
        call resolver%evaluate(i,radius)
        if (radius < 0.0d0) then

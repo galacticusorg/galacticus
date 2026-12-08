@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a chemical state class which reads and interpolates a collisional ionization equilibrium chemical state from a file.
   !!}
@@ -116,21 +118,37 @@
       }
       }
 
-   The ``temperature`` dataset should specify temperature (in Kelvin), while the ``metallicity`` dataset should give the logarithmic metallicity relative to Solar (a value of -999 or less is taken to imply zero metallicity). The ``electronDensity`` dataset should specify the number density of electrons relative to hydrogen at each temperature/metallicity pair. Optionally ``hiDensity`` and ``hiiDensity`` datasets may be added giving the number densities of H i and H ii relative to hydrogen respectively The ``extrapolateLow`` and ``extrapolateHigh`` attributes of the ``temperature`` and ``metallicity`` datasets specify how the cooling rate should be extrapolated in the low and high vale limits. Allowed options for these attributes are:
+   The ``temperature`` dataset should specify temperature (in Kelvin), while the ``metallicity`` dataset should give the
+   logarithmic metallicity relative to Solar (a value of -999 or less is taken to imply zero metallicity). The ``electronDensity``
+   dataset should specify the number density of electrons relative to hydrogen at each temperature/metallicity pair. Optionally
+   ``hiDensity`` and ``hiiDensity`` datasets may be added giving the number densities of H i and H ii relative to hydrogen
+   respectively The ``extrapolateLow`` and ``extrapolateHigh`` attributes of the ``temperature`` and ``metallicity`` datasets
+   specify how the electron density should be extrapolated in the low and high value limits. Allowed options for these attributes
+   are:
 
    ``zero``
       The electron density is set to zero beyond the relevant limit.
 
-   ``fixed``
+   ``fix``
       The electron density is held fixed at the value at the relevant limit.
 
-   ``power law``
-      The electron density is extrapolated assuming a power-law dependence beyond the relevant limit. This option is only allowed if the electron density is everywhere positive.
+   ``extrapolate``
+      Treated as ``fix``: the electron density (and the H i and H ii densities) are held fixed at their values at the relevant
+      limit. These densities relative to hydrogen are bounded, while a power-law extrapolation of them is not (far below the
+      table it can give more than one hydrogen atom per hydrogen nucleus), so they are not extrapolated. This option is only
+      allowed if the electron density is everywhere positive.
 
    If the electron density is everywhere positive the interpolation will be done in the logarithmic of temperature, metallicity\ [#]_ and electron density. Otherwise, interpolation is linear in these quantities. The electron density is scaled assuming a linear dependence on hydrogen density.
 
    .. [#] The exception is if the first electron density is tabulated for zero metallicity. In that case, a linear interpolation in metallicity is always used between zero and the first non-zero tabulated metallicity.
    </description>
+   <stateStorable>
+    <!-- Not stored: chemicalDensitiesPrevious - the memoized chemical densities are not state-storable. -->
+    <!-- Reset on restore: temperatureChemicalPrevious, metallicityChemicalPrevious - the key for those memoized densities, reset
+         so that they are recomputed after a restore rather than taken from the unrestored memo. -->
+    <restoreTo variables="temperatureChemicalPrevious, metallicityChemicalPrevious" state="-1.0d0"/>
+    <exclude variables="chemicalDensitiesPrevious"/>
+   </stateStorable>
    <runTimeFileDependencies paths="fileName"/>
   </chemicalState>
   !!]
@@ -152,7 +170,8 @@
           &                                                                             electronDensitySlopePrevious     , metallicitySlopePrevious   , &
           &                                                                             temperatureSlopePrevious         , metallicityChemicalPrevious, &
           &                                                                             temperatureChemicalPrevious      , hMetallicityPrevious       , &
-          &                                                                             hTemperaturePrevious
+          &                                                                             hTemperaturePrevious             , metallicityFactorsPrevious , &
+          &                                                                             temperatureFactorsPrevious
      integer         (c_size_t                        )                              :: iMetallicityPrevious             , iTemperaturePrevious
      type            (chemicalAbundances              )                              :: chemicalDensitiesPrevious
      double precision                                  , allocatable, dimension(:  ) :: metallicities                    , temperatures
@@ -260,7 +279,8 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation
 
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. Densities relative to hydrogen are bounded, so are not extrapolated as power laws -
+    ! "extrapolate" is treated as "fix".
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
@@ -337,24 +357,21 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation, numberDensityHydrogen
 
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. The electron density is held fixed beyond the table ("extrapolate" is treated as "fix"),
+    ! so its slope is zero there.
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
-       case (extrapolationTypeZero%ID,extrapolationTypeFix%ID)
+       case (extrapolationTypeZero%ID,extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
           cieFileElectronDensityTemperatureLogSlope=0.0d0
           return
-       case (extrapolationTypeExtrapolate%ID)
-          temperatureUse=self%temperatureMinimum
        end select
     end if
     if (temperatureUse > self%temperatureMaximum) then
        select case (self%extrapolateTemperatureHigh%ID)
-       case (extrapolationTypeZero%ID,extrapolationTypeFix%ID)
+       case (extrapolationTypeZero%ID,extrapolationTypeFix%ID,extrapolationTypeExtrapolate%ID)
           cieFileElectronDensityTemperatureLogSlope=0.0d0
           return
-       case (extrapolationTypeExtrapolate%ID)
-          temperatureUse=self%temperatureMaximum
        end select
     end if
     ! Handle out of range metallicities.
@@ -455,7 +472,8 @@ contains
          &                                                   metallicityUse       , temperatureUse
     !$GLC attributes unused :: radiation
 
-    ! Handle out of range temperatures.
+    ! Handle out of range temperatures. Densities relative to hydrogen are bounded, so are not extrapolated as power laws -
+    ! "extrapolate" is treated as "fix".
     temperatureUse=temperature
     if (temperatureUse < self%temperatureMinimum) then
        select case (self%extrapolateTemperatureLow%ID)
@@ -549,23 +567,24 @@ contains
     double precision                                      :: metallicityUse, temperatureUse
 
     ! Get interpolation in temperature.
-    if (temperature /= self%temperaturePrevious) then
+    if (temperature /= self%temperatureFactorsPrevious) then
        temperatureUse=temperature
        if (self%logarithmicTable) temperatureUse=log(temperatureUse)
-       self%iTemperaturePrevious=max(                                                         &
-            &                        min(                                                     &
-            &                            self%interpolatorTemperature%locate(temperatureUse), &
-            &                            self%temperatureCount-1                              &
-            &                           )                                                   , &
-            &                            1                                                    &
-            &                       )
-       self%hTemperaturePrevious=+(     temperatureUse                             -self%temperatures(self%iTemperaturePrevious)) &
-            &                    /(self%temperatures  (self%iTemperaturePrevious+1)-self%temperatures(self%iTemperaturePrevious))
+       self%iTemperaturePrevious      =max(                                                         &
+            &                              min(                                                     &
+            &                                  self%interpolatorTemperature%locate(temperatureUse), &
+            &                                  self%temperatureCount-1                              &
+            &                                 )                                                   , &
+            &                                  1                                                    &
+            &                             )
+       self%hTemperaturePrevious      =+(     temperatureUse                             -self%temperatures(self%iTemperaturePrevious)) &
+            &                          /(self%temperatures  (self%iTemperaturePrevious+1)-self%temperatures(self%iTemperaturePrevious))
+       self%temperatureFactorsPrevious=       temperature
     end if
     iTemperature=self%iTemperaturePrevious
     hTemperature=self%hTemperaturePrevious
     ! Get interpolation in metallicity.
-    if (metallicity /= self%metallicityPrevious) then
+    if (metallicity /= self%metallicityFactorsPrevious) then
        metallicityUse=max(metallicity,0.0d0)
        if     (                                               &
             &                    self%firstMetallicityIsZero  &
@@ -587,6 +606,7 @@ contains
           self%hMetallicityPrevious=+(     metallicityUse                             -self%metallicities(self%iMetallicityPrevious)) &
                &                    /(self%metallicities (self%iMetallicityPrevious+1)-self%metallicities(self%iMetallicityPrevious))
        end if
+       self%metallicityFactorsPrevious=metallicity
     end if
     iMetallicity=self%iMetallicityPrevious
     hMetallicity=self%hMetallicityPrevious
@@ -756,5 +776,8 @@ contains
     else
        self%atomicHydrogenCationChemicalIndex=-1
     end if
+    ! Reset the memoized interpolating factors, which refer to any previously read table.
+    self%temperatureFactorsPrevious=-1.0d0
+    self%metallicityFactorsPrevious=-1.0d0
     return
   end subroutine cieFileReadFile

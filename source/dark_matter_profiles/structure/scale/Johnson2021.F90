@@ -39,7 +39,6 @@
      private
      integer         (kind_int8)                            :: uniqueID
      double precision           , allocatable, dimension(:) :: radiusOffsetLogarithmic
-     type            (branch   ), pointer                   :: next                    => null()
   end type branch
 
   !![
@@ -63,9 +62,21 @@
 
        M_{\mathrm unres} = M - \sum_{i=0}^N M_i.
 
-    This mass will be accreted in halos spanning a range of masses below the unresolved mass scale, :math:`M_\mathrm{unres}`. We assume the mass function of these unresolved halos follows a power-law, :math:`n(M) \propto M^\delta`, with :math:`\delta = -1.9`. We further assume that the mean orbit energy of an unresolved halo is simply proportional to :math:`M` (i.e. the distribution of orbital parameters is independent of mass), and that the internal energy of an unresolved halo scales as :math:`E_\mathrm{int} \propto M^{5/3+\epsilon}` where the :math:`5/3` exponent is the expected scaling for halos assuming a self-similar structure, and :math:`\epsilon = -0.02` accounts for the non-self-similarity (e.g. that concentration is a function of mass) and was estimated for typical CDM halos.
+    This mass will be accreted in halos spanning a range of masses below the mass scale :math:`M_\mathrm{u} =
+    \min(M_\mathrm{res},M_\mathrm{unres})`, where :math:`M_\mathrm{res}` is the mass resolution of the merger tree: no unresolved
+    halo can be more massive than either the resolution limit or the total unresolved mass. We assume the mass function of these
+    unresolved halos follows a power-law, :math:`n(M) \propto M^\delta`, with :math:`\delta = -1.9`. We further assume that the
+    mean orbit energy of an unresolved halo is simply proportional to :math:`M` (i.e. the distribution of orbital parameters is
+    independent of mass), and that the internal energy of an unresolved halo scales as :math:`E_\mathrm{int} \propto
+    M^{5/3+\epsilon}` where the :math:`5/3` exponent is the expected scaling for halos assuming a self-similar structure, and
+    :math:`\epsilon = -0.02` accounts for the non-self-similarity (e.g. that concentration is a function of mass) and was
+    estimated for typical CDM halos.
 
-    The mean energy (orbital or internal) per unit mass of unresolved halos is then found by averaging these scalings over the mass function. Dividing these by the energy of an unresolved halo of mass :math:`M_\mathrm{unres}` then gives a correction factor that can be applied to the energy computed for halos of :math:`M_\mathrm{res}` to account for the spectrum of unresolved halo masses. That is, for an energy that scales as :math:`x^p` where :math:`x = M/M_0`, the correction factor is:
+    The mean energy (orbital or internal) per unit mass of unresolved halos is then found by averaging these scalings over the
+    mass function. Dividing these by the energy of an unresolved halo of mass :math:`M_\mathrm{u}` then gives a correction factor
+    that can be applied to the energy computed for halos of mass :math:`M_\mathrm{u}` to account for the spectrum of unresolved
+    halo masses. That is, for an energy that scales as :math:`x^p` where :math:`x = M/M_0`, :math:`M_0` is the mass of the primary
+    progenitor, and :math:`x_\mathrm{unres} = M_\mathrm{u}/M_0`, the correction factor is:
 
     .. math::
 
@@ -89,7 +100,11 @@
 
        f_\mathrm{orb} = \frac{1}{2} \left( 1 + \frac{a(t_0)}{a(t)} \left[\frac{M}{M_0}\right]^{2/3} \right).
 
-    We next estimate the mean and root-variance, :math:`\bar{E}_\mathrm{unres}` and :math:`\sigma_\mathrm{unres}`, respectively, of the energy of a halo of mass :math:`M_\mathrm{unres}` via a Monte Carlo approach. We generate :math:`N_\mathrm{MC}=`\ ``[countSampleEnergyUnresolved]`` such halos, each with scale radii set using the fall-back :galacticus-class:`darkMatterHaloScaleClass` object with an added scatter of :math:`\sigma^\prime=`\ ``[scatter]`` dex, and a randomly selected orbit. For each such halo, the energy is computed as
+    We next estimate the mean and root-variance, :math:`\bar{E}_\mathrm{unres}` and :math:`\sigma_\mathrm{unres}`, respectively,
+    of the energy of a halo of mass :math:`M_\mathrm{u}` via a Monte Carlo approach. We generate :math:`N_\mathrm{MC}=`\
+    ``[countSampleEnergyUnresolved]`` such halos, each with scale radii set using the fall-back
+    :galacticus-class:`darkMatterProfileScaleRadiusClass` object (``[darkMatterProfileScaleRadius]``) with an added scatter of
+    :math:`\sigma^\prime=`\ ``[scatter]`` dex, and a randomly selected orbit. For each such halo, the energy is computed as
 
     .. math::
 
@@ -123,14 +138,25 @@
 
     where :math:`\sigma_\mathrm{e}=`\ ``[scatterExcess]`` accounts for scatter missed by this model.
 
-    The scale radius which corresponds to this energy is then solved for. If the total energy is found to be positive the
-    model has failed (no bound profile corresponds to a positive energy), and the scale radius of the primary progenitor is
-    used unchanged. The number of nodes for which this occurs, as a fraction of those to which the energy model was applied,
-    is reported at the end of the run by ``Johnson2021_Statistics``. The rate of such failures is a function
-    of both mass resolution and power spectrum, so it should be monitored when calibrating this model: it is a bias in
-    precisely the regime of interest.
+    The scale radius which corresponds to this energy is then solved for. If the total energy is found to be positive the model
+    has failed (no bound profile corresponds to a positive energy), and the scale radius of the primary progenitor is used
+    unchanged. The number of nodes for which this occurs, as a fraction of those to which the energy model was applied, is
+    reported at the end of the run by ``Johnson2021_Statistics``. The counts are totals over the whole run, and are never reset:
+    in a task which evaluates many models within one process (such as ``posteriorSample`` with ``galaxyPopulation`` likelihoods)
+    the report is a single total over all of them, and in an MPI run each process reports its own counts. The rate of such
+    failures is a function of both mass resolution and power spectrum, so it should be monitored when calibrating this model: it
+    is a bias in precisely the regime of interest.
 
-    For halos with mass less than :math:`f_\mathrm{res} M_\mathrm{res}`, where :math:`f_\mathrm{res}=`\ ``[factorMassResolution]`` and :math:`M_\mathrm{res}` is the mass resolution of the merger tree, and for any halo which has no progenitors (a leaf node), the scale radius is instead computed using an alternative method\ [#]_. In these cases, the entire extent of the branch for which this criterion applies is first determined. Each halo in this sub-branch is first assigned a scale radius from a fall-back :galacticus-class:`darkMatterHaloScaleClass` object which should be configured to return a *scatter-free* scale radius for halos of given mass and redshift\ [#]_ Then, a correlated set of random, log-normal deviates are applied to the scale radii of these nodes. That is, the scale radius of the :math:`i^\mathrm{th}` node in such a sub-branch will be :math:`r_\mathrm{s} = \bar{r}_{\mathrm{s}, i} 10^{x_i}` where :math:`x_i` is a normally-distributed random variate with mean zero and dispersion :math:`\sigma^\prime=`\ ``[scatter]``. The deviates :math:`x_i` are assumed to be correlated with correlation matrix:
+    For halos with mass less than :math:`f_\mathrm{res} M_\mathrm{res}`, where :math:`f_\mathrm{res}=`\ ``[factorMassResolution]``
+    and :math:`M_\mathrm{res}` is the mass resolution of the merger tree, and for any halo which has no progenitors (a leaf node),
+    the scale radius is instead computed using an alternative method\ [#]_. In these cases, the entire extent of the branch for
+    which this criterion applies is first determined. Each halo in this sub-branch is first assigned a scale radius from a
+    fall-back :galacticus-class:`darkMatterProfileScaleRadiusClass` object (``[darkMatterProfileScaleRadius]``) which should be
+    configured to return a *scatter-free* scale radius for halos of given mass and redshift\ [#]_ Then, a correlated set of
+    random, log-normal deviates are applied to the scale radii of these nodes. That is, the scale radius of the
+    :math:`i^\mathrm{th}` node in such a sub-branch will be :math:`r_\mathrm{s} = \bar{r}_{\mathrm{s}, i} 10^{x_i}` where
+    :math:`x_i` is a normally-distributed random variate with mean zero and dispersion :math:`\sigma^\prime=`\ ``[scatter]``. The
+    deviates :math:`x_i` are assumed to be correlated with correlation matrix:
 
     .. math::
 
@@ -142,6 +168,10 @@
     .. [#] As scatter will be added directly by the present class.
     .. [#] These values were found by fitting to results from this class.
     </description>
+    <stateStorable>
+     <!-- Not stored: branches, indexForestBranches - radius offsets cached for sub-branches of the forest currently being processed. -->
+     <exclude variables="branches, indexForestBranches"/>
+    </stateStorable>
   </darkMatterProfileScaleRadius>
   !!]
   type, extends(darkMatterProfileScaleRadiusClass) :: darkMatterProfileScaleRadiusJohnson2021
@@ -149,23 +179,24 @@
      A dark matter profile scale radius class that assigns dark matter profile scale radii using the energy-based model of :cite:t:`johnson_random_2021`.
      !!}
      private
-     class           (cosmologyFunctionsClass          ), pointer :: cosmologyFunctions_           => null()
-     class           (criticalOverdensityClass         ), pointer :: criticalOverdensity_          => null()
-     class           (cosmologicalMassVarianceClass    ), pointer :: cosmologicalMassVariance_     => null()
-     class           (darkMatterProfileScaleRadiusClass), pointer :: darkMatterProfileScaleRadius_ => null()
-     class           (darkMatterHaloScaleClass         ), pointer :: darkMatterHaloScale_          => null()
-     class           (darkMatterProfileDMOClass        ), pointer :: darkMatterProfileDMO_         => null()
-     class           (virialOrbitClass                 ), pointer :: virialOrbit_                  => null()
-     class           (mergerTreeMassResolutionClass    ), pointer :: mergerTreeMassResolution_     => null()
-     type            (branch                           ), pointer :: branches                      => null()
-     double precision                                             :: massExponent                           , energyBoost                 , &
-          &                                                          unresolvedEnergy                       , factorMassResolution        , &
-          &                                                          scatter                                , scatterExcess               , &
-          &                                                          peakHeightExponent                     , correlationRateDecay        , &
-          &                                                          correlationExponent                    , massFunctionSlopeLogarithmic
-     integer                                                      :: countSampleEnergyUnresolved
-     logical                                                      :: mainBranchOnly                         , applySubsamplingWeights     , &
-          &                                                          acceptUnboundOrbits                    , includeUnresolvedVariance
+     class           (cosmologyFunctionsClass          ), pointer                   :: cosmologyFunctions_           => null()
+     class           (criticalOverdensityClass         ), pointer                   :: criticalOverdensity_          => null()
+     class           (cosmologicalMassVarianceClass    ), pointer                   :: cosmologicalMassVariance_     => null()
+     class           (darkMatterProfileScaleRadiusClass), pointer                   :: darkMatterProfileScaleRadius_ => null()
+     class           (darkMatterHaloScaleClass         ), pointer                   :: darkMatterHaloScale_          => null()
+     class           (darkMatterProfileDMOClass        ), pointer                   :: darkMatterProfileDMO_         => null()
+     class           (virialOrbitClass                 ), pointer                   :: virialOrbit_                  => null()
+     class           (mergerTreeMassResolutionClass    ), pointer                   :: mergerTreeMassResolution_     => null()
+     type            (branch                           ), allocatable, dimension(:) :: branches
+     integer         (kind_int8                        )                            :: indexForestBranches           =  -huge(0_kind_int8)
+     double precision                                                               :: massExponent                                       , energyBoost                 , &
+          &                                                                            unresolvedEnergy                                   , factorMassResolution        , &
+          &                                                                            scatter                                            , scatterExcess               , &
+          &                                                                            peakHeightExponent                                 , correlationRateDecay        , &
+          &                                                                            correlationExponent                                , massFunctionSlopeLogarithmic
+     integer                                                                        :: countSampleEnergyUnresolved
+     logical                                                                        :: mainBranchOnly                                     , applySubsamplingWeights     , &
+          &                                                                            acceptUnboundOrbits                                , includeUnresolvedVariance
    contains
      final     ::           darkMatterProfileScaleJohnson2021Destructor
      procedure :: radius => darkMatterProfileScaleJohnson2021Radius
@@ -436,36 +467,38 @@ contains
     implicit none
     class           (darkMatterProfileScaleRadiusJohnson2021), intent(inout) , target      :: self
     type            (treeNode                               ), intent(inout) , target      :: node
-    type            (treeNode                               )                , pointer     :: nodeChild                                       , nodeSibling                     , &
-         &                                                                                    nodeUnresolved                                  , nodeSiblingLast                 , &
+    type            (treeNode                               )                , pointer     :: nodeChild                                       , nodeSibling                      , &
+         &                                                                                    nodeUnresolved                                  , nodeSiblingLast                  , &
          &                                                                                    nodeBranchTip
-    class           (nodeComponentBasic                     )                , pointer     :: basicChild                                      , basicSibling                    , &
+    class           (nodeComponentBasic                     )                , pointer     :: basicChild                                      , basicSibling                     , &
          &                                                                                    basic                                           , basicUnresolved
-    class           (nodeComponentDarkMatterProfile         )                , pointer     :: darkMatterProfile                               , darkMatterProfileSibling        , &
+    class           (nodeComponentDarkMatterProfile         )                , pointer     :: darkMatterProfile                               , darkMatterProfileSibling         , &
          &                                                                                    darkMatterProfileChild                          , darkMatterProfileUnresolved
     class           (nodeComponentSatellite                 )                , pointer     :: satelliteSibling                                , satelliteUnresolved
     class           (massDistributionClass                  )                , pointer     :: massDistribution_
-    type            (branch                                 )                , pointer     :: branch_                                         , branchLast
+    type            (branch                                 ), dimension(:  ), allocatable :: branchesTemporary
     double precision                                         , dimension(:  ), allocatable :: massLogarithmic                                 , deviates
     double precision                                         , dimension(:,:), allocatable :: covarianceNodes                                 , cholesky
     logical                                                  , dimension(:  ), allocatable :: independent
     double precision                                                         , parameter   :: energyInternalFormFactorSlopeLogarithmic=-0.02d0
     double precision                                                         , parameter   :: scatterFractionalMaximum                =+5.00d0
-    logical                                                                                :: haveBranch
-    integer         (c_size_t                               )                              :: countNodes                                     , indexAlongBranch                 , &
+    logical                                                                                :: independentMass
+    integer                                                                                :: iBranch                                         , countBranches
+    integer         (kind_int8                              )                              :: indexForest
+    integer         (c_size_t                               )                              :: countNodes                                      , indexAlongBranch                 , &
          &                                                                                    countNodesUniqueMasses
-    integer         (kind_int8                              )                              :: indexBranch                                    , i                                , &
-         &                                                                                    j                                              , ii                               , &
+    integer         (kind_int8                              )                              :: indexBranch                                     , i                                , &
+         &                                                                                    j                                               , ii                               , &
          &                                                                                    jj
-    double precision                                                                       :: energyOrbital                                  , massRatio                        , &
-         &                                                                                    radiusScaleChild                               , radiusScaleOriginal              , &
-         &                                                                                    massUnresolved                                 , radiusVirial                     , &
-         &                                                                                    radiusScaleUnresolved                          , massResolution                   , &
-         &                                                                                    energyOrbitalSubresolutionFactor               , energyInternalSubresolutionFactor, &
-         &                                                                                    energyMean                                     , energyScatter                    , &
-         &                                                                                    factorGrowthOrbital                            , factorGrowthInternal             , &
-         &                                                                                    energySample                                   , peakHeight                       , &
-         &                                                                                    energyVariance                                 , weightSubsampling
+    double precision                                                                       :: energyOrbital                                   , massRatio                        , &
+         &                                                                                    radiusScaleChild                                , radiusScaleOriginal              , &
+         &                                                                                    massUnresolved                                  , radiusVirial                     , &
+         &                                                                                    radiusScaleUnresolved                           , massResolution                   , &
+         &                                                                                    energyOrbitalSubresolutionFactor                , energyInternalSubresolutionFactor, &
+         &                                                                                    energyMean                                      , energyScatter                    , &
+         &                                                                                    factorGrowthOrbital                             , factorGrowthInternal             , &
+         &                                                                                    energySample                                    , peakHeight                       , &
+         &                                                                                    energyVariance                                  , weightSubsampling
     type            (rootFinder                             ), save                        :: finder
     logical                                                  , save                        :: finderConstructed                       =.false.
     !$omp threadprivate(finder,finderConstructed)
@@ -518,20 +551,18 @@ contains
        ! Walk up the branch to find its extent.
        countNodes =  indexAlongBranch-1_c_size_t
        nodeChild  => node
-       basicChild => nodeChild%basic()
-       do while (                                                                &
-            &     associated(nodeChild)                                          &
-            &    .and.                                                           &
-            &     (                                                              &
-            &       basicChild%mass() < self%factorMassResolution*massResolution &
-            &      .or.                                                          &
-            &       (self%mainBranchOnly .and. .not.node%isOnMainBranch())       &
-            &     )                                                              &
-            &   )
+       do while (associated(nodeChild))
+          ! The conditions are tested in separate statements, as Fortran does not guarantee short-circuit evaluation of logical
+          ! operators.
+          basicChild => nodeChild%basic()
+          if     (                                                                     &
+               &         basicChild%mass() >= self%factorMassResolution*massResolution &
+               &  .and.                                                                &
+               &   .not.(self%mainBranchOnly .and. .not.node%isOnMainBranch())         &
+               & ) exit
           countNodes=countNodes+1_c_size_t
           if (nodeChild%isPrimaryProgenitor()) then
-             nodeChild  => nodeChild%parent
-             basicChild => nodeChild%basic ()
+             nodeChild => nodeChild%parent
           else
              nodeChild => null()
           end if
@@ -540,13 +571,29 @@ contains
           ! With only a single node we can do simple sampling.
           radiusScale=self%darkMatterProfileScaleRadius_%radius(node)*10.0d0**(self%scatter*node%hostTree%randomNumberGenerator_%standardNormalSample())
        else
+          ! Radius offsets are cached only for sub-branches of the forest currently being processed. Offsets for a sub-branch are
+          ! normally discarded once its final node has been processed, but that node may never be passed to this function (for
+          ! example, if the scale radius is not recomputed for every node). Discard any offsets remaining from earlier forests so
+          ! that they do not accumulate.
+          if (associated(node%hostTree%firstTree)) then
+             indexForest=node%hostTree%firstTree%index
+          else
+             indexForest=node%hostTree          %index
+          end if
+          if (indexForest /= self%indexForestBranches) then
+             if (allocated(self%branches)) deallocate(self%branches)
+             self%indexForestBranches=indexForest
+          end if
+          if (.not.allocated(self%branches)) allocate(self%branches(0))
           ! Check if we have already computed radius offsets for this branch.
-          branch_ => self%branches
-          do while (associated(branch_) .and. branch_%uniqueID /= indexBranch)
-             branch_ => branch_%next
+          iBranch=0
+          do i=1,size(self%branches)
+             if (self%branches(i)%uniqueID == indexBranch) then
+                iBranch=int(i)
+                exit
+             end if
           end do
-          haveBranch=associated(branch_) .and. branch_%uniqueID == indexBranch
-          if (.not.haveBranch) then
+          if (iBranch == 0) then
              ! We have not - compute offsets for the entire branch now. Begin by construct the covariance matrix.
              allocate(massLogarithmic(countNodes))
              allocate(independent    (countNodes))
@@ -556,9 +603,13 @@ contains
                 basicChild         =>       nodeChild %basic ()
                 massLogarithmic(i) =  log10(basicChild%mass  ())
                 nodeChild          =>       nodeChild %parent
-                independent    (i) =                   i  == 1                    &
-                     &                .or.                                        &
-                     &                 massLogarithmic(i) >  massLogarithmic(i-1)
+                ! Tested in separate statements, as Fortran does not guarantee short-circuit evaluation of logical operators.
+                if (i == 1) then
+                   independentMass=.true.
+                else
+                   independentMass=massLogarithmic(i) > massLogarithmic(i-1)
+                end if
+                independent    (i) =  independentMass
                 if (independent(i)) countNodesUniqueMasses=+countNodesUniqueMasses &
                      &                                     +1_c_size_t
              end do
@@ -585,52 +636,50 @@ contains
                 end do
              end do
              ! Create a new branch to store this set of offsets.
-             allocate(branch_)
-             branch_%uniqueID =  indexBranch
-             branch_%next     => null()
-             allocate(branch_%radiusOffsetLogarithmic(countNodes))
+             countBranches=size(self%branches)
+             call move_alloc(self%branches,branchesTemporary)
+             allocate(self%branches(countBranches+1))
+             do i=1,countBranches
+                self%branches(i)%uniqueID=branchesTemporary(i)%uniqueID
+                call move_alloc(branchesTemporary(i)%radiusOffsetLogarithmic,self%branches(i)%radiusOffsetLogarithmic)
+             end do
+             deallocate(branchesTemporary)
+             iBranch                         =countBranches+1
+             self%branches(iBranch)%uniqueID =indexBranch
+             allocate(self%branches(iBranch)%radiusOffsetLogarithmic(countNodes))
              ! Generate random deviates for scale radii.
              cholesky_                      =covarianceNodes
              call cholesky_%choleskyDecomposition()
              cholesky                       =cholesky_
-             branch_%radiusOffsetLogarithmic=0.0d0
-             ii                             =0_c_size_t
+             self%branches(iBranch)%radiusOffsetLogarithmic=0.0d0
+             ii                                            =0_c_size_t
              do i=1,countNodes
                 if (independent(i)) ii=ii+1_c_size_t
                 jj=0_c_size_t
                 do j=1,i
                    if (.not.independent(j)) cycle
                    jj=jj+1_c_size_t
-                   branch_%radiusOffsetLogarithmic(i)=+branch_ %radiusOffsetLogarithmic(i    ) &
-                        &                             +cholesky                        (ii,jj) &
-                        &                             *deviates                        (   jj)
+                   self%branches(iBranch)%radiusOffsetLogarithmic(i)=+self%branches(iBranch)%radiusOffsetLogarithmic(i    ) &
+                        &                                            +cholesky                                     (ii,jj) &
+                        &                                            *deviates                                     (   jj)
                 end do
              end do
-             ! Store the branch.
-             if (associated(self%branches)) then
-                branchLast => self%branches
-                do while (associated(branchLast%next))
-                   branchLast => branchLast%next
-                end do
-                branchLast%next => branch_
-             else
-                self%branches => branch_
-             end if
           end if
           ! Set the radius for this node.
-          radiusScale=self%darkMatterProfileScaleRadius_%radius(node)*10.0d0**branch_%radiusOffsetLogarithmic(indexAlongBranch)
+          radiusScale=self%darkMatterProfileScaleRadius_%radius(node)*10.0d0**self%branches(iBranch)%radiusOffsetLogarithmic(indexAlongBranch)
           ! Remove the branch if we have reached the end of it.
           if (indexAlongBranch == countNodes) then
-             if (associated(self%branches,branch_)) then
-                self%branches => branch_%next
-             else
-                branchLast => self%branches
-                do while (.not.associated(branchLast%next,branch_))
-                   branchLast => branchLast%next
-                end do
-                branchLast%next => branch_%next
-             end if
-             deallocate(branch_)
+             countBranches=size(self%branches)
+             call move_alloc(self%branches,branchesTemporary)
+             allocate(self%branches(countBranches-1))
+             j=0
+             do i=1,countBranches
+                if (i == iBranch) cycle
+                j=j+1
+                self%branches(j)%uniqueID=branchesTemporary(i)%uniqueID
+                call move_alloc(branchesTemporary(i)%radiusOffsetLogarithmic,self%branches(j)%radiusOffsetLogarithmic)
+             end do
+             deallocate(branchesTemporary)
           end if
        end if
     else

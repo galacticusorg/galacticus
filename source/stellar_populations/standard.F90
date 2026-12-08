@@ -96,7 +96,11 @@
          &lt;ageEffective value="13.8"/&gt;
        &lt;/stellarPopulation&gt;
 
-    In this approximation: recycling and the yields of isolated stars are computed assuming that all stars with mass greater than ``massLongLived`` evolve instantaneously and that less massive stars never evolve; the yield from Type Ia supernovae is computed for a population of age ``ageEffective``; energy input (from stellar winds and supernovae) is computed assuming that stars with mass greater than ``massLongLived`` instantaneously reach an age of ``ageEffective``, while less massive stars contribute nothing; and all populations are treated as having Solar metallicity.
+    In this approximation: recycling and the yields of isolated stars are computed assuming that all stars with mass greater than
+    ``massLongLived`` evolve instantaneously and that less massive stars never evolve; the yield from, and mass returned by, Type
+    Ia supernovae are computed for a population of age ``ageEffective``; energy input (from stellar winds and supernovae) is
+    computed assuming that stars with mass greater than ``massLongLived`` instantaneously reach an age of ``ageEffective``, while
+    less massive stars contribute nothing; and all populations are treated as having Solar metallicity.
 
     Separately, the recycled fraction and metal yield of a population in the instantaneous approximation (as returned by the ``recycledFractionInstantaneous`` and ``yieldInstantaneous`` methods, used, for example, by :galacticus-class:`posteriorSampleLikelihoodSEDFit`) can be specified directly:
 
@@ -110,6 +114,11 @@
 
     If they are not specified, they are computed by integrating the recycling and yield rates of a Solar metallicity population up to an age of ``ageEffective``. These parameters do not change the recycling and yield rates themselves, which are always computed as described above.
     </description>
+   <stateStorable>
+    <!-- Not stored: recycleFraction, energyOutput, yield - tables built on demand, and each records whether it has been built, so
+         a restored object rebuilds them when needed. -->
+    <exclude variables="recycleFraction, energyOutput, yield"/>
+   </stateStorable>
   </stellarPopulation>
   !!]
   type, extends(stellarPopulationClass) :: stellarPopulationStandard
@@ -463,7 +472,7 @@ contains
     use            :: Display                         , only : displayCounter                   , displayCounterClear , displayIndent, displayUnindent, &
           &                                                    verbosityLevelWorking            , displayMessage
     use            :: File_Utilities                  , only : Directory_Make                   , File_Exists         , File_Lock    , File_Path      , &
-          &                                                    File_Unlock                      , lockDescriptor
+          &                                                    File_Unlock                      , lockDescriptor      , File_Remove
     use            :: Error                           , only : Error_Report
     use            :: Input_Paths                     , only : inputPath                        , pathTypeDataDynamic
     use            :: HDF5_Access                     , only : hdf5Access
@@ -513,11 +522,20 @@ contains
           hdf5FormatScope: block
             type(hdf5File  ) :: file
             file=hdf5File(fileName,readOnly=.true.)
-            call file%readAttribute('fileFormat',fileFormat)
+            if (file%hasAttribute('fileFormat')) then
+               call file%readAttribute('fileFormat',fileFormat)
+            else
+               fileFormat=-1
+            end if
+            ! A file lacking the property is treated as stale. (Earlier versions created the file before tabulating the
+            ! property, so left such a file if the run was interrupted during tabulation.)
+            if (.not.file%hasDataset(char(property%label))) fileFormat=-1
           end block hdf5FormatScope
           !$ call hdf5Access%unset()
           if (fileFormat /= fileFormatCurrent) then
+             ! The file is stale or incomplete - remove it so that it will be rebuilt.
              makeFile=.true.
+             call File_Remove(fileName)
              call displayUnindent('done',verbosityLevelWorking)
           end if
        else
@@ -542,27 +560,6 @@ contains
           property%metallicity(1                              )=0.0d0
           property%metallicity(2:tableMetallicityCount)=Make_Range(tableMetallicityMinimum,tableMetallicityMaximum,tableMetallicityCount-1,rangeType=rangeTypeLogarithmic)
           property%age                                 =Make_Range(tableAgeMinimum        ,tableAgeMaximum        ,tableAgeCount          ,rangeType=rangeTypeLogarithmic)
-          ! Open file to output the data to.
-          descriptor=inputParameters()
-          call self%descriptor(descriptor,includeClass=.true.)
-          descriptorString=descriptor%serializeToString()
-          call descriptor%destroy()
-          !$ call hdf5Access%set()
-          hdfWriteScope: block
-            type(hdf5File   ) :: file
-            type(hdf5Dataset) :: dataset
-            file=hdf5File(fileName)
-            call file   %writeAttribute(fileFormatCurrent                                                        ,'fileFormat'                         )
-            call file   %writeAttribute(char(property%label           )                                          ,'description'                        )
-            call file   %writeAttribute('Computed by Galacticus'                                                 ,'source'                             )
-            call file   %writeAttribute(char(Formatted_Date_and_Time())                                          ,'date'                               )
-            call file   %writeAttribute(char(descriptorString         )                                          ,'parameters'                         )
-            call file   %writeDataset  (property%age                                                             ,'age'        ,datasetReturned=dataset)
-            call dataset%writeAttribute('Age of the stellar population in Gyr'                                   ,'description'                        )
-            call file   %writeDataset  (property%metallicity                                                     ,'metallicity',datasetReturned=dataset)
-            call dataset%writeAttribute('Metallicity (fractional mass of total metals) of the stellar population','description'                        )
-          end block hdfWriteScope
-          !$ call hdf5Access%unset()
           ! Loop over ages and metallicities and compute the property.
           call displayIndent('Tabulating property: '//char(property%label),verbosityLevelWorking)
           call displayCounter(0,.true.,verbosityLevelWorking)
@@ -571,7 +568,7 @@ contains
           loopCount                  =   0
           self_                      =>  self
           instantaneousApproximation =   property%instantaneousApproximation
-          !$omp parallel private (iAge,iMetallicity,progressMessage,minimumMass,maximumMass,integrator_) copyin(self_,indexElement_)
+          !$omp parallel private (iAge,iMetallicity,progressMessage,minimumMass,maximumMass,integrator_) copyin(self_,indexElement_,instantaneousApproximation)
           allocate(stellarAstrophysics_,mold=self%stellarAstrophysics_)
           allocate(initialMassFunction_,mold=self%initialMassFunction_)
           allocate(stellarFeedback_    ,mold=self%stellarFeedback_    )
@@ -637,12 +634,28 @@ contains
           end do
           call displayCounterClear(           verbosityLevelWorking)
           call displayUnindent    ('finished',verbosityLevelWorking)
+          ! Write the tabulation to file. Everything is written only once the tabulation is complete, so that a run interrupted
+          ! during tabulation leaves no file.
+          descriptor=inputParameters()
+          call self%descriptor(descriptor,includeClass=.true.)
+          descriptorString=descriptor%serializeToString()
+          call descriptor%destroy()
           !$ call hdf5Access%set()
-          hdf5PropertyScope: block
-            type(hdf5File  ) :: file
+          hdfWriteScope: block
+            type(hdf5File   ) :: file
+            type(hdf5Dataset) :: dataset
             file=hdf5File(fileName)
-            call file%writeDataset(property%property,char(property%label))
-          end block hdf5PropertyScope
+            call file   %writeAttribute(fileFormatCurrent                                                        ,'fileFormat'                                )
+            call file   %writeAttribute(char(property%label           )                                          ,'description'                               )
+            call file   %writeAttribute('Computed by Galacticus'                                                 ,'source'                                    )
+            call file   %writeAttribute(char(Formatted_Date_and_Time())                                          ,'date'                                      )
+            call file   %writeAttribute(char(descriptorString         )                                          ,'parameters'                                )
+            call file   %writeDataset  (property%age                                                             ,'age'               ,datasetReturned=dataset)
+            call dataset%writeAttribute('Age of the stellar population in Gyr'                                   ,'description'                               )
+            call file   %writeDataset  (property%metallicity                                                     ,'metallicity'       ,datasetReturned=dataset)
+            call dataset%writeAttribute('Metallicity (fractional mass of total metals) of the stellar population','description'                               )
+            call file   %writeDataset  (property%property                                                        ,char(property%label)                        )
+          end block hdfWriteScope
           !$ call hdf5Access%unset()
           call displayMessage('Storing to file: '//fileName,verbosityLevelWorking)
        end if
@@ -700,17 +713,31 @@ contains
 
   double precision function standardIntegrandRecycledFraction(massInitial)
     !!{RST
-    Integrand used in evaluating recycled fractions.
+    Integrand used in evaluating recycled fractions. Includes the mass ejected by isolated stars, and the mass returned by Type
+    Ia supernovae (beyond that already counted as ejected by isolated stars).
     !!}
     implicit none
     double precision, intent(in   ) :: massInitial
+    double precision                :: sneIaLifetime
 
+    ! Include mass ejected by isolated stars.
     if (self_%starIsEvolved(massInitial,metallicity_,lifetime_)) then
        standardIntegrandRecycledFraction=+initialMassFunction_%phi        (massInitial             ) &
             &                            *stellarAstrophysics_%massEjected(massInitial,metallicity_)
     else
        standardIntegrandRecycledFraction=+0.0d0
     end if
+    ! Include mass returned by Type Ia supernovae.
+    if (self_%instantaneousRecyclingApproximation) then
+       ! In the instantaneous stellar evolution approximation use the effective age to compute the SNeIa mass returned.
+       sneIaLifetime=self_%ageEffective
+    else
+       ! In the standard calculation simply use the current age.
+       sneIaLifetime=lifetime_
+    end if
+    standardIntegrandRecycledFraction=+standardIntegrandRecycledFraction                                                             &
+         &                            +initialMassFunction_%phi        (                     massInitial                           ) &
+         &                            *supernovaeTypeIa_   %massEjected(initialMassFunction_,massInitial,sneIaLifetime,metallicity_)
     return
   end function standardIntegrandRecycledFraction
 

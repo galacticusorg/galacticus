@@ -48,6 +48,11 @@
    <description>
    A posterior sampling likelihood class which allows arbitrary modification of a base parameter object.
    </description>
+   <stateStorable>
+    <!-- Not stored: modelParametersActive_, modelParametersInactive_ - this class is not used by the evolveForests task, which is
+         the only task that stores and restores state. -->
+    <exclude variables="modelParametersActive_, modelParametersInactive_"/>
+   </stateStorable>
   </posteriorSampleLikelihood>
   !!]
   type, abstract, extends(posteriorSampleLikelihoodClass) :: posteriorSampleLikelihoodBaseParameters
@@ -427,6 +432,8 @@ contains
     end if
     if (report_ .and. self%reportState) call displayUnindent("")
     call self%parametersModel%parametersModel%reset()
+    ! Clear the facts recorded for this model, so that the next model (built from the same parameter document) starts afresh.
+    call self%parametersModel%parametersModel%modelFactsReset()
     ! Restore verbosity level.
     if (report_ .and. (self%reportFileName .or. self%reportState)) call displayVerbositySet(verbosityLevel)
     return

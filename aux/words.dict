@@ -73,6 +73,7 @@ Boylan
 Bruzual
 Bugzilla
 Buser
+Butland
 CAMB
 CCD
 CDF
@@ -122,11 +123,13 @@ Fortran90
 Fq
 Frenk
 Friedmann
+Fritsch
 GAMAnear
 GalacticEmu
 Galli
 Gan
 Gelman
+Genz
 Gian
 Gnedin
 Granato
@@ -372,6 +375,7 @@ config
 conformal
 continuua
 convolved
+coreutils
 convolving
 coronae
 correlator
@@ -433,6 +437,7 @@ discretized
 discretizing
 dispersions
 dissipational
+dissipative
 downloaders
 eV
 efficiencies
@@ -591,6 +596,7 @@ minimizers
 mises
 misordering
 moduletype
+monopole
 monotonicity
 monotonizing
 mpc
@@ -678,6 +684,7 @@ postprocessing
 postprocessor
 postprocessors
 preceeds
+precession
 precompiled
 precompute
 precomputed
@@ -746,6 +753,7 @@ retabulated
 retabulation
 rockstar
 rodrigues
+rollup
 rotationally
 roundoff
 runtime
@@ -783,6 +791,7 @@ stochastically
 storable
 subclasses
 subdirectory
+subdirectories
 subfile
 subforests
 subhalo
@@ -835,6 +844,7 @@ unbuffered
 unclustered
 uncommented
 uncontracted
+uncreated
 underflow
 underflowed
 underflows
@@ -880,6 +890,7 @@ unweight
 unweighted
 username
 uuid
+uutils
 valgrind
 validator
 variograms
@@ -1246,4 +1257,5 @@ misalignments
 quintic
 Heun
 subtree
+undamped
 Philox

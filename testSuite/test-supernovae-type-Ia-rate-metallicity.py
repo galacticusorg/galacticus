@@ -99,14 +99,29 @@ else:
     print(f"FAILED: exponents of -1/2 and +1/2 move the metals produced in the same direction "
           f"({ratio:.6f} and {ratioPositive:.6f}), so the sign of the scaling is wrong")
 
-# The stellar mass must be unaffected: the Type Ia rate does not feed back on star formation in these models, so
-# a change there would mean the decorator is perturbing something it should not.
+# Type Ia supernovae return the mass of their ejecta to the interstellar medium, so a change in their rate changes the gas
+# available for star formation, and so the stellar mass. With an exponent of zero the decorator must be transparent, so the
+# stellar mass must be reproduced exactly - which also checks that the mass returned is forwarded faithfully to the wrapped
+# class.
+massDifferenceNull = abs(models["nullDecorator"]["massStellar"]-models["undecorated"]["massStellar"]) \
+                     /models["undecorated"]["massStellar"]
+if massDifferenceNull < 1.0e-12:
+    print(f"SUCCESS: a zero exponent reproduces the stellar mass of the undecorated model (fractional difference {massDifferenceNull:.2e})")
+else:
+    print(f"FAILED: a zero exponent changes the stellar mass by a fractional {massDifferenceNull:.2e}, so the "
+          "decorator is not transparent when it should be")
+
+# With a non-zero exponent the stellar mass changes only through the mass returned by the extra Type Ia supernovae, which
+# is a small perturbation to the gas supply. Its fractional change must therefore be far smaller than that of the metals
+# (it is about 5 x 10^-4 of it in these models). A change comparable to that of the metals would mean the decorator is
+# perturbing something it should not.
 massDifference = abs(models["metallicity"]["massStellar"]-models["undecorated"]["massStellar"]) \
                  /models["undecorated"]["massStellar"]
-if massDifference < 1.0e-6:
-    print("SUCCESS: stellar mass is unaffected by the rate scaling")
+if massDifference < 1.0e-2*abs(ratio-1.0):
+    print(f"SUCCESS: stellar mass is only slightly affected by the rate scaling (fractional change {massDifference:.2e}, "
+          f"compared to {abs(ratio-1.0):.2e} for the metals)")
 else:
-    print(f"FAILED: stellar mass changed by a fractional {massDifference:.2e}, so the rate scaling is "
-          "perturbing more than the Type Ia yields")
+    print(f"FAILED: stellar mass changed by a fractional {massDifference:.2e}, compared to {abs(ratio-1.0):.2e} for "
+          "the metals, so the rate scaling is perturbing more than the Type Ia supernovae")
 
 sys.exit(0)

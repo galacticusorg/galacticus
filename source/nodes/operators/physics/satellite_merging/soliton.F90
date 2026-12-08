@@ -223,16 +223,31 @@ contains
        darkMatterProfileHost => nodeHost%darkMatterProfile()
        ! Get the satellite profile.
        darkMatterProfile     => node    %darkMatterProfile()
-       ! Skip the core merger if either halo is NFW-only.
+       ! Determine the soliton status of the progenitor halos.
        solitonStatusHost     =enumerationSolitonStatusType(darkMatterProfileHost%integerRank0MetaPropertyGet(self%solitonStatusID))
        solitonStatusSatellite=enumerationSolitonStatusType(darkMatterProfile    %integerRank0MetaPropertyGet(self%solitonStatusID))
-       if (solitonStatusHost      == solitonStatusNfwOnly) return
-       if (solitonStatusSatellite == solitonStatusNfwOnly) return
        ! Get the core masses of the progenitor halos.
        massCoreNormalHost     = darkMatterProfileHost%floatRank0MetaPropertyGet(self%massCoreNormalID)
        massCoreNormalSatellite= darkMatterProfile    %floatRank0MetaPropertyGet(self%massCoreNormalID)
        massCoreHost           = darkMatterProfileHost%floatRank0MetaPropertyGet(self%massCoreID      )
        massCoreSatellite      = darkMatterProfile    %floatRank0MetaPropertyGet(self%massCoreID      )
+       ! A host in which no soliton formed remains NFW-only. Update the unscattered core mass as before,
+       ! but leave its core mass and random offset unchanged.
+       if (solitonStatusHost == solitonStatusNfwOnly) then
+          call darkMatterProfileHost%floatRank0MetaPropertySet(                                                   &
+               &                                               self%massCoreNormalID,                            &
+               &                                               +self%fractionMassRetained                        &
+               &                                               *(massCoreNormalHost+massCoreNormalSatellite)      &
+               &                                              )
+          return
+       end if
+       ! A satellite in which no soliton formed contributes no core mass to the merger.
+       if (solitonStatusSatellite == solitonStatusNfwOnly) return
+       ! Require positive core masses and unscattered core masses for both progenitors.
+       if (massCoreHost            <= 0.0d0) return
+       if (massCoreSatellite       <= 0.0d0) return
+       if (massCoreNormalHost      <= 0.0d0) return
+       if (massCoreNormalSatellite <= 0.0d0) return
        ! Determine whether the core merger is major or minor.
        mergerMajor=.true.
        if (self%fractionMassRetained < 1.0d0) then

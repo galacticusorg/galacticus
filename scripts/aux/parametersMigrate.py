@@ -1539,6 +1539,51 @@ def chandrasekhar_suppress_extended_mass(input_doc, parameters, is_grid):
     _suppress_extended_mass_disable(profile)
 
 
+def nuclear_star_cluster_star_formation_timescale(input_doc, parameters, is_grid):
+    """Retain the previous default star formation timescale of nuclear star clusters.
+
+    Commit 166c47742b changed the default `frequencyStarFormation` (the star formation timescale, in Gyr) of the
+    `krumholz2009` nuclear star cluster star formation rate from 2.36 to 2.6, the value used by Krumholz et al. (2009) and
+    Antonini et al. (2015). Parameter files predating that commit used the old default, so it is set explicitly wherever the
+    class is used without the parameter. Since `krumholz2009` is the default `starFormationRateNuclearStarClusters`, a file
+    which evolves nuclear star clusters (a `componentNSC` other than `null`, which is the default) but does not name a
+    `starFormationRateNuclearStarClusters` has one inserted so that the parameter can be attached.
+    """
+    def add_timescale(element):
+        if len(element.xpath("./frequencyStarFormation[@value]")) > 0:
+            return
+        print(f"   append frequencyStarFormation 2.36 to <{element.tag} value=\"{element.get('value')}\">")
+        timescale = etree.Element("frequencyStarFormation")
+        timescale.set("value", "2.36")
+        if len(element) > 0:
+            append_indented(element, timescale)
+        else:
+            # Indent the new child one level deeper than the element itself, and its closing tag as the element.
+            previous = element.getprevious()
+            whitespace = previous.tail if previous is not None else element.getparent().text
+            indent = whitespace[whitespace.rfind("\n"):] if whitespace is not None and "\n" in whitespace else "\n  "
+            element.text = indent + "  "
+            timescale.tail = indent
+            element.append(timescale)
+
+    for element in parameters.xpath(".//starFormationRateNuclearStarClusters[@value='krumholz2009']"):
+        add_timescale(element)
+    # If no star formation rate is named, the default (`krumholz2009`) is used, but only matters where nuclear star clusters
+    # are evolved - otherwise adding it would only add noise to every migrated file.
+    if len(parameters.xpath(".//starFormationRateNuclearStarClusters[@value]")) > 0:
+        return
+    components = parameters.xpath(".//componentNSC[@value]")
+    if len(components) == 0 or all(component.get("value") == "null" for component in components):
+        return
+    print("   insert starFormationRateNuclearStarClusters krumholz2009 (default) to carry frequencyStarFormation")
+    rate = etree.Element("starFormationRateNuclearStarClusters")
+    rate.set("value", "krumholz2009")
+    if is_grid:
+        rate.set("iterable", "no")
+    append_indented(parameters, rate)
+    add_timescale(rate)
+
+
 def dynamical_friction_gaseous(input_doc, parameters, is_grid):
     """Retain the collisionless treatment of dynamical friction from gaseous components.
 
@@ -1596,6 +1641,51 @@ def satellite_deferral_default(input_doc, parameters, is_grid):
             fraction.set("iterable", "no")
         append_indented(evolver, fraction)
 
+
+def _baugh2005_pin_default(parameters, is_grid, name, value, description):
+    """Set `name=value` explicitly in every `baugh2005` merger mass movements element which does not set `name`."""
+    for node in parameters.xpath(".//mergerMassMovements[@value='baugh2005']"):
+        # A model that stated its choice explicitly already means what it says - leave it alone.
+        if len(node.xpath(f"./{name}[@value]")) > 0:
+            continue
+        print(f"   insert {name} {value} into 'baugh2005' to retain {description}")
+        pin_node = etree.Element(name)
+        pin_node.set("value", value)
+        if is_grid:
+            pin_node.set("iterable", "no")
+        # Append as the final child, preserving the indentation of the existing children.
+        children = list(node)
+        if children:
+            pin_node.tail = children[-1].tail
+            children[-1].tail = node.text
+        else:
+            # The indentation of this node is carried by the whitespace which precedes it.
+            previous = node.getprevious()
+            indentation = (previous.tail if previous is not None else node.getparent().text) or "\n  "
+            pin_node.tail = indentation
+            node.text = indentation + "  "
+        node.append(pin_node)
+
+
+def baugh2005_burst_criterion_default(input_doc, parameters, is_grid):
+    """Retain the minor merger burst criterion of the Baugh (2005) merger mass movements across its introduction.
+
+    The `baugh2005` merger mass movements class previously decided whether a minor merger triggers a burst from the
+    bulge-to-total ratio of the central galaxy. It now uses, by default, the satellite-to-central mass ratio criterion of
+    Baugh et al. (2005), selected by the new `burstCriterion` parameter. Parameter files predating that change expect the
+    prior criterion, so we explicitly set `burstCriterion=bulgeToTotal` in any such class which does not set it.
+    """
+    _baugh2005_pin_default(parameters, is_grid, "burstCriterion", "bulgeToTotal", "the prior burst criterion")
+
+
+def baugh2005_major_merger_ratio_default(input_doc, parameters, is_grid):
+    """Retain the major merger mass ratio of the Baugh (2005) merger mass movements across the change of its default.
+
+    The default of `massRatioMajorMerger` in the `baugh2005` merger mass movements class changed from 0.25 to 0.3, the value
+    (f_ellip) used by Baugh et al. (2005). Parameter files predating that change expect the prior value, so we explicitly set
+    `massRatioMajorMerger=0.25` in any such class which does not set it.
+    """
+    _baugh2005_pin_default(parameters, is_grid, "massRatioMajorMerger", "0.25", "the prior default")
 
 def interstellar_medium_kinematics(input_doc, parameters, is_grid):
     """Retain the collisionless treatment of dynamical friction from the interstellar medium.
@@ -2185,6 +2275,90 @@ def power_spectrum_normalizer(input_doc, parameters, is_grid):
                 seen[key] = True
 
 
+# Parameters renamed from `hotHalo` to circumgalactic medium (issue #52).
+_CIRCUMGALACTIC_MEDIUM_NAMES = {
+    "componentHotHalo":                  "componentCGM",
+    "hotHaloMassDistributionCoreRadius": "circumgalacticMediumCoreRadius",
+    "hotHaloMassDistribution":           "circumgalacticMediumMassDistribution",
+    "hotHaloTemperatureProfile":         "circumgalacticMediumTemperatureProfile",
+    "hotHaloColdModeMassDistribution":   "circumgalacticMediumColdModeMassDistribution",
+    "hotHaloColdModeCoreRadii":          "circumgalacticMediumColdModeCoreRadius",
+    "hotHaloOutflowReincorporation":     "circumgalacticMediumOutflowReincorporation",
+    "hotHaloOutflowStripping":           "circumgalacticMediumOutflowStripping",
+    "hotHaloRamPressureForce":           "circumgalacticMediumRamPressureForce",
+    "hotHaloRamPressureStripping":       "circumgalacticMediumRamPressureStripping",
+    "hotHaloRamPressureTimescale":       "circumgalacticMediumRamPressureTimescale",
+    "hotHaloRamPressureHistory":         "circumgalacticMediumRamPressureHistory",
+}
+# Implementations renamed at the same time, as the literal translation of their names would be too long for Fortran.
+_CIRCUMGALACTIC_MEDIUM_VALUES = {
+    "circumgalacticMediumOutflowReincorporation": ("velocityMaximumScaling" , "velocityMaximum"),
+    "circumgalacticMediumRamPressureTimescale":   ("ramPressureAcceleration", "acceleration"   ),
+}
+_CIRCUMGALACTIC_MEDIUM_COMPONENT_TYPES = {"hotHalo": "CGM", "coldHalo": "CGMCold"}
+
+
+def hot_halo_to_circumgalactic_medium(input_doc, parameters, is_grid):
+    """Rename `hotHalo` parameters and labels to their circumgalactic medium equivalents.
+
+    Handles parameter names; references to those names within values (e.g. `modelParameter` names, and evaluated parameters)
+    and `active` attributes; the two implementations whose names were shortened; and the labels used by `componentType`
+    parameters and in radius specifiers. All changes are idempotent.
+    """
+    pattern = re.compile(
+        r"(?<![A-Za-z0-9_])(" + "|".join(sorted(_CIRCUMGALACTIC_MEDIUM_NAMES, key=len, reverse=True)) + r")(?![A-Za-z0-9_])"
+    )
+
+    def rename_names(text):
+        text = pattern.sub(lambda m: _CIRCUMGALACTIC_MEDIUM_NAMES[m.group(1)], text)
+        # Implementations named in path predicates, e.g. `name[@value='implementation']/parameter`.
+        for name, (old, new) in _CIRCUMGALACTIC_MEDIUM_VALUES.items():
+            text = re.sub(rf"({name}\[@value=)(['\"]){old}\2", rf"\1\2{new}\2", text)
+        return text
+
+    def rename_specifier(match):
+        # A radius specifier: `unit:component:mass[:...]:radius`.
+        fields = match.group(0).split(":")
+        if fields[0] == "hotHaloOuterRadius":
+            fields[0] = "CGMOuterRadius"
+        # The component is the first field following the unit - which may itself contain colons within braces.
+        depth = fields[0].count("{") - fields[0].count("}")
+        i = 1
+        while depth > 0 and i < len(fields):
+            depth += fields[i].count("{") - fields[i].count("}")
+            i += 1
+        if i < len(fields):
+            fields[i] = _CIRCUMGALACTIC_MEDIUM_COMPONENT_TYPES.get(fields[i], fields[i])
+        return ":".join(fields)
+
+    def rename_value(element, text):
+        text = rename_names(text)
+        if element.tag in _CIRCUMGALACTIC_MEDIUM_VALUES:
+            old, new = _CIRCUMGALACTIC_MEDIUM_VALUES[element.tag]
+            text = re.sub(rf"(?<!\S){old}(?!\S)", new, text)
+        elif element.tag == "componentType":
+            text = re.sub(r"\S+", lambda m: _CIRCUMGALACTIC_MEDIUM_COMPONENT_TYPES.get(m.group(0), m.group(0)), text)
+        elif element.tag == "radiusSpecifiers":
+            text = re.sub(r"\S+", rename_specifier, text)
+        return text
+
+    for element in parameters.iter(etree.Element):
+        tag = rename_names(element.tag)
+        if tag != element.tag:
+            print(f"   translate parameter name: {element.tag} --> {tag}")
+            element.tag = tag
+        for name, text in element.attrib.items():
+            text_new = rename_value(element, text) if name == "value" else rename_names(text)
+            if text_new != text:
+                print(f"   translate '{name}' of '{element.tag}': {text} --> {text_new}")
+                element.set(name, text_new)
+        for value in element.findall("value"):
+            if value.text is not None and rename_value(element, value.text) != value.text:
+                text_new = rename_value(element, value.text)
+                print(f"   translate value of '{element.tag}': {value.text} --> {text_new}")
+                value.text = text_new
+
+
 def supernovae_type_ii_mass_stellar_astrophysics(input_doc, parameters, is_grid):
     """Move `initialMassForSupernovaeTypeII` from the standard stellar feedback class to the stellar astrophysics class.
 
@@ -2297,9 +2471,13 @@ SPECIAL_FUNCTIONS = {
     "chandrasekhar_suppress_extended_mass": chandrasekhar_suppress_extended_mass,
     "dynamical_friction_gaseous": dynamical_friction_gaseous,
     "satellite_deferral_default": satellite_deferral_default,
+    "baugh2005_burst_criterion_default": baugh2005_burst_criterion_default,
+    "baugh2005_major_merger_ratio_default": baugh2005_major_merger_ratio_default,
     "interstellar_medium_kinematics": interstellar_medium_kinematics,
     "power_spectrum_normalizer": power_spectrum_normalizer,
     "supernovae_type_ii_mass_stellar_astrophysics": supernovae_type_ii_mass_stellar_astrophysics,
+    "nuclear_star_cluster_star_formation_timescale": nuclear_star_cluster_star_formation_timescale,
+    "hot_halo_to_circumgalactic_medium": hot_halo_to_circumgalactic_medium,
 }
 
 
