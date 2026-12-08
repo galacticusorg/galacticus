@@ -237,12 +237,12 @@ contains
     double precision                                                , dimension(2*size(imfConversionTimescales)+1)                :: logRatioMass
     double precision                                                , dimension(  size(imfConversionDurations )  )                :: logRatioStarFormationRate
     type            (abundances                                    )                                                              :: abundancesStellar
-    type            (interpolator                                  )                                                              :: interpolatorMassModel                 , interpolatorMassData       , &
+    type            (interpolator                                  )                                                              :: interpolatorMassModel                 , interpolatorMassData             , &
          &                                                                                                                           interpolatorStarFormationRateModel    , interpolatorStarFormationRateData
     integer         (c_size_t                                      )                                                              :: indexOutput
     integer                                                                                                                       :: i                                     , countDurations
-    double precision                                                                                                              :: timeOutput                            , duration                   , &
-         &                                                                                                                           meanMass                              , meanStarFormationRate      , &
+    double precision                                                                                                              :: timeOutput                            , duration                         , &
+         &                                                                                                                           meanMass                              , meanStarFormationRate            , &
          &                                                                                                                           spreadMass                            , spreadStarFormationRate
     !![
     <constructorAssign variables="quantity, filterNameMass, filterNameStarFormationRate, *initialMassFunctionModel, *initialMassFunctionData, *stellarAstrophysics_, *stellarFeedback_, *supernovaeTypeIa_, *outputTimes_"/>
@@ -382,11 +382,11 @@ contains
       type            (interpolator                        ), intent(inout)                       :: interpolatorLuminosity
       type            (enumerationImfConversionHistoryType ), intent(in   )                       :: historyType
       double precision                                      , intent(in   )                       :: timescale
-      integer                                               , parameter                           :: countAges    =1000
-      double precision                                      , parameter                           :: ageMinimum   =1.0d-6
-      double precision                                                     , dimension(countAges) :: agesIntegral        , rate           , &
-           &                                                                                         luminosity          , massRemaining
-      double precision                                                                            :: mass                , luminosityTotal
+      integer                                               , parameter                           :: countAges             =1000
+      double precision                                      , parameter                           :: ageMinimum            =1.0d-6
+      double precision                                                     , dimension(countAges) :: agesIntegral                 , rate           , &
+           &                                                                                         luminosity                   , massRemaining
+      double precision                                                                            :: mass                         , luminosityTotal
       integer                                                                                     :: j
 
       agesIntegral=Make_Range(ageMinimum,timeOutput,countAges,rangeTypeLogarithmic)
@@ -413,9 +413,9 @@ contains
       implicit none
       type            (interpolator), intent(inout)          :: interpolatorLuminosity
       double precision              , intent(in   )          :: duration
-      integer                       , parameter              :: countAges   =1000
-      double precision              , parameter              :: ageMinimum  =1.0d-6
-      double precision              , dimension(countAges)   :: agesIntegral       , luminosity
+      integer                       , parameter              :: countAges             =1000
+      double precision              , parameter              :: ageMinimum            =1.0d-6
+      double precision              , dimension(countAges)   :: agesIntegral                 , luminosity
       integer                                                :: j
 
       agesIntegral=Make_Range(ageMinimum,duration,countAges,rangeTypeLogarithmic)
