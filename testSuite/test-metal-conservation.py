@@ -30,10 +30,10 @@ components = (
     ("diskMassStellar"      , "diskAbundancesStellarMetals"      ),
     ("spheroidMassGas"      , "spheroidAbundancesGasMetals"      ),
     ("spheroidMassStellar"  , "spheroidAbundancesStellarMetals"  ),
-    ("hotHaloMass"          , "hotHaloAbundancesMetals"          ),
-    ("hotHaloMassCold"      , "hotHaloAbundancesColdMetals"      ),
-    ("hotHaloOutflowedMass" , "hotHaloOutflowedAbundancesMetals" ),
-    ("hotHaloUnaccretedMass", "hotHaloUnaccretedAbundancesMetals"),
+    ("CGMMass"          , "CGMAbundancesMetals"          ),
+    ("CGMMassCold"      , "CGMAbundancesColdMetals"      ),
+    ("CGMOutflowedMass" , "CGMOutflowedAbundancesMetals" ),
+    ("CGMUnaccretedMass", "CGMUnaccretedAbundancesMetals"),
 )
 
 # Fixed IGM metallicity (in Solar units) of the base model, and polynomial coefficients for the time-varying variant.
@@ -184,9 +184,9 @@ def checkVariable(data, label, metallicityIGMPresent):
             print(f"FAILED: metal conservation [{label}] - component '{mass}' metallicity is outside the range 0 to {metallicityIGMPresent} (that of the IGM at z=0) in {np.count_nonzero(~inRange)} of {len(metallicityNode)} nodes (range {metallicityNode.min()} to {metallicityNode.max()})")
             status = "FAILED"
     # Every unaccreted reservoir received gas from the IGM at a non-zero metallicity, so must be enriched.
-    hasMass = isSignificant(data, "hotHaloUnaccretedMass")
-    if not np.all(data["hotHaloUnaccretedAbundancesMetals"][hasMass] > 0.0):
-        print(f"FAILED: metal conservation [{label}] - {np.count_nonzero(~(data['hotHaloUnaccretedAbundancesMetals'][hasMass] > 0.0))} unaccreted gas reservoirs contain no metals")
+    hasMass = isSignificant(data, "CGMUnaccretedMass")
+    if not np.all(data["CGMUnaccretedAbundancesMetals"][hasMass] > 0.0):
+        print(f"FAILED: metal conservation [{label}] - {np.count_nonzero(~(data['CGMUnaccretedAbundancesMetals'][hasMass] > 0.0))} unaccreted gas reservoirs contain no metals")
         status = "FAILED"
     if status == "SUCCESS":
         print(f"SUCCESS: metal conservation [{label}] - component metallicities")

@@ -46,7 +46,7 @@ for (outputName, output) in outputs.items():
         continue
     outputIndex                            = int(match.group(1))-1
     nodes                                  = output                  ['nodeData'                         ]
-    massHydrogenMolecular                  = nodes                   ['hotHaloChemicalsMolecularHydrogen'][:]
+    massHydrogenMolecular                  = nodes                   ['CGMChemicalsMolecularHydrogen'    ][:]
     coolingFunctionMolecular               = nodes                   ['cgmMolecularCoolingFunction'      ][:]
     massesHydrogenMolecular  [outputIndex] = massHydrogenMolecular                                        [0]
     coolingFunctionsMolecular[outputIndex] = coolingFunctionMolecular                                     [0][0]
