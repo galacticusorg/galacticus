@@ -2237,7 +2237,8 @@ jobs:
       # Ensure all jobs are run, even if some fail.
       fail-fast: false
       matrix:
-        file: [ test-constrained-merger-trees.py ]
+        file: [ test-constrained-merger-trees.py,
+                test-local-group-likelihood-mass-minimum.py ]
     uses: ./.github/workflows/testModel.yml
     with:
       file: ${{ matrix.file }}
