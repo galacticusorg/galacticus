@@ -273,6 +273,14 @@ program Test_Dark_Matter_Profiles_Fuzzy_Dark_Matter
   coordinates             =[1.01d-6*radiusCoreChowdhury,0.0d0,0.0d0]
   velocityDispersionFull  =kinematicsDistribution_%velocityDispersion1D(coordinates,massDistribution_,massDistribution_)
   call Assert("Velocity dispersion continuous at small-radius series switch",velocityDispersionSeries,velocityDispersionFull,relTol=1.0d-6)
+  ! Test that the soliton core radius is a physical radius. A soliton satisfies M_c r_c = 5.5×10⁹ m₂₃⁻² M☉ kpc in physical
+  ! units at all epochs (Chan et al. 2022, equation 14, writes this in comoving coordinates as a M_c r_c = constant). Evaluate
+  ! the profile at z=1, where comoving and physical radii differ by a factor of 2.
+  call basic_    %timeSet            (cosmologyFunctions_%cosmicTime(0.5d0))
+  call basic_    %timeLastIsolatedSet(cosmologyFunctions_%cosmicTime(0.5d0))
+  call Calculations_Reset(node_)
+  call darkMatterProfileChowdhury2021_%computeProperties(node_,radiusVirial_,radiusScale_,radiusCore_,radiusSoliton_,densityCore_,densityScale_,massCore_)
+  call Assert("Physical core radius × core mass at z=1",radiusCore_*massCore_,5.5d6/(massParticle*1.0d-22/1.0d-23)**2,relTol=1.0d-9)
   call Unit_Tests_End_Group               ()
   call Unit_Tests_Finish                  ()
   call Node_Components_Thread_Uninitialize()
