@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>darkMatterOnlySubHalos Model Map</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+/* Layout: a wall chart. Each physics subsystem is a panel of slots (one per
+   object, written as the parameter file writes it); selecting a slot draws
+   its wiring across the chart and opens its details alongside. */
+:root {
+  --bg: #f2f4f7;
+  --surface: #ffffff;
+  --surface-2: #e8ecf1;
+  --ink: #17212b;
+  --ink-2: #4a5867;
+  --ink-3: #6f7c8a;
+  --line: #d3dae2;
+  --accent: #3a4bd0;
+  --accent-tint: #e3e6fb;
+  --uses: #0b7482;
+  --uses-tint: #d9eef1;
+  --usedby: #ad5208;
+  --usedby-tint: #f8e8d6;
+  --font-text: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --font-head: "IBM Plex Sans Condensed", "IBM Plex Sans", "Arial Narrow", system-ui, sans-serif;
+  --font-code: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f151c;
+    --surface: #17202a;
+    --surface-2: #212c38;
+    --ink: #e5eaf0;
+    --ink-2: #aab5c1;
+    --ink-3: #8794a2;
+    --line: #2d3a48;
+    --accent: #97a2ff;
+    --accent-tint: #262d5e;
+    --uses: #56c5d3;
+    --uses-tint: #12383f;
+    --usedby: #f0a560;
+    --usedby-tint: #46301a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f151c;
+  --surface: #17202a;
+  --surface-2: #212c38;
+  --ink: #e5eaf0;
+  --ink-2: #aab5c1;
+  --ink-3: #8794a2;
+  --line: #2d3a48;
+  --accent: #97a2ff;
+  --accent-tint: #262d5e;
+  --uses: #56c5d3;
+  --uses-tint: #12383f;
+  --usedby: #f0a560;
+  --usedby-tint: #46301a;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 400 14px/1.45 var(--font-text);
+}
+.page {
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  max-width: 1680px;
+  margin-inline: auto;
+}
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+code, .mono { font-family: var(--font-code); }
+
+/* Masthead */
+.masthead { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: flex-end; justify-content: space-between; }
+.masthead-title { min-width: 0; }
+.eyebrow {
+  margin: 0;
+  font: 600 12px/1.3 var(--font-head);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+h1 {
+  margin: 2px 0 4px;
+  font: 600 28px/1.15 var(--font-code);
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.stats { margin: 0; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.stats b { font-weight: 600; color: var(--ink); }
+.changes { margin: 4px 0 0; color: var(--ink-2); font-size: 13px; overflow-wrap: anywhere; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.search {
+  width: 230px;
+  max-width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.search::placeholder { color: var(--ink-3); }
+.check { display: inline-flex; gap: 6px; align-items: center; color: var(--ink-2); cursor: pointer; }
+.check input { accent-color: var(--accent); margin: 0; }
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
+.segmented button {
+  padding: 6px 10px;
+  border: 0;
+  background: var(--surface);
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.segmented button + button { border-left: 1px solid var(--line); }
+.segmented button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+
+.key {
+  display: flex; flex-wrap: wrap; gap: 6px 22px;
+  margin: 16px 0 14px;
+  padding: 9px 0;
+  border-block: 1px solid var(--line);
+  color: var(--ink-2);
+  font-size: 13px;
+}
+.key span { display: inline-flex; align-items: center; gap: 7px; }
+.key svg { flex: none; }
+
+/* Chart and inspector */
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.board { position: relative; min-width: 0; padding-right: 26px; }
+.columns { columns: 268px; column-gap: 28px; }
+.wires { position: absolute; inset: 0 auto auto 0; overflow: visible; pointer-events: none; z-index: 2; }
+.wire { fill: none; stroke-width: 1.5; stroke-linecap: round; }
+.wire-uses { stroke: var(--uses); }
+.wire-usedby { stroke: var(--usedby); stroke-dasharray: 5 4; }
+.head-uses { fill: var(--uses); }
+.head-usedby { fill: var(--usedby); }
+
+.panel {
+  break-inside: avoid;
+  margin: 0 0 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.panel-head {
+  display: flex; flex-wrap: wrap; gap: 2px 8px; align-items: baseline;
+  width: 100%;
+  padding: 9px 10px 7px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 4px 4px 0 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.panel-head:hover { background: var(--surface-2); }
+.panel-title { font: 600 15px/1.25 var(--font-head); letter-spacing: 0.01em; }
+.panel-count { color: var(--ink-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.panel-links { display: flex; flex-wrap: wrap; gap: 4px; margin-left: auto; }
+.panel-links span { padding: 0 6px; border-radius: 3px; font-size: 11.5px; font-weight: 500; white-space: nowrap; }
+.panel-links .l-uses { background: var(--uses-tint); color: var(--uses); }
+.panel-links .l-usedby { background: var(--usedby-tint); color: var(--usedby); }
+.panel.is-selected .panel-head { background: var(--accent-tint); }
+.panel.is-selected { border-color: var(--accent); }
+
+.slots { list-style: none; margin: 0; padding: 4px; display: flex; flex-direction: column; gap: 1px; }
+.slot {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; align-items: center;
+  width: 100%;
+  padding: 4px 6px 5px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.slot:hover { background: var(--surface-2); }
+.slot-class { grid-column: 1; font: 400 11.5px/1.35 var(--font-code); color: var(--ink-3); overflow-wrap: anywhere; }
+.slot-impl { grid-column: 1; font: 500 13px/1.35 var(--font-code); overflow-wrap: anywhere; }
+.slot-meta { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.tag { padding: 0 5px; border-radius: 3px; font-size: 11px; line-height: 1.5; white-space: nowrap; color: var(--ink-3); }
+.tag-default { border: 1px dashed var(--ink-3); }
+.tag-hub { background: var(--surface-2); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.tag-orphan { border: 1px solid var(--line); }
+.tag-changed { background: var(--accent-tint); color: var(--accent); font-weight: 500; }
+.slot.is-default .slot-impl { font-weight: 400; color: var(--ink-2); }
+
+.board.has-selection .slot { opacity: 0.55; }
+.board.has-selection .slot:hover { opacity: 1; }
+.board.has-selection .slot.is-selected,
+.board.has-selection .slot.is-member,
+.board.has-selection .slot.is-uses,
+.board.has-selection .slot.is-usedby,
+.board.has-selection .slot.is-uses-far,
+.board.has-selection .slot.is-usedby-far { opacity: 1; }
+.slot.is-selected { background: var(--accent-tint); border-color: var(--accent); }
+.slot.is-member { background: var(--accent-tint); }
+.slot.is-uses { background: var(--uses-tint); border-color: var(--uses); }
+.slot.is-usedby { background: var(--usedby-tint); border-color: var(--usedby); border-style: dashed; }
+.slot.is-uses-far { background: var(--uses-tint); }
+.slot.is-usedby-far { background: var(--usedby-tint); }
+.slot.is-selected .slot-class, .slot.is-member .slot-class, .slot.is-uses .slot-class, .slot.is-usedby .slot-class,
+.slot.is-uses-far .slot-class, .slot.is-usedby-far .slot-class { color: var(--ink-2); }
+.empty { margin: 24px 0; color: var(--ink-2); }
+
+.inspector {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  max-height: calc(100vh - 24px);
+  overflow: auto;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.inspector h2 { margin: 2px 0 2px; font: 600 19px/1.2 var(--font-code); overflow-wrap: anywhere; }
+.inspector h2.plain { font-family: var(--font-head); font-size: 21px; }
+.inspector h3 {
+  display: flex; gap: 8px; align-items: baseline;
+  margin: 18px 0 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font: 600 12px/1.3 var(--font-head);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.inspector h3 span { font: 400 12px/1.3 var(--font-text); letter-spacing: 0; text-transform: none; color: var(--ink-3); }
+.inspector p { margin: 6px 0; }
+.inspector .sub { color: var(--ink-2); overflow-wrap: anywhere; }
+.inspector .note { color: var(--ink-2); font-size: 13px; }
+.inspector-top { display: flex; gap: 8px; justify-content: space-between; align-items: flex-start; }
+.close {
+  flex: none;
+  padding: 3px 9px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.close:hover { background: var(--surface-2); }
+.states { display: flex; flex-wrap: wrap; gap: 5px; margin: 8px 0 2px; padding: 0; list-style: none; }
+.states li { padding: 1px 7px; border-radius: 3px; background: var(--surface-2); color: var(--ink-2); font-size: 12px; }
+.snippet {
+  display: block;
+  margin: 8px 0;
+  padding: 7px 9px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  font: 400 12px/1.5 var(--font-code);
+  overflow-x: auto;
+  white-space: pre;
+}
+.params { margin: 0; padding: 0; list-style: none; }
+.params li { border-bottom: 1px solid var(--line); }
+.params li:last-child { border-bottom: 0; }
+.param { display: flex; gap: 10px; justify-content: space-between; align-items: baseline; padding: 4px 0; }
+.param-name { font: 400 12.5px/1.4 var(--font-code); overflow-wrap: anywhere; min-width: 0; }
+.param-value { font: 500 12.5px/1.4 var(--font-code); text-align: right; overflow-wrap: anywhere; min-width: 0; max-width: 60%; font-variant-numeric: tabular-nums; }
+.param.is-defaulted .param-name, .param.is-defaulted .param-value { color: var(--ink-3); font-weight: 400; }
+details > summary { cursor: pointer; list-style-position: outside; }
+.params details > summary { list-style: none; }
+.params details > summary::-webkit-details-marker { display: none; }
+.params details > summary:hover .param-name { text-decoration: underline; text-decoration-color: var(--ink-3); }
+.param-about { margin: 0 0 8px; color: var(--ink-2); font-size: 12.5px; }
+.about summary { color: var(--ink-2); font-size: 13px; }
+.about p { color: var(--ink-2); font-size: 13px; }
+.links { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 2px; }
+.link {
+  display: flex; flex-wrap: wrap; gap: 0 8px; align-items: baseline;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.link:hover { background: var(--surface-2); }
+.link b { font: 500 12.5px/1.4 var(--font-code); overflow-wrap: anywhere; }
+.link span { font: 400 11.5px/1.4 var(--font-code); color: var(--ink-3); overflow-wrap: anywhere; }
+.link em { margin-left: auto; font-style: normal; font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.outbound { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; }
+.outbound a { color: var(--accent); }
+.colophon { margin: 28px 0 0; color: var(--ink-3); font-size: 12.5px; max-width: 75ch; }
+
+@media (max-width: 900px) {
+  .layout { display: block; }
+  .board { padding-right: 24px; padding-bottom: 46vh; }
+  .inspector {
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 5;
+    max-height: 44vh;
+    padding: 12px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    border-radius: 0;
+    box-shadow: 0 -6px 18px rgb(0 0 0 / 0.14);
+  }
+  .inspector.is-resting { display: none; }
+  .board.is-resting { padding-bottom: 0; }
+  h1 { font-size: 22px; }
+  .search { width: 100%; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slot { transition: opacity 0.12s; }
+}
+</style>
+</head>
+<body>
+
+<div class="page">
+  <header class="masthead">
+    <div class="masthead-title">
+      <p class="eyebrow">Galacticus model map</p>
+      <h1 id="model-name">Model</h1>
+      <p class="stats" id="model-stats"></p>
+      <p class="changes" id="model-changes" hidden></p>
+    </div>
+    <div class="controls">
+      <input class="search" id="search" type="search" placeholder="Find a class or implementation" aria-label="Find a class or implementation">
+      <label class="check"><input type="checkbox" id="show-defaults" checked> <span id="show-defaults-label">Class defaults</span></label>
+      <label class="check" id="only-changed-wrap" hidden><input type="checkbox" id="only-changed"> <span id="only-changed-label">Changed only</span></label>
+      <div class="segmented" role="group" aria-label="How far to trace from the selection">
+        <button type="button" id="trace-direct" aria-pressed="true">Direct links</button>
+        <button type="button" id="trace-full" aria-pressed="false">Full chain</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="key" aria-label="Key">
+    <span><svg width="34" height="10" viewBox="0 0 34 10" aria-hidden="true"><path class="wire wire-uses" d="M1 5H26"/><path class="head-uses" d="M33 5l-8-4v8z"/></svg>the selection uses this</span>
+    <span><svg width="34" height="10" viewBox="0 0 34 10" aria-hidden="true"><path class="wire wire-usedby" d="M1 5H26"/><path class="head-usedby" d="M33 5l-8-4v8z"/></svg>this uses the selection</span>
+    <span><b class="tag tag-default">default</b>class default, not named in the parameter file</span>
+    <span><b class="tag tag-hub">used &times;5</b>how many objects share it</span>
+    <span id="key-changed" hidden><b class="tag tag-changed">changed</b>added, moved or altered by the change files</span>
+  </div>
+
+  <div class="layout">
+    <main class="board" id="board">
+      <div class="columns" id="columns"></div>
+      <p class="empty" id="empty" hidden>Nothing in this model matches.</p>
+      <svg class="wires" id="wires" aria-hidden="true"></svg>
+    </main>
+    <aside class="inspector" id="inspector" aria-live="polite"></aside>
+  </div>
+
+  <p class="colophon">Read statically from the parameter file and the <code>objectBuilder</code> directives of the source, by <code>scripts/parameters/parametersGraph.py</code>. Objects which are built in hand-written code are not shown, so an object marked &ldquo;no user found&rdquo; may still be used.</p>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var GRAPH = {"model":{"name":"darkMatterOnlySubHalos.xml"},"groups":[{"id":"cosmology","title":"Cosmology","blurb":"The background universe: its contents and expansion history."},{"id":"structure","title":"Structure formation","blurb":"Linear theory and halo statistics: power spectra, growth, mass functions."},{"id":"trees","title":"Merger trees","blurb":"How the merger history of each halo is built or read."},{"id":"engine","title":"Evolution engine","blurb":"The task, and the machinery which evolves each tree through time."},{"id":"components","title":"Galaxy components","blurb":"What each node carries: halo, hot gas, disk, spheroid, black hole."},{"id":"halos","title":"Dark matter halos","blurb":"Halo sizes, density profiles, concentrations and spins."},{"id":"satellites","title":"Subhalos and mergers","blurb":"Orbits, tidal effects and the merging of satellites with their hosts."},{"id":"cgm","title":"Circumgalactic gas and cooling","blurb":"Accretion onto halos, the hot atmosphere, and how it cools and inflows."},{"id":"galaxy","title":"Galactic structure","blurb":"Mass distributions, sizes and dynamical instabilities of galaxies."},{"id":"starFormation","title":"Star formation and feedback","blurb":"Turning gas into stars, and the outflows which stars drive."},{"id":"blackHoles","title":"Black holes","blurb":"Seeding, accretion, winds and mergers of supermassive black holes."},{"id":"stellarPopulations","title":"Stellar populations and dust","blurb":"Stellar evolution, spectra, luminosities and dust."},{"id":"radiation","title":"Intergalactic medium and radiation","blurb":"The state of intergalactic gas and the radiation fields which act on it."},{"id":"output","title":"Outputs and analyses","blurb":"When and what is written, and the analyses computed from it."},{"id":"numerics","title":"Numerics and statistics","blurb":"Random numbers, distributions and other shared numerical tools."}],"nodes":[{"id":"n0","kind":"object","class":"task","className":"Tasks","label":"evolveForests","type":"taskEvolveForests","group":"engine","origin":"file","reached":true,"path":"task[evolveForests]","sourceFile":"tasks/evolve_forests/_class.F90","parameters":[{"name":"countForestsMaximum","value":"-1_c_size_t","set":false,"description":"If set to a positive number, this is the maximum number of forests that will be evolved."},{"name":"walltimeMaximum","value":"-1_kind_int8","set":false,"description":"If set to a positive number, this is the maximum wall time for which forest evolution is allowed to proceed before the task gives up."},{"name":"timeIntervalReportProgress","value":"60.0e0","set":false,"description":"The minimum wall-clock interval (in seconds) between whole-run progress and estimated-time-remaining reports during forest evolution. If zero or negative, no progress reports are made."},{"name":"estimateRunTimeOnly","value":"false","set":false,"description":"If true, the start-of-run run-time estimate is reported and the task then exits without evolving any trees. This is intended for sizing cluster job requests, and requires a cost model (see metaTreeProcessingTime) and a tree census to produce a useful estimate."},{"name":"tolerateFailures","value":"false","set":false,"description":"If true then failures to evolve a forest are tolerated. The forest is evolved no further, but evolution of other forests continues."},{"name":"evolveForestsInParallel","value":"true","set":false,"description":"If true then each forest is evolved by a separate OpenMP thread. Otherwise, a single thread evolves all forests."},{"name":"suspendToRAM","value":"true","set":false,"description":"Specifies whether trees should be suspended to RAM (otherwise they are suspend to file)."},{"name":"suspendPath","value":null,"set":false,"description":"The path to which tree suspension files will be stored."},{"name":"timeIntervalCheckpoint","value":"-1_kind_int8","set":false,"description":"If positive, gives the time in seconds between storing of checkpoint files. If zero or negative, no checkpointing is performed.."},{"name":"fileNameCheckpoint","value":null,"set":false,"description":"The path to which checkpoint data will be stored."}]},{"id":"n1","kind":"object","class":"mergerTreeConstructor","className":"Merger Tree Constructors","label":"filter","type":"mergerTreeConstructorFilter","group":"trees","origin":"file","reached":true,"path":"mergerTreeConstructor[filter]","sourceFile":"merger_trees/construct/filter.F90","parameters":[]},{"id":"n2","kind":"object","class":"mergerTreeConstructor","className":"Merger Tree Constructors","label":"build","type":"mergerTreeConstructorBuild","group":"trees","origin":"file","reached":true,"path":"mergerTreeConstructor[filter] / mergerTreeConstructor[build]","sourceFile":"merger_trees/construct/build/_class.F90","parameters":[{"name":"redshiftBase","value":"=[mergerTreeRedshiftBase|0.0]","set":true,"description":"The redshift at which to plant the base node when building merger trees."},{"name":"timeSnapTolerance","value":"1.0e-6","set":false,"description":"The fractional tolerance within which the tree base time will be snapped to a nearby output time."},{"name":"treeBeginAt","value":"0","set":false,"description":"The position, in processing order, of the tree at which to begin when building merger trees. Trees are processed in order of decreasing base halo mass if [processDescending] is true, and of increasing base halo mass otherwise, so a value of k begins with the k^\\mathrm{th} most (or least) massive tree. A value of \"0\" is equivalent to \"1\", i.e. begins with the first tree in processing order."},{"name":"processDescending","value":"true","set":false,"description":"If true, causes merger trees to be processed in order of decreasing mass."}]},{"id":"n3","kind":"object","class":"cosmologyParameters","className":"Cosmological Parameters","label":"simple","type":"cosmologyParametersSimple","group":"cosmology","origin":"file","reached":true,"path":"cosmologyParameters[simple]","sourceFile":"cosmology/parameters/simple.F90","parameters":[{"name":"OmegaMatter","value":"0.31530","set":true,"description":"The density of matter in the Universe in units of the critical density."},{"name":"OmegaBaryon","value":"0.04930","set":true,"description":"The density of baryons in the Universe in units of the critical density."},{"name":"OmegaDarkEnergy","value":"0.68470","set":true,"description":"The density of dark energy in the Universe in units of the critical density."},{"name":"temperatureCMB","value":"2.72548","set":true,"description":"The present day temperature of the CMB in units of Kelvin."},{"name":"HubbleConstant","value":"67.36000","set":true,"description":"The present day value of the Hubble parameter in units of km/s/Mpc."}]},{"id":"n4","kind":"object","class":"cosmologyFunctions","className":"Cosmology Functions","label":"matterLambda","type":"cosmologyFunctionsMatterLambda","group":"cosmology","origin":"file","reached":true,"path":"cosmologyFunctions[matterLambda]","sourceFile":"cosmology/functions/matter_lambda.F90","parameters":[]},{"id":"n5","kind":"object","class":"mergerTreeBuilder","className":"Merger Tree Builders","label":"cole2000","type":"mergerTreeBuilderCole2000","group":"trees","origin":"file","reached":true,"path":"mergerTreeBuilder[cole2000]","sourceFile":"merger_trees/construct/builder/Cole2000/_class.F90","parameters":[{"name":"mergeProbability","value":"0.1","set":true,"description":"The largest probability of branching allowed in a timestep in merger trees built by the [cole_hierarchical_2000] method."},{"name":"accretionLimit","value":"0.1","set":true,"description":"The largest fractional mass change due to subresolution accretion allowed in a timestep in merger trees built by the [cole_hierarchical_2000] method. Smaller values give finer trees, at a cost: memory use and run time grow roughly as 1/[accretionLimit]. For example, for a single tree of mass 1.5\\times 10^{12}\\mathrm{M}_\\odot, built with a mass resolution of 8\\times 10^7\\mathrm{M}_\\odot and evolved on one thread, peak memory is about 0.2 GB at the default of 0.1, and about 6 GB at 0.001."},{"name":"redshiftMaximum","value":"100.0","set":true,"description":"The highest redshift to which merger trees will be built in the [cole_hierarchical_2000] method."},{"name":"toleranceTimeEarliest","value":"2.0e-6","set":false,"description":"The fractional tolerance used to judge if a branch is at the earliest allowed time in the tree."},{"name":"branchIntervalStep","value":"true","set":true,"description":"If false use the original [cole_hierarchical_2000] method to determine whether branching occurs in a timestep. If true draw branching intervals from a negative exponential distribution."},{"name":"toleranceResolutionSelf","value":"1.0e-6","set":false,"description":"The fractional tolerance in node mass at the resolution limit below which branch mis-orderings will be ignored."},{"name":"toleranceResolutionParent","value":"1.0e-3","set":false,"description":"The fractional tolerance in parent node mass at the resolution limit below which branch mis-orderings will be ignored."},{"name":"ignoreNoProgress","value":"false","set":false,"description":"If true, failure to make progress on a branch will be ignored (and the branch terminated)."},{"name":"ignoreWellOrdering","value":"false","set":false,"description":"If true, non-well-ordered tree branches are pruned away instead of causing errors.."}]},{"id":"n6","kind":"object","class":"mergerTreeBranchingProbability","className":"Merger Tree Branching Probabilities","label":"PCHPlus","type":"mergerTreeBranchingProbabilityPCHPlus","group":"trees","origin":"file","reached":true,"path":"mergerTreeBranchingProbability[PCHPlus]","sourceFile":"merger_trees/branching_probability/PCH_plus.F90","parameters":[{"name":"G0","value":"+1.1425468378985500","set":true,"description":"The parameter G_0 appearing in the modified merger rate expression of [parkinson_generating_2008]."},{"name":"gamma1","value":"-0.3273597030267590","set":true,"description":"The parameter \\gamma_1 appearing in the modified merger rate expression of [parkinson_generating_2008]."},{"name":"gamma2","value":"+0.0587448775510245","set":true,"description":"The parameter \\gamma_2 appearing in the modified merger rate expression of [parkinson_generating_2008]."},{"name":"gamma3","value":"+0.6456170934757410","set":true,"description":"The exponent \\gamma_3 of the factor (1-\\sigma_\\mathrm{p}^2/\\sigma_\\mathrm{c}^2)^{\\gamma_3} by which this class extends the modified merger rate expression of [parkinson_generating_2008]."},{"name":"gamma4","value":"0.0e0","set":false,"description":"The exponent \\gamma_4 of the factor (\\mathrm{d}\\log D/\\mathrm{d}\\log a)^{\\gamma_4} by which this class extends the modified merger rate expression of [parkinson_generating_2008]."},{"name":"gamma5","value":"0.0e0","set":false,"description":"The exponent \\gamma_5 of the factor |\\alpha_\\mathrm{p}|^{\\gamma_5} by which this class extends the modified merger rate expression of [parkinson_generating_2008]."},{"name":"accuracyFirstOrder","value":"+0.1000000000000000","set":true,"description":"Limits the step in \\delta_\\mathrm{crit} when constructing merger trees using the [parkinson_generating_2008] algorithm, so that it never exceeds accuracyFirstOrder\\ \\sqrt{2[\\sigma^2(M_2/2)-\\sigma^2(M_2)]}."},{"name":"precisionHypergeometric","value":"1.0e-6","set":false,"description":"The fractional precision required in evaluates of hypergeometric functions in the modified Press-Schechter tree branching calculations."},{"name":"hypergeometricTabulate","value":"true","set":false,"description":"Specifies whether hypergeometric factors should be precomputed and tabulated in modified Press-Schechter tree branching functions."},{"name":"cdmAssumptions","value":"true","set":true,"description":"If true, assume that \\alpha(=-\\mathrm{d}\\log \\sigma/\\mathrm{d}\\log M)>0 and \\mathrm{d}\\alpha/\\mathrm{d}M>0 (as is true in the case of CDM) when constructing merger trees using the [parkinson_generating_2008]."},{"name":"tolerateRoundOffErrors","value":"false","set":false,"description":"If true, round-off errors in integrations of branching probability will be tolerated. This may degrade the accuracy of solutions, but can be unavoidable in models with cut-offs in their power spectra."}]},{"id":"n7","kind":"object","class":"cosmologicalMassVariance","className":"Mass Variance of Cosmological Density Field","label":"filteredPower","type":"cosmologicalMassVarianceFilteredPower","group":"structure","origin":"file","reached":true,"path":"cosmologicalMassVariance[filteredPower]","sourceFile":"structure_formation/cosmological_mass_variance/filtered_power_spectrum.F90","parameters":[{"name":"toleranceTopHat","value":"3.0e-4","set":true,"description":"The relative tolerance to use in integrating over the linear power spectrum using a top-hat (real space) window function to compute \\sigma_8."},{"name":"tolerance","value":"3.0e-4","set":true,"description":"The relative tolerance to use in integrating over the linear power spectrum to compute the cosmological mass variance."},{"name":"nonMonotonicIsFatal","value":"false","set":true,"description":"If true any non-monotonicity in the tabulated \\sigma(M) is treated as a fatal error. Otherwise a only a warning is issued."},{"name":"integrationFailureIsFatal","value":"true","set":false,"description":"If true any failed integrals when evaluating \\sigma(M) are treated as fatal errors. Otherwise a only a warning is issued."},{"name":"monotonicInterpolation","value":"true","set":true,"description":"If true use a monotonic, local, quintic Hermite interpolator to interpolate in the \\sigma(M) table. Otherwise use a standard cubic spline interpolator. The monotonic interpolator guarantees that \\sigma(M) is strictly monotonic (which matters where it becomes a very weak function of M at low masses), and, being local, makes \\sigma(M) independent of the history of the tabulation; the standard interpolator does neither."},{"name":"rootVarianceLogarithmicGradientTolerance","value":"1.0e-12","set":false,"description":"The tolerance in \\mathrm{d}\\log\\sigma/\\mathrm{d}\\log M to allow before reporting errors when monotonic interpolation is used.."},{"name":"truncateAtParticleHorizon","value":"false","set":false,"description":"If true then integration over the power spectrum is truncated at a wavenumber k=1/H_\\mathrm{p}(t_0), where H_\\mathrm{p}(t_0) is the comoving distance to the particle horizon at the present epoch. Otherwise, integration continues to k=0."},{"name":"storeTabulations","value":"true","set":false,"description":"If true then tabulated \\sigma(M) results are stored to file for future re-use."}]},{"id":"n8","kind":"object","class":"powerSpectrumPrimordialTransferred","className":"Transferred Primordial Power Spectrum","label":"simple","type":"powerSpectrumPrimordialTransferredSimple","group":"structure","origin":"file","reached":true,"path":"powerSpectrumPrimordialTransferred[simple]","sourceFile":"structure_formation/power_spectrum/primordial/transferred/simple.F90","parameters":[]},{"id":"n9","kind":"object","class":"powerSpectrumPrimordial","className":"Primordial Power Spectrum","label":"powerLaw","type":"powerSpectrumPrimordialPowerLaw","group":"structure","origin":"file","reached":true,"path":"powerSpectrumPrimordial[powerLaw]","sourceFile":"structure_formation/power_spectrum/primordial/power_law.F90","parameters":[{"name":"index","value":"0.9649","set":true,"description":"The index of the power-law primordial power spectrum."},{"name":"running","value":"0.0000","set":true,"description":"The running, \\d n_\\mathrm{s} / \\d \\ln k, of the power spectrum index."},{"name":"runningRunning","value":"0.0e0","set":false,"description":"The running-of-the-running, \\d^2 n_\\mathrm{s} / \\d \\ln k^2, of the power spectrum index."},{"name":"wavenumberReference","value":"1.0000","set":true,"description":"When a running power spectrum index is used, this is the wavenumber, k_\\mathrm{ref}, at which the index is equal to [index]."},{"name":"runningSmallScalesOnly","value":"false","set":false,"description":"If true then the index runs only for k > k_\\mathrm{ref}, for smaller k the index is constant."}]},{"id":"n10","kind":"object","class":"transferFunction","className":"Transfer Function","label":"CAMB","type":"transferFunctionCAMB","group":"structure","origin":"file","reached":true,"path":"transferFunction[CAMB]","sourceFile":"structure_formation/transfer_function/CAMB.F90","parameters":[{"name":"transferFunctionType","value":"darkMatter","set":false,"description":"Specifies whether to use the darkMatter or total transfer function."},{"name":"redshift","value":"100.0","set":true,"description":"The redshift at which the transfer function should be evaluated."},{"name":"cambCountPerLogInterval","value":"0","set":false,"description":"The number of points per unit interval in the natural logarithm of wavenumber (i.e. per e-fold, so about 2.3 times the number per decade) to compute in the CAMB transfer function. This is passed to CAMB as transfer_k_per_logint. A value of 0 allows CAMB to choose what it considers to be optimal spacing of wavenumbers."},{"name":"formatVersion","value":"2","set":true,"description":null}]},{"id":"n11","kind":"object","class":"cosmologyParameters","className":"Cosmological Parameters","label":"simple","type":"cosmologyParametersSimple","group":"cosmology","origin":"file","reached":true,"path":"transferFunction[CAMB] / cosmologyParameters[simple]","sourceFile":"cosmology/parameters/simple.F90","parameters":[{"name":"OmegaMatter","value":"0.31530","set":true,"description":"The density of matter in the Universe in units of the critical density."},{"name":"OmegaBaryon","value":"0.04930","set":true,"description":"The density of baryons in the Universe in units of the critical density."},{"name":"OmegaDarkEnergy","value":"0.68470","set":true,"description":"The density of dark energy in the Universe in units of the critical density."},{"name":"temperatureCMB","value":"2.72548","set":true,"description":"The present day temperature of the CMB in units of Kelvin."},{"name":"HubbleConstant","value":"67.36000","set":true,"description":"The present day value of the Hubble parameter in units of km/s/Mpc."}]},{"id":"n12","kind":"object","class":"cosmologyFunctions","className":"Cosmology Functions","label":"matterLambda","type":"cosmologyFunctionsMatterLambda","group":"cosmology","origin":"file","reached":true,"path":"transferFunction[CAMB] / cosmologyFunctions[matterLambda]","sourceFile":"cosmology/functions/matter_lambda.F90","parameters":[]},{"id":"n13","kind":"object","class":"darkMatterParticle","className":"Dark Matter Particle","label":"CDM","type":"darkMatterParticleCDM","group":"structure","origin":"file","reached":true,"path":"transferFunction[CAMB] / darkMatterParticle[CDM]","sourceFile":"dark_matter/particle/cold_dark_matter.F90","parameters":[]},{"id":"n14","kind":"object","class":"linearGrowth","className":"Linear Growth of Cosmological Structure","label":"collisionlessMatter","type":"linearGrowthCollisionlessMatter","group":"structure","origin":"file","reached":true,"path":"linearGrowth[collisionlessMatter]","sourceFile":"structure_formation/linear_growth/collisionlessMatter.F90","parameters":[]},{"id":"n15","kind":"object","class":"powerSpectrumNormalizer","className":"Power Spectrum Normalizers","label":"sigma8","type":"powerSpectrumNormalizerSigma8","group":"structure","origin":"file","reached":true,"path":"powerSpectrumNormalizer[sigma8]","sourceFile":"structure_formation/power_spectrum/normalizer/sigma8.F90","parameters":[{"name":"sigma_8","value":"0.8111","set":true,"description":"The fractional mass fluctuation in the linear density field at the present day in spheres of radius 8 Mpc/h."},{"name":"tolerance","value":"3.0e-4","set":true,"description":"The relative tolerance to use in integrating over the linear power spectrum to compute \\sigma_8."},{"name":"integrationFailureIsFatal","value":"true","set":false,"description":"If true any failure in the integral to compute \\sigma_8 is treated as a fatal error. Otherwise only a warning is issued."}]},{"id":"n16","kind":"object","class":"powerSpectrumWindowFunction","className":"Power Spectrum Window Functions","label":"topHat","type":"powerSpectrumWindowFunctionTopHat","group":"structure","origin":"file","reached":true,"path":"powerSpectrumWindowFunction[topHat]","sourceFile":"structure_formation/power_spectrum/variance/window_function/top_hat.F90","parameters":[]},{"id":"n17","kind":"object","class":"criticalOverdensity","className":"Critical Overdensity","label":"environmental","type":"criticalOverdensityEnvironmental","group":"structure","origin":"file","reached":true,"path":"criticalOverdensity[environmental]","sourceFile":"structure_formation/critical_overdensity/environmental.F90","parameters":[{"name":"a","value":"0.077","set":true,"description":"The linear coefficient a that multiplies the large-scale environmental overdensity when computing the environment-dependent shift to the critical overdensity for halo collapse (a value of 0 gives no environmental dependence)."}]},{"id":"n18","kind":"object","class":"criticalOverdensity","className":"Critical Overdensity","label":"sphericalCollapseClsnlssMttrCsmlgclCnstnt","type":"criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt","group":"structure","origin":"file","reached":true,"path":"criticalOverdensity[environmental] / criticalOverdensity[sphericalCollapseClsnlssMttrCsmlgclCnstnt]","sourceFile":"structure_formation/critical_overdensity/spherical_collapse_collisionlessMatter_cosmologicalConstant.F90","parameters":[{"name":"normalization","value":"1.0e0","set":false,"description":"A multiplicative normalization factor applied to the spherical collapse critical overdensity \\delta_\\mathrm{c} returned by this class, allowing calibration against simulations or fitting functions."},{"name":"tableStore","value":"true","set":false,"description":"If true, store the tabulated spherical collapse solutions to a file and restore them on subsequent runs to avoid recomputing the numerical ODE integration from scratch."},{"name":"countTimeCollapsePerUnit","value":null,"set":false,"description":"The number of points per unit w(t)=\\delta_\\mathrm{c}(t)/D(t) at which to tabulate the time of collapse."},{"name":"formatVersion","value":"2","set":true,"description":null}]},{"id":"n19","kind":"object","class":"darkMatterParticle","className":"Dark Matter Particle","label":"CDM","type":"darkMatterParticleCDM","group":"structure","origin":"file","reached":true,"path":"criticalOverdensity[environmental] / criticalOverdensity[sphericalCollapseClsnlssMttrCsmlgclCnstnt] / darkMatterParticle[CDM]","sourceFile":"dark_matter/particle/cold_dark_matter.F90","parameters":[]},{"id":"n20","kind":"object","class":"haloEnvironment","className":"Halo Environment","label":"normal","type":"haloEnvironmentNormal","group":"structure","origin":"file","reached":true,"path":"haloEnvironment[normal]","sourceFile":"structure_formation/halo_environment/normal.F90","parameters":[{"name":"massEnvironment","value":"1.0e15","set":false,"description":"The mass within the sphere sphere used to determine the variance in the environmental density."},{"name":"radiusEnvironment","value":"=5.0/([cosmologyParameters/HubbleConstant]/100.0)","set":true,"description":"The radius of the sphere used to determine the variance in the environmental density."},{"name":"redshift","value":"0.0","set":true,"description":"The redshift at which the large-scale environmental overdensity is defined; the linear density variance and growth factor are evaluated at the corresponding cosmic time to normalize the Gaussian environmental PDF."}]},{"id":"n21","kind":"object","class":"criticalOverdensity","className":"Critical Overdensity","label":"sphericalCollapseClsnlssMttrCsmlgclCnstnt","type":"criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt","group":"structure","origin":"file","reached":true,"path":"haloEnvironment[normal] / criticalOverdensity[sphericalCollapseClsnlssMttrCsmlgclCnstnt]","sourceFile":"structure_formation/critical_overdensity/spherical_collapse_collisionlessMatter_cosmologicalConstant.F90","parameters":[{"name":"normalization","value":"1.0e0","set":false,"description":"A multiplicative normalization factor applied to the spherical collapse critical overdensity \\delta_\\mathrm{c} returned by this class, allowing calibration against simulations or fitting functions."},{"name":"tableStore","value":"true","set":false,"description":"If true, store the tabulated spherical collapse solutions to a file and restore them on subsequent runs to avoid recomputing the numerical ODE integration from scratch."},{"name":"countTimeCollapsePerUnit","value":null,"set":false,"description":"The number of points per unit w(t)=\\delta_\\mathrm{c}(t)/D(t) at which to tabulate the time of collapse."},{"name":"formatVersion","value":"2","set":true,"description":null}]},{"id":"n22","kind":"object","class":"darkMatterParticle","className":"Dark Matter Particle","label":"CDM","type":"darkMatterParticleCDM","group":"structure","origin":"file","reached":true,"path":"haloEnvironment[normal] / criticalOverdensity[sphericalCollapseClsnlssMttrCsmlgclCnstnt] / darkMatterParticle[CDM]","sourceFile":"dark_matter/particle/cold_dark_matter.F90","parameters":[]},{"id":"n23","kind":"object","class":"mergerTreeMassResolution","className":"Merger Tree Building Mass Resolutions","label":"fixed","type":"mergerTreeMassResolutionFixed","group":"trees","origin":"file","reached":true,"path":"mergerTreeMassResolution[fixed]","sourceFile":"merger_trees/construct/build/mass_resolution/fixed.F90","parameters":[{"name":"massResolution","value":"1.0e8","set":true,"description":"The mass resolution to use when building merger trees."}]},{"id":"n24","kind":"object","class":"mergerTreeBuildController","className":"Merger Tree Build Controllers","label":"uncontrolled","type":"mergerTreeBuildControllerUncontrolled","group":"trees","origin":"default","reached":true,"path":null,"sourceFile":"merger_trees/build/controller/uncontrolled.F90","parameters":[]},{"id":"n25","kind":"object","class":"mergerTreeSeeds","className":"Merger Tree Random Number Seeds","label":"random","type":"mergerTreeSeedsRandom","group":"trees","origin":"file","reached":true,"path":"mergerTreeSeeds[random]","sourceFile":"merger_trees/seeds/random.F90","parameters":[]},{"id":"n26","kind":"object","class":"randomNumberGenerator","className":"Random Number Generators","label":"GSL","type":"randomNumberGeneratorGSL","group":"numerics","origin":"file","reached":true,"path":"randomNumberGenerator[GSL]","sourceFile":"numerical/random_numbers/GSL.F90","parameters":[{"name":"seed","value":"8122","set":true,"description":"A seed value for the random number generator."},{"name":"ompThreadOffset","value":"false","set":false,"description":"If true, offset the seed by the OpenMP thread number."},{"name":"mpiRankOffset","value":"false","set":false,"description":"If true, offset the seed by the MPI process rank."}]},{"id":"n27","kind":"object","class":"haloMassFunction","className":"Halo Mass Function","label":"bhattacharya2011","type":"haloMassFunctionBhattacharya2011","group":"structure","origin":"file","reached":true,"path":"haloMassFunction[bhattacharya2011]","sourceFile":"structure_formation/halo_mass_function/Bhattacharya2011.F90","parameters":[{"name":"a","value":"0.8874717611272748","set":true,"description":"The parameter \\bar{a} in the [bhattacharya_mass_2011] halo mass function fit."},{"name":"b","value":"1.0905620973309595","set":true,"description":"The parameter \\bar{b} in the [bhattacharya_mass_2011] halo mass function fit."},{"name":"c","value":"1.0103625879299312","set":true,"description":"The parameter \\bar{c} in the [bhattacharya_mass_2011] halo mass function fit."},{"name":"p","value":"-0.39553795893448074","set":true,"description":"The parameter \\bar{p} in the [bhattacharya_mass_2011] halo mass function fit."},{"name":"q","value":"0.34829916929729166","set":true,"description":"The parameter \\bar{q} in the [bhattacharya_mass_2011] halo mass function fit."},{"name":"normalization","value":"0.2920432777306117","set":true,"description":"The normalization parameter \\bar{A} in the [bhattacharya_mass_2011] halo mass function fit."},{"name":"exponentRedshiftA","value":"0.0","set":true,"description":"The exponent \\alpha_\\mathrm{a} of (1+z) in the redshift dependence of the parameter \\bar{a} of the [bhattacharya_mass_2011] halo mass function fit. Set to zero for no redshift dependence."},{"name":"exponentRedshiftNormalization","value":"0.0","set":true,"description":"The exponent \\alpha_\\mathrm{A} of (1+z) in the redshift dependence of the normalization \\bar{A} of the [bhattacharya_mass_2011] halo mass function fit. Set to zero for no redshift dependence."}]},{"id":"n28","kind":"object","class":"cosmologicalMassVariance","className":"Mass Variance of Cosmological Density Field","label":"filteredPower","type":"cosmologicalMassVarianceFilteredPower","group":"structure","origin":"file","reached":true,"path":"haloMassFunction[bhattacharya2011] / cosmologicalMassVariance[filteredPower]","sourceFile":"structure_formation/cosmological_mass_variance/filtered_power_spectrum.F90","parameters":[{"name":"toleranceTopHat","value":"2.0e-4","set":true,"description":"The relative tolerance to use in integrating over the linear power spectrum using a top-hat (real space) window function to compute \\sigma_8."},{"name":"tolerance","value":"4.0e-4","set":true,"description":"The relative tolerance to use in integrating over the linear power spectrum to compute the cosmological mass variance."},{"name":"nonMonotonicIsFatal","value":"false","set":true,"description":"If true any non-monotonicity in the tabulated \\sigma(M) is treated as a fatal error. Otherwise a only a warning is issued."},{"name":"integrationFailureIsFatal","value":"true","set":true,"description":"If true any failed integrals when evaluating \\sigma(M) are treated as fatal errors. Otherwise a only a warning is issued."},{"name":"monotonicInterpolation","value":"true","set":true,"description":"If true use a monotonic, local, quintic Hermite interpolator to interpolate in the \\sigma(M) table. Otherwise use a standard cubic spline interpolator. The monotonic interpolator guarantees that \\sigma(M) is strictly monotonic (which matters where it becomes a very weak function of M at low masses), and, being local, makes \\sigma(M) independent of the history of the tabulation; the standard interpolator does neither."},{"name":"rootVarianceLogarithmicGradientTolerance","value":"1.0e-12","set":false,"description":"The tolerance in \\mathrm{d}\\log\\sigma/\\mathrm{d}\\log M to allow before reporting errors when monotonic interpolation is used.."},{"name":"truncateAtParticleHorizon","value":"false","set":false,"description":"If true then integration over the power spectrum is truncated at a wavenumber k=1/H_\\mathrm{p}(t_0), where H_\\mathrm{p}(t_0) is the comoving distance to the particle horizon at the present epoch. Otherwise, integration continues to k=0."},{"name":"storeTabulations","value":"true","set":false,"description":"If true then tabulated \\sigma(M) results are stored to file for future re-use."}]},{"id":"n29","kind":"object","class":"powerSpectrumWindowFunction","className":"Power Spectrum Window Functions","label":"ETHOSExtended","type":"powerSpectrumWindowFunctionETHOSExtended","group":"structure","origin":"file","reached":true,"path":"haloMassFunction[bhattacharya2011] / powerSpectrumWindowFunction[ETHOSExtended]","sourceFile":"structure_formation/power_spectrum/variance/window_function/ETHOS/extended.F90","parameters":[{"name":"cW0","value":"3.5520004739511197","set":true,"description":"The parameter c_\\mathrm{W,0} in the generalized ETHOS power spectrum window function."},{"name":"beta0","value":"4.37617861819427","set":true,"description":"The parameter \\beta_0 in the generalized ETHOS power spectrum window function."},{"name":"cW1","value":"0.799910484368869","set":true,"description":"The parameter c_\\mathrm{W,1} in the generalized ETHOS power spectrum window function."},{"name":"beta1","value":"1.32714608981754","set":true,"description":"The parameter \\beta_1 in the generalized ETHOS power spectrum window function."},{"name":"wavenumberScaledMinimum","value":"0.004589333750479383","set":true,"description":"The parameter x_\\mathrm{min} in the generalized ETHOS power spectrum window function."},{"name":"powerSpectrumSmoothingWidth","value":"0.66413528260864","set":true,"description":"The width (in natural logarithm of wavenumber) over which to smooth the power spectrum when estimating the power spectrum slope."}]},{"id":"n30","kind":"object","class":"criticalOverdensity","className":"Critical Overdensity","label":"sphericalCollapseClsnlssMttrCsmlgclCnstnt","type":"criticalOverdensitySphericalCollapseClsnlssMttrCsmlgclCnstnt","group":"structure","origin":"file","reached":true,"path":"haloMassFunction[bhattacharya2011] / criticalOverdensity[sphericalCollapseClsnlssMttrCsmlgclCnstnt]","sourceFile":"structure_formation/critical_overdensity/spherical_collapse_collisionlessMatter_cosmologicalConstant.F90","parameters":[{"name":"normalization","value":"1.0e0","set":false,"description":"A multiplicative normalization factor applied to the spherical collapse critical overdensity \\delta_\\mathrm{c} returned by this class, allowing calibration against simulations or fitting functions."},{"name":"tableStore","value":"true","set":false,"description":"If true, store the tabulated spherical collapse solutions to a file and restore them on subsequent runs to avoid recomputing the numerical ODE integration from scratch."},{"name":"countTimeCollapsePerUnit","value":null,"set":false,"description":"The number of points per unit w(t)=\\delta_\\mathrm{c}(t)/D(t) at which to tabulate the time of collapse."},{"name":"formatVersion","value":"2","set":true,"description":null}]},{"id":"n31","kind":"object","class":"darkMatterParticle","className":"Dark Matter Particle","label":"CDM","type":"darkMatterParticleCDM","group":"structure","origin":"file","reached":true,"path":"haloMassFunction[bhattacharya2011] / criticalOverdensity[sphericalCollapseClsnlssMttrCsmlgclCnstnt] / darkMatterParticle[CDM]","sourceFile":"dark_matter/particle/cold_dark_matter.F90","parameters":[]},{"id":"n32","kind":"object","class":"mergerTreeBuildMasses","className":"Merger Tree Build Masses","label":"fixedMass","type":"mergerTreeBuildMassesFixedMass","group":"trees","origin":"file","reached":true,"path":"mergerTreeBuildMasses[fixedMass]","sourceFile":"merger_trees/construct/build/masses/fixed_mass.F90","parameters":[{"name":"massTree","value":"1.0e13","set":true,"description":"Specifies the masses (in \\mathrm{M}_\\odot) of halos to use when building halos."},{"name":"treeCount","value":"1","set":true,"description":"Specifies the number of halos to use when building halos."},{"name":"radiusTree","value":"spread(-1.0e0,1,fixedHalosCount)","set":false,"description":"The radii (in physical Mpc) within which the corresponding [massTree] are defined. Each such mass is the total (dark matter plus baryonic, assuming the universal baryon fraction) mass enclosed within that radius, and is converted to the virial mass of the halo. A non-positive value (the default) means that the corresponding [massTree] is the virial mass."},{"name":"massIntervalFractional","value":"0.1e0","set":false,"description":"The fractional mass interval occupied by the trees. Where the intervals of trees of different mass would overlap this interval will be truncated."}]},{"id":"n33","kind":"object","class":"darkMatterHaloScale","className":"Dark Matter Halo Scales","label":"virialDensityContrastDefinition","type":"darkMatterHaloScaleVirialDensityContrastDefinition","group":"halos","origin":"default","reached":true,"path":null,"sourceFile":"dark_matter_halos/scales/virial_density_contrast.F90","parameters":[]},{"id":"n34","kind":"object","class":"virialDensityContrast","className":"Virial Density Contrasts","label":"sphericalCollapseClsnlssMttrCsmlgclCnstnt","type":"virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt","group":"structure","origin":"file","reached":true,"path":"virialDensityContrast[sphericalCollapseClsnlssMttrCsmlgclCnstnt]","sourceFile":"structure_formation/virial_density_contrast/spherical_collapse_collisionlessMatter_cosmologicalConstant.F90","parameters":[{"name":"tableStore","value":"true","set":false,"description":"If true, store/restore the tabulated solution to/from file when possible."}]},{"id":"n35","kind":"object","class":"nodeOperator","className":"Node Operators","label":"multi","type":"nodeOperatorMulti","group":"engine","origin":"file","reached":true,"path":"nodeOperator[multi]","sourceFile":"nodes/operators/multi.F90","parameters":[]},{"id":"n36","kind":"object","class":"nodeOperator","className":"Node Operators","label":"cosmicTime","type":"nodeOperatorCosmicTime","group":"engine","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[cosmicTime]","sourceFile":"nodes/operators/physics/cosmic_time.F90","parameters":[]},{"id":"n37","kind":"object","class":"nodeOperator","className":"Node Operators","label":"DMOInterpolate","type":"nodeOperatorDMOInterpolate","group":"halos","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[DMOInterpolate]","sourceFile":"nodes/operators/physics/dark_matter_only_mass/interpolate.F90","parameters":[]},{"id":"n38","kind":"object","class":"nodeOperator","className":"Node Operators","label":"darkMatterProfileScaleSet","type":"nodeOperatorDarkMatterProfileScaleSet","group":"halos","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[darkMatterProfileScaleSet]","sourceFile":"nodes/operators/physics/dark_matter_profile_scale/set.F90","parameters":[{"name":"factorReset","value":"0.0e0","set":false,"description":"The factor by which a node must increase in mass before its scale radius is reset."},{"name":"forward","value":"true","set":false,"description":"If true, updates to the scale radius are determined by walking forward along the branch until the mass exceeds by [factor] that for which the scale radius was last computed. If false, updates are computed by walking backward along the branch until the mass is less than 1/\\ [factor] of that for which the scale radius was last computed."}]},{"id":"n39","kind":"object","class":"darkMatterProfileScaleRadius","className":"Dark Matter Profile Scale Radii","label":"concentrationLimiter","type":"darkMatterProfileScaleRadiusConcentrationLimiter","group":"halos","origin":"file","reached":true,"path":"darkMatterProfileScaleRadius[concentrationLimiter]","sourceFile":"dark_matter_profiles/structure/scale/concentration_limiter.F90","parameters":[{"name":"concentrationMinimum","value":"3.0","set":true,"description":"The minimum allowed concentration parameter c = r_\\mathrm{virial}/r_\\mathrm{scale} for dark matter halos; scale radii that would imply concentrations below this floor are adjusted upward to enforce the constraint."},{"name":"concentrationMaximum","value":"100.0","set":true,"description":"The maximum allowed concentration parameter c = r_\\mathrm{virial}/r_\\mathrm{scale} for dark matter halos; scale radii that would imply concentrations above this ceiling are adjusted downward to enforce the constraint."}]},{"id":"n40","kind":"object","class":"darkMatterProfileScaleRadius","className":"Dark Matter Profile Scale Radii","label":"johnson2021","type":"darkMatterProfileScaleRadiusJohnson2021","group":"halos","origin":"file","reached":true,"path":"darkMatterProfileScaleRadius[concentrationLimiter] / darkMatterProfileScaleRadius[johnson2021]","sourceFile":"dark_matter_profiles/structure/scale/Johnson2021.F90","parameters":[{"name":"energyBoost","value":"0.797003643180003","set":true,"description":"A multiplicative boost factor applied to the orbital energy in the [johnson_random_2021] scale radius model, calibrated to match the energy budget of merging halos in N-body simulations."},{"name":"massExponent","value":"2.168409985653090","set":true,"description":"The exponent of mass ratio appearing in the orbital energy term."},{"name":"peakHeightExponent","value":"0.000000000000000","set":true,"description":"The exponent of the peak height \\nu (a dimensionless measure of halo rarity relative to the mass function) in the orbital energy term of the [johnson_random_2021] scale radius model; controls the dependence of scale radius on halo formation epoch."},{"name":"unresolvedEnergy","value":"0.550000000000000","set":true,"description":"Factor multiplying the estimate of the internal energy of unresolved accretion. A value of zero ignores the energy of unresolved accretion."},{"name":"factorMassResolution","value":"1.000000000000000","set":true,"description":"The [johnson_random_2021] model is applied only for halos with mass greater than f M_\\mathrm{res} where f=\\ [factorMassResolution]. Below this mass the fall-back method is used, with correlated scatter along the branch."},{"name":"scatter","value":"0.160000000000000","set":true,"description":"The scatter in scale radius (in dex) to be applied to halos that are too low mass for the [johnson_random_2021] model to be applied."},{"name":"scatterExcess","value":"0.000000000000000","set":true,"description":"The additional scatter radius (in dex) to be applied to the energies of merging halos to account for the fact that the [johnson_random_2021] underpredicts the scatter in concentrations."},{"name":"correlationRateDecay","value":"3.8361e0","set":false,"description":"The decay rate for the exponential correlation model for scale radii."},{"name":"correlationExponent","value":"1.6198e0","set":false,"description":"The exponent for the exponential correlation model for scale radii."},{"name":"massFunctionSlopeLogarithmic","value":"-1.9e0","set":false,"description":"The logarithmic slope, \\delta, of the sub-resolution halo mass function, n(M) \\propto M^\\delta, used when averaging the energy of unresolved accretion over the mass function."},{"name":"countSampleEnergyUnresolved","value":"1","set":true,"description":"The number of samples to use in Monte Carlo estimates of the mean and scatter in the energy of unresolved halos."},{"name":"mainBranchOnly","value":"false","set":true,"description":"If true, the [johnson_random_2021] algorithm is applied to the main branch only, with other branches using the fall-back method."},{"name":"applySubsamplingWeights","value":"false","set":true,"description":"If true, account for halo subsampling weights when computing population-averaged quantities in the [johnson_random_2021] model, necessary when the merger tree was constructed using subsampled halo catalogs."},{"name":"acceptUnboundOrbits","value":"false","set":true,"description":"If true, allow unbound orbits when sampling orbits for unresolved halos."},{"name":"includeUnresolvedVariance","value":"false","set":true,"description":"If true, account for the variance in the energy of unresolved halos."}]},{"id":"n41","kind":"object","class":"darkMatterProfileScaleRadius","className":"Dark Matter Profile Scale Radii","label":"concentration","type":"darkMatterProfileScaleRadiusConcentration","group":"halos","origin":"file","reached":true,"path":"darkMatterProfileScaleRadius[concentrationLimiter] / darkMatterProfileScaleRadius[johnson2021] / darkMatterProfileScaleRadius[concentration]","sourceFile":"dark_matter_profiles/structure/scale/concentration.F90","parameters":[{"name":"correctForConcentrationDefinition","value":"true","set":true,"description":"If true, then when computing dark matter profile scale radii using concentrations, any difference between the current definition of halo scales (i.e. typically virial density contrast definitions) and density profiles and those assumed in measuring the concentrations will be taken into account. If false, the concentration is applied blindly."},{"name":"useMeanConcentration","value":"true","set":true,"description":"If true, then when computing dark matter profile scale radii using concentrations do not account for any possible scatter in the concentration-mass relation."},{"name":"tolerateDefinitionConversionFailure","value":"false","set":false,"description":"If true, then when [correctForConcentrationDefinition] is true and no halo mass in the definition used by the concentration class corresponds to the mass of the halo (as can happen for a definition profile with a finite central density, such as Einasto, at high density contrasts), a warning is issued and the uncorrected concentration is used. Otherwise this is a fatal error."}]},{"id":"n42","kind":"object","class":"darkMatterProfileDMO","className":"Dark Matter Only Halo Profiles","label":"heated","type":"darkMatterProfileDMOHeated","group":"halos","origin":"file","reached":true,"path":"darkMatterProfileDMO[heated]","sourceFile":"dark_matter_profiles_DMO/heated/_class.F90","parameters":[{"name":"nonAnalyticSolver","value":"numerical","set":true,"description":"Selects how solutions are computed when no analytic solution is available. If set to \"fallThrough\" then the solution ignoring heating is used, while if set to \"numerical\" then numerical solvers are used to find solutions."},{"name":"chandrasekharIntegralSuppressExtendedMass","value":"true","set":false,"description":"If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor :math:`\\min(1,M_\\mathrm{sat}(<r)/M_\\mathrm{sat})`, where :math:`M_\\mathrm{sat}(<r)` is the mass of the perturbing subhalo within a distance r (its distance from the center of the host) of its own center, to account for the finite extent of the subhalo. If false, no such suppression is applied (restoring the behavior prior to the introduction of this factor)."},{"name":"velocityDispersionApproximate","value":"true","set":false,"description":"If true, radial velocity dispersion is computed using an approximate method in which we assume that \\sigma_\\mathrm{r}^2(r) \\rightarrow \\sigma_\\mathrm{r}^2(r) - (2/3) \\epsilon(r), where \\epsilon(r) is the specific heating energy. If false then radial velocity dispersion is computed by numerically solving the Jeans equation."},{"name":"tolerateEnclosedMassIntegrationFailure","value":"false","set":false,"description":"If true, tolerate failures to find the mass enclosed as a function of radius."},{"name":"tolerateVelocityDispersionFailure","value":"false","set":false,"description":"If true, tolerate failures to compute the velocity dispersion."},{"name":"tolerateVelocityMaximumFailure","value":"false","set":false,"description":"If true, tolerate failures to find the radius of the maximum circular velocity."},{"name":"toleratePotentialIntegrationFailure","value":"false","set":false,"description":"If true, tolerate numerical failures when computing the gravitational potential of a heated dark matter profile, allowing the calculation to continue with a fallback result rather than aborting."},{"name":"toleranceRelativeVelocityDispersion","value":"1.0e-6","set":false,"description":"The relative tolerance to use in numerical solutions for the velocity dispersion in dark-matter-only density profiles."},{"name":"toleranceRelativeVelocityDispersionMaximum","value":"0.1","set":true,"description":"The maximum relative tolerance to use in numerical solutions for the velocity dispersion in dark-matter-only density profiles."},{"name":"fractionRadiusFinalSmall","value":"1.0e-3","set":false,"description":"The initial radius is limited to be no smaller than this fraction of the final radius. This can help avoid problems in profiles that are extremely close to being disrupted."},{"name":"toleranceRelativePotential","value":"1.0e-3","set":false,"description":"The maximum allowed relative tolerance to use in numerical solutions for the gravitational potential in dark-matter-only density profiles before aborting."}]},{"id":"n43","kind":"object","class":"darkMatterProfileDMO","className":"Dark Matter Only Halo Profiles","label":"NFW","type":"darkMatterProfileDMONFW","group":"halos","origin":"file","reached":true,"path":"darkMatterProfileDMO[heated] / darkMatterProfileDMO[NFW]","sourceFile":"dark_matter_profiles_DMO/NFW.F90","parameters":[{"name":"velocityDispersionUseSeriesExpansion","value":"true","set":false,"description":"If true, radial velocity dispersion is computed using series expansion."}]},{"id":"n44","kind":"object","class":"darkMatterProfileHeating","className":"Dark Matter Profile Heating","label":"tidal","type":"darkMatterProfileHeatingTidal","group":"halos","origin":"file","reached":true,"path":"darkMatterProfileHeating[tidal]","sourceFile":"dark_matter_profiles/heating/tidal.F90","parameters":[{"name":"coefficientSecondOrder0","value":"+0.55396","set":true,"description":"The coefficient, a_0, appearing in the second-order heating term, f_2 = a_0 + a_1 \\mathrm{d}\\log \\rho/\\mathrm{d} \\log r + a_2 (\\mathrm{d}\\log \\rho/\\mathrm{d} \\log r)^2."},{"name":"coefficientSecondOrder1","value":"+0.000","set":true,"description":"The coefficient, a_1, appearing in the second-order heating term, f_2 = a_0 + a_1 \\mathrm{d}\\log \\rho/\\mathrm{d} \\log r + a_2 (\\mathrm{d}\\log \\rho/\\mathrm{d} \\log r)^2."},{"name":"coefficientSecondOrder2","value":"+0.000","set":true,"description":"The coefficient, a_2, appearing in the second-order heating term, f_2 = a_0 + a_1 \\mathrm{d}\\log \\rho/\\mathrm{d} \\log r + a_2 (\\mathrm{d}\\log \\rho/\\mathrm{d} \\log r)^2."},{"name":"correlationVelocityRadius","value":"-0.333","set":true,"description":"The velocity-position correlation function, \\chi_\\mathrm{r,v}, as defined by [gnedin_self-consistent_1999] which controls the strength of the second order heating term."}]},{"id":"n45","kind":"object","class":"darkMatterProfileConcentration","className":"Dark Matter Profile Concentrations","label":"diemerJoyce2019","type":"darkMatterProfileConcentrationDiemerJoyce2019","group":"halos","origin":"file","reached":true,"path":"darkMatterProfileScaleRadius[concentrationLimiter] / darkMatterProfileScaleRadius[johnson2021] / darkMatterProfileScaleRadius[concentration] / darkMatterProfileConcentration[diemerJoyce2019]","sourceFile":"dark_matter_profiles/structure/concentration/Diemer-Joyce2019.F90","parameters":[{"name":"kappa","value":"0.41e0","set":false,"description":"The parameter \\kappa appearing in the halo concentration algorithm of [diemer_accurate_2019]."},{"name":"a0","value":"2.45e0","set":false,"description":"The parameter a_0 appearing in the halo concentration algorithm of [diemer_accurate_2019]."},{"name":"a1","value":"1.82e0","set":false,"description":"The parameter a_1 appearing in the halo concentration algorithm of [diemer_accurate_2019]."},{"name":"b0","value":"3.20e0","set":false,"description":"The parameter b_0 appearing in the halo concentration algorithm of [diemer_accurate_2019]."},{"name":"b1","value":"2.30e0","set":false,"description":"The parameter b_1 appearing in the halo concentration algorithm of [diemer_accurate_2019]."},{"name":"cAlpha","value":"0.21e0","set":false,"description":"The parameter c_{\\alpha} appearing in the halo concentration algorithm of [diemer_accurate_2019]."},{"name":"scatter","value":"0.0","set":true,"description":"The scatter (in dex) to assume in the halo concentration algorithm of [diemer_accurate_2019]."},{"name":"truncateConcentration","value":"false","set":true,"description":"If false, solutions to equation (30) of [diemer_accurate_2019] requiring :math:`x<1` will cause a fatal error. If true, such cases are simply truncated to x=1."},{"name":"includeUpturn","value":"true","set":true,"description":"If true, the term modeling the upturn in the c(M) relation at high masses (i.e. [1+\\nu^2/B(n)] in equation (28) of [diemer_accurate_2019] [diemer_accurate_2019]) is included. Otherwise this term is set equal to 1 so that no upturn occurs."},{"name":"truncateUpturn","value":"false","set":false,"description":"If true, the term modeling the upturn in the c(M) relation at high masses (i.e. [1+\\nu^2/B(n)] in equation (28) of [diemer_accurate_2019] [diemer_accurate_2019]) will be truncated at \\nu=\\sqrt{B(n)} where the right-hand side of equation (28) reaches the minimum, i.e. for any \\nu>\\sqrt{B(n)}, the right-hand side of equation (28) will be truncated to 2 A/\\sqrt{B}."}]},{"id":"n46","kind":"object","class":"virialOrbit","className":"Virial Orbits","label":"spinCorrelated","type":"virialOrbitSpinCorrelated","group":"satellites","origin":"file","reached":true,"path":"virialOrbit[spinCorrelated]","sourceFile":"satellites/merging/virial_orbits/spin_correlated.F90","parameters":[{"name":"alpha","value":"0.155573112534425","set":true,"description":"The parameter \\alpha which expresses the strength of the correlation between satellite orbital angular momentum and the spin of the host halo."}]},{"id":"n47","kind":"object","class":"virialOrbit","className":"Virial Orbits","label":"jiang2014","type":"virialOrbitJiang2014","group":"satellites","origin":"file","reached":true,"path":"virialOrbit[spinCorrelated] / virialOrbit[jiang2014]","sourceFile":"satellites/merging/virial_orbits/Jiang2014.F90","parameters":[{"name":"bRatioLow","value":"+0.07432 +0.54554 +1.04721","set":true,"description":"Values of the B parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.0001--0.005 mass ratio."},{"name":"bRatioIntermediate","value":"+1.05361 +1.56868 +2.89027","set":true,"description":"Values of the B parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.005--0.05 mass ratio."},{"name":"bRatioHigh","value":"+2.88333 +4.06371 +3.86726","set":true,"description":"Values of the B parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.05--0.5 mass ratio."},{"name":"gammaRatioLow","value":"+0.10866 +0.11260 +0.11698","set":true,"description":"Values of the \\gamma parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.0001--0.005 mass ratio."},{"name":"gammaRatioIntermediate","value":"+0.10069 +0.07821 +0.04231","set":true,"description":"Values of the \\gamma parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.005--0.05 mass ratio."},{"name":"gammaRatioHigh","value":"+0.07124 +0.04737 -0.01913","set":true,"description":"Values of the \\gamma parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.05--0.5 mass ratio."},{"name":"sigmaRatioLow","value":"+0.07458 +0.09040 +0.06981","set":true,"description":"Values of the \\sigma parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.0001--0.005 mass ratio."},{"name":"sigmaRatioIntermediate","value":"+0.07397 +0.09590 +0.10941","set":true,"description":"Values of the \\sigma parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.005--0.05 mass ratio."},{"name":"sigmaRatioHigh","value":"+0.09244 +0.14335 +0.21079","set":true,"description":"Values of the \\sigma parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.05--0.5 mass ratio."},{"name":"muRatioLow","value":"+1.22053 +1.22992 +1.25528","set":true,"description":"Values of the \\mu parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.0001--0.005 mass ratio."},{"name":"muRatioIntermediate","value":"+1.18205 +1.19573 +1.24581","set":true,"description":"Values of the \\mu parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.005--0.05 mass ratio."},{"name":"muRatioHigh","value":"+1.10168 +1.09639 +1.09819","set":true,"description":"Values of the \\mu parameter of the [jiang_orbital_2014] orbital velocity distribution for the three host halo mass ranges, and the 0.05--0.5 mass ratio."}]},{"id":"n48","kind":"object","class":"nodeOperator","className":"Node Operators","label":"darkMatterProfileScaleInterpolate","type":"nodeOperatorDarkMatterProfileScaleInterpolate","group":"halos","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[darkMatterProfileScaleInterpolate]","sourceFile":"nodes/operators/physics/dark_matter_profile_scale/interpolate.F90","parameters":[]},{"id":"n49","kind":"object","class":"nodeOperator","className":"Node Operators","label":"haloAngularMomentumVitvitska2002","type":"nodeOperatorHaloAngularMomentumVitvitska2002","group":"halos","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[haloAngularMomentumVitvitska2002]","sourceFile":"nodes/operators/physics/halo_angular_momentum/Vitvitska2002.F90","parameters":[{"name":"exponentMass","value":"1.10475","set":true,"description":"The exponent of mass ratio appearing in the orbital angular momentum term in the Vitvitska model."},{"name":"angularMomentumVarianceSpecific","value":"0.00100","set":true,"description":"The variance in the difference in the angular momentum of a halo per unit angular momentum scale growth. Used only by the legacy massScaled and original sub-resolution methods."},{"name":"angularMomentumVarianceCorrectionFactor","value":"1.0e0","set":false,"description":"An \\mathcal{O}(1) correction factor multiplying the physically-computed variance of the stochastic angular momentum term in the resolutionScaled sub-resolution method. Defaults to unity; it absorbs both the shape factor relating the mean-squared and squared-mean specific orbital angular momentum and any residual normalization uncertainty."},{"name":"subresolutionAngularMomentumMethod","value":"massScaled","set":true,"description":"Selects the method used to compute the variance of the stochastic angular momentum from unresolved accretion: resolutionScaled (preferred; physically convergent), massScaled, or original (both legacy, retained for backward compatibility only)."}]},{"id":"n50","kind":"object","class":"haloSpinDistribution","className":"Dark Matter Halo Spin Parameter Distributions","label":"bett2007","type":"haloSpinDistributionBett2007","group":"halos","origin":"file","reached":true,"path":"haloSpinDistribution[bett2007]","sourceFile":"dark_matter_halos/spins/distributions/Bett2007.F90","parameters":[{"name":"lambda0","value":"0.0420190","set":true,"description":"The parameter \\lambda_0 in the halo spin distribution of [bett_spin_2007]."},{"name":"alpha","value":"1.7091800","set":true,"description":"The parameter \\alpha in the halo spin distribution of [bett_spin_2007]."}]},{"id":"n51","kind":"object","class":"nodeOperator","className":"Node Operators","label":"haloAngularMomentumInterpolate","type":"nodeOperatorHaloAngularMomentumInterpolate","group":"halos","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[haloAngularMomentumInterpolate]","sourceFile":"nodes/operators/physics/halo_angular_momentum_interpolate.F90","parameters":[{"name":"angularMomentumSpecificGrowthFromAccretionRate","value":"true","set":false,"description":"Controls whether the specific angular momentum of accreted material is estimated using the dark matter only accretion rate (true; excluding growth due to mergers), or from the next change in dark matter only mass (false; including growth due to mergers)."}]},{"id":"n52","kind":"object","class":"nodeOperator","className":"Node Operators","label":"subsubhaloPromotion","type":"nodeOperatorSubsubhaloPromotion","group":"satellites","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[subsubhaloPromotion]","sourceFile":"nodes/operators/physics/subsubhalo_promotion.F90","parameters":[]},{"id":"n53","kind":"object","class":"nodeOperator","className":"Node Operators","label":"satelliteOrbit","type":"nodeOperatorSatelliteOrbit","group":"satellites","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[satelliteOrbit]","sourceFile":"nodes/operators/physics/satellite_orbits.F90","parameters":[{"name":"trackPreInfallOrbit","value":"false","set":false,"description":"If true, (approximately) track the orbits of halos prior to infall."},{"name":"acceptUnboundOrbits","value":"false","set":true,"description":"If true, accept unbound virial orbits for satellites, otherwise reject them."},{"name":"initializeOnly","value":"false","set":false,"description":"If true, orbits are initialized, but not evolved."}]},{"id":"n54","kind":"object","class":"satelliteMassBoundInitializor","className":"Satellite Bound Mass Initializor","label":"basicMass","type":"satelliteMassBoundInitializorBasicMass","group":"satellites","origin":"default","reached":true,"path":null,"sourceFile":"satellites/bound_mass/initialize/basic_mass.F90","parameters":[]},{"id":"n55","kind":"object","class":"nodeOperator","className":"Node Operators","label":"satelliteDynamicalFriction","type":"nodeOperatorSatelliteDynamicalFriction","group":"satellites","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[satelliteDynamicalFriction]","sourceFile":"nodes/operators/physics/satellite_dynamical_friction.F90","parameters":[]},{"id":"n56","kind":"object","class":"satelliteDynamicalFriction","className":"Dynamical Friction","label":"massRatioThreshold","type":"satelliteDynamicalFrictionMassRatioThreshold","group":"satellites","origin":"file","reached":true,"path":"satelliteDynamicalFriction[massRatioThreshold]","sourceFile":"satellites/dynamical_friction/acceleration/mass_ratio_threshold.F90","parameters":[{"name":"massRatioThreshold","value":"=[satelliteDynamicalFrictionMassRatioThreshold|0.0]","set":true,"description":"The satellite-to-host mass ratio below which dynamical friction acceleration is truncated to zero."}]},{"id":"n57","kind":"object","class":"satelliteDynamicalFriction","className":"Dynamical Friction","label":"chandrasekhar1943","type":"satelliteDynamicalFrictionChandrasekhar1943","group":"satellites","origin":"file","reached":true,"path":"satelliteDynamicalFriction[massRatioThreshold] / satelliteDynamicalFriction[chandrasekhar1943]","sourceFile":"satellites/dynamical_friction/acceleration/Chandrasekhar1943.F90","parameters":[{"name":"logarithmCoulomb","value":"1.53","set":true,"description":"The Coulomb logarithm, \\ln \\Lambda, appearing in the [chandrasekhar_dynamical_1943] formulation of the acceleration due to dynamical friction."},{"name":"velocityDistributionInHostPotential","value":"false","set":false,"description":"If true, the velocity distribution of each component of the host is computed in the potential of the whole host, in which its particles are in equilibrium. This requires a numerical solution of the Jeans equation for each spherical component, and so is expensive. If false, each component is treated as self-gravitating."}]},{"id":"n58","kind":"object","class":"dynamicalFrictionGaseous","className":"Gaseous Dynamical Friction","label":"chandrasekhar1943","type":"dynamicalFrictionGaseousChandrasekhar1943","group":"satellites","origin":"file","reached":true,"path":"dynamicalFrictionGaseous[chandrasekhar1943]","sourceFile":"satellites/dynamical_friction/gaseous/Chandrasekhar1943.F90","parameters":[]},{"id":"n59","kind":"object","class":"nodeOperator","className":"Node Operators","label":"satelliteTidalMassLoss","type":"nodeOperatorSatelliteTidalMassLoss","group":"satellites","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[satelliteTidalMassLoss]","sourceFile":"nodes/operators/physics/satellite/mass_loss/tidal.F90","parameters":[{"name":"applyPreInfall","value":"false","set":false,"description":"If true, tidal mass loss is applied pre-infall."}]},{"id":"n60","kind":"object","class":"satelliteTidalStripping","className":"Tidal Stripping of Satellites","label":"zentner2005","type":"satelliteTidalStrippingZentner2005","group":"satellites","origin":"file","reached":true,"path":"satelliteTidalStripping[zentner2005]","sourceFile":"satellites/tidal_stripping/rate/Zentner2005.F90","parameters":[{"name":"efficiency","value":"3.82024","set":true,"description":"The dimensionless rate coefficient appearing in the [zentner_physics_2005] expression for the tidal mass loss rate from subhalos. Note that [zentner_physics_2005] adopted \\alpha=3.5, calibrated within their own model (which also rescales subhalo structure as mass is lost), so the default here differs from theirs: it comes from a calibration of Galacticus to N-body data. The value should be calibrated for the model in use."},{"name":"useDynamicalTimeScale","value":"true","set":true,"description":"If true, the mass outside the tidal radius is assumed to be lost on dynamical time scale computed at the tidal radius. Otherwise, mass loss occurs on the orbital timescale of the satellite."}]},{"id":"n61","kind":"object","class":"satelliteTidalStrippingRadius","className":"Tidal Stripping Radii","label":"king1962","type":"satelliteTidalStrippingRadiusKing1962","group":"satellites","origin":"file","reached":true,"path":"satelliteTidalStrippingRadius[king1962]","sourceFile":"satellites/tidal_stripping/radius/King1962.F90","parameters":[{"name":"efficiencyCentrifugal","value":"0.0","set":true,"description":"Efficiency of the centrifugal force. For zero value, the centrifugal force is neglected in computing the tidal radius."},{"name":"applyPreInfall","value":"false","set":false,"description":"If true, tidal radii are computed pre-infall, allowing tidal stripping to begin acting on satellites before they formally enter the host virial radius."}]},{"id":"n62","kind":"object","class":"satelliteTidalField","className":"Satellite Tidal Fields","label":"standard","type":"satelliteTidalFieldStandard","group":"satellites","origin":"file","reached":true,"path":"satelliteTidalField[standard]","sourceFile":"satellites/tidal_fields/standard.F90","parameters":[]},{"id":"n63","kind":"object","class":"nodeOperator","className":"Node Operators","label":"satelliteTidalHeating","type":"nodeOperatorSatelliteTidalHeating","group":"satellites","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[satelliteTidalHeating]","sourceFile":"nodes/operators/physics/satellite/heating/tidal.F90","parameters":[{"name":"efficiencyDecay","value":"0.274859","set":true,"description":"Efficiency of the decay of the tidal tensor integral."},{"name":"applyPreInfall","value":"false","set":false,"description":"If true, tidal heating is applied pre-infall."}]},{"id":"n64","kind":"object","class":"satelliteTidalHeatingRate","className":"Satellite Halo Tidal Heating Rates","label":"gnedin1999","type":"satelliteTidalHeatingRateGnedin1999","group":"satellites","origin":"file","reached":true,"path":"satelliteTidalHeatingRate[gnedin1999]","sourceFile":"satellites/tidal_heating/rate/Gnedin1999.F90","parameters":[{"name":"epsilon","value":"0.0732225","set":true,"description":"Parameter, \\epsilon, controlling the tidal heating rate of satellites in the Gnedin1999 method."},{"name":"gamma","value":"0.0","set":true,"description":"Parameter, \\gamma, controlling the tidal heating rate of satellites in the Gnedin1999 method."}]},{"id":"n65","kind":"object","class":"nodeOperator","className":"Node Operators","label":"satelliteMergingRadiusTrigger","type":"nodeOperatorSatelliteMergingRadiusTrigger","group":"satellites","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[satelliteMergingRadiusTrigger]","sourceFile":"nodes/operators/physics/satellite_merging/radius_trigger.F90","parameters":[{"name":"radiusHalfMassFraction","value":"1.0e0","set":false,"description":"The fraction of the sum of the central and satellite half-mass radii below which satellites are merged."},{"name":"radiusVirialFraction","value":"0.01","set":true,"description":"The fraction of the virial radius below which satellites are merged."},{"name":"recordMergedSubhaloProperties","value":"false","set":false,"description":"If true, record the orbital properties of subhalo that merge."},{"name":"recordFirstLevelOnly","value":"false","set":false,"description":"If true, record only mergers with first-level subhalos relative to the host."}]},{"id":"n66","kind":"object","class":"nodeOperator","className":"Node Operators","label":"satelliteDestructionMassThreshold","type":"nodeOperatorSatelliteDestructionMassThreshold","group":"satellites","origin":"file","reached":true,"path":"nodeOperator[multi] / nodeOperator[satelliteDestructionMassThreshold]","sourceFile":"nodes/operators/physics/satellite_destruction/mass_threshold.F90","parameters":[{"name":"massDestructionAbsolute","value":"=[mergerTreeMassResolution/massResolution]","set":true,"description":"The absolute mass below which satellites are destroyed."},{"name":"massDestructionMassInfallFraction","value":"0.0e0","set":true,"description":"The fraction of the infall mass below which satellites are destroyed."},{"name":"massDestructionMassTreeFraction","value":"0.0e0","set":true,"description":"The fraction of the tree mass below which satellites are destroyed."},{"name":"mergeOnDestruction","value":"false","set":false,"description":"If true, destruction actually triggers the satellite to be merged with its central galaxy instead of being destroyed."}]},{"id":"n67","kind":"object","class":"outputTimes","className":"Output Times","label":"list","type":"outputTimesList","group":"output","origin":"file","reached":true,"path":"outputTimes[list]","sourceFile":"output/times/list.F90","parameters":[{"name":"redshifts","value":"0.0","set":true,"description":"A list of (space-separated) redshifts at which Galacticus results should be output. Redshifts need not be in any particular order."},{"name":"times","value":null,"set":false,"description":"A list of (space-separated) times at which Galacticus results should be output. Times need not be in any particular order. Negative times are interpreted as look-back times."}]},{"id":"n68","kind":"object","class":"mergerTreeFilter","className":"Merger Tree Filters","label":"always","type":"mergerTreeFilterAlways","group":"trees","origin":"default","reached":true,"path":null,"sourceFile":"merger_trees/filter/always.F90","parameters":[]},{"id":"n69","kind":"object","class":"mergerTreeOperator","className":"Merger Tree Operators","label":"null","type":"mergerTreeOperatorNull","group":"trees","origin":"default","reached":true,"path":null,"sourceFile":"merger_trees/operators/null.F90","parameters":[]},{"id":"n70","kind":"object","class":"metaTreeProcessingTime","className":"Merger Tree Processing Times","label":"null","type":"metaTreeProcessingTimeNull","group":"engine","origin":"default","reached":true,"path":null,"sourceFile":"meta/tree_processing_times/null.F90","parameters":[]},{"id":"n71","kind":"object","class":"evolveForestsWorkShare","className":"Evolve Forests Work Share","label":"cyclic","type":"evolveForestsWorkShareCyclic","group":"engine","origin":"file","reached":true,"path":"evolveForestsWorkShare[cyclic]","sourceFile":"tasks/evolve_forests/work_share/cyclic.F90","parameters":[]},{"id":"n72","kind":"object","class":"universeOperator","className":"Universe Operators","label":"identity","type":"universeOperatorIdentity","group":"engine","origin":"default","reached":true,"path":null,"sourceFile":"universe/operators/identity.F90","parameters":[]},{"id":"n73","kind":"object","class":"mergerTreeEvolver","className":"Merger Tree Evolvers","label":"standard","type":"mergerTreeEvolverStandard","group":"engine","origin":"file","reached":true,"path":"mergerTreeEvolver[standard]","sourceFile":"merger_trees/evolver/standard.F90","parameters":[{"name":"allTreesExistAtFinalTime","value":"true","set":false,"description":"Specifies whether or not all merger trees are expected to exist at the final requested output time. If set to false, then trees which finish before a given output time will be ignored."},{"name":"dumpTreeStructure","value":"false","set":false,"description":"Specifies whether merger tree structure should be dumped to a `dot <http://www.graphviz.org/>`_ file."},{"name":"timestepHostRelative","value":"0.10","set":true,"description":"The maximum allowed relative timestep for node evolution relative to the time of the host halo."},{"name":"timestepHostAbsolute","value":"1.00","set":true,"description":"The maximum allowed absolute timestep (in Gyr) for node evolution relative to the time of the host halo."},{"name":"fractionTimestepSatelliteMinimum","value":"0.75","set":true,"description":"The minimum fraction of the timestep imposed by the \"satellite in host\" criterion to evolve over. If the timestep allowed is smaller than this fraction, the actual timestep will be reduced to zero. This avoids forcing satellites to take a large number of very small timesteps, and instead defers evolving a satellite until a large timestep can be taken. A value of 0 disables this deferral. Merger events force hosts to take small timesteps, and without deferral each of their satellites then takes a correspondingly small step, each costing a full ODE solve. The number of such steps grows rapidly with resolution, so run time then scales much more steeply than linearly with the inverse of the mass resolution. For a 10^{13}\\mathrm{M}_\\odot host, models run around 8 times slower than with the default value of 0.75 at a host-to-resolution mass ratio of 10^5, and around 15 times slower at 3\\times 10^5 (see `issue #1431 <https://github.com/galacticusorg/galacticus/issues/1431>`_). The default was 0 until it was changed as part of that issue; scripts/aux/parametersMigrate.py sets 0 explicitly in older parameter files which select this evolver explicitly, to retain their behavior."},{"name":"backtrackToSatellites","value":"true","set":true,"description":"If true, after successfully evolving a node with satellites, revisit the satellites and attempt to evolve them again."},{"name":"profileSteps","value":"false","set":false,"description":"Specifies whether or not to profile the ODE evolver."}]},{"id":"n74","kind":"object","class":"mergerTreeEvolveTimestep","className":"Merger Tree Evolution Timesteps","label":"multi","type":"mergerTreeEvolveTimestepMulti","group":"engine","origin":"file","reached":true,"path":"mergerTreeEvolveTimestep[multi]","sourceFile":"merger_trees/evolve/timesteps/multi.F90","parameters":[]},{"id":"n75","kind":"object","class":"mergerTreeEvolveTimestep","className":"Merger Tree Evolution Timesteps","label":"simple","type":"mergerTreeEvolveTimestepSimple","group":"engine","origin":"file","reached":true,"path":"mergerTreeEvolveTimestep[multi] / mergerTreeEvolveTimestep[simple]","sourceFile":"merger_trees/evolve/timesteps/simple.F90","parameters":[{"name":"timeStepRelative","value":"0.100","set":true,"description":"The maximum allowed relative change in time for a single step in the evolution of a node."},{"name":"timeStepAbsolute","value":"1.000","set":true,"description":"The maximum allowed absolute change in time (in Gyr) for a single step in the evolution of a node."}]},{"id":"n76","kind":"object","class":"mergerTreeEvolveTimestep","className":"Merger Tree Evolution Timesteps","label":"satellite","type":"mergerTreeEvolveTimestepSatellite","group":"engine","origin":"file","reached":true,"path":"mergerTreeEvolveTimestep[multi] / mergerTreeEvolveTimestep[satellite]","sourceFile":"merger_trees/evolve/timesteps/satellite.F90","parameters":[{"name":"timeOffsetMaximumAbsolute","value":"0.010","set":true,"description":"The maximum absolute time difference (in Gyr) allowed between merging pairs of galaxies."},{"name":"timeOffsetMaximumRelative","value":"0.001","set":true,"description":"The maximum time difference (relative to the cosmic time at the merger epoch) allowed between merging pairs of galaxies."}]},{"id":"n77","kind":"object","class":"mergerTreeEvolveTimestep","className":"Merger Tree Evolution Timesteps","label":"satelliteDestruction","type":"mergerTreeEvolveTimestepSatelliteDestruction","group":"engine","origin":"file","reached":true,"path":"mergerTreeEvolveTimestep[multi] / mergerTreeEvolveTimestep[satelliteDestruction]","sourceFile":"merger_trees/evolve/timesteps/satellite_destruction.F90","parameters":[]},{"id":"n78","kind":"object","class":"galacticStructureSolver","className":"Galactic Structure Solver","label":"null","type":"galacticStructureSolverNull","group":"galaxy","origin":"file","reached":true,"path":"galacticStructureSolver[null]","sourceFile":"galactic_structure/radius_solver/null.F90","parameters":[]},{"id":"n79","kind":"object","class":"mergerTreeNodeEvolver","className":"Merger Tree Node Evolvers","label":"standard","type":"mergerTreeNodeEvolverStandard","group":"engine","origin":"file","reached":true,"path":"mergerTreeNodeEvolver[standard]","sourceFile":"merger_trees/node_evolver/standard.F90","parameters":[{"name":"odeToleranceAbsolute","value":"0.01","set":true,"description":"The absolute tolerance used in solving differential equations for node evolution."},{"name":"odeToleranceRelative","value":"0.01","set":true,"description":"The relative tolerance used in solving differential equations for node evolution."},{"name":"odeJacobianStepSizeRelative","value":"0.01e0","set":false,"description":"The relative step size to use when perturbing properties for purposes of computing a finite difference approximation to the ODE system Jacobian."},{"name":"odeAlgorithm","value":"rungeKuttaCashKarp","set":false,"description":"The algorithm to use in the ODE solver."},{"name":"odeAlgorithmNonJacobian","value":"rungeKuttaCashKarp","set":false,"description":"The algorithm to use in the ODE solver."},{"name":"odeLatentIntegratorType","value":"trapezoidal","set":false,"description":"The type of integrator to use for latent variables."},{"name":"odeLatentIntegratorOrder","value":"15","set":false,"description":"The order of the integrator for latent variables."},{"name":"odeLatentIntegratorIntervalsMaximum","value":"1000","set":false,"description":"The maximum number of intervals allowed in the integrator for latent variables."},{"name":"profileOdeEvolver","value":"false","set":false,"description":"Specifies whether or not to profile the ODE evolver."},{"name":"reuseODEStepSize","value":"false","set":true,"description":"If true, re-use the previous ODE step size when resuming the evolution of a node. Otherwise, the initial step size is not specified."},{"name":"enforceNonNegativity","value":"false","set":false,"description":"If true, properties that are marked as non-negative (e.g. masses) will be evolved in such a way as to enforce that non-negativity."}]},{"id":"n80","kind":"object","class":"mergerTreeNodeMerger","className":"Merger Tree Node Merger Processing","label":"multiLevelHierarchy","type":"mergerTreeNodeMergerMultiLevelHierarchy","group":"engine","origin":"file","reached":true,"path":"mergerTreeNodeMerger[multiLevelHierarchy]","sourceFile":"merger_trees/node_merger/multi_level_hierarchy.F90","parameters":[]},{"id":"n81","kind":"object","class":"mergerTreeEvolveProfiler","className":"Merger Tree Evolver Profiler","label":"null","type":"mergerTreeEvolveProfilerNull","group":"engine","origin":"default","reached":true,"path":null,"sourceFile":"merger_trees/evolve/profiler/null.F90","parameters":[]},{"id":"n82","kind":"object","class":"mergerTreeInitializor","className":"Merger Tree Initializors","label":"standard","type":"mergerTreeInitializorStandard","group":"engine","origin":"default","reached":true,"path":null,"sourceFile":"merger_trees/initialize/standard.F90","parameters":[]},{"id":"n83","kind":"object","class":"mergerTreeOutputter","className":"Merger Tree Outputters","label":"standard","type":"mergerTreeOutputterStandard","group":"output","origin":"file","reached":true,"path":"mergerTreeOutputter[standard]","sourceFile":"merger_trees/outputter/standard.F90","parameters":[{"name":"outputsGroupName","value":"Outputs","set":false,"description":"The name of the HDF5 group to which outputs will be written."},{"name":"outputReferences","value":"false","set":true,"description":"Specifies whether or not references to individual merger tree datasets should be output."},{"name":"outputComponentProperties","value":"true","set":false,"description":"Specifies whether the properties of node components (masses, radii, abundances, and so on, as defined by each component implementation) are output. If false, only the properties given by the nodePropertyExtractor are output. This is useful when postprocessing galaxies with the taskPostprocessOutputs task, for which node components are only partially reconstructed, so that their properties would duplicate (or misrepresent) those in the original output."},{"name":"countNodesBuffered","value":"1","set":false,"description":"The number of nodes, output individually (as opposed to as part of a tree), whose properties are accumulated before being written to file. The default of 1 writes the properties of each such node as soon as it is output. A larger value reduces the number of writes made, which can substantially speed output of large numbers of individual nodes, but means that the order in which nodes are written is no longer the order in which they were output when more than one thread is writing, so that any extra output made for each node by other classes will not be aligned with these properties. Properties which remain buffered are written when the outputter is finalized or reduced, so a value greater than 1 must be used only where one of those is guaranteed to occur for every copy of the outputter (as it is for the taskPostprocessOutputs task)."}]},{"id":"n84","kind":"object","class":"galacticFilter","className":"Galactic Filter","label":"always","type":"galacticFilterAlways","group":"output","origin":"default","reached":true,"path":null,"sourceFile":"galactic/filters/always.F90","parameters":[]},{"id":"n85","kind":"object","class":"nodePropertyExtractor","className":"Node Property Extractor","label":"nodeIndices","type":"nodePropertyExtractorNodeIndices","group":"output","origin":"default","reached":true,"path":null,"sourceFile":"nodes/property_extractor/node_indices.F90","parameters":[]},{"id":"n86","kind":"component","class":"componentBasic","className":"Basic component","label":"standard","type":null,"group":"components","origin":"file","reached":true,"path":"componentBasic[standard]","sourceFile":"objects/nodes/components/basic/standard/_class.F90","description":"The total mass of the node and the cosmic time at which it currently exists. The mass is that defined in the merger tree, and so should be considered the mass the halo would have if baryonic matter behaved just as dark matter; it is inclusive of subhalos. timeLastIsolated records the time at which the node was last an isolated halo, and accretionRate the rate of growth of the node mass. All properties are set during merger tree construction; their evolution is driven by node operators (see nodeOperatorCosmicTime and nodeOperatorDMOInterpolate).","parameters":[]},{"id":"n87","kind":"component","class":"componentDarkMatterProfile","className":"DarkMatterProfile component","label":"scale","type":null,"group":"components","origin":"file","reached":true,"path":"componentDarkMatterProfile[scale]","sourceFile":"objects/nodes/components/dark_matter_profile/scale.F90","description":"The scale radius of the dark matter density profile. The scale radius is assigned, and interpolated along branches, by node operators (see nodeOperatorDarkMatterProfileScaleSet and nodeOperatorDarkMatterProfileScaleInterpolate).","parameters":[]},{"id":"n88","kind":"object","class":"darkMatterProfile","className":"Dark Matter Halo Profiles","label":"darkMatterOnly","type":"darkMatterProfileDarkMatterOnly","group":"halos","origin":"file","reached":true,"path":"darkMatterProfile[darkMatterOnly]","sourceFile":"dark_matter_profiles/dark_matter_only.F90","parameters":[{"name":"chandrasekharIntegralSuppressExtendedMass","value":"true","set":false,"description":"If true, the Chandrasekhar integral (used to compute dynamical friction) is suppressed by a factor :math:`\\min(1,M_\\mathrm{sat}(<r)/M_\\mathrm{sat})`, where :math:`M_\\mathrm{sat}(<r)` is the mass of the perturbing subhalo within a distance r (its distance from the center of the host) of its own center, to account for the finite extent of the subhalo. If false, no such suppression is applied (restoring the behavior prior to the introduction of this factor)."}]},{"id":"n89","kind":"component","class":"componentSatellite","className":"Satellite component","label":"orbiting","type":null,"group":"components","origin":"file","reached":true,"path":"componentSatellite[orbiting]","sourceFile":"objects/nodes/components/satellite/orbiting.F90","description":"A satellite whose orbit within its host is integrated explicitly. Tracks the three-dimensional position and velocity relative to the host, the remaining bound mass, the virial orbit at infall, and the tidal quantities needed to model heating: the time integral of the tidal tensor along the orbit, and the tidal heating energy per unit radius squared. The equations of motion, dynamical friction, tidal heating and stripping, and the criteria for merging and destruction are all supplied by node operators (see nodeOperatorSatelliteOrbit).","parameters":[]},{"id":"n90","kind":"component","class":"componentSpin","className":"Spin component","label":"vector","type":null,"group":"components","origin":"file","reached":true,"path":"componentSpin[vector]","sourceFile":"objects/nodes/components/dark_matter_halo/spin/vector.F90","description":"Extends the scalar implementation by adding the full angular momentum vector of the halo, so that the *direction* of the halo spin---and not merely its magnitude---is followed. Required by models which build halo angular momentum from the orbital angular momenta of merging progenitors (see nodeOperatorHaloAngularMomentumVitvitska2002).","parameters":[]},{"id":"n91","kind":"module","class":"Stellar_Luminosities_Initialization","className":"Initialization module","label":"Stellar Luminosities Initialization","type":null,"group":"stellarPopulations","origin":"module","reached":true,"path":null,"sourceFile":"objects/stellar_luminosities/initialize.F90","description":"Contains a module which initializes data for the stellar luminosities class.","parameters":[]},{"id":"n92","kind":"module","class":"Stellar_Luminosities_Structure","className":"Initialization module","label":"Stellar Luminosities Structure","type":null,"group":"stellarPopulations","origin":"module","reached":true,"path":null,"sourceFile":"objects/stellar_luminosities/structure.F90","description":"Contains a module which defines the stellar luminosities object.","parameters":[]},{"id":"n93","kind":"object","class":"stellarPopulationSpectraPostprocessorBuilder","className":"Stellar Population Spectra Postprocessor Builders","label":"lookup","type":"stellarPopulationSpectraPostprocessorBuilderLookup","group":"stellarPopulations","origin":"default","reached":true,"path":null,"sourceFile":"stellar_populations/spectra/postprocess/builder/lookup.F90","parameters":[{"name":"names","value":"namesDefault","set":false,"description":"The string names (e.g., default, intrinsic) assigned to each stellar spectra postprocessor, used as lookup keys when the builder is asked to return the postprocessor appropriate for a given filter or descriptor."}]},{"id":"n94","kind":"object","class":"stellarPopulationSpectraPostprocessor","className":"Postprocessors for stellar population spectra","label":"inoue2014","type":"stellarPopulationSpectraPostprocessorInoue2014","group":"stellarPopulations","origin":"default","reached":true,"path":null,"sourceFile":"stellar_populations/spectra/postprocess/Inoue2014.F90","parameters":[]},{"id":"n95","kind":"object","class":"stellarPopulationSpectra","className":"Stellar Population Spectra","label":"FSPS","type":"stellarPopulationSpectraFSPS","group":"stellarPopulations","origin":"default","reached":true,"path":null,"sourceFile":"stellar_populations/spectra/FSPS.F90","parameters":[{"name":"forceZeroMetallicity","value":"false","set":false,"description":"Force the use of zero metallicity (or lowest metallicity available) for all stellar populations."}]},{"id":"n96","kind":"object","class":"initialMassFunction","className":"Initial Mass Functions","label":"chabrier2001","type":"initialMassFunctionChabrier2001","group":"stellarPopulations","origin":"default","reached":true,"path":null,"sourceFile":"stellar_populations/initial_mass_functions/Chabrier2001.F90","parameters":[{"name":"massUpper","value":"125.0e0","set":false,"description":"The upper mass limit for the [chabrier_galactic_2001] IMF."},{"name":"massLower","value":"0.1e0","set":false,"description":"The lower mass limit for the [chabrier_galactic_2001] IMF."},{"name":"massTransition","value":"1.0e0","set":false,"description":"The transition limit for the [chabrier_galactic_2001] IMF."},{"name":"sigma","value":"0.69e0","set":false,"description":"The width of the lognormal part of the [chabrier_galactic_2001] IMF."},{"name":"exponent","value":"-2.3e0","set":false,"description":"The exponent of the power law part of the [chabrier_galactic_2001] IMF."},{"name":"massCharacteristic","value":"0.08e0","set":false,"description":"Characteristic mass of the lognormal part of the [chabrier_galactic_2001] IMF."}]},{"id":"n97","kind":"object","class":"darkMatterParticle","className":"Dark Matter Particle","label":"CDM","type":"darkMatterParticleCDM","group":"structure","origin":"file","reached":false,"path":"darkMatterParticle[CDM]","sourceFile":"dark_matter/particle/cold_dark_matter.F90","parameters":[]},{"id":"n98","kind":"object","class":"accretionHalo","className":"Accretion Onto Halos","label":"zero","type":"accretionHaloZero","group":"cgm","origin":"file","reached":false,"path":"accretionHalo[zero]","sourceFile":"accretion/halo/zero.F90","parameters":[]},{"id":"n99","kind":"object","class":"circumgalacticMediumMassDistribution","className":"Circumgalactic Medium Mass Distributions","label":"null","type":"circumgalacticMediumMassDistributionNull","group":"cgm","origin":"file","reached":false,"path":"circumgalacticMediumMassDistribution[null]","sourceFile":"circumgalactic_medium/mass_distribution/null.F90","parameters":[]},{"id":"n100","kind":"object","class":"mergerRemnantSize","className":"Merger Remnant Sizes","label":"null","type":"mergerRemnantSizeNull","group":"satellites","origin":"file","reached":false,"path":"mergerRemnantSize[null]","sourceFile":"satellites/merging/remnant_sizes/null.F90","parameters":[]}],"edges":[{"from":"n2","to":"n3","as":"cosmologyParameters"},{"from":"n4","to":"n3","as":"cosmologyParameters"},{"from":"n2","to":"n4","as":"cosmologyFunctions"},{"from":"n7","to":"n3","as":"cosmologyParameters"},{"from":"n7","to":"n4","as":"cosmologyFunctions"},{"from":"n8","to":"n9","as":"powerSpectrumPrimordial"},{"from":"n10","to":"n11","as":"cosmologyParameters"},{"from":"n12","to":"n11","as":"cosmologyParameters"},{"from":"n10","to":"n12","as":"cosmologyFunctions"},{"from":"n10","to":"n13","as":"darkMatterParticle"},{"from":"n8","to":"n10","as":"transferFunction"},{"from":"n14","to":"n3","as":"cosmologyParameters"},{"from":"n14","to":"n4","as":"cosmologyFunctions"},{"from":"n8","to":"n14","as":"linearGrowth"},{"from":"n15","to":"n3","as":"cosmologyParameters"},{"from":"n15","to":"n4","as":"cosmologyFunctions"},{"from":"n15","to":"n10","as":"transferFunction"},{"from":"n8","to":"n15","as":"powerSpectrumNormalizer"},{"from":"n7","to":"n8","as":"powerSpectrumPrimordialTransferred"},{"from":"n16","to":"n3","as":"cosmologyParameters"},{"from":"n7","to":"n16","as":"powerSpectrumWindowFunction"},{"from":"n7","to":"n14","as":"linearGrowth"},{"from":"n7","to":"n10","as":"transferFunction"},{"from":"n6","to":"n7","as":"cosmologicalMassVariance"},{"from":"n18","to":"n14","as":"linearGrowth"},{"from":"n18","to":"n4","as":"cosmologyFunctions"},{"from":"n18","to":"n7","as":"cosmologicalMassVariance"},{"from":"n18","to":"n19","as":"darkMatterParticle"},{"from":"n17","to":"n18","as":"criticalOverdensity"},{"from":"n20","to":"n3","as":"cosmologyParameters"},{"from":"n20","to":"n4","as":"cosmologyFunctions"},{"from":"n20","to":"n7","as":"cosmologicalMassVariance"},{"from":"n20","to":"n14","as":"linearGrowth"},{"from":"n21","to":"n14","as":"linearGrowth"},{"from":"n21","to":"n4","as":"cosmologyFunctions"},{"from":"n21","to":"n7","as":"cosmologicalMassVariance"},{"from":"n21","to":"n22","as":"darkMatterParticle"},{"from":"n20","to":"n21","as":"criticalOverdensity"},{"from":"n17","to":"n20","as":"haloEnvironment"},{"from":"n17","to":"n4","as":"cosmologyFunctions"},{"from":"n17","to":"n14","as":"linearGrowth"},{"from":"n17","to":"n7","as":"cosmologicalMassVariance"},{"from":"n6","to":"n17","as":"criticalOverdensity"},{"from":"n6","to":"n14","as":"linearGrowth"},{"from":"n5","to":"n6","as":"mergerTreeBranchingProbability"},{"from":"n5","to":"n23","as":"mergerTreeMassResolution"},{"from":"n5","to":"n4","as":"cosmologyFunctions"},{"from":"n5","to":"n17","as":"criticalOverdensity"},{"from":"n5","to":"n7","as":"cosmologicalMassVariance"},{"from":"n24","to":"n6","as":"mergerTreeBranchingProbability"},{"from":"n5","to":"n24","as":"mergerTreeBuildController"},{"from":"n2","to":"n5","as":"mergerTreeBuilder"},{"from":"n25","to":"n26","as":"randomNumberGenerator"},{"from":"n2","to":"n25","as":"mergerTreeSeeds"},{"from":"n27","to":"n3","as":"cosmologyParameters"},{"from":"n28","to":"n3","as":"cosmologyParameters"},{"from":"n28","to":"n4","as":"cosmologyFunctions"},{"from":"n28","to":"n8","as":"powerSpectrumPrimordialTransferred"},{"from":"n29","to":"n3","as":"cosmologyParameters"},{"from":"n29","to":"n8","as":"powerSpectrumPrimordialTransferred"},{"from":"n28","to":"n29","as":"powerSpectrumWindowFunction"},{"from":"n28","to":"n14","as":"linearGrowth"},{"from":"n28","to":"n10","as":"transferFunction"},{"from":"n27","to":"n28","as":"cosmologicalMassVariance"},{"from":"n30","to":"n14","as":"linearGrowth"},{"from":"n30","to":"n4","as":"cosmologyFunctions"},{"from":"n30","to":"n28","as":"cosmologicalMassVariance"},{"from":"n30","to":"n31","as":"darkMatterParticle"},{"from":"n27","to":"n30","as":"criticalOverdensity"},{"from":"n27","to":"n4","as":"cosmologyFunctions"},{"from":"n2","to":"n27","as":"haloMassFunction"},{"from":"n32","to":"n3","as":"cosmologyParameters"},{"from":"n33","to":"n3","as":"cosmologyParameters"},{"from":"n33","to":"n4","as":"cosmologyFunctions"},{"from":"n34","to":"n4","as":"cosmologyFunctions"},{"from":"n33","to":"n34","as":"virialDensityContrast"},{"from":"n32","to":"n33","as":"darkMatterHaloScale"},{"from":"n35","to":"n36","as":"nodeOperator"},{"from":"n35","to":"n37","as":"nodeOperator"},{"from":"n39","to":"n33","as":"darkMatterHaloScale"},{"from":"n40","to":"n4","as":"cosmologyFunctions"},{"from":"n40","to":"n17","as":"criticalOverdensity"},{"from":"n40","to":"n7","as":"cosmologicalMassVariance"},{"from":"n41","to":"n3","as":"cosmologyParameters"},{"from":"n41","to":"n4","as":"cosmologyFunctions"},{"from":"n41","to":"n33","as":"darkMatterHaloScale"},{"from":"n43","to":"n33","as":"darkMatterHaloScale"},{"from":"n42","to":"n43","as":"darkMatterProfileDMO"},{"from":"n42","to":"n44","as":"darkMatterProfileHeating"},{"from":"n41","to":"n42","as":"darkMatterProfileDMO"},{"from":"n41","to":"n34","as":"virialDensityContrast"},{"from":"n45","to":"n4","as":"cosmologyFunctions"},{"from":"n45","to":"n3","as":"cosmologyParameters"},{"from":"n45","to":"n17","as":"criticalOverdensity"},{"from":"n45","to":"n7","as":"cosmologicalMassVariance"},{"from":"n45","to":"n14","as":"linearGrowth"},{"from":"n41","to":"n45","as":"darkMatterProfileConcentration"},{"from":"n40","to":"n41","as":"darkMatterProfileScaleRadius"},{"from":"n40","to":"n33","as":"darkMatterHaloScale"},{"from":"n47","to":"n33","as":"darkMatterHaloScale"},{"from":"n47","to":"n3","as":"cosmologyParameters"},{"from":"n47","to":"n4","as":"cosmologyFunctions"},{"from":"n47","to":"n42","as":"darkMatterProfileDMO"},{"from":"n47","to":"n34","as":"virialDensityContrast"},{"from":"n46","to":"n47","as":"virialOrbit"},{"from":"n46","to":"n33","as":"darkMatterHaloScale"},{"from":"n46","to":"n42","as":"darkMatterProfileDMO"},{"from":"n40","to":"n46","as":"virialOrbit"},{"from":"n40","to":"n23","as":"mergerTreeMassResolution"},{"from":"n40","to":"n42","as":"darkMatterProfileDMO"},{"from":"n39","to":"n40","as":"darkMatterProfileScaleRadius"},{"from":"n38","to":"n39","as":"darkMatterProfileScaleRadius"},{"from":"n35","to":"n38","as":"nodeOperator"},{"from":"n35","to":"n48","as":"nodeOperator"},{"from":"n49","to":"n39","as":"darkMatterProfileScaleRadius"},{"from":"n49","to":"n42","as":"darkMatterProfileDMO"},{"from":"n50","to":"n33","as":"darkMatterHaloScale"},{"from":"n49","to":"n50","as":"haloSpinDistribution"},{"from":"n49","to":"n33","as":"darkMatterHaloScale"},{"from":"n49","to":"n46","as":"virialOrbit"},{"from":"n49","to":"n23","as":"mergerTreeMassResolution"},{"from":"n35","to":"n49","as":"nodeOperator"},{"from":"n35","to":"n51","as":"nodeOperator"},{"from":"n35","to":"n52","as":"nodeOperator"},{"from":"n53","to":"n46","as":"virialOrbit"},{"from":"n53","to":"n54","as":"satelliteMassBoundInitializor"},{"from":"n35","to":"n53","as":"nodeOperator"},{"from":"n57","to":"n42","as":"darkMatterProfileDMO"},{"from":"n57","to":"n58","as":"dynamicalFrictionGaseous"},{"from":"n56","to":"n57","as":"satelliteDynamicalFriction"},{"from":"n55","to":"n56","as":"satelliteDynamicalFriction"},{"from":"n35","to":"n55","as":"nodeOperator"},{"from":"n61","to":"n3","as":"cosmologyParameters"},{"from":"n61","to":"n33","as":"darkMatterHaloScale"},{"from":"n62","to":"n33","as":"darkMatterHaloScale"},{"from":"n61","to":"n62","as":"satelliteTidalField"},{"from":"n60","to":"n61","as":"satelliteTidalStrippingRadius"},{"from":"n60","to":"n33","as":"darkMatterHaloScale"},{"from":"n59","to":"n60","as":"satelliteTidalStripping"},{"from":"n35","to":"n59","as":"nodeOperator"},{"from":"n64","to":"n3","as":"cosmologyParameters"},{"from":"n64","to":"n33","as":"darkMatterHaloScale"},{"from":"n64","to":"n62","as":"satelliteTidalField"},{"from":"n63","to":"n64","as":"satelliteTidalHeatingRate"},{"from":"n63","to":"n33","as":"darkMatterHaloScale"},{"from":"n63","to":"n62","as":"satelliteTidalField"},{"from":"n35","to":"n63","as":"nodeOperator"},{"from":"n65","to":"n33","as":"darkMatterHaloScale"},{"from":"n35","to":"n65","as":"nodeOperator"},{"from":"n35","to":"n66","as":"nodeOperator"},{"from":"n32","to":"n35","as":"nodeOperator"},{"from":"n32","to":"n26","as":"randomNumberGenerator"},{"from":"n2","to":"n32","as":"mergerTreeBuildMasses"},{"from":"n67","to":"n4","as":"cosmologyFunctions"},{"from":"n2","to":"n67","as":"outputTimes"},{"from":"n2","to":"n26","as":"randomNumberGenerator"},{"from":"n1","to":"n2","as":"mergerTreeConstructor"},{"from":"n1","to":"n68","as":"mergerTreeFilter"},{"from":"n1","to":"n35","as":"nodeOperator"},{"from":"n1","to":"n69","as":"mergerTreeOperator"},{"from":"n0","to":"n1","as":"mergerTreeConstructor"},{"from":"n0","to":"n70","as":"metaTreeProcessingTime"},{"from":"n0","to":"n69","as":"mergerTreeOperator"},{"from":"n0","to":"n35","as":"nodeOperator"},{"from":"n0","to":"n71","as":"evolveForestsWorkShare"},{"from":"n0","to":"n67","as":"outputTimes"},{"from":"n0","to":"n72","as":"universeOperator"},{"from":"n73","to":"n4","as":"cosmologyFunctions"},{"from":"n75","to":"n4","as":"cosmologyFunctions"},{"from":"n74","to":"n75","as":"mergerTreeEvolveTimestep"},{"from":"n76","to":"n35","as":"nodeOperator"},{"from":"n74","to":"n76","as":"mergerTreeEvolveTimestep"},{"from":"n74","to":"n77","as":"mergerTreeEvolveTimestep"},{"from":"n73","to":"n74","as":"mergerTreeEvolveTimestep"},{"from":"n73","to":"n78","as":"galacticStructureSolver"},{"from":"n79","to":"n80","as":"mergerTreeNodeMerger"},{"from":"n79","to":"n35","as":"nodeOperator"},{"from":"n79","to":"n81","as":"mergerTreeEvolveProfiler"},{"from":"n73","to":"n79","as":"mergerTreeNodeEvolver"},{"from":"n82","to":"n35","as":"nodeOperator"},{"from":"n73","to":"n82","as":"mergerTreeInitializor"},{"from":"n73","to":"n81","as":"mergerTreeEvolveProfiler"},{"from":"n73","to":"n70","as":"metaTreeProcessingTime"},{"from":"n0","to":"n73","as":"mergerTreeEvolver"},{"from":"n83","to":"n84","as":"galacticFilter"},{"from":"n83","to":"n4","as":"cosmologyFunctions"},{"from":"n83","to":"n85","as":"nodePropertyExtractor"},{"from":"n0","to":"n83","as":"mergerTreeOutputter"},{"from":"n0","to":"n26","as":"randomNumberGenerator"},{"from":"n0","to":"n25","as":"mergerTreeSeeds"},{"from":"n87","to":"n33","as":"darkMatterHaloScale"},{"from":"n88","to":"n3","as":"cosmologyParameters"},{"from":"n88","to":"n42","as":"darkMatterProfileDMO"},{"from":"n87","to":"n88","as":"darkMatterProfile"},{"from":"n87","to":"n42","as":"darkMatterProfileDMO"},{"from":"n89","to":"n33","as":"darkMatterHaloScale"},{"from":"n90","to":"n33","as":"darkMatterHaloScale"},{"from":"n91","to":"n67","as":"outputTimes"},{"from":"n92","to":"n4","as":"cosmologyFunctions"},{"from":"n93","to":"n94","as":"stellarPopulationSpectraPostprocessor"},{"from":"n92","to":"n93","as":"stellarPopulationSpectraPostprocessorBuilder"},{"from":"n95","to":"n96","as":"initialMassFunction"},{"from":"n92","to":"n95","as":"stellarPopulationSpectra"}]};
+  var GRAPH_URL = /*MODEL_URL*/null;
+  var DOCS = 'https://galacticus.readthedocs.io/en/latest/';
+  var SOURCE = 'https://github.com/galacticusorg/galacticus/blob/master/source/';
+  var SVG = 'http://www.w3.org/2000/svg';
+
+  function el(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+  }
+  function anchor(text) { return text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }
+  // What kind of thing a node is, to show beside its label. A module's class is
+  // its own name, which its label already gives.
+  function kindOf(node) { return node.kind === 'module' ? node.className : node.class; }
+  function plural(count, one, many) { return count + ' ' + (count === 1 ? one : many); }
+
+  function start(graph) {
+    var nodes = graph.nodes, edges = graph.edges;
+    var byId = {}, uses = {}, usedBy = {}, groupOf = {};
+    nodes.forEach(function (node) { byId[node.id] = node; uses[node.id] = []; usedBy[node.id] = []; });
+    edges.forEach(function (edge) {
+      if (!byId[edge.from] || !byId[edge.to]) return;
+      uses[edge.from].push(edge);
+      usedBy[edge.to].push(edge);
+    });
+    graph.groups.forEach(function (group) { groupOf[group.id] = group; group.nodes = []; });
+    nodes.forEach(function (node) { (groupOf[node.group] || graph.groups[graph.groups.length - 1]).nodes.push(node); });
+    function users(id) { return unique(usedBy[id].map(function (edge) { return edge.from; })); }
+    function used(id) { return unique(uses[id].map(function (edge) { return edge.to; })); }
+    function unique(list) { return list.filter(function (item, index) { return list.indexOf(item) === index; }); }
+
+    var board = document.getElementById('board');
+    var columns = document.getElementById('columns');
+    var wires = document.getElementById('wires');
+    var inspector = document.getElementById('inspector');
+    var search = document.getElementById('search');
+    var showDefaults = document.getElementById('show-defaults');
+    var onlyChanged = document.getElementById('only-changed');
+    var changes = graph.model.changes || [];
+    var changed = nodes.filter(function (node) { return node.changed; }).length;
+    var slotOf = {}, panelOf = {}, headOf = {};
+    var state = { kind: null, id: null, full: false };
+
+    // Masthead.
+    var fromFile = nodes.filter(function (node) { return node.origin === 'file'; }).length;
+    var fromDefault = nodes.filter(function (node) { return node.origin === 'default'; }).length;
+    document.getElementById('model-name').textContent = graph.model.name || 'Model';
+    var stats = document.getElementById('model-stats');
+    [[nodes.length, 'objects'], [fromFile, 'named in the file'], [fromDefault, 'class defaults'], [edges.length, 'links']]
+      .forEach(function (item, index) {
+        if (index) stats.appendChild(document.createTextNode(' · '));
+        stats.appendChild(el('b', null, item[0]));
+        stats.appendChild(document.createTextNode(' ' + item[1]));
+      });
+    document.getElementById('show-defaults-label').textContent = 'Class defaults (' + (nodes.length - fromFile) + ')';
+    if (changes.length) {
+      var applied = document.getElementById('model-changes');
+      applied.textContent = 'With ' + changes.join(', then ') + ' applied: ' + plural(changed, 'object', 'objects') +
+        ' changed, ' + (graph.model.removed || []).length + ' removed.';
+      applied.hidden = false;
+      document.getElementById('only-changed-wrap').hidden = false;
+      document.getElementById('only-changed-label').textContent = 'Changed only (' + changed + ')';
+      document.getElementById('key-changed').hidden = false;
+    }
+
+    // The chart: a panel for each group, a slot for each object. The node
+    // operators come first in each panel: they are the processes at work.
+    graph.groups.forEach(function (group) {
+      if (!group.nodes.length) return;
+      group.nodes.sort(function (a, b) {
+        var rank = (a.class === 'nodeOperator' ? 0 : 1) - (b.class === 'nodeOperator' ? 0 : 1);
+        return rank || a.class.localeCompare(b.class) || a.label.localeCompare(b.label);
+      });
+      var panel = el('section', 'panel');
+      var head = el('button', 'panel-head');
+      head.type = 'button';
+      head.appendChild(el('span', 'panel-title', group.title));
+      head.appendChild(el('span', 'panel-count'));
+      head.appendChild(el('span', 'panel-links'));
+      head.addEventListener('click', function () { select('group', group.id); });
+      panel.appendChild(head);
+      var list = el('ul', 'slots');
+      group.nodes.forEach(function (node) {
+        var item = el('li');
+        var slot = el('button', 'slot' + (node.origin === 'default' ? ' is-default' : ''));
+        slot.type = 'button';
+        slot.appendChild(el('span', 'slot-class', kindOf(node)));
+        slot.appendChild(el('span', 'slot-impl', node.label));
+        var meta = el('span', 'slot-meta');
+        var shared = users(node.id).length;
+        if (node.changed) meta.appendChild(el('span', 'tag tag-changed', 'changed'));
+        if (node.origin === 'default') meta.appendChild(el('span', 'tag tag-default', 'default'));
+        if (shared >= 3) meta.appendChild(el('span', 'tag tag-hub', 'used ×' + shared));
+        if (!node.reached) meta.appendChild(el('span', 'tag tag-orphan', 'no user found'));
+        slot.appendChild(meta);
+        slot.addEventListener('click', function () { select('node', node.id); });
+        item.appendChild(slot);
+        list.appendChild(item);
+        slotOf[node.id] = slot;
+      });
+      panel.appendChild(list);
+      columns.appendChild(panel);
+      panelOf[group.id] = panel;
+      headOf[group.id] = head;
+    });
+
+    function visible(node) { return !slotOf[node.id].parentNode.hidden; }
+
+    function filter() {
+      var query = search.value.trim().toLowerCase();
+      var any = false;
+      graph.groups.forEach(function (group) {
+        if (!panelOf[group.id]) return;
+        var shown = 0;
+        group.nodes.forEach(function (node) {
+          var keep = (showDefaults.checked || node.origin !== 'default') &&
+            (!onlyChanged.checked || node.changed) &&
+            (!query || (node.class + ' ' + node.label + ' ' + node.className).toLowerCase().indexOf(query) >= 0);
+          slotOf[node.id].parentNode.hidden = !keep;
+          if (keep) shown++;
+        });
+        panelOf[group.id].hidden = !shown;
+        headOf[group.id].querySelector('.panel-count').textContent =
+          shown === group.nodes.length ? String(shown) : shown + ' of ' + group.nodes.length;
+        any = any || shown > 0;
+      });
+      document.getElementById('empty').hidden = any;
+      draw();
+    }
+
+    // Everything reachable from `id` along `step`, beyond its direct links.
+    function closure(id, step) {
+      var seen = {}, queue = step(id).slice(), far = [];
+      seen[id] = true;
+      step(id).forEach(function (next) { seen[next] = true; });
+      while (queue.length) {
+        step(queue.shift()).forEach(function (next) {
+          if (seen[next]) return;
+          seen[next] = true;
+          far.push(next);
+          queue.push(next);
+        });
+      }
+      return far;
+    }
+
+    // Links between groups, counted once for each pair of objects.
+    function groupLinks(groupId) {
+      var out = {}, back = {};
+      edges.forEach(function (edge) {
+        var from = byId[edge.from].group, to = byId[edge.to].group;
+        if (from === to) return;
+        if (from === groupId) out[to] = (out[to] || 0) + 1;
+        if (to === groupId) back[from] = (back[from] || 0) + 1;
+      });
+      return { uses: out, usedBy: back };
+    }
+
+    function select(kind, id, reveal) {
+      state.kind = kind; state.id = id;
+      paint();
+      if (reveal && kind === 'node') {
+        var box = slotOf[id].getBoundingClientRect();
+        if (box.top < 0 || box.bottom > window.innerHeight) {
+          slotOf[id].scrollIntoView({ block: 'center' });
+        }
+      }
+    }
+
+    function paint() {
+      var marks = {};
+      nodes.forEach(function (node) { marks[node.id] = ''; });
+      graph.groups.forEach(function (group) {
+        if (!panelOf[group.id]) return;
+        panelOf[group.id].classList.remove('is-selected');
+        headOf[group.id].querySelector('.panel-links').replaceChildren();
+      });
+      if (state.kind === 'node') {
+        if (state.full) {
+          closure(state.id, used).forEach(function (id) { marks[id] = 'is-uses-far'; });
+          closure(state.id, users).forEach(function (id) { if (!marks[id]) marks[id] = 'is-usedby-far'; });
+        }
+        users(state.id).forEach(function (id) { marks[id] = 'is-usedby'; });
+        used(state.id).forEach(function (id) { marks[id] = 'is-uses'; });
+        marks[state.id] = 'is-selected';
+      } else if (state.kind === 'group') {
+        var members = {};
+        groupOf[state.id].nodes.forEach(function (node) { members[node.id] = true; });
+        Object.keys(members).forEach(function (id) {
+          users(id).forEach(function (other) { if (!members[other]) marks[other] = 'is-usedby-far'; });
+        });
+        Object.keys(members).forEach(function (id) {
+          used(id).forEach(function (other) { if (!members[other]) marks[other] = 'is-uses-far'; });
+        });
+        Object.keys(members).forEach(function (id) { marks[id] = 'is-member'; });
+        panelOf[state.id].classList.add('is-selected');
+        var links = groupLinks(state.id);
+        graph.groups.forEach(function (group) {
+          if (!panelOf[group.id] || group.id === state.id) return;
+          var holder = headOf[group.id].querySelector('.panel-links');
+          [['l-uses', links.uses[group.id], 'from the selection to here'], ['l-usedby', links.usedBy[group.id], 'from here to the selection']]
+            .forEach(function (badge) {
+              if (!badge[1]) return;
+              var mark = el('span', badge[0], plural(badge[1], 'link', 'links'));
+              mark.title = plural(badge[1], 'link', 'links') + ' ' + badge[2];
+              holder.appendChild(mark);
+            });
+        });
+      }
+      nodes.forEach(function (node) {
+        var slot = slotOf[node.id];
+        slot.classList.remove('is-selected', 'is-member', 'is-uses', 'is-usedby', 'is-uses-far', 'is-usedby-far');
+        if (marks[node.id]) slot.classList.add(marks[node.id]);
+        slot.setAttribute('aria-pressed', marks[node.id] === 'is-selected' && state.kind === 'node' ? 'true' : 'false');
+      });
+      board.classList.toggle('has-selection', state.kind !== null);
+      board.classList.toggle('is-resting', state.kind === null);
+      inspector.classList.toggle('is-resting', state.kind === null);
+      inspect();
+      draw();
+    }
+
+    // Wiring. A wire leaves the side of its slot which faces the other; two
+    // slots in one column are joined by a loop through the gutter beside it.
+    function draw() {
+      var frame = board.getBoundingClientRect();
+      wires.setAttribute('width', board.scrollWidth);
+      wires.setAttribute('height', board.scrollHeight);
+      wires.replaceChildren();
+      function wire(fromEl, toEl, kind, weight) {
+        var a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+        if (!a.width || !b.width) return;
+        var ay = a.top - frame.top + a.height / 2, by = b.top - frame.top + b.height / 2;
+        var x1, x2, c1, c2, tip, back = 7;
+        if (b.left >= a.right - 1) {
+          x1 = a.right - frame.left; x2 = b.left - frame.left - back; tip = 1;
+          c1 = x1 + Math.max(18, (x2 - x1) / 2); c2 = x2 - Math.max(18, (x2 - x1) / 2);
+        } else if (b.right <= a.left + 1) {
+          x1 = a.left - frame.left; x2 = b.right - frame.left + back; tip = -1;
+          c1 = x1 - Math.max(18, (x1 - x2) / 2); c2 = x2 + Math.max(18, (x1 - x2) / 2);
+        } else {
+          x1 = a.right - frame.left; x2 = b.right - frame.left + back; tip = -1;
+          c1 = x1 + 24; c2 = x2 + 18;
+        }
+        var path = document.createElementNS(SVG, 'path');
+        path.setAttribute('class', 'wire wire-' + kind);
+        path.setAttribute('d', 'M' + x1 + ',' + ay + ' C' + c1 + ',' + ay + ' ' + c2 + ',' + by + ' ' + x2 + ',' + by);
+        if (weight) path.style.strokeWidth = weight;
+        wires.appendChild(path);
+        var head = document.createElementNS(SVG, 'path');
+        head.setAttribute('class', 'head-' + kind);
+        head.setAttribute('d', 'M' + (x2 + tip * back) + ',' + by + ' l' + (-tip * 8) + ',-4 v8 z');
+        wires.appendChild(head);
+      }
+      if (state.kind === 'node' && visible(byId[state.id])) {
+        users(state.id).forEach(function (id) {
+          if (id !== state.id && visible(byId[id])) wire(slotOf[id], slotOf[state.id], 'usedby');
+        });
+        used(state.id).forEach(function (id) {
+          if (id !== state.id && visible(byId[id])) wire(slotOf[state.id], slotOf[id], 'uses');
+        });
+      } else if (state.kind === 'group' && !panelOf[state.id].hidden) {
+        var links = groupLinks(state.id);
+        var heaviest = Math.max.apply(null, Object.keys(links.uses).map(function (k) { return links.uses[k]; })
+          .concat(Object.keys(links.usedBy).map(function (k) { return links.usedBy[k]; })).concat([1]));
+        Object.keys(links.usedBy).forEach(function (id) {
+          if (!panelOf[id].hidden) wire(headOf[id], headOf[state.id], 'usedby', 1.2 + 2.8 * links.usedBy[id] / heaviest);
+        });
+        Object.keys(links.uses).forEach(function (id) {
+          if (!panelOf[id].hidden) wire(headOf[state.id], headOf[id], 'uses', 1.2 + 2.8 * links.uses[id] / heaviest);
+        });
+      }
+    }
+
+    // The inspector.
+    function linkList(ids, describe) {
+      var list = el('ul', 'links');
+      ids.forEach(function (id) {
+        var node = byId[id], item = el('li'), button = el('button', 'link');
+        button.type = 'button';
+        button.appendChild(el('b', null, node.label));
+        button.appendChild(el('span', null, describe ? describe(id) : kindOf(node)));
+        button.addEventListener('click', function () { select('node', id, true); });
+        item.appendChild(button);
+        list.appendChild(item);
+      });
+      return list;
+    }
+    function heading(text, note) {
+      var h = el('h3', null, text);
+      if (note) h.appendChild(el('span', null, note));
+      return h;
+    }
+    function top(eyebrow) {
+      var row = el('div', 'inspector-top');
+      row.appendChild(el('p', 'eyebrow', eyebrow));
+      if (state.kind !== null) {
+        var close = el('button', 'close', 'Clear');
+        close.type = 'button';
+        close.addEventListener('click', function () { select(null, null); });
+        row.appendChild(close);
+      }
+      return row;
+    }
+
+    function inspect() {
+      inspector.replaceChildren();
+      if (state.kind === 'node') inspectNode(byId[state.id]);
+      else if (state.kind === 'group') inspectGroup(groupOf[state.id]);
+      else inspectModel();
+      inspector.scrollTop = 0;
+    }
+
+    function inspectModel() {
+      inspector.appendChild(top('How to read this'));
+      inspector.appendChild(el('h2', 'plain', 'Select an object'));
+      inspector.appendChild(el('p', 'note', 'Each panel is a part of the physics. Each row in it is one object of the model: the class on top, the implementation chosen for it beneath, as in the parameter file.'));
+      inspector.appendChild(el('p', 'note', 'Select a row to see what it uses and what uses it. Select a panel heading to see how that part of the physics connects to the rest.'));
+      var hubs = nodes.slice().sort(function (a, b) { return users(b.id).length - users(a.id).length; }).slice(0, 8);
+      inspector.appendChild(heading('Most widely shared'));
+      inspector.appendChild(linkList(hubs.map(function (n) { return n.id; }), function (id) {
+        return kindOf(byId[id]) + ' · used ×' + users(id).length;
+      }));
+      var removed = graph.model.removed || [];
+      if (removed.length) {
+        inspector.appendChild(heading('Removed by the change files', plural(removed.length, 'object', 'objects')));
+        var list = el('ul', 'links');
+        removed.forEach(function (gone) {
+          var item = el('li'), row = el('div', 'link');
+          row.style.cursor = 'default';
+          row.appendChild(el('b', null, gone.label));
+          row.appendChild(el('span', null, gone.class));
+          item.appendChild(row);
+          list.appendChild(item);
+        });
+        inspector.appendChild(list);
+      }
+    }
+
+    function inspectGroup(group) {
+      inspector.appendChild(top('Part of the physics'));
+      inspector.appendChild(el('h2', 'plain', group.title));
+      inspector.appendChild(el('p', 'sub', group.blurb));
+      var defaults = group.nodes.filter(function (node) { return node.origin === 'default'; }).length;
+      inspector.appendChild(el('p', 'note', plural(group.nodes.length, 'object', 'objects') + ', ' +
+        (defaults ? defaults + ' of them class defaults which the parameter file does not name.' : 'all named in the parameter file.')));
+      var links = groupLinks(group.id);
+      [['Uses', links.uses], ['Used by', links.usedBy]].forEach(function (section) {
+        var ids = Object.keys(section[1]).sort(function (a, b) { return section[1][b] - section[1][a]; });
+        inspector.appendChild(heading(section[0], ids.length ? plural(ids.length, 'other part', 'other parts') : 'nothing outside itself'));
+        var list = el('ul', 'links');
+        ids.forEach(function (id) {
+          var item = el('li'), button = el('button', 'link');
+          button.type = 'button';
+          button.appendChild(el('b', null, groupOf[id].title));
+          button.appendChild(el('em', null, plural(section[1][id], 'link', 'links')));
+          button.querySelector('b').style.fontFamily = 'var(--font-text)';
+          button.addEventListener('click', function () { select('group', id); });
+          item.appendChild(button);
+          list.appendChild(item);
+        });
+        inspector.appendChild(list);
+      });
+    }
+
+    function inspectNode(node) {
+      var group = groupOf[node.group];
+      inspector.appendChild(top(group ? group.title : 'Object'));
+      inspector.appendChild(el('h2', null, node.label));
+      var sub = el('p', 'sub');
+      sub.appendChild(document.createTextNode(node.className));
+      if (kindOf(node) !== node.className) {
+        sub.appendChild(document.createTextNode(' · '));
+        sub.appendChild(el('code', null, node.class));
+      }
+      inspector.appendChild(sub);
+
+      var shared = users(node.id).length;
+      var states = el('ul', 'states');
+      states.appendChild(el('li', null, node.origin === 'default' ? 'Class default'
+        : node.origin === 'module' ? 'Built when the node components are initialized' : 'Named in the parameter file'));
+      if (node.changed) states.appendChild(el('li', null, 'Changed by the change files'));
+      if (shared > 1) states.appendChild(el('li', null, 'Shared by ' + shared + ' objects'));
+      if (!node.reached) states.appendChild(el('li', null, 'No user found'));
+      if (node.kind === 'object' && !node.type) states.appendChild(el('li', null, 'Unknown implementation'));
+      inspector.appendChild(states);
+
+      if (node.origin === 'default') {
+        inspector.appendChild(el('p', 'note', 'The parameter file does not name this object, so the default implementation of its class is built. To choose another, add:'));
+        inspector.appendChild(el('code', 'snippet', '<' + (node.element || node.class) + ' value="' + node.label + '"/>'));
+      } else if (node.path && node.path.indexOf(' / ') >= 0) {
+        inspector.appendChild(el('p', 'note', 'Defined inside another object, so only that object and those within it see it:'));
+        inspector.appendChild(el('code', 'snippet', node.path.split(' / ').join('\n  / ')));
+      }
+      if (!node.reached) {
+        inspector.appendChild(el('p', 'note', 'Nothing on this map was seen to use it. It may be used by hand-written code, or not at all.'));
+      }
+      if (node.description) {
+        var about = el('details', 'about');
+        about.appendChild(el('summary', null, node.kind === 'module' ? 'About this module' : 'About this component'));
+        about.appendChild(el('p', null, node.description));
+        inspector.appendChild(about);
+      }
+
+      var parameters = node.parameters || [];
+      var set = parameters.filter(function (parameter) { return parameter.set; }).length;
+      if (parameters.length) {
+        inspector.appendChild(heading('Parameters', set + ' set · ' + (parameters.length - set) + ' at their defaults'));
+        var list = el('ul', 'params');
+        parameters.slice().sort(function (a, b) { return (b.set ? 1 : 0) - (a.set ? 1 : 0); }).forEach(function (parameter) {
+          var item = el('li');
+          var row = el(parameter.description ? 'summary' : 'div', 'param' + (parameter.set ? '' : ' is-defaulted'));
+          row.appendChild(el('span', 'param-name', parameter.name));
+          row.appendChild(el('span', 'param-value', parameter.value === null || parameter.value === undefined ? '—' : parameter.value));
+          if (parameter.description) {
+            var details = el('details');
+            details.appendChild(row);
+            details.appendChild(el('p', 'param-about', parameter.description));
+            item.appendChild(details);
+          } else {
+            item.appendChild(row);
+          }
+          list.appendChild(item);
+        });
+        inspector.appendChild(list);
+      }
+
+      var slotName = {};
+      uses[node.id].forEach(function (edge) { slotName[edge.to] = edge.as; });
+      var down = used(node.id), up = users(node.id);
+      inspector.appendChild(heading('Uses', down.length ? plural(down.length, 'object', 'objects') : 'nothing'));
+      inspector.appendChild(linkList(down, function (id) {
+        return slotName[id] && slotName[id] !== byId[id].class ? byId[id].class + ' as ' + slotName[id] : byId[id].class;
+      }));
+      inspector.appendChild(heading('Used by', up.length ? plural(up.length, 'object', 'objects') : 'nothing found'));
+      inspector.appendChild(linkList(up));
+
+      var outbound = el('p', 'outbound');
+      // Link to the section for the implementation selected, not only to the
+      // page for its class. Sphinx forms each section's id as `anchor` does.
+      var docs = node.kind === 'module' ? null : el('a', null, node.kind === 'component' ? 'Component documentation' : 'Class documentation');
+      if (docs === null) {
+        // A module is documented only in its source.
+      } else if (node.kind === 'component') {
+        docs.href = DOCS + 'nodeComponents.html#' + anchor('component-' + node.class.replace(/^component/, '') + '-' + node.label);
+      } else {
+        docs.href = DOCS + 'physics/' + node.class + '.html' + (node.type ? '#' + anchor(node.type) : '');
+      }
+      if (docs !== null) {
+        docs.target = '_blank'; docs.rel = 'noopener';
+        outbound.appendChild(docs);
+      }
+      if (node.sourceFile) {
+        var source = el('a', null, 'Source file');
+        source.href = SOURCE + node.sourceFile;
+        source.target = '_blank'; source.rel = 'noopener';
+        outbound.appendChild(source);
+      }
+      inspector.appendChild(outbound);
+    }
+
+    // Controls.
+    search.addEventListener('input', filter);
+    showDefaults.addEventListener('change', filter);
+    onlyChanged.addEventListener('change', filter);
+    var direct = document.getElementById('trace-direct'), full = document.getElementById('trace-full');
+    function trace(value) {
+      state.full = value;
+      direct.setAttribute('aria-pressed', String(!value));
+      full.setAttribute('aria-pressed', String(value));
+      paint();
+    }
+    direct.addEventListener('click', function () { trace(false); });
+    full.addEventListener('click', function () { trace(true); });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && state.kind !== null) select(null, null);
+    });
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(columns);
+    else window.addEventListener('resize', draw);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(draw);
+
+    // Open on a process of the model where there is room to show it.
+    var opening = null;
+    if (window.matchMedia('(min-width: 901px)').matches) {
+      opening = nodes.filter(function (node) { return node.class === 'nodeOperator' && /^starFormation/.test(node.label); })[0] ||
+        nodes.filter(function (node) { return node.class === 'task'; })[0] || null;
+    }
+    filter();
+    select(opening ? 'node' : null, opening ? opening.id : null);
+  }
+
+  function fail(message) {
+    document.getElementById('inspector').textContent = message;
+  }
+  if (GRAPH) start(GRAPH);
+  else if (GRAPH_URL) {
+    fetch(GRAPH_URL).then(function (response) {
+      if (!response.ok) throw new Error(response.status);
+      return response.json();
+    }).then(start).catch(function () { fail('The model could not be loaded from ' + GRAPH_URL + '.'); });
+  } else fail('No model was given to this page.');
+})();
+</script>
+</body>
+</html>
