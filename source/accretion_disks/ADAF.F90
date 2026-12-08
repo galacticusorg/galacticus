@@ -345,6 +345,12 @@ contains
          & call Error_Report('radiation efficiency must be provided'//{introspection:location})
     if (viscosityOption         == adafViscosityFixed               .and. .not.present(viscosityAlpha     )) &
          & call Error_Report('viscosity parameter must be provided'//{introspection:location})
+    if (viscosityOption         == adafViscosityFixed               .and.      present(viscosityAlpha     )) then
+       ! A non-positive viscosity parameter is unphysical (and its logarithm is required by the fitting functions for the ADAF
+       ! structure).
+       if (viscosityAlpha <= 0.0d0)                                                               &
+            & call Error_Report('viscosity parameter must be positive'//{introspection:location})
+    end if
     ! Make assignments.
     !![
     <constructorAssign variables="energyOption, fieldEnhancementOption, efficiencyRadiationType, viscosityOption, efficiencyJetMaximum, efficiencyRadiation, adiabaticIndex, viscosityAlpha"/>
@@ -752,20 +758,25 @@ contains
 
     ! Check if we are being called with the same arguments as the previous call.
     if (spinBlackHole /= self%alphaSpinPrevious) then
-       select case (self%energyOption%ID)
-       case (adafEnergyISCO%ID)
-          select case (self%fieldEnhancementOption%ID)
-          case (adafFieldEnhancementExponential%ID)
-             self%alphaStored=0.015d0+0.02d0*spinBlackHole**4
-          case (adafFieldEnhancementLinear     %ID)
-             self%alphaStored=0.025d0+0.08d0*spinBlackHole**4
-          end select
-       case (adafEnergyPureADAF   %ID)
-          select case (self%fieldEnhancementOption%ID)
-          case (adafFieldEnhancementExponential%ID)
-             self%alphaStored=0.010d0
-          case (adafFieldEnhancementLinear     %ID)
-             self%alphaStored=0.025d0+0.02d0*spinBlackHole**4
+       select case (self%viscosityOption%ID)
+       case (adafViscosityFixed%ID)
+          self%alphaStored=self%viscosityAlpha
+       case (adafViscosityFit  %ID)
+          select case (self%energyOption%ID)
+          case (adafEnergyISCO%ID)
+             select case (self%fieldEnhancementOption%ID)
+             case (adafFieldEnhancementExponential%ID)
+                self%alphaStored=0.015d0+0.02d0*spinBlackHole**4
+             case (adafFieldEnhancementLinear     %ID)
+                self%alphaStored=0.025d0+0.08d0*spinBlackHole**4
+             end select
+          case (adafEnergyPureADAF   %ID)
+             select case (self%fieldEnhancementOption%ID)
+             case (adafFieldEnhancementExponential%ID)
+                self%alphaStored=0.010d0
+             case (adafFieldEnhancementLinear     %ID)
+                self%alphaStored=0.025d0+0.02d0*spinBlackHole**4
+             end select
           end select
        end select
        self%alphaSpinPrevious=spinBlackHole
