@@ -211,8 +211,9 @@ contains
     fileName   =inputPath(pathTypeDataStatic)//'observations/starFormationRate/starFormingMainSequenceSchreiber2015_z'
     label      ='Schreiber2015'
     description='Mean sSFR sequence from Schreiber et al. (2015) for galaxies with '
-    !! Determine redshift range properties. Specific star formation rate thresholds wre judged approximately from Figure A1 of
-    !! Schreiber et al. (2015).
+    !! Determine redshift range properties. Specific star formation rate thresholds (log₁₀ of the specific star formation rate in
+    !! units of Gyr⁻¹, below which galaxies are excluded as quiescent) were judged approximately from Figure A1 of Schreiber et
+    !! al. (2015).
     select case (redshiftIndex)
     case (1)
        logSFR0          =-1.15d0
@@ -268,7 +269,7 @@ contains
     !!]
     allocate(galacticFilterStarFormationRate_)
     !![
-    <referenceConstruct object="galacticFilterStarFormationRate_"        constructor="galacticFilterStarFormationRate(logSFR0=-1.0d0,logSFR1=1.0d0,logM0=0.0d0,starFormationRateDisks_=starFormationRateDisks_,starFormationRateSpheroids_=starFormationRateSpheroids_,starFormationRateNuclearStarClusters_=starFormationRateNuclearStarClusters_)"/>
+    <referenceConstruct object="galacticFilterStarFormationRate_"        constructor="galacticFilterStarFormationRate(logSFR0=logSFR0,logSFR1=1.0d0,logM0=0.0d0,starFormationRateDisks_=starFormationRateDisks_,starFormationRateSpheroids_=starFormationRateSpheroids_,starFormationRateNuclearStarClusters_=starFormationRateNuclearStarClusters_)"/>
     !!]
     allocate(galacticFilter_                    )
     allocate(filters_                           )
