@@ -90,8 +90,10 @@ contains
       <maximum>1.0</maximum>
       <description>
       Fraction of the summed core mass retained in a major merger. Core mergers with a ratio of the larger to the smaller core
-      mass below ``fractionMassRetained/(1-fractionMassRetained)`` are treated as major mergers. In a minor merger the larger
-      core remains unchanged. If ``fractionMassRetained`` is unity, all core mergers are treated as major mergers.
+      mass below ``fractionMassRetained/(1-fractionMassRetained)`` are treated as major mergers. This generalizes the threshold
+      of 7/3 in Du et al. (2017) for a retained fraction of 0.7, ensuring continuity of the remnant core mass across the
+      threshold. In a minor merger the larger core remains unchanged. If ``fractionMassRetained`` is unity, all core mergers
+      are treated as major mergers.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -219,8 +221,6 @@ contains
        ! Get the core masses of the progenitor halos.
        massCoreNormalHost     = darkMatterProfileHost%floatRank0MetaPropertyGet(self%massCoreNormalID)
        massCoreNormalSatellite= darkMatterProfile    %floatRank0MetaPropertyGet(self%massCoreNormalID)
-       massCoreHost           = darkMatterProfileHost%floatRank0MetaPropertyGet(self%massCoreID      )
-       massCoreSatellite      = darkMatterProfile    %floatRank0MetaPropertyGet(self%massCoreID      )
        ! A host in which no soliton formed remains NFW-only. Update the unscattered core mass as before,
        ! but leave its core mass and random offset unchanged.
        if (solitonStatusHost == solitonStatusNfwOnly) then
@@ -233,6 +233,11 @@ contains
        end if
        ! A satellite in which no soliton formed contributes no core mass to the merger.
        if (solitonStatusSatellite == solitonStatusNfwOnly) return
+       ! Compute the current core masses from the evolved unscattered core masses and random offsets.
+       massCoreHost     =+massCoreNormalHost                                                             &
+            &            *10.0d0**darkMatterProfileHost%floatRank0MetaPropertyGet(self%randomOffsetID)
+       massCoreSatellite=+massCoreNormalSatellite                                                        &
+            &            *10.0d0**darkMatterProfile    %floatRank0MetaPropertyGet(self%randomOffsetID)
        ! Require positive core masses and unscattered core masses for both progenitors.
        if (massCoreHost            <= 0.0d0) return
        if (massCoreSatellite       <= 0.0d0) return
