@@ -539,6 +539,10 @@ contains
              call Error_Report('expected a spherical mass distribution'//{introspection:location})
           end select
        end select
+       !![
+       <objectDestructor name="massDistributionNFW_"    />
+       <objectDestructor name="massDistributionHeating_"/>
+       !!]
        select type (kinematicsDistribution_)
        type is (kinematicsDistributionHeated)
           !![
