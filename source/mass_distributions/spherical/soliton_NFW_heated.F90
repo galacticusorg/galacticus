@@ -348,13 +348,12 @@ contains
     implicit none
     class           (massDistributionSolitonNFWHeated), intent(inout)           :: self
     double precision                                  , intent(in   )           :: moment
-    double precision                                  , intent(in   ), optional :: radiusMinimum            , radiusMaximum
+    double precision                                  , intent(in   ), optional :: radiusMinimum        , radiusMaximum
     logical                                           , intent(  out), optional :: isInfinite
-    logical                                                                     :: isInfiniteSoliton        , isInfiniteHeated
+    logical                                                                     :: isInfiniteSoliton    , isInfiniteHeated
     logical                                                                     :: radiusMinimumInHeated
 
-    ! Initialize the infinite flags here: an initializer in the declaration would give them the SAVE attribute, so that once set
-    ! they would remain set for all later calls.
+    ! Initialize the infinite flags.
     isInfiniteSoliton=.false.
     isInfiniteHeated =.false.
     ! Determine if the minimum radius lies in the heated region (the "present()" test must be made separately, as Fortran does not
