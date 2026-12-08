@@ -209,29 +209,29 @@ contains
     use            :: Stellar_Population_Spectra_Postprocess    , only : stellarPopulationSpectraPostprocessorIdentity , stellarPopulationSpectraPostprocessorList
     use            :: Stellar_Populations                       , only : stellarPopulationStandard
     implicit none
-    type            (outputAnalysisPropertyOperatorIMFConversion   )                                :: self
-    type            (enumerationImfConversionQuantityType          ), intent(in   )                 :: quantity
-    type            (varying_string                                ), intent(in   )                 :: filterNameMass                        , filterNameStarFormationRate
-    class           (initialMassFunctionClass                      ), intent(in   ), target         :: initialMassFunctionModel              , initialMassFunctionData
-    class           (stellarAstrophysicsClass                      ), intent(in   ), target         :: stellarAstrophysics_
-    class           (stellarFeedbackClass                          ), intent(in   ), target         :: stellarFeedback_
-    class           (supernovaeTypeIaClass                         ), intent(in   ), target         :: supernovaeTypeIa_
-    class           (outputTimesClass                              ), intent(in   ), target         :: outputTimes_
-    type            (stellarPopulationSpectraFSPS                  ), pointer                       :: stellarPopulationSpectraModel         , stellarPopulationSpectraData
-    type            (stellarPopulationStandard                     ), pointer                       :: stellarPopulationModel                , stellarPopulationData
-    type            (stellarPopulationSpectraPostprocessorIdentity ), pointer                       :: stellarPopulationSpectraPostprocessor_
-    type            (stellarPopulationBroadBandLuminositiesStandard), pointer                       :: stellarPopulationBroadBandLuminosities_
-    type            (stellarPopulationSpectraPostprocessorList     ), dimension(2)                  :: postprocessors
-    double precision                                                , dimension(:  ), allocatable   :: agesModel                             , agesData
-    double precision                                                , dimension(:,:), allocatable   :: luminositiesModel                     , luminositiesData
-    double precision                                                , dimension(2*size(imfConversionTimescales)+1) :: logRatioMass
-    double precision                                                , dimension(size(imfConversionDurations)) :: logRatioStarFormationRate
-    type            (abundances                                    )                                :: abundancesStellar
-    integer         (c_size_t                                      )                                :: indexOutput
-    integer                                                                                         :: i                                     , countDurations
-    double precision                                                                                :: timeOutput                            , duration                   , &
-         &                                                                                             meanMass                              , meanStarFormationRate      , &
-         &                                                                                             spreadMass                            , spreadStarFormationRate
+    type            (outputAnalysisPropertyOperatorIMFConversion   )                                                              :: self
+    type            (enumerationImfConversionQuantityType          ), intent(in   )                                               :: quantity
+    type            (varying_string                                ), intent(in   )                                               :: filterNameMass                        , filterNameStarFormationRate
+    class           (initialMassFunctionClass                      ), intent(in   )                              , target         :: initialMassFunctionModel              , initialMassFunctionData
+    class           (stellarAstrophysicsClass                      ), intent(in   )                              , target         :: stellarAstrophysics_
+    class           (stellarFeedbackClass                          ), intent(in   )                              , target         :: stellarFeedback_
+    class           (supernovaeTypeIaClass                         ), intent(in   )                              , target         :: supernovaeTypeIa_
+    class           (outputTimesClass                              ), intent(in   )                              , target         :: outputTimes_
+    type            (stellarPopulationSpectraFSPS                  ), pointer                                                     :: stellarPopulationSpectraModel         , stellarPopulationSpectraData
+    type            (stellarPopulationStandard                     ), pointer                                                     :: stellarPopulationModel                , stellarPopulationData
+    type            (stellarPopulationSpectraPostprocessorIdentity ), pointer                                                     :: stellarPopulationSpectraPostprocessor_
+    type            (stellarPopulationBroadBandLuminositiesStandard), pointer                                                     :: stellarPopulationBroadBandLuminosities_
+    type            (stellarPopulationSpectraPostprocessorList     ), dimension(2  )                                              :: postprocessors
+    double precision                                                , dimension(:  )                              , allocatable   :: agesModel                             , agesData
+    double precision                                                , dimension(:,:)                              , allocatable   :: luminositiesModel                     , luminositiesData
+    double precision                                                , dimension(2*size(imfConversionTimescales)+1)                :: logRatioMass
+    double precision                                                , dimension(  size(imfConversionDurations )  )                :: logRatioStarFormationRate
+    type            (abundances                                    )                                                              :: abundancesStellar
+    integer         (c_size_t                                      )                                                              :: indexOutput
+    integer                                                                                                                       :: i                                     , countDurations
+    double precision                                                                                                              :: timeOutput                            , duration                   , &
+         &                                                                                                                           meanMass                              , meanStarFormationRate      , &
+         &                                                                                                                           spreadMass                            , spreadStarFormationRate
     !![
     <constructorAssign variables="quantity, filterNameMass, filterNameStarFormationRate, *initialMassFunctionModel, *initialMassFunctionData, *stellarAstrophysics_, *stellarFeedback_, *supernovaeTypeIa_, *outputTimes_"/>
     !!]
@@ -244,16 +244,16 @@ contains
     allocate(stellarPopulationSpectraPostprocessor_ )
     allocate(stellarPopulationBroadBandLuminosities_)
     !![
-    <referenceConstruct object="stellarPopulationSpectraModel"          constructor="stellarPopulationSpectraFSPS                  (forceZeroMetallicity=.false.,initialMassFunction_=initialMassFunctionModel)"/>
-    <referenceConstruct object="stellarPopulationSpectraData"           constructor="stellarPopulationSpectraFSPS                  (forceZeroMetallicity=.false.,initialMassFunction_=initialMassFunctionData )"/>
-    <referenceConstruct object="stellarPopulationSpectraPostprocessor_" constructor="stellarPopulationSpectraPostprocessorIdentity (                                                                         )"/>
+    <referenceConstruct object="stellarPopulationSpectraModel"          constructor="stellarPopulationSpectraFSPS                 (forceZeroMetallicity=.false.,initialMassFunction_=initialMassFunctionModel)"/>
+    <referenceConstruct object="stellarPopulationSpectraData"           constructor="stellarPopulationSpectraFSPS                 (forceZeroMetallicity=.false.,initialMassFunction_=initialMassFunctionData )"/>
+    <referenceConstruct object="stellarPopulationSpectraPostprocessor_" constructor="stellarPopulationSpectraPostprocessorIdentity(                                                                          )"/>
     <referenceConstruct object="stellarPopulationModel">
      <constructor>
-      stellarPopulationStandard(                                                                    &amp;
+      stellarPopulationStandard(                                                                     &amp;
        &amp;                    instantaneousRecyclingApproximation  =.false.                      , &amp;
        &amp;                    instantaneousYieldApproximation      =.false.                      , &amp;
        &amp;                    instantaneousEnergyInputApproximation=.false.                      , &amp;
-       &amp;                    massLongLived                        =1.0d0                        , &amp;
+       &amp;                    massLongLived                        = 1.0d0                       , &amp;
        &amp;                    ageEffective                         =13.8d0                       , &amp;
        &amp;                    initialMassFunction_                 =initialMassFunctionModel     , &amp;
        &amp;                    stellarAstrophysics_                 =stellarAstrophysics_         , &amp;
@@ -265,11 +265,11 @@ contains
     </referenceConstruct>
     <referenceConstruct object="stellarPopulationData">
      <constructor>
-      stellarPopulationStandard(                                                                    &amp;
+      stellarPopulationStandard(                                                                     &amp;
        &amp;                    instantaneousRecyclingApproximation  =.false.                      , &amp;
        &amp;                    instantaneousYieldApproximation      =.false.                      , &amp;
        &amp;                    instantaneousEnergyInputApproximation=.false.                      , &amp;
-       &amp;                    massLongLived                        =1.0d0                        , &amp;
+       &amp;                    massLongLived                        = 1.0d0                       , &amp;
        &amp;                    ageEffective                         =13.8d0                       , &amp;
        &amp;                    initialMassFunction_                 =initialMassFunctionData      , &amp;
        &amp;                    stellarAstrophysics_                 =stellarAstrophysics_         , &amp;
@@ -281,17 +281,17 @@ contains
     </referenceConstruct>
     <referenceConstruct object="stellarPopulationBroadBandLuminosities_">
      <constructor>
-      stellarPopulationBroadBandLuminositiesStandard(                                                                 &amp;
-       &amp;                                         integrationToleranceRelative=4.0d-3                            , &amp;
-       &amp;                                         integrationToleranceDegrade =.false.                           , &amp;
-       &amp;                                         maximumAgeExceededIsFatal   =.false.                           , &amp;
-       &amp;                                         storeToFile                 =.true.                            , &amp;
-       &amp;                                         storeDirectory              =inputPath(pathTypeDataDynamic)//'stellarPopulations' &amp;
+      stellarPopulationBroadBandLuminositiesStandard(                                                                                   &amp;
+       &amp;                                         integrationToleranceRelative=4.0d-3                                              , &amp;
+       &amp;                                         integrationToleranceDegrade =.false.                                             , &amp;
+       &amp;                                         maximumAgeExceededIsFatal   =.false.                                             , &amp;
+       &amp;                                         storeToFile                 =.true.                                              , &amp;
+       &amp;                                         storeDirectory              =inputPath(pathTypeDataDynamic)//'stellarPopulations'  &amp;
        &amp;                                        )
      </constructor>
     </referenceConstruct>
     !!]
-    ! Find rest-frame luminosity tracks, per unit mass formed, at solar metallicity, in both filters, for both IMFs.
+    ! Find rest-frame luminosity tracks, per unit mass formed, at Solar metallicity, in both filters, for both IMFs.
     postprocessors(1)%stellarPopulationSpectraPostprocessor_ => stellarPopulationSpectraPostprocessor_
     postprocessors(2)%stellarPopulationSpectraPostprocessor_ => stellarPopulationSpectraPostprocessor_
     call abundancesStellar%metallicitySet(1.0d0,metallicityType=metallicityTypeLinearByMassSolar)
@@ -311,7 +311,7 @@ contains
        end do
        logRatioMass(size(logRatioMass))=+log10(massToLight(stellarPopulationData ,agesData ,luminositiesData (:,1),imfConversionHistoryConstant,0.0d0)) &
             &                           -log10(massToLight(stellarPopulationModel,agesModel,luminositiesModel(:,1),imfConversionHistoryConstant,0.0d0))
-       meanMass  =     sum( logRatioMass          )/dble(size(logRatioMass))
+       meanMass  =     sum( logRatioMass             )/dble(size(logRatioMass))
        spreadMass=sqrt(sum((logRatioMass-meanMass)**2)/dble(size(logRatioMass)))
        ! Star formation rate: log₁₀ of the ratio of the luminosities per unit star formation rate for the model and data IMFs. Durations
        ! longer than the age of the universe at the output are omitted, and replaced by that age.
@@ -323,7 +323,7 @@ contains
                &                                    -log10(luminosityPerRate(agesData ,luminositiesData (:,2),duration))
           if (duration < imfConversionDurations(i)) exit
        end do
-       meanStarFormationRate  =     sum( logRatioStarFormationRate(1:countDurations)                       )/dble(countDurations)
+       meanStarFormationRate  =     sum( logRatioStarFormationRate(1:countDurations)                          )/dble(countDurations)
        spreadStarFormationRate=sqrt(sum((logRatioStarFormationRate(1:countDurations)-meanStarFormationRate)**2)/dble(countDurations))
        select case (self%quantity%ID)
        case (imfConversionQuantityMass                     %ID)
@@ -333,7 +333,7 @@ contains
           self%logRatio      (indexOutput)=     meanStarFormationRate
           self%logRatioSpread(indexOutput)=     spreadStarFormationRate
        case (imfConversionQuantitySpecificStarFormationRate%ID)
-          self%logRatio      (indexOutput)=     meanStarFormationRate   -meanMass
+          self%logRatio      (indexOutput)=     meanStarFormationRate     -meanMass
           self%logRatioSpread(indexOutput)=sqrt(spreadStarFormationRate**2+spreadMass**2)
        case default
           call Error_Report('unknown quantity'//{introspection:location})
@@ -358,24 +358,24 @@ contains
       !!}
       use :: Numerical_Ranges, only : Make_Range, rangeTypeLogarithmic
       implicit none
-      type            (stellarPopulationStandard), intent(inout)             :: stellarPopulation_
-      double precision                           , intent(in   ), dimension(:) :: ages                , luminosities
-      integer                                    , intent(in   )             :: historyType
-      double precision                           , intent(in   )             :: timescale
-      integer                                    , parameter                 :: countAges   =1000
-      double precision                           , parameter                 :: ageMinimum  =1.0d-6
-      double precision                           , dimension(countAges)      :: agesIntegral        , rate         , &
-           &                                                                    luminosity          , massRemaining
-      double precision                                                       :: mass                , luminosityTotal
-      integer                                                                :: j
+      type            (stellarPopulationStandard), intent(inout)                       :: stellarPopulation_
+      double precision                           , intent(in   ), dimension(:        ) :: ages                     , luminosities
+      integer                                    , intent(in   )                       :: historyType
+      double precision                           , intent(in   )                       :: timescale
+      integer                                    , parameter                           :: countAges         =1000
+      double precision                           , parameter                           :: ageMinimum        =1.0d-6
+      double precision                                          , dimension(countAges) :: agesIntegral             , rate           , &
+           &                                                                              luminosity               , massRemaining
+      double precision                                                                 :: mass                     , luminosityTotal
+      integer                                                                          :: j
 
       agesIntegral=Make_Range(ageMinimum,timeOutput,countAges,rangeTypeLogarithmic)
       do j=1,countAges
          rate         (j)=+imfConversionStarFormationHistory(timeOutput-agesIntegral(j),historyType,timescale)
          luminosity   (j)=+imfConversionLuminosityInterpolate(ages,luminosities,agesIntegral(j))
-         massRemaining(j)=+1.0d0                                                                    &
+         massRemaining(j)=+1.0d0                                                                     &
               &           -stellarPopulation_%rateRecycling(abundancesStellar,0.0d0,agesIntegral(j)) &
-              &           *agesIntegral(j)
+              &           *                                                         agesIntegral(j)
       end do
       mass           =imfConversionIntegrateTrapezoidal(agesIntegral,rate*massRemaining)
       luminosityTotal=imfConversionIntegrateTrapezoidal(agesIntegral,rate*luminosity   )
@@ -390,11 +390,11 @@ contains
       !!}
       use :: Numerical_Ranges, only : Make_Range, rangeTypeLogarithmic
       implicit none
-      double precision          , intent(in   ), dimension(:) :: ages      , luminosities
+      double precision          , intent(in   ), dimension(:) :: ages               , luminosities
       double precision          , intent(in   )               :: duration
-      integer                   , parameter                   :: countAges =1000
-      double precision          , parameter                   :: ageMinimum=1.0d-6
-      double precision          , dimension(countAges)        :: agesIntegral, luminosity
+      integer                   , parameter                   :: countAges   =1000
+      double precision          , parameter                   :: ageMinimum  =1.0d-6
+      double precision          , dimension(countAges)        :: agesIntegral       , luminosity
       integer                                                 :: j
 
       agesIntegral=Make_Range(ageMinimum,duration,countAges,rangeTypeLogarithmic)
@@ -450,7 +450,7 @@ contains
        if (ages(j) > 0.0d0) then
           factor=log(age/ages(j))/log(ages(j+1)/ages(j))
        else
-          factor=(age-ages(j))/(ages(j+1)-ages(j))
+          factor=   (age-ages(j))/   (ages(j+1)-ages(j))
        end if
        imfConversionLuminosityInterpolate=+luminosities(j  )*(1.0d0-factor) &
             &                +luminosities(j+1)*       factor

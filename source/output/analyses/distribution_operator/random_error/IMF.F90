@@ -45,8 +45,8 @@ properties between initial mass functions.
      initial mass functions.
      !!}
      private
-     class(outputAnalysisPropertyOperatorClass        ), pointer :: outputAnalysisPropertyOperatorIMFConversion_ => null()
-     class(outputTimesClass                           ), pointer :: outputTimes_                                 => null()
+     class(outputAnalysisPropertyOperatorClass), pointer :: outputAnalysisPropertyOperatorIMFConversion_ => null()
+     class(outputTimesClass                   ), pointer :: outputTimes_                                 => null()
    contains
      final     ::                 randomErrorIMFDestructor
      procedure :: rootVariance => randomErrorIMFRootVariance
