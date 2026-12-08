@@ -83,10 +83,14 @@
       <positionType      value="orbital"/>
     </outputAnalysis>
     <outputAnalysis      value="localGroupStellarMassHaloMassRelation"   >
+      <!-- Exclude halo mass bins which lie wholly below the mass resolution of the trees from the likelihood. -->
       <positionType      value="orbital"/>
+      <massHaloMinimum   value="8.0e7"  />
     </outputAnalysis>
     <outputAnalysis      value="localGroupOccupationFraction"            >
+      <!-- Exclude halo mass bins which lie wholly below the mass resolution of the trees from the likelihood. -->
       <positionType      value="orbital"/>
+      <massHaloMinimum   value="8.0e7"  />
     </outputAnalysis>
   </outputAnalysis>
   <elementsToTrack value="Fe"/>

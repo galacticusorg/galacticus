@@ -323,7 +323,8 @@ contains
           cycle
        end if
        massesTarget(i)=log10(massesTarget(i))
-       j=int((massesTarget(i)-log10(massSatelliteMinimum))/(massesSatellites(2)-massesSatellites(1))+0.5d0,kind=c_size_t)+1_c_size_t
+       ! Find the bin, rounding down (not toward zero) so that galaxies below the first bin are excluded, not placed in it.
+       j=floor((massesTarget(i)-log10(massSatelliteMinimum))/(massesSatellites(2)-massesSatellites(1))+0.5d0,kind=c_size_t)+1_c_size_t
        if (j > 0 .and. j <= binCountSatellites) self%massFunctionTarget(j)=self%massFunctionTarget(j)+1.0d0
     end do
     ! Create a stellar mass property extractor.

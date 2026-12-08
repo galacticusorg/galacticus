@@ -3,7 +3,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="f09bf9462418b87eacee9d81b9dd8bd72f6f0bcc" time="2026-12-07T18:46:29"/>
 
 
   <!-- Specify tasks to perform -->
@@ -32,7 +32,7 @@
   <!-- Power spectrum options -->
   <!-- Use AxionCAMB for fuzzy dark matter -->
   <transferFunction value="axionCAMB">
-    <countPerDecade value="100"/>
+    <countPerLogInterval value="100"/>
   </transferFunction>
   <powerSpectrumPrimordial value="powerLaw">
     <index value="0.961"/>
