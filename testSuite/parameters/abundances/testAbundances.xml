@@ -6,4 +6,12 @@
   <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
 
   <elementsToTrack value="C N O Fe"/>
+  <componentBasic             value="standard"/>
+  <componentDisk              value="standard"/>
+  <componentSpheroid          value="standard"/>
+  <componentBlackHole         value="null"    />
+  <componentDarkMatterProfile value="null"    />
+  <componentHotHalo           value="null"    />
+  <componentSatellite         value="null"    />
+  <componentSpin              value="null"    />
 </parameters>
