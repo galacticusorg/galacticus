@@ -7,8 +7,9 @@ selecting as star-forming those galaxies with an sSFR at or above a threshold wh
 dataset (10^logSFR0 Gyr⁻¹, with logSFR0 from -1.15 at 0.3 < z < 0.7 to +0.05 at 3.5 < z < 5.0).
 
 Here a small model is run with the analysis for 3.5 < z < 5.0, together with two instances of the general
-`starFormingMainSequence` analysis which read the same dataset and are built from the same operators, survey geometry
-and data cosmology, but which are given their galaxy selection explicitly: one selects galaxies with sSFR ≥ 10^0.05
+`starFormingMainSequence` analysis which read the same dataset and are built from the same operators (including the
+conversion of stellar masses and specific star formation rates to the Salpeter IMF of the data, and the scatter in that
+conversion), survey geometry and data cosmology, but which are given their galaxy selection explicitly: one selects galaxies with sSFR ≥ 10^0.05
 Gyr⁻¹ (the threshold for this redshift range), the other with sSFR ≥ 0.1 Gyr⁻¹. The `Schreiber2015` analysis must agree
 with the first. The two reference analyses must differ - otherwise the model contains no galaxies whose selection
 depends on the threshold, and the comparison tests nothing.
@@ -53,6 +54,13 @@ toleranceRelative = 1.0e-6
 
 os.makedirs(outputPath, exist_ok=True)
 
+def IMFConversion(parent, name, quantity):
+    """Add an operator converting the given quantity from the IMF of the model to the Salpeter IMF of the data."""
+    operator     = ET.SubElement(parent, name, value='IMFConversion')
+    ET.SubElement(operator, 'quantity', value=quantity)
+    dataAnalysis = ET.SubElement(operator, 'dataAnalysis')
+    ET.SubElement(dataAnalysis, 'initialMassFunction', value='salpeter1955')
+
 def referenceAnalysis(parameters, label, logSFR0):
     """Add an instance of the general `starFormingMainSequence` analysis which matches the `Schreiber2015` one, but
     for its explicitly-given galaxy selection."""
@@ -82,17 +90,24 @@ def referenceAnalysis(parameters, label, logSFR0):
     ET.SubElement(cosmologyParameters, 'temperatureCMB' , value='2.72548')
     ET.SubElement(cosmologyParameters, 'OmegaBaryon'    , value='0.0'    )
     # Property, weight property, and distribution operators (with the default parameters of the `Schreiber2015` analysis).
-    operator = ET.SubElement(analysis, 'outputAnalysisPropertyOperator', value='systematicPolynomial')
+    sequence = ET.SubElement(analysis, 'outputAnalysisPropertyOperator', value='sequence')
+    IMFConversion(sequence, 'outputAnalysisPropertyOperator', 'mass')
+    operator = ET.SubElement(sequence, 'outputAnalysisPropertyOperator', value='systematicPolynomial')
     ET.SubElement(operator, 'zeroPoint'  , value='11.0'        )
     ET.SubElement(operator, 'coefficient', value=str(massShift))
-    operator = ET.SubElement(analysis, 'outputAnalysisWeightPropertyOperator', value='systematicPolynomial')
+    sequence = ET.SubElement(analysis, 'outputAnalysisWeightPropertyOperator', value='sequence')
+    IMFConversion(sequence, 'outputAnalysisPropertyOperator', 'specificStarFormationRate')
+    operator = ET.SubElement(sequence, 'outputAnalysisPropertyOperator', value='systematicPolynomial')
     ET.SubElement(operator, 'zeroPoint'  , value='0.0')
     ET.SubElement(operator, 'coefficient', value='0.0')
-    operator = ET.SubElement(analysis, 'outputAnalysisDistributionOperator', value='randomErrorPolynomial')
+    sequence = ET.SubElement(analysis, 'outputAnalysisDistributionOperator', value='sequence')
+    operator = ET.SubElement(sequence, 'outputAnalysisDistributionOperator', value='randomErrorPolynomial')
     ET.SubElement(operator, 'zeroPoint'   , value='11.0')
     ET.SubElement(operator, 'coefficient' , value='0.07')
     ET.SubElement(operator, 'errorMinimum', value='0.07')
     ET.SubElement(operator, 'errorMaximum', value='0.07')
+    operator = ET.SubElement(sequence, 'outputAnalysisDistributionOperator', value='randomErrorIMF')
+    IMFConversion(operator, 'outputAnalysisPropertyOperator', 'mass')
 
 # Write a parameter file which adds the analyses to the quick test model. To have galaxies massive enough to pass the
 # stellar mass selection at these redshifts, the trees are rooted at the lowest redshift of the range.
