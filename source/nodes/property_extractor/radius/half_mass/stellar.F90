@@ -24,7 +24,9 @@ Implements a half-stellar mass radius output analysis property extractor class.
   !![
   <nodePropertyExtractor name="nodePropertyExtractorRadiusHalfMassStellar" docformat="rst">
    <description>
-   Extracts the three-dimensional half-stellar-mass radius of a galaxy, the radius of the sphere enclosing half of its total stellar mass. For the projected radius enclosing half the stellar mass of the face-on galaxy, use the ``radiusEffectiveStellar`` extractor.
+   Extracts the three-dimensional half-stellar-mass radius of a galaxy, the radius of the sphere enclosing half of its total
+   stellar mass. For the projected radius enclosing half the stellar mass of the face-on galaxy, use the
+   ``radiusEffectiveStellar`` extractor.
    </description>
   </nodePropertyExtractor>
   !!]
