@@ -67,6 +67,9 @@
   class(nodeOperatorSatelliteTidalMassLossSoliton), pointer :: self_ => null()
   !$omp threadprivate(self_)
 
+  ! Allow a 1% tolerance in the bound mass criterion for the transition to the soliton-only state.
+  double precision, parameter :: toleranceMassSoliton=1.01d0
+
 contains
 
   function satelliteTidalMassLossSolitonConstructorParameters(parameters) result(self)
@@ -95,7 +98,7 @@ contains
     <objectBuilder class="satelliteTidalStrippingRadius" name="satelliteTidalStrippingRadius_"                                             source="parameters"/>
     <inputParameter docformat="rst">
       <name>fractionMassCoreDestruction</name>
-      <defaultValue>0.01d0</defaultValue>
+      <defaultValue>0.1d0</defaultValue>
       <source>parameters</source>
       <description>
       The fraction of the solitonic core mass, measured at the point at which the halo entered the soliton-only state, below which
@@ -167,7 +170,7 @@ contains
     double precision                                                            :: massLossRateOuter, massLossRateCore  , &
               &                                                                    massCore         , radiusTidal       , &
               &                                                                    radiusSoliton    , massCoreTransition, &
-              &                                                                    randomOffset
+              &                                                                    randomOffset     , massSoliton
     type     (enumerationSolitonStatusType            )                         :: solitonStatus
     !$GLC attributes unused :: propertyType
 
@@ -178,8 +181,8 @@ contains
     massCore          =  darkMatterProfile%floatRank0MetaPropertyGet(self%massCoreID)
     solitonStatus     =  enumerationSolitonStatusType(darkMatterProfile%integerRank0MetaPropertyGet(self%solitonStatusID))
     ! Apply tidal mass loss according to the halo state:
-    !  - solitonNFW : strip only the outer NFW component, until the tidal radius reaches the soliton radius.
-    !  - solitonOnly: evolve both the bound mass and the solitonic core mass, and destroy the satellite if the core mass becomes non-positive.
+    !  - solitonNFW : strip only the outer NFW component, until the bound mass or tidal radius reaches the soliton.
+    !  - solitonOnly: evolve both the bound mass and the solitonic core mass, and destroy the satellite below the core mass threshold.
     !  - otherwise  : no solitonic solution exists, so treat the halo as a pure NFW halo and evolve the NFW mass loss.
     if (solitonStatus == solitonStatusSolitonNFW) then
         ! Test whether tides have stripped the halo down to the solitonic core. Note that this test gives the same result
@@ -187,8 +190,13 @@ contains
         ! or equal to `radiusSoliton` under precisely the same conditions as `radiusTidal` itself.
         radiusSoliton=darkMatterProfile%floatRank0MetaPropertyGet            (self%radiusSolitonID)
         radiusTidal  =self             %satelliteTidalStrippingRadius_%radius(node                )
-        if (radiusSoliton > 0.0d0 .and. radiusTidal <= radiusSoliton) then
-            ! The NFW envelope has been stripped away - trigger an interrupt to transition to the soliton-only state.
+        massSoliton  =+massTotalPerMassCore*massCore
+        if     (                                                          &
+             &   satellite%boundMass() <= toleranceMassSoliton*massSoliton &
+             &  .or.                                                      &
+             &   (radiusSoliton > 0.0d0 .and. radiusTidal <= radiusSoliton) &
+             & ) then
+            ! The transition criterion is met - trigger an interrupt to transition to the soliton-only state.
             interrupt         =  .true.
             functionInterrupt => solitonPhaseTransition
             self_             => self
@@ -244,25 +252,42 @@ contains
     Transition a soliton+NFW halo whose NFW envelope has been tidally stripped away to the soliton-only state, recording the
     solitonic core mass at that point so that a destruction threshold can later be measured relative to it.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentDarkMatterProfile
+    use :: Galacticus_Nodes, only : nodeComponentDarkMatterProfile, nodeComponentSatellite
     implicit none
     type            (treeNode                      ), intent(inout), target   :: node
     double precision                                , intent(in   ), optional :: timeEnd
+    class           (nodeComponentSatellite        ), pointer                 :: satellite
     class           (nodeComponentDarkMatterProfile), pointer                 :: darkMatterProfile
-    double precision                                                          :: radiusTidal      , radiusSoliton
+    double precision                                                          :: radiusTidal      , radiusSoliton, &
+         &                                                                       massCore         , massSoliton  , &
+         &                                                                       randomOffset
     !$GLC attributes unused :: timeEnd
 
+    satellite         => node             %satellite                            (                     )
     darkMatterProfile => node             %darkMatterProfile                    (                     )
     radiusSoliton     =  darkMatterProfile%floatRank0MetaPropertyGet            (self_%radiusSolitonID)
     radiusTidal       =  self_            %satelliteTidalStrippingRadius_%radius(      node           )
-    ! Transition to the soliton-only state once the tidal radius has reached the soliton radius, so that no NFW envelope remains.
-    if     (                                &
-         &   radiusSoliton >  0.0d0         &
-         &  .and.                           &
-         &   radiusTidal   <= radiusSoliton &
+    massCore          = +darkMatterProfile%floatRank0MetaPropertyGet            (self_%massCoreID     )
+    massSoliton       = +massTotalPerMassCore*massCore
+    ! Transition to the soliton-only state once the tidal radius has reached the soliton radius or the bound mass
+    ! has fallen to within the specified tolerance of the total soliton mass.
+    if     (                                                          &
+         &   satellite%boundMass() <= toleranceMassSoliton*massSoliton &
+         &  .or.                                                      &
+         &   (radiusSoliton > 0.0d0 .and. radiusTidal <= radiusSoliton) &
          & ) then
-       call darkMatterProfile%integerRank0MetaPropertySet(self_%solitonStatusID     ,solitonStatusSolitonOnly%ID                                  )
-       call darkMatterProfile%floatRank0MetaPropertySet  (self_%massCoreTransitionID,darkMatterProfile%floatRank0MetaPropertyGet(self_%massCoreID))
+       ! Remove any remaining NFW envelope mass.
+       call satellite%boundMassSet(min(satellite%boundMass(),massSoliton))
+       ! Reduce the core mass if the remaining bound mass is smaller than the total soliton mass,
+       ! preserving the random offset in the core-halo mass relation.
+       if (satellite%boundMass() < massSoliton) then
+          massCore    =+satellite%boundMass()/massTotalPerMassCore
+          randomOffset=+darkMatterProfile%floatRank0MetaPropertyGet(self_%randomOffsetID)
+          call darkMatterProfile%floatRank0MetaPropertySet(self_%massCoreNormalID,massCore/10.0d0**randomOffset)
+          call darkMatterProfile%floatRank0MetaPropertySet(self_%massCoreID      ,massCore                     )
+       end if
+       call darkMatterProfile%integerRank0MetaPropertySet(self_%solitonStatusID     ,solitonStatusSolitonOnly%ID)
+       call darkMatterProfile%floatRank0MetaPropertySet  (self_%massCoreTransitionID,massCore                   )
     end if
     return
   end subroutine solitonPhaseTransition
