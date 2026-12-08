@@ -86,7 +86,7 @@ module Node_Component_CGM_Cold_Mode
      </binding>
      <binding method="massBaryonic" function="Node_Component_CGM_Cole_Mode_Mass_Baryonic"/>
    </bindings>
-   <functions>objects/nodes/components/hot_halo/cold_mode/bound_functions.inc</functions>
+   <functions>objects/nodes/components/circumgalactic_medium/cold_mode/bound_functions.inc</functions>
   </component>
   !!]
 

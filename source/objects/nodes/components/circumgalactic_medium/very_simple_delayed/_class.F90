@@ -60,7 +60,7 @@ module Node_Component_CGM_VS_Delayed
    <bindings>
     <binding method="massBaryonic" function="Node_Component_CGM_Very_Simple_Delayed_Mass_Baryonic"/>
    </bindings>
-   <functions>objects/nodes/components/hot_halo/very_simple_delayed/bound_functions.inc</functions>
+   <functions>objects/nodes/components/circumgalactic_medium/very_simple_delayed/bound_functions.inc</functions>
   </component>
   !!]
 

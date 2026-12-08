@@ -199,7 +199,7 @@ module Node_Component_CGM_Standard
      </binding>
      <binding method="massBaryonic" function="Node_Component_CGM_Standard_Mass_Baryonic"/>
    </bindings>
-   <functions>objects/nodes/components/hot_halo/standard/bound_functions.inc</functions>
+   <functions>objects/nodes/components/circumgalactic_medium/standard/bound_functions.inc</functions>
   </component>
   !!]
 

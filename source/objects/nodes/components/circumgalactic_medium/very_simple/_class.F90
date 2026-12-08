@@ -82,7 +82,7 @@ module Node_Component_CGM_Very_Simple
    <bindings>
     <binding method="massBaryonic" function="Node_Component_CGM_Very_Simple_Mass_Baryonic"/>
    </bindings>
-   <functions>objects/nodes/components/hot_halo/very_simple/bound_functions.inc</functions>
+   <functions>objects/nodes/components/circumgalactic_medium/very_simple/bound_functions.inc</functions>
   </component>
   !!]
 
