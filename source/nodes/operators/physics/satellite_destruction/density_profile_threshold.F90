@@ -186,11 +186,21 @@ contains
     
     satellite => node%satellite()
     if (self_%shouldDestroy(node)) then
+       ! Destruction is triggered by setting the destruction time to zero. This requires a satellite component which supports a
+       ! destruction time. (Components which do not support it return a destruction time of zero, which would be mistaken for a
+       ! previous trigger below.)
+       if (.not.satellite%destructionTimeIsSettable())                                                                                                           &
+            call Error_Report(                                                                                                                                   &
+            &                 'destruction of satellites requires a satellite component with a settable destruction time'                           //char(10)// &
+            &                 displayGreen()//'  HELP:'//displayReset()//' use a satellite component which supports this, for example:'   //char(10)//char(10)// &
+            &                 stringXMLFormat('<componentSatellite value="orbiting"/>')                                                                       // &
+            &                 {introspection:location}                                                                                                           &
+            &                )
        if (satellite%destructionTime() >= 0.0d0)                                                                                                                 &
             call Error_Report(                                                                                                                                   &
             &                 'satellite was previously triggered for destruction - but still exists'                                               //char(10)// &
             &                 displayGreen()//'  HELP:'//displayReset()//' destruction requires the following timestepper to be included:'//char(10)//char(10)// &
-            &                 stringXMLFormat('mergerTreeEvolveTimestep value="satelliteDestruction"/>')                                                      // &
+            &                 stringXMLFormat('<mergerTreeEvolveTimestep value="satelliteDestruction"/>')                                                     // &
             &                 {introspection:location}                                                                                                           &
             &                )
        call satellite%destructionTimeSet(0.0d0)
