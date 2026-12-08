@@ -712,6 +712,14 @@ def emit_index(gh_root, records, groups):
             parts.append("")
         parts.append(f"{len(items)} metric(s).")
         parts.append("")
+    parts += [
+        "## [Emission-line tables](https://galacticusorg.github.io/datasets/hiiRegions/index.html)",
+        "",
+        "BPT diagrams of the Cloudy HII-region tables used by the emission-line "
+        "models, with the details of how each table was generated (hosted in "
+        "the [datasets](https://github.com/galacticusorg/datasets) repository).",
+        "",
+    ]
     write_if_changed(gh_root / "index.md", "\n".join(parts) + "\n")
 
 
