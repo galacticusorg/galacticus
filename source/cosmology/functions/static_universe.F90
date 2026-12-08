@@ -59,6 +59,7 @@
      procedure :: dominationEpochMatter         => staticUniverseDominationEpochMatter
      procedure :: temperatureCMBEpochal         => staticUniverseTemperatureCMBEpochal
      procedure :: distanceComoving              => staticUniverseDistanceComoving
+     procedure :: distanceComovingTransverse    => staticUniverseDistanceComovingTransverse
      procedure :: distanceLuminosity            => staticUniverseDistanceLuminosity
      procedure :: distanceAngular               => staticUniverseDistanceAngular
      procedure :: timeAtDistanceComoving        => staticUniverseTimeAtDistanceComoving
@@ -425,6 +426,19 @@ contains
     call Error_Report('absolute times are undefined in static universe'//{introspection:location})
     return
   end function staticUniverseDistanceComoving
+
+  double precision function staticUniverseDistanceComovingTransverse(self,time)
+    !!{RST
+    Returns the transverse comoving distance to cosmological time ``time``. In a static universe this is identical to the comoving
+    distance.
+    !!}
+    implicit none
+    class           (cosmologyFunctionsStaticUniverse), intent(inout) :: self
+    double precision                                  , intent(in   ) :: time
+
+    staticUniverseDistanceComovingTransverse=self%distanceComoving(time)
+    return
+  end function staticUniverseDistanceComovingTransverse
 
   double precision function staticUniverseDistanceLuminosity(self,time)
     !!{RST

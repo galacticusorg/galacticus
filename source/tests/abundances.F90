@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Robertson, ChatGPT, Andrew Benson, Claude.
+
 !!{RST
 Contains a program to test abundances objects functions.
 !!}
@@ -25,31 +27,43 @@ program Test_Abundances
   !!{RST
   Test abundances objects.
   !!}
-  use :: Abundances_Structure      , only : abundances                  , max
+  use :: Abundances_Structure      , only : abundances                  , max                  , Abundances_Index_From_Name
   use :: Display                   , only : displayVerbositySet         , verbosityLevelStandard
+  use :: Error                     , only : Error_Handler_Register
+  use :: Events_Hooks              , only : eventsHooksInitialize
   use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: ISO_Varying_String        , only : assignment(=)               , varying_string
   use :: Input_Parameters          , only : inputParameters
-  use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize
-  use :: Node_Components           , only : Node_Components_Initialize
+  use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize, treeNode             , nodeComponentBasic       , &
+       &                                   nodeComponentDisk           , nodeComponentSpheroid
+  use :: Node_Components           , only : Node_Components_Initialize        , Node_Components_Uninitialize        , &
+       &                                   Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize
+  use :: Node_Property_Extractors  , only : nodePropertyExtractorMetallicityISM, nodePropertyExtractorMetallicityStellar
   use :: Unit_Tests                , only : Assert                      , Unit_Tests_Begin_Group, Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
   type            (varying_string )               :: parameterFile
   type            (abundances     )               :: abundances1    , abundances2, abundances3
   double precision                 , dimension(5) :: abundancesArray
   type            (inputParameters)               :: parameters
+  type(nodePropertyExtractorMetallicityISM)       :: extractor
+  type(nodePropertyExtractorMetallicityStellar)   :: extractorStellar
+  double precision                               :: massScale
+  integer                                        :: i
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
+  call Error_Handler_Register()
   ! Begin unit tests.
   call Unit_Tests_Begin_Group("Abundances objects functions")
 
   ! Read in controlling parameters.
   parameterFile='testSuite/parameters/abundances/testAbundances.xml'
   parameters=inputParameters(parameterFile)
-  call Functions_Global_Set        (          )
-  call nodeClassHierarchyInitialize(parameters)
-  call Node_Components_Initialize  (parameters)
+  call eventsHooksInitialize           (          )
+  call Functions_Global_Set            (          )
+  call nodeClassHierarchyInitialize    (parameters)
+  call Node_Components_Initialize      (parameters)
+  call Node_Components_Thread_Initialize(parameters)
 
   ! Initialize abundances.
   call abundances1%deserialize([1.0d0,2.0d0,3.0d0,4.0d0,5.0d0])
@@ -58,8 +72,103 @@ program Test_Abundances
   call abundances3%serialize(abundancesArray)
   call Assert('max() function',abundancesArray,[5.0d0,4.0d0,3.0d0,4.0d0,5.0d0])
 
+  ! Check the element-to-hydrogen mass ratio using known hydrogen fractions: X(0.0188)=0.7070 and X(0.0094)=0.7292.
+  ! Scaling all masses must not change this ratio. In particular, metal masses must not be passed as metallicities.
+  !![
+  <referenceConstruct object="extractor">
+   <constructor>nodePropertyExtractorMetallicityISM(Abundances_Index_From_Name('O'))</constructor>
+  </referenceConstruct>
+  <referenceConstruct object="extractorStellar">
+   <constructor>nodePropertyExtractorMetallicityStellar(Abundances_Index_From_Name('O'))</constructor>
+  </referenceConstruct>
+  !!]
+  call Unit_Tests_Begin_Group("ISM metallicity mass normalization")
+  do i=1,3
+     massScale=10.0d0**(-6+7*(i-1))
+     call checkMetallicity('disk only'    ,.false.,2.0d0*massScale,0.0d0          ,0.006d0/0.7070d0)
+     call checkMetallicity('spheroid only',.false.,0.0d0          ,3.0d0*massScale,0.003d0/0.7292d0)
+     call checkMetallicity('mixed gas'    ,.false.,2.0d0*massScale,3.0d0*massScale,0.021d0/(2.0d0*0.7070d0+3.0d0*0.7292d0))
+  end do
+  call checkMetallicity('empty components',.false.,0.0d0,0.0d0,0.0d0)
+  call Unit_Tests_End_Group()
+  ! Repeat the same checks for the stellar metallicity extractor, which must normalize stellar abundances in the same way.
+  call Unit_Tests_Begin_Group("Stellar metallicity mass normalization")
+  do i=1,3
+     massScale=10.0d0**(-6+7*(i-1))
+     call checkMetallicity('disk only'    ,.true.,2.0d0*massScale,0.0d0          ,0.006d0/0.7070d0)
+     call checkMetallicity('spheroid only',.true.,0.0d0          ,3.0d0*massScale,0.003d0/0.7292d0)
+     call checkMetallicity('mixed stars'  ,.true.,2.0d0*massScale,3.0d0*massScale,0.021d0/(2.0d0*0.7070d0+3.0d0*0.7292d0))
+  end do
+  call checkMetallicity('empty components',.true.,0.0d0,0.0d0,0.0d0)
+  call Unit_Tests_End_Group()
+
+  call Node_Components_Thread_Uninitialize()
+  call Node_Components_Uninitialize       ()
+
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
+
+contains
+
+  subroutine checkMetallicity(label,stellar,massDisk,massSpheroid,expected)
+    !!{RST
+    Check the ISM (or, if ``stellar`` is true, the stellar) metallicity extractor on a fresh node with specified gas (or
+    stellar) masses and fixed disk and spheroid abundance fractions.
+    !!}
+    character(len=*), intent(in) :: label
+    logical         , intent(in) :: stellar
+    double precision, intent(in) :: massDisk, massSpheroid, expected
+    type(treeNode), pointer :: node
+    class(nodeComponentBasic), pointer :: basic
+    class(nodeComponentDisk), pointer :: disk
+    class(nodeComponentSpheroid), pointer :: spheroid
+    type(abundances) :: diskAbundances, spheroidAbundances, storedAbundances
+    double precision, dimension(5) :: diskMasses, spheroidMasses, storedMasses
+
+    node     => treeNode()
+    basic    => node%basic   (autoCreate=.true.)
+    disk     => node%disk    (autoCreate=.true.)
+    spheroid => node%spheroid(autoCreate=.true.)
+    diskMasses=0.0d0
+    spheroidMasses=0.0d0
+    diskMasses    (1)=0.0188d0*massDisk
+    spheroidMasses(1)=0.0094d0*massSpheroid
+    diskMasses    (Abundances_Index_From_Name('O'))=0.006d0*massDisk
+    spheroidMasses(Abundances_Index_From_Name('O'))=0.003d0*massSpheroid
+    call diskAbundances    %deserialize(diskMasses    )
+    call spheroidAbundances%deserialize(spheroidMasses)
+    if (stellar) then
+       call disk    %massStellarSet      (massDisk          )
+       call spheroid%massStellarSet      (massSpheroid      )
+       call disk    %abundancesStellarSet(diskAbundances    )
+       call spheroid%abundancesStellarSet(spheroidAbundances)
+       call Assert(label,extractorStellar%extract(node),expected,relTol=1.0d-12)
+       call Assert(label//' repeated extraction',extractorStellar%extract(node),expected,relTol=1.0d-12)
+    else
+       call disk    %massGasSet          (massDisk          )
+       call spheroid%massGasSet          (massSpheroid      )
+       call disk    %abundancesGasSet    (diskAbundances    )
+       call spheroid%abundancesGasSet    (spheroidAbundances)
+       call Assert(label,extractor       %extract(node),expected,relTol=1.0d-12)
+       call Assert(label//' repeated extraction',extractor       %extract(node),expected,relTol=1.0d-12)
+    end if
+    ! Normalization must affect only the extractor's local copies, never the node's stored masses.
+    if (stellar) then
+       storedAbundances=disk%abundancesStellar()
+    else
+       storedAbundances=disk%abundancesGas    ()
+    end if
+    call storedAbundances%serialize(storedMasses)
+    call Assert(label//' disk unchanged',storedMasses,diskMasses)
+    if (stellar) then
+       storedAbundances=spheroid%abundancesStellar()
+    else
+       storedAbundances=spheroid%abundancesGas    ()
+    end if
+    call storedAbundances%serialize(storedMasses)
+    call Assert(label//' spheroid unchanged',storedMasses,spheroidMasses)
+    call node%destroy()
+  end subroutine checkMetallicity
 
 end program Test_Abundances

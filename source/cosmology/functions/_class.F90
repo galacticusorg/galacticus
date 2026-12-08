@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which provides an object that implements cosmological functions.
 !!}
@@ -208,6 +210,19 @@ module Cosmology_Functions
     <pass>yes</pass>
     <argument>double precision, intent(in   ) :: time</argument>
    </method>
+   <method name="distanceComovingTransverse" >
+    <description>
+    Return the transverse comoving distance, :math:`D_\mathrm{M}`, to the given cosmic ``time``: the distance which relates the
+    comoving separation of two objects at that time to the angle between them as seen by an observer at the present day. In a flat
+    universe this is equal to the (line-of-sight) comoving distance, :math:`\chi`, returned by ``distanceComoving``. Otherwise it is
+    :math:`D_\mathrm{M} = D_\mathrm{H} \sinh(\sqrt{\Omega_\mathrm{k}} \chi/D_\mathrm{H})/\sqrt{\Omega_\mathrm{k}}` for
+    :math:`\Omega_\mathrm{k} &gt; 0`, and the same with :math:`\sin` and :math:`|\Omega_\mathrm{k}|` for :math:`\Omega_\mathrm{k} &lt; 0`,
+    where :math:`D_\mathrm{H}=\mathrm{c}/H_0` is the Hubble distance :cite:`hogg_distance_1999`.
+    </description>
+    <type>double precision</type>
+    <pass>yes</pass>
+    <argument>double precision, intent(in   ) :: time</argument>
+   </method>
    <method name="distanceLuminosity" >
     <description>
     Return the luminosity distance to the given cosmic ``time``.
@@ -268,23 +283,27 @@ module Cosmology_Functions
    </method>
    <method name="comovingVolumeElementRedshift" >
     <description>
-    Returns the differential comoving volume element :math:`\mathrm{d}V/\mathrm{d}z = r_\mathrm{c}^2(t) \mathrm{c} H^{-1}(t)` (where :math:`r_\mathrm{c}` is the comoving distance to time :math:`t` and :math:`H(t)` is the Hubble parameter at that time) for unit solid angle at the specified ``time``.
+    Returns the differential comoving volume element :math:`\mathrm{d}V/\mathrm{d}z = D_\mathrm{M}^2(t) \mathrm{c} H^{-1}(t)`
+    (where :math:`D_\mathrm{M}` is the transverse comoving distance to time :math:`t` and :math:`H(t)` is the Hubble parameter at
+    that time) for unit solid angle at the specified ``time``.
     </description>
     <type>double precision</type>
     <pass>yes</pass>
     <modules>Numerical_Constants_Physical Numerical_Constants_Prefixes</modules>
     <argument>double precision, intent(in   ) :: time</argument>
-    <code>cosmologyFunctionsComovingVolumeElementRedshift=self%distanceComoving(time)**2*(speedLight/kilo)/self%hubbleParameterEpochal(time=time)</code>
+    <code>cosmologyFunctionsComovingVolumeElementRedshift=self%distanceComovingTransverse(time)**2*(speedLight/kilo)/self%hubbleParameterEpochal(time=time)</code>
    </method>
    <method name="comovingVolumeElementTime" >
     <description>
-    Returns the differential comoving volume element :math:`\mathrm{d}V/\mathrm{d}t = r_\mathrm{c}^2(t) \mathrm{c} a(t)` (where :math:`r_\mathrm{c}` is the comoving distance to time :math:`t` and :math:`a(t)` is the expansion at that time) for unit solid angle at the specified ``time``.
+    Returns the differential comoving volume element :math:`\mathrm{d}V/\mathrm{d}t = D_\mathrm{M}^2(t) \mathrm{c} / a(t)` (where
+    :math:`D_\mathrm{M}` is the transverse comoving distance to time :math:`t` and :math:`a(t)` is the expansion factor at that
+    time) for unit solid angle at the specified ``time``.
     </description>
     <type>double precision</type>
     <pass>yes</pass>
     <modules>Numerical_Constants_Astronomical Numerical_Constants_Physical</modules>
     <argument>double precision, intent(in   ) :: time</argument>
-    <code>cosmologyFunctionsComovingVolumeElementTime=self%distanceComoving(time)**2*(gigaYear*speedLight/megaParsec)/self%expansionfactor(time)</code>
+    <code>cosmologyFunctionsComovingVolumeElementTime=self%distanceComovingTransverse(time)**2*(gigaYear*speedLight/megaParsec)/self%expansionfactor(time)</code>
    </method>
    <method name="epochTime" >
     <description>

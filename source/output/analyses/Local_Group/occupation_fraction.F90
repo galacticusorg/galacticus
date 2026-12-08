@@ -38,8 +38,10 @@
      double precision                             , allocatable  , dimension(:) :: randomErrorPolynomialCoefficient                         , systematicErrorPolynomialCoefficient, &
           &                                                                        massStellarSystematicErrorPolynomialCoefficient
      integer                                                                    :: covarianceBinomialBinsPerDecade
+     integer         (c_size_t                   )                              :: indexBinMinimum
      double precision                                                           :: covarianceBinomialMassHaloMinimum                        , covarianceBinomialMassHaloMaximum   , &
-          &                                                                        randomErrorMinimum                                       , randomErrorMaximum
+          &                                                                        randomErrorMinimum                                       , randomErrorMaximum                  , &
+          &                                                                        massHaloMinimum
      type            (enumerationPositionTypeType)                              :: positionType
    contains
      final     ::                  localGroupOccupationFractionDestructor
@@ -75,7 +77,8 @@ contains
          &                                                                                       massStellarSystematicErrorPolynomialCoefficient
     integer                                                                                   :: covarianceBinomialBinsPerDecade
     double precision                                                                          :: covarianceBinomialMassHaloMinimum              , covarianceBinomialMassHaloMaximum   , &
-         &                                                                                       randomErrorMinimum                             , randomErrorMaximum
+         &                                                                                       randomErrorMinimum                             , randomErrorMaximum                  , &
+         &                                                                                       massHaloMinimum
     type            (varying_string                            )                              :: positionType
 
     ! Check and read parameters.
@@ -163,9 +166,22 @@ contains
       The type of position to use in survey geometry filters.
       </description>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>massHaloMinimum</name>
+      <source>parameters</source>
+      <variable>massHaloMinimum</variable>
+      <defaultValue>0.0d0</defaultValue>
+      <description>
+      The minimum halo mass (in :math:`\mathrm{M}_\odot`) to include in the likelihood. Halo mass bins which lie wholly below this mass are
+      ignored when finding the halo mass at which the occupation fraction is 50%. If the occupation fraction is at least 50% in all
+      remaining bins, that mass is below the lowest of them, consistent with the upper limit of :cite:t:`nadler_milky_2020`, and the
+      log-likelihood is zero. This is typically set to the mass resolution of the merger trees, as bins below that resolution contain
+      no resolved halos.
+      </description>
+    </inputParameter>
     <objectBuilder class="outputTimes" name="outputTimes_" source="parameters"/>
     !!]
-    self=outputAnalysisLocalGroupOccupationFraction(outputTimes_,enumerationPositionTypeEncode(positionType,includesPrefix=.false.),randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,massStellarSystematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum)
+    self=outputAnalysisLocalGroupOccupationFraction(outputTimes_,enumerationPositionTypeEncode(positionType,includesPrefix=.false.),randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,massStellarSystematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,massHaloMinimum)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="outputTimes_"/>
@@ -173,7 +189,7 @@ contains
     return
   end function localGroupOccupationFractionConstructorParameters
 
-  function localGroupOccupationFractionConstructorInternal(outputTimes_,positionType,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,massStellarSystematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum) result (self)
+  function localGroupOccupationFractionConstructorInternal(outputTimes_,positionType,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,massStellarSystematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,massHaloMinimum) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisLocalGroupOccupationFraction` output analysis class for internal use.
     !!}
@@ -193,6 +209,7 @@ contains
     use :: Output_Analysis_Target_Data             , only : outputAnalysisTargetDataStandard
     use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10             , outputAnalysisPropertyOperatorLog10         , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
           &                                                 outputAnalysisPropertyOperatorBoolean               , outputAnalysisPropertyOperatorFilterHighPass, propertyOperatorList
+    use :: Output_Analysis_Utilities               , only : Output_Analysis_Bin_Minimum_Likelihood
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
     use :: ISO_Varying_String, only : operator(//)
@@ -200,7 +217,8 @@ contains
     type            (outputAnalysisLocalGroupOccupationFraction         )                                :: self
     integer                                                              , intent(in   )                 :: covarianceBinomialBinsPerDecade
     double precision                                                     , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                                 , &
-         &                                                                                                  randomErrorMinimum                                         , randomErrorMaximum
+         &                                                                                                  randomErrorMinimum                                         , randomErrorMaximum                                                , &
+         &                                                                                                  massHaloMinimum
     double precision                                                     , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient                              , &
          &                                                                                                  massStellarSystematicErrorPolynomialCoefficient
     type            (enumerationPositionTypeType                        ), intent(in   )                 :: positionType
@@ -235,7 +253,7 @@ contains
     type            (hdf5File                                           )                                :: fileData
     type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
     !![
-    <constructorAssign variables="*outputTimes_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, massStellarSystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType"/>
+    <constructorAssign variables="*outputTimes_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, massStellarSystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType, massHaloMinimum"/>
     !!]
     
     ! Construct the target distribution.
@@ -251,15 +269,17 @@ contains
     functionCovarianceTarget=0.0d0
     masses             =log10(massHaloData          )
     functionValueTarget=      fractionOccupationData
+    ! Find the first bin to include in the likelihood calculation.
+    self%indexBinMinimum=Output_Analysis_Bin_Minimum_Likelihood(masses,massHaloMinimum)
     ! Create a stellar mass property extractor.
     allocate(nodePropertyExtractor_                                )
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                                 constructor="nodePropertyExtractorMassBasic                (                                                                                    )"/>
+    <referenceConstruct object="nodePropertyExtractor_"                                    constructor="nodePropertyExtractorMassBasic                   (                                                                                    )"/>
     !!]
     ! Create a stellar mass weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorMassStellar               (                                                                                   )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                    constructor="nodePropertyExtractorMassStellar                  (                                                                                   )"/>
     !!]
     ! Build a size weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
@@ -268,15 +288,15 @@ contains
     !!]
     allocate(outputAnalysisWeightPropertyOperatorLog10_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorLog10_"             constructor="outputAnalysisPropertyOperatorLog10              (                                                                                 )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorLog10_"                constructor="outputAnalysisPropertyOperatorLog10               (                                                                                   )"/>
     !!]
     allocate(outputAnalysisWeightPropertyOperatorFilterHighPass_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorFilterHighPass_"    constructor="outputAnalysisPropertyOperatorFilterHighPass    (log10(massStellarThreshold)                                                       )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorFilterHighPass_"       constructor="outputAnalysisPropertyOperatorFilterHighPass      (log10(massStellarThreshold)                                                        )"/>
     !!]
     allocate(outputAnalysisWeightPropertyOperatorBoolean_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorBoolean_"           constructor="outputAnalysisPropertyOperatorBoolean           (.false.                                                                           )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorBoolean_"              constructor="outputAnalysisPropertyOperatorBoolean             (.false.                                                                            )"/>
     !!]
     allocate(weightPropertyOperators_                              )
     allocate(weightPropertyOperators_%next                         )
@@ -555,8 +575,12 @@ contains
        ! Get the results.
        call outputAnalysis_%results(massHalo,fractionOccupation)
        massHaloLogarithmic=log10(massHalo)
-       ! Find the 50% occupation mass.
-       do i=size(massHalo),1,-1
+       ! If the occupation fraction is at least 50% in all bins included in the likelihood, the 50% occupation mass lies below
+       ! the lowest of them. This is consistent with the constraint (which gives no lower limit; see below), so the likelihood is
+       ! unity. Otherwise, the search below finds the 50% occupation mass.
+       if (all(fractionOccupation(self%indexBinMinimum:) >= 0.5d0)) localGroupOccupationFractionLogLikelihood=0.0d0
+       ! Find the 50% occupation mass, ignoring bins which lie wholly below the minimum halo mass.
+       do i=size(massHalo),int(self%indexBinMinimum),-1
           if (fractionOccupation(i) < 0.5d0) then
              if (i == size(massHalo)) then
                 ! 50% occupation reached at the highest halo mass - return improbable.
