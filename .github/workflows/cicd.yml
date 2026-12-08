@@ -1686,6 +1686,7 @@ jobs:
         tests.abundances.exe
         tests.sigma.exe
         tests.power_spectrum.primordial.exe
+        tests.statistics.censored_normal.exe
         tests.power_spectrum.nonlinear_Smith2003.exe
         tests.power_spectrum.exe
         tests.power_spectrum.window_function_ETHOS.exe

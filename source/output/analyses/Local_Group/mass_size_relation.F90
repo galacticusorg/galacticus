@@ -177,71 +177,77 @@ contains
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisLocalGroupMassSizeRelation` output analysis class for internal use.
     !!}
-    use :: Galactic_Filters                        , only : filterList                                          , galacticFilterAll                         , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                    , &
-          &                                                 galacticFilterSurveyGeometry                        , galacticFilterHighPass                    , enumerationPositionTypeType
+    use :: Galactic_Filters                        , only : filterList                                             , galacticFilterAll                         , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                       , &
+         &                                                  galacticFilterSurveyGeometry                           , galacticFilterHighPass                    , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
-    use :: Interface_Local_Group_DB                , only : comparisonEquals                                    , comparisonLessThan                        , localGroupDB                          , setOperatorIntersection                        , &
-          &                                                 setOperatorRelativeComplement                       , setOperatorUnion                          , attributeUncertainty
-    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                    , nodePropertyExtractorRadiusHalfMassStellar
+    use :: Interface_Local_Group_DB                , only : comparisonEquals                                       , comparisonLessThan                        , localGroupDB                          , setOperatorIntersection                           , &
+         &                                                  setOperatorRelativeComplement                          , setOperatorUnion                          , attributeUncertainty                  , attributeLimitUpper                               , &
+         &                                                  attributeLimitLower
+    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                       , nodePropertyExtractorRadiusHalfMassStellar
     use :: Numerical_Comparison                    , only : Values_Agree
     use :: Numerical_Constants_Astronomical        , only : massSolar
-    use :: Numerical_Ranges                        , only : Make_Range                                          , rangeTypeLinear
+    use :: Numerical_Ranges                        , only : Make_Range                                             , rangeTypeLinear
     use :: Output_Analyses_Options                 , only : outputAnalysisCovarianceModelBinomial
     use :: Output_Analysis_Distribution_Normalizers, only : outputAnalysisDistributionNormalizerIdentity
     use :: Output_Analysis_Distribution_Operators  , only : outputAnalysisDistributionOperatorRandomErrorPolynomial
     use :: Output_Analysis_Target_Data             , only : outputAnalysisTargetDataStandard
-    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10             , outputAnalysisPropertyOperatorLog10       , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
+    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10                , outputAnalysisPropertyOperatorLog10       , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
           &                                                 propertyOperatorList
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
+    use :: Statistics_Censored_Normal              , only : Censored_Normal_Mean
     implicit none
-    type            (outputAnalysisLocalGroupMassSizeRelation              )                                :: self
-    integer                                                                 , intent(in   )                 :: covarianceBinomialBinsPerDecade
-    double precision                                                        , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                                 , &
-         &                                                                                                     randomErrorMinimum                                         , randomErrorMaximum
-    double precision                                                        , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient                              , &
-         &                                                                                                     sizeSystematicErrorPolynomialCoefficient
-    type            (enumerationPositionTypeType                           ), intent(in   )                 :: positionType
-    class           (outputTimesClass                                      ), intent(inout), target         :: outputTimes_
-    type            (nodePropertyExtractorMassStellar                      )               , pointer        :: nodePropertyExtractor_
-    type            (nodePropertyExtractorRadiusHalfMassStellar            )               , pointer        :: outputAnalysisWeightPropertyExtractor_
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial       )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_           , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
-    type            (outputAnalysisPropertyOperatorLog10                   )               , pointer        :: outputAnalysisPropertyOperatorLog10_                       , outputAnalysisWeightPropertyOperatorLog10_
-    type            (outputAnalysisPropertyOperatorSequence                )               , pointer        :: outputAnalysisPropertyOperator_                            , outputAnalysisWeightPropertyOperator_
-    type            (outputAnalysisPropertyOperatorAntiLog10               )               , pointer        :: outputAnalysisPropertyUnoperator_
-    type            (outputAnalysisWeightOperatorSubsampling               )               , pointer        :: outputAnalysisWeightOperator_
-    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial   )               , pointer        :: outputAnalysisDistributionOperator_
-    type            (surveyGeometryFullSky                                 )               , pointer        :: surveyGeometry_
-    type            (galacticFilterHaloNotIsolated                         )               , pointer        :: galacticFilterHaloNotIsolated_
-    type            (galacticFilterHostMassRange                           )               , pointer        :: galacticFilterHostMassRange_
-    type            (galacticFilterSurveyGeometry                          )               , pointer        :: galacticFilterSurveyGeometry_
-    type            (galacticFilterHighPass                                )               , pointer        :: galacticFilterHighPass_
-    type            (galacticFilterAll                                     )               , pointer        :: galacticFilter_
-    type            (filterList                                            )               , pointer        :: filters_
-    type            (propertyOperatorList                                  )               , pointer        :: operators_                                                  , weightPropertyOperators_
-    integer                                                                 , allocatable  , dimension(:  ) :: countTarget
-    logical                                                                 , allocatable  , dimension(:  ) :: isPresentMasses                                             , isPresentSizes                                                   , &
-         &                                                                                                     isPresentSizesUncertainties
-    double precision                                                        , allocatable  , dimension(:  ) :: masses                                                      , massesTarget                                                     , &
-         &                                                                                                     sizesTarget                                                 , functionValueTarget                                              , &
-         &                                                                                                     sizesUncertaintiesTarget                                    , functionVarianceMeasurementTarget                                , &
-         &                                                                                                     functionVarianceSampleTarget                                , functionValueTargetNonZero                                       , &
-         &                                                                                                     massesNonZero
-    double precision                                                        , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget                                         , &
-         &                                                                                                     functionCovarianceTargetNonZero
-    double precision                                                        , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d0    , &
-         &                                                                                                     sizeErrorPolynomialZeroPoint                    =-4.0d+0    , covarianceLarge                                      = 1.00d0    , &
-         &                                                                                                     sizeUndefined                                   =-3.0d+0
-    integer         (c_size_t                                              ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
-    double precision                                                        , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d9    , &
-         &                                                                                                     radiusOuter                                     =+3.0d-1    , sizeUncertaintyDefault                               = 0.25d0    , &
-         &                                                                                                     radiusHalfMassMinimum                           =+1.0d-9
-    logical                                                                 , parameter                     :: likelihoodNormalize                             =.false.
-    integer         (c_size_t                                              )                                :: i                                                           , j                                                                , &
-         &                                                                                                     bufferCount                                                 , binCountNonZero
-    type            (localGroupDB                                          )                                :: localGroupDB_
-    double precision                                                                                        :: massesWidthBin
-    type            (outputAnalysisTargetDataStandard                      )                                :: outputAnalysisTargetData_
+    type            (outputAnalysisLocalGroupMassSizeRelation               )                                :: self
+    integer                                                                  , intent(in   )                 :: covarianceBinomialBinsPerDecade
+    double precision                                                         , intent(in   )                 :: covarianceBinomialMassHaloMinimum                           , covarianceBinomialMassHaloMaximum                                , &
+         &                                                                                                      randomErrorMinimum                                          , randomErrorMaximum
+    double precision                                                         , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                            , systematicErrorPolynomialCoefficient                             , &
+         &                                                                                                      sizeSystematicErrorPolynomialCoefficient
+    type            (enumerationPositionTypeType                            ), intent(in   )                 :: positionType
+    class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
+    type            (nodePropertyExtractorMassStellar                       )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorRadiusHalfMassStellar             )               , pointer        :: outputAnalysisWeightPropertyExtractor_
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_         , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
+    type            (outputAnalysisPropertyOperatorLog10                    )               , pointer        :: outputAnalysisPropertyOperatorLog10_                        , outputAnalysisWeightPropertyOperatorLog10_
+    type            (outputAnalysisPropertyOperatorSequence                 )               , pointer        :: outputAnalysisPropertyOperator_                             , outputAnalysisWeightPropertyOperator_
+    type            (outputAnalysisPropertyOperatorAntiLog10                )               , pointer        :: outputAnalysisPropertyUnoperator_
+    type            (outputAnalysisWeightOperatorSubsampling                )               , pointer        :: outputAnalysisWeightOperator_
+    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer        :: outputAnalysisDistributionOperator_
+    type            (surveyGeometryFullSky                                  )               , pointer        :: surveyGeometry_
+    type            (galacticFilterHaloNotIsolated                          )               , pointer        :: galacticFilterHaloNotIsolated_
+    type            (galacticFilterHostMassRange                            )               , pointer        :: galacticFilterHostMassRange_
+    type            (galacticFilterSurveyGeometry                           )               , pointer        :: galacticFilterSurveyGeometry_
+    type            (galacticFilterHighPass                                 )               , pointer        :: galacticFilterHighPass_
+    type            (galacticFilterAll                                      )               , pointer        :: galacticFilter_
+    type            (filterList                                             )               , pointer        :: filters_
+    type            (propertyOperatorList                                   )               , pointer        :: operators_                                                  , weightPropertyOperators_
+    integer                                                                  , allocatable  , dimension(:  ) :: countTarget
+    integer         (c_size_t                                               ), allocatable  , dimension(:  ) :: binTarget
+    logical                                                                  , allocatable  , dimension(:  ) :: isInBin                                                     , isPresentSizesLimitsUpper                                        , &
+         &                                                                                                      isPresentSizesLimitsLower
+    double precision                                                         , allocatable  , dimension(:  ) :: sizesLimitsUpperTarget                                      , sizesLimitsLowerTarget
+    logical                                                                  , allocatable  , dimension(:  ) :: isPresentMasses                                             , isPresentSizes                                                   , &
+         &                                                                                                      isPresentSizesUncertainties
+    double precision                                                         , allocatable  , dimension(:  ) :: masses                                                      , massesTarget                                                     , &
+         &                                                                                                      sizesTarget                                                 , functionValueTarget                                              , &
+         &                                                                                                      sizesUncertaintiesTarget                                    , functionVarianceMeasurementTarget                                , &
+         &                                                                                                      functionVarianceSampleTarget                                , functionValueTargetNonZero                                       , &
+         &                                                                                                      massesNonZero
+    double precision                                                         , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget                                         , &
+         &                                                                                                      functionCovarianceTargetNonZero
+    double precision                                                         , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d0    , &
+         &                                                                                                      sizeErrorPolynomialZeroPoint                    =-4.0d+0    , covarianceLarge                                      = 1.00d0    , &
+         &                                                                                                      sizeUndefined                                   =-3.0d+0
+    integer         (c_size_t                                               ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
+    double precision                                                         , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d9    , &
+         &                                                                                                      radiusOuter                                     =+3.0d-1    , sizeUncertaintyDefault                               = 0.25d0    , &
+         &                                                                                                      radiusHalfMassMinimum                           =+1.0d-9
+    logical                                                                  , parameter                     :: likelihoodNormalize                             =.false.
+    integer         (c_size_t                                               )                                :: i                                                           , j                                                                , &
+         &                                                                                                      bufferCount                                                 , binCountNonZero
+    type            (localGroupDB                                           )                                :: localGroupDB_
+    double precision                                                                                         :: massesWidthBin
+    type            (outputAnalysisTargetDataStandard                       )                                :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="*outputTimes_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, sizeSystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType"/>
     !!]
@@ -255,19 +261,27 @@ contains
     !! Select galaxies within 300 kpc of the Milky Way, excluding the Milky Way itself, then retrieve stellar masses and
     !! size for the selected galaxies.
     localGroupDB_=localGroupDB()
-    call localGroupDB_%selectAll  (                                                                                                       )
-    call localGroupDB_%select     ('classification'    ,var_str('galaxy'    )   ,comparisonEquals           ,setOperatorIntersection      )
-    call localGroupDB_%select     ('distanceMilkyWay'  ,         radiusOuter    ,comparisonLessThan         ,setOperatorIntersection      )
-    call localGroupDB_%select     ('name'              ,var_str('The Galaxy')   ,comparisonEquals           ,setOperatorRelativeComplement)
-    call localGroupDB_%getProperty('massStellar'       ,massesTarget            ,isPresentMasses                                          )
-    call localGroupDB_%getProperty('radiusHalfLight'   ,sizesTarget             ,isPresentSizes                                           )
-    call localGroupDB_%getProperty('radiusHalfLight'   ,sizesUncertaintiesTarget,isPresentSizesUncertainties,attributeUncertainty         )
+    call localGroupDB_%selectAll  (                                                                                                     )
+    call localGroupDB_%select     ('classification'  ,var_str('galaxy'    )   ,comparisonEquals           ,setOperatorIntersection      )
+    call localGroupDB_%select     ('distanceMilkyWay',         radiusOuter    ,comparisonLessThan         ,setOperatorIntersection      )
+    call localGroupDB_%select     ('name'            ,var_str('The Galaxy')   ,comparisonEquals           ,setOperatorRelativeComplement)
+    call localGroupDB_%getProperty('massStellar'     ,massesTarget            ,isPresentMasses                                          )
+    call localGroupDB_%getProperty('radiusHalfLight' ,sizesTarget             ,isPresentSizes                                           )
+    call localGroupDB_%getProperty('radiusHalfLight' ,sizesUncertaintiesTarget,isPresentSizesUncertainties,attributeUncertainty         )
+    call localGroupDB_%getProperty('radiusHalfLight' ,sizesLimitsUpperTarget  ,isPresentSizesLimitsUpper  ,attributeLimitUpper          )
+    call localGroupDB_%getProperty('radiusHalfLight' ,sizesLimitsLowerTarget  ,isPresentSizesLimitsLower  ,attributeLimitLower          )
     ! Convert sizes to logarithmic values.
     where (isPresentSizes .and. isPresentSizesUncertainties)
        sizesUncertaintiesTarget=sizesUncertaintiesTarget/sizesTarget/log(10.0d0)
     end where
     where (isPresentSizes)
-       sizesTarget             =log10(sizesTarget)
+       sizesTarget           =log10(sizesTarget           )
+    end where
+    where (isPresentSizesLimitsUpper)
+       sizesLimitsUpperTarget=log10(sizesLimitsUpperTarget)
+    end where
+    where (isPresentSizesLimitsLower)
+       sizesLimitsLowerTarget=log10(sizesLimitsLowerTarget)
     end where
     ! Where sizes have no uncertainty, assign a default one. The default is a fractional uncertainty, converted to an uncertainty in the
     ! logarithm in the same way as measured uncertainties above.
@@ -285,32 +299,40 @@ contains
     functionVarianceMeasurementTarget=0.0d0
     functionVarianceSampleTarget     =0.0d0
     functionCovarianceTarget         =0.0d0
+    ! Assign each galaxy with a stellar mass to a stellar mass bin.
+    allocate(binTarget(size(massesTarget)))
+    binTarget=0_c_size_t
     do i=1,size(massesTarget)
-       if     (                                     &
-            &   .not.isPresentMasses            (i) &
-            &  .or.                                 &
-            &   .not.isPresentSizes             (i) &
-            & ) cycle
+       if (.not.isPresentMasses(i)) cycle
        ! Find the bin, rounding down (not toward zero) so that galaxies below the first bin are excluded, not placed in it.
        j=floor((log10(massesTarget(i))-log10(massMinimum))/(masses(2)-masses(1))+0.5d0,kind=c_size_t)+1_c_size_t
-       if (j > 0 .and. j <= binCount) then
-          functionValueTarget              (j)=functionValueTarget              (j)+sizesTarget             (i)
-          functionVarianceMeasurementTarget(j)=functionVarianceMeasurementTarget(j)+sizesUncertaintiesTarget(i)**2
-          functionVarianceSampleTarget     (j)=functionVarianceSampleTarget     (j)+sizesTarget             (i)**2
-          countTarget                      (j)=countTarget                      (j)+1
-       end if
+       if (j > 0 .and. j <= binCount) binTarget(i)=j
     end do
+    ! Find the target mean, and its variance, in each bin. Galaxies for which only an upper or lower limit is available are
+    ! included as censored data (see Censored_Normal_Mean()), so that their omission does not bias the mean. Bins which contain
+    ! no measured values are excluded.
+    !
+    ! The variance of the target mean is the sum of two terms: the uncertainty in the mean due to the scatter of the sample, and
+    ! that due to the measurement errors alone. The scatter of the sample already includes the scatter due to measurement errors,
+    ! so these errors are counted twice. They are included explicitly nevertheless, because in bins which contain few galaxies
+    ! the scatter of the sample is itself poorly determined - it may by chance be small, and is undefined for a single galaxy.
+    ! The measurement term ensures that the target uncertainty is never smaller than the measurement errors alone imply, so the
+    ! target uncertainty is conservative.
     do j=1,binCount
-       if (countTarget(j) > 0) then
-          functionValueTarget              (j  )=  functionValueTarget              (j)/dble(countTarget(j))
-          functionVarianceMeasurementTarget(j  )=  functionVarianceMeasurementTarget(j)/dble(countTarget(j))**2
-          functionVarianceSampleTarget     (j  )=(                                                              &
-               &                                  +functionVarianceSampleTarget     (j)/dble(countTarget(j))    &
-               &                                  -functionValueTarget              (j)                     **2 &
-               &                                 )                                     /dble(countTarget(j))
-          functionCovarianceTarget         (j,j)=+ functionVarianceMeasurementTarget(j)                         &
-               &                                 + functionVarianceSampleTarget     (j)
-       end if
+       isInBin       =binTarget == j .and. isPresentSizes
+       countTarget(j)=count(isInBin)
+       if (countTarget(j) == 0) cycle
+       call Censored_Normal_Mean(                                                                                                       &
+            &                    pack(sizesTarget           ,isInBin                                                                 ), &
+            &                    pack(sizesLimitsUpperTarget,binTarget == j .and. .not.isPresentSizes .and. isPresentSizesLimitsUpper), &
+            &                    pack(sizesLimitsLowerTarget,binTarget == j .and. .not.isPresentSizes .and. isPresentSizesLimitsLower), &
+            &                    functionValueTarget         (j)                                                                      , &
+            &                    functionVarianceSampleTarget(j)                                                                        &
+            &                   )
+       functionVarianceMeasurementTarget(j  )=+sum (pack(sizesUncertaintiesTarget,isInBin)**2) &
+            &                                 /dble(countTarget(j))**2
+       functionCovarianceTarget         (j,j)=+functionVarianceMeasurementTarget(j) &
+            &                                 +functionVarianceSampleTarget     (j)
     end do
     ! Find non-empty bins.
     binCountNonZero=count(countTarget > 0)

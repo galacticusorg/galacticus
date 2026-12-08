@@ -183,7 +183,7 @@ contains
           &                                                 galacticFilterSurveyGeometry                          , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
     use :: Interface_Local_Group_DB                , only : comparisonEquals                                      , comparisonLessThan                     , localGroupDB                          , setOperatorIntersection                        , &
-          &                                                 setOperatorRelativeComplement                         , setOperatorUnion                       , attributeUncertainty
+          &                                                 setOperatorRelativeComplement                         , setOperatorUnion                       , attributeUncertainty, attributeLimitUpper, attributeLimitLower
     use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                      , nodePropertyExtractorMetallicityStellar
     use :: Numerical_Comparison                    , only : Values_Agree
     use :: Numerical_Constants_Astronomical        , only : massSolar
@@ -196,52 +196,57 @@ contains
           &                                                 outputAnalysisPropertyOperatorMetallicitySolarRelative, propertyOperatorList
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
+    use :: Statistics_Censored_Normal              , only : Censored_Normal_Mean
     implicit none
-    type            (outputAnalysisLocalGroupMassMetallicityRelation       )                                :: self
-    integer                                                                 , intent(in   )                 :: covarianceBinomialBinsPerDecade
-    double precision                                                        , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                                 , &
-         &                                                                                                     randomErrorMinimum                                         , randomErrorMaximum
-    double precision                                                        , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient                              , &
-         &                                                                                                     metallicitySystematicErrorPolynomialCoefficient
-    type            (enumerationPositionTypeType                           ), intent(in   )                 :: positionType
-    class           (outputTimesClass                                      ), intent(inout), target         :: outputTimes_
-    type            (nodePropertyExtractorMassStellar                      )               , pointer        :: nodePropertyExtractor_
-    type            (nodePropertyExtractorMetallicityStellar               )               , pointer        :: outputAnalysisWeightPropertyExtractor_
-    type            (outputAnalysisPropertyOperatorMetallicitySolarRelative)               , pointer        :: outputAnalysisWeightPropertyOperatorMetallicity_
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial       )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_           , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
-    type            (outputAnalysisPropertyOperatorLog10                   )               , pointer        :: outputAnalysisPropertyOperatorLog10_
-    type            (outputAnalysisPropertyOperatorSequence                )               , pointer        :: outputAnalysisPropertyOperator_                            , outputAnalysisWeightPropertyOperator_
-    type            (outputAnalysisPropertyOperatorAntiLog10               )               , pointer        :: outputAnalysisPropertyUnoperator_
-    type            (outputAnalysisWeightOperatorSubsampling               )               , pointer        :: outputAnalysisWeightOperator_
-    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial   )               , pointer        :: outputAnalysisDistributionOperator_
-    type            (surveyGeometryFullSky                                 )               , pointer        :: surveyGeometry_
-    type            (galacticFilterHaloNotIsolated                         )               , pointer        :: galacticFilterHaloNotIsolated_
-    type            (galacticFilterHostMassRange                           )               , pointer        :: galacticFilterHostMassRange_
-    type            (galacticFilterSurveyGeometry                          )               , pointer        :: galacticFilterSurveyGeometry_
-    type            (galacticFilterAll                                     )               , pointer        :: galacticFilter_
-    type            (filterList                                            )               , pointer        :: filters_
-    type            (propertyOperatorList                                  )               , pointer        :: operators_                                                  , weightPropertyOperators_
-    integer                                                                 , allocatable  , dimension(:  ) :: countTarget
-    logical                                                                 , allocatable  , dimension(:  ) :: isPresentMasses                                             , isPresentMetallicities                                           , &
-         &                                                                                                     isPresentMetallicitiesUncertainties
-    double precision                                                        , allocatable  , dimension(:  ) :: masses                                                      , massesTarget                                                     , &
-         &                                                                                                     metallicitiesTarget                                         , functionValueTarget                                              , &
-         &                                                                                                     metallicitiesUncertaintiesTarget                            , functionVarianceMeasurementTarget                                , &
-         &                                                                                                     functionVarianceSampleTarget                                , functionValueTargetNonZero                                       , &
-         &                                                                                                     massesNonZero
-    double precision                                                        , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget                                         , &
-         &                                                                                                     functionCovarianceTargetNonZero
-    double precision                                                        , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d0    , &
-         &                                                                                                     metallicityErrorPolynomialZeroPoint             =+0.0d+0
-    integer         (c_size_t                                              ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
-    double precision                                                        , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d9    , &
-         &                                                                                                     radiusOuter                                     =+3.0d-1    , metallicityUncertaintyDefault                        = 0.25d0
-    logical                                                                 , parameter                     :: likelihoodNormalize                             =.false.
-    integer         (c_size_t                                              )                                :: i                                                           , j                                                                , &
-         &                                                                                                     bufferCount                                                 , binCountNonZero
-    type            (localGroupDB                                          )                                :: localGroupDB_
-    double precision                                                                                        :: massesWidthBin
-    type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
+    type            (outputAnalysisLocalGroupMassMetallicityRelation        )                                :: self
+    integer                                                                  , intent(in   )                 :: covarianceBinomialBinsPerDecade
+    double precision                                                         , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                                 , &
+         &                                                                                                      randomErrorMinimum                                         , randomErrorMaximum
+    double precision                                                         , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient                              , &
+         &                                                                                                      metallicitySystematicErrorPolynomialCoefficient
+    type            (enumerationPositionTypeType                            ), intent(in   )                 :: positionType
+    class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
+    type            (nodePropertyExtractorMassStellar                       )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorMetallicityStellar                )               , pointer        :: outputAnalysisWeightPropertyExtractor_
+    type            (outputAnalysisPropertyOperatorMetallicitySolarRelative )               , pointer        :: outputAnalysisWeightPropertyOperatorMetallicity_
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_        , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
+    type            (outputAnalysisPropertyOperatorLog10                    )               , pointer        :: outputAnalysisPropertyOperatorLog10_
+    type            (outputAnalysisPropertyOperatorSequence                 )               , pointer        :: outputAnalysisPropertyOperator_                            , outputAnalysisWeightPropertyOperator_
+    type            (outputAnalysisPropertyOperatorAntiLog10                )               , pointer        :: outputAnalysisPropertyUnoperator_
+    type            (outputAnalysisWeightOperatorSubsampling                )               , pointer        :: outputAnalysisWeightOperator_
+    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer        :: outputAnalysisDistributionOperator_
+    type            (surveyGeometryFullSky                                  )               , pointer        :: surveyGeometry_
+    type            (galacticFilterHaloNotIsolated                          )               , pointer        :: galacticFilterHaloNotIsolated_
+    type            (galacticFilterHostMassRange                            )               , pointer        :: galacticFilterHostMassRange_
+    type            (galacticFilterSurveyGeometry                           )               , pointer        :: galacticFilterSurveyGeometry_
+    type            (galacticFilterAll                                      )               , pointer        :: galacticFilter_
+    type            (filterList                                             )               , pointer        :: filters_
+    type            (propertyOperatorList                                   )               , pointer        :: operators_                                                  , weightPropertyOperators_
+    integer                                                                  , allocatable  , dimension(:  ) :: countTarget
+    integer         (c_size_t                                               ), allocatable  , dimension(:  ) :: binTarget
+    logical                                                                  , allocatable  , dimension(:  ) :: isInBin                                                     , isPresentMetallicitiesLimitsUpper                                , &
+         &                                                                                                      isPresentMetallicitiesLimitsLower
+    double precision                                                         , allocatable  , dimension(:  ) :: metallicitiesLimitsUpperTarget                              , metallicitiesLimitsLowerTarget
+    logical                                                                  , allocatable  , dimension(:  ) :: isPresentMasses                                             , isPresentMetallicities                                           , &
+         &                                                                                                      isPresentMetallicitiesUncertainties
+    double precision                                                         , allocatable  , dimension(:  ) :: masses                                                      , massesTarget                                                     , &
+         &                                                                                                      metallicitiesTarget                                         , functionValueTarget                                              , &
+         &                                                                                                      metallicitiesUncertaintiesTarget                            , functionVarianceMeasurementTarget                                , &
+         &                                                                                                      functionVarianceSampleTarget                                , functionValueTargetNonZero                                       , &
+         &                                                                                                      massesNonZero
+    double precision                                                         , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget                                         , &
+         &                                                                                                      functionCovarianceTargetNonZero
+    double precision                                                         , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d0    , &
+         &                                                                                                      metallicityErrorPolynomialZeroPoint             =+0.0d+0
+    integer         (c_size_t                                               ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
+    double precision                                                         , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d9    , &
+         &                                                                                                      radiusOuter                                     =+3.0d-1    , metallicityUncertaintyDefault                        = 0.25d0
+    logical                                                                  , parameter                     :: likelihoodNormalize                             =.false.
+    integer         (c_size_t                                               )                                :: i                                                           , j                                                                , &
+         &                                                                                                      bufferCount                                                 , binCountNonZero
+    type            (localGroupDB                                           )                                :: localGroupDB_
+    double precision                                                                                         :: massesWidthBin
+    type            (outputAnalysisTargetDataStandard                       )                                :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="*outputTimes_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, metallicitySystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType"/>
     !!]
@@ -262,6 +267,8 @@ contains
     call localGroupDB_%getProperty('massStellar'       ,massesTarget                    ,isPresentMasses                                                  )
     call localGroupDB_%getProperty('metallicityStellar',metallicitiesTarget             ,isPresentMetallicities                                           )
     call localGroupDB_%getProperty('metallicityStellar',metallicitiesUncertaintiesTarget,isPresentMetallicitiesUncertainties,attributeUncertainty         )
+    call localGroupDB_%getProperty('metallicityStellar',metallicitiesLimitsUpperTarget  ,isPresentMetallicitiesLimitsUpper  ,attributeLimitUpper          )
+    call localGroupDB_%getProperty('metallicityStellar',metallicitiesLimitsLowerTarget  ,isPresentMetallicitiesLimitsLower  ,attributeLimitLower          )
     ! Where metallicities have no uncertainty, assign a default one.
     where (isPresentMetallicities .and. .not.isPresentMetallicitiesUncertainties)
        metallicitiesUncertaintiesTarget=metallicityUncertaintyDefault
@@ -277,32 +284,40 @@ contains
     functionVarianceMeasurementTarget=0.0d0
     functionVarianceSampleTarget     =0.0d0
     functionCovarianceTarget         =0.0d0
+    ! Assign each galaxy with a stellar mass to a stellar mass bin.
+    allocate(binTarget(size(massesTarget)))
+    binTarget=0_c_size_t
     do i=1,size(massesTarget)
-       if     (                                             &
-            &   .not.isPresentMasses                    (i) &
-            &  .or.                                         &
-            &   .not.isPresentMetallicities             (i) &
-            & ) cycle
+       if (.not.isPresentMasses(i)) cycle
        ! Find the bin, rounding down (not toward zero) so that galaxies below the first bin are excluded, not placed in it.
        j=floor((log10(massesTarget(i))-log10(massMinimum))/(masses(2)-masses(1))+0.5d0,kind=c_size_t)+1_c_size_t
-       if (j > 0 .and. j <= binCount) then
-          functionValueTarget              (j)=functionValueTarget              (j)+metallicitiesTarget             (i)
-          functionVarianceMeasurementTarget(j)=functionVarianceMeasurementTarget(j)+metallicitiesUncertaintiesTarget(i)**2
-          functionVarianceSampleTarget     (j)=functionVarianceSampleTarget     (j)+metallicitiesTarget             (i)**2
-          countTarget                      (j)=countTarget                      (j)+1
-       end if
+       if (j > 0 .and. j <= binCount) binTarget(i)=j
     end do
+    ! Find the target mean, and its variance, in each bin. Galaxies for which only an upper or lower limit is available are
+    ! included as censored data (see Censored_Normal_Mean()), so that their omission does not bias the mean. Bins which contain
+    ! no measured values are excluded.
+    !
+    ! The variance of the target mean is the sum of two terms: the uncertainty in the mean due to the scatter of the sample, and
+    ! that due to the measurement errors alone. The scatter of the sample already includes the scatter due to measurement errors,
+    ! so these errors are counted twice. They are included explicitly nevertheless, because in bins which contain few galaxies
+    ! the scatter of the sample is itself poorly determined - it may by chance be small, and is undefined for a single galaxy.
+    ! The measurement term ensures that the target uncertainty is never smaller than the measurement errors alone imply, so the
+    ! target uncertainty is conservative.
     do j=1,binCount
-       if (countTarget(j) > 0) then
-          functionValueTarget              (j  )=  functionValueTarget              (j)/dble(countTarget(j))
-          functionVarianceMeasurementTarget(j  )=  functionVarianceMeasurementTarget(j)/dble(countTarget(j))**2
-          functionVarianceSampleTarget     (j  )=(                                                              &
-               &                                  +functionVarianceSampleTarget     (j)/dble(countTarget(j))    &
-               &                                  -functionValueTarget              (j)                     **2 &
-               &                                 )                                     /dble(countTarget(j))
-          functionCovarianceTarget         (j,j)=+ functionVarianceMeasurementTarget(j)                         &
-               &                                 + functionVarianceSampleTarget     (j)
-       end if
+       isInBin       =binTarget == j .and. isPresentMetallicities
+       countTarget(j)=count(isInBin)
+       if (countTarget(j) == 0) cycle
+       call Censored_Normal_Mean(                                                                                                                               &
+            &                    pack(metallicitiesTarget           ,isInBin                                                                                 ), &
+            &                    pack(metallicitiesLimitsUpperTarget,binTarget == j .and. .not.isPresentMetallicities .and. isPresentMetallicitiesLimitsUpper), &
+            &                    pack(metallicitiesLimitsLowerTarget,binTarget == j .and. .not.isPresentMetallicities .and. isPresentMetallicitiesLimitsLower), &
+            &                    functionValueTarget         (j)                                                                                              , &
+            &                    functionVarianceSampleTarget(j)                                                                                                &
+            &                   )
+       functionVarianceMeasurementTarget(j  )=+sum (pack(metallicitiesUncertaintiesTarget,isInBin)**2) &
+            &                                 /dble(countTarget(j))**2
+       functionCovarianceTarget         (j,j)=+functionVarianceMeasurementTarget(j) &
+            &                                 +functionVarianceSampleTarget     (j)
     end do
     ! Find non-empty bins.
     binCountNonZero=count(countTarget > 0)
@@ -322,17 +337,17 @@ contains
     ! Create a stellar mass property extractor.
     allocate(nodePropertyExtractor_                                )
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                                 constructor="nodePropertyExtractorMassStellar               (                                                                                    )"/>
+    <referenceConstruct object="nodePropertyExtractor_"                                   constructor="nodePropertyExtractorMassStellar                   (                                                                                   )"/>
     !!]
     ! Create a stellar metallicity weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorMetallicityStellar         (Abundances_Index_From_Name('Fe')                                                   )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                   constructor="nodePropertyExtractorMetallicityStellar            (Abundances_Index_From_Name('Fe')                                                   )"/>
     !!]
     ! Build a metallicity weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorSystematicPolynomial_" constructor="outputAnalysisPropertyOperatorSystematicPolynomial (metallicityErrorPolynomialZeroPoint,metallicitySystematicErrorPolynomialCoefficient)"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorSystematicPolynomial_" constructor="outputAnalysisPropertyOperatorSystematicPolynomial(metallicityErrorPolynomialZeroPoint,metallicitySystematicErrorPolynomialCoefficient)"/>
     !!]
     allocate(outputAnalysisWeightPropertyOperatorMetallicity_      )
     !![
