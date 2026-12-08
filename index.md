@@ -88,3 +88,7 @@ Compilation profiling and other build-time diagnostics.
 
 2 metric(s).
 
+## [Emission-line tables](https://galacticusorg.github.io/datasets/hiiRegions/index.html)
+
+BPT diagrams of the Cloudy HII-region tables used by the emission-line models, with the details of how each table was generated (hosted in the [datasets](https://github.com/galacticusorg/datasets) repository).
+
