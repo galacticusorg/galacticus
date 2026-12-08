@@ -51,6 +51,7 @@
   <mergerTreeBuilder value="cole2000Parallel">
     <accretionLimit value="0.1" />
     <branchIntervalStep value="true" />
+    <ignoreWellOrdering value="false" />
     <mergeProbability value="0.1" />
   </mergerTreeBuilder>
   <mergerTreeConstructor value="build">
