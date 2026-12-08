@@ -764,7 +764,13 @@ contains
     end do
     call darkMatterProfile%floatRank0MetaPropertySet(self%zetaID,zeta_z/zeta_0)
     ! If no valid solitonic solution was found, treat the halo as an NFW halo.
-    if (sampleCount > sampleCountMaximum) call darkMatterProfile%integerRank0MetaPropertySet(self%solitonStatusID,solitonStatusNfwOnly%ID)
+    if (sampleCount > sampleCountMaximum) then
+       radiusCore   =-1.0d0
+       radiusSoliton=-1.0d0
+       densityCore  =-1.0d0
+       massCore     =-1.0d0
+       call darkMatterProfile%integerRank0MetaPropertySet(self%solitonStatusID,solitonStatusNfwOnly%ID)
+    end if
     return
   end subroutine solitonNFWHeatedComputeProperties
 
