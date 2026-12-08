@@ -476,10 +476,8 @@ contains
        ! Find the core mass, including the random offset.
        massCore           =+massCoreNormal       &
             &              *10.0d0**randomOffset
-
        ! Reject core masses exceeding the halo mass budget.
        if (massTotalPerMassCore*massCore > massHalo) cycle
-
        ! Compute the physical core radius. Chan et al. (2022), equation (14), follows the comoving convention of Schive et al.
        ! (2014; PRL; 113; 261302; https://arxiv.org/abs/1407.7762), stated explicitly after equation (3).
        ! Converting r_physical=a*r_comoving cancels the factor 1/a in the mass-radius relation.

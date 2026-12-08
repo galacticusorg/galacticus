@@ -66,12 +66,12 @@
          &                                                                  *coefficientCore**1.5d0               &
          &                                                                 )
 
-    ! Ratio of the total mass of a soliton to the mass enclosed within its core radius. Taking the r -> infinity limit of the
-    ! analytic solution used for coefficientMassCore above, in which the arctangent tends to Pi/2 and the remaining term
-    ! vanishes, gives a total mass of 3.688092 Pi rho_c r_c^3 against 0.888027 Pi rho_c r_c^3 within the core radius, a ratio of
+    ! Ratio of the total mass of a soliton to the mass enclosed within its core radius. Taking the r → ∞ limit of the
+    ! analytic solution used for coefficientMassCore above, in which the arctangent tends to π/2 and the remaining term
+    ! vanishes, gives a total mass of 3.688092 π ρ_c r_c³ against 0.888027 π ρ_c r_c³ within the core radius, a ratio of
     ! approximately 4.1531. We use the exact ratio rather than the rounded value of four used by Du et al. (2018; PRD; 97;
     ! 063507; https://ui.adsabs.harvard.edu/abs/2018PhRvD..97f3507D).
-    double precision, parameter, public  :: massTotalPerMassCore         =+33.0d0*Pi &
+    double precision, parameter, public  :: massTotalPerMassCore         =+33.0d0*Pi                                            &
          &                                                               /(1024.0d0*coefficientCore**1.5d0*coefficientMassCore)
 
   end module Mass_Distribution_Soliton_Schive2014

@@ -131,10 +131,10 @@ contains
     ! Minimum core mass scale used to set the absolute ODE solver scale for core mass evolution.
     ! Adopt the low-mass limit of the core-halo relation given by the first term of equation (15) of
     ! Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C), evaluated at a=1.
-    self%massCoreMinimum=+beta                         &
-         &               *(                            &
-         &                 +self%massParticle          &
-         &                 /8.0d-23                    &
+    self%massCoreMinimum=+beta                &
+         &               *(                   &
+         &                 +self%massParticle &
+         &                 /8.0d-23           &
          &                )**(-1.5d0)
     return
   end function darkMatterProfileSolitonConstructorInternal
@@ -210,19 +210,20 @@ contains
     zeta_0            =+self %virialDensityContrast_%densityContrast            (massHalo,expansionFactor=      1.0d0            )
     zeta_z            =+self %virialDensityContrast_%densityContrast            (massHalo,expansionFactor=      expansionFactor  )
     zetaRate          =+self %virialDensityContrast_%densityContrastRateofChange(massHalo,expansionFactor=      expansionFactor  )
-    ! first term of Equation 15 from Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
+    ! First term of Equation 15 from Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
     A                   =+self%massParticle            &
          &               /8.0d-23
     K0                  =+beta                         &
          &               *A**(-1.5d0)
-    ! second term of Equation 15 from Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
-    K1                  =(sqrt(                        &
-         &                     +zeta_z                 &
-         &                     /zeta_0                 &
-         &                    )                        &
-         &                *massHalo                    &
-         &                /gamma                       &
-         &               )**alpha                      &
+    ! Second term of Equation 15 from Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
+    K1                  =+(                        &
+         &                 +sqrt(                  &
+         &                       +zeta_z           &
+         &                       /zeta_0           &
+         &                      )                  &
+         &                 *massHalo               &
+         &                 /gamma                  &
+         &                )**alpha                 &
          &               *A**(1.5d0*(alpha-1.0d0))
     ! Evaluate the net rate of change of the core mass.
     massCoreRate        =-0.5d0                        &

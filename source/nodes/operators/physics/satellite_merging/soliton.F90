@@ -53,7 +53,6 @@
      module procedure satelliteMergingSolitonConstructorInternal
   end interface nodeOperatorSatelliteMergingSoliton
 
-
 contains
 
   function satelliteMergingSolitonConstructorParameters(parameters) result(self)
@@ -62,10 +61,10 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type   (nodeOperatorSatelliteMergingSoliton)                :: self
-    type   (inputParameters                    ), intent(inout) :: parameters
-    logical                                                     :: recordMergedSubhaloProperties, recordFirstLevelOnly
-    double precision                                            :: fractionMassRetained
+    type            (nodeOperatorSatelliteMergingSoliton)                :: self
+    type            (inputParameters                    ), intent(inout) :: parameters
+    logical                                                              :: recordMergedSubhaloProperties, recordFirstLevelOnly
+    double precision                                                     :: fractionMassRetained
 
     !![
     <inputParameter docformat="rst">
@@ -109,9 +108,9 @@ contains
     Internal constructor for the :galacticus-class:`nodeOperatorSatelliteMergingSoliton` node operator class.
     !!}
     implicit none
-    type   (nodeOperatorSatelliteMergingSoliton)                :: self
-    logical                                     , intent(in   ) :: recordMergedSubhaloProperties, recordFirstLevelOnly
-    double precision                                            , intent(in   ) :: fractionMassRetained
+    type            (nodeOperatorSatelliteMergingSoliton)                :: self
+    logical                                              , intent(in   ) :: recordMergedSubhaloProperties, recordFirstLevelOnly
+    double precision                                     , intent(in   ) :: fractionMassRetained
     !![
     <constructorAssign variables="recordMergedSubhaloProperties, recordFirstLevelOnly, fractionMassRetained"/>
     !!]
@@ -123,7 +122,6 @@ contains
     <addMetaProperty component="darkMatterProfile" name="solitonMassCoreNormal" id="self%massCoreNormalID" isEvolvable="yes" isCreator="no"/>
     <addMetaProperty component="darkMatterProfile" name="solitonStatus"         id="self%solitonStatusID"  type="integer"    isCreator="no"/>
     !!]
-
     call self%recordingInitialize()
     ! Ensure that required methods are supported.
     !![
@@ -139,7 +137,7 @@ contains
     use :: Events_Hooks, only : satelliteMergerEvent, openMPThreadBindingAtLevel, dependencyDirectionAfter, dependencyRegEx
     implicit none
     class(nodeOperatorSatelliteMergingSoliton), intent   (inout) :: self
-    type (dependencyRegEx                    ), dimension(    1) :: dependenciesSatelliteMerger
+    type (dependencyRegEx                    ), dimension(1)     :: dependenciesSatelliteMerger
 
     dependenciesSatelliteMerger(1)=dependencyRegEx(dependencyDirectionAfter,'^remnantStructure:')
     call satelliteMergerEvent%attach(self,satelliteMerger,openMPThreadBindingAtLevel,label='satelliteMergingSoliton',dependencies=dependenciesSatelliteMerger)
@@ -189,22 +187,22 @@ contains
     !!{RST
     Merge the solitonic cores of the satellite and host halos.
     !!}
-    use :: Error                              , only : Error_Report
-    use :: Function_Classes                   , only : functionClass
-    use :: Galacticus_Nodes                   , only : nodeComponentSatellite      , nodeComponentDarkMatterProfile, treeNode
-    use :: Dark_Matter_Profiles_Soliton_Status, only : enumerationSolitonStatusType, solitonStatusSolitonOnly      , solitonStatusNfwOnly
+    use :: Error                               , only : Error_Report
+    use :: Function_Classes                    , only : functionClass
+    use :: Galacticus_Nodes                    , only : nodeComponentSatellite      , nodeComponentDarkMatterProfile, treeNode
+    use :: Dark_Matter_Profiles_Soliton_Status , only : enumerationSolitonStatusType, solitonStatusSolitonOnly      , solitonStatusNfwOnly
     use :: Mass_Distribution_Soliton_Schive2014, only : massTotalPerMassCore
-    use :: ISO_Varying_String                 , only : char
+    use :: ISO_Varying_String                  , only : char
     implicit none
     class           (*                             ), intent(inout)         :: self
     type            (treeNode                      ), intent(inout), target :: node
     type            (treeNode                      ), pointer               :: nodeHost
     class           (nodeComponentSatellite        ), pointer               :: satelliteHost
-    class           (nodeComponentDarkMatterProfile), pointer               :: darkMatterProfile         , darkMatterProfileHost
-    type            (enumerationSolitonStatusType  )                        :: solitonStatusSatellite    , solitonStatusHost
-    double precision                                                        :: massCoreHost              , massCoreSatellite      , &
-            &                                                                  massCoreNormalHost        , massCoreNormalSatellite, &
-            &                                                                  massCoreRemnant           , massCoreNormalRemnant  , &
+    class           (nodeComponentDarkMatterProfile), pointer               :: darkMatterProfile     , darkMatterProfileHost
+    type            (enumerationSolitonStatusType  )                        :: solitonStatusSatellite, solitonStatusHost
+    double precision                                                        :: massCoreHost          , massCoreSatellite      , &
+            &                                                                  massCoreNormalHost    , massCoreNormalSatellite, &
+            &                                                                  massCoreRemnant       , massCoreNormalRemnant  , &
             &                                                                  massRatioThreshold
     logical                                                                 :: mergerMajor
 
@@ -226,10 +224,10 @@ contains
        ! A host in which no soliton formed remains NFW-only. Update the unscattered core mass as before,
        ! but leave its core mass and random offset unchanged.
        if (solitonStatusHost == solitonStatusNfwOnly) then
-          call darkMatterProfileHost%floatRank0MetaPropertySet(                                                   &
-               &                                               self%massCoreNormalID,                            &
-               &                                               +self%fractionMassRetained                        &
-               &                                               *(massCoreNormalHost+massCoreNormalSatellite)      &
+          call darkMatterProfileHost%floatRank0MetaPropertySet(                                              &
+               &                                               self%massCoreNormalID,                        &
+               &                                               +self%fractionMassRetained                    &
+               &                                               *(massCoreNormalHost+massCoreNormalSatellite) &
                &                                              )
           return
        end if
@@ -266,20 +264,20 @@ contains
                   & call satelliteHost%boundMassSet(massTotalPerMassCore*massCoreRemnant)
           end if
        end if
-       call darkMatterProfileHost%floatRank0MetaPropertySet(                               &
-            &                                               self%massCoreNormalID,         &
-            &                                               massCoreNormalRemnant          &
+       call darkMatterProfileHost%floatRank0MetaPropertySet(                              &
+            &                                               self%massCoreNormalID,        &
+            &                                               massCoreNormalRemnant         &
             &                                              )
-       call darkMatterProfileHost%floatRank0MetaPropertySet(                               &
-            &                                               self%massCoreID,               &
-            &                                               massCoreRemnant                &
+       call darkMatterProfileHost%floatRank0MetaPropertySet(                              &
+            &                                               self%massCoreID,              &
+            &                                               massCoreRemnant               &
             &                                              )
-       call darkMatterProfileHost%floatRank0MetaPropertySet(                               &
-            &                                               self%randomOffsetID,           &
-            &                                               +log10(                        &
-            &                                                       +massCoreRemnant       &
-            &                                                       /massCoreNormalRemnant &
-            &                                                      )                       &
+       call darkMatterProfileHost%floatRank0MetaPropertySet(                              &
+            &                                               self%randomOffsetID,          &
+            &                                               +log10(                       &
+            &                                                      +massCoreRemnant       &
+            &                                                      /massCoreNormalRemnant &
+            &                                                     )                       &
             &                                              )
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorSatelliteMergingSoliton] class, but of ['//char(self%objectType())//'] class'//{introspection:location})

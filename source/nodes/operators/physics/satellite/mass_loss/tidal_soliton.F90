@@ -194,9 +194,9 @@ contains
         massCore      =+massCoreNormal &
              &         *10.0d0**randomOffset
         massSoliton   =+massTotalPerMassCore*massCore
-        if     (                                                          &
-             &   satellite%boundMass() <= toleranceMassSoliton*massSoliton &
-             &  .or.                                                      &
+        if     (                                                            &
+             &   satellite%boundMass() <= toleranceMassSoliton*massSoliton  &
+             &  .or.                                                        &
              &   (radiusSoliton > 0.0d0 .and. radiusTidal <= radiusSoliton) &
              & ) then
             ! The transition criterion is met - trigger an interrupt to transition to the soliton-only state.
@@ -279,15 +279,15 @@ contains
     radiusSoliton     =  darkMatterProfile%floatRank0MetaPropertyGet            (self_%radiusSolitonID)
     radiusTidal       =  self_            %satelliteTidalStrippingRadius_%radius(      node           )
     ! Compute the current core mass from the evolved unscattered core mass and random offset.
-    randomOffset  =+darkMatterProfile%floatRank0MetaPropertyGet(self_%randomOffsetID)
+    randomOffset  =+darkMatterProfile%floatRank0MetaPropertyGet(self_%randomOffsetID  )
     massCore      =+darkMatterProfile%floatRank0MetaPropertyGet(self_%massCoreNormalID) &
          &         *10.0d0**randomOffset
     massSoliton   =+massTotalPerMassCore*massCore
     ! Transition to the soliton-only state once the tidal radius has reached the soliton radius or the bound mass
     ! has fallen to within the specified tolerance of the total soliton mass.
-    if     (                                                          &
-         &   satellite%boundMass() <= toleranceMassSoliton*massSoliton &
-         &  .or.                                                      &
+    if     (                                                            &
+         &   satellite%boundMass() <= toleranceMassSoliton*massSoliton  &
+         &  .or.                                                        &
          &   (radiusSoliton > 0.0d0 .and. radiusTidal <= radiusSoliton) &
          & ) then
        ! Remove any remaining NFW envelope mass.
@@ -299,7 +299,7 @@ contains
           call darkMatterProfile%floatRank0MetaPropertySet(self_%massCoreNormalID,massCore/10.0d0**randomOffset)
        end if
        call darkMatterProfile%integerRank0MetaPropertySet(self_%solitonStatusID     ,solitonStatusSolitonOnly%ID)
-       call darkMatterProfile%floatRank0MetaPropertySet  (self_%massCoreTransitionID,massCore                  )
+       call darkMatterProfile%floatRank0MetaPropertySet  (self_%massCoreTransitionID,massCore                   )
     end if
     return
   end subroutine solitonPhaseTransition
