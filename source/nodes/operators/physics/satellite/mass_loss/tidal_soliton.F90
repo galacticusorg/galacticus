@@ -282,7 +282,10 @@ contains
     !!{RST
     Destroy a satellite whose solitonic core has been stripped below the destruction threshold.
     !!}
+    use :: Display         , only : displayGreen          , displayReset
+    use :: Error           , only : Error_Report
     use :: Galacticus_Nodes, only : nodeComponentSatellite
+    use :: String_Handling , only : stringXMLFormat
     implicit none
     type            (treeNode              ), intent(inout), target   :: node
     double precision                        , intent(in   ), optional :: timeEnd
@@ -290,6 +293,25 @@ contains
     !$GLC attributes unused :: timeEnd
 
     satellite => node%satellite()
+    ! Destruction is signaled through the destruction time of the satellite, so the satellite component must support it. (Components
+    ! which do not support it return a destruction time of zero, which would be mistaken for a previous trigger below.)
+    if (.not.satellite%destructionTimeIsSettable())                                                                                                                                  &
+         & call Error_Report(                                                                                                                                                        &
+         &                   'destruction of satellites by stripping of their solitonic cores requires a satellite component with a settable destruction time'          //char(10)// &
+         &                   displayGreen()//'  HELP:'//displayReset()//' use a satellite component which supports this, for example:'                        //char(10)//char(10)// &
+         &                   stringXMLFormat('<componentSatellite value="orbiting"/>')                                                                                            // &
+         &                   {introspection:location}                                                                                                                                &
+         &                  )
+    ! Destruction is carried out by the satelliteDestruction timestepper. If destruction was already triggered, but the satellite
+    ! still exists, that timestepper must be missing. The destruction criterion would then be met again each time this satellite is
+    ! evolved, and evolution would never progress, so report an error instead.
+    if (satellite%destructionTime() >= 0.0d0)                                                                                                                   &
+         & call Error_Report(                                                                                                                                   &
+         &                   'satellite was previously triggered for destruction - but still exists'                                               //char(10)// &
+         &                   displayGreen()//'  HELP:'//displayReset()//' destruction requires the following timestepper to be included:'//char(10)//char(10)// &
+         &                   stringXMLFormat('<mergerTreeEvolveTimestep value="satelliteDestruction"/>')                                                     // &
+         &                   {introspection:location}                                                                                                           &
+         &                  )
     call satellite%destructionTimeSet(0.0d0)
     return
   end subroutine solitonDestruction
