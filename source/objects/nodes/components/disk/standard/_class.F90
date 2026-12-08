@@ -1206,7 +1206,8 @@ contains
     procedure       (Node_Component_Disk_Standard_Radius_Solve_Set), intent(  out), pointer :: Radius_Set                     , Velocity_Set
     class           (nodeComponentDisk                            )               , pointer :: disk
     double precision                                                                        :: angularMomentum                , massDisk    , &
-         &                                                                                     specificAngularMomentumMean
+         &                                                                                     specificAngularMomentumMean    , velocity    , &
+         &                                                                                     angularMomentumCorrection
 
     ! Determine if node has an active disk component supported by this module.
     componentActive         =  .false.
@@ -1234,20 +1235,38 @@ contains
              end if
              specificAngularMomentum=specificAngularMomentumMean*ratioAngularMomentumSolverRadius
              ! If using the Cole et al. (2000) method for disk radii, adjust the specific angular momentum to account for the
-             ! difference between rotation curves for thin disk and a spherical mass distribution. Trap instances where this leads to
-             ! imaginary specific angular momentum - this can happen as the radius solver explores the allowed range of radii when
-             ! seeking a solution.
-             if (structureSolverUseCole2000Method)                                                     &
-                  & specificAngularMomentum=sqrt(                                                      &
-                  &                               max(                                                 &
-                  &                                    0.0d0,                                          &
-                  &                                    specificAngularMomentum**2                      &
-                  &                                   -diskRadiusSolverFlatVsSphericalFactor           &
-                  &                                   *gravitationalConstant_internal                  &
-                  &                                   *massDisk                                        &
-                  &                                   *Node_Component_Disk_Standard_Radius_Solve(node) &
-                  &                                  )                                                 &
-                  )
+             ! difference between rotation curves for thin disk and a spherical mass distribution. The equilibrium radius, R, then
+             ! satisfies j² = R² V² + k G M R, where V is the rotation curve computed assuming a spherical mass distribution, and k
+             ! is the correction factor. The solver finds R V = j_eff, so we require j_eff² = j² - k G M R. Evaluating the
+             ! correction at the radius corresponding to j_eff, R = j_eff/V, using the current estimate of V, gives
+             ! j_eff² + (k G M/V) j_eff - j² = 0, whose positive root is used (written in the form free of cancellation for
+             ! each sign of k). At the equilibrium this is identical to evaluating the correction at the current radius, but,
+             ! unlike that approach, never results in zero specific angular momentum (which would happen whenever the current
+             ! radius exceeds j²/(k G M), freezing the radius at that value). If no velocity is yet set (in which case nor is
+             ! the radius), no correction is made, as the correction vanishes at zero radius.
+             if (structureSolverUseCole2000Method .and. specificAngularMomentum > 0.0d0) then
+                velocity=disk%velocity()
+                if (velocity > 0.0d0) then
+                   angularMomentumCorrection=+diskRadiusSolverFlatVsSphericalFactor &
+                        &                    *gravitationalConstant_internal        &
+                        &                    *massDisk                              &
+                        &                    /velocity
+                   if (angularMomentumCorrection >= 0.0d0) then
+                      specificAngularMomentum=+2.0d0                                                                 &
+                           &                  *specificAngularMomentum**2                                            &
+                           &                  /(                                                                     &
+                           &                    +angularMomentumCorrection                                           &
+                           &                    +sqrt(angularMomentumCorrection**2+4.0d0*specificAngularMomentum**2) &
+                           &                   )
+                   else
+                      specificAngularMomentum=+0.5d0                                                                 &
+                           &                  *(                                                                     &
+                           &                    -angularMomentumCorrection                                           &
+                           &                    +sqrt(angularMomentumCorrection**2+4.0d0*specificAngularMomentum**2) &
+                           &                   )
+                   end if
+                end if
+             end if
           end if
        end if
        ! Associate the pointers with the appropriate property routines.

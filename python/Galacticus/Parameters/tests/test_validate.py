@@ -7,6 +7,7 @@ wrappers, direct-read `extras`, hoisted/shared objects, and root-scope globals
 (which must never be flagged).
 """
 
+import copy
 import xml.etree.ElementTree as ET
 
 import pytest
@@ -33,7 +34,7 @@ def _object(class_, parameter_name, source_element=None, repeatable=False):
 CATALOG = {
     'functionClasses': {
         'accretionHalo':       {'default': 'simple',
-                                'implementations': ['coldMode', 'simple']},
+                                'implementations': ['coldMode', 'fixed', 'simple']},
         'cosmologyParameters': {'default': 'simple',
                                 'implementations': ['simple']},
         'virialDensityContrast': {'default': 'fixed',
@@ -51,8 +52,16 @@ CATALOG = {
         },
         'accretionHaloColdMode': {            # extends accretionHaloSimple
             'functionClass': 'accretionHalo', 'label': 'coldMode',
-            'parent': 'accretionHaloSimple',
+            'parent': 'accretionHaloSimple', 'delegates': True,
             'parameters': [_param('beta', 'integer')],
+            'objects': [], 'directNames': [],
+        },
+        # Also extends accretionHaloSimple, but its constructor reads its
+        # parameters itself rather than handing them to that of simple.
+        'accretionHaloFixed': {
+            'functionClass': 'accretionHalo', 'label': 'fixed',
+            'parent': 'accretionHaloSimple', 'delegates': False,
+            'parameters': [_param('flag', 'boolean')],
             'objects': [], 'directNames': [],
         },
         'cosmologyParametersSimple': {
@@ -130,8 +139,9 @@ def test_type_mismatch_is_a_warning():
 
 
 def test_inherited_parameters_accepted():
-    """coldMode extends simple, so alpha/flag (simple's) are accepted alongside
-    beta (its own)."""
+    """coldMode extends simple, and its constructor hands its parameters to
+    that of simple, so alpha/flag (simple's) are accepted alongside beta (its
+    own)."""
     findings = _validate("""
         <parameters>
           <accretionHalo value="coldMode">
@@ -139,6 +149,36 @@ def test_inherited_parameters_accepted():
           </accretionHalo>
         </parameters>
     """)
+    assert findings == []
+
+
+def test_inherited_parameters_of_a_constructor_not_delegated_to_flagged():
+    """fixed extends simple, but its constructor reads its parameters itself:
+    simple's alpha is never read, and so is reported, while flag, which fixed
+    reads too, and the object simple builds, which is a functionClass element
+    and so may be shared, are not."""
+    findings = _validate("""
+        <parameters>
+          <accretionHalo value="fixed">
+            <alpha value="1.0"/><flag value="false"/>
+            <cosmologyParameters value="simple"/>
+          </accretionHalo>
+        </parameters>
+    """)
+    assert [(f.kind, f.path) for f in findings] == [('unknown', 'parameters/accretionHalo/alpha')]
+
+
+def test_catalog_without_delegation_accepts_inherited_parameters():
+    """A catalog made before `delegates` was recorded lacks the key: every
+    implementation is then taken to hand its parameters on, so nothing in an
+    older catalog newly fails."""
+    catalog = copy.deepcopy(CATALOG)
+    for implementation in catalog['implementations'].values():
+        implementation.pop('delegates', None)
+    findings = validate_parameters(ET.fromstring("""
+        <parameters>
+          <accretionHalo value="fixed"><alpha value="1.0"/></accretionHalo>
+        </parameters>"""), catalog)
     assert findings == []
 
 
