@@ -165,13 +165,11 @@ contains
     use :: Galacticus_Nodes          , only : nodeComponentSatellite, nodeComponentDarkMatterProfile, treeNode
     use :: Galactic_Structure_Options, only : massTypeGalactic
     use :: Mass_Distributions        , only : massDistributionClass
-    use :: Dark_Matter_Profiles_Soliton_Status, only : enumerationSolitonStatusType, solitonStatusNfwOnly
     implicit none
     class           (nodeOperatorSatelliteMergingSoliton), intent(inout) :: self
     class           (nodeComponentDarkMatterProfile     ), pointer       :: darkMatterProfile, darkMatterProfileHost
     type            (treeNode                           ), intent(inout) :: node
     type            (treeNode                           ), pointer       :: nodeHost
-    type            (enumerationSolitonStatusType       )                :: solitonStatusHost, solitonStatusSatellite
     double precision                                                     :: radiusCoreHost   , radiusCoreSatellite
 
     ! Find the host node profile.
@@ -179,12 +177,6 @@ contains
     darkMatterProfileHost => nodeHost%darkMatterProfile()
     ! Get the satellite profile.
     darkMatterProfile     => node    %darkMatterProfile()
-    ! No soliton overlap criterion applies if either halo is NFW-only.
-    solitonStatusHost     =enumerationSolitonStatusType(darkMatterProfileHost%integerRank0MetaPropertyGet(self%solitonStatusID))
-    solitonStatusSatellite=enumerationSolitonStatusType(darkMatterProfile    %integerRank0MetaPropertyGet(self%solitonStatusID))
-    radiusMerge=0.0d0
-    if (solitonStatusHost      == solitonStatusNfwOnly) return
-    if (solitonStatusSatellite == solitonStatusNfwOnly) return
     ! Compute the merging radius.
     radiusCoreHost     =+darkMatterProfileHost%floatRank0MetaPropertyGet(self%radiusCoreID)
     radiusCoreSatellite=+darkMatterProfile    %floatRank0MetaPropertyGet(self%radiusCoreID)
