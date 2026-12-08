@@ -92,7 +92,7 @@ contains
       <description>
       Fraction of the summed core mass retained in a major merger. Core mergers with a ratio of the larger to the smaller core
       mass below ``fractionMassRetained/(1-fractionMassRetained)`` are treated as major mergers. In a minor merger the larger
-      core remains unchanged. If fractionMassRetained is unity, all core mergers are treated as major mergers.
+      core remains unchanged. If ``fractionMassRetained`` is unity, all core mergers are treated as major mergers.
       </description>
       <source>parameters</source>
     </inputParameter>
