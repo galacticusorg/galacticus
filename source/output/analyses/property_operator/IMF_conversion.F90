@@ -119,12 +119,20 @@ mass function of the model to that assumed in the analysis of observational data
 
   ! Parameters of the families of star formation histories: the timescales (in Gyr) of the exponential and delayed histories used
   ! for stellar masses, and the durations (in Gyr) of the constant star formation rate histories used for star formation rates.
-  double precision, dimension(5), parameter :: imfConversionTimescales        =[0.10d0,0.30d0,1.0d0,3.0d0,10.0d0]
-  double precision, dimension(5), parameter :: imfConversionDurations         =[0.01d0,0.03d0,0.1d0,0.3d0, 1.0d0]
-  ! Types of star formation history.
-  integer                       , parameter :: imfConversionHistoryExponential=1
-  integer                       , parameter :: imfConversionHistoryDelayed    =2
-  integer                       , parameter :: imfConversionHistoryConstant   =3
+  double precision, dimension(5), parameter :: imfConversionTimescales=[0.10d0,0.30d0,1.0d0,3.0d0,10.0d0]
+  double precision, dimension(5), parameter :: imfConversionDurations =[0.01d0,0.03d0,0.1d0,0.3d0, 1.0d0]
+
+  !![
+  <enumeration docformat="rst">
+   <name>imfConversionHistory</name>
+   <description>
+   Enumeration of the types of star formation history used in computing conversions between initial mass functions.
+   </description>
+   <entry label="exponential" description="An exponentially declining star formation rate, :math:`\exp(-t/\tau)`."/>
+   <entry label="delayed"     description="A delayed exponential star formation rate, :math:`t \exp(-t/\tau)`."   />
+   <entry label="constant"    description="A constant star formation rate."                                       />
+  </enumeration>
+  !!]
 
 contains
 
@@ -204,10 +212,12 @@ contains
     use            :: Input_Paths                               , only : inputPath                                     , pathTypeDataDynamic
     use            :: Instruments_Filters                       , only : Filter_Get_Index
     use, intrinsic :: ISO_C_Binding                             , only : c_size_t
+    use            :: Numerical_Interpolation                   , only : interpolator
     use            :: Stellar_Population_Broad_Band_Luminosities, only : stellarPopulationBroadBandLuminositiesStandard
     use            :: Stellar_Population_Spectra                , only : stellarPopulationSpectraFSPS
     use            :: Stellar_Population_Spectra_Postprocess    , only : stellarPopulationSpectraPostprocessorIdentity , stellarPopulationSpectraPostprocessorList
     use            :: Stellar_Populations                       , only : stellarPopulationStandard
+    use            :: Table_Labels                              , only : extrapolationTypeFix
     implicit none
     type            (outputAnalysisPropertyOperatorIMFConversion   )                                                              :: self
     type            (enumerationImfConversionQuantityType          ), intent(in   )                                               :: quantity
@@ -227,6 +237,8 @@ contains
     double precision                                                , dimension(2*size(imfConversionTimescales)+1)                :: logRatioMass
     double precision                                                , dimension(  size(imfConversionDurations )  )                :: logRatioStarFormationRate
     type            (abundances                                    )                                                              :: abundancesStellar
+    type            (interpolator                                  )                                                              :: interpolatorMassModel                 , interpolatorMassData       , &
+         &                                                                                                                           interpolatorStarFormationRateModel    , interpolatorStarFormationRateData
     integer         (c_size_t                                      )                                                              :: indexOutput
     integer                                                                                                                       :: i                                     , countDurations
     double precision                                                                                                              :: timeOutput                            , duration                   , &
@@ -297,6 +309,13 @@ contains
     call abundancesStellar%metallicitySet(1.0d0,metallicityType=metallicityTypeLinearByMassSolar)
     call stellarPopulationBroadBandLuminosities_%luminosityTracks([1,2],[Filter_Get_Index(filterNameMass),Filter_Get_Index(filterNameStarFormationRate)],postprocessors,stellarPopulationModel,abundancesStellar,[0.0d0,0.0d0],agesModel,luminositiesModel)
     call stellarPopulationBroadBandLuminosities_%luminosityTracks([1,2],[Filter_Get_Index(filterNameMass),Filter_Get_Index(filterNameStarFormationRate)],postprocessors,stellarPopulationData ,abundancesStellar,[0.0d0,0.0d0],agesData ,luminositiesData )
+    ! Build interpolators in the luminosity tracks, linear in the logarithm of age. Luminosities at ages beyond the tabulated range
+    ! are fixed to those at the nearest tabulated age.
+    if (agesModel(1) <= 0.0d0 .or. agesData(1) <= 0.0d0) call Error_Report('luminosity tracks must be tabulated at positive ages'//{introspection:location})
+    interpolatorMassModel             =interpolator(log(agesModel),luminositiesModel(:,1),extrapolationType=extrapolationTypeFix)
+    interpolatorMassData              =interpolator(log(agesData ),luminositiesData (:,1),extrapolationType=extrapolationTypeFix)
+    interpolatorStarFormationRateModel=interpolator(log(agesModel),luminositiesModel(:,2),extrapolationType=extrapolationTypeFix)
+    interpolatorStarFormationRateData =interpolator(log(agesData ),luminositiesData (:,2),extrapolationType=extrapolationTypeFix)
     ! Compute the conversion at each output.
     allocate(self%logRatio      (self%outputTimes_%count()))
     allocate(self%logRatioSpread(self%outputTimes_%count()))
@@ -304,13 +323,13 @@ contains
        timeOutput=self%outputTimes_%time(indexOutput)
        ! Stellar mass: log₁₀ of the ratio of the mass-to-light ratios for the data and model IMFs.
        do i=1,size(imfConversionTimescales)
-          logRatioMass(i                              )=+log10(massToLight(stellarPopulationData ,agesData ,luminositiesData (:,1),imfConversionHistoryExponential,imfConversionTimescales(i))) &
-               &                                        -log10(massToLight(stellarPopulationModel,agesModel,luminositiesModel(:,1),imfConversionHistoryExponential,imfConversionTimescales(i)))
-          logRatioMass(i+size(imfConversionTimescales))=+log10(massToLight(stellarPopulationData ,agesData ,luminositiesData (:,1),imfConversionHistoryDelayed    ,imfConversionTimescales(i))) &
-               &                                        -log10(massToLight(stellarPopulationModel,agesModel,luminositiesModel(:,1),imfConversionHistoryDelayed    ,imfConversionTimescales(i)))
+          logRatioMass(i                              )=+log10(massToLight(stellarPopulationData ,interpolatorMassData ,imfConversionHistoryExponential,imfConversionTimescales(i))) &
+               &                                        -log10(massToLight(stellarPopulationModel,interpolatorMassModel,imfConversionHistoryExponential,imfConversionTimescales(i)))
+          logRatioMass(i+size(imfConversionTimescales))=+log10(massToLight(stellarPopulationData ,interpolatorMassData ,imfConversionHistoryDelayed    ,imfConversionTimescales(i))) &
+               &                                        -log10(massToLight(stellarPopulationModel,interpolatorMassModel,imfConversionHistoryDelayed    ,imfConversionTimescales(i)))
        end do
-       logRatioMass(size(logRatioMass))=+log10(massToLight(stellarPopulationData ,agesData ,luminositiesData (:,1),imfConversionHistoryConstant,0.0d0)) &
-            &                           -log10(massToLight(stellarPopulationModel,agesModel,luminositiesModel(:,1),imfConversionHistoryConstant,0.0d0))
+       logRatioMass(size(logRatioMass))=+log10(massToLight(stellarPopulationData ,interpolatorMassData ,imfConversionHistoryConstant,0.0d0)) &
+            &                           -log10(massToLight(stellarPopulationModel,interpolatorMassModel,imfConversionHistoryConstant,0.0d0))
        meanMass  =     sum( logRatioMass             )/dble(size(logRatioMass))
        spreadMass=sqrt(sum((logRatioMass-meanMass)**2)/dble(size(logRatioMass)))
        ! Star formation rate: log₁₀ of the ratio of the luminosities per unit star formation rate for the model and data IMFs. Durations
@@ -319,8 +338,8 @@ contains
        do i=1,size(imfConversionDurations)
           duration      =min(imfConversionDurations(i),timeOutput)
           countDurations=countDurations+1
-          logRatioStarFormationRate(countDurations)=+log10(luminosityPerRate(agesModel,luminositiesModel(:,2),duration)) &
-               &                                    -log10(luminosityPerRate(agesData ,luminositiesData (:,2),duration))
+          logRatioStarFormationRate(countDurations)=+log10(luminosityPerRate(interpolatorStarFormationRateModel,duration)) &
+               &                                    -log10(luminosityPerRate(interpolatorStarFormationRateData ,duration))
           if (duration < imfConversionDurations(i)) exit
        end do
        meanStarFormationRate  =     sum( logRatioStarFormationRate(1:countDurations)                          )/dble(countDurations)
@@ -351,57 +370,59 @@ contains
 
   contains
 
-    double precision function massToLight(stellarPopulation_,ages,luminosities,historyType,timescale)
+    double precision function massToLight(stellarPopulation_,interpolatorLuminosity,historyType,timescale)
       !!{RST
       Return the mass-to-light ratio of a population with the given star formation history, ending at the time of the current
       output. The mass is the mass formed minus the mass returned to the ISM.
       !!}
-      use :: Numerical_Ranges, only : Make_Range, rangeTypeLogarithmic
+      use :: Numerical_Integration_Tabulated, only : integrateTrapezoidal
+      use :: Numerical_Ranges               , only : Make_Range          , rangeTypeLogarithmic
       implicit none
-      type            (stellarPopulationStandard), intent(inout)                       :: stellarPopulation_
-      double precision                           , intent(in   ), dimension(:        ) :: ages                     , luminosities
-      integer                                    , intent(in   )                       :: historyType
-      double precision                           , intent(in   )                       :: timescale
-      integer                                    , parameter                           :: countAges         =1000
-      double precision                           , parameter                           :: ageMinimum        =1.0d-6
-      double precision                                          , dimension(countAges) :: agesIntegral             , rate           , &
-           &                                                                              luminosity               , massRemaining
-      double precision                                                                 :: mass                     , luminosityTotal
-      integer                                                                          :: j
+      type            (stellarPopulationStandard           ), intent(inout)                       :: stellarPopulation_
+      type            (interpolator                        ), intent(inout)                       :: interpolatorLuminosity
+      type            (enumerationImfConversionHistoryType ), intent(in   )                       :: historyType
+      double precision                                      , intent(in   )                       :: timescale
+      integer                                               , parameter                           :: countAges    =1000
+      double precision                                      , parameter                           :: ageMinimum   =1.0d-6
+      double precision                                                     , dimension(countAges) :: agesIntegral        , rate           , &
+           &                                                                                         luminosity          , massRemaining
+      double precision                                                                            :: mass                , luminosityTotal
+      integer                                                                                     :: j
 
       agesIntegral=Make_Range(ageMinimum,timeOutput,countAges,rangeTypeLogarithmic)
       do j=1,countAges
          rate         (j)=+imfConversionStarFormationHistory(timeOutput-agesIntegral(j),historyType,timescale)
-         luminosity   (j)=+imfConversionLuminosityInterpolate(ages,luminosities,agesIntegral(j))
+         luminosity   (j)=+interpolatorLuminosity%interpolate(log(agesIntegral(j)))
          massRemaining(j)=+1.0d0                                                                     &
               &           -stellarPopulation_%rateRecycling(abundancesStellar,0.0d0,agesIntegral(j)) &
               &           *                                                         agesIntegral(j)
       end do
-      mass           =imfConversionIntegrateTrapezoidal(agesIntegral,rate*massRemaining)
-      luminosityTotal=imfConversionIntegrateTrapezoidal(agesIntegral,rate*luminosity   )
+      mass           =integrateTrapezoidal(agesIntegral,rate*massRemaining)
+      luminosityTotal=integrateTrapezoidal(agesIntegral,rate*luminosity   )
       massToLight    =mass/luminosityTotal
       return
     end function massToLight
 
-    double precision function luminosityPerRate(ages,luminosities,duration)
+    double precision function luminosityPerRate(interpolatorLuminosity,duration)
       !!{RST
       Return the luminosity per unit star formation rate of a population which has formed stars at a constant rate for the given
       duration.
       !!}
-      use :: Numerical_Ranges, only : Make_Range, rangeTypeLogarithmic
+      use :: Numerical_Integration_Tabulated, only : integrateTrapezoidal
+      use :: Numerical_Ranges               , only : Make_Range          , rangeTypeLogarithmic
       implicit none
-      double precision          , intent(in   ), dimension(:) :: ages               , luminosities
-      double precision          , intent(in   )               :: duration
-      integer                   , parameter                   :: countAges   =1000
-      double precision          , parameter                   :: ageMinimum  =1.0d-6
-      double precision          , dimension(countAges)        :: agesIntegral       , luminosity
-      integer                                                 :: j
+      type            (interpolator), intent(inout)          :: interpolatorLuminosity
+      double precision              , intent(in   )          :: duration
+      integer                       , parameter              :: countAges   =1000
+      double precision              , parameter              :: ageMinimum  =1.0d-6
+      double precision              , dimension(countAges)   :: agesIntegral       , luminosity
+      integer                                                :: j
 
       agesIntegral=Make_Range(ageMinimum,duration,countAges,rangeTypeLogarithmic)
       do j=1,countAges
-         luminosity(j)=imfConversionLuminosityInterpolate(ages,luminosities,agesIntegral(j))
+         luminosity(j)=interpolatorLuminosity%interpolate(log(agesIntegral(j)))
       end do
-      luminosityPerRate=imfConversionIntegrateTrapezoidal(agesIntegral,luminosity)
+      luminosityPerRate=integrateTrapezoidal(agesIntegral,luminosity)
       return
     end function luminosityPerRate
 
@@ -412,62 +433,24 @@ contains
     Return the (unnormalized) star formation rate at the given time (since the onset of star formation) for the given type of
     history.
     !!}
+    use :: Error, only : Error_Report
     implicit none
-    double precision, intent(in   ) :: time       , timescale
-    integer         , intent(in   ) :: historyType
+    double precision                                     , intent(in   ) :: time       , timescale
+    type            (enumerationImfConversionHistoryType), intent(in   ) :: historyType
 
-    select case (historyType)
-    case (imfConversionHistoryExponential)
+    select case (historyType%ID)
+    case (imfConversionHistoryExponential%ID)
        imfConversionStarFormationHistory=     exp(-time/timescale)
-    case (imfConversionHistoryDelayed    )
+    case (imfConversionHistoryDelayed    %ID)
        imfConversionStarFormationHistory=time*exp(-time/timescale)
-    case default
+    case (imfConversionHistoryConstant   %ID)
        imfConversionStarFormationHistory=1.0d0
+    case default
+       imfConversionStarFormationHistory=0.0d0
+       call Error_Report('unknown star formation history'//{introspection:location})
     end select
     return
   end function imfConversionStarFormationHistory
-
-  double precision function imfConversionLuminosityInterpolate(ages,luminosities,age)
-    !!{RST
-    Interpolate (linearly in the logarithm of age) in a tabulated luminosity track. Ages below the first tabulated age take the
-    luminosity at that age.
-    !!}
-    implicit none
-    double precision, intent(in   ), dimension(:) :: ages , luminosities
-    double precision, intent(in   )               :: age
-    integer                                       :: j
-    double precision                              :: factor
-
-    if (age <= ages(1)) then
-       imfConversionLuminosityInterpolate=luminosities(1)
-    else if (age >= ages(size(ages))) then
-       imfConversionLuminosityInterpolate=luminosities(size(ages))
-    else
-       j=1
-       do while (ages(j+1) < age)
-          j=j+1
-       end do
-       if (ages(j) > 0.0d0) then
-          factor=log(age/ages(j))/log(ages(j+1)/ages(j))
-       else
-          factor=   (age-ages(j))/   (ages(j+1)-ages(j))
-       end if
-       imfConversionLuminosityInterpolate=+luminosities(j  )*(1.0d0-factor) &
-            &                +luminosities(j+1)*       factor
-    end if
-    return
-  end function imfConversionLuminosityInterpolate
-
-  double precision function imfConversionIntegrateTrapezoidal(x,y)
-    !!{RST
-    Integrate tabulated values using the trapezoidal rule.
-    !!}
-    implicit none
-    double precision, intent(in   ), dimension(:) :: x, y
-
-    imfConversionIntegrateTrapezoidal=sum(0.5d0*(y(2:size(y))+y(1:size(y)-1))*(x(2:size(x))-x(1:size(x)-1)))
-    return
-  end function imfConversionIntegrateTrapezoidal
 
   subroutine imfConversionDestructor(self)
     !!{RST
