@@ -24,13 +24,13 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupOccupationFraction" docformat="rst">
    <description>
-   Computes the fraction of dark matter halos occupied by observed Local Group satellite galaxies as a function of stellar mass, with configurable stellar mass random/systematic error polynomial coefficients, binomial covariance matrix parameters, and position-type selection.
+   Computes the fraction of dark matter halos occupied by observed Local Group satellite galaxies as a function of halo mass, with configurable halo mass random/systematic error polynomial coefficients, a stellar mass systematic error polynomial, binomial covariance matrix parameters, and position-type selection.
    </description>
   </outputAnalysis>
   !!]
   type, extends(outputAnalysisClass) :: outputAnalysisLocalGroupOccupationFraction
      !!{RST
-     An output analysis class for the Local Group stellar mass-halo mass relation.
+     An output analysis class for the Local Group halo occupation fraction.
      !!}
      private
      class           (outputAnalysisClass        ), pointer                     :: outputAnalysis_                                 => null()
@@ -101,7 +101,7 @@ contains
       <variable>randomErrorMaximum</variable>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      The minimum random error for halo masses.
+      The maximum random error for halo masses.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -119,7 +119,7 @@ contains
       <variable>massStellarSystematicErrorPolynomialCoefficient</variable>
       <defaultValue>[0.0d0]</defaultValue>
       <description>
-      The coefficients of the stellar mass systematic error polynomial.
+      The coefficients of the stellar mass systematic error polynomial, a polynomial in :math:`\log_{10}(M_\star/\mathrm{M}_\odot)` about a zero point of :math:`6`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -128,7 +128,7 @@ contains
       <variable>systematicErrorPolynomialCoefficient</variable>
       <defaultValue>[0.0d0]</defaultValue>
       <description>
-      The coefficients of the systematic error polynomial for stellar masses.
+      The coefficients of the systematic error polynomial for halo masses, a polynomial in :math:`\log_{10}(M_\mathrm{halo}/\mathrm{M}_\odot)` about a zero point of :math:`10`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -137,7 +137,7 @@ contains
       <variable>covarianceBinomialBinsPerDecade</variable>
       <defaultValue>10</defaultValue>
       <description>
-      The number of bins per decade of halo mass to use when constructing Local Group stellar mass-halo mass relation covariance matrices for main branch galaxies.
+      The number of bins per decade of halo mass to use when constructing Local Group occupation fraction covariance matrices for main branch galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -146,7 +146,7 @@ contains
       <variable>covarianceBinomialMassHaloMinimum</variable>
       <defaultValue>1.0d8</defaultValue>
       <description>
-      The minimum halo mass to consider when constructing Local Group stellar mass-halo mass relation covariance matrices for main branch galaxies.
+      The minimum halo mass to consider when constructing Local Group occupation fraction covariance matrices for main branch galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -155,7 +155,7 @@ contains
       <variable>covarianceBinomialMassHaloMaximum</variable>
       <defaultValue>1.0d16</defaultValue>
       <description>
-      The maximum halo mass to consider when constructing Local Group stellar mass-halo mass relation covariance matrices for main branch galaxies.
+      The maximum halo mass to consider when constructing Local Group occupation fraction covariance matrices for main branch galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -244,7 +244,7 @@ contains
          &                                                                                                  massHaloData                                                , fractionOccupationData
     double precision                                                     , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget
     double precision                                                     , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d00   , &
-         &                                                                                                  massStellarErrorPolynomialZeroPoint             =-4.0d+0
+         &                                                                                                  massStellarErrorPolynomialZeroPoint             =+6.0d+0
     integer         (c_size_t                                           ), parameter                     :: bufferCountMinimum                              = 5_c_size_t
     double precision                                                     , parameter                     :: radiusOuter                                     =+3.0d-1
     logical                                                              , parameter                     :: likelihoodNormalize                             =.false.
@@ -281,7 +281,7 @@ contains
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                    constructor="nodePropertyExtractorMassStellar                  (                                                                                   )"/>
     !!]
-    ! Build a size weight property operator.
+    ! Build a stellar mass systematic error weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyOperatorSystematicPolynomial_" constructor="outputAnalysisPropertyOperatorSystematicPolynomial(massStellarErrorPolynomialZeroPoint,massStellarSystematicErrorPolynomialCoefficient)"/>

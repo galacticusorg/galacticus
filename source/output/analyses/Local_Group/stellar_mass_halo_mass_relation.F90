@@ -26,7 +26,7 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupStellarMassHaloMassRelation" docformat="rst">
    <description>
-   Computes the stellar mass--halo mass relation for Local Group satellite galaxies, comparing model predictions against observed data with stellar mass random/systematic error polynomial coefficients, binomial covariance matrix parameters, and position-type selection.
+   Computes the stellar mass--halo mass relation for Local Group satellite galaxies, comparing model predictions against observed data with halo mass random/systematic error polynomial coefficients, a stellar mass systematic error polynomial, binomial covariance matrix parameters, and position-type selection.
    </description>
   </outputAnalysis>
   !!]
@@ -105,7 +105,7 @@ contains
       <variable>randomErrorMaximum</variable>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      The minimum random error for halo masses.
+      The maximum random error for halo masses.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -123,7 +123,7 @@ contains
       <variable>massStellarSystematicErrorPolynomialCoefficient</variable>
       <defaultValue>[0.0d0]</defaultValue>
       <description>
-      The coefficients of the stellar mass systematic error polynomial.
+      The coefficients of the stellar mass systematic error polynomial, a polynomial in :math:`\log_{10}(M_\star/\mathrm{M}_\odot)` about a zero point of :math:`6`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -132,7 +132,7 @@ contains
       <variable>systematicErrorPolynomialCoefficient</variable>
       <defaultValue>[0.0d0]</defaultValue>
       <description>
-      The coefficients of the systematic error polynomial for stellar masses.
+      The coefficients of the systematic error polynomial for halo masses, a polynomial in :math:`\log_{10}(M_\mathrm{halo}/\mathrm{M}_\odot)` about a zero point of :math:`10`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -247,7 +247,7 @@ contains
          &                                                                                                      massStellarScatterData
     double precision                                                         , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget
     double precision                                                         , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d00   , &
-         &                                                                                                      massStellarErrorPolynomialZeroPoint             =-4.0d+0
+         &                                                                                                      massStellarErrorPolynomialZeroPoint             =+6.0d+0
     integer         (c_size_t                                               ), parameter                     :: bufferCountMinimum                              = 5_c_size_t
     double precision                                                         , parameter                     :: radiusOuter                                     =+3.0d-1
     logical                                                                  , parameter                     :: likelihoodNormalize                             =.false.
@@ -290,7 +290,7 @@ contains
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorMassStellar               (                                                                                   )"/>
     !!]
-    ! Build a size weight property operator.
+    ! Build a stellar mass systematic error weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyOperatorSystematicPolynomial_" constructor="outputAnalysisPropertyOperatorSystematicPolynomial(massStellarErrorPolynomialZeroPoint,massStellarSystematicErrorPolynomialCoefficient)"/>
