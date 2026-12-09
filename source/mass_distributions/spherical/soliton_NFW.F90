@@ -703,13 +703,13 @@
      if (.not.present(includeClass) .or. includeClass) call descriptor%addParameter(descriptorParameterName('massDistribution',parameterName),'solitonNFW')
      parameters = descriptor%subparameters(descriptorParameterName('massDistribution',parameterName))
      write(parameterLabel,'(e17.10)') self%densityNormalizationNFW
-     call parameters%addParameter('densityNormalizationNFW',trim(adjustl(parameterLabel)))
+     call parameters%addParameter('densityNormalizationNFW'   ,trim(adjustl(parameterLabel)))
      write(parameterLabel,'(e17.10)') self%radiusScale
-     call parameters%addParameter('radiusScale'            ,trim(adjustl(parameterLabel)))
+     call parameters%addParameter('radiusScale'               ,trim(adjustl(parameterLabel)))
      write(parameterLabel,'(e17.10)') self%radiusCore
-     call parameters%addParameter('radiusCore'             ,trim(adjustl(parameterLabel)))
+     call parameters%addParameter('radiusCore'                ,trim(adjustl(parameterLabel)))
      write(parameterLabel,'(e17.10)') self%radiusSoliton
-     call parameters%addParameter('radiusSoliton'          ,trim(adjustl(parameterLabel)))
+     call parameters%addParameter('radiusSoliton'             ,trim(adjustl(parameterLabel)))
      write(parameterLabel,'(e17.10)') self%densitySolitonCentral
      call parameters%addParameter('densitySolitonCentral'     ,trim(adjustl(parameterLabel)))
      write(parameterLabel,'(e17.10)') self%toleranceRelativePotential

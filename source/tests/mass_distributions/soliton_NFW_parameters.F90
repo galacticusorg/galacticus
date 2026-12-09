@@ -35,21 +35,21 @@ program Test_Mass_Distributions_Soliton_NFW_Parameters
     ``toleranceRelativePotential``, and a distribution rebuilt from that descriptor has the same tolerance (as recorded in its
     own descriptor) and mass profile.
   !!}
-  use :: Display           , only : displayVerbositySet  , verbosityLevelStandard
+  use :: Display           , only : displayVerbositySet   , verbosityLevelStandard
   use :: Error             , only : Error_Handler_Register
   use :: Events_Hooks      , only : eventsHooksInitialize
   use :: Input_Parameters  , only : inputParameters
   use :: ISO_Varying_String, only : var_str
-  use :: Mass_Distributions, only : massDistributionClass, massDistributionSolitonNFW, massDistributionSolitonNFWHeated
-  use :: Unit_Tests        , only : Assert               , Unit_Tests_Begin_Group    , Unit_Tests_End_Group            , Unit_Tests_Finish
+  use :: Mass_Distributions, only : massDistributionClass , massDistributionSolitonNFW, massDistributionSolitonNFWHeated
+  use :: Unit_Tests        , only : Assert                , Unit_Tests_Begin_Group    , Unit_Tests_End_Group            , Unit_Tests_Finish
   implicit none
-  type            (inputParameters      )                        :: parameters                , parametersCase        , &
-       &                                                            descriptor                , descriptorDistribution
-  class           (massDistributionClass), pointer               :: massDistribution_         , massDistributionRebuilt_, &
-       &                                                            massDistributionVirial_
-  double precision                       , dimension(3), parameter :: radii                   =[1.0d-4,3.0d-4,1.0d-2]
-  double precision                                               :: toleranceRelativePotential
-  integer                                                        :: i
+  type            (inputParameters      )                          :: parameters                                       , parametersCase          , &
+       &                                                              descriptor                                       , descriptorDistribution
+  class           (massDistributionClass), pointer                 :: massDistribution_                                , massDistributionRebuilt_, &
+       &                                                              massDistributionVirial_
+  double precision                       , dimension(3), parameter :: radii                     =[1.0d-4,3.0d-4,1.0d-2]
+  double precision                                                 :: toleranceRelativePotential
+  integer                                                          :: i
 
   call displayVerbositySet   (verbosityLevelStandard)
   call Error_Handler_Register(                      )
@@ -64,7 +64,7 @@ program Test_Mass_Distributions_Soliton_NFW_Parameters
   !!]
   select type (massDistribution_)
   type is (massDistributionSolitonNFW)
-     call Assert('class is solitonNFW',.true.,.true.)
+     call Assert('class is solitonNFW',.true. ,.true.)
   class default
      call Assert('class is solitonNFW',.false.,.true.)
   end select
@@ -114,7 +114,7 @@ program Test_Mass_Distributions_Soliton_NFW_Parameters
   !!]
   select type (massDistribution_)
   type is (massDistributionSolitonNFWHeated)
-     call Assert('class is solitonNFWHeated',.true.,.true.)
+     call Assert('class is solitonNFWHeated',.true. ,.true.)
   class default
      call Assert('class is solitonNFWHeated',.false.,.true.)
   end select
@@ -124,5 +124,5 @@ program Test_Mass_Distributions_Soliton_NFW_Parameters
   !!]
   call Unit_Tests_End_Group()
   call Unit_Tests_End_Group()
-  call Unit_Tests_Finish()
+  call Unit_Tests_Finish   ()
 end program Test_Mass_Distributions_Soliton_NFW_Parameters

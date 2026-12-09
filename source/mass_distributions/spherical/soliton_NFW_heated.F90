@@ -17,9 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Andrew Benson, Claude.
-
-  !+    Contributions to this file made by: Yu Zhao
+!+    Contributions to this file made by: Yu Zhao, Andrew Benson, Claude.
 
   !!{RST
   Implementation of a heated soliton+NFW mass distribution class.
@@ -37,7 +35,7 @@
      A mass distribution class for fuzzy dark matter halos :cite:p:`schive_understanding_2014` consisting of soliton core for small radii, transitioning to a heated :term:`NFW` profile at larger radii.
      !!}
      private
-     double precision                                 :: densitySolitonCentral             , radiusCore            , &
+     double precision                                 :: densitySolitonCentral             , radiusCore           , &
           &                                              radiusSoliton                     , massSolitonTransition, &
           &                                              massNFWTransition
      class           (massDistributionClass), pointer :: massDistributionSoliton_ => null()
