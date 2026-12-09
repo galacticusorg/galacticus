@@ -24,7 +24,9 @@ Implements a star formation histories class which records *in situ* star formati
   !![
   <starFormationHistory name="starFormationHistoryInSitu" docformat="rst">
    <description>
-   A star formation histories class which records *in situ* star formation. Another ``starFormationHistory`` object is used to provide the base star formation history. This class tracks a second copy which is identical but excludes any star formation from merging galaxies.
+   A star formation histories class which records *in situ* star formation. Another ``starFormationHistory`` object is used to
+   provide the base star formation history. This class tracks a second copy which is identical but excludes any star formation
+   from merging galaxies.
 
    The two copies are stored side by side in each history (the total first, then the *in situ* copy), and the ``masses``
    method returns both, so that both are written to the output. Property extractors which compute luminosities or spectra
