@@ -1686,6 +1686,7 @@ jobs:
         tests.abundances.exe
         tests.sigma.exe
         tests.power_spectrum.primordial.exe
+        tests.statistics.censored_normal.exe
         tests.power_spectrum.nonlinear_Smith2003.exe
         tests.power_spectrum.exe
         tests.power_spectrum.window_function_ETHOS.exe
@@ -1799,8 +1800,6 @@ jobs:
       executable: ${{ matrix.executable }}
       enabled: ${{ !contains(fromJSON(needs.Plan.outputs.skipEntries), matrix.executable) }}
       artifact: test-exec-${{ matrix.executable }}
-      # tests.merger_tree_branching.exe takes from two to more than three hours, depending on the runner.
-      timeoutMinutes: ${{ matrix.executable == 'tests.merger_tree_branching.exe' && 360 || 180 }}
     secrets: inherit
   ### Test equilibrium iteration limits using the already-built physical-reference executable
   Equilibrium-Iteration-Limit:
@@ -1976,6 +1975,7 @@ jobs:
       matrix:
         file: [ test-bar-instability.py,
                 test-Local-Group-database-update.py,
+                test-Local-Group-target-binning.py,
                 test-bar-instability-binding-energy.py,
                 test-transfer-functions-axion.py,
                 test-transfer-function-CAMB-cosmology.py,
@@ -2004,6 +2004,7 @@ jobs:
                 test-outputAnalysisLikelihoods.py,
                 test-progenitorMassFunctionLikelihood.py,
                 test-morphologicalFractionGAMAMoffett2016.py,
+                test-star-forming-main-sequence-Schreiber2015.py,
                 test-dust-emission-energy-balance.py,
                 test-AGN-torus-misalignment.py,
                 test-AGN-torus-spectrum-check.py,
@@ -2017,6 +2018,7 @@ jobs:
                 test-output-references.py,
                 test-output-tree-start-index.py,
                 test-output-times.py,
+                test-output-forests-starting-at-output-times.py,
                 test-output-tree-contiguousity.py,
                 test-output-variable-length-datasets.py,
                 test-output-list-extractor-top-level.py,
@@ -2069,6 +2071,7 @@ jobs:
                 test-satellite-tidal-heating-evolution.py,
                 test-satellite-granule.py,
                 test-satellite-tidal-mass-loss-soliton-order.py,
+                test-satellite-tidal-mass-loss-soliton-destruction.py,
                 test-transferFunctionHalfModeSlope.py,
                 test-transfer-function-negative-baryons.py,
                 test-galacticStructureStateDeallocateBug.py,
@@ -2236,7 +2239,8 @@ jobs:
       # Ensure all jobs are run, even if some fail.
       fail-fast: false
       matrix:
-        file: [ test-constrained-merger-trees.py ]
+        file: [ test-constrained-merger-trees.py,
+                test-local-group-likelihood-mass-minimum.py ]
     uses: ./.github/workflows/testModel.yml
     with:
       file: ${{ matrix.file }}
@@ -3264,6 +3268,32 @@ jobs:
           git add -A _config.yml Gemfile index.md dashboard.md _data groups dev/valid
           if ! git diff --cached --quiet; then
             git commit -m "Regenerate gh-pages index"
+            git push --set-upstream origin gh-pages
+          fi
+          git checkout -
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+      - name: Push model maps
+        run: |
+          # Map the reference models, from the source of this commit, and publish the maps with a page listing them. The maps
+          # are made from the source alone, without running the models. They and the page are made before checking out
+          # gh-pages, which removes the source.
+          pip install --quiet lxml
+          tmp=$(mktemp -d)
+          export GALACTICUS_EXEC_PATH=`pwd`
+          python3 scripts/build/parameterCatalog.py `pwd` "$tmp/parameters.catalog.json"
+          for model in milkyWay darkMatterOnlySubHalos; do
+            python3 scripts/parameters/parametersGraph.py parameters/reference/$model.xml \
+              --catalog "$tmp/parameters.catalog.json" --html "$tmp/$model.html"
+          done
+          cp scripts/parameters/modelMaps.md "$tmp/index.md"
+          git checkout gh-pages
+          mkdir -p models
+          mv "$tmp/milkyWay.html" "$tmp/darkMatterOnlySubHalos.html" "$tmp/index.md" models/
+          git config --local user.email "github@users.noreply.github.com"
+          git config --local user.name "github-action-validate"
+          git add models
+          if ! git diff --cached --quiet; then
+            git commit -m "Update model maps"
             git push --set-upstream origin gh-pages
           fi
           git checkout -

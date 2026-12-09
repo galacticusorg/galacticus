@@ -326,7 +326,8 @@ contains
           call displayMessage('localGroupLuminosityFunction: excluding a census galaxy which has no measured absolute magnitude',verbosityLevelStandard)
           cycle
        end if
-       j=int((magnitudesTarget(i)-magnitudeSatelliteMinimum)/(magnitudesSatellites(2)-magnitudesSatellites(1))+0.5d0,kind=c_size_t)+1_c_size_t
+       ! Find the bin, rounding down (not toward zero) so that galaxies beyond the first bin are excluded, not placed in it.
+       j=floor((magnitudesTarget(i)-magnitudeSatelliteMinimum)/(magnitudesSatellites(2)-magnitudesSatellites(1))+0.5d0,kind=c_size_t)+1_c_size_t
        if (j > 0 .and. j <= binCountSatellites) self%luminosityFunctionTarget(j)=self%luminosityFunctionTarget(j)+1.0d0
     end do
     ! Create a stellar luminosity property extractor. The model provides magnitudes in the AB system, while the observed

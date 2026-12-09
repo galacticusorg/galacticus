@@ -71,11 +71,13 @@ module Interface_Local_Group_DB
   <enumeration docformat="rst">
    <name>attribute</name>
    <description>
-   Enumeration of attribute types stored in the Local Group database for each property: ``value`` holds the measured quantity and ``uncertainty`` holds its associated measurement uncertainty.
+   Enumeration of attribute types stored in the Local Group database for each property: ``value`` holds the measured quantity, ``uncertainty`` holds its associated measurement uncertainty, and ``limitUpper`` and ``limitLower`` hold upper and lower limits on the quantity (for properties which were not measured, but only limited).
    </description>
    <visibility>public</visibility>
    <entry label="value"      />
    <entry label="uncertainty"/>
+   <entry label="limitUpper" />
+   <entry label="limitLower" />
   </enumeration>
   !!]
 
@@ -197,7 +199,11 @@ contains
   subroutine localGroupDBGetProperty{Type¦label}(self,name,property,isPresent,attribute)
     !!{RST
     Get a named text property from the Local Group database. For ``attribute=attributeUncertainty``, a property with only
-    asymmetric uncertainties (``uncertaintyLow`` and ``uncertaintyHigh``) is given the mean of the two.
+    asymmetric uncertainties (``uncertaintyLow`` and ``uncertaintyHigh``) is given the mean of the two. For
+    ``attribute=attributeLimitUpper`` (``attributeLimitLower``) the value of an upper (lower) ``limit`` element of the property is
+    returned. If the property has several such limits (e.g. at different confidence levels) the least restrictive is returned, i.e.
+    the largest upper limit or the smallest lower limit. Note that a limit is not a ``value``: a property which is only limited is
+    not present for ``attribute=attributeValue``.
     !!}
     use                      :: FoX_DOM           , only : getAttributeNode            , getTextContent , hasAttribute, setAttribute, &
          &                                                 extractDataContent
@@ -211,7 +217,7 @@ contains
     logical                                   , intent(inout), allocatable, dimension(:), optional :: isPresent
     type            (enumerationAttributeType), intent(in   )                           , optional :: attribute
     type            (node                    )               , pointer                             :: galaxy          , propertyElement, &
-         &                                                                                            attributeNode
+         &                                                                                            attributeNode   , limitElement
     type            (xmlNodeList             )               , allocatable, dimension(:)           :: properties
     integer                                                                                        :: i               , countGalaxies
     logical                                                                                        :: propertyFound
@@ -243,6 +249,10 @@ contains
                   &   (attribute_ == attributeUncertainty .and. hasAttribute(propertyElement,'uncertainty'   )                                                      ) &
                   &  .or.                                                                                                                                             &
                   &   (attribute_ == attributeUncertainty .and. hasAttribute(propertyElement,'uncertaintyLow') .and. hasAttribute(propertyElement,'uncertaintyHigh')) &
+                  &  .or.                                                                                                                                             &
+                  &   (attribute_ == attributeLimitUpper  .and. associated(localGroupDBLimitElement(propertyElement,'upper'))                                       ) &
+                  &  .or.                                                                                                                                             &
+                  &   (attribute_ == attributeLimitLower  .and. associated(localGroupDBLimitElement(propertyElement,'lower'))                                       ) &
                   & ) then
                 countGalaxies=countGalaxies+1
              end if
@@ -295,6 +305,16 @@ contains
                 else  if (attribute_ == attributeUncertainty) then
                    attributeNode => getAttributeNode(propertyElement,'uncertainty')
                 end if
+             else if (attribute_ == attributeLimitUpper .or. attribute_ == attributeLimitLower) then
+                if (attribute_ == attributeLimitUpper) then
+                   limitElement => localGroupDBLimitElement(propertyElement,'upper')
+                else
+                   limitElement => localGroupDBLimitElement(propertyElement,'lower')
+                end if
+                if (associated(limitElement)) then
+                   propertyFound =  .true.
+                   attributeNode => getAttributeNode(limitElement,'value')
+                end if
              end if
           end if
        end if
@@ -316,6 +336,44 @@ contains
     end do
     return
   end subroutine localGroupDBGetProperty{Type¦label}
+
+  function localGroupDBLimitElement(propertyElement,limitType) result(limitElement)
+    !!{RST
+    Return the ``limit`` element of the given ``limitType`` (``upper`` or ``lower``) of a property element, or a null pointer if
+    there is none. If there are several, the least restrictive (the largest upper limit, or the smallest lower limit) is returned.
+    !!}
+    use :: FoX_DOM, only : getAttributeNode            , getAttribute, extractDataContent, hasAttribute
+    use :: IO_XML , only : XML_Get_Elements_By_Tag_Name
+    implicit none
+    type            (node       ), pointer                     :: limitElement
+    type            (node       ), intent(in   ), pointer      :: propertyElement
+    character       (len=*      ), intent(in   )               :: limitType
+    type            (node       )               , pointer      :: limitElementCurrent, attributeNode
+    type            (xmlNodeList), allocatable  , dimension(:) :: limits
+    integer                                                    :: i
+    double precision                                           :: limitValue         , limitValueCurrent
+
+    limitElement => null()
+    call XML_Get_Elements_By_Tag_Name(propertyElement,'limit',limits)
+    do i=0,size(limits)-1
+       limitElementCurrent => limits(i)%element
+       if (.not.hasAttribute(limitElementCurrent,'type')             ) cycle
+       if (     getAttribute(limitElementCurrent,'type') /= limitType) cycle
+       attributeNode => getAttributeNode(limitElementCurrent,'value')
+       call extractDataContent(attributeNode,limitValueCurrent)
+       if     (                                                             &
+            &    .not.associated(limitElement)                              &
+            &  .or.                                                         &
+            &   (limitType == 'upper' .and. limitValueCurrent > limitValue) &
+            &  .or.                                                         &
+            &   (limitType == 'lower' .and. limitValueCurrent < limitValue) &
+            & ) then
+          limitElement => limitElementCurrent
+          limitValue   =  limitValueCurrent
+       end if
+    end do
+    return
+  end function localGroupDBLimitElement
 
   subroutine localGroupDBSelectAll(self)
     !!{RST
