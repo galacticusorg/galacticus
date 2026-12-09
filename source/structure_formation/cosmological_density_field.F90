@@ -168,25 +168,27 @@ module Cosmological_Density_Field
     <type>logical</type>
     <pass>yes</pass>
    </method>
-   <data>integer         (kind_int8                    )              :: lastUniqueID                =  -1_kind_int8, lastTreeID                 =-1_kind_int8</data>
-   <data>double precision                                             :: countTimeCollapsePerUnit    =   1.0d4                                                </data>
-   <data>double precision                                             :: criticalOverdensityTarget                  , mass                                    </data>
-   <data>double precision                                             :: time                                       , timeNow                    =-huge(0.0d0)</data>
-   <data>double precision                                             :: timeOfCollapsePrevious      =  -huge(0.0d0), criticalOverdensityPrevious=-huge(0.0d0)</data>
-   <data>double precision                                             :: massPrevious                =  -huge(0.0d0)                                          </data>
-   <data>type            (table1DLinearLinear          )              :: collapseThreshold                                                                    </data>
-   <data>double precision                                             :: collapseThresholdMinimum                   , collapseThresholdMaximum                </data>
-   <data>logical                                                      :: collapseThresholdInitialized=.false.                                                 </data>
-   <data>integer         (kind_int8                    )              :: collapseThresholdTreeID     =  -1_kind_int8                                          </data>
-   <data>type            (treeNode                     ), pointer     :: node                                                                                 </data>
-   <data>logical                                                      :: massPresent                                , nodePresent                             </data>
-   <data>logical                                                      :: treePresent                                                                          </data>
-   <data>logical                                                      :: dependenciesInitialized     =  .false.     , isMassDependent_                        </data>
-   <data>logical                                                      :: isNodeDependent_                           , isTreeDependent_                        </data>
-   <data>class           (cosmologyFunctionsClass      ), pointer     :: cosmologyFunctions_         => null()                                                </data>
-   <data>class           (linearGrowthClass            ), pointer     :: linearGrowth_               => null()                                                </data>
-   <data>class           (cosmologicalMassVarianceClass), pointer     :: cosmologicalMassVariance_   => null()                                                </data>
-   <data>type            (rootFinder                   ), allocatable :: finderTimeOfCollapse                                                                 </data>
+   <data>integer         (kind_int8                    )                            :: lastUniqueID                =  -1_kind_int8, lastTreeID                 =-1_kind_int8</data>
+   <data>double precision                                                           :: countTimeCollapsePerUnit    =   1.0d4                                                </data>
+   <data>double precision                                                           :: criticalOverdensityTarget                  , mass                                    </data>
+   <data>double precision                                                           :: time                                       , timeNow                    =-huge(0.0d0)</data>
+   <data>double precision                                                           :: timeOfCollapsePrevious      =  -huge(0.0d0), criticalOverdensityPrevious=-huge(0.0d0)</data>
+   <data>double precision                                                           :: massPrevious                =  -huge(0.0d0)                                          </data>
+   <data>type            (table1DLinearLinear          )                            :: collapseThreshold                                                                    </data>
+   <data>double precision                                                           :: collapseThresholdMinimum                   , collapseThresholdMaximum                </data>
+   <data>logical                                                                    :: collapseThresholdInitialized=.false.                                                 </data>
+   <data>logical                                        , allocatable, dimension(:) :: collapseThresholdEvaluated                                                           </data>
+   <data>double precision                                                           :: collapseThresholdTimePresent               , collapseThresholdOverdensityPresent     </data>
+   <data>integer         (kind_int8                    )                            :: collapseThresholdTreeID     =  -1_kind_int8                                          </data>
+   <data>type            (treeNode                     ), pointer                   :: node                                                                                 </data>
+   <data>logical                                                                    :: massPresent                                , nodePresent                             </data>
+   <data>logical                                                                    :: treePresent                                                                          </data>
+   <data>logical                                                                    :: dependenciesInitialized     =  .false.     , isMassDependent_                        </data>
+   <data>logical                                                                    :: isNodeDependent_                           , isTreeDependent_                        </data>
+   <data>class           (cosmologyFunctionsClass      ), pointer                   :: cosmologyFunctions_         => null()                                                </data>
+   <data>class           (linearGrowthClass            ), pointer                   :: linearGrowth_               => null()                                                </data>
+   <data>class           (cosmologicalMassVarianceClass), pointer                   :: cosmologicalMassVariance_   => null()                                                </data>
+   <data>type            (rootFinder                   ), allocatable               :: finderTimeOfCollapse                                                                 </data>
    <data>
     <scope>module</scope>
     <threadprivate>yes</threadprivate>
@@ -432,15 +434,16 @@ contains
     integer                                   , intent(  out), optional             :: status
     double precision                          , parameter                           :: toleranceRelative                =1.0d-12   , toleranceAbsolute       =0.0d0, &
          &                                                                             fractionTimeCollapseGrowthMinimum=1.0d-03
-    logical                                   , allocatable  , dimension(:)         :: isComputed
+    logical                                   , allocatable  , dimension(:)         :: isComputed                                  , isEvaluated
     double precision                                                                :: timeBigCrunch                               , timeGuess                     , &
          &                                                                             collapseThresholdMinimum                    , collapseThresholdMaximum      , &
          &                                                                             collapseTimeUpperLimit                      , timeUpperLimit                , &
-         &                                                                             timePresent                                 , overdensityPresent
+         &                                                                             overdensityPresent
     type            (rangeLattice            )                                      :: lattice
     logical                                                                         :: updateResult                                , useTable                      , &
          &                                                                             extendTable
-    integer                                                                         :: i
+    integer                                                                         :: i                                           , j                             , &
+         &                                                                             iPreserved                                  , countThresholds
 
     ! Assume a successful calculation by default.
     if (present(status)) status=errorStatusSuccess    
@@ -545,6 +548,7 @@ contains
           if (self%collapseThresholdInitialized .and. self%lastTreeID /= self%collapseThresholdTreeID) then
              self%collapseThresholdInitialized=.false.
              call self%collapseThreshold%destroy()
+             if (allocated(self%collapseThresholdEvaluated)) deallocate(self%collapseThresholdEvaluated)
           end if
           self%collapseThresholdTreeID=self%lastTreeID
           ! Neither the mass or the node are provided, so we can use a simple tabulation of collapse thresholds for rapid
@@ -557,6 +561,11 @@ contains
           ! critical overdensity at that point. The collapse time at each point is therefore independent of the range of the
           ! table, and of the order in which it was extended, so that the time returned for a given critical overdensity does
           ! not depend on the history of earlier requests.
+          !
+          ! Points are evaluated only when first needed for an interpolation. A tree-dependent table is rebuilt for each tree,
+          ! and spans the full range of thresholds reached in building that tree, while only a small fraction of its points (a
+          ! few thousand out of ~10⁵ for typical trees) are ever used. As the collapse time at each point does not depend on when
+          ! (or whether) other points were evaluated, the interpolated results are unchanged by this.
           ! First confirm that the collapse time count is valid.
           if (self%countTimeCollapsePerUnit <= 0.0d0) call Error_Report('`countTimeCollapsePerUnit` > 0 is required'//{introspection:location})
           if (self%countTimeCollapsePerUnit /= dble(nint(self%countTimeCollapsePerUnit))) call Error_Report('`countTimeCollapsePerUnit` must be an integer'//{introspection:location})
@@ -620,36 +629,57 @@ contains
              call self%collapseThreshold%extend(lattice,isComputed)
              self%collapseThresholdMinimum=lattice%minimum()
              self%collapseThresholdMaximum=lattice%maximum()
+             ! Carry the record of which points have been evaluated over to the extended table. The points preserved by the
+             ! extension form a contiguous block, in the same order as in the previous table.
+             allocate(isEvaluated(lattice%count))
+             isEvaluated=.false.
+             if (allocated(self%collapseThresholdEvaluated)) then
+                if (count(isComputed) /= size(self%collapseThresholdEvaluated)) call Error_Report('evaluated points do not match the previous table'//{introspection:location})
+                iPreserved=findloc(isComputed,.true.,dim=1)
+                isEvaluated(iPreserved:iPreserved+size(self%collapseThresholdEvaluated)-1)=self%collapseThresholdEvaluated
+             end if
+             call move_alloc(isEvaluated,self%collapseThresholdEvaluated)
              ! Find the critical overdensity, δ_c(t)/D(t), collapsing at the present epoch. This is used to construct the initial
              ! guess for the collapse time at each point. With a target of zero the root function returns minus this quantity.
-             timePresent                   =+self%cosmologyFunctions_%cosmicTime(expansionFactor=1.0d0)
-             self%criticalOverdensityTarget=+0.0d0
-             overdensityPresent            =-collapseTimeRoot(timePresent)
-             ! Populate the table at those points not previously computed.
-             do i=1,lattice%count
-                if (isComputed(i)) cycle
-                self%criticalOverdensityTarget=self%collapseThreshold%x(i)
+             self%collapseThresholdTimePresent       =+self%cosmologyFunctions_%cosmicTime(expansionFactor=1.0d0)
+             self%criticalOverdensityTarget          =+0.0d0
+             self%collapseThresholdOverdensityPresent=-collapseTimeRoot(self%collapseThresholdTimePresent)
+             self%criticalOverdensityTarget          =+criticalOverdensity
+             self%collapseThresholdInitialized       =.true.
+          end if
+          if (useTable) then
+             ! Locate the interval of the table, [x_i,x_{i+1}), which contains the requested threshold - the interval used by the
+             ! interpolation below - and evaluate the collapse times at its ends if these have not been evaluated already.
+             countThresholds=self%collapseThreshold%size()
+             i              =max(min(int((criticalOverdensity-self%collapseThreshold%x(1))*self%countTimeCollapsePerUnit)+1,countThresholds-1),1)
+             do while (i < countThresholds-1 .and. criticalOverdensity >= self%collapseThreshold%x(i+1))
+                i=i+1
+             end do
+             do while (i > 1                 .and. criticalOverdensity <  self%collapseThreshold%x(i  ))
+                i=i-1
+             end do
+             do j=i,i+1
+                if (self%collapseThresholdEvaluated(j)) cycle
+                self%criticalOverdensityTarget=self%collapseThreshold%x(j)
                 ! Construct an initial guess for the collapse time which depends only on the critical overdensity at this point,
                 ! using the scaling, t ∝ [δ_c(t)/D(t)]^{-3/2}, of a matter-dominated universe. This scaling is meaningful only if
                 ! both overdensities are positive - they need not be (e.g. for a critical overdensity in an overdense environment,
                 ! which can be negative at the present epoch), in which case the present epoch is used as the guess.
-                if (overdensityPresent > 0.0d0 .and. self%criticalOverdensityTarget > 0.0d0) then
-                   timeGuess=+timePresent                      &
-                        &    *(                                &
-                        &      +overdensityPresent             &
-                        &      /self%criticalOverdensityTarget &
+                if (self%collapseThresholdOverdensityPresent > 0.0d0 .and. self%criticalOverdensityTarget > 0.0d0) then
+                   timeGuess=+self%collapseThresholdTimePresent          &
+                        &    *(                                          &
+                        &      +self%collapseThresholdOverdensityPresent &
+                        &      /self%criticalOverdensityTarget           &
                         &     )**1.5d0
                 else
-                   timeGuess=+timePresent
+                   timeGuess=+self%collapseThresholdTimePresent
                 end if
-                if (timeGuess >= timeBigCrunch) timeGuess=timePresent
-                call self%collapseThreshold%populate(self%finderTimeOfCollapse%find(rootGuess=timeGuess),i)
+                if (timeGuess >= timeBigCrunch) timeGuess=self%collapseThresholdTimePresent
+                call self%collapseThreshold%populate(self%finderTimeOfCollapse%find(rootGuess=timeGuess),j)
+                self%collapseThresholdEvaluated(j)=.true.
              end do
-             self%criticalOverdensityTarget   =criticalOverdensity
-             self%collapseThresholdInitialized=.true.
-          end if
-          if (useTable) then
-             self%timeOfCollapsePrevious=self%collapseThreshold%interpolate(criticalOverdensity)
+             self%criticalOverdensityTarget=criticalOverdensity
+             self%timeOfCollapsePrevious   =self%collapseThreshold%interpolate(criticalOverdensity)
           else
              ! Solve directly for the requested threshold, with an initial guess constructed as for the tabulated points above, and
              ! limited to the upper bound found when checking that the threshold can be reached.

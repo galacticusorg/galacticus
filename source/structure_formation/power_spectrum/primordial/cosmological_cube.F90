@@ -24,13 +24,13 @@
   !![
   <powerSpectrumPrimordial name="powerSpectrumPrimordialCosmologicalCube" docformat="rst">
    <description>
-   A primordial power spectrum class which truncates a primordial power spectrum into a cosmological simulation cube. Specifically, it assumes that wave-vectors with all components (:math:`k_x,k_y,k_z`) smaller than :math:`\Delta k = 2 \pi f / L`, where :math:`L=`\ ``[lengthCube]`` is the simulation cube length, and :math:`f=`\ ``wavenumberMinimumFactor`` specifies the minimum wavenumber (in units of :math:`2 \pi / L`) to which the power spectrum is integrated, are missing from the power spectrum. For wavenumbers of magnitude :math:`k` the fraction of power missed due to these missing wavenumbers is computed. The total power at that wavenumber is then reduced by that amount.
+   A primordial power spectrum class which truncates a primordial power spectrum into a cosmological simulation cube. Specifically, it assumes that wave-vectors with all components (:math:`k_x,k_y,k_z`) smaller than :math:`\Delta k = 2 \pi f / L`, where :math:`L=`\ ``[lengthCube]`` is the simulation cube length, and :math:`f=`\ ``wavenumberMinimumFactor`` specifies the minimum wavenumber (in units of :math:`2 \pi / L`) to which the power spectrum is integrated, are missing from the power spectrum. For wavenumbers of magnitude :math:`k` the fraction of wave-vectors that lie outside this cube of missing wave-vectors (i.e. the fraction of the sphere of radius :math:`k` which lies outside the cube) is computed. The total power at that wavenumber is then multiplied by that fraction.
 
-   The fractional suppression in power, :math:`f(x)`, as a function of :math:`x=k/\Delta k` is given by:
+   The fraction of power retained, :math:`f(x)`, as a function of :math:`x=k/\Delta k` is given by:
 
    .. math::
 
-      f(x) = \left\{ \begin{array}{ll} 0 &amp; \hbox{ for } x \le 1, \\ 3(1-x^{-1}) &amp; \hbox{ for } 1 &lt; x \le \sqrt{2}, \\ 3 x{-1} [ 1 + 2 \pi^{-1} x \sin^{-1}(\{x^2-1\}^{-1}) - 4 \pi^{-1} x \sin^{-1}(\{1-x^2\}^{-1/2})  ] &amp; \hbox{ for } \sqrt{2} &lt; x \le \sqrt{3}, \\ 1 &amp; \hbox{ for } \sqrt{3} &lt; x. \end{array} \right.
+      f(x) = \left\{ \begin{array}{ll} 0 &amp; \hbox{ for } x \le 1, \\ 3(1-x^{-1}) &amp; \hbox{ for } 1 &lt; x \le \sqrt{2}, \\ 3 x^{-1} [ 1 + 2 \pi^{-1} x \sin^{-1}(\{x^2-1\}^{-1}) - 4 \pi^{-1} \sin^{-1}(\{x^2-1\}^{-1/2}) ] &amp; \hbox{ for } \sqrt{2} &lt; x \le \sqrt{3}, \\ 1 &amp; \hbox{ for } \sqrt{3} &lt; x. \end{array} \right.
 
    For the :math:`1 &lt; x \le \sqrt{2}` the solution is found by considering the 6 spherical caps of the sphere which protrude from the faces of the cube. The solution for :math:`\sqrt{2} &lt; x \le \sqrt{3}` is more complicated and follows the solution given by :cite:t:`achille2013`.
    </description>
@@ -75,7 +75,7 @@ contains
       <name>lengthCube</name>
       <source>parameters</source>
       <description>
-      The length of the cosmological cube.
+      The length of the cosmological cube (in comoving Mpc).
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -198,7 +198,7 @@ contains
        else if (wavenumberFractional < sqrt(3.0d0)) then
           cosmologicalCubeLogarithmicDerivative=+cosmologicalCubeLogarithmicDerivative                                        &
                &                                -  1.0d0                                                                      &
-               &                                -  2.0d0*wavenumberFractional*asin(1.0d0/    (wavenumberFractional**2-1.0d0)) &
+               &                                +  2.0d0*wavenumberFractional*asin(1.0d0/    (wavenumberFractional**2-1.0d0)) &
                &                                /(                                                                            &
                &                                  +Pi                                                                         &
                &                                  +2.0d0*wavenumberFractional*asin(1.0d0/    (wavenumberFractional**2-1.0d0)) &

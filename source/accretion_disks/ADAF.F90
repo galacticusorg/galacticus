@@ -93,7 +93,25 @@
   !![
   <accretionDisks name="accretionDisksADAF" docformat="rst">
    <description>
-   A circumnuclear accretion disk class, in which accretion is via an :term:`ADAF` :cite:p:`narayan_advection-dominated_1994` which is radiatively inefficient and geometrically thick. The radiative efficiency of the flow, which will be zero for a pure :term:`ADAF`, is controlled by ``[efficiencyRadiationType]``. If set to ``fixed``, then the radiative efficiency is set to the value of the input parameter ``[efficiencyRadiation]``. Alternatively, if set to ``thinDisk`` the radiative efficiency will be set to that of a Shakura-Sunyaev thin disk. The spin up rate of the black hole and the jet power produced as material accretes into the black hole are computed using the method of :cite:t:`benson_maximum_2009`. The maximum efficiency of the jet (in units of the accretion power :math:`\dot{M} \mathrm{c}^2`) is set by ``[efficiencyJetMaximum]``---in the model of :cite:t:`benson_maximum_2009` the jet efficiency diverges as :math:`j\rightarrow 1`, setting a maximum is important to avoid numerical instabilities. The energy of the accreted material can be set equal to the energy at infinity (as expected for a pure :term:`ADAF`) or the energy at the :term:`ISCO` by use of the ``[energyOption]`` parameter (set to ``pureADAF`` or ``ISCO`` respectively). The :term:`ADAF` structure is controlled by the adiabatic index, :math:`\gamma`, and viscosity parameter, :math:`\alpha`, which are specified via the ``[adiabaticIndex]`` and ``[viscosityOption]`` input parameters respectively. The field-enhancing shear, :math:`g`, is computed using :math:`g=\exp(\omega \tau)` if ``[fieldEnhancementOption]`` is set to "exponential" where :math:`\omega` is the frame-dragging frequency and :math:`\tau` is the smaller of the radial inflow and azimuthal velocity timescales. If ``[fieldEnhancementOption]`` is set to "linear" then the alternative version, :math:`g=1+\omega \tau` is used instead. ``[viscosityOption]`` may be set to "``fit``", in which case the fitting function for :math:`\alpha` as a function of black hole spin is used:
+   A circumnuclear accretion disk class, in which accretion is via an :term:`ADAF` :cite:p:`narayan_advection-dominated_1994`
+   which is radiatively inefficient and geometrically thick. The radiative efficiency of the flow, which will be zero for a pure
+   :term:`ADAF`, is controlled by ``[efficiencyRadiationType]``. If set to ``fixed``, then the radiative efficiency is set to the
+   value of the input parameter ``[efficiencyRadiation]``. Alternatively, if set to ``thinDisk`` the radiative efficiency will be
+   set to that of a Shakura-Sunyaev thin disk. The spin up rate of the black hole and the jet power produced as material accretes
+   into the black hole are computed using the method of :cite:t:`benson_maximum_2009`. The maximum efficiency of the jet (in units
+   of the accretion power :math:`\dot{M} \mathrm{c}^2`) is set by ``[efficiencyJetMaximum]``---in the model of
+   :cite:t:`benson_maximum_2009` the jet efficiency diverges as :math:`j\rightarrow 1`, setting a maximum is important to avoid
+   numerical instabilities. Where the jet efficiency is limited, the rate at which rotational energy is extracted from the black
+   hole (which spins it down) is reduced by the same factor, so that the energy extracted never exceeds that carried by the
+   jet. The energy of the accreted material can be set equal to the energy at infinity (as expected for a pure :term:`ADAF`) or
+   the energy at the :term:`ISCO` by use of the ``[energyOption]`` parameter (set to ``pureADAF`` or ``ISCO`` respectively). The
+   :term:`ADAF` structure is controlled by the adiabatic index, :math:`\gamma`, and viscosity parameter, :math:`\alpha`, which are
+   specified via the ``[adiabaticIndex]`` and ``[viscosityOption]`` input parameters respectively. The field-enhancing shear,
+   :math:`g`, is computed using :math:`g=\exp(\omega \tau)` if ``[fieldEnhancementOption]`` is set to "exponential" where
+   :math:`\omega` is the frame-dragging frequency and :math:`\tau` is the smaller of the radial inflow and azimuthal velocity
+   timescales. If ``[fieldEnhancementOption]`` is set to "linear" then the alternative version, :math:`g=1+\omega \tau` is used
+   instead. ``[viscosityOption]`` may be set to "``fit``", in which case the fitting function for :math:`\alpha` as a function of
+   black hole spin is used:
 
    .. math::
 
@@ -296,7 +314,8 @@ contains
       <source>parameters</source>
       <defaultValue>2.0d0</defaultValue>
       <description>
-      The maximum efficiency allowed for ADAF-driven jets (in units of the accretion power).
+      The maximum efficiency allowed for ADAF-driven jets (in units of the accretion power). The spin-down of the black hole by
+      the jet is reduced in proportion.
       </description>
     </inputParameter>
     !!]
@@ -338,13 +357,20 @@ contains
     double precision                                            , parameter               :: spinBlackHoleInverseMaximum=1.0d0, spinBlackHoleInverseMinimum=1.0d-6
     integer                                                                               :: iSpin
     double precision                                                                      :: adafEnergy                       , radiusStatic                      , &
-         &                                                                                   spinBlackHole                    , radiusISCO
+         &                                                                                   spinBlackHole                    , radiusISCO                        , &
+         &                                                                                   efficiencyJet                    , factorEfficiencyJet
 
     ! Validate arguments.
     if (efficiencyRadiationType == adafRadiativeEfficiencyTypeFixed .and. .not.present(efficiencyRadiation)) &
          & call Error_Report('radiation efficiency must be provided'//{introspection:location})
     if (viscosityOption         == adafViscosityFixed               .and. .not.present(viscosityAlpha     )) &
          & call Error_Report('viscosity parameter must be provided'//{introspection:location})
+    if (viscosityOption         == adafViscosityFixed               .and.      present(viscosityAlpha     )) then
+       ! A non-positive viscosity parameter is unphysical (and its logarithm is required by the fitting functions for the ADAF
+       ! structure).
+       if (viscosityAlpha <= 0.0d0)                                                               &
+            & call Error_Report('viscosity parameter must be positive'//{introspection:location})
+    end if
     ! Make assignments.
     !![
     <constructorAssign variables="energyOption, fieldEnhancementOption, efficiencyRadiationType, viscosityOption, efficiencyJetMaximum, efficiencyRadiation, adiabaticIndex, viscosityAlpha"/>
@@ -424,15 +450,20 @@ contains
        ! Compute jet launch radii.
        radiusISCO  =Black_Hole_ISCO_Radius  (spinBlackHole)
        radiusStatic=Black_Hole_Static_Radius(spinBlackHole)
-       ! Compute the jet power.
+       ! Compute the jet power. The jet efficiency is limited to the maximum allowed, and the energy extracted from the black
+       ! hole's rotation (which drives its spin down) is then reduced by the same factor, so that it never exceeds the energy
+       ! carried by the jet.
+       efficiencyJet         =+self%jetPowerBlackHole(spinBlackHole,radiusStatic) &
+            &                 +self%jetPowerDisk     (spinBlackHole,radiusISCO  )
+       if (efficiencyJet > self%efficiencyJetMaximum) then
+          factorEfficiencyJet=+self%efficiencyJetMaximum &
+               &              /     efficiencyJet
+       else
+          factorEfficiencyJet=+1.0d0
+       end if
        call self%tabulations%populate(                                                                           &
-            &                               +min(                                                                &
-            &                                    (                                                               &
-            &                                     +self%jetPowerBlackHole          (spinBlackHole,radiusStatic)  &
-            &                                     +self%jetPowerDisk               (spinBlackHole,radiusISCO  )  &
-            &                                    ),                                                              &
-            &                                    self%efficiencyJetMaximum                                       &
-            &                                   )                                                                &
+            &                               +factorEfficiencyJet                                                 &
+            &                               *efficiencyJet                                                       &
             &                               *(speedLight/kilo)**2                                              , &
             &                               iSpin                                                              , &
             &                         table=adafTablePowerJet%ID                                                 &
@@ -444,6 +475,7 @@ contains
             &                               *                                       spinBlackHole                &
             &                               *adafEnergy                                                          &
             &                               -Black_Hole_Rotational_Energy_Spin_Down(spinBlackHole             )  &
+            &                               *factorEfficiencyJet                                                 &
             &                               *(                                                                   &
             &                                 +self%jetPowerBlackHole              (spinBlackHole,radiusStatic)  &
             &                                 +self%jetPowerDiskFromBlackHole      (spinBlackHole,radiusISCO  )  &
@@ -752,20 +784,25 @@ contains
 
     ! Check if we are being called with the same arguments as the previous call.
     if (spinBlackHole /= self%alphaSpinPrevious) then
-       select case (self%energyOption%ID)
-       case (adafEnergyISCO%ID)
-          select case (self%fieldEnhancementOption%ID)
-          case (adafFieldEnhancementExponential%ID)
-             self%alphaStored=0.015d0+0.02d0*spinBlackHole**4
-          case (adafFieldEnhancementLinear     %ID)
-             self%alphaStored=0.025d0+0.08d0*spinBlackHole**4
-          end select
-       case (adafEnergyPureADAF   %ID)
-          select case (self%fieldEnhancementOption%ID)
-          case (adafFieldEnhancementExponential%ID)
-             self%alphaStored=0.010d0
-          case (adafFieldEnhancementLinear     %ID)
-             self%alphaStored=0.025d0+0.02d0*spinBlackHole**4
+       select case (self%viscosityOption%ID)
+       case (adafViscosityFixed%ID)
+          self%alphaStored=self%viscosityAlpha
+       case (adafViscosityFit  %ID)
+          select case (self%energyOption%ID)
+          case (adafEnergyISCO%ID)
+             select case (self%fieldEnhancementOption%ID)
+             case (adafFieldEnhancementExponential%ID)
+                self%alphaStored=0.015d0+0.02d0*spinBlackHole**4
+             case (adafFieldEnhancementLinear     %ID)
+                self%alphaStored=0.025d0+0.08d0*spinBlackHole**4
+             end select
+          case (adafEnergyPureADAF   %ID)
+             select case (self%fieldEnhancementOption%ID)
+             case (adafFieldEnhancementExponential%ID)
+                self%alphaStored=0.010d0
+             case (adafFieldEnhancementLinear     %ID)
+                self%alphaStored=0.025d0+0.02d0*spinBlackHole**4
+             end select
           end select
        end select
        self%alphaSpinPrevious=spinBlackHole

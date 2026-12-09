@@ -3,7 +3,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="f09bf9462418b87eacee9d81b9dd8bd72f6f0bcc" time="2026-12-07T18:46:29"/>
 
   <verbosityLevel value="working"/>
 
@@ -23,7 +23,7 @@
 
   <!-- Structure formation options -->
   <linearGrowth value="baryonsDarkMatter" >
-    <cambCountPerDecade                   value="100"   />
+    <cambCountPerLogInterval              value="100"   />
     <!-- Use pure dark matter initial conditions as used in the target hydro simulation -->
     <darkMatterOnlyInitialConditions      value="true"  />
     <!-- Use a small baryon fraction here to approximate pure dark matter initial conditions as used in the target hydro simulation -->
