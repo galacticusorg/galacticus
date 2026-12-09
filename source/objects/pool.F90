@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which implements a reusable pool of reference-counted :galacticus-class:`functionClass` objects.
 !!}
@@ -47,10 +49,13 @@ module Object_Pools
      <methods docformat="rst">
        <method method="acquire" description="Return the index of an available pool slot, growing the pool if necessary."/>
        <method method="destroy" description="Release all pooled objects."                                               />
+       <method method="assignment(=)" description="Assign a pool. The destination's own objects are released, and it is left empty: the pooled objects are not shared with the source."/>
      </methods>
      !!]
-     procedure :: acquire => objectPoolAcquire
-     procedure :: destroy => objectPoolDestroy
+     procedure :: acquire          => objectPoolAcquire
+     procedure :: destroy          => objectPoolDestroy
+     procedure :: objectPoolAssign
+     generic   :: assignment(=)    => objectPoolAssign
   end type objectPool
 
 contains
@@ -111,5 +116,20 @@ contains
     deallocate(self%slots)
     return
   end subroutine objectPoolDestroy
+
+  subroutine objectPoolAssign(to,from)
+    !!{RST
+    Assign an ``objectPool``. A pool holds only reusable scratch objects, and no state, so the destination is left empty after
+    releasing any objects it held. The source's objects are not shared with the destination: copying the slot pointers without
+    incrementing reference counts would cause both pools to release the same objects when destroyed.
+    !!}
+    implicit none
+    class(objectPool), intent(inout) :: to
+    class(objectPool), intent(in   ) :: from
+    !$GLC attributes unused :: from
+
+    call to%destroy()
+    return
+  end subroutine objectPoolAssign
 
 end module Object_Pools

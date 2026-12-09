@@ -96,6 +96,12 @@ program Test_Dark_Matter_Profiles
   type            (darkMatterProfileDMONFW                                       ), pointer      :: darkMatterProfileDMONFW_                                                                            , &
        &                                                                                            darkMatterProfileDMONFWPippin_
   type            (darkMatterProfileDMONFW                                       ), pointer      :: darkMatterProfileDMONFWSeriesExpansion_
+  type            (darkMatterProfileDMONFW                                       ), pointer      :: darkMatterProfileDMONFWSource_                                                                      , &
+       &                                                                                            darkMatterProfileDMONFWDestination_
+  class           (massDistributionClass                                         ), pointer      :: massDistributionSource_                                                                             , &
+       &                                                                                            massDistributionDestination_
+  integer                                                                                        :: countReferenceSource                                                                                , &
+       &                                                                                            countReferenceDestination
   type            (darkMatterProfileDMOFiniteResolution                          ), pointer      :: darkMatterProfileDMOFiniteResolution_
   type            (darkMatterProfileDMOSIDMCoreNFW                               ), pointer      :: darkMatterProfileDMOSIDMCoreNFW_
   type            (darkMatterProfileDMOSIDMIsothermal                            ), pointer      :: darkMatterProfileDMOSIDMIsothermal_
@@ -1751,6 +1757,47 @@ program Test_Dark_Matter_Profiles
   !![
   <objectDestructor name="massDistribution_"      />
   <objectDestructor name="kinematicsDistribution_"/>
+  !!]
+  call Unit_Tests_End_Group()
+  ! Test assignment of NFW profiles which hold pools of mass distributions. The source's pooled mass distributions must not be
+  ! shared with the destination (as both would then release them), and those held by the destination must be released.
+  call Unit_Tests_Begin_Group('NFW profile assignment')
+  allocate(darkMatterProfileDMONFWSource_     )
+  allocate(darkMatterProfileDMONFWDestination_)
+  !![
+  <referenceConstruct object="darkMatterProfileDMONFWSource_"     >
+   <constructor>
+    darkMatterProfileDMONFW             (                                                                  &amp;
+     &amp;                               velocityDispersionUseSeriesExpansion=.false.                    , &amp;
+     &amp;                               darkMatterHaloScale_                =darkMatterHaloScale_         &amp;
+     &amp;                              )
+   </constructor>
+  </referenceConstruct>
+  <referenceConstruct object="darkMatterProfileDMONFWDestination_">
+   <constructor>
+    darkMatterProfileDMONFW             (                                                                  &amp;
+     &amp;                               velocityDispersionUseSeriesExpansion=.false.                    , &amp;
+     &amp;                               darkMatterHaloScale_                =darkMatterHaloScale_         &amp;
+     &amp;                              )
+   </constructor>
+  </referenceConstruct>
+  !!]
+  ! Get a mass distribution from each profile, so that each pool holds one, referenced by both the pool and this program.
+  massDistributionSource_      => darkMatterProfileDMONFWSource_     %get(node)
+  massDistributionDestination_ => darkMatterProfileDMONFWDestination_%get(node)
+  countReferenceSource         =  massDistributionSource_     %referenceCount
+  countReferenceDestination    =  massDistributionDestination_%referenceCount
+  call Assert('pooled mass distributions are referenced by pool and caller',[countReferenceSource,countReferenceDestination],[2,2])
+  darkMatterProfileDMONFWDestination_=darkMatterProfileDMONFWSource_
+  call Assert('source pooled mass distribution not shared by assignment'           ,massDistributionSource_     %referenceCount,countReferenceSource       )
+  call Assert('destination pooled mass distribution released by assignment'        ,massDistributionDestination_%referenceCount,countReferenceDestination-1)
+  ! Destroy the destination profile. This must not release the source's pooled mass distribution.
+  deallocate(darkMatterProfileDMONFWDestination_)
+  call Assert('source pooled mass distribution not released by destination destructor',massDistributionSource_     %referenceCount,countReferenceSource       )
+  !![
+  <objectDestructor name="massDistributionSource_"       />
+  <objectDestructor name="massDistributionDestination_"  />
+  <objectDestructor name="darkMatterProfileDMONFWSource_"/>
   !!]
   call Unit_Tests_End_Group()
   ! End unit tests.
