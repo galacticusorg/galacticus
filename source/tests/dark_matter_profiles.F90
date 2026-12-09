@@ -1767,18 +1767,18 @@ program Test_Dark_Matter_Profiles
   !![
   <referenceConstruct object="darkMatterProfileDMONFWSource_"     >
    <constructor>
-    darkMatterProfileDMONFW             (                                                                  &amp;
-     &amp;                               velocityDispersionUseSeriesExpansion=.false.                    , &amp;
-     &amp;                               darkMatterHaloScale_                =darkMatterHaloScale_         &amp;
-     &amp;                              )
+    darkMatterProfileDMONFW(                                                           &amp;
+     &amp;                  velocityDispersionUseSeriesExpansion=.false.             , &amp;
+     &amp;                  darkMatterHaloScale_                =darkMatterHaloScale_  &amp;
+     &amp;                 )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="darkMatterProfileDMONFWDestination_">
    <constructor>
-    darkMatterProfileDMONFW             (                                                                  &amp;
-     &amp;                               velocityDispersionUseSeriesExpansion=.false.                    , &amp;
-     &amp;                               darkMatterHaloScale_                =darkMatterHaloScale_         &amp;
-     &amp;                              )
+    darkMatterProfileDMONFW(                                                           &amp;
+     &amp;                  velocityDispersionUseSeriesExpansion=.false.             , &amp;
+     &amp;                  darkMatterHaloScale_                =darkMatterHaloScale_  &amp;
+     &amp;                 )
    </constructor>
   </referenceConstruct>
   !!]
@@ -1789,8 +1789,8 @@ program Test_Dark_Matter_Profiles
   countReferenceDestination    =  massDistributionDestination_%referenceCount
   call Assert('pooled mass distributions are referenced by pool and caller',[countReferenceSource,countReferenceDestination],[2,2])
   darkMatterProfileDMONFWDestination_=darkMatterProfileDMONFWSource_
-  call Assert('source pooled mass distribution not shared by assignment'           ,massDistributionSource_     %referenceCount,countReferenceSource       )
-  call Assert('destination pooled mass distribution released by assignment'        ,massDistributionDestination_%referenceCount,countReferenceDestination-1)
+  call Assert('source pooled mass distribution not shared by assignment'              ,massDistributionSource_     %referenceCount,countReferenceSource       )
+  call Assert('destination pooled mass distribution released by assignment'           ,massDistributionDestination_%referenceCount,countReferenceDestination-1)
   ! Destroy the destination profile. This must not release the source's pooled mass distribution.
   deallocate(darkMatterProfileDMONFWDestination_)
   call Assert('source pooled mass distribution not released by destination destructor',massDistributionSource_     %referenceCount,countReferenceSource       )

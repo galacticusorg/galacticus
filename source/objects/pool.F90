@@ -47,8 +47,8 @@ module Object_Pools
    contains
      !![
      <methods docformat="rst">
-       <method method="acquire" description="Return the index of an available pool slot, growing the pool if necessary."/>
-       <method method="destroy" description="Release all pooled objects."                                               />
+       <method method="acquire"       description="Return the index of an available pool slot, growing the pool if necessary."                                                         />
+       <method method="destroy"       description="Release all pooled objects."                                                                                                        />
        <method method="assignment(=)" description="Assign a pool. The destination's own objects are released, and it is left empty: the pooled objects are not shared with the source."/>
      </methods>
      !!]
