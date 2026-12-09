@@ -37,11 +37,9 @@
      private
      double precision :: densityNormalizationNFW, radiusScale            , &
           &              radiusCore             , radiusSoliton          , &
-          &              densitySolitonCentral  , concentration          , &
-          &              radiusVirial           , radiusCoreScaleFree    , &
+          &              densitySolitonCentral  , radiusCoreScaleFree    , &
           &              radiusSolitonScaleFree , densitySolitonScaleFree, &
-          &              massSolitionTransition , massNFWTransition      , &
-          &              densityTransition
+          &              massSolitonTransition  , massNFWTransition
    contains
      procedure :: massEnclosedBySphere            => solitonNFWMassEnclosedBySphere
      procedure :: density                         => solitonNFWDensity
@@ -91,14 +89,18 @@
      type            (varying_string            )                :: componentType
      type            (varying_string            )                :: massType
      
+     if (parameters%isPresent('radiusScale')) then
+        !![
+        <inputParameter docformat="rst">
+          <name>radiusScale</name>
+          <description>
+          The scale radius (in Mpc) of the NFW component of the mass distribution. If not given, it is found from ``radiusVirial`` and ``concentration``, which must then both be given.
+          </description>
+          <source>parameters</source>
+        </inputParameter>
+        !!]
+     end if
      !![
-     <inputParameter docformat="rst">
-       <name>radiusScale</name>
-       <description>
-       The scale radius of the NFW component of the mass distribution.
-       </description>
-       <source>parameters</source>
-     </inputParameter>
      <inputParameter docformat="rst">
        <name>radiusCore</name>
        <description>
@@ -127,20 +129,30 @@
        </description>
        <source>parameters</source>
      </inputParameter>
-     <inputParameter docformat="rst">
-       <name>concentration</name>
-       <description>
-       The concentration parameter :math:`c = r_\mathrm{vir}/r_\mathrm{s}` of the outer NFW component, specifying how centrally concentrated the NFW halo is.
-       </description>
-       <source>parameters</source>
-     </inputParameter>
-     <inputParameter docformat="rst">
-       <name>radiusVirial</name>
-       <description>
-       The virial radius (in Mpc) of the outer NFW component, defining the outer boundary of the halo at which the mean enclosed density equals the virial overdensity threshold.
-       </description>
-       <source>parameters</source>
-     </inputParameter>
+     !!]
+     if (parameters%isPresent('concentration')) then
+        !![
+        <inputParameter docformat="rst">
+          <name>concentration</name>
+          <description>
+          The concentration parameter :math:`c = r_\mathrm{vir}/r_\mathrm{s}` of the outer NFW component, specifying how centrally concentrated the NFW halo is.
+          </description>
+          <source>parameters</source>
+        </inputParameter>
+        !!]
+     end if
+     if (parameters%isPresent('radiusVirial')) then
+        !![
+        <inputParameter docformat="rst">
+          <name>radiusVirial</name>
+          <description>
+          The virial radius (in Mpc) of the outer NFW component, defining the outer boundary of the halo at which the mean enclosed density equals the virial overdensity threshold.
+          </description>
+          <source>parameters</source>
+        </inputParameter>
+        !!]
+     end if
+     !![
      <inputParameter docformat="rst">
        <name>toleranceRelativePotential</name>
        <defaultValue>1.0d-3</defaultValue>
@@ -151,7 +163,7 @@
      </inputParameter>
      <inputParameter docformat="rst">
        <name>dimensionless</name>
-       <defaultValue>.true.</defaultValue>
+       <defaultValue>.false.</defaultValue>
        <description>
        If true the soliton-NFW profile is treated as dimensionless (scale-free), allowing its radial and density quantities to be specified in arbitrary units.
        </description>
@@ -195,8 +207,7 @@
      !!{RST
      Internal constructor for "soliton and NFW" mass distribution class.
      !!}
-     use :: Error      , only : Error_Report
-     use :: Coordinates, only : coordinateSpherical, assignment(=)
+     use :: Error, only : Error_Report
      implicit none
      type            (massDistributionSolitonNFW)                         :: self
      double precision                              , intent(in), optional :: radiusScale          , radiusCore                , &
@@ -206,7 +217,6 @@
      logical                                       , intent(in), optional :: dimensionless
      type            (enumerationComponentTypeType), intent(in), optional :: componentType
      type            (enumerationMassTypeType     ), intent(in), optional :: massType
-     type            (coordinateSpherical         )                       :: coordinates
      !![
      <constructorAssign variables="componentType, massType, toleranceRelativePotential"/>
      !!]
@@ -258,8 +268,7 @@
      self%radiusSolitonScaleFree =+self%radiusSoliton        /self%radiusScale
      self%densitySolitonScaleFree=+self%densitySolitonCentral/self%densityNormalizationNFW
      ! Determine the masses of NFW and soliton profiles at the soliton radius.
-     coordinates                 =[self%radiusSoliton,0.0d0,0.0d0]
-     self%massSolitionTransition =+self%massEnclosedBySphere(self%radiusSoliton)
+     self%massSolitonTransition  =+self%massEnclosedBySphere(self%radiusSoliton)
      self%massNFWTransition      =+4.0d0                                     &
           &                       *Pi                                        &
           &                       *self%densityNormalizationNFW              &
@@ -269,7 +278,6 @@
           &                         -           self%radiusSolitonScaleFree  &
           &                         /   (+1.0d0+self%radiusSolitonScaleFree) &
           &                       )
-     self%densityTransition      =+self%density(coordinates)
      return
    end function solitonNFWConstructorInternal
    
@@ -703,7 +711,9 @@
      write(parameterLabel,'(e17.10)') self%radiusSoliton
      call parameters%addParameter('radiusSoliton'          ,trim(adjustl(parameterLabel)))
      write(parameterLabel,'(e17.10)') self%densitySolitonCentral
-     call parameters%addParameter('densitySolitonCentral'  ,trim(adjustl(parameterLabel)))
+     call parameters%addParameter('densitySolitonCentral'     ,trim(adjustl(parameterLabel)))
+     write(parameterLabel,'(e17.10)') self%toleranceRelativePotential
+     call parameters%addParameter('toleranceRelativePotential',trim(adjustl(parameterLabel)))
      return
    end subroutine solitonNFWDescriptor
    

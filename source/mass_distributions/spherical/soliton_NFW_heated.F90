@@ -38,7 +38,7 @@
      !!}
      private
      double precision                                 :: densitySolitonCentral             , radiusCore            , &
-          &                                              radiusSoliton                     , massSolitionTransition, &
+          &                                              radiusSoliton                     , massSolitonTransition, &
           &                                              massNFWTransition
      class           (massDistributionClass), pointer :: massDistributionSoliton_ => null()
      class           (massDistributionClass), pointer :: massDistributionHeated_  => null()
@@ -109,9 +109,9 @@ contains
     </inputParameter>
     <inputParameter docformat="rst">
       <name>dimensionless</name>
-      <defaultValue>.true.</defaultValue>
+      <defaultValue>.false.</defaultValue>
       <description>
-      If true the NFW profile is considered to be dimensionless.
+      If true the heated soliton-NFW profile is considered to be dimensionless.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -216,7 +216,7 @@ contains
         !!]
      end select
      ! Determine the masses of soliton profiles at the soliton radius.
-     self%massSolitionTransition=+self%massDistributionSoliton_%massEnclosedBySphere(self%radiusSoliton)
+     self%massSolitonTransition=+self%massDistributionSoliton_%massEnclosedBySphere(self%radiusSoliton)
      self%massNFWTransition     =+self%massDistributionHeated_ %massEnclosedBySphere(self%radiusSoliton)
      return
   end function massDistributionSolitonNFWHeatedConstructorInternal
@@ -285,7 +285,7 @@ contains
     else
         mass=+self%massDistributionHeated_ %massEnclosedBySphere(radius) &
            & -self%massNFWTransition                                     &
-           & +self%massSolitionTransition
+           & +self%massSolitonTransition
     end if
     return
   end function solitonNFWHeatedMassEnclosedBySphere
@@ -319,11 +319,11 @@ contains
     double precision                                  , intent(in   ), optional :: mass      , massFractional
     double precision                                                            :: massHeated
 
-    if (mass < +self%massSolitionTransition) then
+    if (mass < +self%massSolitonTransition) then
         radius    =+self%massDistributionSoliton_%radiusEnclosingMass(mass      ,massFractional)
     else
         massHeated=+mass                              &
-           &       -self%massSolitionTransition       &
+           &       -self%massSolitonTransition       &
            &       +self%massNFWTransition
         radius    =+self%massDistributionHeated_% radiusEnclosingMass(massHeated,massFractional)
     end if
