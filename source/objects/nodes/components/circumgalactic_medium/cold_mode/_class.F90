@@ -53,21 +53,21 @@ module Node_Component_CGM_Cold_Mode
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output name="hotHaloMassCold" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of cold-mode gas in the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of cold-mode gas in the hot halo."/>
     </property>
     <property>
       <name>abundancesCold</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output name="hotHaloAbundancesCold" unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the cold-mode of the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the cold-mode of the hot halo."/>
     </property>
     <property>
       <name>angularMomentumCold</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output name="hotHaloAngularMomentumCold" unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of cold-mode gas in the hot halo."/>
+      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of cold-mode gas in the hot halo."/>
     </property>
    </properties>
    <bindings>
@@ -86,7 +86,7 @@ module Node_Component_CGM_Cold_Mode
      </binding>
      <binding method="massBaryonic" function="Node_Component_CGM_Cole_Mode_Mass_Baryonic"/>
    </bindings>
-   <functions>objects/nodes/components/hot_halo/cold_mode/bound_functions.inc</functions>
+   <functions>objects/nodes/components/circumgalactic_medium/cold_mode/bound_functions.inc</functions>
   </component>
   !!]
 

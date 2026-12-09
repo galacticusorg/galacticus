@@ -17,7 +17,7 @@ else:
 
 # Read the model data and check for consistency.
 with h5py.File("outputs/cgmMassCooled.hdf5", "r") as model:
-    massCGM    = model["Outputs/Output1/nodeData/hotHaloMass"][:]
+    massCGM    = model["Outputs/Output1/nodeData/CGMMass"][:]
     massCooled = model["Outputs/Output1/nodeData/massCooledCGM"][:]
 
 massCooledTarget = 1.0e12 - massCGM[0]

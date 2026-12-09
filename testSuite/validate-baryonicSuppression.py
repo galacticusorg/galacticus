@@ -230,7 +230,7 @@ for suffix in modelsToRun:
         output = model['Outputs/Output'+str(outputIndex)]
         nodes  = output['nodeData']
         data = {}
-        for propertyName in 'nodeIsIsolated', 'mergerTreeIndex', 'nodeIndex', 'parentIndex', 'hotHaloMass', 'diskMassGas', 'massHaloEnclosedCurrent', 'basicMass', 'nodeIsIsolated', 'mergerTreeWeight':
+        for propertyName in 'nodeIsIsolated', 'mergerTreeIndex', 'nodeIndex', 'parentIndex', 'CGMMass', 'diskMassGas', 'massHaloEnclosedCurrent', 'basicMass', 'nodeIsIsolated', 'mergerTreeWeight':
             data[propertyName] = nodes[propertyName][:]
         # Identify isolated and subhalos.
         isolated = np.nonzero(data['nodeIsIsolated'] == 1)[0]
@@ -252,11 +252,11 @@ for suffix in modelsToRun:
             correctionFactor = +data['massHaloEnclosedCurrent'] \
                                /data['basicMass'              ]
             massHalo         = +data['massHaloEnclosedCurrent']*fractionDarkMatter \
-                               +data['hotHaloMass'            ]*correctionFactor   \
+                               +data['CGMMass'                ]*correctionFactor   \
                                +data['diskMassGas'            ]
             # Accumulate masses of subhalos halos. We assume that these are also distributed as the dark matter of the host and so
             # apply the same correction factor.
-            massHalo[index][subhalo] += data['hotHaloMass'][subhalo]*correctionFactor[index][subhalo]
+            massHalo[index][subhalo] += data['CGMMass'][subhalo]*correctionFactor[index][subhalo]
             massHalo[index][subhalo] += data['diskMassGas'][subhalo]*correctionFactor[index][subhalo]
         # Construct final quantities needed for the mass function.
         weight              =          data    ['mergerTreeWeight'][isolated]

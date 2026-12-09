@@ -17,8 +17,9 @@
 # link-time optimization (the build profile, from `make BUILDPROFILE=yes`, reports them).
 #
 # The objects are listed with prerequisites first: `merger_trees/construct/read/_class` depends on all of the others, and
-# `hot_halo/standard/_class` on `hydrogen`. A large object built as a prerequisite of a later one would be compiled
-# beside whatever else make was running, so any object added here must come after every listed object that it depends on.
+# `circumgalactic_medium/standard/_class` on `hydrogen`. A large object built as a prerequisite of a later one would be
+# compiled beside whatever else make was running, so any object added here must come after every listed object that it
+# depends on.
 
 set -e
 
@@ -33,7 +34,7 @@ objects="
     chemical/reaction_rates/hydrogen
     objects/nodes/components/spheroid/standard/_class
     objects/nodes/components/disk/standard/_class
-    objects/nodes/components/hot_halo/standard/_class
+    objects/nodes/components/circumgalactic_medium/standard/_class
     objects/nodes/components/nuclear_star_cluster/standard/_class
     accretion/halo/simple
     merger_trees/construct/read/_class
