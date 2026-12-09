@@ -312,20 +312,30 @@ contains
 
   double precision function solitonNFWHeatedRadiusEnclosingMass(self,mass,massFractional) result(radius)
     !!{RST
-    Computes the radius enclosing a given mass or mass fraction for soliton+heated NFW mass distributions.
+    Computes the radius enclosing a given mass for soliton+heated NFW mass distributions. The mass of the heated :term:`NFW`
+    envelope is unbounded, so a mass fraction is undefined, and requesting one is an error.
     !!}    
+    use :: Error, only : Error_Report
     implicit none
     class           (massDistributionSolitonNFWHeated), intent(inout), target   :: self
     double precision                                  , intent(in   ), optional :: mass      , massFractional
     double precision                                                            :: massHeated
 
+    radius=0.0d0
+    if (.not.present(mass)) then
+       if (present(massFractional)) then
+          call Error_Report('mass is unbounded, so mass fraction is undefined'//{introspection:location})
+       else
+          call Error_Report('either mass or massFractional must be supplied'  //{introspection:location})
+       end if
+    end if
     if (mass < +self%massSolitionTransition) then
-        radius    =+self%massDistributionSoliton_%radiusEnclosingMass(mass      ,massFractional)
+        radius    =+self%massDistributionSoliton_%radiusEnclosingMass(mass      )
     else
         massHeated=+mass                              &
            &       -self%massSolitionTransition       &
            &       +self%massNFWTransition
-        radius    =+self%massDistributionHeated_% radiusEnclosingMass(massHeated,massFractional)
+        radius    =+self%massDistributionHeated_% radiusEnclosingMass(massHeated)
     end if
     return
   end function solitonNFWHeatedRadiusEnclosingMass
@@ -338,10 +348,18 @@ contains
     implicit none
     class           (massDistributionSolitonNFWHeated), intent(inout)           :: self
     double precision                                  , intent(in   )           :: moment
-    double precision                                  , intent(in   ), optional :: radiusMinimum            , radiusMaximum
+    double precision                                  , intent(in   ), optional :: radiusMinimum        , radiusMaximum
     logical                                           , intent(  out), optional :: isInfinite
-    logical                                                                     :: isInfiniteSoliton=.false., isInfiniteHeated=.false.
+    logical                                                                     :: isInfiniteSoliton    , isInfiniteHeated
+    logical                                                                     :: radiusMinimumInHeated
 
+    ! Initialize the infinite flags.
+    isInfiniteSoliton=.false.
+    isInfiniteHeated =.false.
+    ! Determine if the minimum radius lies in the heated region (the "present()" test must be made separately, as Fortran does not
+    ! guarantee short-circuit evaluation of logical expressions).
+    radiusMinimumInHeated=.false.
+    if (present(radiusMinimum)) radiusMinimumInHeated=radiusMinimum >= self%radiusSoliton
     if (present(radiusMaximum)) then
        if (radiusMaximum <= self%radiusSoliton) then
           ! Only in the soliton region
@@ -351,8 +369,8 @@ contains
           else
              solitonNFWHeatedDensityRadialMoment=+self%massDistributionSoliton_%densityRadialMoment(moment,     radiusMinimum,     radiusMaximum)
           end if
-       else if (present(radiusMinimum) .and. radiusMinimum >= self%radiusSoliton) then
-          ! Only in the heated region, no need to consider inifinite
+       else if (radiusMinimumInHeated) then
+          ! Only in the heated region, no need to consider infinite.
           solitonNFWHeatedDensityRadialMoment   =+self%massDistributionHeated_ %densityRadialMoment(moment,     radiusMinimum,     radiusMaximum)
        else
           ! Consider both the soliton region and heated region
@@ -365,14 +383,18 @@ contains
           end if
        end if
     else
-       ! Consider both the soliton region and heated region
+       ! Extends to infinity, so the heated region is always included.
        if (                                  moment >= +2.0d0) isInfiniteHeated =.true.
        if (.not.present(radiusMinimum) .and. moment <= -1.0d0) isInfiniteSoliton=.true.
-       if (.not.isInfiniteSoliton .and. .not.isInfiniteHeated) then
-           solitonNFWHeatedDensityRadialMoment  =+self%massDistributionSoliton_%densityRadialMoment(moment,     radiusMinimum,self%radiusSoliton) &
-              &                                  +self%massDistributionHeated_ %densityRadialMoment(moment,self%radiusSoliton,     radiusMaximum)
+       if (isInfiniteSoliton .or. isInfiniteHeated) then
+          solitonNFWHeatedDensityRadialMoment   =+0.0d0
+       else if (radiusMinimumInHeated) then
+          ! Only in the heated region.
+          solitonNFWHeatedDensityRadialMoment   =+self%massDistributionHeated_ %densityRadialMoment(moment,     radiusMinimum                   )
        else
-           solitonNFWHeatedDensityRadialMoment  =+0.0d0
+          ! Consider both the soliton region and heated region
+          solitonNFWHeatedDensityRadialMoment   =+self%massDistributionSoliton_%densityRadialMoment(moment,     radiusMinimum,self%radiusSoliton) &
+               &                                 +self%massDistributionHeated_ %densityRadialMoment(moment,self%radiusSoliton                   )
        end if
     end if
     ! Indicate if the moment is infinite.
