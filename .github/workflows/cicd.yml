@@ -1999,6 +1999,7 @@ jobs:
                 test-luminosity-function-Halpha-Sobral.py,
                 test-emission-line-extractors.py,
                 test-emission-line-template-cache.py,
+                test-SED-nebular.py,
                 test-dust-analyses-SDSS.py,
                 test-outputAnalysisLikelihoods.py,
                 test-progenitorMassFunctionLikelihood.py,
