@@ -200,14 +200,15 @@ contains
     Internal constructor for the :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine` property extractor class.
     !!}
     use :: Array_Utilities                 , only : slice5Dto2D
-    use :: Galactic_Structure_Options      , only : componentTypeDisk, componentTypeSpheroid, componentTypeAll
-    use :: Galacticus_Nodes                , only : nodeComponentDisk, nodeComponentSpheroid
+    use :: Galactic_Structure_Options      , only : componentTypeDisk         , componentTypeSpheroid, componentTypeAll
+    use :: Galacticus_Nodes                , only : nodeComponentDisk         , nodeComponentSpheroid
     use :: Error                           , only : Error_Report
     use :: Numerical_Constants_Astronomical, only : metallicitySolar
     use :: HDF5_Access                     , only : hdf5Access
-    use :: IO_HDF5                         , only : hdf5File         , hdf5Group            , hdf5Dataset
+    use :: IO_HDF5                         , only : hdf5File                  , hdf5Group            , hdf5Dataset
     use :: Error                           , only : Error_Report
-    use :: Input_Paths                     , only : inputPath        , pathTypeDataStatic
+    use :: Input_Paths                     , only : inputPath                 , pathTypeDataStatic
+    use :: HII_Region_Tabulation_Weights   , only : hiiRegionTabulationWeights
     implicit none
     type            (nodePropertyExtractorLuminosityEmissionLine)                                      :: self
     type            (varying_string                             ), intent(in   )                       :: cloudyTableFileName
@@ -220,22 +221,18 @@ contains
     class           (hiiRegionDensityDistributionClass          ), intent(in   ), target               :: hiiRegionDensityDistribution_
     class           (hiiRegionEscapeFractionClass               ), intent(in   ), target               :: hiiRegionEscapeFraction_
     double precision                                             , intent(in   )                       :: toleranceRelative    
-    double precision                                             ,                                     :: deltaIonizingLuminosityHydrogen   , deltaMassStellar                  , &
-         &                                                                                                rateHydrogenIonizingPhotonsMinimum, rateHydrogenIonizingPhotonsMaximum, &
-         &                                                                                                massStellarMinimum                , massStellarMaximum                , &
-         &                                                                                                densityHydrogenMinimum            , densityHydrogenMaximum            , &
-         &                                                                                                deltaDensityHydrogen              , fractionNormalization
-    double precision                                             , allocatable  , dimension(:        ) :: ionizingLuminosityHydrogen        , densityHydrogen                   , &
-         &                                                                                                massStellar
+    double precision                                                                                   :: fractionDensityTotal
+    double precision                                             , allocatable  , dimension(:        ) :: ionizingLuminosityHydrogen   , densityHydrogen      , &
+         &                                                                                                massStellar                  , fractionNormalization, &
+         &                                                                                                fractionDensity              , fractionRetained
     integer                                                                     , dimension(5        ) :: shapeLines
     double precision                                             , allocatable  , dimension(:,:,:,:,:) :: luminosities
     integer         (c_size_t                                   )               , dimension(2        ) :: permutation
     type            (hdf5File                                   )                                      :: emissionLinesFile
     type            (hdf5Group                                  )                                      :: lines
     type            (hdf5Dataset                                )                                      :: dataset
-    integer         (c_size_t                                   )                                      :: i                                 , k                                 , &
-         &                                                                                                iAge                              , indexNormalization                , &
-         &                                                                                                sizeNormalization
+    integer         (c_size_t                                   )                                      :: i                            , k                    , &
+         &                                                                                                iAge                         , indexNormalization
     !![
     <constructorAssign variables="cloudyTableFileName, lineNames, component, toleranceRelative, *starFormationHistory_, *outputTimes_, *hiiRegionLuminosityFunction_, *hiiRegionMassFunction_, *hiiRegionDensityDistribution_, *hiiRegionEscapeFraction_"/>
     !!]
@@ -335,90 +332,54 @@ contains
     !$ call hdf5Access%unset()
     ! Calculate emission line luminosities as a function of age and metallicity by averaging over the distribution of HII region
     ! luminosities/masses. Account for any needed permutation in the indexing needed to get our final array to be
-    ! (age,metallicity,line) ordered.    
-    !! Find the width of Qₕ/M⭑ and nₕ bins.
+    ! (age,metallicity,line) ordered.
+    !! Find the weights of each Qₕ/M⭑ and nₕ bin, and the fraction of ionizing photons retained at each age.
     if (self%tabulatedByMass) then
-       deltaMassStellar               =+massStellar               (2) &
-            &                          /massStellar               (1)
-       deltaIonizingLuminosityHydrogen=-huge(0.0d0)
+       call hiiRegionTabulationWeights(self%tabulatedByMass,massStellar               ,densityHydrogen,self%ages,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,fractionNormalization,fractionDensity,fractionRetained,fractionDensityTotal,self%massStellarMean               )
     else
-       deltaIonizingLuminosityHydrogen=+ionizingLuminosityHydrogen(2) &
-            &                          /ionizingLuminosityHydrogen(1)
-       deltaMassStellar               =-huge(0.0d0)
+       call hiiRegionTabulationWeights(self%tabulatedByMass,ionizingLuminosityHydrogen,densityHydrogen,self%ages,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,fractionNormalization,fractionDensity,fractionRetained,fractionDensityTotal,self%ionizingLuminosityHydrogenMean)
     end if
-    deltaDensityHydrogen              =+densityHydrogen           (2) &
-         &                             /densityHydrogen           (1)
     !! Construct the permutation needed to convert the table read from file into the ordering needed internally.
     permutation(1)=self%indexMetallicity
     permutation(2)=     2
     if (self%tabulatedByMass) then
        if (self%indexMassStellar                < self%indexMetallicity) permutation(1)=permutation(1)-1_c_size_t
        indexNormalization=self%indexMassStellar
-       sizeNormalization =size(massStellar               )
     else
        if (self%indexIonizingLuminosityHydrogen < self%indexMetallicity) permutation(1)=permutation(1)-1_c_size_t
        indexNormalization=self%indexIonizingLuminosityHydrogen
-       sizeNormalization =size(ionizingLuminosityHydrogen)
     end if
     if    (self%indexDensityHydrogen            < self%indexMetallicity) permutation(1)=permutation(1)-1_c_size_t
     if    (self%indexAge                        < self%indexMetallicity) permutation(1)=permutation(1)-1_c_size_t
-    do i=1,sizeNormalization
-       if (self%tabulatedByMass) then
-          massStellarMinimum                =massStellar               (i)/sqrt(deltaMassStellar               )
-          massStellarMaximum                =massStellar               (i)*sqrt(deltaMassStellar               )
-       else
-          rateHydrogenIonizingPhotonsMinimum=ionizingLuminosityHydrogen(i)/sqrt(deltaIonizingLuminosityHydrogen)
-          rateHydrogenIonizingPhotonsMaximum=ionizingLuminosityHydrogen(i)*sqrt(deltaIonizingLuminosityHydrogen)
-       end if
-       do k=1,size(densityHydrogen)
-          densityHydrogenMinimum         =densityHydrogen           (k)/sqrt(deltaDensityHydrogen           )
-          densityHydrogenMaximum         =densityHydrogen           (k)*sqrt(deltaDensityHydrogen           )
-          do iAge=1,size(self%ages)
-             ! Accumulate the luminosity weighted by the cumulative fraction of HII regions in this luminosity interval.
-             if (self%tabulatedByMass) then
-                fractionNormalization=self%hiiRegionMassFunction_      %cumulativeDistributionFunction(massStellarMinimum                ,massStellarMaximum                )
-             else
-                fractionNormalization=self%hiiRegionLuminosityFunction_%cumulativeDistributionFunction(rateHydrogenIonizingPhotonsMinimum,rateHydrogenIonizingPhotonsMaximum)
-             end if
-             self%luminositiesReduced(iAge,:,:)=+        self%luminositiesReduced                                        (          iAge        ,:,:                   ) &
-                  &                             +(+1.0d0-self%hiiRegionEscapeFraction_     %escapeFraction               (self%ages(iAge))                             ) & 
-                  &                             *                                           fractionNormalization                                                        &
-                  &                             *        self%hiiRegionDensityDistribution_%cumulativeDensityDistribution(densityHydrogenMinimum,densityHydrogenMaximum) &
-                  &                             *reshape(                                                                                                                &
-                  &                                      slice5Dto2D(                                                                                                    &
-                  &                                                   luminosities                                                           ,                           &
-                  &                                                   [indexNormalization,self%indexDensityHydrogen,self%indexAge],                                      &
-                  &                                                   [i                 ,     k                   ,     iAge    ]                                       &
-                  &                                                  )                                                                       ,                           &
-                  &                                                   [size(luminosities,dim=self%indexMetallicity),size(luminosities,dim=5)],                           &
-                  &                                       order=permutation                                                                                              &
+    do i=1,size(fractionNormalization,kind=c_size_t)
+       do k=1,size(densityHydrogen,kind=c_size_t)
+          do iAge=1,size(self%ages,kind=c_size_t)
+             ! Accumulate the luminosity weighted by the fractions of HII regions in this luminosity (or mass) and density
+             ! interval, and by the fraction of ionizing photons retained.
+             self%luminositiesReduced(iAge,:,:)=+self%luminositiesReduced  (iAge,:,:)                                                          &
+                  &                             +     fractionRetained     (iAge    )                                                          &
+                  &                             *     fractionNormalization(i       )                                                          &
+                  &                             *     fractionDensity      (k       )                                                          &
+                  &                             *reshape(                                                                                      &
+                  &                                      slice5Dto2D(                                                                          &
+                  &                                                   luminosities                                                           , &
+                  &                                                   [indexNormalization,self%indexDensityHydrogen,self%indexAge]           , &
+                  &                                                   [i                 ,     k                   ,     iAge    ]             &
+                  &                                                  )                                                                       , &
+                  &                                                   [size(luminosities,dim=self%indexMetallicity),size(luminosities,dim=5)], &
+                  &                                       order=permutation                                                                    &
                   &                                      )
           end do
        end do
     end do
-    ! Find the mean stellar mass (or ionizing luminosity) of HII regions in the mass (or luminosity) interval spanned by the
-    ! table, and normalize the reduced luminosities to the fraction of HII regions in the density interval spanned by the
-    ! table. The reduced luminosities and the mean mass (or ionizing luminosity) are both averages over all HII regions (i.e.
-    ! they are not normalized to the fraction of HII regions in the interval spanned by the table), such that their ratio is
-    ! the mean line luminosity per unit mass (or ionizing luminosity) of HII regions within that interval. HII regions outside
-    ! of the tabulated intervals are therefore assumed to have the same mean line luminosity per unit mass (or ionizing
-    ! luminosity) as those within the intervals.
-    if (self%tabulatedByMass) then
-       massStellarMinimum                 =+massStellar               (                              1 )/sqrt(deltaMassStellar               )
-       massStellarMaximum                 =+massStellar               (size(massStellar               ))*sqrt(deltaMassStellar               )
-    else
-       rateHydrogenIonizingPhotonsMinimum =+ionizingLuminosityHydrogen(                              1 )/sqrt(deltaIonizingLuminosityHydrogen)
-       rateHydrogenIonizingPhotonsMaximum =+ionizingLuminosityHydrogen(size(ionizingLuminosityHydrogen))*sqrt(deltaIonizingLuminosityHydrogen)
-    end if
-    densityHydrogenMinimum                =+densityHydrogen           (                              1 )/sqrt(deltaDensityHydrogen           )
-    densityHydrogenMaximum                =+densityHydrogen           (size(           densityHydrogen))*sqrt(deltaDensityHydrogen           )
-    self%luminositiesReduced              =+self%                              luminositiesReduced                                                                                   &
-         &                                 /self%hiiRegionDensityDistribution_%cumulativeDensityDistribution (            densityHydrogenMinimum,            densityHydrogenMaximum)
-    if (self%tabulatedByMass) then
-       self%massStellarMean               =+self%hiiRegionMassFunction_       %cumulativeMass                (                massStellarMinimum,                massStellarMaximum)
-    else
-       self%ionizingLuminosityHydrogenMean=+self%hiiRegionLuminosityFunction_ %cumulativeLuminosity          (rateHydrogenIonizingPhotonsMinimum,rateHydrogenIonizingPhotonsMaximum)
-    end if
+    ! Normalize the reduced luminosities to the fraction of HII regions in the density interval spanned by the table. The
+    ! reduced luminosities and the mean mass (or ionizing luminosity) are both averages over all HII regions (i.e. they are not
+    ! normalized to the fraction of HII regions in the interval spanned by the table), such that their ratio is the mean line
+    ! luminosity per unit mass (or ionizing luminosity) of HII regions within that interval. HII regions outside of the
+    ! tabulated intervals are therefore assumed to have the same mean line luminosity per unit mass (or ionizing luminosity) as
+    ! those within the intervals (see the ``HII_Region_Tabulation_Weights`` module).
+    self%luminositiesReduced=+self%luminositiesReduced  &
+         &                   /     fractionDensityTotal
     ! Construct property names and descriptions.
     allocate(self%names_       (size(lineNames)))
     allocate(self%descriptions_(size(lineNames)))
