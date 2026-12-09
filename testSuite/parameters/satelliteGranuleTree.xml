@@ -196,7 +196,8 @@
       <scale>6.7e-3</scale>
     </darkMatterProfile>
   </node>
-  <!-- Stripped to its soliton by the host. -->
+  <!-- Stripped to its soliton by the host. The bound mass is just below the total mass of its soliton (6.3e7, for the core mass
+       offset drawn with this seed), so that it enters the soliton-only state at once with a compact core enclosing satellite 204. -->
   <node>
     <index>203</index>
     <parent>201</parent>
@@ -212,7 +213,7 @@
       <scale>1.4e-3</scale>
     </darkMatterProfile>
     <satellite>
-      <boundMass>5.0e6</boundMass>
+      <boundMass>6.0e7</boundMass>
       <position>5.0e-3</position>
       <position>0.0</position>
       <position>0.0</position>
