@@ -25,6 +25,16 @@ Implements a star formation histories class which records *in situ* star formati
   <starFormationHistory name="starFormationHistoryInSitu" docformat="rst">
    <description>
    A star formation histories class which records *in situ* star formation. Another ``starFormationHistory`` object is used to provide the base star formation history. This class tracks a second copy which is identical but excludes any star formation from merging galaxies.
+
+   The two copies are stored side by side in each history (the total first, then the *in situ* copy), and the ``masses``
+   method returns both, so that both are written to the output. Property extractors which compute luminosities or spectra
+   from star formation histories (:galacticus-class:`nodePropertyExtractorSED`,
+   :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine` and
+   :galacticus-class:`nodePropertyExtractorLuminosityStellarFromStarFormationHistory`) therefore cannot be used with this class.
+
+   The base class must not keep any state of its own in the node, since each of its methods is applied separately to the
+   two copies. The :galacticus-class:`starFormationHistoryFixedAges` class does keep such state (the times at which star
+   formation histories were merged into the node), so it is not supported as the base class.
    </description>
   </starFormationHistory>
   !!]
@@ -83,6 +93,7 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`starFormationHistoryInSitu` star formation history class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type (starFormationHistoryInSitu)                        :: self
     class(starFormationHistoryClass ), intent(in   ), target :: starFormationHistory_
@@ -90,6 +101,12 @@ contains
     <constructorAssign variables="*starFormationHistory_"/>
     !!]
 
+    ! The base class is applied separately to the total and in situ copies of each history. This is valid only if it keeps no
+    ! state of its own in the node.
+    select type (starFormationHistory_)
+    class is (starFormationHistoryFixedAges)
+       call Error_Report('the [fixedAges] class keeps state in the node, so cannot be used as the base class for [inSitu] star formation histories'//{introspection:location})
+    end select
     return
   end function inSituConstructorInternal
 
@@ -97,11 +114,15 @@ contains
     !!{RST
     Attach to the satellite merging event hook.
     !!}
-    use :: Events_Hooks, only : openMPThreadBindingAllLevels, satelliteMergerEvent
+    use :: Events_Hooks, only : dependencyDirectionBefore, dependencyRegEx, openMPThreadBindingAllLevels, satelliteMergerEvent
     implicit none
     class(starFormationHistoryInSitu), intent(inout) :: self
+    type (dependencyRegEx           ), dimension(1)  :: dependencies
 
-    call satelliteMergerEvent%attach(self,inSituSatelliteMerger,openMPThreadBindingAllLevels,label='starFormationHistoryInSitu')
+    ! The in situ star formation history of the satellite must be zeroed before the components move its stars (and their
+    ! histories) into the host.
+    dependencies(1)=dependencyRegEx(dependencyDirectionBefore,'^nodeComponent')
+    call satelliteMergerEvent%attach(self,inSituSatelliteMerger,openMPThreadBindingAllLevels,label='starFormationHistoryInSitu',dependencies=dependencies)
     return
   end subroutine inSituAutoHook
 
@@ -131,6 +152,7 @@ contains
     type            (history                   )                          :: history_
     
     call self%starFormationHistory_%create(node,history_,timeBegin,timeEnd)
+    if (.not.history_%exists()) return
     historyStarFormation%rangeType=history_%rangeType
     historyStarFormation%time     =history_%time
     allocate(historyStarFormation%data(size(history_%data,dim=1),2*size(history_%data,dim=2)))
@@ -216,6 +238,7 @@ contains
     type            (treeNode                  ), intent(inout) :: node
     type            (history                   )                :: history_
 
+    if (.not.historyStarFormation%exists()) return
     allocate(history_%time(size(historyStarFormation%data,dim=1)                                        ))
     allocate(history_%data(size(historyStarFormation%data,dim=1),size(historyStarFormation%data,dim=2)/2))
     history_%rangeType=historyStarFormation%rangeType
@@ -232,21 +255,25 @@ contains
     Zero any in-situ star formation history for the galaxy about to merge.
     !!}
     use :: Error             , only : Error_Report
-    use :: Galacticus_Nodes  , only : nodeComponentDisk, nodeComponentSpheroid, treeNode
+    use :: Galacticus_Nodes  , only : nodeComponentDisk, nodeComponentSpheroid, nodeComponentNSC, treeNode
     use :: ISO_Varying_String, only : char
     implicit none
     class(starFormationHistoryInSitu), intent(inout) :: self
     type (treeNode                  ), intent(inout) :: node
     class(nodeComponentDisk         ), pointer       :: disk
     class(nodeComponentSpheroid     ), pointer       :: spheroid
-    type (history                   )                :: historyStarFormationDisk, historyStarFormationSpheroid
+    class(nodeComponentNSC          ), pointer       :: nuclearStarCluster
+    type (history                   )                :: historyStarFormationDisk              , historyStarFormationSpheroid, &
+         &                                              historyStarFormationNuclearStarCluster
 
     select type (self)
     class is (starFormationHistoryInSitu)
-       disk                                   => node    %disk                ()
-       spheroid                               => node    %spheroid            ()
-       historyStarFormationDisk               =  disk    %starFormationHistory()
-       historyStarFormationSpheroid           =  spheroid%starFormationHistory()
+       disk                                   => node              %disk                ()
+       spheroid                               => node              %spheroid            ()
+       nuclearStarCluster                     => node              %NSC                 ()
+       historyStarFormationDisk               =  disk              %starFormationHistory()
+       historyStarFormationSpheroid           =  spheroid          %starFormationHistory()
+       historyStarFormationNuclearStarCluster =  nuclearStarCluster%starFormationHistory()
        if (historyStarFormationDisk    %exists()) then
           historyStarFormationDisk    %data(:,1+size(historyStarFormationDisk    %data,dim=2)/2:size(historyStarFormationDisk    %data,dim=2))=0.0d0
           call disk    %starFormationHistorySet(    historyStarFormationDisk)
@@ -254,6 +281,10 @@ contains
        if (historyStarFormationSpheroid%exists()) then
           historyStarFormationSpheroid%data(:,1+size(historyStarFormationSpheroid%data,dim=2)/2:size(historyStarFormationSpheroid%data,dim=2))=0.0d0
           call spheroid%starFormationHistorySet(historyStarFormationSpheroid)
+       end if
+       if (historyStarFormationNuclearStarCluster%exists()) then
+          historyStarFormationNuclearStarCluster%data(:,1+size(historyStarFormationNuclearStarCluster%data,dim=2)/2:size(historyStarFormationNuclearStarCluster%data,dim=2))=0.0d0
+          call nuclearStarCluster%starFormationHistorySet(historyStarFormationNuclearStarCluster)
        end if
     class default
        call Error_Report('object is not of [starFormationHistoryInSitu] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
@@ -333,12 +364,13 @@ contains
     historyOriginal%time     =starFormationHistory%time
     historyInsitu  %time     =starFormationHistory%time
     historyOriginal%data     =starFormationHistory%data     (:,1:size(starFormationHistory%data,dim=2)/2)
-    historyInsitu  %data     =starFormationHistory%data     (:,1:size(starFormationHistory%data,dim=2)/2)
+    historyInsitu  %data     =starFormationHistory%data     (:,1+size(starFormationHistory%data,dim=2)/2:size(starFormationHistory%data,dim=2))
     call self%starFormationHistory_%extend(historyOriginal,times)
     call self%starFormationHistory_%extend(historyInsitu  ,times)
     call starFormationHistory%destroy()
     allocate(starFormationHistory%time(size(historyOriginal%data,dim=1)                                   ))
     allocate(starFormationHistory%data(size(historyOriginal%data,dim=1),size(historyOriginal%data,dim=2)*2))
+    starFormationHistory%rangeType                                                                                =historyOriginal%rangeType
     starFormationHistory%time                                                                                     =historyOriginal%time
     starFormationHistory%data(:,1                                        :size(starFormationHistory%data,dim=2)/2)=historyOriginal%data
     starFormationHistory%data(:,1+size(starFormationHistory%data,dim=2)/2:size(starFormationHistory%data,dim=2)  )=historyInsitu  %data

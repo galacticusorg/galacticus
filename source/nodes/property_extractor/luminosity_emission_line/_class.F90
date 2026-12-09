@@ -797,6 +797,9 @@ contains
        times =self%starFormationHistory_%times (node       =node       ,starFormationHistory=starFormationHistory,allowTruncation=.false.,timeStart=timeStart)
     end if
     masses=self%starFormationHistory_%masses(node=node,starFormationHistory=starFormationHistory,allowTruncation=.false.)
+    ! Each column of the masses must correspond to one metallicity bin. (This is not the case for star formation history classes,
+    ! such as "inSitu", which store more than one history.)
+    if (size(masses,dim=2) /= size(self%metallicityBoundaries)) call Error_Report('the number of columns in the star formation history does not match the number of metallicity bins - the star formation history class may not be supported'//{introspection:location})
     if (present(times_)) times_=times
     allocate(luminosityMean(self%countLines,size(masses,dim=1),size(masses,dim=2)))
     counter       =-1
