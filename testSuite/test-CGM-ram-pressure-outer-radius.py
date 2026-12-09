@@ -47,15 +47,15 @@ with h5py.File("outputs/cgmRamPressureOuterRadius.hdf5", "r") as model:
         print(f"FAILED: expected exactly 1 satellite in the first output, found {isSatellite.sum()}")
         sys.exit(0)
 
-    radiusOuterInitial  = read(1, "hotHaloOuterRadius"        )[isSatellite][0]
+    radiusOuterInitial  = read(1, "CGMOuterRadius"            )[isSatellite][0]
     radiusVirialInitial = read(1, "darkMatterOnlyRadiusVirial")[isSatellite][0]
-    massInitial         = read(1, "hotHaloMass"               )[isSatellite][0]
+    massInitial         = read(1, "CGMMass"                   )[isSatellite][0]
 
     isSatelliteFinal = read(2, "nodeIsIsolated") == 0
     if isSatelliteFinal.sum() != 1:
         print(f"FAILED: expected exactly 1 satellite in the final output, found {isSatelliteFinal.sum()}")
         sys.exit(0)
-    massFinal = read(2, "hotHaloMass")[isSatelliteFinal][0]
+    massFinal = read(2, "CGMMass")[isSatelliteFinal][0]
 
 # The virial radius reported above comes from the global darkMatterHaloScale, which is also the one
 # the hot halo component's (deferred, clamping) outerRadius getter uses. The ram pressure stripping
@@ -133,8 +133,8 @@ for label, radiusMinimum in (("Minimum", 0.1), ("MinimumLarge", 0.3)):
                 print(f"FAILED: expected exactly 1 satellite in output {output} ({label}), found {isSatellite.sum()}")
                 break
             properties[output] = (
-                nodeData["hotHaloMass"       ][:][isSatellite][0],
-                nodeData["hotHaloOuterRadius"][:][isSatellite][0]/nodeData["darkMatterOnlyRadiusVirial"][:][isSatellite][0]
+                nodeData["CGMMass"       ][:][isSatellite][0],
+                nodeData["CGMOuterRadius"][:][isSatellite][0]/nodeData["darkMatterOnlyRadiusVirial"][:][isSatellite][0]
             )
     if len(properties) != 2:
         continue
