@@ -59,8 +59,9 @@ module Node_Component_Disk_Standard
    :galacticus-class:`nodeOperatorRamPressureMassLossDisks`). Gas arriving in the disk (by cooling, inflow, or in a merger) is
    assumed to have the untruncated mass distribution, and so reduces :math:`x_\mathrm{gas}`: the untruncated mass of the gas,
    :math:`M_\mathrm{gas}/f_\mathrm{gas}`, grows by the mass of the arriving gas, such that :math:`\dot{x}_\mathrm{gas} =
-   -(\dot{M}_\mathrm{in}/M_\mathrm{gas})(1-f_\mathrm{gas})`. (Gas which arrives in a disk with negligible gas mass, below
-   ``[toleranceAbsoluteMass]``, is treated as arriving in a disk of that mass, such that the rate remains finite.) Since this is
+   -(\dot{M}_\mathrm{in}/M_\mathrm{gas})(1-f_\mathrm{gas})`. (Gas which arrives in a disk with negligible gas mass, below the
+   larger of ``[toleranceAbsoluteMass]`` and :math:`10^{-6}` of the baryonic mass of the disk and spheroid, is treated as
+   arriving in a disk of that mass, such that the rate remains finite.) Since this is
    applied to the net rate of change of the gas mass reported by each process, gas returned by stars is treated as arriving gas
    only when it exceeds the gas consumed by star formation (i.e. when the net rate reported by star formation is positive). And if a
    :galacticus-class:`galacticDiskHeatingClass` which heats disks is selected the disks of satellites are heated (see
@@ -1329,15 +1330,25 @@ contains
     Removal of gas (a negative rate) is assumed to leave the shape of the mass distribution unchanged, unless it is accounted for
     explicitly (e.g. by stripping). Since the ODE solver may overshoot :math:`x_\mathrm{gas}=0` (at which this rate vanishes),
     negative values of :math:`x_\mathrm{gas}` are treated as zero wherever it is used.
+
+    The gas mass, :math:`M`, in the denominator is limited from below to the larger of ``[toleranceAbsoluteMass]`` and a fraction
+    :math:`10^{-6}` of the baryonic mass of the disk and spheroid (the mass scale used for the gas mass in the ODE solver), such
+    that gas arriving in a disk with no gas restores the untruncated distribution rapidly, but at a finite rate. The ODE solver
+    can take the gas mass to zero or below in trial steps; with a floor of only ``[toleranceAbsoluteMass]`` the rate of
+    :math:`x_\mathrm{gas}` could then reach :math:`\sim 10^{15}\,\mathrm{Gyr}^{-1}`, and the solver's trial states could carry
+    :math:`x_\mathrm{gas}` to values at which :math:`f` underflows to zero.
     !!}
-    use :: Galacticus_Nodes                 , only : interruptTask               , nodeComponentDisk, nodeComponentDiskStandard
+    use :: Galacticus_Nodes                 , only : interruptTask               , nodeComponentDisk, nodeComponentDiskStandard, &
+         &                                           nodeComponentSpheroid
     use :: Node_Component_Disk_Standard_Data, only : galacticComponentTruncation_, truncationGasID
     implicit none
-    class           (nodeComponentDisk), intent(inout)                    :: self
-    double precision                   , intent(in   )                    :: rate
-    logical                            , intent(inout), optional          :: interrupt
-    procedure       (interruptTask    ), intent(inout), optional, pointer :: interruptProcedure
-    double precision                                                      :: fractionMassRetained
+    class           (nodeComponentDisk    ), intent(inout)                    :: self
+    double precision                       , intent(in   )                    :: rate
+    logical                                , intent(inout), optional          :: interrupt
+    procedure       (interruptTask        ), intent(inout), optional, pointer :: interruptProcedure
+    class           (nodeComponentSpheroid)                         , pointer :: spheroid
+    double precision                       , parameter                        :: fractionMassScale   =1.0d-6
+    double precision                                                          :: fractionMassRetained       , massGasMinimum
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     select type (self)
@@ -1346,13 +1357,23 @@ contains
        if (rate > 0.0d0 .and. galacticComponentTruncation_%isActive()) then
           if (self%floatRank0MetaPropertyIsCreated(truncationGasID)) then
              fractionMassRetained=exp(-max(0.0d0,self%floatRank0MetaPropertyGet(truncationGasID)))
-             ! The gas mass is limited to the absolute tolerance, such that gas arriving in a disk with no gas restores the
-             ! untruncated distribution rapidly, but at a finite rate.
-             if (fractionMassRetained < 1.0d0)                                                                                         &
-                  & call self%floatRank0MetaPropertyRate(                                                                              &
-                  &                                      truncationGasID                                                             , &
-                  &                                      -rate*(1.0d0-fractionMassRetained)/max(self%massGas(),toleranceAbsoluteMass)  &
-                  &                                     )
+             if (fractionMassRetained < 1.0d0) then
+                ! Limit the gas mass from below, such that gas arriving in a disk with no gas restores the untruncated
+                ! distribution rapidly, but at a finite rate.
+                spheroid       =>  self%hostNode%spheroid()
+                massGasMinimum =  max(                                                     &
+                     &                +toleranceAbsoluteMass                             , &
+                     &                +fractionMassScale                                   &
+                     &                *(                                                   &
+                     &                  +abs(self    %massGas    ())+abs(spheroid%massGas    ()) &
+                     &                  +abs(self    %massStellar())+abs(spheroid%massStellar()) &
+                     &                 )                                                   &
+                     &               )
+                call self%floatRank0MetaPropertyRate(                                                                     &
+                     &                               truncationGasID                                                    , &
+                     &                               -rate*(1.0d0-fractionMassRetained)/max(self%massGas(),massGasMinimum)  &
+                     &                              )
+             end if
           end if
        end if
     end select
