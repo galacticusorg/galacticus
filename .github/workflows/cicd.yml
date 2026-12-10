@@ -1579,6 +1579,7 @@ jobs:
         tests.random.philox.exe
         tests.posterior_sampling.samples_Sobol.exe
         tests.model_parameter_descriptors.exe
+        tests.star_formation_history_descriptors.exe
         tests.arrays.exe
         tests.meshes.exe
         tests.convex_hulls.exe
@@ -1735,6 +1736,7 @@ jobs:
         tests.mass_distributions.Zhao1996_dispersion.exe
         tests.mass_distributions.Einasto_Burkert.exe
         tests.mass_distributions.cusp_soliton_NFW_limits.exe
+        tests.mass_distributions.soliton_NFW_parameters.exe
         tests.mass_distributions.SIDM_isothermal_baryons.exe
         tests.dark_matter_profiles.fuzzy_dark_matter.exe
         tests.satellites.tidal_stripping.radius.soliton_limited.exe
@@ -2000,6 +2002,7 @@ jobs:
                 test-luminosity-function-Halpha-Sobral.py,
                 test-emission-line-extractors.py,
                 test-emission-line-template-cache.py,
+                test-SED-nebular.py,
                 test-dust-analyses-SDSS.py,
                 test-outputAnalysisLikelihoods.py,
                 test-progenitorMassFunctionLikelihood.py,

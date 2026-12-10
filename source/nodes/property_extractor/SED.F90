@@ -79,17 +79,18 @@
    contains
      !![
      <methods docformat="rst">
-       <method description="Return the index of the template SEDs to use."                                                                                 method="indexTemplateTime"         />
-       <method description="Return the index of the template SEDs to use."                                                                                 method="indexTemplateNode"         />
-       <method description="Compute the mean luminosity of the stellar population in the given bin of the star formation history."                         method="luminosityMean"            />
-       <method description="Return a hashed descriptor of the object which incorporates the time and metallicity binning of the star formation history."   method="historyHashedDescriptor"   />
-       <method description="Return an array of the wavelengths at which the SED is computed."                                                              method="wavelengths"               />
-       <method description="Return true if the SED is computed in the rest frame."                                                                         method="isRestFrame"               />
-       <method description="Return the range of wavelengths requested for the SED."                                                                        method="wavelengthRange"           />
-       <method description="Return true if a redshift-independent template SED can be used with the redshift-dependent postprocessing applied separately." method="isRedshiftSeparable"       />
-       <method description="Return the SED computed with only the redshift-independent factor of its postprocessing applied."                              method="extractRedshiftIndependent"/>
-       <method description="Return the redshift-dependent factor of the postprocessing of the SED."                                                        method="multiplierRedshift"        />
-       <method description="Return the SED, optionally computed with only the redshift-independent factor of its postprocessing applied."                  method="extractSED"                />
+       <method description="Return the index of the template SEDs to use."                                                                                       method="indexTemplateTime"         />
+       <method description="Return the index of the template SEDs to use."                                                                                       method="indexTemplateNode"         />
+       <method description="Compute the mean luminosity of the stellar population in the given bin of the star formation history."                               method="luminosityMean"            />
+       <method description="Return the spectral luminosity (per unit mass of stars formed) of a population of given abundances and age at the given wavelength." method="luminositySpectral"        />
+       <method description="Return a hashed descriptor of the object which incorporates the time and metallicity binning of the star formation history."         method="historyHashedDescriptor"   />
+       <method description="Return an array of the wavelengths at which the SED is computed."                                                                    method="wavelengths"               />
+       <method description="Return true if the SED is computed in the rest frame."                                                                               method="isRestFrame"               />
+       <method description="Return the range of wavelengths requested for the SED."                                                                              method="wavelengthRange"           />
+       <method description="Return true if a redshift-independent template SED can be used with the redshift-dependent postprocessing applied separately."       method="isRedshiftSeparable"       />
+       <method description="Return the SED computed with only the redshift-independent factor of its postprocessing applied."                                    method="extractRedshiftIndependent"/>
+       <method description="Return the redshift-dependent factor of the postprocessing of the SED."                                                              method="multiplierRedshift"        />
+       <method description="Return the SED, optionally computed with only the redshift-independent factor of its postprocessing applied."                        method="extractSED"                />
      </methods>
      !!]
      final     ::                               sedDestructor
@@ -103,6 +104,7 @@
      procedure :: descriptions               => sedDescriptions
      procedure :: unitsInSI                  => sedUnitsInSI
      procedure :: luminosityMean             => sedLuminosityMean
+     procedure :: luminositySpectral         => sedLuminositySpectral
      procedure :: indexTemplateTime          => sedIndexTemplateTime
      procedure :: indexTemplateNode          => sedIndexTemplateNode
      procedure :: units                      => sedUnits
@@ -892,6 +894,9 @@ contains
        times =self%starFormationHistory_%times (node       =node       ,starFormationHistory=starFormationHistory,allowTruncation=.false.,timeStart=timeStart)
     end if
     masses=self%starFormationHistory_%masses(node=node,starFormationHistory=starFormationHistory,allowTruncation=.false.)
+    ! Each column of the masses must correspond to one metallicity bin. (This is not the case for star formation history classes,
+    ! such as "inSitu", which store more than one history.)
+    if (size(masses,dim=2) /= size(self%metallicityBoundaries)) call Error_Report('the number of columns in the star formation history does not match the number of metallicity bins - the star formation history class may not be supported'//{introspection:location})
     if (present(times_)) times_=times
     allocate(sedLuminosityMean(self%size(time),size(masses,dim=1),size(masses,dim=2)))
     select case (self%frame%ID)
@@ -938,20 +943,30 @@ contains
     integratorMetallicity=integrator(sedIntegrandMetallicity,toleranceRelative=self%toleranceRelative)
     integratorWavelength =integrator(sedIntegrandWavelength ,toleranceRelative=self%toleranceRelative)
     if (parallelize_) then
-       allocate(stellarPopulationSpectra_             ,mold=self%stellarPopulationSpectra_             )
        allocate(stellarPopulationSpectraPostprocessor_,mold=self%stellarPopulationSpectraPostprocessor_)
        allocate(cosmologyFunctions_                   ,mold=self%cosmologyFunctions_                   )
        !$omp critical(nodePropertyExtractSEDDeepCopy)
+       ! Stellar population spectra are not used by all subclasses (which may compute spectra by other means), so copy them only
+       ! if they are present.
+       if (associated(self%stellarPopulationSpectra_)) then
+          allocate(stellarPopulationSpectra_,mold=self%stellarPopulationSpectra_)
+          !![
+          <deepCopyReset variables="self%stellarPopulationSpectra_"/>
+          <deepCopy source="self%stellarPopulationSpectra_" destination="stellarPopulationSpectra_"/>
+          <deepCopyFinalize variables="stellarPopulationSpectra_"/>
+          !!]
+       else
+          stellarPopulationSpectra_ => null()
+       end if
        !![
-       <deepCopyReset variables="self%stellarPopulationSpectra_ self%stellarPopulationSpectraPostprocessor_ self%cosmologyFunctions_"/>
+       <deepCopyReset variables="self%stellarPopulationSpectraPostprocessor_ self%cosmologyFunctions_"/>
        !!]
        !![
-       <deepCopy source="self%stellarPopulationSpectra_"              destination="stellarPopulationSpectra_"             />
        <deepCopy source="self%stellarPopulationSpectraPostprocessor_" destination="stellarPopulationSpectraPostprocessor_"/>
        <deepCopy source="self%cosmologyFunctions_"                    destination="cosmologyFunctions_"                   />
        !!]
        !![
-       <deepCopyFinalize variables="stellarPopulationSpectra_ stellarPopulationSpectraPostprocessor_ cosmologyFunctions_"/>
+       <deepCopyFinalize variables="stellarPopulationSpectraPostprocessor_ cosmologyFunctions_"/>
        !!]
        !$omp end critical(nodePropertyExtractSEDDeepCopy)
        !$omp barrier
@@ -1152,9 +1167,9 @@ contains
       if (self%resolution < 0.0d0) then
          ! Full resolution - evaluate at the given wavelength.
          if (parallelize_) then
-            sedIntegrandTime=+     stellarPopulationSpectra_             %luminosity(abundancesStellar,age,wavelength)
+            sedIntegrandTime=+self%luminositySpectral(     stellarPopulationSpectra_,abundancesStellar,age,wavelength)
          else
-            sedIntegrandTime=+self%stellarPopulationSpectra_             %luminosity(abundancesStellar,age,wavelength)
+            sedIntegrandTime=+self%luminositySpectral(self%stellarPopulationSpectra_,abundancesStellar,age,wavelength)
          end if
          ! Apply the postprocessing multiplier unless it is independent of age, in which case it has been hoisted out of this
          ! integral and is applied once per cell by our caller.
@@ -1187,10 +1202,10 @@ contains
       double precision, intent(in   ) :: wavelength
 
       if (parallelize_) then
-         sedIntegrandWavelength=+     stellarPopulationSpectra_%luminosity(abundancesStellar,age,wavelength) &
+         sedIntegrandWavelength=+self%luminositySpectral(     stellarPopulationSpectra_,abundancesStellar,age,wavelength) &
                  &              *sedMultiplier(wavelength,age)
       else
-         sedIntegrandWavelength=+self%stellarPopulationSpectra_%luminosity(abundancesStellar,age,wavelength) &
+         sedIntegrandWavelength=+self%luminositySpectral(self%stellarPopulationSpectra_,abundancesStellar,age,wavelength) &
                  &              *sedMultiplier(wavelength,age)
       end if
       sedIntegrandWavelength=+sedIntegrandWavelength        &
@@ -1227,6 +1242,26 @@ contains
     end function sedMultiplier
 
   end function sedLuminosityMean
+
+  double precision function sedLuminositySpectral(self,stellarPopulationSpectra_,abundancesStellar,age,wavelength) result(luminosity)
+    !!{RST
+    Return the spectral luminosity, :math:`L_\nu` (in units of :math:`\mathrm{L}_\odot` Hz\ :math:`^{-1}` per
+    :math:`\mathrm{M}_\odot` of stars formed), of a stellar population with the given abundances and age (in Gyr) at the given
+    wavelength (in Å). Here this is simply the luminosity given by the stellar population spectra class. Subclasses may override
+    this to compute the SED of some other emission arising from the stellar population. Such subclasses need not set
+    ``stellarPopulationSpectra_``, in which case it is passed here disassociated.
+    !!}
+    use :: Abundances_Structure, only : abundances
+    implicit none
+    class           (nodePropertyExtractorSED     ), intent(inout)          :: self
+    class           (stellarPopulationSpectraClass), intent(in   ), pointer :: stellarPopulationSpectra_
+    type            (abundances                   ), intent(in   )          :: abundancesStellar
+    double precision                               , intent(in   )          :: age                      , wavelength
+    !$GLC attributes unused :: self
+
+    luminosity=stellarPopulationSpectra_%luminosity(abundancesStellar,age,wavelength)
+    return
+  end function sedLuminositySpectral
 
   function sedHistoryHashedDescriptor(self,node,indexOutput,starFormationHistory,redshiftIndependent)
     !!{RST
@@ -1282,7 +1317,8 @@ contains
     write (parameterLabel,'(e17.10)') self%toleranceRelative
     !$omp end critical(gfortranInternalIO)
     call descriptor%addParameter('toleranceRelative',trim(adjustl(parameterLabel)))
-    call self%stellarPopulationSpectra_             %descriptor(descriptor)
+    if (associated(self%stellarPopulationSpectra_))                    &
+         & call self%stellarPopulationSpectra_  %descriptor(descriptor)
     call self%stellarPopulationSpectraPostprocessor_%descriptor(descriptor)
     call self%starFormationHistory_                 %descriptor(descriptor)
     call self%outputTimes_                          %descriptor(descriptor)

@@ -41,13 +41,12 @@ Implements a star formation histories class which records star formation split b
      A star formation histories class which records star formation split by metallicity.
      !!}
      private
-     class           (outputTimesClass), pointer                   :: outputTimes_            => null()
+     class           (outputTimesClass), pointer                   :: outputTimes_       => null()
      integer                                                       :: countMetallicities
-     double precision                                              :: timeStep                         , timeStepFine          , &
-          &                                                           timeFine                         , metallicityMaximum    , &
-          &                                                           metallicityMinimum               , massScaleAbsolute
-     double precision                  , allocatable, dimension(:) :: metallicityTable                 , metallicityBoundaries_
-     logical                                                       :: metallicityTableWritten
+     double precision                                              :: timeStep                    , timeStepFine          , &
+          &                                                           timeFine                    , metallicityMaximum    , &
+          &                                                           metallicityMinimum          , massScaleAbsolute
+     double precision                  , allocatable, dimension(:) :: metallicityTable            , metallicityBoundaries_
    contains
      !![
      <methods docformat="rst">
@@ -251,7 +250,6 @@ contains
        end select
        self%metallicityBoundaries_=self%metallicityTable(1:countMetallicities)
     end if
-    self%metallicityTableWritten=.false.
     return
   end function metallicitySplitConstructorInternal
 
@@ -581,10 +579,10 @@ contains
     type (history                             ), intent(in   ) :: starFormationHistory, rangeHistory
     !$GLC attributes unused :: self
 
-    if (.not.starFormationHistory%exists())                                             &
-         & call Error_Report(                                                           &
-         &                   'no star formation history has been created in spheroid'// &
-         &                   {introspection:location}                                   &
+    if (.not.starFormationHistory%exists())                                 &
+         & call Error_Report(                                               &
+         &                   'no star formation history has been created'// &
+         &                   {introspection:location}                       &
          &                  )
    rangeIsSufficient= rangeHistory%time(                      1) >= starFormationHistory%time(                              1) &
         &            .and.                                                                                                     &

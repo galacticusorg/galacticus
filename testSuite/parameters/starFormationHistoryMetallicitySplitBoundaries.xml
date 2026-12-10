@@ -124,7 +124,6 @@
   <starFormationHistory value="metallicitySplit">
     <timeStep value="0.05"/>
     <timeStepFine value="0.001"/>
-    <timeStep value="0.1"/>
     <!-- Metallicity bin boundaries are specified explicitly here. They match the logarithmically-spaced boundaries
          which "countMetallicities=20" spanning metallicities of 1.0e-4 to 1.0e1 generates, so that this model gives
          results identical to those of the "countMetallicities" case. -->

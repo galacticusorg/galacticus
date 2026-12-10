@@ -367,7 +367,7 @@ contains
             velocityDispersionSquareNFW=+velocityDispersionSquareNFW                        &
                  &                      -gravitationalConstant_                             &
                  &                      *(                                                  &
-                 &                        -massDistributionEmbedding%massSolitionTransition &
+                 &                        -massDistributionEmbedding%massSolitonTransition  &
                  &                        +massDistributionEmbedding%massNFWTransition      &
                  &                       )                                                  &
                  &                      /  massDistributionEmbedding%radiusScale            &
@@ -382,7 +382,7 @@ contains
             velocityDispersionSquareNFW=+velocityDispersionSquareNFW                        &
                  &                      +gravitationalConstant_                             &
                  &                      *(                                                  &
-                 &                        -massDistributionEmbedding%massSolitionTransition &
+                 &                        -massDistributionEmbedding%massSolitonTransition  &
                  &                        +massDistributionEmbedding%massNFWTransition      &
                  &                       )                                                  &
                  &                      /  massDistributionEmbedding%radiusScale            &

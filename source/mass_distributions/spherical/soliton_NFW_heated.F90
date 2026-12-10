@@ -17,9 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Andrew Benson, Claude.
-
-  !+    Contributions to this file made by: Yu Zhao
+!+    Contributions to this file made by: Yu Zhao, Andrew Benson, Claude.
 
   !!{RST
   Implementation of a heated soliton+NFW mass distribution class.
@@ -37,8 +35,8 @@
      A mass distribution class for fuzzy dark matter halos :cite:p:`schive_understanding_2014` consisting of soliton core for small radii, transitioning to a heated :term:`NFW` profile at larger radii.
      !!}
      private
-     double precision                                 :: densitySolitonCentral             , radiusCore            , &
-          &                                              radiusSoliton                     , massSolitionTransition, &
+     double precision                                 :: densitySolitonCentral             , radiusCore           , &
+          &                                              radiusSoliton                     , massSolitonTransition, &
           &                                              massNFWTransition
      class           (massDistributionClass), pointer :: massDistributionSoliton_ => null()
      class           (massDistributionClass), pointer :: massDistributionHeated_  => null()
@@ -109,9 +107,9 @@ contains
     </inputParameter>
     <inputParameter docformat="rst">
       <name>dimensionless</name>
-      <defaultValue>.true.</defaultValue>
+      <defaultValue>.false.</defaultValue>
       <description>
-      If true the NFW profile is considered to be dimensionless.
+      If true the heated soliton-NFW profile is considered to be dimensionless.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -216,7 +214,7 @@ contains
         !!]
      end select
      ! Determine the masses of soliton profiles at the soliton radius.
-     self%massSolitionTransition=+self%massDistributionSoliton_%massEnclosedBySphere(self%radiusSoliton)
+     self%massSolitonTransition =+self%massDistributionSoliton_%massEnclosedBySphere(self%radiusSoliton)
      self%massNFWTransition     =+self%massDistributionHeated_ %massEnclosedBySphere(self%radiusSoliton)
      return
   end function massDistributionSolitonNFWHeatedConstructorInternal
@@ -285,7 +283,7 @@ contains
     else
         mass=+self%massDistributionHeated_ %massEnclosedBySphere(radius) &
            & -self%massNFWTransition                                     &
-           & +self%massSolitionTransition
+           & +self%massSolitonTransition
     end if
     return
   end function solitonNFWHeatedMassEnclosedBySphere
@@ -329,11 +327,11 @@ contains
           call Error_Report('either mass or massFractional must be supplied'  //{introspection:location})
        end if
     end if
-    if (mass < +self%massSolitionTransition) then
+    if (mass < +self%massSolitonTransition) then
         radius    =+self%massDistributionSoliton_%radiusEnclosingMass(mass      )
     else
         massHeated=+mass                              &
-           &       -self%massSolitionTransition       &
+           &       -self%massSolitonTransition        &
            &       +self%massNFWTransition
         radius    =+self%massDistributionHeated_% radiusEnclosingMass(massHeated)
     end if
