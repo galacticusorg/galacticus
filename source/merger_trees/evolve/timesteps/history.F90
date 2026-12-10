@@ -317,7 +317,7 @@ contains
     class           (nodeComponentBasic           )               , pointer :: basic
     class           (nodeComponentDisk            )               , pointer :: disk
     class           (nodeComponentSpheroid        )               , pointer :: spheroid
-    class           (massDistributionClass        )               , pointer :: massDistributionHotHalo_    , massDistributionGaseous_        , &
+    class           (massDistributionClass        )               , pointer :: massDistributionCGMHot_     , massDistributionGaseous_        , &
          &                                                                     massDistributionStellarDisk_, massDistributionStellarSpheroid_, &
          &                                                                     massDistributionStellar_
     integer         (c_size_t                     )                         :: timeIndex
@@ -372,13 +372,13 @@ contains
        <objectDestructor name="massDistributionStellarSpheroid_"/>
        !!]
        ! Hot gas density.
-       massDistributionHotHalo_                                 =>    node                            %massDistribution      (componentType=componentTypeCGMHot                           )
-       massHotGas                                               =  +  massDistributionHotHalo_        %massTotal             (                                                            )
+       massDistributionCGMHot_                                  =>    node                            %massDistribution      (componentType=componentTypeCGMHot                           )
+       massHotGas                                               =  +  massDistributionCGMHot_         %massTotal             (                                                            )
        self%densityHotHaloGas                       (timeIndex) =  +  self                            %densityHotHaloGas     (timeIndex                                                   ) &
             &                                                      +                                   massHotGas                                                                           &
             &                                                      *  tree                            %volumeWeight
        !![
-       <objectDestructor name="massDistributionHotHalo_"/>
+       <objectDestructor name="massDistributionCGMHot_"/>
        !!]
        ! Galactic gas density.
        massDistributionGaseous_                                 =>    node                            %massDistribution      (                                    massType=massTypeGaseous)

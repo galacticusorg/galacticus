@@ -228,7 +228,7 @@ contains
     return
   end subroutine standardDestructor
 
-  subroutine standardRateAccretion(self,blackHole,rateMassAccretionSpheroid,rateMassAccretionHotHalo,rateMassAccretionNuclearStarCluster)
+  subroutine standardRateAccretion(self,blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
     !!{RST
     Compute the accretion rate onto a black hole.
     !!}
@@ -245,21 +245,21 @@ contains
     implicit none
     class           (blackHoleAccretionRateStandard), intent(inout) :: self
     class           (nodeComponentBlackHole        ), intent(inout) :: blackHole
-    double precision                                , intent(  out) :: rateMassAccretionSpheroid                ,rateMassAccretionHotHalo             , &
+    double precision                                , intent(  out) :: rateMassAccretionSpheroid                ,rateMassAccretionCGM                 , &
          &                                                             rateMassAccretionNuclearStarCluster
     type            (treeNode                      ), pointer       :: node
     class           (nodeComponentSpheroid         ), pointer       :: spheroid
     class           (nodeComponentCGM              ), pointer       :: CGM
     class           (nodeComponentNSC              ), pointer       :: nuclearStarCluster
-    class           (massDistributionClass         ), pointer       :: massDistributionSpheroid_                , massDistributionHotHalo_            , &
-         &                                                             massDistributionColdHalo_                , massDistributionNuclearStarCluster_
+    class           (massDistributionClass         ), pointer       :: massDistributionSpheroid_                , massDistributionCGMHot_             , &
+         &                                                             massDistributionCGMCold_                 , massDistributionNuclearStarCluster_
     class           (kinematicsDistributionClass   ), pointer       :: kinematicsDistribution_
     type            (coordinateSpherical           )                :: coordinates
     ! Lowest gas density to consider when computing accretion rates onto black hole (in units of M☉/Mpc³).
     double precision                                , parameter     :: densityGasMinimum                  =1.0d0
     double precision                                                :: radiusAccretion                          , rateAccretionMaximum                , &
          &                                                             massBlackHole                            , densityGas                          , &
-         &                                                             temperatureHotHalo                       , fractionHotMode                     , &
+         &                                                             temperatureCGMHot                        , fractionHotMode                     , &
          &                                                             lengthJeans                              , fractionColdMode                    , &
          &                                                             velocityRelative                         , rateAccretionTotal                  , &
          &                                                             rateAccretionLimited                     , fractionLimited
@@ -351,13 +351,13 @@ contains
        ! Get the CGM component.
        CGM => node%CGM()
        ! Get halo gas temperature.
-       massDistributionHotHalo_ => node                    %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
-       kinematicsDistribution_  => massDistributionHotHalo_%kinematicsDistribution(                                                       )
+       massDistributionCGMHot_ => node                     %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
+       kinematicsDistribution_  => massDistributionCGMHot_%kinematicsDistribution(                                                        )
        coordinates              =  [0.0d0,0.0d0,0.0d0]
-       temperatureHotHalo       =  kinematicsDistribution_%temperature(coordinates)
+       temperatureCGMHot        =  kinematicsDistribution_%temperature(coordinates)
        ! Get the accretion radius. This must include the relative velocity, as the flux form of the accretion rate used below
        ! equals the Bondi-Hoyle-Lyttleton rate only when evaluated at the Bondi-Hoyle-Lyttleton radius, G M/(c_s²+v²).
-       radiusAccretion=Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,temperatureHotHalo,velocityRelative)
+       radiusAccretion=Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,temperatureCGMHot,velocityRelative)
        radiusAccretion=min(radiusAccretion,CGM%outerRadius())
        ! Set the position.
        coordinates=[radiusAccretion,0.0d0,0.0d0]
@@ -381,22 +381,22 @@ contains
        end select
        ! Get density of gas at the galactic center - scaled by the fraction in the hot accretion mode.
        densityGas                   =  +fractionHotMode                                                                  &
-            &                          *massDistributionHotHalo_%density          (coordinates                         )
+            &                          *massDistributionCGMHot_%density           (coordinates                         )
        if (self%coldModeTracked.and.fractionColdMode > 0.0d0) then
-          massDistributionColdHalo_ =>  node                     %massDistribution(componentTypeCGMCold,massTypeGaseous)
+          massDistributionCGMCold_ =>   node                     %massDistribution(componentTypeCGMCold,massTypeGaseous)
           densityGas                =  +densityGas                                                                       &
             &                          +fractionColdMode                                                                 &
-            &                          *massDistributionColdHalo_%density         (coordinates                         )
+            &                          *massDistributionCGMCold_%density          (coordinates                         )
           !![
-          <objectDestructor name="massDistributionColdHalo_"/>
+          <objectDestructor name="massDistributionCGMCold_"/>
           !!]
        end if
        ! Check if we have a non-zero gas density.
        if (densityGas > densityGasMinimum) then
           ! Compute the accretion rate.
-          rateMassAccretionHotHalo=max(                                                                                                                     &
+          rateMassAccretionCGM=max(                                                                                                                         &
                &                       +self%bondiHoyleAccretionEnhancementCGM                                                                              &
-               &                       *Bondi_Hoyle_Lyttleton_Accretion_Rate(massBlackHole,densityGas,velocityRelative,temperatureHotHalo,radiusAccretion), &
+               &                       *Bondi_Hoyle_Lyttleton_Accretion_Rate(massBlackHole,densityGas,velocityRelative,temperatureCGMHot ,radiusAccretion), &
                &                       +0.0d0                                                                                                               &
                &                      )
           ! Limit the accretion rate to the total mass of the CGM, divided by the sound crossing time.
@@ -404,20 +404,20 @@ contains
                &                   +CGM%mass()                                   &
                &                   /(                                            &
                &                     +CGM%outerRadius()                          &
-               &                     /Ideal_Gas_Sound_Speed(temperatureHotHalo)  &
+               &                     /Ideal_Gas_Sound_Speed(temperatureCGMHot)   &
                &                     *MpcPerKmPerSToGyr                          &
                &                    )                                          , &
                &                   +0.0d0                                        &
                &                  )
-          rateMassAccretionHotHalo=min(rateMassAccretionHotHalo,rateAccretionMaximum)
+          rateMassAccretionCGM=min(rateMassAccretionCGM,rateAccretionMaximum)
        else
           ! No gas density, so zero accretion rate.
-          rateMassAccretionHotHalo=0.0d0
+          rateMassAccretionCGM=0.0d0
        end if
        ! Limit the total accretion rate to the Eddington limit, with the radiative efficiency evaluated at the limited total
        ! rate. Each component is scaled down by the same factor, so that the components keep their proportions.
        rateAccretionTotal=+rateMassAccretionSpheroid           &
-            &             +rateMassAccretionHotHalo            &
+            &             +rateMassAccretionCGM                &
             &             +rateMassAccretionNuclearStarCluster
        if (rateAccretionTotal > 0.0d0) then
           rateAccretionLimited=self%rateEddingtonLimited(blackHole,rateAccretionTotal)
@@ -426,7 +426,7 @@ contains
                   &                              /rateAccretionTotal
              rateMassAccretionSpheroid          =+rateMassAccretionSpheroid           &
                   &                              *fractionLimited
-             rateMassAccretionHotHalo           =+rateMassAccretionHotHalo            &
+             rateMassAccretionCGM               =+rateMassAccretionCGM                &
                   &                              *fractionLimited
              rateMassAccretionNuclearStarCluster=+rateMassAccretionNuclearStarCluster &
                   &                              *fractionLimited
@@ -434,13 +434,13 @@ contains
        end if
        !![
        <objectDestructor name="massDistributionSpheroid_"          />
-       <objectDestructor name="massDistributionHotHalo_"           />
+       <objectDestructor name="massDistributionCGMHot_"            />
        <objectDestructor name="massDistributionNuclearStarCluster_"/>
        <objectDestructor name="kinematicsDistribution_"            />
        !!]
     else
        rateMassAccretionSpheroid          =0.0d0
-       rateMassAccretionHotHalo           =0.0d0
+       rateMassAccretionCGM               =0.0d0
        rateMassAccretionNuclearStarCluster=0.0d0
     end if
     return

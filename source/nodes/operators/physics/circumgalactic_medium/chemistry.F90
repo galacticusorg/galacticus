@@ -332,13 +332,13 @@ contains
     integer                                   , intent(in   )            :: propertyType
     class           (nodeComponentCGM        )               , pointer   :: CGM
     class           (massDistributionClass   )               , pointer   :: massDistribution_
-    double precision                                         , parameter :: massHotHaloTiny        =1.0d-6
+    double precision                                         , parameter :: massCGMHotTiny         =1.0d-6
     type            (chemicalAbundances      ), save                     :: chemicalDensitiesRates        , chemicalMassesRates, &
          &                                                                  chemicalDensities
     !$omp threadprivate(chemicalDensities,chemicalDensitiesRates,chemicalMassesRates)
     double precision                                                     :: temperature                   , lengthColumn       , &
          &                                                                  massToDensityConversion       , radiusOuter        , &
-         &                                                                  factorBoostColumn             , massHotHalo        , &
+         &                                                                  factorBoostColumn             , massCGMHot         , &
          &                                                                  factorClumping
 
     ! Return instantly if no chemicals are tracked.
@@ -350,8 +350,8 @@ contains
     ! Get the CGM component.
     CGM => node%CGM()
     ! Compute the column length through the halo (in cm).
-    massHotHalo=CGM%mass()
-    if (massHotHalo > massHotHaloTiny) then
+    massCGMHot=CGM%mass()
+    if (massCGMHot > massCGMHotTiny) then
        massDistribution_ =>  node             %massDistribution     (componentTypeCGMHot,massTypeGaseous)
        radiusOuter       =  +CGM              %outerRadius          (                                )
        factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter               ) &
@@ -359,7 +359,7 @@ contains
             &               *Pi                                                                        &
             &               *radiusOuter  **2                                                          &
             &               /3.0d0                                                                     &
-            &               /massHotHalo
+            &               /massCGMHot
        lengthColumn      =  +radiusOuter                                                               &
             &               *megaParsec                                                                &
             &               /centi
@@ -368,7 +368,7 @@ contains
             &               /3.0d0                                                                     &
             &               *Pi                                                                        &
             &               *radiusOuter**3                                                            &
-            &               /massHotHalo**2
+            &               /massCGMHot**2
        !![
        <objectDestructor name="massDistribution_"/>
        !!]          

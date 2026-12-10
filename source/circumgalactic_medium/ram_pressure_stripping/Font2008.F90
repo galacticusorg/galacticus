@@ -324,17 +324,17 @@ contains
     double precision                     , intent(in   ) :: radius
     type            (coordinateSpherical)                :: coordinates
     double precision                                     :: massEnclosed  , forceBindingGravitational, &
-         &                                                  densityHotHalo
+         &                                                  densityCGMHot
 
     ! Get the CGM mass distribution.
     coordinates              =  [radius,0.0d0,0.0d0]
-    densityHotHalo           =  massDistributionGas__%density(coordinates)
-    if (densityHotHalo > 0.0d0) then
+    densityCGMHot            =  massDistributionGas__%density(coordinates)
+    if (densityCGMHot > 0.0d0) then
        massEnclosed             =+massDistribution__%massEnclosedBySphere(radius)
        forceBindingGravitational=+self_%formFactor               &
             &                    *gravitationalConstant_internal &
             &                    *massEnclosed                   &
-            &                    *densityHotHalo                 &
+            &                    *densityCGMHot                  &
             &                    /radius
     else
        forceBindingGravitational=0.0d0

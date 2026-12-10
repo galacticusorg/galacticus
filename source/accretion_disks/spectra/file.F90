@@ -192,14 +192,14 @@ contains
     type            (treeNode                ), intent(inout)  :: node
     double precision                          , intent(in   )  :: wavelength
     class           (nodeComponentBlackHole  ), pointer        :: blackHole
-    double precision                                           :: rateAccretionSpheroid, rateAccretionHotHalo           , &
+    double precision                                           :: rateAccretionSpheroid, rateAccretionCGM               , &
          &                                                        rateAccretion        , rateAccretionNuclearStarCluster, &
          &                                                        efficiencyRadiative
 
     blackHole => node%blackHole()
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionHotHalo,rateAccretionNuclearStarCluster)
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
     rateAccretion      =+                    rateAccretionSpheroid                                                         &
-         &              +                    rateAccretionHotHalo                                                          &
+         &              +                    rateAccretionCGM                                                              &
          &              +                    rateAccretionNuclearStarCluster
     efficiencyRadiative=self%accretionDisks_%efficiencyRadiative  (blackHole,rateAccretion                               )
     fileSpectrumNode   =self                %spectrum             (          rateAccretion,efficiencyRadiative,wavelength)

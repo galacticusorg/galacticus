@@ -166,7 +166,7 @@ contains
     double precision                         , parameter     :: velocityWind         =1.0d4
     double precision                         , parameter     :: temperatureISM       =1.0d4
     class           (nodeComponentSpheroid  ), pointer       :: spheroid
-    double precision                                         :: rateAccretionSpheroid                , rateAccretionHotHalo, &
+    double precision                                         :: rateAccretionSpheroid                , rateAccretionCGM    , &
          &                                                      rateAccretionNuclearStarCluster      , rateAccretion       , &
          &                                                      pressureWind                         , pressureISM         , &
          &                                                      fractionWindCoupled                  , massGasSpheroid     , &
@@ -174,9 +174,9 @@ contains
          &                                                      efficiencyWind
     
     ! Find the accretion rate and wind production efficiency.
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionHotHalo,rateAccretionNuclearStarCluster)
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
     rateAccretion =+     rateAccretionSpheroid           &
-         &         +     rateAccretionHotHalo            &
+         &         +     rateAccretionCGM                &
          &         +     rateAccretionNuclearStarCluster
     efficiencyWind=+self%efficiencyWind
     ! Apply any scaling of the wind production efficiency with the radiative efficiency of the accretion disk.

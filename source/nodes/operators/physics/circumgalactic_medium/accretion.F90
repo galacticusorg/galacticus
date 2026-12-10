@@ -157,7 +157,7 @@ contains
     class           (nodeComponentCGM        )               , pointer :: CGM
     class           (nodeComponentSpin       )               , pointer :: spin
     class           (nodeEvent               )               , pointer :: event
-    double precision                                                   :: massHotHalo    , massFailedHotHalo, &
+    double precision                                                   :: massCGMHot     , massUnaccreted   , &
          &                                                                angularMomentum
 
     ! If this is not a branch tip, then return immediately.
@@ -176,20 +176,20 @@ contains
        event => event%next
     end do
     ! Get the mass of hot gas accreted and the mass that failed to accrete.
-    massHotHalo      =self%accretionHalo_%accretedMass      (node,accretionModeHot  )
-    massFailedHotHalo=self%accretionHalo_%failedAccretedMass(node,accretionModeTotal)
+    massCGMHot       =self%accretionHalo_%accretedMass      (node,accretionModeHot  )
+    massUnaccreted=self%accretionHalo_%failedAccretedMass(node,accretionModeTotal)
     ! If either is non-zero, then create a CGM component and add these masses to it.
-    if (massHotHalo > 0.0d0 .or. massFailedHotHalo > 0.0d0) then
+    if (massCGMHot > 0.0d0 .or. massUnaccreted > 0.0d0) then
        CGM   => node%CGM  (autoCreate=.true.)
        basic => node%basic(                 )
        spin  => node%spin (                 )
        ! Compute the initial angular momentum.
        angularMomentum=+spin %angularMomentum() &
-            &          *      massHotHalo       &
+            &          *      massCGMHot        &
             &          /basic%mass           ()
        ! Set the other initial properties.
-       call        CGM%                massSet(                          massHotHalo                                   )
-       call        CGM%      unaccretedMassSet(                          massFailedHotHalo                             )
+       call        CGM%                massSet(                          massCGMHot                                    )
+       call        CGM%      unaccretedMassSet(                          massUnaccreted                                )
        if (CGM%     angularMomentumIsSettable()) &
             & call CGM%     angularMomentumSet(                          angularMomentum                               )
        call        CGM%          abundancesSet(self%accretionHalo_%      accretedMassMetals   (node,accretionModeHot  ))

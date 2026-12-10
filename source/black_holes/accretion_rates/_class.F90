@@ -44,7 +44,7 @@ module Black_Hole_Accretion_Rates
     <type>void</type>
     <pass>yes</pass>
     <argument>class           (nodeComponentBlackHole), intent(inout) :: blackHole                                                                               </argument>
-    <argument>double precision                        , intent(  out) :: rateMassAccretionSpheroid, rateMassAccretionHotHalo, rateMassAccretionNuclearStarCluster</argument>
+    <argument>double precision                        , intent(  out) :: rateMassAccretionSpheroid, rateMassAccretionCGM, rateMassAccretionNuclearStarCluster</argument>
    </method>
   </functionClass>
   !!]

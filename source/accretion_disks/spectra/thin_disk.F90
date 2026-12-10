@@ -377,7 +377,7 @@ contains
     type            (treeNode                    ), intent(inout) :: node
     double precision                              , intent(in   ) :: wavelength
     class           (nodeComponentBlackHole      ), pointer       :: blackHole
-    double precision                                              :: rateAccretionSpheroid          , rateAccretionHotHalo , &
+    double precision                                              :: rateAccretionSpheroid          , rateAccretionCGM     , &
          &                                                           rateAccretionNuclearStarCluster, rateAccretion        , &
          &                                                           efficiencyRadiative            , luminosityBolometric , &
          &                                                           massBlackHole                  , spinBlackHole        , &
@@ -388,9 +388,9 @@ contains
     spectrum  =  0.0d0
     blackHole => node%blackHole()
     ! Get the total accretion rate onto this black hole.
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionHotHalo,rateAccretionNuclearStarCluster)
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
     rateAccretion=+rateAccretionSpheroid           &
-         &         +rateAccretionHotHalo            &
+         &         +rateAccretionCGM                &
          &         +rateAccretionNuclearStarCluster
     ! Return zero for non-positive accretion rates.
     if (rateAccretion <= 0.0d0) return

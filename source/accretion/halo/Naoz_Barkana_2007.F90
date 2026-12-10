@@ -128,7 +128,7 @@
   ! toward zero it passes through denormal values - masses of order 10⁻³⁰⁶ M☉ have been observed here - at which dividing the
   ! metal mass by it overflows, and the floating point overflow trap fires. Treating such a halo as empty gives the same answer
   ! to any accuracy which means anything, since the fraction is immediately multiplied by that same negligible mass again.
-  double precision, parameter :: massHotHaloMinimum   =  1.0d-30
+  double precision, parameter :: massCGMHotMinimum    =  1.0d-30
 
 contains
 
@@ -773,7 +773,7 @@ contains
        if (rateMassCorrection > 0.0d0) then
           ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of chemicals in the
           ! hot-mode CGM.
-          if (CGM%mass() > massHotHaloMinimum) then
+          if (CGM%mass() > massCGMHotMinimum) then
              fractionChemicals= CGM%chemicals() &
                   &            /CGM%mass     ()
           else

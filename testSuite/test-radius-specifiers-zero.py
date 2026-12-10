@@ -198,17 +198,17 @@ check(
 # where the core radius, r_c, is 0.3 of the virial radius here (see `circumgalacticMediumCoreRadius`
 # above), and the virial radius is reported as the second radius of the `densityProfile` extractor.
 with h5py.File(fileName, "r") as model:
-    massHotHalo, radiusOuterHotHalo = [], []
+    massCGM, radiusOuterCGM = [], []
     for output in sorted(model["Outputs"].keys()):
         nodes = model["Outputs"][output]["nodeData"]
-        massHotHalo       .append(nodes["CGMMass"       ][:])
-        radiusOuterHotHalo.append(nodes["CGMOuterRadius"][:])
-    massHotHalo        = np.concatenate(massHotHalo       )
-    radiusOuterHotHalo = np.concatenate(radiusOuterHotHalo)
+        massCGM           .append(nodes["CGMMass"       ][:])
+        radiusOuterCGM.append(nodes["CGMOuterRadius"][:])
+    massCGM            = np.concatenate(massCGM           )
+    radiusOuterCGM = np.concatenate(radiusOuterCGM)
 radiusCore = 0.3*radiiDensity[:, 1]
-x          = radiusOuterHotHalo/radiusCore
+x          = radiusOuterCGM/radiusCore
 densityProjectedAnalytic = (
-    massHotHalo*np.arctan(x)/(2.0*np.pi*radiusCore**2*(x-np.arctan(x)))
+    massCGM*np.arctan(x)/(2.0*np.pi*radiusCore**2*(x-np.arctan(x)))
 )
 check(
     np.all(np.abs(densityProjectedAnalytic[inCore]/densityProjectedCentral[inCore]-1.0) < 1.0e-2),

@@ -86,10 +86,10 @@
 
   ! Objects used in the ODE functions.
   class           (circumgalacticMediumRamPressureHistoryVirialOrbit), pointer :: self_
-  class           (massDistributionClass                            ), pointer :: massDistributionHost_     , massDistributionHotHalo_, &
+  class           (massDistributionClass                            ), pointer :: massDistributionHost_     , massDistributionCGMHot_ , &
        &                                                                          massDistributionSatellite_
   double precision                                                ::              massBoundSatellite_       , timescaleDynamicalHost_
-  !$omp threadprivate(self_,massDistributionHost_,massDistributionHotHalo_,massDistributionSatellite_,massBoundSatellite_,timescaleDynamicalHost_)
+  !$omp threadprivate(self_,massDistributionHost_,massDistributionCGMHot_,massDistributionSatellite_,massBoundSatellite_,timescaleDynamicalHost_)
 
   ! Indices of the variables in the ODE system.
   integer, parameter :: indexPosition=1, indexVelocity=3, indexTimeIntegrated=5, indexMaximum=6, countVariables=6
@@ -251,7 +251,7 @@ contains
     ! Get the mass distributions needed in the ODE functions.
     self_                      => self
     massDistributionHost_      => nodeHost                      %massDistribution  (                                )
-    massDistributionHotHalo_   => nodeHost                      %massDistribution  (componentTypeCGMHot,massTypeGaseous)
+    massDistributionCGMHot_    => nodeHost                      %massDistribution  (componentTypeCGMHot,massTypeGaseous)
     massDistributionSatellite_ => node                          %massDistribution  (                                )
     massBoundSatellite_        =  satellite                     %boundMass         (                                )
     timescaleDynamicalHost_    =  self     %darkMatterHaloScale_%timescaleDynamical(nodeHost                        )
@@ -292,7 +292,7 @@ contains
     self%forceTimeIntegratedPrevious=variables(indexTimeIntegrated)
     !![
     <objectDestructor name="massDistributionHost_"     />
-    <objectDestructor name="massDistributionHotHalo_"  />
+    <objectDestructor name="massDistributionCGMHot_"   />
     <objectDestructor name="massDistributionSatellite_"/>
     !!]
     return
@@ -394,7 +394,7 @@ contains
     type            (coordinateSpherical)                              :: coordinates
 
     coordinates           =[sqrt(sum(variables(indexPosition:indexPosition+1)**2)),0.0d0,0.0d0]
-    virialOrbitRamPressure=+massDistributionHotHalo_%density(coordinates)    &
+    virialOrbitRamPressure=+massDistributionCGMHot_%density(coordinates)     &
          &                 *sum(variables(indexVelocity:indexVelocity+1)**2)
     return
   end function virialOrbitRamPressure
