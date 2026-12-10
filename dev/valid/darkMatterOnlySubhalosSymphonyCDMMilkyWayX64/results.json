@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "5e34b33767297682362354e3771100ad8ef2bfec",
-        "message": "Merge pull request #2074 from galacticusorg/rollup/2026-12-09\n\nchore(rollup): land #2052, #2059, #2061, #2063, #2064, #2065, #2066, #2067, #2068, #2069, #2070, #2071 and #2072\n",
-        "timestamp": "2026-12-10 01:05:45+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/5e34b33767297682362354e3771100ad8ef2bfec"
+        "id": "c88d5827abb91ccd2e392922db35b2c103bb6651",
+        "message": "Merge pull request #2084 from galacticusorg/rollup/2026-12-09\n\nchore(rollup): land #2075, #2076, #2077, #2078, #2079, #2080, #2081, #2082 and #2083\n",
+        "timestamp": "2026-12-10 15:08:35+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/c88d5827abb91ccd2e392922db35b2c103bb6651"
     },
     "results": [
         {
@@ -53,7 +53,7 @@ window.ANALYSES_DATA = {
                 "yDataset": [
                     1380.0070783632589,
                     609.375859617578,
-                    273.041666666686,
+                    273.04166666668607,
                     137.03124999999503,
                     66.78125000000104,
                     34.53124999999967,
@@ -61,9 +61,9 @@ window.ANALYSES_DATA = {
                     8.562499999999979,
                     4.489583333333339,
                     2.135416666666665,
-                    0.9583333333333333,
+                    0.9583333333333334,
                     0.5729166666666665,
-                    0.18749999999999997,
+                    0.1875,
                     0.08333333333333333,
                     0.010416666666666666,
                     0.0
@@ -134,7 +134,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Symphony (Nadler et al. 2023)",
                 "comment": "Analysis of subhalo radial distributions",
                 "description": "Subhalo radial distribution",
-                "logLikelihood": "-3.5428069273112763",
+                "logLikelihood": "-3.542806927311262",
                 "targetCountHosts": "1",
                 "type": "function1D",
                 "xDataset": "radiusFractional",
@@ -157,7 +157,7 @@ window.ANALYSES_DATA = {
                     0.7943282347242816
                 ],
                 "yDataset": [
-                    0.07291666666666667,
+                    0.07291666666666666,
                     0.42408701055548026,
                     2.6859614131727056,
                     10.301322845323927,
@@ -165,7 +165,7 @@ window.ANALYSES_DATA = {
                     144.55164717528646,
                     388.23299431003704,
                     803.1917856001651,
-                    1304.4434333928427,
+                    1304.4434333928425,
                     1634.1857617219905
                 ],
                 "yDatasetTarget": [
