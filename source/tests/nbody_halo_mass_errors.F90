@@ -40,10 +40,10 @@ program Test_NBody_Halo_Mass_Errors
   implicit none
   type            (cosmologyParametersSimple     ), pointer   :: cosmologyParameters_
   type            (cosmologyFunctionsMatterLambda), pointer   :: cosmologyFunctions_
-  type            (nbodyHaloMassErrorTrenti2010  ), pointer   :: nbodyHaloMassErrorA_ , nbodyHaloMassErrorB_
-  type            (inputParameters               )            :: descriptor           , descriptorMassError
-  type            (varying_string                )            :: hashA                , hashB
-  double precision                                , parameter :: massParticleTarget=1.234d8
+  type            (nbodyHaloMassErrorTrenti2010  ), pointer   :: nbodyHaloMassErrorA_        , nbodyHaloMassErrorB_
+  type            (inputParameters               )            :: descriptor                  , descriptorMassError
+  type            (varying_string                )            :: hashA                       , hashB
+  double precision                                , parameter :: massParticleTarget  =1.234d8
   double precision                                            :: massParticle
 
   call displayVerbositySet  (verbosityLevelStandard)
@@ -56,41 +56,41 @@ program Test_NBody_Halo_Mass_Errors
   !![
   <referenceConstruct object="cosmologyParameters_">
    <constructor>
-    cosmologyParametersSimple     (                                     &amp;
-     &amp;                         OmegaMatter         = 0.30d0       , &amp;
-     &amp;                         OmegaBaryon         = 0.04d0       , &amp;
-     &amp;                         OmegaDarkEnergy     = 0.70d0       , &amp;
-     &amp;                         temperatureCMB      = 2.78d0       , &amp;
-     &amp;                         HubbleConstant      =70.00d0         &amp;
+    cosmologyParametersSimple     (                                                  &amp;
+     &amp;                         OmegaMatter                = 0.30d0             , &amp;
+     &amp;                         OmegaBaryon                = 0.04d0             , &amp;
+     &amp;                         OmegaDarkEnergy            = 0.70d0             , &amp;
+     &amp;                         temperatureCMB             = 2.78d0             , &amp;
+     &amp;                         HubbleConstant             =70.00d0               &amp;
      &amp;                        )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="cosmologyFunctions_" >
    <constructor>
-    cosmologyFunctionsMatterLambda(                                     &amp;
-     &amp;                         cosmologyParameters_=cosmologyParameters_ &amp;
+    cosmologyFunctionsMatterLambda(                                                  &amp;
+     &amp;                         cosmologyParameters_       =cosmologyParameters_  &amp;
      &amp;                        )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="nbodyHaloMassErrorA_">
    <constructor>
-    nbodyHaloMassErrorTrenti2010  (                                              &amp;
-     &amp;                         massParticle               =massParticleTarget, &amp;
-     &amp;                         correlationNormalization   =0.5d0             , &amp;
-     &amp;                         correlationMassExponent    =1.0d0             , &amp;
-     &amp;                         correlationRedshiftExponent=1.0d0             , &amp;
-     &amp;                         cosmologyFunctions_        =cosmologyFunctions_ &amp;
+    nbodyHaloMassErrorTrenti2010  (                                                  &amp;
+     &amp;                         massParticle               =massParticleTarget  , &amp;
+     &amp;                         correlationNormalization   =0.5d0               , &amp;
+     &amp;                         correlationMassExponent    =1.0d0               , &amp;
+     &amp;                         correlationRedshiftExponent=1.0d0               , &amp;
+     &amp;                         cosmologyFunctions_        =cosmologyFunctions_   &amp;
      &amp;                        )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="nbodyHaloMassErrorB_">
    <constructor>
-    nbodyHaloMassErrorTrenti2010  (                                              &amp;
-     &amp;                         massParticle               =massParticleTarget, &amp;
-     &amp;                         correlationNormalization   =0.5d0             , &amp;
-     &amp;                         correlationMassExponent    =1.0d0             , &amp;
-     &amp;                         correlationRedshiftExponent=1.0d0             , &amp;
-     &amp;                         cosmologyFunctions_        =cosmologyFunctions_ &amp;
+    nbodyHaloMassErrorTrenti2010  (                                                  &amp;
+     &amp;                         massParticle               =massParticleTarget  , &amp;
+     &amp;                         correlationNormalization   =0.5d0               , &amp;
+     &amp;                         correlationMassExponent    =1.0d0               , &amp;
+     &amp;                         correlationRedshiftExponent=1.0d0               , &amp;
+     &amp;                         cosmologyFunctions_        =cosmologyFunctions_   &amp;
      &amp;                        )
    </constructor>
   </referenceConstruct>
