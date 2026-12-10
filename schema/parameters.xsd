@@ -4508,8 +4508,8 @@
        <xs:attribute name="value" use="optional">
         <xs:simpleType>
          <xs:restriction base="xs:string">
-          <xs:enumeration value="CGM"/>
           <xs:enumeration value="CGMCold"/>
+          <xs:enumeration value="CGMHot"/>
           <xs:enumeration value="all"/>
           <xs:enumeration value="blackHole"/>
           <xs:enumeration value="darkHalo"/>

@@ -174,7 +174,7 @@ contains
     use :: Mass_Distributions        , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
     use :: Error                     , only : Error_Report
-    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (coolingRadiusSimple        ), intent(inout)           :: self
     type            (treeNode                   ), intent(inout)           :: node
@@ -218,7 +218,7 @@ contains
           end if
           ! Get density and temperature  at the cooling radius, plus their gradients.
           coordinates             =  [coolingRadius,0.0d0,0.0d0]
-          massDistribution_       => node                   %massDistribution              (componentTypeCGM,massTypeGaseous)
+          massDistribution_       => node                   %massDistribution              (componentTypeCGMHot,massTypeGaseous)
           kinematicsDistribution_ => massDistribution_      %kinematicsDistribution        (                                )
           if (.not.associated(kinematicsDistribution_)) call Error_Report('the CGM mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
           density                 =  massDistribution_      %density                       (coordinates                     )
@@ -364,7 +364,7 @@ contains
     use :: Mass_Distributions        , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
     use :: Error                     , only : Error_Report
-    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     double precision                             , intent(in   ) :: radius
     double precision                                             :: coolingTime            , density, &
@@ -377,7 +377,7 @@ contains
    
     ! Compute density, temperature and abundances.
     coordinates             =   [radius,0.0d0,0.0d0]
-    massDistribution_       =>  node_                  %massDistribution      (componentTypeCGM,massTypeGaseous)
+    massDistribution_       =>  node_                  %massDistribution      (componentTypeCGMHot,massTypeGaseous)
     kinematicsDistribution_ =>  massDistribution_      %kinematicsDistribution(                                )
     if (.not.associated(kinematicsDistribution_)) call Error_Report('the CGM mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
     density                 =   massDistribution_      %density               (coordinates                     )

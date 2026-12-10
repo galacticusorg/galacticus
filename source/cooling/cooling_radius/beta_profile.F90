@@ -140,7 +140,7 @@ contains
     use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentCGM           , treeNode
     use :: Mass_Distributions           , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates                  , only : coordinateSpherical  , assignment(=)
-    use :: Galactic_Structure_Options   , only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options   , only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (coolingRadiusBetaProfile   ), intent(inout)           :: self
     type            (treeNode                   ), intent(inout)           :: node
@@ -172,7 +172,7 @@ contains
     ! Get the outer radius.
     outerRadius=CGM%outerRadius()
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeCGM,massTypeGaseous)
+    massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
     kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
     ! Get the temperature.
     coordinates             =  [outerRadius,0.0d0,0.0d0]

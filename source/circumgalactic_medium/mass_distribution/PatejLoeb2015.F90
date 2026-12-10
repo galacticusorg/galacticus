@@ -146,7 +146,7 @@ contains
     !!}
     use :: Mass_Distributions        , only : massDistributionPatejLoeb2015
     use :: Galacticus_Nodes          , only : nodeComponentCGM             , treeNode
-    use :: Galactic_Structure_Options, only : componentTypeCGM             , massTypeGaseous, weightByMass
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot          , massTypeGaseous, weightByMass
     implicit none
     class           (massDistributionClass                            ), pointer                 :: massDistribution_
     class           (circumgalacticMediumMassDistributionPatejLoeb2015), intent(inout)           :: self
@@ -191,7 +191,7 @@ contains
 	     &amp;                       radiusShock      =     radiusShock        , &amp;
              &amp;                       radiusOuter      =     radiusOuter        , &amp;
              &amp;                       massDistribution_=     massDistributionDMO, &amp;
-             &amp;                       componentType    =     componentTypeCGM   , &amp;
+             &amp;                       componentType    =     componentTypeCGMHot, &amp;
              &amp;                       massType         =     massTypeGaseous      &amp;
              &amp;                      )
 	 </constructor>

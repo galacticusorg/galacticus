@@ -246,7 +246,7 @@ contains
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Fraction_Conversion
     use :: Mass_Distributions               , only : massDistributionClass                , kinematicsDistributionClass, massDistributionZero
     use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
-    use :: Galactic_Structure_Options       , only : componentTypeCGM                     , massTypeGaseous
+    use :: Galactic_Structure_Options       , only : componentTypeCGMHot                  , massTypeGaseous
     use :: Interface_GSL                    , only : GSL_Failure
     implicit none
     class           (nodeOperatorCoolingEnergyRadiated), intent(inout) :: self
@@ -279,7 +279,7 @@ contains
        rate=coolingEnergyRadiatedRate(self,node)
        if (rate <= 0.0d0) return
        ! Find the density and temperature of the CGM gas at the outer radius.
-       massDistribution_       => node             %massDistribution      (componentType=componentTypeCGM,massType=massTypeGaseous)
+       massDistribution_       => node             %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
        kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                       )
        select type (massDistribution_)
        type is (massDistributionZero)

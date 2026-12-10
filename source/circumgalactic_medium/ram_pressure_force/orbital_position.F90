@@ -93,7 +93,7 @@ contains
     use :: Vectors                   , only : Vector_Magnitude
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
-    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (circumgalacticMediumRamPressureForceOrbitalPosition), intent(inout) :: self
     type            (treeNode                                           ), intent(inout) :: node
@@ -119,7 +119,7 @@ contains
     velocityOrbital      =  +Vector_Magnitude(satellite%velocity())
     ! Find the ram pressure force this orbital radius.
     coordinates          =  [radiusOrbital,0.0d0,0.0d0]
-    massDistribution_    =>  nodeHost         %massDistribution(componentTypeCGM,massTypeGaseous)
+    massDistribution_    =>  nodeHost         %massDistribution(componentTypeCGMHot,massTypeGaseous)
     orbitalPositionForce =  +massDistribution_%density         (coordinates                     )    &
          &                  *velocityOrbital                                                     **2
     !![

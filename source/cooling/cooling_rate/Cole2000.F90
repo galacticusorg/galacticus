@@ -127,7 +127,7 @@ contains
     use :: Numerical_Constants_Math  , only : Pi
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
-    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
     use :: Nodes_Formation_Node      , only : nodeFormationRequired
     implicit none
     class           (coolingRateCole2000  ), intent(inout) :: self
@@ -163,7 +163,7 @@ contains
     else
        ! Find the density at the infall radius.
        coordinates              =  [radiusInfall,0.0d0,0.0d0]
-       massDistribution_        => nodeFormation                         %massDistribution  (componentTypeCGM,massTypeGaseous)
+       massDistribution_        => nodeFormation                         %massDistribution  (componentTypeCGMHot,massTypeGaseous)
        densityInfall            =  massDistribution_                     %density           (coordinates                     )
        !![
        <objectDestructor name="massDistribution_"/>

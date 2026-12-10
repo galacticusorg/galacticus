@@ -202,7 +202,7 @@ contains
     use :: Error                     , only : Error_Report
     use :: Galacticus_Nodes          , only : nodeComponentBasic   , nodeComponentCGM, nodeComponentSpin, treeNode
     use :: Mass_Distributions        , only : massDistributionClass
-    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (coolingSpecificAngularMomentumConstantRotation), intent(inout) :: self
     type            (treeNode                                      ), intent(inout) :: node
@@ -247,7 +247,7 @@ contains
           !!]          
        case (angularMomentumSourceHotGas    %ID)
           CGM                   =>  node                                   %CGM                (                                                                                         )
-          massDistribution_     =>  node                                   %massDistribution   (componentType=componentTypeCGM,massType     =massTypeGaseous                             )
+          massDistribution_     =>  node                                   %massDistribution   (componentType=componentTypeCGMHot,massType  =massTypeGaseous                             )
           normalizationRotation =  +massDistribution_                      %densityRadialMoment(moment       =2.0d0           ,radiusMaximum=CGM                      %outerRadius (    )) &
                &                   /massDistribution_                      %densityRadialMoment(moment       =3.0d0           ,radiusMaximum=CGM                      %outerRadius (    ))
           !![
@@ -266,7 +266,7 @@ contains
        ! Return the computed value.
        if (self%useInteriorMean) then
           ! Find the specific angular momentum interior to the specified radius.
-          massDistribution_                       =>  node             %massDistribution               (componentType=componentTypeCGM,massType     =massTypeGaseous)
+          massDistribution_                       =>  node             %massDistribution               (componentType=componentTypeCGMHot,massType  =massTypeGaseous)
           constantRotationAngularMomentumSpecific =  +self             %angularMomentumSpecificPrevious                                                               &
                &                                     *massDistribution_%densityRadialMoment            (moment       =3.0d0           ,radiusMaximum=radius         ) &
                &                                     /massDistribution_%densityRadialMoment            (moment       =2.0d0           ,radiusMaximum=radius         )

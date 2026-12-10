@@ -114,7 +114,7 @@ contains
     use :: Satellite_Orbits          , only : Satellite_Orbit_Extremum_Phase_Space_Coordinates, extremumPericenter
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Coordinates               , only : coordinateSpherical                             , assignment(=)
-    use :: Galactic_Structure_Options, only : componentTypeCGM                                , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot                             , massTypeGaseous
     implicit none
     class           (circumgalacticMediumRamPressureForceFont2008), intent(inout) :: self
     type            (treeNode                                    ), intent(inout) :: node
@@ -135,7 +135,7 @@ contains
     call Satellite_Orbit_Extremum_Phase_Space_Coordinates(nodeHost,orbit,extremumPericenter,radiusOrbital,velocityOrbital,self%darkMatterHaloScale_)
     ! Find the ram pressure force at pericenter.
     coordinates       =  [radiusOrbital,0.0d0,0.0d0]
-    massDistribution_ =>  nodeHost         %massDistribution(componentTypeCGM,massTypeGaseous)
+    massDistribution_ =>  nodeHost         %massDistribution(componentTypeCGMHot,massTypeGaseous)
     font2008Force     =  +massDistribution_%density         (coordinates                     )    &
          &               *velocityOrbital                                                     **2
     !![

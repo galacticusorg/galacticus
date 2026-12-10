@@ -135,7 +135,7 @@ contains
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGM     , treeNode
     use :: Numerical_Constants_Math  , only : Pi
-    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
     use :: Mass_Distributions        , only : massDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
     implicit none
@@ -167,7 +167,7 @@ contains
     else
        ! Find the density at the cooling radius.  
        coordinates              =  [radiusInfall,0.0d0,0.0d0]
-       massDistribution_        => node                                  %massDistribution  (componentTypeCGM,massTypeGaseous)
+       massDistribution_        => node                                  %massDistribution  (componentTypeCGMHot,massTypeGaseous)
        densityCooling           =  massDistribution_                     %density           (coordinates                     )
        !![
        <objectDestructor name="massDistribution_"/>

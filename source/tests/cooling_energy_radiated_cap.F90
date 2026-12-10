@@ -60,7 +60,7 @@ program Test_Cooling_Energy_Radiated_Cap
   use :: Error                        , only : Error_Handler_Register
   use :: Events_Hooks                 , only : eventsHooksInitialize
   use :: Functions_Global_Utilities   , only : Functions_Global_Set
-  use :: Galactic_Structure_Options   , only : componentTypeCGM                       , massTypeGaseous
+  use :: Galactic_Structure_Options   , only : componentTypeCGMHot                    , massTypeGaseous
   use :: Galacticus_Nodes             , only : nodeClassHierarchyInitialize           , nodeComponentBasic               , &
        &                                       nodeComponentCGM                       , treeNode
   use :: IO_HDF5                      , only : ioHDF5AccessInitialize
@@ -163,7 +163,7 @@ program Test_Cooling_Energy_Radiated_Cap
      call CGM    %abundancesSet      (                zeroAbundances)
      ! Find the cooling time of the CGM gas at the outer radius directly.
      coordinates             =  [radiusOuter,0.0d0,0.0d0]
-     massDistribution_       => node                   %massDistribution      (componentTypeCGM,massTypeGaseous)
+     massDistribution_       => node                   %massDistribution      (componentTypeCGMHot,massTypeGaseous)
      kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                )
      density                 =  massDistribution_      %density               (coordinates                     )
      temperature             =  kinematicsDistribution_%temperature           (coordinates                     )

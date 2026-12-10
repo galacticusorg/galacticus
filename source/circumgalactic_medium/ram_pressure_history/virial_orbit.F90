@@ -204,8 +204,8 @@ contains
     Compute the history of the ram pressure force along the satellite's virial orbit, by integrating the orbit from the time of
     infall to the present time.
     !!}
-    use            :: Galactic_Structure_Options      , only : componentTypeCGM  , massTypeGaseous
-    use            :: Galacticus_Nodes                , only : nodeComponentBasic, nodeComponentSatellite
+    use            :: Galactic_Structure_Options      , only : componentTypeCGMHot, massTypeGaseous
+    use            :: Galacticus_Nodes                , only : nodeComponentBasic , nodeComponentSatellite
     use, intrinsic :: ISO_C_Binding                   , only : c_size_t
     use            :: Kepler_Orbits                   , only : keplerOrbit
     use            :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr
@@ -251,7 +251,7 @@ contains
     ! Get the mass distributions needed in the ODE functions.
     self_                      => self
     massDistributionHost_      => nodeHost                      %massDistribution  (                                )
-    massDistributionHotHalo_   => nodeHost                      %massDistribution  (componentTypeCGM,massTypeGaseous)
+    massDistributionHotHalo_   => nodeHost                      %massDistribution  (componentTypeCGMHot,massTypeGaseous)
     massDistributionSatellite_ => node                          %massDistribution  (                                )
     massBoundSatellite_        =  satellite                     %boundMass         (                                )
     timescaleDynamicalHost_    =  self     %darkMatterHaloScale_%timescaleDynamical(nodeHost                        )

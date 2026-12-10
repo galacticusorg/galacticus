@@ -323,7 +323,7 @@ contains
     use :: Numerical_Constants_Prefixes     , only : centi
     use :: Numerical_Constants_Math         , only : Pi
     use :: Mass_Distributions               , only : massDistributionClass
-    use :: Galactic_Structure_Options       , only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options       , only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (nodeOperatorCGMChemistry), intent(inout), target    :: self
     type            (treeNode                ), intent(inout), target    :: node
@@ -352,7 +352,7 @@ contains
     ! Compute the column length through the halo (in cm).
     massHotHalo=CGM%mass()
     if (massHotHalo > massHotHaloTiny) then
-       massDistribution_ =>  node             %massDistribution     (componentTypeCGM,massTypeGaseous)
+       massDistribution_ =>  node             %massDistribution     (componentTypeCGMHot,massTypeGaseous)
        radiusOuter       =  +CGM              %outerRadius          (                                )
        factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter               ) &
             &               *4.0d0                                                                     &

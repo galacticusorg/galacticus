@@ -167,7 +167,7 @@ contains
     use :: Root_Finder               , only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
     use :: String_Handling           , only : operator(//)
     use :: Functions_Global          , only : State_Retrieve_          , State_Store_                 , mergerTreeStateStore_        , State_Set_
-    use :: Galactic_Structure_Options, only : componentTypeAll         , massTypeAll                  , componentTypeCGM             , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeAll         , massTypeAll                  , componentTypeCGMHot          , massTypeGaseous
 
     implicit none
     class           (circumgalacticMediumRamPressureStrippingFont2008), intent(inout), target :: self
@@ -205,7 +205,7 @@ contains
        do attempt=1,2
           ! Get the CGM mass distributions.
           massDistribution__    => node%massDistribution(componentTypeAll,massTypeAll    )
-          massDistributionGas__ => node%massDistribution(componentTypeCGM,massTypeGaseous)
+          massDistributionGas__ => node%massDistribution(componentTypeCGMHot,massTypeGaseous)
           ! Get the ram pressure force due to the CGM.
           forceRamPressure      =  self%circumgalacticMediumRamPressureForce_%force(node)
           ! Find the radial range within which the ram pressure radius must lie.

@@ -49,7 +49,7 @@ contains
     use :: Cooling_Functions                 , only : coolingFunctionClass
     use :: Mass_Distributions                , only : massDistributionClass                  , kinematicsDistributionClass, massDistributionZero
     use :: Coordinates                       , only : coordinateSpherical                    , assignment(=)
-    use :: Galactic_Structure_Options        , only : componentTypeCGM                       , massTypeGaseous            , massTypeGalactic
+    use :: Galactic_Structure_Options        , only : componentTypeCGMHot                    , massTypeGaseous            , massTypeGalactic
     use :: Numerical_Constants_Astronomical  , only : megaParsec
     use :: Numerical_Constants_Prefixes      , only : centi
     use :: Numerical_Constants_Math          , only : Pi
@@ -91,7 +91,7 @@ contains
     !!]
     if (massNotional <= 0.0d0) return
     ! Compute the mean density and temperature of the CGM.
-    massDistribution_       => node             %massDistribution      (componentType=componentTypeCGM,massType=massTypeGaseous)
+    massDistribution_       => node             %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
     kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                       )
     select type (massDistribution_)
     type is (massDistributionZero)

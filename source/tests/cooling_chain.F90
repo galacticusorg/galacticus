@@ -92,7 +92,7 @@ program Test_Cooling_Chain
   use            :: Error                      , only : Error_Handler_Register
   use            :: Events_Hooks               , only : eventsHooksInitialize
   use            :: Functions_Global_Utilities , only : Functions_Global_Set
-  use            :: Galactic_Structure_Options , only : componentTypeCGM                   , massTypeGaseous
+  use            :: Galactic_Structure_Options , only : componentTypeCGMHot                , massTypeGaseous
   use            :: Galacticus_Nodes           , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , &
   &                                                     nodeComponentCGM                   , treeNode
   use            :: IO_HDF5                    , only : ioHDF5AccessInitialize
@@ -214,7 +214,7 @@ program Test_Cooling_Chain
      ! than any object constructed by this test.
      if (radiusCoolingComputed(i) > 0.0d0) then
         coordinates                =  [radiusCoolingComputed(i),0.0d0,0.0d0]
-        massDistribution_          => node             %massDistribution(componentTypeCGM,massTypeGaseous)
+        massDistribution_          => node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
         densityCoolingComputed  (i)=  massDistribution_%density         (coordinates                     )
         !![
         <objectDestructor name="massDistribution_"/>

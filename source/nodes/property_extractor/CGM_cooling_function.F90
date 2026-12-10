@@ -264,7 +264,7 @@ contains
     !!}
     use :: Abundances_Structure                , only : abundances
     use :: Chemical_Abundances_Structure       , only : chemicalAbundances
-    use :: Galactic_Structure_Options          , only : componentTypeCGM       , massTypeGaseous
+    use :: Galactic_Structure_Options          , only : componentTypeCGMHot    , massTypeGaseous
     use :: Galactic_Structure_Radii_Definitions, only : radiusResolver         , radiusUndefined
     use :: Galacticus_Nodes                    , only : nodeComponentBasic     , treeNode
     use :: Mass_Distributions                  , only : massDistributionClass  , kinematicsDistributionClass
@@ -314,7 +314,7 @@ contains
        end if
        ! Get density and temperature.
        coordinates       =  [radius,0.0d0,0.0d0]
-       massDistribution_ => node%massDistribution(componentTypeCGM,massTypeGaseous)
+       massDistribution_ => node%massDistribution(componentTypeCGMHot,massTypeGaseous)
        if     (                                                             &
             &   radius                                             <= 0.0d0 &
             &  .and.                                                        &

@@ -133,7 +133,7 @@ contains
     use :: Numerical_Constants_Prefixes    , only : kilo
     use :: Mass_Distributions              , only : massDistributionClass
     use :: Coordinates                     , only : coordinateSpherical , assignment(=)
-    use :: Galactic_Structure_Options      , only : componentTypeCGM    , massTypeGaseous
+    use :: Galactic_Structure_Options      , only : componentTypeCGMHot , massTypeGaseous
     implicit none
     class           (circumgalacticMediumRamPressureTimescaleAcceleration), intent(inout) :: self
     type            (treeNode                                            ), intent(inout) :: node
@@ -147,7 +147,7 @@ contains
          &                                                                                   forceRamPressure                    , surfaceDensityOuter
 
     ! Evaluate surface density and ram pressure force.
-    massDistribution_   =>  node                                   %massDistribution(componentTypeCGM,massTypeGaseous)
+    massDistribution_   =>  node                                   %massDistribution(componentTypeCGMHot,massTypeGaseous)
     CGM                 =>  node                                   %CGM             (                                )
     radiusOuter         =   CGM                                    %outerRadius     (                                )
     coordinates         =  [radiusOuter,0.0d0,0.0d0]

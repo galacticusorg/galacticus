@@ -129,7 +129,7 @@ contains
     Return the ``ricotti2000`` CGM mass distribution for the given ``node``.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGM, nodeComponentDarkMatterProfile
-    use :: Galactic_Structure_Options, only : componentTypeCGM, massTypeGaseous               , weightByMass
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot, massTypeGaseous            , weightByMass
     implicit none
     class           (massDistributionClass                          ), pointer                 :: massDistribution_
     class           (circumgalacticMediumMassDistributionRicotti2000), intent(inout)           :: self
@@ -197,7 +197,7 @@ contains
              &amp;                     mass                 =     mass            , &amp;
              &amp;                     radiusOuter          =     radiusOuter     , &amp;
              &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
-             &amp;                     componentType        =     componentTypeCGM, &amp;
+             &amp;                     componentType        =     componentTypeCGMHot, &amp;
              &amp;                     massType             =     massTypeGaseous   &amp;
              &amp;                    )
 	 </constructor>

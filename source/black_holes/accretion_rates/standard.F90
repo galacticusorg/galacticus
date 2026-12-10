@@ -233,7 +233,7 @@ contains
     Compute the accretion rate onto a black hole.
     !!}
     use :: Bondi_Hoyle_Lyttleton_Accretion , only : Bondi_Hoyle_Lyttleton_Accretion_Radius, Bondi_Hoyle_Lyttleton_Accretion_Rate
-    use :: Galactic_Structure_Options      , only : componentTypeCGMCold                  , componentTypeCGM                    , componentTypeSpheroid, componentTypeNuclearStarCluster, &
+    use :: Galactic_Structure_Options      , only : componentTypeCGMCold                  , componentTypeCGMHot                 , componentTypeSpheroid, componentTypeNuclearStarCluster, &
           &                                         coordinateSystemCylindrical           , massTypeGaseous
     use :: Galacticus_Nodes                , only : nodeComponentBlackHole                , nodeComponentCGM                    , nodeComponentSpheroid, nodeComponentNSC               , &
           &                                         treeNode
@@ -351,7 +351,7 @@ contains
        ! Get the CGM component.
        CGM => node%CGM()
        ! Get halo gas temperature.
-       massDistributionHotHalo_ => node                    %massDistribution      (componentType=componentTypeCGM,massType=massTypeGaseous)
+       massDistributionHotHalo_ => node                    %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
        kinematicsDistribution_  => massDistributionHotHalo_%kinematicsDistribution(                                                       )
        coordinates              =  [0.0d0,0.0d0,0.0d0]
        temperatureHotHalo       =  kinematicsDistribution_%temperature(coordinates)

@@ -1068,7 +1068,7 @@ contains
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGMStandard
     use :: Galactic_Structure_Options, only : enumerationWeightByType , enumerationComponentTypeType, enumerationMassTypeType , massTypeGaseous, &
-         &                                    componentTypeCGM
+         &                                    componentTypeCGMHot
     use :: Mass_Distributions        , only : massDistributionClass   , kinematicsDistributionClass , massDistributionMatches_
     implicit none
     class  (massDistributionClass       ), pointer                 :: massDistribution_
@@ -1080,7 +1080,7 @@ contains
     integer                              , intent(in   ), optional :: weightIndex
     !$GLC attributes unused :: weightIndex
 
-    if (massDistributionMatches_(componentTypeCGM,massTypeGaseous,componentType,massType)) then
+    if (massDistributionMatches_(componentTypeCGMHot,massTypeGaseous,componentType,massType)) then
        massDistribution_ => circumgalacticMediumMassDistribution_%get(self%hostNode,weightBy,weightIndex)
        if (associated(massDistribution_)) then
           kinematicsDistribution_ => circumgalacticMediumTemperatureProfile_%get(self%hostNode)

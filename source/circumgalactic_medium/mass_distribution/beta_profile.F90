@@ -153,7 +153,7 @@ contains
     Return the :math:`\beta`-profile CGM mass distribution for the given ``node``.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGM, treeNode
-    use :: Galactic_Structure_Options, only : componentTypeCGM, massTypeGaseous, weightByMass
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot, massTypeGaseous, weightByMass
     implicit none
     class           (massDistributionClass                          ), pointer                 :: massDistribution_
     class           (circumgalacticMediumMassDistributionBetaProfile), intent(inout)           :: self
@@ -212,7 +212,7 @@ contains
                 &amp;                     mass                 =     mass            , &amp;
                 &amp;                     radiusOuter          =     radiusOuter     , &amp;
                 &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
-                &amp;                     componentType        =     componentTypeCGM, &amp;
+                &amp;                     componentType        =     componentTypeCGMHot, &amp;
                 &amp;                     massType             =     massTypeGaseous   &amp;
                 &amp;                    )
 	    </constructor>
