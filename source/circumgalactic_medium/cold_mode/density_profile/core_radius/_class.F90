@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which provides a class that implements core radii for cored cold mode hot halo mass distributions.
+Contains a module which provides a class that implements core radii for cored cold mode CGM mass distributions.
 !!}
 
 module Circumgalactic_Medium_Cold_Mode_Density_Core_Radii
   !!{RST
-  Provides a module which provides a class that implements core radii for cored cold mode hot halo mass distributions.
+  Provides a module which provides a class that implements core radii for cored cold mode CGM mass distributions.
   !!}
   use :: Galacticus_Nodes, only : treeNode
   private
@@ -33,7 +33,7 @@ module Circumgalactic_Medium_Cold_Mode_Density_Core_Radii
    <name>circumgalacticMediumColdModeCoreRadius</name>
    <descriptiveName>Circumgalactic Medium Cold Mode Core Radii</descriptiveName>
    <description>
-   Class providing the core radius (in Mpc) for cored cold-mode hot halo density profiles. Analogous to the
+   Class providing the core radius (in Mpc) for cored cold-mode CGM density profiles. Analogous to the
    :galacticus-class:`circumgalacticMediumCoreRadiusClass` for the hot component, this sets the inner flattening radius for the
    cold-mode gas distribution. The core radius may be expressed, for example, as a fraction of a characteristic halo length scale
    (e.g. virial radius) and affects the central density and cooling rate of the cold-mode component.
@@ -41,7 +41,7 @@ module Circumgalactic_Medium_Cold_Mode_Density_Core_Radii
    <default>virialFraction</default>
    <method name="radius" >
     <description>
-    Return the core radius of the hot halo mass distribution.
+    Return the core radius of the CGM mass distribution.
     </description>
     <type>double precision</type>
     <pass>yes</pass>

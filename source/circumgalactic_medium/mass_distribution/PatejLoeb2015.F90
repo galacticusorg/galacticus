@@ -20,7 +20,7 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-An implementation of the hot halo mass distribution class which uses the model of :cite:t:`patej_simple_2015`.
+An implementation of the CGM mass distribution class which uses the model of :cite:t:`patej_simple_2015`.
 !!}
 
   use :: Dark_Matter_Halo_Scales , only : darkMatterHaloScaleClass
@@ -29,13 +29,13 @@ An implementation of the hot halo mass distribution class which uses the model o
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionPatejLoeb2015" docformat="rst">
    <description>
-   Provides an implementation of the hot halo mass distribution class using the circumgalactic medium model of :cite:t:`patej_simple_2015`, in which the gas density follows a power-law profile tied to the dark matter distribution. The density slope is controlled by ``[gamma]``, and the shock radius by ``[radiusShock]``.
+   Provides an implementation of the CGM mass distribution class using the circumgalactic medium model of :cite:t:`patej_simple_2015`, in which the gas density follows a power-law profile tied to the dark matter distribution. The density slope is controlled by ``[gamma]``, and the shock radius by ``[radiusShock]``.
    </description>
   </circumgalacticMediumMassDistribution>
   !!]
   type, extends(circumgalacticMediumMassDistributionClass) :: circumgalacticMediumMassDistributionPatejLoeb2015
      !!{RST
-     An implementation of the hot halo mass distribution class which uses the model of :cite:t:`patej_simple_2015`.
+     An implementation of the CGM mass distribution class which uses the model of :cite:t:`patej_simple_2015`.
      !!}
      private
      class           (darkMatterProfileDMOClass), pointer :: darkMatterProfileDMO_ => null()
@@ -48,7 +48,7 @@ An implementation of the hot halo mass distribution class which uses the model o
 
   interface circumgalacticMediumMassDistributionPatejLoeb2015
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumMassDistributionPatejLoeb2015` hot halo mass distribution class.
+     Constructors for the :galacticus-class:`circumgalacticMediumMassDistributionPatejLoeb2015` CGM mass distribution class.
      !!}
      module procedure patejLoeb2015ConstructorParameters
      module procedure patejLoeb2015ConstructorInternal
@@ -58,7 +58,7 @@ contains
 
   function patejLoeb2015ConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``patejLoeb2015`` hot halo mass distribution class.
+    Default constructor for the ``patejLoeb2015`` CGM mass distribution class.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -73,7 +73,7 @@ contains
       <name>gamma</name>
       <defaultValue>1.15d0</defaultValue>
       <description>
-      The parameter :math:`\Gamma` in the :cite:t:`patej_simple_2015` hot halo gas mass distribution model.
+      The parameter :math:`\Gamma` in the :cite:t:`patej_simple_2015` CGM gas mass distribution model.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -81,7 +81,7 @@ contains
       <name>radiusShock</name>
       <defaultValue>1.0d0</defaultValue>
       <description>
-      The shock radius, :math:`s`, (in units of the halo virial radius) in the :cite:t:`patej_simple_2015` hot halo gas mass distribution model.
+      The shock radius, :math:`s`, (in units of the halo virial radius) in the :cite:t:`patej_simple_2015` CGM gas mass distribution model.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -99,7 +99,7 @@ contains
 
   function patejLoeb2015ConstructorInternal(gamma,radiusShock,darkMatterProfileDMO_,darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionPatejLoeb2015` hot halo mass distribution class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionPatejLoeb2015` CGM mass distribution class.
     !!}
     implicit none
     type            (circumgalacticMediumMassDistributionPatejLoeb2015)                        :: self
@@ -128,7 +128,7 @@ contains
 
   subroutine patejLoeb2015Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionPatejLoeb2015` hot halo mass distribution class.
+    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionPatejLoeb2015` CGM mass distribution class.
     !!}
     implicit none
     type(circumgalacticMediumMassDistributionPatejLoeb2015), intent(inout) :: self
@@ -142,7 +142,7 @@ contains
 
   function patejLoeb2015Get(self,node,weightBy,weightIndex,untruncated) result(massDistribution_)
     !!{RST
-    Return the :cite:t:`patej_simple_2015` hot halo mass distribution for the given ``node``.
+    Return the :cite:t:`patej_simple_2015` CGM mass distribution for the given ``node``.
     !!}
     use :: Mass_Distributions        , only : massDistributionPatejLoeb2015
     use :: Galacticus_Nodes          , only : nodeComponentCGM             , treeNode
@@ -167,11 +167,11 @@ contains
     massDistribution_ => null()
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
-    ! Get properties of the hot halo.
+    ! Get properties of the CGM.
     CGM         => node%CGM        ()
     radiusOuter =  CGM %outerRadius()
     mass        =  CGM %mass       ()
-    ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
+    ! For an untruncated profile only the shape is required, so normalize an empty CGM to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
     if (radiusOuter <= 0.0d0 .or. mass <= 0.0d0) return

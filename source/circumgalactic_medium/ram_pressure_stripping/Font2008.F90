@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
   !!{RST
-  Implements a class for ram pressure stripping of hot halos based on the methods of :cite:t:`font_colours_2008`.
+  Implements a class for ram pressure stripping of the CGM based on the methods of :cite:t:`font_colours_2008`.
   !!}
 
   use :: Dark_Matter_Halo_Scales                  , only : darkMatterHaloScaleClass
@@ -30,7 +30,7 @@
   !![
   <circumgalacticMediumRamPressureStripping name="circumgalacticMediumRamPressureStrippingFont2008" docformat="rst">
    <description>
-   A hot halo ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`. Specifically, the radius, :math:`r_\mathrm{rp}`, is computed as the solution of
+   A CGM ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`. Specifically, the radius, :math:`r_\mathrm{rp}`, is computed as the solution of
 
    .. math::
 
@@ -38,7 +38,7 @@
       r_\mathrm{rp} } = \mathcal{F}_\mathrm{ram, hot, host},
 
    where :math:`M_\mathrm{satellite}(r)` is the total mass of the satellite within radius :math:`r`,
-   :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the hot halo (computed using the selected hot halo
+   :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the CGM (computed using the selected CGM
    ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`). The parameter
    :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
    </description>
@@ -46,7 +46,7 @@
   !!]
   type, extends(circumgalacticMediumRamPressureStrippingClass) :: circumgalacticMediumRamPressureStrippingFont2008
      !!{RST
-     Implementation of a hot halo ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`.
+     Implementation of a CGM ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`.
      !!}
      private
      class           (darkMatterHaloScaleClass                 ), pointer :: darkMatterHaloScale_                  => null()
@@ -63,7 +63,7 @@
 
   interface circumgalacticMediumRamPressureStrippingFont2008
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class.
      !!}
      module procedure font2008ConstructorParameters
      module procedure font2008ConstructorInternal
@@ -80,7 +80,7 @@ contains
 
   function font2008ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` hot halo ram pressure stripping class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -122,7 +122,7 @@ contains
 
   function font2008ConstructorInternal(formFactor,solverFailureIsFatal,darkMatterHaloScale_,circumgalacticMediumRamPressureForce_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class.
     !!}
     implicit none
     type            (circumgalacticMediumRamPressureStrippingFont2008)                        :: self
@@ -146,7 +146,7 @@ contains
 
   subroutine font2008Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class.
     !!}
     implicit none
     type(circumgalacticMediumRamPressureStrippingFont2008), intent(inout) :: self
@@ -160,7 +160,7 @@ contains
 
   double precision function font2008RadiusStripped(self,node)
     !!{RST
-    Return the ram pressure stripping radius due to the hot halo using the model of :cite:t:`font_colours_2008`.
+    Return the ram pressure stripping radius due to the CGM using the model of :cite:t:`font_colours_2008`.
     !!}
     use :: Display                   , only : displayMessage           , verbosityLevelSilent
     use :: Error                     , only : Error_Report             , errorStatusSuccess           , GSL_Error_Details
@@ -203,10 +203,10 @@ contains
        ! accretion flow profiles, and, by way of the gas density, `circumgalactic_medium/mass_distribution/cored/core_radius/growing.F90`.
        ! Retire this retry once those are pinned, and not before.
        do attempt=1,2
-          ! Get the hot halo mass distributions.
+          ! Get the CGM mass distributions.
           massDistribution__    => node%massDistribution(componentTypeAll,massTypeAll    )
           massDistributionGas__ => node%massDistribution(componentTypeCGM,massTypeGaseous)
-          ! Get the ram pressure force due to the hot halo.
+          ! Get the ram pressure force due to the CGM.
           forceRamPressure      =  self%circumgalacticMediumRamPressureForce_%force(node)
           ! Find the radial range within which the ram pressure radius must lie.
           radiusVirialRoot=font2008RadiusSolver(radiusVirial)
@@ -326,7 +326,7 @@ contains
     double precision                                     :: massEnclosed  , forceBindingGravitational, &
          &                                                  densityHotHalo
 
-    ! Get the hot halo mass distribution.
+    ! Get the CGM mass distribution.
     coordinates              =  [radius,0.0d0,0.0d0]
     densityHotHalo           =  massDistributionGas__%density(coordinates)
     if (densityHotHalo > 0.0d0) then

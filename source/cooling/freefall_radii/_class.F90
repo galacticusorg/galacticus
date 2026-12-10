@@ -36,7 +36,7 @@ module Freefall_Radii
    <name>freefallRadius</name>
    <descriptiveName>Freefall Radii</descriptiveName>
    <description>
-   Class providing models of the freefall radius (in Mpc) for gas in the hot halo surrounding a galaxy, defined as the radius from which gas would freefall to the center of the halo in the available time. Comparison of the freefall radius with the cooling radius determines the cooling regime: when :math:`r_\mathrm{cool} &lt; r_\mathrm{ff}` the gas is in the rapid-cooling (cold-flow) regime, whereas when :math:`r_\mathrm{cool} &gt; r_\mathrm{ff}` a quasi-static hot atmosphere forms and cooling proceeds more gradually.
+   Class providing models of the freefall radius (in Mpc) for gas in the CGM surrounding a galaxy, defined as the radius from which gas would freefall to the center of the halo in the available time. Comparison of the freefall radius with the cooling radius determines the cooling regime: when :math:`r_\mathrm{cool} &lt; r_\mathrm{ff}` the gas is in the rapid-cooling (cold-flow) regime, whereas when :math:`r_\mathrm{cool} &gt; r_\mathrm{ff}` a quasi-static hot atmosphere forms and cooling proceeds more gradually.
    </description>
    <default>darkMatterHalo</default>
    <method name="radius" >

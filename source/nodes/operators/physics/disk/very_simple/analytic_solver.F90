@@ -30,7 +30,7 @@
   !![
   <nodeOperator name="nodeOperatorDiskVerySimpleAnalyticSolver" docformat="rst">
    <description>
-   A node operator class that analytically integrates the evolution of satellite disks for the :galacticus-class:`nodeComponentDiskVerySimple` disk component. At the start of each ODE step the timescales for fuel depletion, star formation and outflow are computed; the disk gas and stellar masses (and optionally their abundances), together with the host hot halo's outflowed mass and abundances, are then provided as closed-form analytic solutions during the integration. Satellites that are too small to ever be of interest, and that will not merge before the present day, are pruned from the tree at this point.
+   A node operator class that analytically integrates the evolution of satellite disks for the :galacticus-class:`nodeComponentDiskVerySimple` disk component. At the start of each ODE step the timescales for fuel depletion, star formation and outflow are computed; the disk gas and stellar masses (and optionally their abundances), together with the host CGM's outflowed mass and abundances, are then provided as closed-form analytic solutions during the integration. Satellites that are too small to ever be of interest, and that will not merge before the present day, are pruned from the tree at this point.
    </description>
    <stateStorable>
     <!-- Not stored: abundancesGasInitial, abundancesStellarInitial, yieldMassEffective - working values, set for each node before
@@ -313,7 +313,7 @@ contains
 
   subroutine diskVerySimpleAnalyticSolverAnalytics(self,node)
     !!{RST
-    Mark the analytically-solvable properties of the disk and host hot halo.
+    Mark the analytically-solvable properties of the disk and host CGM.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentDisk, nodeComponentDiskVerySimple, nodeComponentCGM
     implicit none
@@ -336,7 +336,7 @@ contains
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! Hot halo does not exist - nothing to mark.
+       ! CGM does not exist - nothing to mark.
     class default
        call CGM%outflowedMassAnalytic()
        if (self%trackAbundances) call CGM%outflowedAbundancesAnalytic()
@@ -408,7 +408,7 @@ contains
     end select
     select type (CGM)
     type is (nodeComponentCGM)
-       ! Hot halo does not exist - nothing to set.
+       ! CGM does not exist - nothing to set.
     class default
        call CGM%outflowedMassSet(massOutflowed)
        if (self%trackAbundances) then

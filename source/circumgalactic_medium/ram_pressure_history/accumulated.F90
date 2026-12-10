@@ -20,14 +20,14 @@
   !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
-  Implements a hot halo ram pressure history class which returns the history accumulated by the
+  Implements a CGM ram pressure history class which returns the history accumulated by the
   :galacticus-class:`nodeOperatorRamPressureHistory` node operator.
   !!}
 
   !![
   <circumgalacticMediumRamPressureHistory name="circumgalacticMediumRamPressureHistoryAccumulated" docformat="rst">
    <description>
-   A hot halo ram pressure history class which returns the running maximum, :math:`P`, and time integral, :math:`I`, of the ram
+   A CGM ram pressure history class which returns the running maximum, :math:`P`, and time integral, :math:`I`, of the ram
    pressure accumulated along the satellite's orbit by the :galacticus-class:`nodeOperatorRamPressureHistory` node operator,
    which must be included in the model (and which itself requires a satellite component, such as the ``orbiting`` component,
    which tracks the satellite's position and velocity). Any decay of :math:`P` and :math:`I` is controlled by that operator.
@@ -36,7 +36,7 @@
   !!]
   type, extends(circumgalacticMediumRamPressureHistoryClass) :: circumgalacticMediumRamPressureHistoryAccumulated
      !!{RST
-     Implementation of a hot halo ram pressure history class which returns the history accumulated by the
+     Implementation of a CGM ram pressure history class which returns the history accumulated by the
      :galacticus-class:`nodeOperatorRamPressureHistory` node operator.
      !!}
      private
@@ -48,7 +48,7 @@
 
   interface circumgalacticMediumRamPressureHistoryAccumulated
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` hot halo ram pressure history class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` CGM ram pressure history class.
      !!}
      module procedure accumulatedConstructorParameters
      module procedure accumulatedConstructorInternal
@@ -58,7 +58,7 @@ contains
 
   function accumulatedConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` hot halo ram pressure history class which builds
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` CGM ram pressure history class which builds
     the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameters
@@ -75,7 +75,7 @@ contains
 
   function accumulatedConstructorInternal() result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` hot halo ram pressure history class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` CGM ram pressure history class.
     !!}
     implicit none
     type(circumgalacticMediumRamPressureHistoryAccumulated) :: self

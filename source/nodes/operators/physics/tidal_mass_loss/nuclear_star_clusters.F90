@@ -28,7 +28,7 @@
   !![
   <nodeOperator name="nodeOperatorTidalMassLossNuclearStarClusters" docformat="rst">
    <description>
-   Computes and applies gravitational tidal stripping of stellar and gaseous mass from the nuclear star clusters of satellite galaxies as they orbit within the host halo tidal field (see :galacticus-class:`tidalStripping`). Stripped gas is moved to the outflowing reservoir of the satellite's hot halo, while stripped stars are removed.
+   Computes and applies gravitational tidal stripping of stellar and gaseous mass from the nuclear star clusters of satellite galaxies as they orbit within the host halo tidal field (see :galacticus-class:`tidalStripping`). Stripped gas is moved to the outflowing reservoir of the satellite's CGM, while stripped stars are removed.
    The degree of tidal truncation of the nuclear star cluster, :math:`x=-\log f` where :math:`f` is the fraction of the mass of its untruncated mass distribution which it retains, is tracked in its ``tidalTruncation`` meta-property (see :galacticus-class:`galacticComponentTruncation`).
    </description>
   </nodeOperator>

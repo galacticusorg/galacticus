@@ -20,19 +20,19 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-A null implementation of the hot halo mass distribution class.
+A null implementation of the CGM mass distribution class.
 !!}
 
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionNull" docformat="rst">
    <description>
-   A hot halo mass distribution class that assumes no hot halo mass distribution. It is useful, for example, when performing dark matter-only calculations.
+   A CGM mass distribution class that assumes no CGM mass distribution. It is useful, for example, when performing dark matter-only calculations.
    </description>
   </circumgalacticMediumMassDistribution>
   !!]
   type, extends(circumgalacticMediumMassDistributionClass) :: circumgalacticMediumMassDistributionNull
      !!{RST
-     A null implementation of the hot halo mass distribution class.
+     A null implementation of the CGM mass distribution class.
      !!}
      private
    contains
@@ -41,7 +41,7 @@ A null implementation of the hot halo mass distribution class.
 
   interface circumgalacticMediumMassDistributionNull
      !!{RST
-     Constructors for the null hot halo mass distribution class.
+     Constructors for the null CGM mass distribution class.
      !!}
      module procedure nullConstructorParameters
   end interface circumgalacticMediumMassDistributionNull
@@ -50,7 +50,7 @@ contains
 
   function nullConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the null hot halo mass distribution class which builds the object from a parameter set.
+    Constructor for the null CGM mass distribution class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
@@ -66,7 +66,7 @@ contains
 
   function nullGet(self,node,weightBy,weightIndex,untruncated) result(massDistribution_)
     !!{RST
-    Return a null hot halo mass distribution.
+    Return a null CGM mass distribution.
     !!}
     implicit none
     class  (massDistributionClass                   ), pointer                 :: massDistribution_

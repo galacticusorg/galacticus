@@ -20,12 +20,12 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-Contains a module which implements the standard hot halo node component.
+Contains a module which implements the standard CGM node component.
 !!}
 
 module Node_Component_CGM_Standard
   !!{RST
-  Implements the standard hot halo node component.
+  Implements the standard CGM node component.
   !!}
   use :: Chemical_Reaction_Rates                                , only : chemicalReactionRateClass
   use :: Chemical_States                                        , only : chemicalStateClass
@@ -68,56 +68,56 @@ module Node_Component_CGM_Standard
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the CGM."/>
     </property>
     <property>
       <name>abundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the hot phase of the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the hot phase of the CGM."/>
     </property>
     <property>
       <name>chemicals</name>
       <type>chemicalAbundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of chemicals in the hot phase of the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of chemicals in the hot phase of the CGM."/>
     </property>
     <property>
       <name>angularMomentum</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of gas in the hot halo."/>
+      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of gas in the CGM."/>
     </property>
     <property>
       <name>outflowedMass</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of outflowed gas in the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of outflowed gas in the CGM."/>
     </property>
     <property>
       <name>outflowedAngularMomentum</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of outflowed gas in the hot halo."/>
+      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of outflowed gas in the CGM."/>
     </property>
     <property>
       <name>outflowedAbundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the outflowed phase of the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the outflowed phase of the CGM."/>
     </property>
     <property>
       <name>outflowedChemicals</name>
       <type>chemicalAbundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of chemicals in the outflowed phase of the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of chemicals in the outflowed phase of the CGM."/>
     </property>
     <property>
       <name>outflowingMass</name>
@@ -142,21 +142,21 @@ module Node_Component_CGM_Standard
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas that failed to accrete into the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas that failed to accrete into the CGM."/>
     </property>
     <property>
       <name>unaccretedAbundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" isNonNegative="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals that failed to accrete into the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals that failed to accrete into the CGM."/>
     </property>
     <property>
       <name>outerRadius</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isDeferred="get" isNonNegative="true" />
-      <output unitsInSI="megaParsec" unitsDescription="Mpc" unitsQuantity="Mpc" comment="Outer radius of the hot halo."/>
+      <output unitsInSI="megaParsec" unitsDescription="Mpc" unitsQuantity="Mpc" comment="Outer radius of the CGM."/>
     </property>
     <property>
       <name>strippedMass</name>
@@ -242,7 +242,7 @@ contains
   !!]
   subroutine Node_Component_CGM_Standard_Initialize(parameters)
     !!{RST
-    Initializes the standard hot halo component module.
+    Initializes the standard CGM component module.
     !!}
     use :: Abundances_Structure            , only : Abundances_Property_Count      , abundances
     use :: Chemical_Abundances_Structure   , only : Chemicals_Property_Count
@@ -273,7 +273,7 @@ contains
          <name>starveSatellites</name>
          <defaultValue>.false.</defaultValue>
          <description>
-         Specifies whether or not the hot halo should be removed ("starved") when a node becomes a satellite.
+         Specifies whether or not the CGM should be removed ("starved") when a node becomes a satellite.
          </description>
          <source>subParameters</source>
        </inputParameter>
@@ -284,7 +284,7 @@ contains
          <name>starveSatellitesOutflowed</name>
          <defaultValue>.false.</defaultValue>
          <description>
-         Specifies whether or not the outflowed hot halo should be removed ("starved") when a node becomes a satellite.
+         Specifies whether or not the outflowed CGM should be removed ("starved") when a node becomes a satellite.
          </description>
          <source>subParameters</source>
        </inputParameter>
@@ -303,13 +303,13 @@ contains
        !!]
 
        ! Determine whether negative angular momentum accretion rates onto the halo should be treated as positive for the purposes
-       ! of computing the hot halo angular momentum.
+       ! of computing the CGM angular momentum.
        !![
        <inputParameter docformat="rst">
          <name>angularMomentumAlwaysGrows</name>
          <defaultValue>.false.</defaultValue>
          <description>
-         Specifies whether or not negative rates of accretion of angular momentum into the hot halo will be treated as positive for the purposes of computing the hot halo angular momentum.
+         Specifies whether or not negative rates of accretion of angular momentum into the CGM will be treated as positive for the purposes of computing the CGM angular momentum.
          </description>
          <source>subParameters</source>
        </inputParameter>
@@ -332,9 +332,9 @@ contains
          <name>outerRadiusOverVirialRadiusMinimum</name>
          <defaultValue>0.1d0</defaultValue>
          <description>
-         The minimum outer radius of the hot halo, in units of the virial radius. Ram pressure stripping does not reduce the outer
+         The minimum outer radius of the CGM, in units of the virial radius. Ram pressure stripping does not reduce the outer
          radius below this limit. A non-zero limit is needed as, otherwise, the outer radius can become arbitrarily small
-         (including below the tolerance of the ODE solver) while the hot halo still contains gas, resulting in a point-like
+         (including below the tolerance of the ODE solver) while the CGM still contains gas, resulting in a point-like
          concentration of mass.
          </description>
          <minimum inclusive="false">0.0</minimum>
@@ -344,7 +344,7 @@ contains
        !!]
        ! Bind the outer radius get function.
        call CGM%                  outerRadiusFunction(Node_Component_CGM_Standard_Outer_Radius              )
-       ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
+       ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the CGM.
        call CGM%           outflowingMassRateFunction(Node_Component_CGM_Standard_Outflowing_Mass_Rate      )
        call CGM%outflowingAngularMomentumRateFunction(Node_Component_CGM_Standard_Outflowing_Ang_Mom_Rate   )
        call CGM%     outflowingAbundancesRateFunction(Node_Component_CGM_Standard_Outflowing_Abundances_Rate)
@@ -363,7 +363,7 @@ contains
   !!]
   subroutine Node_Component_CGM_Standard_Thread_Initialize(parameters)
     !!{RST
-    Initializes the tree node hot halo methods module.
+    Initializes the tree node CGM methods module.
     !!}
     use :: Events_Hooks    , only : haloFormationEvent      , postEvolveEvent, openMPThreadBindingAtLevel, dependencyRegEx, &
          &                          dependencyDirectionAfter
@@ -418,7 +418,7 @@ contains
   !!]
   subroutine Node_Component_CGM_Standard_Thread_Uninitialize()
     !!{RST
-    Uninitializes the tree node hot halo methods module.
+    Uninitializes the tree node CGM methods module.
     !!}
     use :: Events_Hooks    , only : haloFormationEvent , postEvolveEvent
     use :: Galacticus_Nodes, only : defaultCGMComponent
@@ -447,7 +447,7 @@ contains
 
   double precision function Node_Component_CGM_Standard_Outer_Radius(self)
     !!{RST
-    Return the outer radius in the standard hot halo. This is limited to lie between a minimum fraction of the virial radius, and
+    Return the outer radius in the standard CGM. This is limited to lie between a minimum fraction of the virial radius, and
     the virial radius itself.
     !!}
     use :: Galacticus_Nodes                , only : nodeComponentCGMStandard          , treeNode
@@ -497,15 +497,15 @@ contains
     CGM => node%CGM()
     select type (CGM)
     class is (nodeComponentCGMStandard)
-       ! Note that "status" is not set to failure for the outer radius as this change in state of the hot halo does not change any
+       ! Note that "status" is not set to failure for the outer radius as this change in state of the CGM does not change any
        ! calculation of differential evolution rates, as those see only the limited outer radius.
        if (CGM%       mass() < 0.0d0) then
-          ! A negative mass is an overshoot by some process removing gas from the hot halo. That process removes metals and
+          ! A negative mass is an overshoot by some process removing gas from the CGM. That process removes metals and
           ! chemicals along with the gas, in proportion to their content, so these overshoot together. Reset them to zero
           ! together - the overshoot is then replaced by gas of the composition of the gas which was removed, rather than by
-          ! metal-free gas, and no metals are left in a hot halo which contains no gas. Angular momentum is not necessarily
+          ! metal-free gas, and no metals are left in a CGM which contains no gas. Angular momentum is not necessarily
           ! removed in proportion (negative accretion removes it at the specific angular momentum of accreted gas, for example),
-          ! but is reset also, as any left in a hot halo containing no gas would be given to the next gas to arrive, with a
+          ! but is reset also, as any left in a CGM containing no gas would be given to the next gas to arrive, with a
           ! spurious specific angular momentum.
           call        CGM%           massSet(                 0.0d0)
           call        CGM%     abundancesSet(        zeroAbundances)
@@ -518,7 +518,7 @@ contains
        end if
        ! The stored value of the outer radius must be tested here, as the value returned by "outerRadius()" is already limited. If
        ! the stored value were left below the minimum then the outer radius could not increase in response to gas being returned to
-       ! the hot halo until the deficit had been made up.
+       ! the CGM until the deficit had been made up.
        radiusOuterMinimum=+outerRadiusOverVirialRadiusMinimum      &
             &             *darkMatterHaloScale_%radiusVirial(node)
        if (CGM%outerRadiusValue() < radiusOuterMinimum) then
@@ -555,7 +555,7 @@ contains
              call CGM%chemicalsSet(chemicalMasses)
           end if
           if (chemicalMasses%sumOver() > CGM%mass()) then
-             ! Ensure total mass of chemicals can not exceed the mass of the hot halo gas.
+             ! Ensure total mass of chemicals can not exceed the mass of the CGM gas.
              call chemicalMasses%scale(                          &
                   &                    +CGM           %mass   () &
                   &                    /chemicalMasses%sumOver() &
@@ -679,7 +679,7 @@ contains
           outflowedAbundances    =self%outflowedAbundances()/self%outflowedMass()
           ! Get the hydrogen mass fraction in outflowed gas.
           hydrogenByMass         =outflowedAbundances%hydrogenMassFraction()
-          ! Compute the temperature and density of material in the hot halo.
+          ! Compute the temperature and density of material in the CGM.
           temperature            =darkMatterHaloScale_%temperatureVirial(node)
           numberDensityHydrogen  =hydrogenByMass*self%outflowedMass()*massToDensityConversion/atomicMassHydrogen
           ! Set the radiation field.
@@ -769,7 +769,7 @@ contains
   !!]
   subroutine Node_Component_CGM_Standard_Pre_Evolve(node)
     !!{RST
-    Ensure the standard hot halo has been initialized.
+    Ensure the standard CGM has been initialized.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM, nodeComponentCGMStandard, treeNode, defaultCGMComponent
     implicit none
@@ -778,12 +778,12 @@ contains
 
     ! Check if we are the default method.
     if (.not.defaultCGMComponent%standardIsActive()) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
-    ! Check if a standard hot halo component exists.
+    ! Check if a standard CGM component exists.
     select type (CGM)
     class is (nodeComponentCGMStandard)
-       ! Initialize the hot halo.
+       ! Initialize the CGM.
        call Node_Component_CGM_Standard_Initializor(CGM)
     end select
     return
@@ -791,7 +791,7 @@ contains
 
   subroutine Node_Component_CGM_Standard_Mass_Sink(self,setValue,interrupt,interruptProcedure)
     !!{RST
-    Account for a sink of gaseous material in the standard hot halo hot gas.
+    Account for a sink of gaseous material in the standard CGM hot gas.
     !!}
     use :: Error           , only : Error_Report
     use :: Galacticus_Nodes, only : interruptTask, nodeComponentCGM, nodeComponentCGMStandard
@@ -804,7 +804,7 @@ contains
     select type (self)
     class is (nodeComponentCGMStandard)
        ! Trap cases where an attempt is made to add gas via this sink function.
-       if (setValue > 0.0d0) call Error_Report('attempt to add mass via sink in hot halo'//{introspection:location})
+       if (setValue > 0.0d0) call Error_Report('attempt to add mass via sink in CGM'//{introspection:location})
        ! Proportionally adjust the rates of all components of the hot gas reservoir.
        call Node_Component_CGM_Standard_Hot_Gas_All_Rate(self,setValue,interrupt,interruptProcedure)
     end select
@@ -861,7 +861,7 @@ contains
 
     ! Check if we are the default method.
     if (.not.defaultCGMComponent%standardIsActive()) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Ensure that it is of the standard class.
     select type (CGM)
@@ -894,7 +894,7 @@ contains
 
   subroutine Node_Component_CGM_Standard_Create(node)
     !!{RST
-    Creates a hot halo component for ``node``.
+    Creates a CGM component for ``node``.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM, nodeComponentCGMStandard, treeNode
     implicit none
@@ -913,7 +913,7 @@ contains
 
   subroutine Node_Component_CGM_Standard_Initializor(self,timeEnd)
     !!{RST
-    Initializes a standard hot halo component.
+    Initializes a standard CGM component.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGMStandard, treeNode
     implicit none
@@ -935,7 +935,7 @@ contains
 
   subroutine haloFormation(self,node)
     !!{RST
-    Updates the hot halo gas distribution at a formation event, if requested.
+    Updates the CGM gas distribution at a formation event, if requested.
     !!}
     use :: Abundances_Structure             , only : abundances                          , zeroAbundances
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances                  , zeroChemicalAbundances
@@ -958,13 +958,13 @@ contains
     ! Return immediately if return of outflowed gas on formation events is not requested.
     if (.not.outflowReturnOnFormation) return
 
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Ensure that it is of unspecified class.
     select type (CGM)
     class is (nodeComponentCGMStandard)
 
-       ! Compute mass of chemicals transferred to the hot halo.
+       ! Compute mass of chemicals transferred to the CGM.
        if (chemicalsCount > 0 .and. CGM%outflowedMass() > 0.0d0) then
           ! Compute coefficient in conversion of mass to density for this node.
           massToDensityConversion=Chemicals_Mass_To_Density_Conversion(CGM%outerRadius())/3.0d0
@@ -973,7 +973,7 @@ contains
                &              /CGM%outflowedMass      ()
           ! Get the hydrogen mass fraction in outflowed gas.
           hydrogenByMass=outflowedAbundances%hydrogenMassFraction()
-          ! Compute the temperature and density of material in the hot halo.
+          ! Compute the temperature and density of material in the CGM.
           temperature          =darkMatterHaloScale_%temperatureVirial(node)
           numberDensityHydrogen=hydrogenByMass*CGM%outflowedMass()*massToDensityConversion/atomicMassHydrogen
           ! Set the radiation field.
@@ -1064,7 +1064,7 @@ contains
 
   function Node_Component_CGM_Standard_Mass_Distribution(self,componentType,massType,weightBy,weightIndex) result(massDistribution_)
     !!{RST
-    Return the mass distribution associated with the hot halo.
+    Return the mass distribution associated with the CGM.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGMStandard
     use :: Galactic_Structure_Options, only : enumerationWeightByType , enumerationComponentTypeType, enumerationMassTypeType , massTypeGaseous, &

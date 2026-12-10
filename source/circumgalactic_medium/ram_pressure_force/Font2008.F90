@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
   !!{RST
-  Implements a model of ram pressure stripping of hot halos based on the methods of :cite:t:`font_colours_2008`.
+  Implements a model of ram pressure stripping of the CGM based on the methods of :cite:t:`font_colours_2008`.
   !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
@@ -26,19 +26,19 @@
   !![
   <circumgalacticMediumRamPressureForce name="circumgalacticMediumRamPressureForceFont2008" docformat="rst">
    <description>
-   A hot halo ram pressure force class which follows the model of :cite:t:`font_colours_2008`. Specifically, the ram pressure force is
+   A CGM ram pressure force class which follows the model of :cite:t:`font_colours_2008`. Specifically, the ram pressure force is
 
    .. math::
 
       \mathcal{F}_\mathrm{ram, hot, host} = \rho_\mathrm{hot, host}(r_\mathrm{peri}) v^2(r_\mathrm{peri}),
 
-   where :math:`\rho_\mathrm{hot, host}(r)` is the hot halo density profile of the node's host halo, :math:`v(r)` is the orbital velocity of the node in that host, and :math:`r_\mathrm{peri}` is the pericentric radius of the node's orbit.
+   where :math:`\rho_\mathrm{hot, host}(r)` is the CGM density profile of the node's host halo, :math:`v(r)` is the orbital velocity of the node in that host, and :math:`r_\mathrm{peri}` is the pericentric radius of the node's orbit.
    </description>
   </circumgalacticMediumRamPressureForce>
   !!]
   type, extends(circumgalacticMediumRamPressureForceClass) :: circumgalacticMediumRamPressureForceFont2008
      !!{RST
-     Implementation of a hot halo ram pressure force class which follows the model of :cite:t:`font_colours_2008`.
+     Implementation of a CGM ram pressure force class which follows the model of :cite:t:`font_colours_2008`.
      !!}
      private
      class(darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
@@ -49,7 +49,7 @@
 
   interface circumgalacticMediumRamPressureForceFont2008
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` hot halo ram pressure force class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` CGM ram pressure force class.
      !!}
      module procedure font2008ConstructorParameters
      module procedure font2008ConstructorInternal
@@ -59,7 +59,7 @@ contains
 
   function font2008ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` hot halo ram pressure force class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` CGM ram pressure force class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -80,7 +80,7 @@ contains
 
   function font2008ConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` hot halo ram pressure force class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` CGM ram pressure force class.
     !!}
     implicit none
     type (circumgalacticMediumRamPressureForceFont2008)                        :: self
@@ -94,7 +94,7 @@ contains
 
   subroutine font2008Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` hot halo ram pressure force class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` CGM ram pressure force class.
     !!}
     implicit none
     type(circumgalacticMediumRamPressureForceFont2008), intent(inout) :: self
@@ -107,7 +107,7 @@ contains
 
   double precision function font2008Force(self,node)
     !!{RST
-    Return a ram pressure force due to the hot halo using the model of :cite:t:`font_colours_2008`.
+    Return a ram pressure force due to the CGM using the model of :cite:t:`font_colours_2008`.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentSatellite                          , treeNode
     use :: Kepler_Orbits             , only : keplerOrbit

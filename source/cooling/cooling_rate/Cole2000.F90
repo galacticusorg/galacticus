@@ -36,9 +36,9 @@
       &amp; \hbox{ if } r_\mathrm{infall} &lt; r_\mathrm{hot, outer} \\ 0 &amp; \hbox{ if } r_\mathrm{infall} \ge r_\mathrm{hot,
       outer}, \end{array} \right.
 
-   where :math:`\rho(r)` is the density profile of the hot halo, and :math:`r_\mathrm{infall}` is the infall radius (see :galacticus-class:`coolingInfallRadius`).
+   where :math:`\rho(r)` is the density profile of the CGM, and :math:`r_\mathrm{infall}` is the infall radius (see :galacticus-class:`coolingInfallRadius`).
 
-   The density profile of the hot halo is that at the most recent formation event, but the time available for cooling continues to
+   The density profile of the CGM is that at the most recent formation event, but the time available for cooling continues to
    grow with the current time between formation events. This class can therefore not be used with
    :galacticus-class:`coolingTimeAvailableBensonBower2010`, whose time available for cooling is evolved, rather than computed from
    the time, and so would remain frozen at its value at formation.
@@ -150,7 +150,7 @@ contains
        cole2000Rate=0.0d0
        return
     end if
-    ! Get the outer radius of the hot halo.
+    ! Get the outer radius of the CGM.
     radiusOuter =CGMFormation%outerRadius()
     ! Get the infall radius. Following Cole et al. (2000), the density profile of the hot gas is that of the halo at its formation
     ! (so the formation node is used), but the time available for cooling continues to grow (so the time of the current node is

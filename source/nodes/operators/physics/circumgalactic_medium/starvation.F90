@@ -150,13 +150,13 @@ contains
     double precision                                           :: baryonicMassCurrent, baryonicMassMaximum, &
          &                                                        fractionRemove     , massCGMTotal
 
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
-       ! Find the parent node and its hot halo component.
+       ! Find the parent node and its CGM component.
        nodeParent => node      %parent
        CGMParent  => nodeParent%CGM   (autoCreate=.true.)
        ! Get the basic components.
@@ -270,7 +270,7 @@ contains
                &                                                zeroChemicalAbundances            &
                &                                        )
        end if
-       ! Check if the baryon fraction in the parent hot halo exceeds the universal value. If it does, mitigate this by moving
+       ! Check if the baryon fraction in the parent CGM exceeds the universal value. If it does, mitigate this by moving
        ! some of the mass to the failed accretion reservoir.
        if (self%fractionBaryonLimitInNodeMerger) then
           ! Get the default cosmology.
@@ -337,9 +337,9 @@ contains
     CGM => node%CGM(autoCreate=.true.)
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
-       ! Transfer any outflowed gas to the hot halo of the parent node.
+       ! Transfer any outflowed gas to the CGM of the parent node.
        nodeParent => node%parent
        do while (nodeParent%isSatellite())
           nodeParent => nodeParent%parent

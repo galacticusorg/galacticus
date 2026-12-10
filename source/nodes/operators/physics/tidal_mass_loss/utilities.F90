@@ -45,7 +45,7 @@ contains
   subroutine Tidal_Mass_Loss_Apply_{tidalcomponent¦label}(node,tidalStripping_,tidalTruncationID,ratioSpecificAngularMomentum,ratioSpecificAngularMomentumGas,truncationGasID)
     !!{RST
     Apply the rates of tidal mass loss from the {tidalcomponent¦name} of ``node``: gas is moved to the outflowed reservoir of the
-    hot halo, stellar mass is removed, and angular momentum is lost at the specific angular momentum of the stripped material
+    CGM, stellar mass is removed, and angular momentum is lost at the specific angular momentum of the stripped material
     (as given by ``tidalStripping_``, unless ``ratioSpecificAngularMomentum``, the specific angular momentum of the stripped
     material in units of the mean specific angular momentum of the {tidalcomponent¦name}, is given - if
     ``ratioSpecificAngularMomentumGas`` is also given it is the corresponding ratio for the stripped gas, and
@@ -92,7 +92,7 @@ contains
        ratioSpecificAngularMomentumGas_=ratioSpecificAngularMomentum_
     end if
     ! Transfer stripped material from the component.
-    !! Gas is moved to the hot halo component.
+    !! Gas is moved to the CGM component.
     CGM             => node%CGM()
     fractionGas     =  min(1.0d0,max(0.0d0,component%massGas()/(component%massGas()+component%massStellar())))
     fractionStellar =  1.0d0-fractionGas

@@ -26,18 +26,18 @@
   !![
   <massDistribution name="massDistributionEnzoHydrostatic" docformat="rst">
     <description>
-    A hot halo mass distribution class which adopts a spherically symmetric density profile for the hot halo motivated by the "hydrostatic" profile available in the :term:`ENZO` code. Specifically,
+    A CGM mass distribution class which adopts a spherically symmetric density profile for the CGM motivated by the "hydrostatic" profile available in the :term:`ENZO` code. Specifically,
 
     .. math::
 
-       \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1}(r) r^{-3} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}(r_\mathrm{core})
+       \rho_\mathrm{CGM}(r) \propto \left\{ \begin{array}{ll} T^{-1}(r) r^{-3} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}(r_\mathrm{core})
        r_\mathrm{core}^{-3} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
 
     (For a temperature :math:`T(r) = \mathrm{G} M(&lt;r) \mu m_\mathrm{H}/3 \mathrm{k}_\mathrm{B} r`, hydrostatic equilibrium
     gives :math:`\mathrm{d}\ln(\rho T)/\mathrm{d}\ln r = -3` for any :math:`M(r)`, so that :math:`\rho \propto T^{-1} r^{-3}`.)
     The core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
     :galacticus-class:`circumgalacticMediumCoreRadius`). The profile is normalized such that the current mass in the hot gas
-    profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO`
+    profile is contained within the outer radius of the CGM, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO`
     hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
     </description>
   </massDistribution>

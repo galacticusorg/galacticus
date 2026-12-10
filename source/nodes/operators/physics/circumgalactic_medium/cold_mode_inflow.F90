@@ -163,7 +163,7 @@ contains
          &                                                                     fractionLossAngularMomentum
     !$GLC attributes unused :: propertyType
 
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Compute the cold mode infall rate in this halo.
     rateMassInflow=self%coldModeInfallRate_%infallRate(node)

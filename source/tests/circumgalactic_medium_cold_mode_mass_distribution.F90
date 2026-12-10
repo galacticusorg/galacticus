@@ -18,14 +18,14 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a program which tests the mass distribution of the ``coldMode`` hot halo component.
+Contains a program which tests the mass distribution of the ``coldMode`` CGM component.
 !!}
 
 !+    Contributions to this file made by: Claude.
 
 program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   !!{RST
-  Tests the mass distribution returned by the ``coldMode`` hot halo component. When both the hot-mode and the cold-mode
+  Tests the mass distribution returned by the ``coldMode`` CGM component. When both the hot-mode and the cold-mode
   reservoirs hold gas, a request for the gaseous mass distribution of all components must return the composite of the two, so
   the mass enclosed within the outer radius (at which both distributions are truncated) must be the sum of the hot-mode and
   cold-mode masses. The mass enclosed at a smaller radius (where the two distributions differ, as their core radii differ) must
@@ -76,7 +76,7 @@ program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   ! Initialize the lock used to serialize access to the HDF5 library.
   call ioHDF5AccessInitialize()
   ! Begin unit tests.
-  call Unit_Tests_Begin_Group("Cold mode hot halo mass distribution")
+  call Unit_Tests_Begin_Group("Cold mode CGM mass distribution")
   ! Read in controlling parameters and initialize the node component hierarchy.
   parameterFile='testSuite/parameters/circumgalacticMediumColdModeMassDistribution.xml'
   parameters=inputParameters(parameterFile)
@@ -90,7 +90,7 @@ program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
   !!]
   time=cosmologyFunctions_%cosmicTime(1.0d0)
-  ! Build an isolated halo with both hot-mode and cold-mode gas in its hot halo, extending to half of the virial radius.
+  ! Build an isolated halo with both hot-mode and cold-mode gas in its CGM, extending to half of the virial radius.
   node  => treeNode()
   basic => node%basic(autoCreate=.true.)
   call basic%massSet            (massHalo)

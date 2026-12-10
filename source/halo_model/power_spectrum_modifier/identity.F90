@@ -45,7 +45,7 @@ contains
 
   function identityConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``identity`` hot halo outflow reincorporation class which takes a parameter set as input.
+    Default constructor for the ``identity`` CGM outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none

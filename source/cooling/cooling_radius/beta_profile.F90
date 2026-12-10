@@ -303,7 +303,7 @@ contains
        call self%coolingTimes(node,time,timeAvailable,outerRadius,coolingTimeZero,coolingTimeOuter)
        if (coolingTimeOuter-timeAvailable <= toleranceRelative*timeAvailable) then
           ! Cooling time available reaches the cooling time at the outer radius, return the outer radius. The time available for
-          ! cooling can be limited to the cooling time at the outer radius once the entire hot halo is able to cool (see the
+          ! cooling can be limited to the cooling time at the outer radius once the entire CGM is able to cool (see the
           ! "coolingEnergyRadiated" node operator), so the two are then equal up to rounding errors. Therefore, any difference
           ! within the tolerance is treated as the outer radius having been reached. Otherwise, if the cooling times at zero and
           ! outer radii are also equal (as they are when Compton cooling dominates, such that the cooling time is independent of

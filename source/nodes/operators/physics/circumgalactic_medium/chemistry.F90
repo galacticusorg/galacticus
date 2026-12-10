@@ -347,7 +347,7 @@ contains
     call self%computeState(node,temperature,chemicalDensities,massToDensityConversion)
     ! Return if unphysical.
     if (massToDensityConversion <= 0.0d0) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Compute the column length through the halo (in cm).
     massHotHalo=CGM%mass()

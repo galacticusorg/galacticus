@@ -18,19 +18,19 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo outflow stripping class which gives zero stripping.
+An implementation of the CGM outflow stripping class which gives zero stripping.
 !!}
 
   !![
   <circumgalacticMediumOutflowStripping name="circumgalacticMediumOutflowStrippingZero" docformat="rst">
    <description>
-   An implementation of the hot halo outflow stripping class which gives zero stripping.
+   An implementation of the CGM outflow stripping class which gives zero stripping.
    </description>
   </circumgalacticMediumOutflowStripping>
   !!]
   type, extends(circumgalacticMediumOutflowStrippingClass) :: circumgalacticMediumOutflowStrippingZero
      !!{RST
-     An implementation of the hot halo outflow stripping class which gives zero stripping.
+     An implementation of the CGM outflow stripping class which gives zero stripping.
      !!}
      private
    contains
@@ -40,7 +40,7 @@ An implementation of the hot halo outflow stripping class which gives zero strip
 
   interface circumgalacticMediumOutflowStrippingZero
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumOutflowStrippingZero` hot halo outflow stripping class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowStrippingZero` CGM outflow stripping class.
      !!}
      module procedure zeroConstructorParameters
   end interface circumgalacticMediumOutflowStrippingZero
@@ -49,7 +49,7 @@ contains
 
   function zeroConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``zero`` hot halo outflow stripping class which takes a parameter set as input.
+    Default constructor for the ``zero`` CGM outflow stripping class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
@@ -65,7 +65,7 @@ contains
 
   logical function zeroNeverStripped(self,node) result(neverStripped)
     !!{RST
-    Return true indicating that outflowing mass is never stripped in the hot halo.
+    Return true indicating that outflowing mass is never stripped in the CGM.
     !!}
     implicit none
     class(circumgalacticMediumOutflowStrippingZero), intent(inout) :: self
@@ -78,7 +78,7 @@ contains
 
   double precision function zeroFractionStripped(self,node) result(fractionStripped)
     !!{RST
-    Return the fraction of outflowing mass stripped in the hot halo.
+    Return the fraction of outflowing mass stripped in the CGM.
     !!}
     implicit none
     class(circumgalacticMediumOutflowStrippingZero), intent(inout) :: self

@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
+An implementation of the CGM outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
 !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
@@ -26,13 +26,13 @@ An implementation of the hot halo outflow reincorporation class in which reincor
   !![
   <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationHaloDynamicalTime" docformat="rst">
    <description>
-   An implementation of the hot halo outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
+   An implementation of the CGM outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
    </description>
   </circumgalacticMediumOutflowReincorporation>
   !!]
   type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationHaloDynamicalTime
      !!{RST
-     An implementation of the hot halo outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
+     An implementation of the CGM outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
      !!}
      private
      double precision                                    :: multiplier
@@ -44,7 +44,7 @@ An implementation of the hot halo outflow reincorporation class in which reincor
 
   interface circumgalacticMediumOutflowReincorporationHaloDynamicalTime
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHaloDynamicalTime` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHaloDynamicalTime` CGM outflow reincorporation class.
      !!}
      module procedure haloDynamicalTimeConstructorParameters
      module procedure haloDynamicalTimeConstructorInternal
@@ -54,7 +54,7 @@ contains
 
   function haloDynamicalTimeConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``haloDynamicalTime`` hot halo outflow reincorporation class which takes a parameter set as input.
+    Default constructor for the ``haloDynamicalTime`` CGM outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -84,7 +84,7 @@ contains
 
   function haloDynamicalTimeConstructorInternal(multiplier,darkMatterHaloScale_) result(self)
     !!{RST
-    Default constructor for the ``haloDynamicalTime`` hot halo outflow reincorporation class.
+    Default constructor for the ``haloDynamicalTime`` CGM outflow reincorporation class.
     !!}
     implicit none
     type            (circumgalacticMediumOutflowReincorporationHaloDynamicalTime)           :: self
@@ -99,7 +99,7 @@ contains
 
   subroutine haloDynamicalTimeDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHaloDynamicalTime` hot halo outflow reincorporation class.
+    Destructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHaloDynamicalTime` CGM outflow reincorporation class.
     !!}
     implicit none
     type(circumgalacticMediumOutflowReincorporationHaloDynamicalTime), intent(inout) :: self
@@ -112,7 +112,7 @@ contains
 
   double precision function haloDynamicalTimeRate(self,node)
     !!{RST
-    Return the rate of mass reincorporation for outflowed gas in the hot halo.
+    Return the rate of mass reincorporation for outflowed gas in the CGM.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM, treeNode
     implicit none

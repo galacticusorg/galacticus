@@ -228,7 +228,7 @@ contains
           angularMomentumSpecificMean =  +spin%angularMomentum     () &
                &                         /basic              %mass ()
        case (angularMomentumSourceHotGas    %ID)
-          ! Compute mean specific angular momentum from the hot halo component.
+          ! Compute mean specific angular momentum from the CGM component.
           CGM => node%CGM()
           angularMomentumSpecificMean=+CGM%angularMomentum() &
                &                      /CGM%mass           ()

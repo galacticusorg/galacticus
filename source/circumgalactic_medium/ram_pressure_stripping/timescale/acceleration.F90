@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
   !!{RST
-  Implements a class for the timescale of ram pressure stripping of hot halos in which the timescale is estimated from the ram pressure acceleration.
+  Implements a class for the timescale of ram pressure stripping of the CGM in which the timescale is estimated from the ram pressure acceleration.
   !!}
 
   use :: Dark_Matter_Halo_Scales                  , only : darkMatterHaloScaleClass
@@ -27,7 +27,7 @@
   !![
   <circumgalacticMediumRamPressureTimescale name="circumgalacticMediumRamPressureTimescaleAcceleration" docformat="rst">
    <description>
-   A hot halo ram pressure timescale class which computes the ram pressure stripping timescale from the acceleration imparted by
+   A CGM ram pressure timescale class which computes the ram pressure stripping timescale from the acceleration imparted by
    the ram pressure force. Following :cite:t:`roediger_ram_2007` this is approximated as:
 
    .. math::
@@ -35,8 +35,8 @@
       a_\mathrm{ram pressure} = P_\mathrm{ram pressure}/\Sigma,
 
    where :math:`P_\mathrm{ram pressure}` is the ram pressure force per unit area, and :math:`\Sigma` is the surface density of
-   gas. The associated timescale to accelerate gas over a distance :math:`r_\mathrm{outer}` (the current outer radius of the hot
-   halo) is then:
+   gas. The associated timescale to accelerate gas over a distance :math:`r_\mathrm{outer}` (the current outer radius of the
+   CGM) is then:
 
    .. math::
 
@@ -46,7 +46,7 @@
   !!]
   type, extends(circumgalacticMediumRamPressureTimescaleClass) :: circumgalacticMediumRamPressureTimescaleAcceleration
      !!{RST
-     Implementation of a hot halo ram pressure timescale class in which the timescale is estimated from the ram pressure acceleration.
+     Implementation of a CGM ram pressure timescale class in which the timescale is estimated from the ram pressure acceleration.
      !!}
      private
      class(darkMatterHaloScaleClass                 ), pointer :: darkMatterHaloScale_                  => null()
@@ -58,7 +58,7 @@
 
   interface circumgalacticMediumRamPressureTimescaleAcceleration
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleAcceleration` hot halo ram pressure timescale class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleAcceleration` CGM ram pressure timescale class.
      !!}
      module procedure accelerationConstructorParameters
      module procedure accelerationConstructorInternal
@@ -68,7 +68,7 @@ contains
 
   function accelerationConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleAcceleration` hot halo ram pressure timescale class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleAcceleration` CGM ram pressure timescale class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -92,7 +92,7 @@ contains
 
   function accelerationConstructorInternal(darkMatterHaloScale_,circumgalacticMediumRamPressureForce_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleAcceleration` hot halo ram pressure timescale class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleAcceleration` CGM ram pressure timescale class.
     !!}
     implicit none
     type (circumgalacticMediumRamPressureTimescaleAcceleration)                        :: self
@@ -107,7 +107,7 @@ contains
 
   subroutine accelerationDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleAcceleration` hot halo ram pressure timescale class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleAcceleration` CGM ram pressure timescale class.
     !!}
     implicit none
     type(circumgalacticMediumRamPressureTimescaleAcceleration), intent(inout) :: self
@@ -121,9 +121,9 @@ contains
 
   double precision function accelerationTimescale(self,node)
     !!{RST
-    Computes the hot halo ram pressure stripping timescale, based on the acceleration due to ram pressure forces. This timescale
+    Computes the CGM ram pressure stripping timescale, based on the acceleration due to ram pressure forces. This timescale
     is approximated as :cite:p:`roediger_ram_2007` :math:`\tau \approx \sqrt{2 r_\mathrm{outer} \Sigma_\mathrm{outer} / P_\mathrm{
-    ram}}`, where :math:`r_\mathrm{outer}` is the current outer radius of the hot halo, :math:`\Sigma_\mathrm{outer}` is the
+    ram}}`, where :math:`r_\mathrm{outer}` is the current outer radius of the CGM, :math:`\Sigma_\mathrm{outer}` is the
     surface density at that radius, and :math:`P_\mathrm{ram}` is the ram pressure force (per unit area). The surface density is
     approximated as :math:`\Sigma_\mathrm{outer} \approx r_\mathrm{outer} \rho_\mathrm{outer}`, where :math:`\rho_\mathrm{outer}`
     is the density at the outer radius.

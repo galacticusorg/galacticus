@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which provides a hot halo cold mode mass distribution class.
+Contains a module which provides a CGM cold mode mass distribution class.
 !!}
 
 module Circumgalactic_Medium_Cold_Mode_Mass_Distributions
   !!{RST
-  Provides an object which provides a hot halo cold mode mass distribution class.
+  Provides an object which provides a CGM cold mode mass distribution class.
   !!}
   use :: Galacticus_Nodes          , only : treeNode
   use :: Mass_Distributions        , only : massDistributionClass
@@ -35,12 +35,12 @@ module Circumgalactic_Medium_Cold_Mode_Mass_Distributions
    <name>circumgalacticMediumColdModeMassDistribution</name>
    <descriptiveName>Circumgalactic Medium Cold Mode Mass Distributions</descriptiveName>
    <description>
-   Class providing the radial mass distribution of cold-mode gas in the hot halo, returned as a :galacticus-class:`massDistributionClass` object. In massive halos at high redshift, a fraction of the infalling gas may remain in dense, cold filaments rather than shock-heating to the virial temperature. This class models the spatial distribution of that cold-mode component, which can be compared with the hot halo profile to determine the rate of cold-mode accretion onto the central galaxy.
+   Class providing the radial mass distribution of cold-mode gas in the CGM, returned as a :galacticus-class:`massDistributionClass` object. In massive halos at high redshift, a fraction of the infalling gas may remain in dense, cold filaments rather than shock-heating to the virial temperature. This class models the spatial distribution of that cold-mode component, which can be compared with the CGM profile to determine the rate of cold-mode accretion onto the central galaxy.
    </description>
    <default>betaProfile</default>
    <method name="get" >
     <description>
-    Return the mass distribution of the hot halo cold mode component.
+    Return the mass distribution of the CGM cold mode component.
     </description>
     <type>class(massDistributionClass)</type>
     <pass>yes</pass>

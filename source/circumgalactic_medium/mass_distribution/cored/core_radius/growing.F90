@@ -20,7 +20,7 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
-  An implementation of the hot halo mass distribution core radius class in which the core grows as the hot halo content is depleted.
+  An implementation of the CGM mass distribution core radius class in which the core grows as the CGM content is depleted.
   !!}
 
   use :: Cosmology_Parameters   , only : cosmologyParametersClass
@@ -31,13 +31,13 @@
   !![
   <circumgalacticMediumCoreRadius name="circumgalacticMediumCoreRadiusGrowing" docformat="rst">
    <description>
-   A hot halo mass distribution core radius class which implements a core radius equal to a fraction ``[coreRadiusOverScaleRadius]`` of the node's dark matter profile scale radius for nodes containing a mass of hot gas equal to the universal baryon fraction times their total mass. For nodes containing less hot gas mass, the core radius is expanded to maintain the same gas density at the virial radius, with a maximum core radius of ``[coreRadiusOverVirialRadiusMaximum]`` times the node's virial radius.
+   A CGM mass distribution core radius class which implements a core radius equal to a fraction ``[coreRadiusOverScaleRadius]`` of the node's dark matter profile scale radius for nodes containing a mass of hot gas equal to the universal baryon fraction times their total mass. For nodes containing less hot gas mass, the core radius is expanded to maintain the same gas density at the virial radius, with a maximum core radius of ``[coreRadiusOverVirialRadiusMaximum]`` times the node's virial radius.
    </description>
   </circumgalacticMediumCoreRadius>
   !!]
   type, extends(circumgalacticMediumCoreRadiusClass) :: circumgalacticMediumCoreRadiusGrowing
      !!{RST
-     An implementation of the hot halo mass distribution core radius class in which the core grows as the hot halo content is depleted.
+     An implementation of the CGM mass distribution core radius class in which the core grows as the CGM content is depleted.
      !!}
      private
      class           (cosmologyParametersClass), pointer     :: cosmologyParameters_            => null()
@@ -58,7 +58,7 @@
 
   interface circumgalacticMediumCoreRadiusGrowing
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` hot halo mass distribution core radius class.
+     Constructors for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` CGM mass distribution core radius class.
      !!}
      module procedure growingConstructorParameters
      module procedure growingConstructorInternal
@@ -73,7 +73,7 @@ contains
 
   function growingConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` hot halo mass distribution core radius class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` CGM mass distribution core radius class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -88,7 +88,7 @@ contains
       <name>coreRadiusOverScaleRadius</name>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      The core radius in the hot halo density profile in units of the dark matter profile scale radius.
+      The core radius in the CGM density profile in units of the dark matter profile scale radius.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -96,7 +96,7 @@ contains
       <name>coreRadiusOverVirialRadiusMaximum</name>
       <defaultValue>10.0d0</defaultValue>
       <description>
-      The maximum core radius in the "growing" hot halo density profile in units of the virial radius.
+      The maximum core radius in the "growing" CGM density profile in units of the virial radius.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -114,7 +114,7 @@ contains
 
   function growingConstructorInternal(coreRadiusOverScaleRadius,coreRadiusOverVirialRadiusMaximum,darkMatterHaloScale_,cosmologyParameters_) result(self)
     !!{RST
-    Default constructor for the ``growing`` hot halo mass distribution core radius class.
+    Default constructor for the ``growing`` CGM mass distribution core radius class.
     !!}
     implicit none
     type            (circumgalacticMediumCoreRadiusGrowing)                        :: self
@@ -139,7 +139,7 @@ contains
 
   subroutine growingDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` hot halo mass distribution core radius class.
+    Destructor for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` CGM mass distribution core radius class.
     !!}
     implicit none
     type(circumgalacticMediumCoreRadiusGrowing), intent(inout) :: self
@@ -154,7 +154,7 @@ contains
 
   double precision function growingRadius(self,node)
     !!{RST
-    Return the core radius of the hot halo mass distribution.
+    Return the core radius of the CGM mass distribution.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentDarkMatterProfile, nodeComponentCGM, treeNode
     use :: Numerical_Ranges, only : Range_Pinned      , gridSchemePerDecade
@@ -173,7 +173,7 @@ contains
     basic             => node%basic            ()
     CGM               => node%CGM              ()
     darkMatterProfile => node%darkMatterProfile()
-    ! Find the fraction of gas in the hot halo relative to that expected from the universal baryon fraction.
+    ! Find the fraction of gas in the CGM relative to that expected from the universal baryon fraction.
     hotGasFraction=+     CGM                 %mass       () &
          &         /     basic               %mass       () &
          &         *self%cosmologyParameters_%OmegaMatter() &

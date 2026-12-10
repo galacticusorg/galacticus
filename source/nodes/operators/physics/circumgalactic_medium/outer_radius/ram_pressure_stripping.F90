@@ -184,11 +184,11 @@ contains
          &                                                                                      radiusRamPressure    , massLossRate        , &
          &                                                                                      radiusOuterGrowthRate
     
-    ! Get the hot halo component to work with.
+    ! Get the CGM component to work with.
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
        ! First handle return of mass to the circumgalactic medium, which makes the outer radius expand.    
        ! Get the rate at which mass is being returned to the circumgalactic medium.

@@ -137,12 +137,12 @@ contains
          &                                                                       rateAccretionReduced , rateAccretionNuclearStarCluster
 
     ! Do nothing during inactive property solving. None of the properties changed here (black hole mass and spin, and the gas
-    ! masses of the spheroid, hot halo, and nuclear star cluster) is ever inactive.
+    ! masses of the spheroid, CGM, and nuclear star cluster) is ever inactive.
     if (propertyInactive(propertyType)) return
     ! If there are no black holes in this node, we have nothing to do - return immediately.
     countBlackHole=node%blackHoleCount()
     if (countBlackHole < 1) return
-    ! Get spheroid, hot halo, and nuclear star cluster components so that accreted mass can be removed from them.
+    ! Get spheroid, CGM, and nuclear star cluster components so that accreted mass can be removed from them.
     spheroid           => node%spheroid()
     CGM                => node%CGM     ()
     nuclearStarCluster => node%NSC     ()

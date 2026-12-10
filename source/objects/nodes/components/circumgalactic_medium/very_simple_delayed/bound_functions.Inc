@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains custom functions for the very simple delayed hot halo component.
+Contains custom functions for the very simple delayed CGM component.
 !!}
 
 double precision function Node_Component_CGM_Very_Simple_Delayed_Mass_Baryonic(self) result(massBaryonic)
   !!{RST
-  Return the baryonic mass for the very simple delayed hot halo component.
+  Return the baryonic mass for the very simple delayed CGM component.
   !!}
   implicit none
   class(nodeComponentCGMVerySimpleDelayed), intent(inout) :: self

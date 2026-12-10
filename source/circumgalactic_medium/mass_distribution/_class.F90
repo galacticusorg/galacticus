@@ -20,12 +20,12 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-Contains a module which provides a hot halo mass distribution class.
+Contains a module which provides a CGM mass distribution class.
 !!}
 
 module Circumgalactic_Medium_Mass_Distributions
   !!{RST
-  Provides an object which provides a hot halo mass distribution class.
+  Provides an object which provides a CGM mass distribution class.
   !!}
   use :: Galacticus_Nodes          , only : treeNode
   use :: Mass_Distributions        , only : massDistributionClass
@@ -42,7 +42,7 @@ module Circumgalactic_Medium_Mass_Distributions
    <default>betaProfile</default>
    <method name="get" >
     <description>
-    Return the mass distribution of the hot halo. By default the distribution is truncated at the outer radius of the hot halo. If ``untruncated`` is true the same distribution (with the same shape and normalization) is returned without truncation, such that it extends beyond the outer radius. In that case, if the hot halo is empty, implementations should return the distribution normalized as for a hot halo of unit mass, as such requests are used only for the shape of the profile. Implementations which never truncate the distribution need apply only the empty-halo normalization.
+    Return the mass distribution of the CGM. By default the distribution is truncated at the outer radius of the CGM. If ``untruncated`` is true the same distribution (with the same shape and normalization) is returned without truncation, such that it extends beyond the outer radius. In that case, if the CGM is empty, implementations should return the distribution normalized as for a CGM of unit mass, as such requests are used only for the shape of the profile. Implementations which never truncate the distribution need apply only the empty-halo normalization.
     </description>
     <type>class(massDistributionClass)</type>
     <pass>yes</pass>

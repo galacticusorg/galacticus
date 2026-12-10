@@ -35,7 +35,7 @@ module Cooling_Times_Available
    <name>coolingTimeAvailable</name>
    <descriptiveName>Cooling Time Available</descriptiveName>
    <description>
-   Class providing models of the time available for cooling (in Gyr)---the elapsed time since gas in the hot halo was first able to start cooling. This quantity, together with the cooling time, determines whether gas has had enough time to cool and fall in. Implementations typically anchor this time to halo formation or to the time since the last major merger, and different choices lead to significantly different predictions for the cold gas supply and star formation history of galaxies.
+   Class providing models of the time available for cooling (in Gyr)---the elapsed time since gas in the CGM was first able to start cooling. This quantity, together with the cooling time, determines whether gas has had enough time to cool and fall in. Implementations typically anchor this time to halo formation or to the time since the last major merger, and different choices lead to significantly different predictions for the cold gas supply and star formation history of galaxies.
    </description>
    <default>whiteFrenk1991</default>
    <method name="timeAvailable" >

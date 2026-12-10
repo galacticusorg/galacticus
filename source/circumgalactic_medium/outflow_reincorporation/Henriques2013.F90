@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo outflow reincorporation class in which implements the model of :cite:t:`henriques_simulations_2013`.
+An implementation of the CGM outflow reincorporation class in which implements the model of :cite:t:`henriques_simulations_2013`.
 !!}
 
   use :: Cosmology_Functions    , only : cosmologyFunctions , cosmologyFunctionsClass
@@ -27,7 +27,7 @@ An implementation of the hot halo outflow reincorporation class in which impleme
   !![
   <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationHenriques2013" docformat="rst">
    <description>
-   An implementation of the hot halo outflow reincorporation class which implements the model of :cite:t:`henriques_simulations_2013`. Specifically, outflowed gas is returned at a rate:
+   An implementation of the CGM outflow reincorporation class which implements the model of :cite:t:`henriques_simulations_2013`. Specifically, outflowed gas is returned at a rate:
 
    .. math::
 
@@ -37,7 +37,7 @@ An implementation of the hot halo outflow reincorporation class in which impleme
   !!]
   type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationHenriques2013
      !!{RST
-     An implementation of the hot halo outflow reincorporation class which implements the model of :cite:t:`henriques_simulations_2013`.
+     An implementation of the CGM outflow reincorporation class which implements the model of :cite:t:`henriques_simulations_2013`.
      !!}
      private
      double precision                                    :: gamma                         , delta1, &
@@ -51,7 +51,7 @@ An implementation of the hot halo outflow reincorporation class in which impleme
 
   interface circumgalacticMediumOutflowReincorporationHenriques2013
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` CGM outflow reincorporation class.
      !!}
      module procedure henriques2013ConstructorParameters
      module procedure henriques2013ConstructorInternal
@@ -61,7 +61,7 @@ contains
 
   function henriques2013ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` hot halo outflow reincorporation class which takes a parameter set as input.
+    Constructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` CGM outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -117,7 +117,7 @@ contains
 
   function henriques2013ConstructorInternal(gamma,delta1,delta2,cosmologyFunctions_,darkMatterHaloScale_) result(self)
     !!{RST
-    Default constructor for the ``henriques2013`` hot halo outflow reincorporation class.
+    Default constructor for the ``henriques2013`` CGM outflow reincorporation class.
     !!}
     implicit none
     type            (circumgalacticMediumOutflowReincorporationHenriques2013)                        :: self
@@ -134,7 +134,7 @@ contains
 
   subroutine henriques2013Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` hot halo outflow reincorporation class.
+    Destructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` CGM outflow reincorporation class.
     !!}
     implicit none
     type(circumgalacticMediumOutflowReincorporationHenriques2013), intent(inout) :: self
@@ -148,7 +148,7 @@ contains
 
   double precision function henriques2013Rate(self,node)
     !!{RST
-    Return the rate of mass reincorporation for outflowed gas in the hot halo.
+    Return the rate of mass reincorporation for outflowed gas in the CGM.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentCGM, treeNode
     implicit none

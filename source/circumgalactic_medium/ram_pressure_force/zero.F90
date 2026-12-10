@@ -18,19 +18,19 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
   !!{RST
-  Implements a model of ram pressure stripping of hot halos which always returns zero force.
+  Implements a model of ram pressure stripping of the CGM which always returns zero force.
   !!}
 
   !![
   <circumgalacticMediumRamPressureForce name="circumgalacticMediumRamPressureForceZero" docformat="rst">
    <description>
-   A hot halo ram pressure force class which assumes a zero ram pressure force due to the hot halo.
+   A CGM ram pressure force class which assumes a zero ram pressure force due to the CGM.
    </description>
   </circumgalacticMediumRamPressureForce>
   !!]
   type, extends(circumgalacticMediumRamPressureForceClass) :: circumgalacticMediumRamPressureForceZero
      !!{RST
-     Implementation of a hot halo ram pressure force class which always returns zero force.
+     Implementation of a CGM ram pressure force class which always returns zero force.
      !!}
      private
    contains
@@ -39,7 +39,7 @@
 
   interface circumgalacticMediumRamPressureForceZero
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureForceZero` hot halo ram pressure force class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureForceZero` CGM ram pressure force class.
      !!}
      module procedure zeroConstructorParameters
   end interface circumgalacticMediumRamPressureForceZero
@@ -48,7 +48,7 @@ contains
 
   function zeroConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceZero` hot halo ram pressure force class which
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceZero` CGM ram pressure force class which
     builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameters
@@ -65,7 +65,7 @@ contains
 
   double precision function zeroForce(self,node)
     !!{RST
-    Return a zero ram pressure force due to the hot halo.
+    Return a zero ram pressure force due to the CGM.
     !!}
     implicit none
     class(circumgalacticMediumRamPressureForceZero), intent(inout) :: self

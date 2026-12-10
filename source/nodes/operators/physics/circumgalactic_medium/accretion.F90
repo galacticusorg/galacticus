@@ -83,7 +83,7 @@ contains
       <name>angularMomentumAlwaysGrows</name>
       <defaultValue>.false.</defaultValue>
       <description>
-      Specifies whether or not negative rates of accretion of angular momentum into the hot halo will be treated as positive for the purposes of computing the hot halo angular momentum.
+      Specifies whether or not negative rates of accretion of angular momentum into the CGM will be treated as positive for the purposes of computing the CGM angular momentum.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -178,7 +178,7 @@ contains
     ! Get the mass of hot gas accreted and the mass that failed to accrete.
     massHotHalo      =self%accretionHalo_%accretedMass      (node,accretionModeHot  )
     massFailedHotHalo=self%accretionHalo_%failedAccretedMass(node,accretionModeTotal)
-    ! If either is non-zero, then create a hot halo component and add these masses to it.
+    ! If either is non-zero, then create a CGM component and add these masses to it.
     if (massHotHalo > 0.0d0 .or. massFailedHotHalo > 0.0d0) then
        CGM   => node%CGM  (autoCreate=.true.)
        basic => node%basic(                 )
@@ -216,11 +216,11 @@ contains
 
     nodeParent => node      %parent
     CGMParent  => nodeParent%CGM()
-    ! If the parent node has a hot halo component, then add it to that of this node, and perform other changes needed prior to
+    ! If the parent node has a CGM component, then add it to that of this node, and perform other changes needed prior to
     ! promotion.
     select type (CGMParent)
     type is (nodeComponentCGM)
-       ! The parent has no hot halo component - nothing to do.
+       ! The parent has no CGM component - nothing to do.
     class default
        CGM => node%CGM(autoCreate=.true.)
        ! If mass is non-positive, set mass and all related quantities to zero.
@@ -290,13 +290,13 @@ contains
          &                                                       massAccretedCold             , massUnaccretedReservoir  , &
          &                                                       fractionReaccreted
 
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
-       ! Find the parent node and its hot halo component.
+       ! Find the parent node and its CGM component.
        nodeParent => node      %parent
        CGMParent  => nodeParent%CGM(autoCreate=.true.)
        ! Get the basic components.
@@ -413,7 +413,7 @@ contains
   
   subroutine satelliteMerger(self,node)
     !!{RST
-    Remove any hot halo associated with ``node`` before it merges with its host halo.
+    Remove any CGM associated with ``node`` before it merges with its host halo.
     !!}
     use :: Abundances_Structure         , only : zeroAbundances
     use :: Chemical_Abundances_Structure, only : zeroChemicalAbundances
@@ -432,18 +432,18 @@ contains
 
     select type (self)
     class is (nodeOperatorCGMAccretion)
-       ! Get the hot halo component.
+       ! Get the CGM component.
        CGM => node%CGM()
        select type (CGM)
        type is (nodeComponentCGM)
-          ! No hot halo exists - nothing to do.
+          ! No CGM exists - nothing to do.
        class default
           ! Find the node to merge with.
           nodeHost  => node    %mergesWith(                 )
           basicHost => nodeHost%basic     (                 )
           CGMHost   => nodeHost%CGM       (autoCreate=.true.)
           spinHost  => nodeHost%spin      (                 )
-          ! Move the hot halo to the host.
+          ! Move the CGM to the host.
           call        CGMHost%                massSet(                                       &
                &                                      +CGMHost  %          mass           () &
                &                                      +CGM      %          mass           () &
@@ -572,7 +572,7 @@ contains
     end if
     if (rateMassAccretionFailed > 0.0d0 .or. CGM%unaccretedMass() > 0.0d0 .or. self%allowNegativeCGMMass) then
        call        CGM%      unaccretedMassRate(rateMassAccretionFailed         ,interrupt,functionInterrupt)
-       ! Only accumulate the rate of change of unaccreted abundances if the hot halo component tracks them. (For a component that
+       ! Only accumulate the rate of change of unaccreted abundances if the CGM component tracks them. (For a component that
        ! does not, setting a non-zero rate triggers an interrupt to create the component - which already exists, so evolution would
        ! never proceed.)
        if (CGM%unaccretedAbundancesIsSettable())                                                              &

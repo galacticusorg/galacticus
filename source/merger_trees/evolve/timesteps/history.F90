@@ -64,10 +64,10 @@ Implements a merger tree evolution timestepping class which limits the step the 
       Volume averaged stellar mass density in spheroids (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
    ``densityColdGas``
-      Volume averaged mass density of gas outside of the hot halo (i.e. in galaxies) (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
+      Volume averaged mass density of gas outside of the CGM (i.e. in galaxies) (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
    ``densityHotHaloGas``
-      Volume averaged hot halo gas mass density (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
+      Volume averaged CGM gas mass density (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
    ``densityNode``
       Volume averaged mass density of isolated (i.e. non-satellite) halos (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).

@@ -20,12 +20,12 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-Contains a module that computes the properties of the notional hot halo used by the cooling model of :cite:t:`benson_galaxy_2010-1`.
+Contains a module that computes the properties of the notional CGM used by the cooling model of :cite:t:`benson_galaxy_2010-1`.
 !!}
 
 module Cooling_Benson_Bower_2010
   !!{RST
-  Computes the properties of the notional hot halo used by the cooling model of :cite:t:`benson_galaxy_2010-1`.
+  Computes the properties of the notional CGM used by the cooling model of :cite:t:`benson_galaxy_2010-1`.
   !!}
   private
   public :: coolingBensonBower2010Properties
@@ -34,12 +34,12 @@ contains
 
   logical function coolingBensonBower2010Properties(node,coolingFunction_,chemicalState_,radiation,coolingFunction,numberDensityHydrogen,countParticles) result(exists)
     !!{RST
-    Compute the properties of the notional hot halo used by the cooling model of :cite:t:`benson_galaxy_2010-1`. The notional
-    hot halo contains the current hot halo gas, the gas outflowed from it, and all galactic mass, spread uniformly within the outer
-    radius of the hot halo, at the temperature of the hot halo gas at that radius. Returns the cooling function, :math:`\lambda(T,Z)
+    Compute the properties of the notional CGM used by the cooling model of :cite:t:`benson_galaxy_2010-1`. The notional
+    CGM contains the current CGM gas, the gas outflowed from it, and all galactic mass, spread uniformly within the outer
+    radius of the CGM, at the temperature of the CGM gas at that radius. Returns the cooling function, :math:`\lambda(T,Z)
     = \Lambda(T,Z) n_\mathrm{H}^2` (in ergs cm⁻³ s⁻¹), the number density of hydrogen, :math:`n_\mathrm{H}` (in cm⁻³), and the number
-    of particles, :math:`N`, in the notional hot halo. The function result is ``.false.`` (and these properties are not set) if the
-    node has no hot halo, if the notional hot halo has no mass, or if the hot halo has no mass distribution.
+    of particles, :math:`N`, in the notional CGM. The function result is ``.false.`` (and these properties are not set) if the
+    node has no CGM, if the notional CGM has no mass, or if the CGM has no mass distribution.
     !!}
     use :: Galacticus_Nodes                  , only : treeNode                               , nodeComponentBasic         , nodeComponentCGM
     use :: Abundances_Structure              , only : abundances
@@ -77,10 +77,10 @@ contains
     CGM    => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! Hot halo does not exist - nothing to do here.
+       ! CGM does not exist - nothing to do here.
        return
     end select
-    ! Compute the mass in the notional hot halo.
+    ! Compute the mass in the notional CGM.
     basic             =>  node             %basic           (                         )
     massDistribution_ =>  node             %massDistribution(massType=massTypeGalactic)
     massNotional      =  +CGM              %mass            (                         ) &
@@ -90,12 +90,12 @@ contains
     <objectDestructor name="massDistribution_"/>
     !!]
     if (massNotional <= 0.0d0) return
-    ! Compute the mean density and temperature of the hot halo.
+    ! Compute the mean density and temperature of the CGM.
     massDistribution_       => node             %massDistribution      (componentType=componentTypeCGM,massType=massTypeGaseous)
     kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                       )
     select type (massDistribution_)
     type is (massDistributionZero)
-       ! No mass distribution exists for the hot halo (most likely it is in an unphysical state).
+       ! No mass distribution exists for the CGM (most likely it is in an unphysical state).
        !![
        <objectDestructor name="massDistribution_"      />
        <objectDestructor name="kinematicsDistribution_"/>
