@@ -108,7 +108,21 @@ jobs:
         if: ${{ format('{0}',inputs.cacheData) == '1' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ${{ github.workspace }}/datasets/dynamic
+          # Relative paths (resolved against the workspace, also inside a container), not `${{ github.workspace }}`, which in
+          # a container job can give the host's path. Two large items are left out, as in pgo.yml (which explains the
+          # path syntax: the entries of `dynamic` are listed, not the directory itself, as `!` exclusions only filter what
+          # the include patterns resolve to). FSPS (its ~1 GB tarball and the ~2.6 GB tree holding its spectral and
+          # isochrone libraries) is needed only to build the stellar population tables, which are cached. The Gaussian
+          # ellipsoid acceleration table (~1.1 GB) takes ~10 minutes to rebuild. With them, an entry was ~1-3 GB, and one
+          # full CI/CD run saved ~12 GB of entries, more than the repository's 10 GB cache budget: each run evicted its
+          # own entries (and every other workflow's) within hours, so that they were rarely restored.
+          path: |
+            datasets/dynamic/*
+            !datasets/dynamic/fsps*
+            !datasets/dynamic/FSPS_*
+            !datasets/dynamic/galacticStructure
+            datasets/dynamic/galacticStructure/*
+            !datasets/dynamic/galacticStructure/massDistributionGaussianEllipsoid_*
           # The key namespaces the cache by the test being run, so that each caching job keeps its own cache. The test
           # file is hashed both as given (callers passing a path relative to the repository root, e.g. an XML file) and
           # anywhere in the tree (callers passing just a file name, e.g. a script in testSuite/), so that a change to
