@@ -20,7 +20,7 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
-  An implementation of the cosmological functions class for cosmologies consisting of collisionless matter and dark energy with an equation of state of the form: :math:`P=\rho^w` with :math:`w(a)=w_0+w_1 a (1-a)`.
+  An implementation of the cosmological functions class for cosmologies consisting of collisionless matter and dark energy with an equation of state of the form: :math:`P=w\rho c^2` with :math:`w(a)=w_0+w_1 a (1-a)`.
   !!}
 
   use :: Root_Finder, only : rootFinder
@@ -108,7 +108,7 @@ contains
       <source>parameters</source>
       <defaultValue>-1.0d0</defaultValue>
       <description>
-      The equation of state parameter for dark energy, :math:`w_0`, defined such that :math:`P=\rho^w` with :math:`w(a)=w_0+w_1 a (1-a)`.
+      The equation of state parameter for dark energy, :math:`w_0`, defined such that :math:`P=w\rho c^2` with :math:`w(a)=w_0+w_1 a (1-a)`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -116,7 +116,7 @@ contains
       <source>parameters</source>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The equation of state parameter for dark energy, :math:`w_1`, defined such that :math:`P=\rho^w` with :math:`w(a)=w_0+w_1 a (1-a)`.
+      The equation of state parameter for dark energy, :math:`w_1`, defined such that :math:`P=w\rho c^2` with :math:`w(a)=w_0+w_1 a (1-a)`.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
@@ -218,7 +218,7 @@ contains
 
   double precision function matterDarkEnergyCosmicTime(self,expansionFactor,collapsingPhase)
     !!{RST
-    Return the cosmological matter density in units of the critical density at the present day.
+    Return the cosmic time corresponding to the given ``expansionFactor``.
     !!}
     use :: Error, only : Error_Report
     implicit none
@@ -296,12 +296,13 @@ contains
 
     ! Choose present day as default - will be used if no other densities present (i.e. Einstein-de Sitter).
     matterDarkEnergyDominationEpochMatter=1.0d0
-    ! Case where dark energy is present.
+    ! Case where dark energy is present. The magnitude of its density is compared with that of matter (see
+    ! matterDarkEnergyDomination), so the direction of the search is set by that magnitude too.
     if (self%cosmologyParameters_%OmegaDarkEnergy() /= 0.0d0) then
        darkEnergyExponentCurrent=self%exponentDarkEnergy(expansionFactor=1.0d0)
        if (darkEnergyExponentCurrent > -3.0d0) then
           ! Dark energy density is decaying less rapidly than matter.
-          if (self%cosmologyParameters_%OmegaMatter() < dominateFactor*self%cosmologyParameters_%OmegaDarkEnergy()) then
+          if (self%cosmologyParameters_%OmegaMatter() < dominateFactor*abs(self%cosmologyParameters_%OmegaDarkEnergy())) then
              ! Matter density is less than dominated dark energy density. Search backward for epoch of domination.
              rangeExpandUpward  =1.0d0
              rangeExpandDownward=0.5d0
@@ -312,7 +313,7 @@ contains
           end if
        else
           ! Dark energy density is decaying more rapidly than matter.
-          if (self%cosmologyParameters_%OmegaMatter() < dominateFactor*self%cosmologyParameters_%OmegaDarkEnergy()) then
+          if (self%cosmologyParameters_%OmegaMatter() < dominateFactor*abs(self%cosmologyParameters_%OmegaDarkEnergy())) then
              ! Matter density is less than dominated dark energy density. Search forward for epoch of domination.
              rangeExpandUpward  =2.0d0
              rangeExpandDownward=1.0d0
@@ -467,10 +468,12 @@ contains
     implicit none
     double precision, intent(in   ) :: expansionFactor
 
-    matterDarkEnergyDomination=+self_%cosmologyParameters_%OmegaMatter    ()                               &
+    ! The magnitude of the dark energy density is used, so that an epoch of magnitude equality exists for negative dark energy
+    ! densities too (as in the parent class).
+    matterDarkEnergyDomination=+    self_%cosmologyParameters_%OmegaMatter    ()                           &
          &                     /expansionFactor**3                                                         &
          &                     -factorDominateCurrent                                                      &
-         &                     *self_%cosmologyParameters_%OmegaDarkEnergy()                               &
+         &                     *abs(self_%cosmologyParameters_%OmegaDarkEnergy())                          &
          &                     *expansionFactor**self_%exponentDarkEnergy(expansionFactor=expansionFactor)
     return
   end function matterDarkEnergyDomination
@@ -517,7 +520,7 @@ contains
     ! Find expansion factor early enough that a single component dominates the evolution of the Universe.
     call self%densityScalingEarlyTime(factorDominate,densityPower,expansionFactorDominant,OmegaDominant)
     ! Find the corresponding time.
-    timeDominant=-2.0d0/densityPower/self%cosmologyParameters_%HubbleConstant(hubbleUnitsTime)/sqrt(OmegaDominant)/expansionFactorDominant**(0.5d0*densityPower)
+    timeDominant=-2.0d0/densityPower/abs(self%cosmologyParameters_%HubbleConstant(hubbleUnitsTime))/sqrt(OmegaDominant)/expansionFactorDominant**(0.5d0*densityPower)
     ! Assume initially that this Universe does not collapse; the tabulation below detects otherwise. Once found, the epoch of
     ! turnaround is a property of the cosmology rather than of the tabulation, so it is determined on the first build and
     ! retained thereafter. Redetermining it on every call, as was formerly attempted here, cannot work once previously computed
@@ -596,14 +599,14 @@ contains
     ! At and before the anchor, we approximate that we are at sufficiently early times that a single component dominates the
     ! Universe and use the appropriate analytic solution.
     do iTime=1,iAnchor
-       if (.not.isComputed(iTime))                                         &
-            &    self%ageTableExpansionFactor           (           iTime) &
-            & =(                                                           &
-            &   -0.5d0                                                     &
-            &   *densityPower                                              &
-            &   *self%ageTableTime                       (          iTime) &
-            &   *self%cosmologyParameters_%HubbleConstant(hubbleUnitsTime) &
-            &   *sqrt(OmegaDominant)                                       &
+       if (.not.isComputed(iTime))                                              &
+            &    self%ageTableExpansionFactor                (           iTime) &
+            & =(                                                                &
+            &   -0.5d0                                                          &
+            &   *densityPower                                                   &
+            &   *self%ageTableTime                            (          iTime) &
+            &   *abs(self%cosmologyParameters_%HubbleConstant(hubbleUnitsTime)) &
+            &   *sqrt(OmegaDominant)                                            &
             &  )**(-2.0d0/densityPower)
     end do
     ! Solve ODE to get the expansion factors after the anchor. The points already computed always form a contiguous block
@@ -713,10 +716,12 @@ contains
     double precision, dimension(:), intent(  out) :: dadt
     !$GLC attributes unused :: t
 
+    ! For this ODE system we are always interested in the expanding phase of the Universe, so we use the absolute value of the
+    ! expansion rate (as in the parent class), which would otherwise be negative for a negative Hubble constant.
     if (a(1) <= 0.0d0) then
        dadt(1)=0.0d0
     else
-       dadt(1)=a(1)*self_%expansionRate(a(1))
+       dadt(1)=a(1)*abs(self_%expansionRate(a(1)))
     end if
     matterDarkEnergyAgeTableODEs=GSL_Success
   end function matterDarkEnergyAgeTableODEs
@@ -841,8 +846,9 @@ contains
        expansionFactorActual=1.0d0
     end if
     if (expansionFactorActual == 1.0d0) then
+       ! The limit of the general expression below as a→1, at which its terms individually diverge.
        matterDarkEnergyExponentDarkEnergyDerivative= &
-            & -1.5d0&
+            & +1.5d0                                 &
             & *self%darkEnergyEquationOfStateW1
     else
        matterDarkEnergyExponentDarkEnergyDerivative= &

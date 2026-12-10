@@ -24,9 +24,10 @@ program Tests_Dark_Energy_CPL
   Tests the CPL (Chevallier-Polarski-Linder) dark energy equation of state class. The dark energy exponent,
   :math:`\epsilon(a)`, is checked against a direct numerical integration of :math:`\d \ln \rho_\mathrm{DE} / \d \ln a =
   -3[1+w(a)]`, its derivative is checked against a finite difference of :math:`\epsilon(a)`, and the class is checked to reduce
-  to the :galacticus-class:`cosmologyFunctionsMatterDarkEnergy` class when :math:`w_\mathrm{a}=0`.
+  to the :galacticus-class:`cosmologyFunctionsMatterDarkEnergy` class when :math:`w_\mathrm{a}=0`. The derivative of the
+  exponent for the :galacticus-class:`cosmologyFunctionsMatterDarkEnergy` class is also checked against a finite difference.
   !!}
-  use :: Cosmology_Functions  , only : cosmologyFunctionsMatterDarkEnergy, cosmologyFunctionsMatterDarkEnergyCPL
+  use :: Cosmology_Functions  , only : cosmologyFunctionsMatterDarkEnergy, cosmologyFunctionsMatterDarkEnergyCPL, cosmologyFunctionsMatterLambda
   use :: Cosmology_Parameters , only : cosmologyParametersSimple
   use :: Display              , only : displayVerbositySet               , verbosityLevelStandard
   use :: Numerical_Integration, only : integrator
@@ -44,6 +45,15 @@ program Tests_Dark_Energy_CPL
   type            (cosmologyParametersSimple            )                          :: cosmologyParameters_
   type            (cosmologyFunctionsMatterDarkEnergyCPL )                         :: cosmologyFunctionsCPL_
   type            (cosmologyFunctionsMatterDarkEnergy   )                          :: cosmologyFunctionsJassal_
+  type            (cosmologyFunctionsMatterLambda       ), pointer                 :: cosmologyFunctionsLambda_
+  type            (cosmologyFunctionsMatterDarkEnergy   ), pointer                 :: cosmologyFunctionsJassalSigned_
+  type            (cosmologyParametersSimple            ), pointer                 :: cosmologyParametersSigned_
+  ! Density parameter of dark energy, and Hubble constant, for cosmologies in which one of them is negative.
+  double precision                                       , dimension(2), parameter :: OmegaDarkEnergySigned    =[-0.1d0,+0.7d0]
+  double precision                                       , dimension(2), parameter :: HubbleConstantSigned     =[+7.0d1,-7.0d1]
+  ! Expansion factors at which cosmic times are compared for those cosmologies.
+  double precision                                       , dimension(3), parameter :: expansionFactorSigned    =[1.0d-3,0.5d0,1.0d0]
+  integer                                                                          :: iCosmology
   character       (len=1024                             )                          :: message
   integer                                                                          :: iExpansion               , iEquationOfState
   double precision                                                                 :: exponentActual           , exponentExpected         , &
@@ -140,6 +150,80 @@ program Tests_Dark_Energy_CPL
           &      cosmologyFunctionsJassal_%cosmicTime(0.5d0), &
           &      relTol=toleranceRelative                     &
           &     )
+  end do
+  call Unit_Tests_End_Group()
+  ! The derivative of the dark energy exponent for the Jassal form, w(a)=w₀+w₁a(1-a), must match a finite difference of the
+  ! exponent itself - including at a=1, where the general expression for the derivative is not defined and its limit is used.
+  call Unit_Tests_Begin_Group("Jassal dark energy exponent derivative")
+  do iEquationOfState=1,size(equationOfState0)
+     cosmologyFunctionsJassal_=cosmologyFunctionsMatterDarkEnergy(                                                                &
+          &                                                       cosmologyParameters_       =cosmologyParameters_              , &
+          &                                                       darkEnergyEquationOfStateW0=equationOfState0(iEquationOfState), &
+          &                                                       darkEnergyEquationOfStateW1=equationOfStateA(iEquationOfState)  &
+          &                                                      )
+     do iExpansion=1,size(expansionFactor)
+        derivativeActual  =cosmologyFunctionsJassal_%exponentDarkEnergyDerivative(expansionFactor=expansionFactor(iExpansion))
+        derivativeExpected=+(                                                                                                                 &
+             &               +cosmologyFunctionsJassal_%exponentDarkEnergy(expansionFactor=expansionFactor(iExpansion)+expansionFactorOffset) &
+             &               -cosmologyFunctionsJassal_%exponentDarkEnergy(expansionFactor=expansionFactor(iExpansion)-expansionFactorOffset) &
+             &              )                                                                                                                 &
+             &             /2.0d0                                                                                                             &
+             &             /expansionFactorOffset
+        write (message,'(a,f5.2,a,f5.2,a,f8.4,a)') "dε/da [w₀=",equationOfState0(iEquationOfState),", w₁=",equationOfStateA(iEquationOfState),", a=",expansionFactor(iExpansion),"]"
+        call Assert(trim(message),derivativeActual,derivativeExpected,relTol=1.0d-5)
+     end do
+  end do
+  call Unit_Tests_End_Group()
+  ! With w₀=-1 and w₁=0 the Jassal form is a cosmological constant, so the class must agree with the matter plus cosmological
+  ! constant class - including for a negative dark energy density, or a negative Hubble constant, which that class supports.
+  call Unit_Tests_Begin_Group("Reduction to cosmological constant with negative parameters")
+  do iCosmology=1,size(OmegaDarkEnergySigned)
+     allocate(cosmologyParametersSigned_     )
+     allocate(cosmologyFunctionsLambda_      )
+     allocate(cosmologyFunctionsJassalSigned_)
+     !![
+     <referenceConstruct object="cosmologyParametersSigned_"     >
+      <constructor>
+       cosmologyParametersSimple         (                                                         &amp;
+        &amp;                            OmegaMatter                =0.30d0                           , &amp;
+        &amp;                            OmegaBaryon                =0.05d0                           , &amp;
+        &amp;                            OmegaDarkEnergy            =OmegaDarkEnergySigned(iCosmology), &amp;
+        &amp;                            temperatureCMB             =2.78d0                           , &amp;
+        &amp;                            HubbleConstant             =HubbleConstantSigned (iCosmology)  &amp;
+        &amp;                           )
+      </constructor>
+     </referenceConstruct>
+     <referenceConstruct object="cosmologyFunctionsLambda_"      >
+      <constructor>
+       cosmologyFunctionsMatterLambda    (                                                         &amp;
+        &amp;                            cosmologyParameters_       =cosmologyParametersSigned_         &amp;
+        &amp;                           )
+      </constructor>
+     </referenceConstruct>
+     <referenceConstruct object="cosmologyFunctionsJassalSigned_">
+      <constructor>
+       cosmologyFunctionsMatterDarkEnergy(                                                         &amp;
+        &amp;                            cosmologyParameters_       =cosmologyParametersSigned_       , &amp;
+        &amp;                            darkEnergyEquationOfStateW0=-1.0d0                           , &amp;
+        &amp;                            darkEnergyEquationOfStateW1=+0.0d0                             &amp;
+        &amp;                           )
+      </constructor>
+     </referenceConstruct>
+     !!]
+     do iExpansion=1,size(expansionFactorSigned)
+        write (message,'(a,f5.2,a,f6.1,a,f6.3,a)') "cosmic time matches matter plus cosmological constant [Ω_DE=",OmegaDarkEnergySigned(iCosmology),", H₀=",HubbleConstantSigned(iCosmology),", a=",expansionFactorSigned(iExpansion),"]"
+        call Assert(                                                                               &
+             &      trim(message)                                                                , &
+             &      cosmologyFunctionsJassalSigned_%cosmicTime(expansionFactorSigned(iExpansion)), &
+             &      cosmologyFunctionsLambda_      %cosmicTime(expansionFactorSigned(iExpansion)), &
+             &      relTol=1.0d-6                                                                  &
+             &     )
+     end do
+     !![
+     <objectDestructor name="cosmologyFunctionsJassalSigned_"/>
+     <objectDestructor name="cosmologyFunctionsLambda_"      />
+     <objectDestructor name="cosmologyParametersSigned_"     />
+     !!]
   end do
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()

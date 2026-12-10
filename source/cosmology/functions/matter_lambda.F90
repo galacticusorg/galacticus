@@ -398,7 +398,7 @@ contains
 
   double precision function matterLambdaCosmicTime(self,expansionFactor,collapsingPhase)
     !!{RST
-    Return the cosmological matter density in units of the critical density at the present day.
+    Return the cosmic time corresponding to the given ``expansionFactor``.
     !!}
     implicit none
     class           (cosmologyFunctionsMatterLambda), intent(inout)           :: self
@@ -1550,7 +1550,7 @@ contains
 
   double precision function matterLambdaExponentDarkEnergy(self,time,expansionFactor)
     !!{RST
-    Return the dark energy equation of state.
+    Return the exponent of the dark energy density with expansion factor, :math:`\gamma` in :math:`\rho_\mathrm{DE}(a) \propto a^\gamma`.
     !!}
     implicit none
     class           (cosmologyFunctionsMatterLambda), intent(inout)           :: self
