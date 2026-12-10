@@ -17,9 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Andrew Benson, Claude.
-
-  !+    Contributions to this file made by: Yu Zhao
+!+    Contributions to this file made by: Yu Zhao, Andrew Benson, Claude.
 
   !!{RST
   An implementation of fuzzy dark matter halo profiles using the soliton and NFW mass distribution.
@@ -539,6 +537,10 @@ contains
              call Error_Report('expected a spherical mass distribution'//{introspection:location})
           end select
        end select
+       !![
+       <objectDestructor name="massDistributionNFW_"    />
+       <objectDestructor name="massDistributionHeating_"/>
+       !!]
        select type (kinematicsDistribution_)
        type is (kinematicsDistributionHeated)
           !![
