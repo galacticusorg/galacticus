@@ -46,6 +46,7 @@ program Test_Cosmology_Functions
   factor (and phase) and by time. The rate of change of the Hubble parameter depends only on :math:`H^2`, and so is the same in
   both phases, while that of the matter density parameter changes sign.
   !!}
+  use :: Array_Utilities         , only : Array_Reverse
   use :: Cosmology_Functions     , only : cosmologyFunctionsMatterLambda, cosmologyFunctionsMatterDarkEnergy
   use :: Cosmology_Parameters    , only : cosmologyParametersSimple     , hubbleUnitsStandard               , hubbleUnitsTime
   use :: Display                 , only : displayVerbositySet           , verbosityLevelStandard
@@ -125,28 +126,28 @@ program Test_Cosmology_Functions
      resultAscending (i)=lambdaAscending_ %expansionFactor(timesExpansion(                       i))
      resultDescending(i)=lambdaDescending_%expansionFactor(timesExpansion(size(timesExpansion)+1-i))
   end do
-  call Assert("matter + cosmological constant: expansion factor is independent of the order in which epochs are requested",resultAscending,reverse(resultDescending),absTol=0.0d0)
+  call Assert("matter + cosmological constant: expansion factor is independent of the order in which epochs are requested",resultAscending,Array_Reverse(resultDescending),absTol=0.0d0)
 
   ! Cosmic time vs. expansion factor - the inverse of the same tabulation.
   do i=1,size(timesDistance)
      resultAscending (i)=lambdaAscending_ %cosmicTime(lambdaAscending_ %expansionFactor(timesDistance(                      i)))
      resultDescending(i)=lambdaDescending_%cosmicTime(lambdaDescending_%expansionFactor(timesDistance(size(timesDistance)+1-i)))
   end do
-  call Assert("matter + cosmological constant: cosmic time is independent of the order in which epochs are requested"     ,resultAscending,reverse(resultDescending),absTol=0.0d0)
+  call Assert("matter + cosmological constant: cosmic time is independent of the order in which epochs are requested"     ,resultAscending,Array_Reverse(resultDescending),absTol=0.0d0)
 
   ! Comoving distance vs. time.
   do i=1,size(timesDistance)
      resultAscending (i)=lambdaAscending_ %distanceComoving(timesDistance(                      i))
      resultDescending(i)=lambdaDescending_%distanceComoving(timesDistance(size(timesDistance)+1-i))
   end do
-  call Assert("matter + cosmological constant: comoving distance is independent of the order in which epochs are requested",resultAscending,reverse(resultDescending),absTol=0.0d0)
+  call Assert("matter + cosmological constant: comoving distance is independent of the order in which epochs are requested",resultAscending,Array_Reverse(resultDescending),absTol=0.0d0)
 
   ! Expansion factor vs. time, matter plus dark energy.
   do i=1,size(timesExpansion)
      resultAscending (i)=darkEnergyAscending_ %expansionFactor(timesExpansion(                       i))
      resultDescending(i)=darkEnergyDescending_%expansionFactor(timesExpansion(size(timesExpansion)+1-i))
   end do
-  call Assert("matter + dark energy: expansion factor is independent of the order in which epochs are requested"           ,resultAscending,reverse(resultDescending),absTol=0.0d0)
+  call Assert("matter + dark energy: expansion factor is independent of the order in which epochs are requested"           ,resultAscending,Array_Reverse(resultDescending),absTol=0.0d0)
   call Unit_Tests_End_Group()
 
   ! Rates of change in the collapsing phase of a closed, matter-only universe.
@@ -292,20 +293,5 @@ contains
          &                          *hubbleParameter
     return
   end function omegaMatterRateOfChangeAnalytic
-
-  function reverse(values)
-    !!{RST
-    Return ``values`` in reverse order.
-    !!}
-    implicit none
-    double precision, intent(in   ), dimension(           :) :: values
-    double precision               , dimension(size(values)) :: reverse
-    integer                                                  :: i
-
-    do i=1,size(values)
-       reverse(i)=values(size(values)-i+1)
-    end do
-    return
-  end function reverse
 
 end program Test_Cosmology_Functions
