@@ -24,7 +24,9 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupOccupationFraction" docformat="rst">
    <description>
-   Computes the fraction of dark matter halos occupied by observed Local Group satellite galaxies as a function of halo mass, with configurable halo mass random/systematic error polynomial coefficients, a stellar mass systematic error polynomial, binomial covariance matrix parameters, and position-type selection.
+   Computes the fraction of dark matter halos occupied by observed Local Group satellite galaxies as a function of halo mass, with
+   configurable halo mass random/systematic error polynomial coefficients, a stellar mass systematic error polynomial, binomial
+   covariance matrix parameters, and position-type selection.
    </description>
   </outputAnalysis>
   !!]
@@ -119,7 +121,8 @@ contains
       <variable>massStellarSystematicErrorPolynomialCoefficient</variable>
       <defaultValue>[0.0d0]</defaultValue>
       <description>
-      The coefficients of the stellar mass systematic error polynomial, a polynomial in :math:`\log_{10}(M_\star/\mathrm{M}_\odot)` about a zero point of :math:`6`.
+      The coefficients of the stellar mass systematic error polynomial, a polynomial in
+      :math:`\log_{10}(M_\star/\mathrm{M}_\odot)` about a zero point of :math:`6`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -128,7 +131,8 @@ contains
       <variable>systematicErrorPolynomialCoefficient</variable>
       <defaultValue>[0.0d0]</defaultValue>
       <description>
-      The coefficients of the systematic error polynomial for halo masses, a polynomial in :math:`\log_{10}(M_\mathrm{halo}/\mathrm{M}_\odot)` about a zero point of :math:`10`.
+      The coefficients of the systematic error polynomial for halo masses, a polynomial in
+      :math:`\log_{10}(M_\mathrm{halo}/\mathrm{M}_\odot)` about a zero point of :math:`10`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -137,7 +141,8 @@ contains
       <variable>covarianceBinomialBinsPerDecade</variable>
       <defaultValue>10</defaultValue>
       <description>
-      The number of bins per decade of halo mass to use when constructing Local Group occupation fraction covariance matrices for main branch galaxies.
+      The number of bins per decade of halo mass to use when constructing Local Group occupation fraction covariance matrices for
+      main branch galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -146,7 +151,8 @@ contains
       <variable>covarianceBinomialMassHaloMinimum</variable>
       <defaultValue>1.0d8</defaultValue>
       <description>
-      The minimum halo mass to consider when constructing Local Group occupation fraction covariance matrices for main branch galaxies.
+      The minimum halo mass to consider when constructing Local Group occupation fraction covariance matrices for main branch
+      galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -155,7 +161,8 @@ contains
       <variable>covarianceBinomialMassHaloMaximum</variable>
       <defaultValue>1.0d16</defaultValue>
       <description>
-      The maximum halo mass to consider when constructing Local Group occupation fraction covariance matrices for main branch galaxies.
+      The maximum halo mass to consider when constructing Local Group occupation fraction covariance matrices for main branch
+      galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
