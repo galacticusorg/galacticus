@@ -203,7 +203,7 @@
   <!-- Halo accretion options -->
   <accretionHalo value="zero"/>
 
-  <!-- Hot halo gas model options -->
+  <!-- CGM gas model options -->
   <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Galactic structure solver options -->

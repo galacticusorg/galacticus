@@ -255,7 +255,7 @@
     </intergalacticMediumState>
   </intergalacticMediumState>
 
-  <!-- Hot halo gas cooling model options -->
+  <!-- CGM gas cooling model options -->
   <circumgalacticMediumMassDistribution value="betaProfile"/>
   <circumgalacticMediumTemperatureProfile value="virial"/>
   <circumgalacticMediumCoreRadius value="virialFraction">
@@ -296,7 +296,7 @@
   </coolingTimeAvailable>
   <circumgalacticMediumHeating value="AGNFeedback"/>
 
-  <!-- Hot halo ram pressure stripping options -->
+  <!-- CGM ram pressure stripping options -->
   <circumgalacticMediumRamPressureStripping value="font2008">
     <solverFailureIsFatal value="false"/>
   </circumgalacticMediumRamPressureStripping>

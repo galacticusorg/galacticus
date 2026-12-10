@@ -146,7 +146,7 @@
     <velocitySuppressionReionization value="35.0"/>
   </accretionHalo>
 
-  <!-- Hot halo gas model options -->
+  <!-- CGM gas model options -->
   <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Orbit model options -->

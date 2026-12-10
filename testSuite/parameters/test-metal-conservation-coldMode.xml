@@ -163,7 +163,7 @@
       </intergalacticMediumState>
     </intergalacticMediumState>
 
-    <!-- Hot halo gas cooling model options -->
+    <!-- CGM gas cooling model options -->
     <coolingRate value="whiteFrenk1991">
       <velocityCutOff value="10000"/>
     </coolingRate>
@@ -193,7 +193,7 @@
     <coolingTimeAvailable value="whiteFrenk1991">
       <ageFactor value="0"/>
     </coolingTimeAvailable>
-    <!-- Hot halo ram pressure stripping options -->
+    <!-- CGM ram pressure stripping options -->
     <circumgalacticMediumRamPressureStripping value="font2008">
       <formFactor value="2"/>
     </circumgalacticMediumRamPressureStripping>

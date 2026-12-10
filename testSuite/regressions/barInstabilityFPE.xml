@@ -243,7 +243,7 @@
   </coolingTimeAvailable>
   <circumgalacticMediumHeating value="AGNFeedback"/>
   
-  <!-- Hot halo ram pressure stripping options --> 
+  <!-- CGM ram pressure stripping options --> 
   <circumgalacticMediumRamPressureStripping value="font2008"/>
   <circumgalacticMediumRamPressureForce value="font2008"/>
   <circumgalacticMediumRamPressureTimescale value="acceleration"/>

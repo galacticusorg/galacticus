@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Parameter file used by tests.circumgalactic_medium_cold_mode_mass_distribution.exe, which checks that the mass distribution of the
-     coldMode hot halo component includes both its hot-mode and its cold-mode gas.
+     coldMode CGM component includes both its hot-mode and its cold-mode gas.
 
      The virial density contrast is pinned to a fixed value, so that the test does not also depend on the spherical collapse
-     solver. Each class is declared once, at the top level, so that the hot halo component and the test share a single instance
+     solver. Each class is declared once, at the top level, so that the CGM component and the test share a single instance
      of each.
   -->
 <parameters>
@@ -25,7 +25,7 @@
   </virialDensityContrast>
   <darkMatterHaloScale value="virialDensityContrastDefinition"/>
 
-  <!-- Node components. Only the basic and hot halo components are needed. -->
+  <!-- Node components. Only the basic and CGM components are needed. -->
   <componentBasic   value="standard"/>
   <componentCGM value="coldMode"/>
   <accretionHalo    value="zero"    />

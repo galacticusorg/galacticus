@@ -5,7 +5,7 @@ import glob
 import h5py
 import numpy as np
 
-# Run a standard hot halo model to test mass conservation.
+# Run a model with the standard CGM component to test mass conservation.
 # Andrew Benson (ported to Python)
 
 # Run the model.

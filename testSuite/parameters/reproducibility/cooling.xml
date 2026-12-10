@@ -66,7 +66,7 @@
   <!-- Halo accretion options -->
   <accretionHalo value="zero"/>
 
-  <!-- Hot halo gas cooling model options -->
+  <!-- CGM gas cooling model options -->
   <circumgalacticMediumMassDistribution value="betaProfile"/>
   <circumgalacticMediumTemperatureProfile value="virial"/>
   <circumgalacticMediumCoreRadius value="virialFraction">

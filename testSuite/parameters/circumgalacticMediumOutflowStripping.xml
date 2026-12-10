@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Parameter file used by tests.circumgalactic_medium_outflow_stripping.exe, which validates the fraction of outflowing gas stripped from
-     the hot halos of satellites against reference values.
+     the CGM of satellites against reference values.
 
      The virial density contrast is pinned to a fixed value, so that the test does not also depend on the spherical collapse
-     solver. Each class is declared once, at the top level, so that the hot halo component and the outflow stripping class share
+     solver. Each class is declared once, at the top level, so that the CGM component and the outflow stripping class share
      a single instance of each.
   -->
 <parameters>
@@ -25,11 +25,11 @@
   </virialDensityContrast>
   <darkMatterHaloScale value="virialDensityContrastDefinition"/>
 
-  <!-- Node components. Only the basic and hot halo components are needed. -->
+  <!-- Node components. Only the basic and CGM components are needed. -->
   <componentBasic   value="standard"/>
   <componentCGM value="standard"/>
 
-  <!-- The hot halo mass distribution: a beta=2/3 profile with a core radius of 0.3 times the virial radius, matching the
+  <!-- The CGM mass distribution: a beta=2/3 profile with a core radius of 0.3 times the virial radius, matching the
        reference values. -->
   <circumgalacticMediumMassDistribution value="betaProfile">
     <beta value="0.666666666666666667"/>

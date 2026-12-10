@@ -68,7 +68,7 @@ else:
         print("FAILED: atlasCompendium has no dustProperties object carrying its dust-to-metals ratio")
         failures += 1
 
-# Dynamical friction from the hot halo must retain the collisionless Chandrasekhar (1943) treatment that predates the
+# Dynamical friction from the CGM must retain the collisionless Chandrasekhar (1943) treatment that predates the
 # `dynamicalFrictionGaseous` class.
 gaseous = root.findall("dynamicalFrictionGaseous")
 if len(gaseous) != 1 or gaseous[0].get("value") != "chandrasekhar1943":

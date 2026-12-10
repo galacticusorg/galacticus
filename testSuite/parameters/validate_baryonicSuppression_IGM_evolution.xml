@@ -107,7 +107,7 @@
     <darkMatterProfileConcentration value="diemerJoyce2019"/>
   </darkMatterProfileScaleRadius>
  
-  <!-- Hot halo gas cooling model options -->
+  <!-- CGM gas cooling model options -->
   <circumgalacticMediumMassDistribution value="betaProfile"/>
   <circumgalacticMediumTemperatureProfile value="virial"/>
   <circumgalacticMediumCoreRadius value="virialFraction">

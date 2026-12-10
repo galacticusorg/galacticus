@@ -10,7 +10,7 @@ from scipy.interpolate import CubicSpline
 # maximum, P, of the ram pressure experienced by a satellite - against values computed independently from the satellite's
 # recorded trajectory.
 #
-# A single satellite orbits on an eccentric orbit in a static host which carries a hot halo (see
+# A single satellite orbits on an eccentric orbit in a static host which carries a CGM (see
 # testSuite/parameters/ramPressureHistory.xml). The `outputTrajectory` node operator records, after every accepted ODE step, the
 # satellite's position and velocity, the instantaneous ram pressure p, and the evolved I and P. The model is run twice:
 #
@@ -27,7 +27,7 @@ from scipy.interpolate import CubicSpline
 #    only at recorded steps, so it is stepped from one record to the next, decaying by the integral of 1/T_orb between them.
 #
 # The model is then run twice more, with the same two values of efficiencyDecay, but with the property extractor taking the history
-# from the `virialOrbit` hot halo ram pressure history class, which reconstructs it by integrating the satellite's virial orbit
+# from the `virialOrbit` CGM ram pressure history class, which reconstructs it by integrating the satellite's virial orbit
 # from infall. Since the host is static, and there is no dynamical friction or mass loss, this must agree with the history
 # accumulated along the satellite's orbit by the node operator, at every recorded step.
 #
@@ -56,7 +56,7 @@ toleranceVirialOrbitMaximum = 5.0e-3
 
 def run(efficiencyDecay, virialOrbit=False):
     """Run the model with the given decay efficiency, and return the recorded trajectory. If virialOrbit is true, the property
-    extractor takes the history from the `virialOrbit` hot halo ram pressure history class."""
+    extractor takes the history from the `virialOrbit` CGM ram pressure history class."""
     with open("parameters/ramPressureHistory.xml") as file:
         parameters = file.read()
     label      = f"{efficiencyDecay}" + ("VirialOrbit" if virialOrbit else "")

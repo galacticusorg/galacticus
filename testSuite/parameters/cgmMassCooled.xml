@@ -69,7 +69,7 @@
   <!-- Halo accretion options -->
   <accretionHalo value="zero"/>
 
-  <!-- Hot halo model options -->
+  <!-- CGM model options -->
   <circumgalacticMediumMassDistribution value="betaProfile"/>
 
   <!-- Galactic structure options -->

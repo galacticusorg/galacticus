@@ -161,10 +161,10 @@ def test_message_overrides_generated_text():
     parent, _ = _run({'class':      'CGM',
                       'properties': 'mass',
                       'require':    'gettable',
-                      'message':    'cooling requires a hot halo mass.'})
+                      'message':    'cooling requires a CGM mass.'})
     text = _emitted(parent)
 
-    assert "'cooling requires a hot halo mass.'" in text
+    assert "'cooling requires a CGM mass.'" in text
     assert 'must provide' not in text
 
 

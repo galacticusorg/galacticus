@@ -1534,7 +1534,7 @@
     </stellarPopulationSelector>
   </parameters>
 
-  <!-- Hot halo density profile -->
+  <!-- CGM density profile -->
   <parameters>
     <formatVersion>2</formatVersion>
     <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
@@ -1688,7 +1688,7 @@
     </componentBlackHole>
   </parameters>
 
-  <!-- Hot halo ram pressure forces -->
+  <!-- CGM ram pressure forces -->
   <parameters>
     <formatVersion>2</formatVersion>
     <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
@@ -1696,7 +1696,7 @@
     <circumgalacticMediumRamPressureForce value="zero"/>
   </parameters>
 
-  <!-- Hot halo ram pressure mass loss rates -->
+  <!-- CGM ram pressure mass loss rates -->
   <parameters>
     <formatVersion>2</formatVersion>
     <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
@@ -2044,7 +2044,7 @@
     <intergalacticMediumState value="simple"/>
   </parameters>
 
-  <!-- Hot halo options -->
+  <!-- CGM options -->
   <parameters>
     <formatVersion>2</formatVersion>
     <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>

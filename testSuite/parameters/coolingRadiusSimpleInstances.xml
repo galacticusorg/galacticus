@@ -6,7 +6,7 @@
      Compton cooling off the cosmic microwave background is included alongside collisional ionization equilibrium cooling, so that
      the density dependence of the cooling function (and hence the cooling radius growth rate) depends on the metallicity of the
      gas. With collisional ionization equilibrium cooling alone the cooling rate per unit volume scales as density squared at any
-     metallicity, and, as the hot halo is isothermal, the growth rate would then not depend on the gas composition. -->
+     metallicity, and, as the CGM is isothermal, the growth rate would then not depend on the gas composition. -->
 <parameters>
   <formatVersion>2</formatVersion>
   <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>

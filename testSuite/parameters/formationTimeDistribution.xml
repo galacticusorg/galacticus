@@ -80,7 +80,7 @@
   <!-- Dark matter halo profile -->
   <darkMatterProfileDMO value="isothermal"/>
 
-  <!-- Hot halo model options -->
+  <!-- CGM model options -->
   <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Galactic structure options -->

@@ -3,7 +3,7 @@
      halo in the Benson &amp; Bower (2010) cooling model.
 
      The virial density contrast is pinned to a fixed value, so that the test does not also depend on the spherical collapse
-     solver. Each class is declared once, at the top level, so that the hot halo component, the node operator, and the cooling
+     solver. Each class is declared once, at the top level, so that the CGM component, the node operator, and the cooling
      classes share a single instance of each.
   -->
 <parameters>
@@ -25,11 +25,11 @@
   </virialDensityContrast>
   <darkMatterHaloScale value="virialDensityContrastDefinition"/>
 
-  <!-- Node components. Only the basic and hot halo components are needed. -->
+  <!-- Node components. Only the basic and CGM components are needed. -->
   <componentBasic   value="standard"/>
   <componentCGM value="standard"/>
 
-  <!-- The hot halo. -->
+  <!-- The CGM. -->
   <circumgalacticMediumMassDistribution value="betaProfile">
     <beta value="0.666666666666666667"/>
   </circumgalacticMediumMassDistribution>

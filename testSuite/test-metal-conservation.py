@@ -87,7 +87,7 @@ def makeVariant(name, accretionHalo, metallicityVariable, perturbed=False, allow
     parameters.find(".//modelRootDirectory").text = f"testSuite/outputs/{name}"
     if accretionHalo == "naozBarkana2007":
         # Use the naozBarkana2007 accretion class, with the filtering mass and reionization of the reference model. Reionization
-        # raises the filtering mass, which drives a corrective flow of gas from the hot halo to the unaccreted reservoir.
+        # raises the filtering mass, which drives a corrective flow of gas from the hot-mode CGM to the unaccreted reservoir.
         accretion = parameters.find(".//accretionHalo[@value='coldMode']")
         parent    = accretion.getparent()
         index     = parent.index(accretion)
@@ -220,8 +220,8 @@ for accretionHalo in ( "coldMode", "naozBarkana2007" ):
         checkVariable(data, f"{accretionHalo}, perturbed", metallicityIGMPresent)
     ## Fixed IGM metallicity, with halos that lose mass.
     for allowNegativeCGMMass in ( True, False ):
-        # The hot halo component resets a negative hot-mode CGM mass to zero after each ODE step. It must reset the metals (and
-        # chemicals and angular momentum) of the hot halo along with it - when it left them unchanged, naozBarkana2007's
+        # The CGM component resets a negative hot-mode CGM mass to zero after each ODE step. It must reset the metals (and
+        # chemicals and angular momentum) of the hot-mode CGM along with it - when it left them unchanged, naozBarkana2007's
         # metallicities were off by up to 1.4% with negative CGM masses allowed (3e-6 when they were not), as the corrective flow
         # into an empty hot-mode CGM (while gas is lost from it in the same step) reached those stranded metals. With the reset
         # both variants of both classes conserve metallicity to better than 1e-8, so the standard tolerance applies to all.
