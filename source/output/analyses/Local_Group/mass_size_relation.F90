@@ -356,7 +356,7 @@ contains
     !![
     <referenceConstruct object="nodePropertyExtractor_"                                 constructor="nodePropertyExtractorMassStellar               (                                                                     )"/>
     !!]
-    ! Create a stellar half-mass radius weight property extractor.
+    ! Create a projected stellar half-mass radius weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorRadiusEffectiveStellar    (                                                                     )"/>
