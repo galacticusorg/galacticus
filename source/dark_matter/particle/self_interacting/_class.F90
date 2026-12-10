@@ -131,15 +131,12 @@ contains
     class           (darkMatterParticleSelfInteractingDarkMatter), intent(inout) :: self
     double precision                                             , intent(in   ) :: velocityMaximum
 
-    ! Build the tabulation on first use. A double-checked lock makes the one-time build thread safe while leaving subsequent
-    ! lookups lock free.
+    ! Build the tabulation on first use. No lock is needed (nor would one suffice): as for all functionClass objects, each thread
+    ! works with its own deep copy, and the lookup below updates the interpolator's internal state, so a single object must not
+    ! be shared between threads.
     if (.not.self%crossSectionEffectiveTabulated) then
-       !$omp critical(darkMatterParticleSelfInteractingCrossSectionEffective)
-       if (.not.self%crossSectionEffectiveTabulated) then
-          call self%crossSectionEffectiveTabulate()
-          self%crossSectionEffectiveTabulated=.true.
-       end if
-       !$omp end critical(darkMatterParticleSelfInteractingCrossSectionEffective)
+       call self%crossSectionEffectiveTabulate()
+       self%crossSectionEffectiveTabulated=.true.
     end if
     ! Interpolate in log-log space (the cross section is positive and varies over orders of magnitude).
     crossSectionEffective_=10.0d0**self%crossSectionEffectiveTable_%interpolate(log10(velocityMaximum))
