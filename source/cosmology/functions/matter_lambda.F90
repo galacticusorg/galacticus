@@ -641,21 +641,21 @@ contains
          &                  collapsingIn      =collapsingPhase      , &
          &                  expansionFactorOut=expansionFactorActual  &
          &                 )
-    ! The rate of change of the Hubble parameter, dH/dt = (1/2) H^2 (d ln E^2/d ln a), depends on H^2 and so is the same in the
+    ! The rate of change of the Hubble parameter, dH/dt = ½ H² (d ln E²/d ln a), depends on H² and so is the same in the
     ! expanding and collapsing phases. The Hubble parameter is therefore evaluated without regard to the phase, so that it is
     ! always positive (as is the expansion rate).
-    matterLambdaHubbleParameterRateOfChange                                                                            &
-         & = +0.5d0                                                                                                    &
-         & *        self%hubbleParameterEpochal(expansionFactor=expansionFactorActual                                ) &
-         & *        self%expansionRate         (                expansionFactorActual                                ) &
-         & *(                                                                                                          &
-         &   -3.0d0*self%cosmologyParameters_%OmegaMatter    ()/expansionFactorActual**3                               &
-         &   -2.0d0*self%cosmologyParameters_%OmegaCurvature ()/expansionFactorActual**2                               &
-         &  )                                                                                                          &
-         & /(                                                                                                          &
-         &   +      self%cosmologyParameters_%OmegaMatter    ()/expansionFactorActual**3                               &
-         &   +      self%cosmologyParameters_%OmegaDarkEnergy()                                                        &
-         &   +      self%cosmologyParameters_%OmegaCurvature ()/expansionFactorActual**2                               &
+    matterLambdaHubbleParameterRateOfChange                                               &
+         & = +0.5d0                                                                       &
+         & *        self%hubbleParameterEpochal(expansionFactor=expansionFactorActual   ) &
+         & *        self%expansionRate         (                expansionFactorActual   ) &
+         & *(                                                                             &
+         &   -3.0d0*self%cosmologyParameters_%OmegaMatter    ()/expansionFactorActual**3  &
+         &   -2.0d0*self%cosmologyParameters_%OmegaCurvature ()/expansionFactorActual**2  &
+         &  )                                                                             &
+         & /(                                                                             &
+         &   +      self%cosmologyParameters_%OmegaMatter    ()/expansionFactorActual**3  &
+         &   +      self%cosmologyParameters_%OmegaDarkEnergy()                           &
+         &   +      self%cosmologyParameters_%OmegaCurvature ()/expansionFactorActual**2  &
          &  )
     return
   end function matterLambdaHubbleParameterRateOfChange
@@ -739,7 +739,7 @@ contains
          &                 )
     ! Find the Hubble parameter, which is negative in the collapsing phase. The expansion rate, da/dt/a, is given the same sign, as
     ! the expansion rate function returns its magnitude only.
-    hubbleParameter                    =self%hubbleParameterEpochal(time,expansionFactor,collapsingPhase)
+    hubbleParameter=self%hubbleParameterEpochal(time,expansionFactor,collapsingPhase)
     matterLambdaOmegaMatterRateOfChange                                                                                &
          & =self%omegaMatterEpochal(time,expansionFactor,collapsingPhase)                                              &
          & *(                                                                                                          &

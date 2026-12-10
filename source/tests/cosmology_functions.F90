@@ -46,7 +46,7 @@ program Test_Cosmology_Functions
   factor (and phase) and by time. The rate of change of the Hubble parameter depends only on :math:`H^2`, and so is the same in
   both phases, while that of the matter density parameter changes sign.
   !!}
-  use :: Cosmology_Functions , only : cosmologyFunctionsMatterLambda, cosmologyFunctionsMatterDarkEnergy
+  use :: Cosmology_Functions     , only : cosmologyFunctionsMatterLambda, cosmologyFunctionsMatterDarkEnergy
   use :: Cosmology_Parameters    , only : cosmologyParametersSimple     , hubbleUnitsStandard               , hubbleUnitsTime
   use :: Display                 , only : displayVerbositySet           , verbosityLevelStandard
   use :: Numerical_Constants_Math, only : Pi
@@ -58,16 +58,16 @@ program Test_Cosmology_Functions
   ! provoked at all - the matter plus dark energy case initially did not, and so passed even against the unpinned tabulation. The
   ! comoving distance tabulation ends at the present day, so the epochs presented to it stop below the present day age of this
   ! cosmology (13.5 Gyr).
-  double precision                                    , dimension(7), parameter :: timesExpansion      =[3.1d-9,3.7d-3,4.10d-2,0.83d0,2.9d0,9.1d0,47.0d0]
-  double precision                                    , dimension(7), parameter :: timesDistance       =[3.7d-3,4.1d-2,0.83d+0,2.90d0,5.3d0,9.1d0,13.0d0]
+  double precision                                    , dimension(7), parameter :: timesExpansion       =[3.1d-9,3.7d-3,4.10d-2,0.83d0,2.9d0,9.1d0,47.0d0]
+  double precision                                    , dimension(7), parameter :: timesDistance        =[3.7d-3,4.1d-2,0.83d+0,2.90d0,5.3d0,9.1d0,13.0d0]
   ! Expansion factor at which rates of change are checked in the closed universe (whose maximum expansion factor is 10/9).
-  double precision                                                , parameter   :: expansionFactorClosed=0.5d0
-  type            (cosmologyParametersSimple         )                          :: cosmologyParameters_, cosmologyParametersClosed_
-  type            (cosmologyFunctionsMatterLambda    )                          :: lambdaAscending_    , lambdaDescending_         , &
+  double precision                                                  , parameter :: expansionFactorClosed=0.5d0
+  type            (cosmologyParametersSimple         )                          :: cosmologyParameters_       , cosmologyParametersClosed_
+  type            (cosmologyFunctionsMatterLambda    )                          :: lambdaAscending_           , lambdaDescending_         , &
        &                                                                           lambdaClosed_
-  type            (cosmologyFunctionsMatterDarkEnergy)                          :: darkEnergyAscending_, darkEnergyDescending_     , &
+  type            (cosmologyFunctionsMatterDarkEnergy)                          :: darkEnergyAscending_       , darkEnergyDescending_     , &
        &                                                                           darkEnergyClosed_
-  double precision                                    , dimension(7)            :: resultAscending     , resultDescending
+  double precision                                    , dimension(7)            :: resultAscending            , resultDescending
   integer                                                                       :: i
 
   ! Set verbosity level.
@@ -202,7 +202,7 @@ contains
     implicit none
     character       (len=*                  ), intent(in   ) :: label
     class           (cosmologyFunctionsClass), intent(inout) :: cosmologyFunctions_
-    double precision                                         :: timeTurnaround , timeCollapsing, &
+    double precision                                         :: timeTurnaround     , timeCollapsing, &
          &                                                      expansionFactor
 
     timeTurnaround =+(5.0d0/27.0d0)*Pi/cosmologyParametersClosed_%HubbleConstant(hubbleUnitsTime)
@@ -212,43 +212,43 @@ contains
     ! expansion, and until then refuses an epoch specified as being in the collapsing phase.
     timeCollapsing =+2.0d0*timeTurnaround-cosmologyFunctions_%cosmicTime(expansionFactorClosed)
     expansionFactor=cosmologyFunctions_%expansionFactor(timeCollapsing)
-    call Assert(                                                                                                                                   &
-         &      label//": dH/dt in collapsing phase [by time]"                                                                                   , &
-         &      cosmologyFunctions_%hubbleParameterRateOfChange(time=timeCollapsing)                                                             , &
-         &      hubbleParameterRateOfChangeAnalytic(expansionFactor      )                                                                       , &
-         &      relTol=1.0d-6                                                                                                                      &
+    call Assert(                                                                                                                &
+         &      label//": dH/dt in collapsing phase [by time]"                                                                , &
+         &      cosmologyFunctions_%hubbleParameterRateOfChange(time=timeCollapsing)                                          , &
+         &      hubbleParameterRateOfChangeAnalytic(expansionFactor            )                                               , &
+         &      relTol=1.0d-6                                                                                                   &
          &     )
-    call Assert(                                                                                                                                   &
-         &      label//": dOmega_m/dt in collapsing phase [by time]"                                                                             , &
-         &      cosmologyFunctions_%omegaMatterRateOfChange    (time=timeCollapsing)                                                             , &
-         &      omegaMatterRateOfChangeAnalytic    (expansionFactor      ,-1.0d0)                                                                , &
-         &      relTol=1.0d-6                                                                                                                      &
+    call Assert(                                                                                                                &
+         &      label//": dOmega_m/dt in collapsing phase [by time]"                                                          , &
+         &      cosmologyFunctions_%omegaMatterRateOfChange    (time=timeCollapsing)                                          , &
+         &      omegaMatterRateOfChangeAnalytic    (expansionFactor      ,-1.0d0)                                             , &
+         &      relTol=1.0d-6                                                                                                   &
          &     )
     ! Rates of change of the Hubble parameter, specified by expansion factor and phase.
-    call Assert(                                                                                                                                   &
-         &      label//": dH/dt in expanding phase [by expansion factor]"                                                                        , &
-         &      cosmologyFunctions_%hubbleParameterRateOfChange(expansionFactor=expansionFactorClosed,collapsingPhase=.false.)                   , &
-         &      hubbleParameterRateOfChangeAnalytic(expansionFactorClosed)                                                                       , &
-         &      relTol=1.0d-6                                                                                                                      &
+    call Assert(                                                                                                                &
+         &      label//": dH/dt in expanding phase [by expansion factor]"                                                     , &
+         &      cosmologyFunctions_%hubbleParameterRateOfChange(expansionFactor=expansionFactorClosed,collapsingPhase=.false.), &
+         &      hubbleParameterRateOfChangeAnalytic(expansionFactorClosed       )                                             , &
+         &      relTol=1.0d-6                                                                                                   &
          &     )
-    call Assert(                                                                                                                                   &
-         &      label//": dH/dt in collapsing phase [by expansion factor]"                                                                       , &
-         &      cosmologyFunctions_%hubbleParameterRateOfChange(expansionFactor=expansionFactorClosed,collapsingPhase=.true. )                   , &
-         &      hubbleParameterRateOfChangeAnalytic(expansionFactorClosed)                                                                       , &
-         &      relTol=1.0d-6                                                                                                                      &
+    call Assert(                                                                                                                &
+         &      label//": dH/dt in collapsing phase [by expansion factor]"                                                    , &
+         &      cosmologyFunctions_%hubbleParameterRateOfChange(expansionFactor=expansionFactorClosed,collapsingPhase=.true. ), &
+         &      hubbleParameterRateOfChangeAnalytic(expansionFactorClosed       )                                             , &
+         &      relTol=1.0d-6                                                                                                   &
          &     )
     ! Rate of change of the matter density parameter, specified by expansion factor and phase.
-    call Assert(                                                                                                                                   &
-         &      label//": dOmega_m/dt in expanding phase [by expansion factor]"                                                                  , &
-         &      cosmologyFunctions_%omegaMatterRateOfChange    (expansionFactor=expansionFactorClosed,collapsingPhase=.false.)                   , &
-         &      omegaMatterRateOfChangeAnalytic    (expansionFactorClosed,+1.0d0)                                                                , &
-         &      relTol=1.0d-6                                                                                                                      &
+    call Assert(                                                                                                                &
+         &      label//": dOmega_m/dt in expanding phase [by expansion factor]"                                               , &
+         &      cosmologyFunctions_%omegaMatterRateOfChange    (expansionFactor=expansionFactorClosed,collapsingPhase=.false.), &
+         &      omegaMatterRateOfChangeAnalytic    (expansionFactorClosed,+1.0d0)                                             , &
+         &      relTol=1.0d-6                                                                                                   &
          &     )
-    call Assert(                                                                                                                                   &
-         &      label//": dOmega_m/dt in collapsing phase [by expansion factor]"                                                                 , &
-         &      cosmologyFunctions_%omegaMatterRateOfChange    (expansionFactor=expansionFactorClosed,collapsingPhase=.true. )                   , &
-         &      omegaMatterRateOfChangeAnalytic    (expansionFactorClosed,-1.0d0)                                                                , &
-         &      relTol=1.0d-6                                                                                                                      &
+    call Assert(                                                                                                                &
+         &      label//": dOmega_m/dt in collapsing phase [by expansion factor]"                                              , &
+         &      cosmologyFunctions_%omegaMatterRateOfChange    (expansionFactor=expansionFactorClosed,collapsingPhase=.true. ), &
+         &      omegaMatterRateOfChangeAnalytic    (expansionFactorClosed,-1.0d0)                                             , &
+         &      relTol=1.0d-6                                                                                                   &
          &     )
     return
   end subroutine checkCollapsingRates
@@ -260,12 +260,12 @@ contains
     implicit none
     double precision, intent(in   ) :: expansionFactor
 
-    hubbleParameterRateOfChangeAnalytic=+0.5d0                                                                                  &
-         &                              *cosmologyParametersClosed_%HubbleConstant(hubbleUnitsStandard)                         &
-         &                              *cosmologyParametersClosed_%HubbleConstant(hubbleUnitsTime    )                         &
-         &                              *(                                                                                      &
-         &                                -3.0d0*cosmologyParametersClosed_%OmegaMatter   ()/expansionFactor**3                 &
-         &                                -2.0d0*cosmologyParametersClosed_%OmegaCurvature()/expansionFactor**2                 &
+    hubbleParameterRateOfChangeAnalytic=+0.5d0                                                                  &
+         &                              *cosmologyParametersClosed_%HubbleConstant(hubbleUnitsStandard)         &
+         &                              *cosmologyParametersClosed_%HubbleConstant(hubbleUnitsTime    )         &
+         &                              *(                                                                      &
+         &                                -3.0d0*cosmologyParametersClosed_%OmegaMatter   ()/expansionFactor**3 &
+         &                                -2.0d0*cosmologyParametersClosed_%OmegaCurvature()/expansionFactor**2 &
          &                               )
     return
   end function hubbleParameterRateOfChangeAnalytic
@@ -282,13 +282,13 @@ contains
 
     omegaMatter                    =+cosmologyParametersClosed_%OmegaMatter   ()
     omegaCurvature                 =+cosmologyParametersClosed_%OmegaCurvature()
-    hubbleParameter                =+signHubble                                                         &
-         &                          *cosmologyParametersClosed_%HubbleConstant(hubbleUnitsTime)         &
+    hubbleParameter                =+signHubble                                                             &
+         &                          *cosmologyParametersClosed_%HubbleConstant(hubbleUnitsTime)             &
          &                          *sqrt(omegaMatter/expansionFactor**3+omegaCurvature/expansionFactor**2)
-    omegaMatterRateOfChangeAnalytic=-omegaMatter                                                        &
-         &                          *omegaCurvature                                                     &
-         &                          /(omegaMatter+omegaCurvature*expansionFactor)**2                    &
-         &                          *expansionFactor                                                    &
+    omegaMatterRateOfChangeAnalytic=-omegaMatter                                                            &
+         &                          *omegaCurvature                                                         &
+         &                          /(omegaMatter+omegaCurvature*expansionFactor)**2                        &
+         &                          *expansionFactor                                                        &
          &                          *hubbleParameter
     return
   end function omegaMatterRateOfChangeAnalytic

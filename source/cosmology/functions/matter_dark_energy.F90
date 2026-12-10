@@ -404,7 +404,7 @@ contains
          &                  collapsingIn      =collapsingPhase      , &
          &                  expansionFactorOut=expansionFactorActual  &
          &                 )
-    ! Compute the rate of change of the Hubble parameter. This depends on H^2 and so is the same in the expanding and collapsing
+    ! Compute the rate of change of the Hubble parameter. This depends on H² and so is the same in the expanding and collapsing
     ! phases. The Hubble parameter is therefore evaluated without regard to the phase, so that it is always positive (as is the
     ! expansion rate).
     matterDarkEnergyHubbleParameterRateOfChange                                                                &
