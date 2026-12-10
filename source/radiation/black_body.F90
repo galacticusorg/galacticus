@@ -24,7 +24,8 @@
   !![
   <radiationField name="radiationFieldBlackBody" docformat="rst">
    <description>
-   A radiation field class that models thermal blackbody radiation, computing the photon flux at a given wavelength and redshift using the Planck function. The radiation field intensity is controlled by the ``[temperature]`` parameter specifying the blackbody temperature in Kelvin.
+   A radiation field class that models thermal blackbody radiation, computing the specific intensity (energy per unit area, time, frequency and solid angle) at a given wavelength using the Planck
+   function. The field is independent of time. The radiation field intensity is controlled by the ``[temperature]`` parameter specifying the blackbody temperature in Kelvin.
    </description>
   </radiationField>
   !!]
@@ -144,7 +145,7 @@ contains
 
   subroutine blackBodyTimeSet(self,time)
     !!{RST
-    Set the time (and temperature) of the cosmic microwave background radiation field.
+    Set the time of the radiation field. Time is not applicable to a black body radiation field, so an error is reported.
     !!}
     use Error, only : Error_Report
     implicit none
