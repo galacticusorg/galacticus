@@ -595,6 +595,12 @@
     </translation>
   </migration>
 
+  <migration commit="dc75471e6fa7874681a3dcd8ff2d0483b42a408e">
+    <!-- The `CGM` component type label, which selects only the hot phase of the circumgalactic medium, was renamed `CGMHot`  -->
+    <!-- (issue #52).                                                                                                         -->
+    <translation function="circumgalactic_medium_hot_component_type"/>
+  </migration>
+
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
   <default parameter="componentDisk"                  value="standard"        />

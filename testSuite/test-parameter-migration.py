@@ -121,7 +121,7 @@ if len(criterion) != 1 or criterion[0].get("value") != "bulgeToTotal":
     failures += 1
 
 # Hot halo parameters and labels must have been renamed to circumgalactic medium, including the component, references to parameters
-# within values, and the labels in radius specifiers.
+# within values, and the labels in radius specifiers (in which the `hotHalo` component type became `CGM`, and then `CGMHot`).
 for element in root.iter():
     if isinstance(element.tag, str) and "hotHalo" in element.tag:
         print(f"FAILED: unmigrated parameter '{element.tag}'")
@@ -136,7 +136,7 @@ for name, expected in (("circumgalacticMediumOutflowReincorporation", "velocityM
         print(f"FAILED: '{name}' not migrated to '{expected}'")
         failures += 1
 specifiers         = root.find("nodePropertyExtractor[@value='densityProfile']/radiusSpecifiers")
-specifiersExpected = "CGMOuterRadius:all:dark:0.9 radius:CGM:gaseous:0.1 radius:CGMCold:gaseous:0.1"
+specifiersExpected = "CGMOuterRadius:all:dark:0.9 radius:CGMHot:gaseous:0.1 radius:CGMCold:gaseous:0.1"
 if specifiers is None or specifiers.get("value") != specifiersExpected:
     print("FAILED: labels in 'radiusSpecifiers' not migrated")
     failures += 1
