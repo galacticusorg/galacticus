@@ -634,6 +634,10 @@ contains
     timesCrossing =  basic%floatRank1MetaPropertyGet(self%timesCrossingID)
     ! Compute suitable scales for all star formation history bins.
     call historyStarFormation%timeSteps(timeSteps)
+    ! The first bin spans all times up to the earliest time of the grid (which is relative to the crossing time). The "time step"
+    ! for this bin is therefore just that earliest time, which is negative. As that bin covers only times before the Big Bang it
+    ! always holds zero mass, but we use the magnitude of its time step so that its scale is positive.
+    timeSteps(1)=abs(timeSteps(1))
     if (size(timesCrossing) > 0) then
        do i=1,size(timesCrossing)
           do j=1,self%countMetallicities+1
@@ -820,7 +824,7 @@ contains
        masses=reshape(pack(starFormationHistory%data(:,1:self%countMetallicities+1),spread(times_ > 0.0d0,dim=2,nCopies=self%countMetallicities+1)),[count(times_ > 0.0d0,kind=c_size_t),self%countMetallicities+1_c_size_t])
     else
        ! Truncation is not allowed - return all masses.
-       allocate(masses(self%countMetallicities+1,self%countAges+1))
+       allocate(masses(self%countAges+1,self%countMetallicities+1))
        masses=starFormationHistory%data(:,1:self%countMetallicities+1)
     end if
     return
@@ -906,16 +910,23 @@ contains
     parameters=descriptor%subparameters(descriptorParameterName('starFormationHistory',parameterName))
     write (parameterLabel,'(e17.10)') self%ageMinimum
     call parameters%addParameter('ageMinimum'       ,trim(adjustl(parameterLabel)))
-    write (parameterLabel,'(e17.10)') self%ageMaximum
-    call parameters%addParameter('ageMaximum'       ,trim(adjustl(parameterLabel)))
     write (parameterLabel,'(i17)   ') self%countAges
     call parameters%addParameter('countAges'        ,trim(adjustl(parameterLabel)))
-    metallicityBoundariesLabel=""
-    do i=1,size(self%metallicityTable)
-       write (parameterLabel,'(e17.10)') self%metallicityTable(i)
-       metallicityBoundariesLabel=metallicityBoundariesLabel//trim(adjustl(parameterLabel))//" "
-    end do
-    call parameters%addParameter('metallicityBoundaries',char(metallicityBoundariesLabel))
-    call self%geometryLightcone_%descriptor(parameters,includeClass,includeFileModificationTimes)
+    write (parameterLabel,'(e17.10)') self%massScaleAbsolute
+    call parameters%addParameter('massScaleAbsolute',trim(adjustl(parameterLabel)))
+    ! The final (infinite) metallicity boundary is omitted, as the constructor appends it. With no other boundaries there is no
+    ! metallicity resolution, which is specified by zero metallicity bins.
+    if (size(self%metallicityTable) == 1) then
+       call parameters%addParameter('countMetallicities','0')
+    else
+       metallicityBoundariesLabel=""
+       do i=1,size(self%metallicityTable)-1
+          write (parameterLabel,'(e17.10)') self%metallicityTable(i)
+          metallicityBoundariesLabel=metallicityBoundariesLabel//trim(adjustl(parameterLabel))//" "
+       end do
+       call parameters%addParameter('metallicityBoundaries',char(metallicityBoundariesLabel))
+    end if
+    call self%geometryLightcone_ %descriptor(parameters,includeClass,includeFileModificationTimes)
+    call self%cosmologyFunctions_%descriptor(parameters,includeClass,includeFileModificationTimes)
     return
   end subroutine fixedAgesDescriptor

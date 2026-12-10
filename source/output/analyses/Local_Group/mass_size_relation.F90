@@ -24,7 +24,10 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupMassSizeRelation" docformat="rst">
    <description>
-   Computes the stellar mass--half-light radius relation for Local Group satellite galaxies, comparing model predictions against observed data with stellar mass and size random/systematic error polynomial coefficients, binomial covariance parameters, and position-type selection.
+   Computes the stellar mass--half-light radius relation for Local Group satellite galaxies, comparing model predictions against
+   observed data with stellar mass and size random/systematic error polynomial coefficients, binomial covariance parameters, and
+   position-type selection. The model size of each galaxy is the projected radius enclosing half of the stellar mass of the
+   face-on galaxy, to compare with the observed projected half-light radii.
    </description>
   </outputAnalysis>
   !!]
@@ -183,7 +186,7 @@ contains
     use :: Interface_Local_Group_DB                , only : comparisonEquals                                       , comparisonLessThan                        , localGroupDB                          , setOperatorIntersection                           , &
          &                                                  setOperatorRelativeComplement                          , setOperatorUnion                          , attributeUncertainty                  , attributeLimitUpper                               , &
          &                                                  attributeLimitLower
-    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                       , nodePropertyExtractorRadiusHalfMassStellar
+    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                       , nodePropertyExtractorRadiusEffectiveStellar
     use :: Numerical_Comparison                    , only : Values_Agree
     use :: Numerical_Constants_Astronomical        , only : massSolar
     use :: Numerical_Ranges                        , only : Make_Range                                             , rangeTypeLinear
@@ -206,7 +209,7 @@ contains
     type            (enumerationPositionTypeType                            ), intent(in   )                 :: positionType
     class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
     type            (nodePropertyExtractorMassStellar                       )               , pointer        :: nodePropertyExtractor_
-    type            (nodePropertyExtractorRadiusHalfMassStellar             )               , pointer        :: outputAnalysisWeightPropertyExtractor_
+    type            (nodePropertyExtractorRadiusEffectiveStellar            )               , pointer        :: outputAnalysisWeightPropertyExtractor_
     type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_         , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
     type            (outputAnalysisPropertyOperatorLog10                    )               , pointer        :: outputAnalysisPropertyOperatorLog10_                        , outputAnalysisWeightPropertyOperatorLog10_
     type            (outputAnalysisPropertyOperatorSequence                 )               , pointer        :: outputAnalysisPropertyOperator_                             , outputAnalysisWeightPropertyOperator_
@@ -356,7 +359,7 @@ contains
     ! Create a stellar half-mass radius weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorRadiusHalfMassStellar     (                                                                     )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorRadiusEffectiveStellar    (                                                                     )"/>
     !!]
     ! Build a size weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
@@ -495,63 +498,63 @@ contains
        !![
        <referenceConstruct isResult="yes" object="outputAnalysis_">
 	 <constructor>
-	   outputAnalysisMeanFunction1D(                                                                &amp;
-	   &amp;                        var_str('localGroupMassSizeRelation'                         ), &amp;
-	   &amp;                        var_str('Mass-size relation of Local Group satellites'       ), &amp;
-	   &amp;                        var_str('massStellar'                                        ), &amp;
-	   &amp;                        var_str('Stellar mass at the bin center'                     ), &amp;
-	   &amp;                        var_str('M☉'                                                 ), &amp;
-	   &amp;                        var_str('solMass'                                            ), &amp;
-	   &amp;                        .false.                                                       , &amp;
-	   &amp;                        massSolar                                                     , &amp;
-	   &amp;                        var_str('radiusHalfMassMean'                                 ), &amp;
-           &amp;                        var_str('Mean logarithmic half-mass radius; ⟨log₁₀(r_½/Mpc)⟩'), &amp;
-           &amp;                        var_str('dimensionless'                                      ), &amp;
-           &amp;                        var_str(' '                                                  ), &amp;
-           &amp;                        .false.                                                       , &amp;
-           &amp;                        1.0d0                                                         , &amp;
-	   &amp;                        massesNonZero                                                 , &amp;
-	   &amp;                        bufferCount                                                   , &amp;
-	   &amp;                        outputWeight                                                  , &amp;
-	   &amp;                        nodePropertyExtractor_                                        , &amp;
-           &amp;                        outputAnalysisWeightPropertyExtractor_                        , &amp;
-	   &amp;                        outputAnalysisPropertyOperator_                               , &amp;
-           &amp;                        outputAnalysisWeightPropertyOperator_                         , &amp;
-	   &amp;                        outputAnalysisPropertyUnoperator_                             , &amp;
-	   &amp;                        outputAnalysisWeightOperator_                                 , &amp;
-	   &amp;                        outputAnalysisDistributionOperator_                           , &amp;
-	   &amp;                        galacticFilter_                                               , &amp;
-	   &amp;                        outputTimes_                                                  , &amp;
-	   &amp;                        outputAnalysisCovarianceModelBinomial                         , &amp;
-	   &amp;                        covarianceBinomialBinsPerDecade                               , &amp;
-	   &amp;                        covarianceBinomialMassHaloMinimum                             , &amp;
-	   &amp;                        covarianceBinomialMassHaloMaximum                             , &amp;
-           &amp;                        likelihoodNormalize                                           , &amp;
-           &amp;                        outputAnalysisTargetData_                                     , &amp;
-	   &amp;                        massesWidthBin                                                  &amp;
+	   outputAnalysisMeanFunction1D(                                                                          &amp;
+	   &amp;                        var_str('localGroupMassSizeRelation'                                   ), &amp;
+	   &amp;                        var_str('Mass-size relation of Local Group satellites'                 ), &amp;
+	   &amp;                        var_str('massStellar'                                                  ), &amp;
+	   &amp;                        var_str('Stellar mass at the bin center'                               ), &amp;
+	   &amp;                        var_str('M☉'                                                           ), &amp;
+	   &amp;                        var_str('solMass'                                                      ), &amp;
+	   &amp;                        .false.                                                                 , &amp;
+	   &amp;                        massSolar                                                               , &amp;
+	   &amp;                        var_str('radiusHalfMassMean'                                           ), &amp;
+           &amp;                        var_str('Mean logarithmic projected half-mass radius; ⟨log₁₀(r_½/Mpc)⟩'), &amp;
+           &amp;                        var_str('dimensionless'                                                ), &amp;
+           &amp;                        var_str(' '                                                            ), &amp;
+           &amp;                        .false.                                                                 , &amp;
+           &amp;                        1.0d0                                                                   , &amp;
+	   &amp;                        massesNonZero                                                           , &amp;
+	   &amp;                        bufferCount                                                             , &amp;
+	   &amp;                        outputWeight                                                            , &amp;
+	   &amp;                        nodePropertyExtractor_                                                  , &amp;
+           &amp;                        outputAnalysisWeightPropertyExtractor_                                  , &amp;
+	   &amp;                        outputAnalysisPropertyOperator_                                         , &amp;
+           &amp;                        outputAnalysisWeightPropertyOperator_                                   , &amp;
+	   &amp;                        outputAnalysisPropertyUnoperator_                                       , &amp;
+	   &amp;                        outputAnalysisWeightOperator_                                           , &amp;
+	   &amp;                        outputAnalysisDistributionOperator_                                     , &amp;
+	   &amp;                        galacticFilter_                                                         , &amp;
+	   &amp;                        outputTimes_                                                            , &amp;
+	   &amp;                        outputAnalysisCovarianceModelBinomial                                   , &amp;
+	   &amp;                        covarianceBinomialBinsPerDecade                                         , &amp;
+	   &amp;                        covarianceBinomialMassHaloMinimum                                       , &amp;
+	   &amp;                        covarianceBinomialMassHaloMaximum                                       , &amp;
+           &amp;                        likelihoodNormalize                                                     , &amp;
+           &amp;                        outputAnalysisTargetData_                                               , &amp;
+	   &amp;                        massesWidthBin                                                            &amp;
 	   &amp;                       )
 	 </constructor>
        </referenceConstruct>
        !!]         
     end select
     !![
-    <objectDestructor name="nodePropertyExtractor_"                                />
-    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                />
+    <objectDestructor name="nodePropertyExtractor_"                                   />
+    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                   />
     <objectDestructor name="outputAnalysisWeightPropertyOperatorSystematicPolynomial_"/>
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorLog10_"            />
-    <objectDestructor name="outputAnalysisWeightPropertyOperator_"                 />
-    <objectDestructor name="outputAnalysisPropertyOperator_"                       />
-    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                  />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorLog10_"               />
+    <objectDestructor name="outputAnalysisWeightPropertyOperator_"                    />
+    <objectDestructor name="outputAnalysisPropertyOperator_"                          />
+    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                     />
     <objectDestructor name="outputAnalysisPropertyOperatorSystematicPolynomial_"      />
-    <objectDestructor name="outputAnalysisPropertyUnoperator_"                     />
-    <objectDestructor name="outputAnalysisWeightOperator_"                         />
-    <objectDestructor name="outputAnalysisDistributionOperator_"                   />
-    <objectDestructor name="galacticFilterHaloNotIsolated_"                        />
-    <objectDestructor name="galacticFilterHostMassRange_"                          />
-    <objectDestructor name="galacticFilterHighPass_"                               />
-    <objectDestructor name="galacticFilterSurveyGeometry_"                         />
-    <objectDestructor name="galacticFilter_"                                       />
-    <objectDestructor name="surveyGeometry_"                                       />
+    <objectDestructor name="outputAnalysisPropertyUnoperator_"                        />
+    <objectDestructor name="outputAnalysisWeightOperator_"                            />
+    <objectDestructor name="outputAnalysisDistributionOperator_"                      />
+    <objectDestructor name="galacticFilterHaloNotIsolated_"                           />
+    <objectDestructor name="galacticFilterHostMassRange_"                             />
+    <objectDestructor name="galacticFilterHighPass_"                                  />
+    <objectDestructor name="galacticFilterSurveyGeometry_"                            />
+    <objectDestructor name="galacticFilter_"                                          />
+    <objectDestructor name="surveyGeometry_"                                          />
     !!]
     nullify(filters_                )
     nullify(operators_              )

@@ -562,16 +562,16 @@ contains
     !!}
     use :: Display           , only : displayGreen                     , displayReset
     use :: File_Utilities    , only : File_Exists
-    use :: FoX_DOM           , only : node                             , getAttribute    , setAttribute          , getParentNode, &
-         &                            removeChild                      , getNodeName     , hasAttribute          , appendChild  , &
-         &                            importNode                       , insertBefore    , getNextSibling        , destroy      , &
-         &                            getExceptionCode                 , inException     , DOMException          , cloneNode    , &
+    use :: FoX_DOM           , only : node                             , getAttribute        , setAttribute          , getParentNode, &
+         &                            removeChild                      , getNodeName         , hasAttribute          , appendChild  , &
+         &                            importNode                       , insertBefore        , getNextSibling        , destroy      , &
+         &                            getExceptionCode                 , inException         , DOMException          , cloneNode    , &
          &                            getNodeType                      , ELEMENT_NODE
     use :: Error             , only : Error_Report
-    use :: IO_XML            , only : XML_Get_First_Element_By_Tag_Name, XML_Parse       , XML_Get_Child_Elements, xmlNodeList  , &
-         &                            XML_Path_Exists
-    use :: ISO_Varying_String, only : trim                             , char            , assignment(=)         , operator(//) , &
-         &                            operator(==)                     , index           , extract
+    use :: IO_XML            , only : XML_Get_First_Element_By_Tag_Name, XML_Parse           , XML_Get_Child_Elements, xmlNodeList  , &
+         &                            XML_Path_Exists                  , XML_Parse_Error_Hint
+    use :: ISO_Varying_String, only : trim                             , char                , assignment(=)         , operator(//) , &
+         &                            operator(==)                     , index               , extract
     use :: String_Handling   , only : operator(//)
     implicit none
     type     (inputParameters)                                        :: self
@@ -628,11 +628,11 @@ contains
                &           )
        end if
     end if
-    if (.not.parseSuccess)                                                                                                                                                                   &
-         & call Error_Report(                                                                                                                                                                &
-         &                   'Unable to parse parameter file: "'//trim(fileName)//'" {"'//fileNameFailed//'"}: '//errorMessage//char(10)//                                                   &
-         &                   displayGreen()//"HELP:"//displayReset()//" check that the XML in this file is valid (e.g. `xmllint --noout "//trim(fileName)//"` will display any XML errors"// &
-         &                   {introspection:location}                                                                                                                                        &
+    if (.not.parseSuccess)                                                                                                                 &
+         & call Error_Report(                                                                                                              &
+         &                   'Unable to parse parameter file: "'//trim(fileName)//'" {"'//fileNameFailed//'"}: '//errorMessage//char(10)// &
+         &                   XML_Parse_Error_Hint(char(fileNameFailed))                                                                 // &
+         &                   {introspection:location}                                                                                      &
          &                  )
     !$omp critical (FoX_DOM_Access)
     parameterNode => XML_Get_First_Element_By_Tag_Name(              &
@@ -644,19 +644,19 @@ contains
     if (present(changeFiles).and.size(changeFiles) > 0) then
        do i=1,size(changeFiles)
           !$omp critical (FoX_DOM_Access)
-          changesDoc =>  XML_Parse(changeFiles(i),iostat=errorStatus)
+          changesDoc =>  XML_Parse(changeFiles(i),iostat=errorStatus,fileNameCurrent=fileNameFailed)
           !$omp end critical (FoX_DOM_Access)
           if (errorStatus /= 0) then
              if (File_Exists(changeFiles(i))) then
-                call Error_Report(                                                                                                                                                                      &
-                     &            'Unable to parse parameter changes file: "'//trim(changeFiles(i))//'"'//char(10)//                                                                                    &
-                     &            displayGreen()//"HELP:"//displayReset()//" check that the XML in this file is valid (e.g. `xmllint --noout "//trim(changeFiles(i))//"` will display any XML errors"// &
-                     &            {introspection:location}                                                                                                                                              &
+                call Error_Report(                                                                                                            &
+                     &            'Unable to parse parameter changes file: "'//trim(changeFiles(i))//'" {"'//fileNameFailed//'"}'//char(10)// &
+                     &            XML_Parse_Error_Hint(char(fileNameFailed))                                                               // &
+                     &            {introspection:location}                                                                                    &
                      &           )
              else
-                call Error_Report(                                                                                                                                                                      &
-                     &            'Unable to find parameter file: "' //trim(changeFiles(i))//'"'//                                                                                                      &
-                     &            {introspection:location}                                                                                                                                              &
+                call Error_Report(                                                                                                            &
+                     &            'Unable to find parameter file: "'         //trim(changeFiles(i))//'"'                                   // &
+                     &            {introspection:location}                                                                                    &
                      &           )
              end if
           end if

@@ -196,6 +196,9 @@ contains
 
     allocate(operatorNew)
     operatorNew%operator_ => operator_
+    !![
+    <referenceCountIncrement owner="operatorNew" object="operator_"/>
+    !!]
     operatorNew%next      => self       %operators
     self       %operators => operatorNew
     return

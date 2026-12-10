@@ -125,7 +125,6 @@
   <starFormationHistory value="metallicitySplit">
     <timeStep value="0.05"/>
     <timeStepFine value="0.001"/>
-    <timeStep value="0.1"/>
     <countMetallicities value="20"/>
   </starFormationHistory>
 

@@ -46,7 +46,7 @@ tests = [
                 # remains hot. Measured here, this value moved by 425 parts per million. Reverting that one change reproduces the
                 # previous value bit for bit, so it is the sole cause of the shift.
                 "output":            1,
-                "property":          "hotHaloMass",
+                "property":          "CGMMass",
                 "values":            np.array([8.001306768315475e10]),
                 "toleranceRelative": 4.0e-6,
             }

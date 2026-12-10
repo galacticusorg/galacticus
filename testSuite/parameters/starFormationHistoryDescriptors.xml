@@ -1,0 +1,64 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameters for the star formation history descriptor unit test (tests.star_formation_history_descriptors.exe). -->
+
+<parameters>
+  <lastModified revision="1ed74def7db679ba4791f26776d232bc1af1f51c" time="2026-12-08T00:00:00"/>
+  <formatVersion>2</formatVersion>
+
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="70.2"  />
+    <OmegaMatter     value="0.2725"/>
+    <OmegaDarkEnergy value="0.7275"/>
+    <OmegaBaryon     value="0.0455"/>
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
+  <cosmologyFunctions value="matterLambda"/>
+  <outputTimes value="uniformSpacingInRedshift">
+    <countRedshifts  value="2"  />
+    <redshiftMinimum value="0.0"/>
+    <redshiftMaximum value="1.0"/>
+  </outputTimes>
+  <geometryLightcone value="square">
+    <angularSize value="4.0"/>
+    <lengthHubbleExponent value="-1"/>
+    <lengthReplication value="1000.0"/>
+    <lengthUnitsInSI value="3.08567758e+22"/>
+    <origin value="0.0 0.0 0.0"/>
+    <timeEvolvesAlongLightcone value="true"/>
+    <unitVector1 value="0.666666666667 0.333333333333 0.666666666667"/>
+    <unitVector2 value="0.0 0.894427191 -0.4472135955"/>
+    <unitVector3 value="-0.7453559925 0.298142397 0.596284794"/>
+  </geometryLightcone>
+
+  <!-- Each star formation history below is rebuilt from its own descriptor. Warnings are ignored as the parameter is
+       intentionally repeated. -->
+  <!-- Adaptive, with metallicity bins given by their boundaries. -->
+  <starFormationHistory value="adaptive" ignoreWarnings="true">
+    <metallicityBoundaries value="1.0e-3 1.0e-2 1.0e-1"/>
+    <massScaleAbsolute     value="2.5"                 />
+  </starFormationHistory>
+  <!-- Adaptive, with metallicity bins given by a range. -->
+  <starFormationHistory value="adaptive" ignoreWarnings="true">
+    <countMetallicities value="4"     />
+    <metallicityMinimum value="1.0e-3"/>
+    <metallicityMaximum value="1.0"   />
+  </starFormationHistory>
+  <!-- Adaptive, with no metallicity resolution. -->
+  <starFormationHistory value="adaptive" ignoreWarnings="true">
+    <countMetallicities value="0"/>
+  </starFormationHistory>
+  <!-- Fixed ages, with metallicity bins given by their boundaries. -->
+  <starFormationHistory value="fixedAges" ignoreWarnings="true">
+    <ageMinimum            value="0.001"        />
+    <countAges             value="10"           />
+    <metallicityBoundaries value="1.0e-3 1.0e-2"/>
+    <massScaleAbsolute     value="3.0"          />
+  </starFormationHistory>
+  <!-- Fixed ages, with no metallicity resolution. -->
+  <starFormationHistory value="fixedAges" ignoreWarnings="true">
+    <ageMinimum         value="0.001"/>
+    <countAges          value="10"   />
+    <countMetallicities value="0"    />
+  </starFormationHistory>
+
+</parameters>

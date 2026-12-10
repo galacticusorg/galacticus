@@ -109,7 +109,7 @@ contains
     class(nodePropertyExtractorCoolingEnergyRadiated), intent(inout) :: self
     !$GLC attributes unused :: self
 
-    coolingEnergyRadiatedName=var_str('hotHaloCoolingEnergyRadiated')
+    coolingEnergyRadiatedName=var_str('CGMCoolingEnergyRadiated')
     return
   end function coolingEnergyRadiatedName
 
