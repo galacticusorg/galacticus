@@ -26,13 +26,15 @@ Implements a cold mode CGM mass distribution core radius class which sets the co
   !![
   <circumgalacticMediumColdModeCoreRadius name="circumgalacticMediumColdModeCoreRadiusVirialFraction" docformat="rst">
    <description>
-   Provides an implementation of the cold mode CGM mass distribution core radius class which sets the core radius to a fraction of the virial radius.
+   Provides an implementation of the cold mode CGM mass distribution core radius class which sets the core radius to a fraction of
+   the virial radius.
    </description>
   </circumgalacticMediumColdModeCoreRadius>
   !!]
   type, extends(circumgalacticMediumColdModeCoreRadiusClass) :: circumgalacticMediumColdModeCoreRadiusVirialFraction
      !!{RST
-     An implementation of the cold mode CGM mass distribution core radius class which sets the core radius to a fraction of the virial radius.
+     An implementation of the cold mode CGM mass distribution core radius class which sets the core radius to a fraction of the
+     virial radius.
      !!}
      private
      class           (darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
@@ -44,7 +46,8 @@ Implements a cold mode CGM mass distribution core radius class which sets the co
 
   interface circumgalacticMediumColdModeCoreRadiusVirialFraction
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode CGM mass distribution core radius class.
+     Constructors for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode CGM mass distribution
+     core radius class.
      !!}
      module procedure virialRadiusFractionConstructorParameters
      module procedure virialRadiusFractionConstructorInternal
@@ -54,7 +57,8 @@ contains
 
   function virialRadiusFractionConstructorParameters(parameters) result(self)
     !!{RST
-    A constructor for the ``virialRadiusFraction`` cold mode CGM mass distribution core radius class which builds the object from a parameter set.
+    A constructor for the ``virialRadiusFraction`` cold mode CGM mass distribution core radius class which builds the object from
+    a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -99,7 +103,8 @@ contains
 
   subroutine virialRadiusFractionDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode CGM mass distribution core radius class.
+    Destructor for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode CGM mass distribution
+    core radius class.
     !!}
     implicit none
     type(circumgalacticMediumColdModeCoreRadiusVirialFraction), intent(inout) :: self

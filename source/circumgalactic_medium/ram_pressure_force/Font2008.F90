@@ -32,7 +32,8 @@
 
       \mathcal{F}_\mathrm{ram, hot, host} = \rho_\mathrm{hot, host}(r_\mathrm{peri}) v^2(r_\mathrm{peri}),
 
-   where :math:`\rho_\mathrm{hot, host}(r)` is the CGM density profile of the node's host halo, :math:`v(r)` is the orbital velocity of the node in that host, and :math:`r_\mathrm{peri}` is the pericentric radius of the node's orbit.
+   where :math:`\rho_\mathrm{hot, host}(r)` is the CGM density profile of the node's host halo, :math:`v(r)` is the orbital
+   velocity of the node in that host, and :math:`r_\mathrm{peri}` is the pericentric radius of the node's orbit.
    </description>
   </circumgalacticMediumRamPressureForce>
   !!]
@@ -59,7 +60,8 @@ contains
 
   function font2008ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` CGM ram pressure force class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceFont2008` CGM ram pressure force class which builds
+    the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -136,8 +138,8 @@ contains
     ! Find the ram pressure force at pericenter.
     coordinates       =  [radiusOrbital,0.0d0,0.0d0]
     massDistribution_ =>  nodeHost         %massDistribution(componentTypeCGMHot,massTypeGaseous)
-    font2008Force     =  +massDistribution_%density         (coordinates                     )    &
-         &               *velocityOrbital                                                     **2
+    font2008Force     =  +massDistribution_%density         (coordinates                        )    &
+         &               *velocityOrbital                                                        **2
     !![
     <objectDestructor name="massDistribution_"/>
     !!]          

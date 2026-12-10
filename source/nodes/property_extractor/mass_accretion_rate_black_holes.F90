@@ -123,7 +123,7 @@ contains
     type            (multiCounter                                    ), intent(inout) , optional    :: instance
     class           (nodeComponentBlackHole                          )                , pointer     :: blackHole
     integer                                                                                         :: i                                  , countBlackHoles
-    double precision                                                                                :: rateMassAccretionSpheroid          , rateMassAccretionCGM    , &
+    double precision                                                                                :: rateMassAccretionSpheroid          , rateMassAccretionCGM, &
         &                                                                                              rateMassAccretionNuclearStarCluster
     !$GLC attributes unused :: instance
 

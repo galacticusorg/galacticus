@@ -28,7 +28,9 @@ Implements an intracluster medium X-ray luminosity-weighted temperature property
   !![
   <nodePropertyExtractor name="nodePropertyExtractorICMXRayTemperature" docformat="rst">
    <description>
-   Extracts the X-ray luminosity-weighted temperature of the intracluster medium, computed as the emission-weighted mean temperature integrated over the CGM out to the virial radius. This quantity directly corresponds to the spectroscopic temperature observable in X-ray spectroscopy of galaxy clusters.
+   Extracts the X-ray luminosity-weighted temperature of the intracluster medium, computed as the emission-weighted mean
+   temperature integrated over the CGM out to the virial radius. This quantity directly corresponds to the spectroscopic
+   temperature observable in X-ray spectroscopy of galaxy clusters.
    </description>
   </nodePropertyExtractor>
   !!]
@@ -147,7 +149,7 @@ contains
     !!]
     ! Get the mass distribution.
     massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
     ! Compute luminosity and temperature.
     integratorLuminosity =integrator                     (integrandLuminosityXray ,toleranceRelative                           =1.0d-3)
     integratorTemperature=integrator                     (integrandTemperatureXray,toleranceRelative                           =1.0d-3)

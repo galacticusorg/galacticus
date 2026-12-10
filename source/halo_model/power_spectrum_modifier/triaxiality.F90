@@ -110,7 +110,7 @@ contains
 
   function triaxialityConstructorInternal(cosmologyParameters_) result(self)
     !!{RST
-    Default constructor for the triaxiality CGM outflow reincorporation class.
+    Default constructor for the triaxiality halo model power spectrum modifier class.
     !!}
     use :: Table_Labels, only : extrapolationTypeExtrapolate
     implicit none

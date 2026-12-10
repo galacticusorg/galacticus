@@ -269,7 +269,7 @@
   <coolingRadius value="simple"/>
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="  1.0"/>
-    <bondiHoyleAccretionEnhancementCGM value="  1.0"/>
+    <bondiHoyleAccretionEnhancementCGM      value="  1.0"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
     <bondiHoyleAccretionHotModeOnly         value="true"/>
   </blackHoleAccretionRate>

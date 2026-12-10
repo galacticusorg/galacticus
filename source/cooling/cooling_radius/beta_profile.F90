@@ -173,7 +173,7 @@ contains
     outerRadius=CGM%outerRadius()
     ! Get the mass distribution.
     massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
     ! Get the temperature.
     coordinates             =  [outerRadius,0.0d0,0.0d0]
     temperature             =  kinematicsDistribution_       %temperature(coordinates                                                                              )

@@ -26,7 +26,8 @@
   !![
   <massDistribution name="massDistributionEnzoHydrostatic" docformat="rst">
     <description>
-    A CGM mass distribution class which adopts a spherically symmetric density profile for the CGM motivated by the "hydrostatic" profile available in the :term:`ENZO` code. Specifically,
+    A CGM mass distribution class which adopts a spherically symmetric density profile for the CGM motivated by the "hydrostatic"
+    profile available in the :term:`ENZO` code. Specifically,
 
     .. math::
 

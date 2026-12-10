@@ -30,7 +30,8 @@
   !![
   <circumgalacticMediumRamPressureStripping name="circumgalacticMediumRamPressureStrippingFont2008" docformat="rst">
    <description>
-   A CGM ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`. Specifically, the radius, :math:`r_\mathrm{rp}`, is computed as the solution of
+   A CGM ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`. Specifically, the radius,
+   :math:`r_\mathrm{rp}`, is computed as the solution of
 
    .. math::
 
@@ -38,8 +39,8 @@
       r_\mathrm{rp} } = \mathcal{F}_\mathrm{ram, hot, host},
 
    where :math:`M_\mathrm{satellite}(r)` is the total mass of the satellite within radius :math:`r`,
-   :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the CGM (computed using the selected CGM
-   ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`). The parameter
+   :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the CGM (computed using the selected CGM ram
+   pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`). The parameter
    :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
    </description>
   </circumgalacticMediumRamPressureStripping>
@@ -80,7 +81,8 @@ contains
 
   function font2008ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class
+    which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -122,7 +124,8 @@ contains
 
   function font2008ConstructorInternal(formFactor,solverFailureIsFatal,darkMatterHaloScale_,circumgalacticMediumRamPressureForce_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping
+    class.
     !!}
     implicit none
     type            (circumgalacticMediumRamPressureStrippingFont2008)                        :: self
@@ -204,7 +207,7 @@ contains
        ! Retire this retry once those are pinned, and not before.
        do attempt=1,2
           ! Get the CGM mass distributions.
-          massDistribution__    => node%massDistribution(componentTypeAll,massTypeAll    )
+          massDistribution__    => node%massDistribution(componentTypeAll   ,massTypeAll    )
           massDistributionGas__ => node%massDistribution(componentTypeCGMHot,massTypeGaseous)
           ! Get the ram pressure force due to the CGM.
           forceRamPressure      =  self%circumgalacticMediumRamPressureForce_%force(node)

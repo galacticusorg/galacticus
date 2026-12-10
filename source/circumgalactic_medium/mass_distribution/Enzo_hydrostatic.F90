@@ -28,7 +28,8 @@ An implementation of the CGM mass distribution class which uses the "hydrostatic
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionEnzoHydrostatic" docformat="rst">
    <description>
-   A CGM mass distribution class which adopts a spherically symmetric density profile for the CGM motivated by the "hydrostatic" profile available in the :term:`ENZO` code. Specifically,
+   A CGM mass distribution class  which adopts a spherically symmetric density profile for the  CGM motivated by the "hydrostatic"
+   profile available in the :term:`ENZO` code. Specifically,
 
    .. math::
 
@@ -156,13 +157,13 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionEnzoHydrostatic(                                         &amp;
-             &amp;                     mass                 =     mass            , &amp;
-             &amp;                     radiusOuter          =     radiusOuter     , &amp;
-             &amp;                     radiusScale          =     radiusScale     , &amp;
-             &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
+           massDistributionEnzoHydrostatic(                                            &amp;
+             &amp;                     mass                 =     mass               , &amp;
+             &amp;                     radiusOuter          =     radiusOuter        , &amp;
+             &amp;                     radiusScale          =     radiusScale        , &amp;
+             &amp;                     truncateAtOuterRadius=.not.untruncated_       , &amp;
              &amp;                     componentType        =     componentTypeCGMHot, &amp;
-             &amp;                     massType             =     massTypeGaseous   &amp;
+             &amp;                     massType             =     massTypeGaseous      &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

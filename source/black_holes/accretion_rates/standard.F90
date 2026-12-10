@@ -32,23 +32,33 @@
   !![
   <blackHoleAccretionRate name="blackHoleAccretionRateStandard" docformat="rst">
    <description>
-   Computes black hole accretion rates via Bondi-Hoyle accretion from spheroid gas, CGM gas, and nuclear star cluster gas. Enhancement factors above the classical Bondi rate are set independently via ``[bondiHoyleAccretionEnhancementSpheroid]``, ``[bondiHoyleAccretionEnhancementCGM]``, and ``[bondiHoyleAccretionEnhancementNuclearStarCluster]``. The gas temperature assumed for each component and whether to restrict CGM accretion to the hot-mode only are also configurable.
+   Computes black hole accretion rates via Bondi-Hoyle accretion from spheroid gas, CGM gas, and nuclear star cluster
+   gas. Enhancement factors above the classical Bondi rate are set independently via ``[bondiHoyleAccretionEnhancementSpheroid]``,
+   ``[bondiHoyleAccretionEnhancementCGM]``, and ``[bondiHoyleAccretionEnhancementNuclearStarCluster]``. The gas temperature
+   assumed for each component and whether to restrict CGM accretion to the hot-mode only are also configurable.
 
-   For accretion from the CGM the Bondi radius is limited to the outer radius of the CGM, and the resulting accretion rate is further limited to
+   For accretion from the CGM the Bondi radius is limited to the outer radius of the CGM, and the resulting accretion rate is
+   further limited to
 
    .. math::
 
       \dot{M}_\mathrm{0,~hot~halo,~maximum} = M_\mathrm{hot}/\tau_\mathrm{sound~crossing},
 
-   where :math:`\tau_\mathrm{sound~crossing}=r_\mathrm{hot~halo~outer}/c_\mathrm{s}`, :math:`r_\mathrm{hot~halo~outer}` is the outer radius of the CGM, and :math:`c_\mathrm{s}` is the speed of sound in the CGM.
+   where :math:`\tau_\mathrm{sound~crossing}=r_\mathrm{hot~halo~outer}/c_\mathrm{s}`, :math:`r_\mathrm{hot~halo~outer}` is the
+   outer radius of the CGM, and :math:`c_\mathrm{s}` is the speed of sound in the CGM.
 
-   If ``[bondiHoyleAccretionHotModeOnly]``\ :math:`=`\ ``true`` then accretion occurs only from that fraction of the CGM gas which was accreted in the "hot mode". When the cold mode is explicitly tracked by the :term:`CGM` component that fraction is taken to be unity (since the hot and cold reservoirs are then separate). Otherwise, a simple estimate of the hot mode fraction is made by the ``hotModeFraction`` method:
+   If ``[bondiHoyleAccretionHotModeOnly]``\ :math:`=`\ ``true`` then accretion occurs only from that fraction of the CGM gas which
+   was accreted in the "hot mode". When the cold mode is explicitly tracked by the :term:`CGM` component that fraction is taken to
+   be unity (since the hot and cold reservoirs are then separate). Otherwise, a simple estimate of the hot mode fraction is made
+   by the ``hotModeFraction`` method:
 
    .. math::
 
       f_\mathrm{hot} = \left\{ \begin{array}{ll} 1 &amp; \hbox{ if } x &lt; 0.9 \\ y(x)^2[2 y(x) - 3]+1 &amp; \hbox{ if } 0.9 \le x \le 1.0 \\ 0 &amp; \hbox{ if } x &gt; 1.0, \end{array} \right.
 
-   where :math:`x = r_\mathrm{cool}/r_\mathrm{virial}` and :math:`y(x)=[x-0.9]/[1.0-0.9]`. This smoothly switches off accretion from the CGM as the cooling radius grows to the virial radius (i.e. as the halo leaves the slow cooling regime). The density of CGM gas at the galactic center is scaled by :math:`f_\mathrm{hot}` before the Bondi-Hoyle rate is evaluated.
+   where :math:`x = r_\mathrm{cool}/r_\mathrm{virial}` and :math:`y(x)=[x-0.9]/[1.0-0.9]`. This smoothly switches off accretion
+   from the CGM as the cooling radius grows to the virial radius (i.e. as the halo leaves the slow cooling regime). The density of
+   CGM gas at the galactic center is scaled by :math:`f_\mathrm{hot}` before the Bondi-Hoyle rate is evaluated.
 
    Finally, the total accretion rate, :math:`\dot{M} = \dot{M}_\mathrm{spheroid}+\dot{M}_\mathrm{hot~halo}+\dot{M}_\mathrm{NSC}`,
    is limited such that the luminosity, :math:`\epsilon(\dot{M}) \dot{M} \mathrm{c}^2`, does not exceed the Eddington luminosity,
@@ -69,10 +79,10 @@
      class           (coolingRadiusClass                         ), pointer :: coolingRadius_                                   => null()
      class           (darkMatterHaloScaleClass                   ), pointer :: darkMatterHaloScale_                             => null()
      ! Enhancement factors for the accretion rate.
-     double precision                                                       :: bondiHoyleAccretionEnhancementCGM                      , bondiHoyleAccretionEnhancementSpheroid          , &
+     double precision                                                       :: bondiHoyleAccretionEnhancementCGM                         , bondiHoyleAccretionEnhancementSpheroid          , &
       &                                                                        bondiHoyleAccretionEnhancementNuclearStarCluster
      ! Temperature of accreting gas.
-     double precision                                                       :: bondiHoyleAccretionTemperatureSpheroid                 , bondiHoyleAccretionTemperatureNuclearStarCluster
+     double precision                                                       :: bondiHoyleAccretionTemperatureSpheroid                    , bondiHoyleAccretionTemperatureNuclearStarCluster
      ! Control for hot mode only accretion.
      logical                                                                :: bondiHoyleAccretionHotModeOnly
      ! Record of whether cold mode is explicitly tracked.
@@ -351,10 +361,10 @@ contains
        ! Get the CGM component.
        CGM => node%CGM()
        ! Get halo gas temperature.
-       massDistributionCGMHot_ => node                     %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
-       kinematicsDistribution_  => massDistributionCGMHot_%kinematicsDistribution(                                                        )
-       coordinates              =  [0.0d0,0.0d0,0.0d0]
-       temperatureCGMHot        =  kinematicsDistribution_%temperature(coordinates)
+       massDistributionCGMHot_ => node                   %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
+       kinematicsDistribution_ => massDistributionCGMHot_%kinematicsDistribution(                                                          )
+       coordinates             =  [0.0d0,0.0d0,0.0d0]
+       temperatureCGMHot       =  kinematicsDistribution_%temperature           (coordinates                                               )
        ! Get the accretion radius. This must include the relative velocity, as the flux form of the accretion rate used below
        ! equals the Bondi-Hoyle-Lyttleton rate only when evaluated at the Bondi-Hoyle-Lyttleton radius, G M/(c_s²+v²).
        radiusAccretion=Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,temperatureCGMHot,velocityRelative)
@@ -395,10 +405,10 @@ contains
        if (densityGas > densityGasMinimum) then
           ! Compute the accretion rate.
           rateMassAccretionCGM=max(                                                                                                                         &
-               &                       +self%bondiHoyleAccretionEnhancementCGM                                                                              &
-               &                       *Bondi_Hoyle_Lyttleton_Accretion_Rate(massBlackHole,densityGas,velocityRelative,temperatureCGMHot ,radiusAccretion), &
-               &                       +0.0d0                                                                                                               &
-               &                      )
+               &                   +self%bondiHoyleAccretionEnhancementCGM                                                                              &
+               &                   *Bondi_Hoyle_Lyttleton_Accretion_Rate(massBlackHole,densityGas,velocityRelative,temperatureCGMHot ,radiusAccretion), &
+               &                   +0.0d0                                                                                                               &
+               &                  )
           ! Limit the accretion rate to the total mass of the CGM, divided by the sound crossing time.
           rateAccretionMaximum=max(                                              &
                &                   +CGM%mass()                                   &

@@ -42,7 +42,11 @@ module Circumgalactic_Medium_Mass_Distributions
    <default>betaProfile</default>
    <method name="get" >
     <description>
-    Return the mass distribution of the CGM. By default the distribution is truncated at the outer radius of the CGM. If ``untruncated`` is true the same distribution (with the same shape and normalization) is returned without truncation, such that it extends beyond the outer radius. In that case, if the CGM is empty, implementations should return the distribution normalized as for a CGM of unit mass, as such requests are used only for the shape of the profile. Implementations which never truncate the distribution need apply only the empty-halo normalization.
+    Return  the mass  distribution of  the CGM.  By default  the distribution  is truncated  at the  outer radius  of the  CGM. If
+    ``untruncated`` is  true the same distribution  (with the same shape  and normalization) is returned  without truncation, such
+    that it extends  beyond the outer radius. In  that case, if the  CGM is empty, implementations should  return the distribution
+    normalized as for a CGM of unit mass, as such requests are used only for the shape of the profile. Implementations which never
+    truncate the distribution need apply only the empty-halo normalization.
     </description>
     <type>class(massDistributionClass)</type>
     <pass>yes</pass>

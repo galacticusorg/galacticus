@@ -26,7 +26,8 @@
   !![
   <circumgalacticMediumRamPressureStripping name="circumgalacticMediumRamPressureStrippingVirialRadius" docformat="rst">
    <description>
-   A CGM ram pressure stripping class which sets the ram pressure stripping radius equal to the virial radius of the halo. The effectively results in no ram pressure stripping.
+   A CGM ram pressure stripping class which sets the ram pressure stripping radius equal to the virial radius of the halo. The
+   effectively results in no ram pressure stripping.
    </description>
   </circumgalacticMediumRamPressureStripping>
   !!]
@@ -53,7 +54,8 @@ contains
 
   function virialRadiusConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingVirialRadius` CGM ram pressure stripping class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingVirialRadius` CGM ram pressure stripping class
+    which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -74,7 +76,8 @@ contains
 
   function virialRadiusConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingVirialRadius` CGM ram pressure stripping class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingVirialRadius` CGM ram pressure
+    stripping class.
     !!}
     implicit none
     type (circumgalacticMediumRamPressureStrippingVirialRadius)                        :: self

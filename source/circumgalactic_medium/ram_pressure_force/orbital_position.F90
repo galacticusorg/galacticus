@@ -26,13 +26,15 @@
   !![
   <circumgalacticMediumRamPressureForce name="circumgalacticMediumRamPressureForceOrbitalPosition" docformat="rst">
    <description>
-   A CGM ram pressure force class which computes the force based on the current orbital position within the host halo. Specifically, the ram pressure force is
+   A CGM ram pressure force class which computes the force based on the current orbital position within the host
+   halo. Specifically, the ram pressure force is
 
    .. math::
 
       \mathcal{F}_\mathrm{ram, hot, host} = \rho_\mathrm{hot, host}(r) v^2(r),
 
-   where :math:`\rho_\mathrm{hot, host}(r)` is the CGM density profile of the node's host halo, :math:`v(r)` is the orbital velocity of the node in that host, and :math:`r` is the instantaneous radius of the node's orbit.
+   where :math:`\rho_\mathrm{hot, host}(r)` is the CGM density profile of the node's host halo, :math:`v(r)` is the orbital
+   velocity of the node in that host, and :math:`r` is the instantaneous radius of the node's orbit.
    </description>
   </circumgalacticMediumRamPressureForce>
   !!]
@@ -57,7 +59,8 @@ contains
 
   function orbitalPositionConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceOrbitalPosition` CGM ram pressure force class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceOrbitalPosition` CGM ram pressure force class which
+    builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -73,7 +76,8 @@ contains
 
   function orbitalPositionConstructorInternal() result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceOrbitalPosition` CGM ram pressure force class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureForceOrbitalPosition` CGM ram pressure force
+    class.
     !!}
     implicit none
     type (circumgalacticMediumRamPressureForceOrbitalPosition) :: self
@@ -120,7 +124,7 @@ contains
     ! Find the ram pressure force this orbital radius.
     coordinates          =  [radiusOrbital,0.0d0,0.0d0]
     massDistribution_    =>  nodeHost         %massDistribution(componentTypeCGMHot,massTypeGaseous)
-    orbitalPositionForce =  +massDistribution_%density         (coordinates                     )    &
+    orbitalPositionForce =  +massDistribution_%density         (coordinates                        )    &
          &                  *velocityOrbital                                                     **2
     !![
     <objectDestructor name="massDistribution_"/>

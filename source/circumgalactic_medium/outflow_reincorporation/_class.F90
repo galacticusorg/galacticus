@@ -33,7 +33,11 @@ module Circumgalactic_Medium_Outflows_Reincorporations
    <name>circumgalacticMediumOutflowReincorporation</name>
    <descriptiveName>Circumgalactic Medium Outflow Reincorporation</descriptiveName>
    <description>
-   Class providing models of the mass reincorporation rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) at which gas that was previously ejected from the galaxy by supernova or AGN feedback (into the outflowed reservoir of the CGM) is returned to the hot phase of the CGM. Outflowed gas that escapes the halo but remains bound to the larger structure eventually falls back. The reincorporation timescale controls the delayed recycling of ejected gas and has a significant effect on the stellar mass---halo mass relation, particularly at low masses.
+   Class providing models of the mass reincorporation rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) at which gas that was
+   previously ejected from the galaxy by supernova or AGN feedback (into the outflowed reservoir of the CGM) is returned to the
+   hot phase of the CGM. Outflowed gas that escapes the halo but remains bound to the larger structure eventually falls back. The
+   reincorporation timescale controls the delayed recycling of ejected gas and has a significant effect on the stellar mass---halo
+   mass relation, particularly at low masses.
    </description>
    <default>haloDynamicalTime</default>
    <method name="rate" >

@@ -268,7 +268,7 @@ contains
        radiusVirial=self%darkMatterHaloScale_%radiusVirial(node)
        ! Get the mass distribution.
        massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
-       kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
+       kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
        ! Compute density, temperature and abundances.
        coordinates=[radiusVirial,0.0d0,0.0d0]
        density    =massDistribution_                   %density    (coordinates)

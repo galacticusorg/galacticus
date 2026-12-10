@@ -97,7 +97,9 @@ contains
       <source>parameters</source>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      Specifies the efficiency with which outflowing gas is stripped from the CGM, following the prescription of :cite:author:`font_colours_2008` (:cite:year:`font_colours_2008`; i.e. this is the parameter :math:`\epsilon_\mathrm{strip}` in their eqn. 6).
+      Specifies the efficiency with which outflowing gas is stripped from the CGM, following the prescription of
+      :cite:author:`font_colours_2008` (:cite:year:`font_colours_2008`; i.e. this is the parameter :math:`\epsilon_\mathrm{strip}`
+      in their eqn. 6).
       </description>
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale"                    name="darkMatterHaloScale_"                    source="parameters"/>

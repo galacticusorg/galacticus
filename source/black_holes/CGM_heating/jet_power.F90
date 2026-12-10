@@ -124,7 +124,7 @@ contains
     implicit none
     class           (blackHoleCGMHeatingJetPower), intent(inout) :: self
     class           (nodeComponentBlackHole     ), intent(inout) :: blackHole
-    double precision                                             :: rateAccretionSpheroid          , rateAccretionCGM    , &
+    double precision                                             :: rateAccretionSpheroid          , rateAccretionCGM, &
          &                                                          rateAccretionNuclearStarCluster, rateAccretion
 
     ! Compute the jet power and CGM heating rate.

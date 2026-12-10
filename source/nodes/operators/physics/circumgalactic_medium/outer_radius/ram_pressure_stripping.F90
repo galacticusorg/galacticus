@@ -162,9 +162,9 @@ contains
     !!{RST
     Compute the rate of change of the outer radius of the :term:`CGM` in response to ram pressure stripping (and return of gas).
     !!}
-    use :: Coordinates                     , only : coordinateSpherical  , assignment(=)
-    use :: Galacticus_Nodes                , only : nodeComponentBasic   , nodeComponentCGM
-    use :: Galactic_Structure_Options      , only : componentTypeCGMHot  , componentTypeCGMCold, massTypeGaseous
+    use :: Coordinates                     , only : coordinateSpherical               , assignment(=)
+    use :: Galacticus_Nodes                , only : nodeComponentBasic                , nodeComponentCGM
+    use :: Galactic_Structure_Options      , only : componentTypeCGMHot               , componentTypeCGMCold, massTypeGaseous
     use :: Mass_Distributions              , only : massDistributionClass
     use :: Node_Component_CGM_Standard_Data, only : outerRadiusOverVirialRadiusMinimum
     use :: Numerical_Constants_Math        , only : Pi
@@ -198,9 +198,9 @@ contains
        radiusVirial=self%darkMatterHaloScale_%radiusVirial(node)
        if (radiusOuter < radiusVirial) then
           coordinates          =  [radiusOuter,0.0d0,0.0d0]
-          basic                => node             %basic           (                                )
+          basic                => node             %basic           (                                   )
           massDistribution_    => node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
-          densityAtOuterRadius =  massDistribution_%density         (coordinates                     )
+          densityAtOuterRadius =  massDistribution_%density         (coordinates                        )
           !![
 	  <objectDestructor name="massDistribution_"/>
           !!]
@@ -270,7 +270,7 @@ contains
                & ) then
              coordinates          =  [radiusOuter,0.0d0,0.0d0]
              massDistribution_    => node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
-             densityAtOuterRadius =  massDistribution_%density         (coordinates                     )
+             densityAtOuterRadius =  massDistribution_%density         (coordinates                        )
              !![
              <objectDestructor name="massDistribution_"/>
              !!]

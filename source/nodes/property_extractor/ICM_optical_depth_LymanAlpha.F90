@@ -142,7 +142,7 @@ contains
     !!]
     ! Get the mass distribution.
     massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
     ! Compute luminosity and temperature.
     integrator_                     =integrator           (integrandOpticalDepth,toleranceRelative                           =1.0d-3)
     icmOpticalDepthLymanAlphaExtract=integrator_%integrate(0.0d0                ,self%darkMatterHaloScale_%radiusVirial(node)       )    

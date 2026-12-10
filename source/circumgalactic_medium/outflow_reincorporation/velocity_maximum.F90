@@ -78,7 +78,8 @@ velocity.
 
   interface circumgalacticMediumOutflowReincorporationVelocityMaximum
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationVelocityMaximum` CGM outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationVelocityMaximum` CGM outflow
+     reincorporation class.
      !!}
      module procedure velocityMaximumConstructorParameters
      module procedure velocityMaximumConstructorInternal

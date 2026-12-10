@@ -30,7 +30,8 @@ An implementation of the CGM mass distribution class for :math:`\beta`-profile d
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionBetaProfile" docformat="rst">
    <description>
-   A CGM mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the CGM. Specifically,
+   A CGM mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the
+   CGM. Specifically,
 
    .. math::
 

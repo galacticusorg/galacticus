@@ -260,7 +260,7 @@
 
   <!-- CGM ram pressure stripping options --> 
   <circumgalacticMediumRamPressureStripping value="font2008"/>
-  <circumgalacticMediumRamPressureForce value="font2008"/>
+  <circumgalacticMediumRamPressureForce     value="font2008"/>
   <circumgalacticMediumRamPressureTimescale value="acceleration"/>
   <satelliteTidalField value="sphericalSymmetry"/>
   <satelliteTidalStripping value="zentner2005"/>
@@ -311,8 +311,8 @@
   </blackHoleCGMHeating>
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="5.0e0"/>
-    <bondiHoyleAccretionEnhancementCGM value="6.0e0"/>
-    <bondiHoyleAccretionHotModeOnly value="true"/>
+    <bondiHoyleAccretionEnhancementCGM      value="6.0e0"/>
+    <bondiHoyleAccretionHotModeOnly         value="true"/>
     <bondiHoyleAccretionTemperatureSpheroid value="1.0e2"/>
   </blackHoleAccretionRate>
   

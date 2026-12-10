@@ -198,8 +198,8 @@ contains
 
     blackHole => node%blackHole()
     call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
-    rateAccretion      =+                    rateAccretionSpheroid                                                         &
-         &              +                    rateAccretionCGM                                                              &
+    rateAccretion      =+                    rateAccretionSpheroid           &
+         &              +                    rateAccretionCGM                &
          &              +                    rateAccretionNuclearStarCluster
     efficiencyRadiative=self%accretionDisks_%efficiencyRadiative  (blackHole,rateAccretion                               )
     fileSpectrumNode   =self                %spectrum             (          rateAccretion,efficiencyRadiative,wavelength)

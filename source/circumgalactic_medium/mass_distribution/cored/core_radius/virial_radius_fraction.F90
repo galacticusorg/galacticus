@@ -26,13 +26,15 @@ Implements a CGM mass distribution core radius class which sets the core radius 
   !![
   <circumgalacticMediumCoreRadius name="circumgalacticMediumCoreRadiusVirialFraction" docformat="rst">
    <description>
-   A CGM mass distribution core radius class which sets the core radius equal to a fraction ``[coreRadiusOverVirialRadius]`` of the node's virial radius.
+   A CGM mass distribution core radius class which sets the core radius equal to a fraction ``[coreRadiusOverVirialRadius]`` of
+   the node's virial radius.
    </description>
   </circumgalacticMediumCoreRadius>
   !!]
   type, extends(circumgalacticMediumCoreRadiusClass) :: circumgalacticMediumCoreRadiusVirialFraction
      !!{RST
-     An implementation of the CGM mass distribution core radius class which sets the core radius to a fraction of the virial radius.
+     An implementation of the CGM mass distribution core radius class which sets the core radius to a fraction of the virial
+     radius.
      !!}
      private
      class           (darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_       => null()
@@ -44,7 +46,8 @@ Implements a CGM mass distribution core radius class which sets the core radius 
 
   interface circumgalacticMediumCoreRadiusVirialFraction
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumCoreRadiusVirialFraction` CGM mass distribution core radius class.
+     Constructors for the :galacticus-class:`circumgalacticMediumCoreRadiusVirialFraction` CGM mass distribution core radius
+     class.
      !!}
      module procedure virialFractionConstructorParameters
      module procedure virialFractionConstructorInternal

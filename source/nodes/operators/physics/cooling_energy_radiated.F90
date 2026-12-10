@@ -20,7 +20,8 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
-  Implements a node operator class that accumulates an estimate of the energy radiated from the CGM due to cooling following the model of :cite:t:`benson_galaxy_2010-1`.
+  Implements a node operator class that accumulates an estimate of the energy radiated from the CGM due to cooling following the
+  model of :cite:t:`benson_galaxy_2010-1`.
   !!}
 
   use :: Radiation_Fields       , only : radiationFieldCosmicMicrowaveBackground
@@ -58,7 +59,8 @@
   !!]
   type, extends(nodeOperatorClass) :: nodeOperatorCoolingEnergyRadiated
      !!{RST
-     A node operator class that accumulates an estimate of the energy radiated from the CGM due to cooling following the model of :cite:t:`benson_galaxy_2010-1`.
+     A node operator class that accumulates an estimate of the energy radiated from the CGM due to cooling following the model of
+     :cite:t:`benson_galaxy_2010-1`.
      !!}
      private
      class  (cosmologyFunctionsClass                ), pointer :: cosmologyFunctions_  => null()
@@ -178,7 +180,8 @@ contains
 
   subroutine coolingEnergyRadiatedDifferentialEvolutionScales(self,node)
     !!{RST
-    Set absolute ODE solver scale for the energy radiated from the CGM due to cooling following the model of :cite:t:`benson_galaxy_2010-1`.
+    Set absolute ODE solver scale for the energy radiated from the CGM due to cooling following the model of
+    :cite:t:`benson_galaxy_2010-1`.
     !!}
     use :: Galacticus_Nodes                , only : nodeComponentCGM, nodeComponentBasic
     use :: Numerical_Constants_Prefixes    , only : kilo
@@ -213,7 +216,8 @@ contains
   
   subroutine coolingEnergyRadiatedDifferentialEvolution(self,node,interrupt,functionInterrupt,propertyType)
     !!{RST
-    Accumulates an estimate of the energy radiated from the CGM due to cooling following the model of :cite:t:`benson_galaxy_2010-1`.
+    Accumulates an estimate of the energy radiated from the CGM due to cooling following the model of
+    :cite:t:`benson_galaxy_2010-1`.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
@@ -323,7 +327,8 @@ contains
 
   double precision function coolingEnergyRadiatedRate(self,node) result(rate)
     !!{RST
-    Return the rate at which energy is radiated from the CGM due to cooling following the model of :cite:t:`benson_galaxy_2010-1` (in units of ergs s⁻¹).
+    Return the rate at which energy is radiated from the CGM due to cooling following the model of :cite:t:`benson_galaxy_2010-1`
+    (in units of ergs s⁻¹).
     !!}
     use :: Cooling_Benson_Bower_2010, only : coolingBensonBower2010Properties
     implicit none

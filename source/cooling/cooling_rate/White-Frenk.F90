@@ -35,7 +35,8 @@
       \dot{r}_\mathrm{infall}&amp; \hbox{ if } r_\mathrm{infall} &lt; r_\mathrm{hot, outer} \\ M_\mathrm{hot}/\tau_\mathrm{halo,
       dynamical} &amp; \hbox{ if } r_\mathrm{infall} \ge r_\mathrm{hot, outer}, \end{array} \right. ,
 
-   where :math:`r_\mathrm{infall}` is the infall radius (see :galacticus-class:`coolingInfallRadius`) in the CGM and :math:`\rho(r)` is the density profile of the CGM.
+   where :math:`r_\mathrm{infall}` is the infall radius (see :galacticus-class:`coolingInfallRadius`) in the CGM and
+   :math:`\rho(r)` is the density profile of the CGM.
    </description>
   </coolingRate>
   !!]
@@ -168,12 +169,12 @@ contains
        ! Find the density at the cooling radius.  
        coordinates              =  [radiusInfall,0.0d0,0.0d0]
        massDistribution_        => node                                  %massDistribution  (componentTypeCGMHot,massTypeGaseous)
-       densityCooling           =  massDistribution_                     %density           (coordinates                     )
+       densityCooling           =  massDistribution_                     %density           (coordinates                        )
        !![
        <objectDestructor name="massDistribution_"/>
        !!]       
        ! Find infall radius growth rate.
-       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(node                            )
+       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(node                               )
        ! Compute the infall rate.
        whiteFrenk1991Rate       =  +4.0d0                     &
             &                      *Pi                        &

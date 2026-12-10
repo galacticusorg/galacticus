@@ -104,7 +104,7 @@ program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   call CGM%abundancesColdSet(zeroAbundances)
   call CGM%outerRadiusSet   (radiusOuter   )
   ! Get the mass distributions directly from the component (bypassing the node's memoized distributions).
-  massDistributionAll      => CGM%massDistribution(                                    massType=massTypeGaseous)
+  massDistributionAll      => CGM%massDistribution(                                   massType=massTypeGaseous)
   massDistributionHotMode  => CGM%massDistribution(componentType=componentTypeCGMHot ,massType=massTypeGaseous)
   massDistributionColdMode => CGM%massDistribution(componentType=componentTypeCGMCold,massType=massTypeGaseous)
   massAllOuter     =massDistributionAll     %massEnclosedBySphere(      radiusOuter)

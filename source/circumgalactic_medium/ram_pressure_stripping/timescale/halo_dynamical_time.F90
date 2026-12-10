@@ -18,7 +18,8 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
   !!{RST
-  Implements a class for the timescale of ram pressure stripping of the CGM in which the timescale is equal to the halo dynamical timescale.
+  Implements a class for the timescale of ram pressure stripping of the CGM in which the timescale is equal to the halo dynamical
+  timescale.
   !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
@@ -43,7 +44,8 @@
 
   interface circumgalacticMediumRamPressureTimescaleHaloDynamicalTime
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale
+     class.
      !!}
      module procedure haloDynamicalTimeConstructorParameters
      module procedure haloDynamicalTimeConstructorInternal
@@ -53,7 +55,8 @@ contains
 
   function haloDynamicalTimeConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale
+    class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -75,7 +78,8 @@ contains
 
   function haloDynamicalTimeConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure
+    timescale class.
     !!}
     implicit none
     type (circumgalacticMediumRamPressureTimescaleHaloDynamicalTime)                        :: self
@@ -89,7 +93,8 @@ contains
 
   subroutine haloDynamicalTimeDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale
+    class.
     !!}
     implicit none
     type(circumgalacticMediumRamPressureTimescaleHaloDynamicalTime), intent(inout) :: self

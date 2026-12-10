@@ -52,20 +52,22 @@
    #. :math:`M_\mathrm{total}` corresponds to :math:`M_\mathrm{200b}`; and
    #. The growth of halos occurs through smooth accretion, not through merging of smaller halos.
 
-   In practice all three assumptions are violated. As such, the mass fraction in the halo will differ from :math:`f(M_\mathrm{200b}/M_\mathrm{F})`. To address this issue, mass is additionally assumed to flow from the CGM reservoir to the unaccreted mass reservoir at a rate:
+   In practice all three assumptions are violated. As such, the mass fraction in the halo will differ from
+   :math:`f(M_\mathrm{200b}/M_\mathrm{F})`. To address this issue, mass is additionally assumed to flow from the CGM reservoir to
+   the unaccreted mass reservoir at a rate:
 
    .. math::
 
       \dot{M}_\mathrm{hot} = - {\alpha_\mathrm{adjust} \over \tau_\mathrm{dyn}} [M_\mathrm{CGM}+M_\mathrm{unaccreted}]
       [f_\mathrm{accreted}-f(M_\mathrm{200b}/M_\mathrm{F})],
 
-   where :math:`\alpha_\mathrm{adjust} =`\ [``rateAdjust``], :math:`f_\mathrm{accreted} = M_\mathrm{CGM}/(M_\mathrm{CGM}+M_\mathrm{unaccreted})`,
-   and :math:`M_\mathrm{CGM}` is the mass of circumgalactic gas: the hot gas, plus any outflowed and cold-mode gas tracked by the
-   CGM component. Baryons which have cooled into the galaxy are not counted, as they are largely decoupled from the
-   circumgalactic gas (they do not significantly affect its pressure profile, for example), and so should not affect the exchange
-   of gas between the circumgalactic medium and the :term:`IGM`. Mass can be removed only from the hot gas, so when the flow is
-   out of the halo it is multiplied by :math:`M_\mathrm{hot}/M_\mathrm{CGM}`, drawing it from the hot gas in proportion to its
-   share of the circumgalactic gas.
+   where :math:`\alpha_\mathrm{adjust} =`\ [``rateAdjust``], :math:`f_\mathrm{accreted} =
+   M_\mathrm{CGM}/(M_\mathrm{CGM}+M_\mathrm{unaccreted})`, and :math:`M_\mathrm{CGM}` is the mass of circumgalactic gas: the hot
+   gas, plus any outflowed and cold-mode gas tracked by the CGM component. Baryons which have cooled into the galaxy are not
+   counted, as they are largely decoupled from the circumgalactic gas (they do not significantly affect its pressure profile, for
+   example), and so should not affect the exchange of gas between the circumgalactic medium and the :term:`IGM`. Mass can be
+   removed only from the hot gas, so when the flow is out of the halo it is multiplied by :math:`M_\mathrm{hot}/M_\mathrm{CGM}`,
+   drawing it from the hot gas in proportion to its share of the circumgalactic gas.
    </description>
   </accretionHalo>
   !!]

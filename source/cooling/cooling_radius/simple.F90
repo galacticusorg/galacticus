@@ -219,12 +219,12 @@ contains
           ! Get density and temperature  at the cooling radius, plus their gradients.
           coordinates             =  [coolingRadius,0.0d0,0.0d0]
           massDistribution_       => node                   %massDistribution              (componentTypeCGMHot,massTypeGaseous)
-          kinematicsDistribution_ => massDistribution_      %kinematicsDistribution        (                                )
+          kinematicsDistribution_ => massDistribution_      %kinematicsDistribution        (                                   )
           if (.not.associated(kinematicsDistribution_)) call Error_Report('the CGM mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
-          density                 =  massDistribution_      %density                       (coordinates                     )
-          temperature             =  kinematicsDistribution_%temperature                   (coordinates                     )
-          densityLogSlope         =  massDistribution_      %densityGradientRadial         (coordinates,logarithmic=.true.  )
-          temperatureLogSlope     =  kinematicsDistribution_%temperatureGradientLogarithmic(coordinates                     )
+          density                 =  massDistribution_      %density                       (coordinates                        )
+          temperature             =  kinematicsDistribution_%temperature                   (coordinates                        )
+          densityLogSlope         =  massDistribution_      %densityGradientRadial         (coordinates,logarithmic=.true.     )
+          temperatureLogSlope     =  kinematicsDistribution_%temperatureGradientLogarithmic(coordinates                        )
           !![
 	  <objectDestructor name="massDistribution_"      />
 	  <objectDestructor name="kinematicsDistribution_"/>
@@ -378,10 +378,10 @@ contains
     ! Compute density, temperature and abundances.
     coordinates             =   [radius,0.0d0,0.0d0]
     massDistribution_       =>  node_                  %massDistribution      (componentTypeCGMHot,massTypeGaseous)
-    kinematicsDistribution_ =>  massDistribution_      %kinematicsDistribution(                                )
+    kinematicsDistribution_ =>  massDistribution_      %kinematicsDistribution(                                   )
     if (.not.associated(kinematicsDistribution_)) call Error_Report('the CGM mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
-    density                 =   massDistribution_      %density               (coordinates                     )
-    temperature             =   kinematicsDistribution_%temperature           (coordinates                     )
+    density                 =   massDistribution_      %density               (coordinates                        )
+    temperature             =   kinematicsDistribution_%temperature           (coordinates                        )
     !![
     <objectDestructor name="massDistribution_"      />
     <objectDestructor name="kinematicsDistribution_"/>

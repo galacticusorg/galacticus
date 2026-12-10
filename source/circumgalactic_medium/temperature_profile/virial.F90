@@ -26,7 +26,8 @@ An implementation of the CGM temperature class which uses an isothermal virial t
   !![
   <circumgalacticMediumTemperatureProfile name="circumgalacticMediumTemperatureProfileVirial" docformat="rst">
    <description>
-   A CGM temperature profile class which assumes an isothermal halo with a temperature equal to the virial temperature of the halo.
+   A CGM temperature profile class which assumes an isothermal halo with a temperature equal to the virial temperature of the
+   halo.
    </description>
   </circumgalacticMediumTemperatureProfile>
   !!]

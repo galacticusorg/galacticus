@@ -352,22 +352,22 @@ contains
     ! Compute the column length through the halo (in cm).
     massCGMHot=CGM%mass()
     if (massCGMHot > massCGMHotTiny) then
-       massDistribution_ =>  node             %massDistribution     (componentTypeCGMHot,massTypeGaseous)
-       radiusOuter       =  +CGM              %outerRadius          (                                )
-       factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter               ) &
-            &               *4.0d0                                                                     &
-            &               *Pi                                                                        &
-            &               *radiusOuter  **2                                                          &
-            &               /3.0d0                                                                     &
+       massDistribution_ =>  node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
+       radiusOuter       =  +CGM              %outerRadius     (                                   )
+       factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter) &
+            &               *4.0d0                                                      &
+            &               *Pi                                                         &
+            &               *radiusOuter  **2                                           &
+            &               /3.0d0                                                      &
             &               /massCGMHot
-       lengthColumn      =  +radiusOuter                                                               &
-            &               *megaParsec                                                                &
+       lengthColumn      =  +radiusOuter                                                &
+            &               *megaParsec                                                 &
             &               /centi
-       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter               ) &
-            &               *4.0d0                                                                     &
-            &               /3.0d0                                                                     &
-            &               *Pi                                                                        &
-            &               *radiusOuter**3                                                            &
+       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
+            &               *4.0d0                                                      &
+            &               /3.0d0                                                      &
+            &               *Pi                                                         &
+            &               *radiusOuter**3                                             &
             &               /massCGMHot**2
        !![
        <objectDestructor name="massDistribution_"/>

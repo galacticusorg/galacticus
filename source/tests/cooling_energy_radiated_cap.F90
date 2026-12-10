@@ -164,9 +164,9 @@ program Test_Cooling_Energy_Radiated_Cap
      ! Find the cooling time of the CGM gas at the outer radius directly.
      coordinates             =  [radiusOuter,0.0d0,0.0d0]
      massDistribution_       => node                   %massDistribution      (componentTypeCGMHot,massTypeGaseous)
-     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                )
-     density                 =  massDistribution_      %density               (coordinates                     )
-     temperature             =  kinematicsDistribution_%temperature           (coordinates                     )
+     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                   )
+     density                 =  massDistribution_      %density               (coordinates                        )
+     temperature             =  kinematicsDistribution_%temperature           (coordinates                        )
      !![
      <objectDestructor name="massDistribution_"      />
      <objectDestructor name="kinematicsDistribution_"/>

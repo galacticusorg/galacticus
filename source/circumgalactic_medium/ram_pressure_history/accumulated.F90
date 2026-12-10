@@ -58,8 +58,8 @@ contains
 
   function accumulatedConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` CGM ram pressure history class which builds
-    the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` CGM ram pressure history class which
+    builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
@@ -75,7 +75,8 @@ contains
 
   function accumulatedConstructorInternal() result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` CGM ram pressure history class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` CGM ram pressure history
+    class.
     !!}
     implicit none
     type(circumgalacticMediumRamPressureHistoryAccumulated) :: self

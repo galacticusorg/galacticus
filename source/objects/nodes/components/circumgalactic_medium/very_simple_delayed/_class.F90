@@ -34,7 +34,9 @@ module Node_Component_CGM_VS_Delayed
    <class>CGM</class>
    <name>verySimpleDelayed</name>
    <description>
-   Extends the ``verySimple`` CGM by adding a reservoir of outflowed gas, from which the hot phase of the CGM is gradually replenished. Outflows are directed into this reservoir rather than directly into the hot phase, delaying their return and thereby suppressing star formation in low mass halos.
+   Extends the ``verySimple`` CGM by adding a reservoir of outflowed gas, from which the hot phase of the CGM is gradually
+   replenished. Outflows are directed into this reservoir rather than directly into the hot phase, delaying their return and
+   thereby suppressing star formation in low mass halos.
    </description>
    <extends>
     <class>CGM</class>
@@ -96,7 +98,8 @@ contains
          <name>scaleRelativeMass</name>
          <defaultValue>1.0d-2</defaultValue>
          <description>
-         The mass scale, relative to the total mass of the node, below which calculations in the delayed very simple CGM component are allowed to become inaccurate.
+         The mass scale, relative to the total mass of the node, below which calculations in the delayed very simple CGM component
+         are allowed to become inaccurate.
          </description>
          <source>subParameters</source>
        </inputParameter>

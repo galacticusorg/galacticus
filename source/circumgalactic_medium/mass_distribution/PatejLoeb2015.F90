@@ -29,7 +29,9 @@ An implementation of the CGM mass distribution class which uses the model of :ci
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionPatejLoeb2015" docformat="rst">
    <description>
-   Provides an implementation of the CGM mass distribution class using the circumgalactic medium model of :cite:t:`patej_simple_2015`, in which the gas density follows a power-law profile tied to the dark matter distribution. The density slope is controlled by ``[gamma]``, and the shock radius by ``[radiusShock]``.
+   Provides an implementation of the CGM mass distribution class using the circumgalactic medium model of
+   :cite:t:`patej_simple_2015`, in which the gas density follows a power-law profile tied to the dark matter distribution. The
+   density slope is controlled by ``[gamma]``, and the shock radius by ``[radiusShock]``.
    </description>
   </circumgalacticMediumMassDistribution>
   !!]
@@ -81,7 +83,8 @@ contains
       <name>radiusShock</name>
       <defaultValue>1.0d0</defaultValue>
       <description>
-      The shock radius, :math:`s`, (in units of the halo virial radius) in the :cite:t:`patej_simple_2015` CGM gas mass distribution model.
+      The shock radius, :math:`s`, (in units of the halo virial radius) in the :cite:t:`patej_simple_2015` CGM gas mass
+      distribution model.
       </description>
       <source>parameters</source>
     </inputParameter>

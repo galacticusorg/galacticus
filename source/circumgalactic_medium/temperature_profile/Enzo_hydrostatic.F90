@@ -26,13 +26,15 @@ An implementation of the CGM temperature class which uses the "hydrostatic" solu
   !![
   <circumgalacticMediumTemperatureProfile name="circumgalacticMediumTemperatureProfileEnzoHydrostatic" docformat="rst">
    <description>
-   A CGM temperature profile class that implements the "hydrostatic" temperature profile available in the :term:`ENZO` code. Specifically,
+   A CGM temperature profile class that implements the "hydrostatic" temperature profile available in the :term:`ENZO`
+   code. Specifically,
 
    .. math::
 
       T(r) = \hbox{max}\left( {\mathrm{G} M(&lt;r) \mu m_\mathrm{H} \over 3 \mathrm{k_B} r} , T_\mathrm{min} \right),
 
-   where :math:`M(&lt;r)` is the total mass enclosed within radius :math:`r`, :math:`\mu` is the primordial mean atomic mass, and :math:`T_\mathrm{min}=100` K is a temperature floor introduced so as to avoid the temperature reaching arbitrarily low values.
+   where :math:`M(&lt;r)` is the total mass enclosed within radius :math:`r`, :math:`\mu` is the primordial mean atomic mass, and
+   :math:`T_\mathrm{min}=100` K is a temperature floor introduced so as to avoid the temperature reaching arbitrarily low values.
    </description>
   </circumgalacticMediumTemperatureProfile>
   !!]

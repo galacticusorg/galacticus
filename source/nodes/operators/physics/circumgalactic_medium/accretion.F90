@@ -83,7 +83,8 @@ contains
       <name>angularMomentumAlwaysGrows</name>
       <defaultValue>.false.</defaultValue>
       <description>
-      Specifies whether or not negative rates of accretion of angular momentum into the CGM will be treated as positive for the purposes of computing the CGM angular momentum.
+      Specifies whether or not negative rates of accretion of angular momentum into the CGM will be treated as positive for the
+      purposes of computing the CGM angular momentum.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -157,7 +158,7 @@ contains
     class           (nodeComponentCGM        )               , pointer :: CGM
     class           (nodeComponentSpin       )               , pointer :: spin
     class           (nodeEvent               )               , pointer :: event
-    double precision                                                   :: massCGMHot     , massUnaccreted   , &
+    double precision                                                   :: massCGMHot     , massUnaccreted, &
          &                                                                angularMomentum
 
     ! If this is not a branch tip, then return immediately.
@@ -176,7 +177,7 @@ contains
        event => event%next
     end do
     ! Get the mass of hot gas accreted and the mass that failed to accrete.
-    massCGMHot       =self%accretionHalo_%accretedMass      (node,accretionModeHot  )
+    massCGMHot    =self%accretionHalo_%accretedMass      (node,accretionModeHot  )
     massUnaccreted=self%accretionHalo_%failedAccretedMass(node,accretionModeTotal)
     ! If either is non-zero, then create a CGM component and add these masses to it.
     if (massCGMHot > 0.0d0 .or. massUnaccreted > 0.0d0) then

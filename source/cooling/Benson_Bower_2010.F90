@@ -34,12 +34,12 @@ contains
 
   logical function coolingBensonBower2010Properties(node,coolingFunction_,chemicalState_,radiation,coolingFunction,numberDensityHydrogen,countParticles) result(exists)
     !!{RST
-    Compute the properties of the notional CGM used by the cooling model of :cite:t:`benson_galaxy_2010-1`. The notional
-    CGM contains the current CGM gas, the gas outflowed from it, and all galactic mass, spread uniformly within the outer
-    radius of the CGM, at the temperature of the CGM gas at that radius. Returns the cooling function, :math:`\lambda(T,Z)
-    = \Lambda(T,Z) n_\mathrm{H}^2` (in ergs cm⁻³ s⁻¹), the number density of hydrogen, :math:`n_\mathrm{H}` (in cm⁻³), and the number
-    of particles, :math:`N`, in the notional CGM. The function result is ``.false.`` (and these properties are not set) if the
-    node has no CGM, if the notional CGM has no mass, or if the CGM has no mass distribution.
+    Compute the properties of the notional CGM used by the cooling model of :cite:t:`benson_galaxy_2010-1`. The notional CGM
+    contains the current CGM gas, the gas outflowed from it, and all galactic mass, spread uniformly within the outer radius of
+    the CGM, at the temperature of the CGM gas at that radius. Returns the cooling function, :math:`\lambda(T,Z) = \Lambda(T,Z)
+    n_\mathrm{H}^2` (in ergs cm⁻³ s⁻¹), the number density of hydrogen, :math:`n_\mathrm{H}` (in cm⁻³), and the number of
+    particles, :math:`N`, in the notional CGM. The function result is ``.false.`` (and these properties are not set) if the node
+    has no CGM, if the notional CGM has no mass, or if the CGM has no mass distribution.
     !!}
     use :: Galacticus_Nodes                  , only : treeNode                               , nodeComponentBasic         , nodeComponentCGM
     use :: Abundances_Structure              , only : abundances
@@ -92,7 +92,7 @@ contains
     if (massNotional <= 0.0d0) return
     ! Compute the mean density and temperature of the CGM.
     massDistribution_       => node             %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                       )
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                          )
     select type (massDistribution_)
     type is (massDistributionZero)
        ! No mass distribution exists for the CGM (most likely it is in an unphysical state).

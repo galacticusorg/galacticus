@@ -26,7 +26,8 @@ A null implementation of the CGM mass distribution class.
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionNull" docformat="rst">
    <description>
-   A CGM mass distribution class that assumes no CGM mass distribution. It is useful, for example, when performing dark matter-only calculations.
+   A CGM mass  distribution class  that  assumes no  CGM  mass distribution.  It is  useful,  for example,  when performing  dark
+   matter-only calculations.
    </description>
   </circumgalacticMediumMassDistribution>
   !!]

@@ -31,7 +31,10 @@
   !![
   <circumgalacticMediumCoreRadius name="circumgalacticMediumCoreRadiusGrowing" docformat="rst">
    <description>
-   A CGM mass distribution core radius class which implements a core radius equal to a fraction ``[coreRadiusOverScaleRadius]`` of the node's dark matter profile scale radius for nodes containing a mass of hot gas equal to the universal baryon fraction times their total mass. For nodes containing less hot gas mass, the core radius is expanded to maintain the same gas density at the virial radius, with a maximum core radius of ``[coreRadiusOverVirialRadiusMaximum]`` times the node's virial radius.
+   A CGM mass distribution core radius class which implements a core radius equal to a fraction ``[coreRadiusOverScaleRadius]`` of
+   the node's dark matter profile scale radius for nodes containing a mass of hot gas equal to the universal baryon fraction times
+   their total mass. For nodes containing less hot gas mass, the core radius is expanded to maintain the same gas density at the
+   virial radius, with a maximum core radius of ``[coreRadiusOverVirialRadiusMaximum]`` times the node's virial radius.
    </description>
   </circumgalacticMediumCoreRadius>
   !!]
@@ -73,7 +76,8 @@ contains
 
   function growingConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` CGM mass distribution core radius class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` CGM mass distribution core radius class which
+    builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none

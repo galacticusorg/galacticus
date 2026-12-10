@@ -27,7 +27,8 @@ An implementation of the CGM outflow reincorporation class in which implements t
   !![
   <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationHenriques2013" docformat="rst">
    <description>
-   An implementation of the CGM outflow reincorporation class which implements the model of :cite:t:`henriques_simulations_2013`. Specifically, outflowed gas is returned at a rate:
+   An implementation of the CGM outflow reincorporation class which implements the model of
+   :cite:t:`henriques_simulations_2013`. Specifically, outflowed gas is returned at a rate:
 
    .. math::
 
@@ -37,7 +38,8 @@ An implementation of the CGM outflow reincorporation class in which implements t
   !!]
   type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationHenriques2013
      !!{RST
-     An implementation of the CGM outflow reincorporation class which implements the model of :cite:t:`henriques_simulations_2013`.
+     An implementation of the CGM outflow reincorporation class which implements the model of
+     :cite:t:`henriques_simulations_2013`.
      !!}
      private
      double precision                                    :: gamma                         , delta1, &
@@ -51,7 +53,8 @@ An implementation of the CGM outflow reincorporation class in which implements t
 
   interface circumgalacticMediumOutflowReincorporationHenriques2013
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` CGM outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` CGM outflow reincorporation
+     class.
      !!}
      module procedure henriques2013ConstructorParameters
      module procedure henriques2013ConstructorInternal
@@ -61,7 +64,8 @@ contains
 
   function henriques2013ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` CGM outflow reincorporation class which takes a parameter set as input.
+    Constructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHenriques2013` CGM outflow reincorporation
+    class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none

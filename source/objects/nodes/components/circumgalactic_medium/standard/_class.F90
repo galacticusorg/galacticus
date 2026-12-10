@@ -309,7 +309,8 @@ contains
          <name>angularMomentumAlwaysGrows</name>
          <defaultValue>.false.</defaultValue>
          <description>
-         Specifies whether or not negative rates of accretion of angular momentum into the CGM will be treated as positive for the purposes of computing the CGM angular momentum.
+         Specifies whether or not negative rates of accretion of angular momentum into the CGM will be treated as positive for the
+         purposes of computing the CGM angular momentum.
          </description>
          <source>subParameters</source>
        </inputParameter>

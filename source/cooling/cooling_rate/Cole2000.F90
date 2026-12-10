@@ -36,10 +36,11 @@
       &amp; \hbox{ if } r_\mathrm{infall} &lt; r_\mathrm{hot, outer} \\ 0 &amp; \hbox{ if } r_\mathrm{infall} \ge r_\mathrm{hot,
       outer}, \end{array} \right.
 
-   where :math:`\rho(r)` is the density profile of the CGM, and :math:`r_\mathrm{infall}` is the infall radius (see :galacticus-class:`coolingInfallRadius`).
+   where :math:`\rho(r)` is the density profile of the CGM, and :math:`r_\mathrm{infall}` is the infall radius (see
+   :galacticus-class:`coolingInfallRadius`).
 
-   The density profile of the CGM is that at the most recent formation event, but the time available for cooling continues to
-   grow with the current time between formation events. This class can therefore not be used with
+   The density profile of the CGM is that at the most recent formation event, but the time available for cooling continues to grow
+   with the current time between formation events. This class can therefore not be used with
    :galacticus-class:`coolingTimeAvailableBensonBower2010`, whose time available for cooling is evolved, rather than computed from
    the time, and so would remain frozen at its value at formation.
    </description>
@@ -164,12 +165,12 @@ contains
        ! Find the density at the infall radius.
        coordinates              =  [radiusInfall,0.0d0,0.0d0]
        massDistribution_        => nodeFormation                         %massDistribution  (componentTypeCGMHot,massTypeGaseous)
-       densityInfall            =  massDistribution_                     %density           (coordinates                     )
+       densityInfall            =  massDistribution_                     %density           (coordinates                        )
        !![
        <objectDestructor name="massDistribution_"/>
        !!]          
        ! Find infall radius growth rate.
-       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(nodeFormation   ,basic%time()   )
+       radiusInfallGrowthRate   =  self             %coolingInfallRadius_%radiusIncreaseRate(nodeFormation      ,basic%time()   )
        ! Compute the infall rate.
        cole2000Rate             = +4.0d0                     &
             &                     *Pi                        &

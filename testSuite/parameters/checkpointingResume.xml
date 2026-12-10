@@ -357,7 +357,7 @@
   </blackHoleCGMHeating>
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="5.0e0"/>
-    <bondiHoyleAccretionEnhancementCGM value="6.0e0"/>
+    <bondiHoyleAccretionEnhancementCGM      value="6.0e0"/>
     <bondiHoyleAccretionHotModeOnly value="true"/>
     <bondiHoyleAccretionTemperatureSpheroid value="1.0e2"/>
   </blackHoleAccretionRate>
@@ -380,7 +380,7 @@
   <!-- Black hole options -->
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="  5.0"/>
-    <bondiHoyleAccretionEnhancementCGM value="  6.0"/>
+    <bondiHoyleAccretionEnhancementCGM      value="  6.0"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
     <bondiHoyleAccretionHotModeOnly         value="true"/>
   </blackHoleAccretionRate>

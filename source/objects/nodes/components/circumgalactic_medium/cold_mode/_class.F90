@@ -40,7 +40,9 @@ module Node_Component_CGM_Cold_Mode
    <class>CGM</class>
    <name>coldMode</name>
    <description>
-   Extends the ``standard`` CGM by tracking gas accreted in the "cold mode"---that which was never shock heated to the virial temperature---in its own mass, abundance, and angular momentum reservoirs, so that hot and cold accretion may be followed separately (see :galacticus-class:`nodeOperatorCGMColdModeInflow`).
+   Extends the ``standard`` CGM by tracking gas accreted in the "cold mode"---that which was never shock heated to the virial
+   temperature---in its own mass, abundance, and angular momentum reservoirs, so that hot and cold accretion may be followed
+   separately (see :galacticus-class:`nodeOperatorCGMColdModeInflow`).
    </description>
    <extends>
      <class>CGM</class>
@@ -239,7 +241,8 @@ contains
   !!]
   subroutine Node_Component_CGM_Cold_Mode_Tree_Initialize(node)
     !!{RST
-    Initialize the contents of the CGM component for any sub-resolution accretion (i.e. the gas that would have been accreted if the merger tree had infinite resolution).
+    Initialize the contents of the CGM component for any sub-resolution accretion (i.e. the gas that would have been accreted if
+    the merger tree had infinite resolution).
     !!}
     use :: Accretion_Halos , only : accretionModeCold
     use :: Galacticus_Nodes, only : defaultCGMComponent      , nodeComponentBasic, nodeComponentCGM, nodeEvent, &

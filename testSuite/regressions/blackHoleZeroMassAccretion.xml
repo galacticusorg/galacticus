@@ -141,7 +141,7 @@
   <circumgalacticMediumHeating value="AGNFeedback"/>
   <!-- CGM ram pressure stripping options -->
   <circumgalacticMediumRamPressureStripping value="font2008"/>
-  <circumgalacticMediumRamPressureForce value="font2008"/>
+  <circumgalacticMediumRamPressureForce     value="font2008"/>
   <circumgalacticMediumRamPressureTimescale value="acceleration"/>
   <!-- Galactic structure solver options -->
   <galacticStructureSolver value="equilibrium"/>

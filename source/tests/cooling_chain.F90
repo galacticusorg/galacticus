@@ -215,7 +215,7 @@ program Test_Cooling_Chain
      if (radiusCoolingComputed(i) > 0.0d0) then
         coordinates                =  [radiusCoolingComputed(i),0.0d0,0.0d0]
         massDistribution_          => node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
-        densityCoolingComputed  (i)=  massDistribution_%density         (coordinates                     )
+        densityCoolingComputed  (i)=  massDistribution_%density         (coordinates                        )
         !![
         <objectDestructor name="massDistribution_"/>
         !!]

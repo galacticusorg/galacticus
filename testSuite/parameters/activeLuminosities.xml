@@ -132,7 +132,7 @@
 
   <!-- CGM ram pressure stripping options -->
   <circumgalacticMediumRamPressureStripping value="font2008"/>
-  <circumgalacticMediumRamPressureForce value="font2008"/>
+  <circumgalacticMediumRamPressureForce     value="font2008"/>
   <circumgalacticMediumRamPressureTimescale value="acceleration"/>
   <!-- Galactic structure solver options -->
   <galacticStructureSolver value="simple"/>
@@ -194,7 +194,7 @@
   <blackHoleBinaryMerger value="rezzolla2008"/>
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="  5.0"/>
-    <bondiHoyleAccretionEnhancementCGM value="  6.0"/>
+    <bondiHoyleAccretionEnhancementCGM      value="  6.0"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
     <bondiHoyleAccretionHotModeOnly         value="true"/>
   </blackHoleAccretionRate>

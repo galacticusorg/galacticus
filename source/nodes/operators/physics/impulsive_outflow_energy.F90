@@ -57,7 +57,8 @@
   !!]
   type, extends(nodeOperatorClass) :: nodeOperatorImpulsiveOutflowEnergy
      !!{RST
-     A node operator class that accumulates an estimate of the energy radiated from the CGM due to cooling following the model of :cite:t:`benson_galaxy_2010-1`.
+     A node operator class that accumulates an estimate of the energy radiated from the CGM due to cooling following the model of
+     :cite:t:`benson_galaxy_2010-1`.
      !!}
      private
      class           (darkMatterProfileDMOClass       ), pointer :: darkMatterProfileDMO_         => null()

@@ -31,7 +31,11 @@
   !![
   <coolingTimeAvailable name="coolingTimeAvailableBensonBower2010" docformat="rst">
    <description>
-   A time available for cooling class implementing the model of :cite:t:`benson_galaxy_2010-1`. The time available for cooling is the energy radiated by the CGM, :math:`\mathcal{E}`, divided by its current rate of increase, :math:`\dot{\mathcal{E}}`. The radiated energy is accumulated by the :galacticus-class:`nodeOperatorCoolingEnergyRadiated` node operator, which must therefore be included, and which limits it such that the time available for cooling does not exceed the cooling time of the CGM gas at the outer radius of the CGM.
+   A time available for cooling class implementing the model of :cite:t:`benson_galaxy_2010-1`. The time available for cooling is
+   the energy radiated by the CGM, :math:`\mathcal{E}`, divided by its current rate of increase, :math:`\dot{\mathcal{E}}`. The
+   radiated energy is accumulated by the :galacticus-class:`nodeOperatorCoolingEnergyRadiated` node operator, which must therefore
+   be included, and which limits it such that the time available for cooling does not exceed the cooling time of the CGM gas at
+   the outer radius of the CGM.
 
    As the time available for cooling is evolved, rather than computed from the time, it can not be used with
    :galacticus-class:`coolingRateCole2000`, which requires the time available for cooling of the formation node to grow with the

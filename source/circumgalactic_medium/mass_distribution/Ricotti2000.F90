@@ -28,13 +28,18 @@ An implementation of the CGM mass distribution class which uses the model of :ci
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionRicotti2000" docformat="rst">
    <description>
-   A CGM mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the CGM with parameters selected using the fitting function of :cite:t:`ricotti_feedback_2000` who found these by solving for hydrostatic equilibrium in an :term:`NFW` density profile. Specifically, :math:`\beta = 0.9 b` where
+   A CGM mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the CGM with
+   parameters selected using the fitting function of :cite:t:`ricotti_feedback_2000` who found these by solving for hydrostatic
+   equilibrium in an :term:`NFW` density profile. Specifically, :math:`\beta = 0.9 b` where
 
    .. math::
 
       b = {2 c \over 9 \Gamma} \left[ \log(1+c) - {c\over 1+c}\right]^{-1},
 
-   :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of virial and gas temperatures, which is assumed to be unity. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where :math:`r_\mathrm{s}` is the scale radius of the dark matter profile. The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the CGM, :math:`r_\mathrm{hot, outer}`.
+   :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of virial and gas
+   temperatures, which is assumed to be unity. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where
+   :math:`r_\mathrm{s}` is the scale radius of the dark matter profile. The profile is normalized such that the current mass in
+   the hot gas profile is contained within the outer radius of the CGM, :math:`r_\mathrm{hot, outer}`.
    </description>
   </circumgalacticMediumMassDistribution>
   !!]
@@ -128,8 +133,8 @@ contains
     !!{RST
     Return the ``ricotti2000`` CGM mass distribution for the given ``node``.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentCGM, nodeComponentDarkMatterProfile
-    use :: Galactic_Structure_Options, only : componentTypeCGMHot, massTypeGaseous            , weightByMass
+    use :: Galacticus_Nodes          , only : nodeComponentCGM   , nodeComponentDarkMatterProfile
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot, massTypeGaseous               , weightByMass
     implicit none
     class           (massDistributionClass                          ), pointer                 :: massDistribution_
     class           (circumgalacticMediumMassDistributionRicotti2000), intent(inout)           :: self
@@ -191,14 +196,14 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionBetaProfile(                                             &amp;
-             &amp;                     beta                 =     beta            , &amp;
-             &amp;                     radiusCore           =     radiusCore      , &amp;
-             &amp;                     mass                 =     mass            , &amp;
-             &amp;                     radiusOuter          =     radiusOuter     , &amp;
-             &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
+           massDistributionBetaProfile(                                                &amp;
+             &amp;                     beta                 =     beta               , &amp;
+             &amp;                     radiusCore           =     radiusCore         , &amp;
+             &amp;                     mass                 =     mass               , &amp;
+             &amp;                     radiusOuter          =     radiusOuter        , &amp;
+             &amp;                     truncateAtOuterRadius=.not.untruncated_       , &amp;
              &amp;                     componentType        =     componentTypeCGMHot, &amp;
-             &amp;                     massType             =     massTypeGaseous   &amp;
+             &amp;                     massType             =     massTypeGaseous      &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

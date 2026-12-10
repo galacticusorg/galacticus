@@ -250,11 +250,11 @@ contains
     orbit     =  satellite%virialOrbit()
     ! Get the mass distributions needed in the ODE functions.
     self_                      => self
-    massDistributionHost_      => nodeHost                      %massDistribution  (                                )
+    massDistributionHost_      => nodeHost                      %massDistribution  (                                   )
     massDistributionCGMHot_    => nodeHost                      %massDistribution  (componentTypeCGMHot,massTypeGaseous)
-    massDistributionSatellite_ => node                          %massDistribution  (                                )
-    massBoundSatellite_        =  satellite                     %boundMass         (                                )
-    timescaleDynamicalHost_    =  self     %darkMatterHaloScale_%timescaleDynamical(nodeHost                        )
+    massDistributionSatellite_ => node                          %massDistribution  (                                   )
+    massBoundSatellite_        =  satellite                     %boundMass         (                                   )
+    timescaleDynamicalHost_    =  self     %darkMatterHaloScale_%timescaleDynamical(nodeHost                           )
     ! Set scales for the ODE variables. The ram pressure scale is the mean density within the host's virial radius times its virial
     ! velocity squared, and the scale for its time integral is that times the virial crossing time.
     radiusVirial     =+self%darkMatterHaloScale_%radiusVirial  (nodeHost)
