@@ -16,13 +16,13 @@ To do this:
    mv galacticus-master galacticus
    mv datasets-master datasets
 
-* download and unpack the `tools <https://github.com/galacticusorg/galacticus/releases/download/bleeding-edge/tools.tar.bz2>`_ that are needed at run-time:
+* download and unpack the `tools <https://github.com/galacticusorg/galacticus/releases/download/bleeding-edge/tools.tar.zst>`_ that are needed at run-time (unpacking them needs `zstd <https://facebook.github.io/zstd/>`_, available from most package managers):
 
 .. code-block:: bash
 
    cd datasets
-   wget https://github.com/galacticusorg/galacticus/releases/download/bleeding-edge/tools.tar.bz2
-   tar xvfj tools.tar.bz2
+   wget https://github.com/galacticusorg/galacticus/releases/download/bleeding-edge/tools.tar.zst
+   tar --zstd -xvf tools.tar.zst
 
 * download the `pre-compiled binary <https://github.com/galacticusorg/galacticus/releases/download/bleeding-edge/Galacticus.exe>`_, put it inside the ``galacticus`` directory and give it executable permissions:
 
