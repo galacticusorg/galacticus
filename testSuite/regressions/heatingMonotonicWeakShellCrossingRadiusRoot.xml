@@ -243,10 +243,6 @@
 
   <!-- Black hole options -->
   <blackHoleBinaryMerger value="rezzolla2008"/>
-  <bondiHoyleAccretionEnhancementHotHalo value="6.0"/>
-  <bondiHoyleAccretionEnhancementSpheroid value="5.0"/>
-  <bondiHoyleAccretionTemperatureSpheroid value="100"/>
-  <bondiHoyleAccretionHotModeOnly value="true"/>
 
   <!-- Galaxy merger options -->
   <virialOrbit value="isotropic">

@@ -259,9 +259,6 @@
     <metalYield value="0.035"/>
   </stellarPopulation>
 
-  <!-- AGN feedback options -->
-  <blackHoleHeatsHotHalo value="true"/>
-
   <!-- Supernovae feedback options -->
   <starFormationFeedbackDisks value="powerLaw">
     <velocityCharacteristic value="250.0"/>
@@ -286,16 +283,6 @@
       <viscosityOption value="fit"/>
     </accretionDisksADAF>
   </accretionDisks>
-
-  <!-- Black hole options -->
-  <blackHoleBinaryMergers value="rezzolla2008"/>
-  <blackHoleSeedMass value="100"/>
-  <blackHoleWindEfficiency value="0.0024"/>
-  <blackHoleWindEfficiencyScalesWithRadiativeEfficiency value="true"/>
-  <bondiHoyleAccretionEnhancementHotHalo value="6.0"/>
-  <bondiHoyleAccretionEnhancementSpheroid value="5.0"/>
-  <bondiHoyleAccretionTemperatureSpheroid value="100"/>
-  <bondiHoyleAccretionHotModeOnly value="true"/>
 
   <!-- Satellite orbit options -->
   <satelliteOrbitStoreOrbitalParameters value="true"/>

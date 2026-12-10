@@ -17,16 +17,7 @@
 
   <!-- Component selection -->
   <componentBasic value="standard"/>
-  <componentBlackHole value="null">
-    <heatsHotHalo value="true"/>
-    <mass value="100"/>
-    <efficiencyWind value="0.0024"/>
-    <efficiencyWindScalesWithEfficiencyRadiative value="true"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="6.0"/>
-    <bondiHoyleAccretionEnhancementSpheroid value="5.0"/>
-    <bondiHoyleAccretionTemperatureSpheroid value="100"/>
-    <bondiHoyleAccretionHotModeOnly value="true"/>
-  </componentBlackHole>
+  <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk value="null">
     <massDistributionDisk value="null"/>
@@ -291,8 +282,6 @@
     </accretionDisksADAF>
   </accretionDisks>
 
-  <!-- Black hole options -->
-  <blackHoleBinaryMergers value="rezzolla2008"/>
   <!-- Satellite orbit options -->
   <satelliteOrbitStoreOrbitalParameters value="true"/>
 
