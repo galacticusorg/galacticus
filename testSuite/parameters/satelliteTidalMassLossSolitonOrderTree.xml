@@ -75,7 +75,8 @@
       <destructionTime>-1.0</destructionTime>
     </satellite>
   </node>
-  <!-- Orbiting within the core of the soliton-only satellite. -->
+  <!-- Orbiting within the core of the soliton-only satellite.
+       The initial halo mass allows a soliton to form within the halo mass budget. -->
   <node>
     <index>204</index>
     <parent>203</parent>
@@ -84,7 +85,7 @@
     <basic>
       <time>8.0</time>
       <timeLastIsolated>8.0</timeLastIsolated>
-      <mass>1.0e6</mass>
+      <mass>1.0e8</mass>
     </basic>
     <darkMatterProfile>
       <scale>3.0e-4</scale>
@@ -102,7 +103,7 @@
         <velocityRadial>0.0</velocityRadial>
         <velocityTangential>1.5</velocityTangential>
         <massHost>1.0e8</massHost>
-        <massSatellite>1.0e6</massSatellite>
+        <massSatellite>1.0e8</massSatellite>
       </virialOrbit>
       <tidalHeatingNormalized>0.0</tidalHeatingNormalized>
       <tidalTensorPathIntegrated>

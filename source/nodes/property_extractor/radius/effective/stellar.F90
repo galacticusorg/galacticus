@@ -109,7 +109,7 @@ contains
     class(nodePropertyExtractorRadiusEffectiveStellar), intent(inout) :: self
     !$GLC attributes unused :: self
 
-    radiusEffectiveStellarDescription=var_str('The stellar mass effecive radius (i.e. the projected radius in the face-on galaxy containing half the stellar mass).')
+    radiusEffectiveStellarDescription=var_str('The stellar mass effective radius (i.e. the projected radius in the face-on galaxy containing half the stellar mass).')
     return
   end function radiusEffectiveStellarDescription
 

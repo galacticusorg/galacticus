@@ -35,14 +35,16 @@
      A node operator that triggers satellite merging in FDM models when the orbital radius falls below the sum of the soliton core radii of the host and satellite.
      !!}
      private
-     integer :: radiusCoreID  , massCoreID      , &
-                randomOffsetID, massCoreNormalID
+     double precision :: fractionMassRetained
+     integer          :: radiusCoreID        , massCoreID      , &
+         &               randomOffsetID      , massCoreNormalID, &
+         &               solitonStatusID
    contains
      final     ::                satelliteMergingSolitonDestructor
      procedure :: radiusMerge => satelliteMergingSolitonRadiusMerge
      procedure :: autoHook    => satelliteMergingSolitonAutoHook
   end type nodeOperatorSatelliteMergingSoliton
-  
+
   interface nodeOperatorSatelliteMergingSoliton
      !!{RST
      Constructors for the :galacticus-class:`nodeOperatorSatelliteMergingSoliton` node operator class.
@@ -51,7 +53,6 @@
      module procedure satelliteMergingSolitonConstructorInternal
   end interface nodeOperatorSatelliteMergingSoliton
 
-  
 contains
 
   function satelliteMergingSolitonConstructorParameters(parameters) result(self)
@@ -60,9 +61,10 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type   (nodeOperatorSatelliteMergingSoliton)                :: self
-    type   (inputParameters                    ), intent(inout) :: parameters
-    logical                                                     :: recordMergedSubhaloProperties, recordFirstLevelOnly
+    type            (nodeOperatorSatelliteMergingSoliton)                :: self
+    type            (inputParameters                    ), intent(inout) :: parameters
+    logical                                                              :: recordMergedSubhaloProperties, recordFirstLevelOnly
+    double precision                                                     :: fractionMassRetained
 
     !![
     <inputParameter docformat="rst">
@@ -81,32 +83,47 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>fractionMassRetained</name>
+      <defaultValue>0.7d0</defaultValue>
+      <minimum>0.5</minimum>
+      <maximum>1.0</maximum>
+      <description>
+      Fraction of the summed core mass retained in a major merger. Core mergers with a ratio of the larger to the smaller core
+      mass below ``fractionMassRetained/(1-fractionMassRetained)`` are treated as major mergers. This generalizes the threshold
+      of 7/3 in Du et al. (2017) for a retained fraction of 0.7, ensuring continuity of the remnant core mass across the
+      threshold. In a minor merger the larger core remains unchanged. If ``fractionMassRetained`` is unity, all core mergers
+      are treated as major mergers.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     !!]
-    self=nodeOperatorSatelliteMergingSoliton(recordMergedSubhaloProperties,recordFirstLevelOnly)
+    self=nodeOperatorSatelliteMergingSoliton(recordMergedSubhaloProperties,recordFirstLevelOnly,fractionMassRetained)
     !![
     <inputParametersValidate source="parameters"/>
     !!]
     return
   end function satelliteMergingSolitonConstructorParameters
 
-  function satelliteMergingSolitonConstructorInternal(recordMergedSubhaloProperties,recordFirstLevelOnly) result(self)
+  function satelliteMergingSolitonConstructorInternal(recordMergedSubhaloProperties,recordFirstLevelOnly,fractionMassRetained) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodeOperatorSatelliteMergingSoliton` node operator class.
     !!}
     implicit none
-    type   (nodeOperatorSatelliteMergingSoliton)                :: self
-    logical                                     , intent(in   ) :: recordMergedSubhaloProperties, recordFirstLevelOnly
+    type            (nodeOperatorSatelliteMergingSoliton)                :: self
+    logical                                              , intent(in   ) :: recordMergedSubhaloProperties, recordFirstLevelOnly
+    double precision                                     , intent(in   ) :: fractionMassRetained
     !![
-    <constructorAssign variables="recordMergedSubhaloProperties, recordFirstLevelOnly"/>
+    <constructorAssign variables="recordMergedSubhaloProperties, recordFirstLevelOnly, fractionMassRetained"/>
     !!]
-    
+
     !![
     <addMetaProperty component="darkMatterProfile" name="solitonRandomOffset"   id="self%randomOffsetID"   isEvolvable="no"  isCreator="no"/>
     <addMetaProperty component="darkMatterProfile" name="solitonRadiusCore"     id="self%radiusCoreID"     isEvolvable="no"  isCreator="no"/>
     <addMetaProperty component="darkMatterProfile" name="solitonMassCore"       id="self%massCoreID"       isEvolvable="no"  isCreator="no"/>
     <addMetaProperty component="darkMatterProfile" name="solitonMassCoreNormal" id="self%massCoreNormalID" isEvolvable="yes" isCreator="no"/>
+    <addMetaProperty component="darkMatterProfile" name="solitonStatus"         id="self%solitonStatusID"  type="integer"    isCreator="no"/>
     !!]
-    
     call self%recordingInitialize()
     ! Ensure that required methods are supported.
     !![
@@ -122,7 +139,7 @@ contains
     use :: Events_Hooks, only : satelliteMergerEvent, openMPThreadBindingAtLevel, dependencyDirectionAfter, dependencyRegEx
     implicit none
     class(nodeOperatorSatelliteMergingSoliton), intent   (inout) :: self
-    type (dependencyRegEx                    ), dimension(    1) :: dependenciesSatelliteMerger
+    type (dependencyRegEx                    ), dimension(1)     :: dependenciesSatelliteMerger
 
     dependenciesSatelliteMerger(1)=dependencyRegEx(dependencyDirectionAfter,'^remnantStructure:')
     call satelliteMergerEvent%attach(self,satelliteMerger,openMPThreadBindingAtLevel,label='satelliteMergingSoliton',dependencies=dependenciesSatelliteMerger)
@@ -172,18 +189,24 @@ contains
     !!{RST
     Merge the solitonic cores of the satellite and host halos.
     !!}
-    use :: Error             , only : Error_Report
-    use :: Function_Classes  , only : functionClass
-    use :: Galacticus_Nodes  , only : nodeComponentSatellite, nodeComponentDarkMatterProfile, treeNode
-    use :: ISO_Varying_String, only : char
+    use :: Error                               , only : Error_Report
+    use :: Function_Classes                    , only : functionClass
+    use :: Galacticus_Nodes                    , only : nodeComponentSatellite      , nodeComponentDarkMatterProfile, treeNode
+    use :: Dark_Matter_Profiles_Soliton_Status , only : enumerationSolitonStatusType, solitonStatusSolitonOnly      , solitonStatusNfwOnly
+    use :: Mass_Distribution_Soliton_Schive2014, only : massTotalPerMassCore
+    use :: ISO_Varying_String                  , only : char
     implicit none
     class           (*                             ), intent(inout)         :: self
     type            (treeNode                      ), intent(inout), target :: node
     type            (treeNode                      ), pointer               :: nodeHost
-    class           (nodeComponentDarkMatterProfile), pointer               :: darkMatterProfile         , darkMatterProfileHost
-    double precision                                , parameter             :: fractionMassRetained=0.7d0
-    double precision                                                        :: massCoreHost              , massCoreSatellite      , &
-            &                                                                  massCoreNormalHost        , massCoreNormalSatellite
+    class           (nodeComponentSatellite        ), pointer               :: satelliteHost
+    class           (nodeComponentDarkMatterProfile), pointer               :: darkMatterProfile     , darkMatterProfileHost
+    type            (enumerationSolitonStatusType  )                        :: solitonStatusSatellite, solitonStatusHost
+    double precision                                                        :: massCoreHost          , massCoreSatellite      , &
+            &                                                                  massCoreNormalHost    , massCoreNormalSatellite, &
+            &                                                                  massCoreRemnant       , massCoreNormalRemnant  , &
+            &                                                                  massRatioThreshold
+    logical                                                                 :: mergerMajor
 
     select type (self)
     class is (nodeOperatorSatelliteMergingSoliton)
@@ -192,33 +215,75 @@ contains
        darkMatterProfileHost => nodeHost%darkMatterProfile()
        ! Get the satellite profile.
        darkMatterProfile     => node    %darkMatterProfile()
-       ! Compute the new core mass.
+       ! Determine the soliton status of the progenitor halos.
+       solitonStatusHost     =enumerationSolitonStatusType(darkMatterProfileHost%integerRank0MetaPropertyGet(self%solitonStatusID))
+       solitonStatusSatellite=enumerationSolitonStatusType(darkMatterProfile    %integerRank0MetaPropertyGet(self%solitonStatusID))
+       ! Get the core masses of the progenitor halos.
        massCoreNormalHost     = darkMatterProfileHost%floatRank0MetaPropertyGet(self%massCoreNormalID)
        massCoreNormalSatellite= darkMatterProfile    %floatRank0MetaPropertyGet(self%massCoreNormalID)
-       massCoreHost           = darkMatterProfileHost%floatRank0MetaPropertyGet(self%massCoreID      )
-       massCoreSatellite      = darkMatterProfile    %floatRank0MetaPropertyGet(self%massCoreID      )
-       call darkMatterProfileHost%floatRank0MetaPropertySet(                                                                    &
-            &                                                self%massCoreNormalID                                            , &
-            &                                               +fractionMassRetained*(massCoreNormalHost+massCoreNormalSatellite)  &
-            &                                              )
-       ! A halo in which no soliton formed has a negative core mass (see the "solitonNFW" dark matter profile), and contributes
-       ! no core mass to the merger. A host with no soliton is left so: that state is permanent, so its core mass and random
-       ! offset are never used again, and are kept unchanged so that it remains identified as having no soliton. If neither
-       ! halo has any core mass there is nothing to update.
-       if (massCoreSatellite < 0.0d0) massCoreSatellite=0.0d0
-       if (massCoreHost >= 0.0d0 .and. massCoreHost+massCoreSatellite > 0.0d0) then
-          call darkMatterProfileHost%floatRank0MetaPropertySet(                                                                    &
-               &                                                self%massCoreID                                                  , &
-               &                                               +fractionMassRetained*(massCoreHost      +massCoreSatellite      )  &
+       ! A host in which no soliton formed remains NFW-only. Update the unscattered core mass as before,
+       ! but leave its core mass and random offset unchanged.
+       if (solitonStatusHost == solitonStatusNfwOnly) then
+          call darkMatterProfileHost%floatRank0MetaPropertySet(                                              &
+               &                                               self%massCoreNormalID,                        &
+               &                                               +self%fractionMassRetained                    &
+               &                                               *(massCoreNormalHost+massCoreNormalSatellite) &
                &                                              )
-          call darkMatterProfileHost%floatRank0MetaPropertySet(                                                                    &
-               &                                                self%randomOffsetID                                              , &
-               &                                               +log10              (                                               &
-               &                                                                    +(massCoreHost      +massCoreSatellite      )  &
-               &                                                                    /(massCoreNormalHost+massCoreNormalSatellite)  &
-               &                                                                   )                                               &
-               &                                              )
+          return
        end if
+       ! A satellite in which no soliton formed contributes no core mass to the merger.
+       if (solitonStatusSatellite == solitonStatusNfwOnly) return
+       ! Compute the current core masses from the evolved unscattered core masses and random offsets.
+       massCoreHost     =+massCoreNormalHost                                                             &
+            &            *10.0d0**darkMatterProfileHost%floatRank0MetaPropertyGet(self%randomOffsetID)
+       massCoreSatellite=+massCoreNormalSatellite                                                        &
+            &            *10.0d0**darkMatterProfile    %floatRank0MetaPropertyGet(self%randomOffsetID)
+       ! Require positive core masses and unscattered core masses for both progenitors.
+       if (massCoreHost            <= 0.0d0) return
+       if (massCoreSatellite       <= 0.0d0) return
+       if (massCoreNormalHost      <= 0.0d0) return
+       if (massCoreNormalSatellite <= 0.0d0) return
+       ! Determine whether the core merger is major or minor.
+       mergerMajor=.true.
+       if (self%fractionMassRetained < 1.0d0) then
+          massRatioThreshold=self%fractionMassRetained/(1.0d0-self%fractionMassRetained)
+          mergerMajor=min(massCoreHost,massCoreSatellite) > max(massCoreHost,massCoreSatellite)/massRatioThreshold
+       end if
+       ! Major mergers retain a fraction of the summed core mass, while minor mergers leave the more massive core
+       ! unchanged, following Du et al. (2017; PRD; 95; 043519; https://arxiv.org/abs/1609.09414).
+       if (mergerMajor) then
+          massCoreRemnant      =+self%fractionMassRetained*(massCoreHost      +massCoreSatellite      )
+          massCoreNormalRemnant=+self%fractionMassRetained*(massCoreNormalHost+massCoreNormalSatellite)
+       else if (massCoreHost >= massCoreSatellite) then
+          massCoreRemnant      =+massCoreHost
+          massCoreNormalRemnant=+massCoreNormalHost
+       else
+          massCoreRemnant      =+massCoreSatellite
+          massCoreNormalRemnant=+massCoreNormalSatellite
+       end if
+       ! Update the bound mass of a soliton-only satellite remnant to the total mass of its soliton.
+       if (solitonStatusHost == solitonStatusSolitonOnly) then
+          if (nodeHost%isSatellite()) then
+             satelliteHost => nodeHost%satellite()
+             if (satelliteHost%boundMassIsSettable()) &
+                  & call satelliteHost%boundMassSet(massTotalPerMassCore*massCoreRemnant)
+          end if
+       end if
+       call darkMatterProfileHost%floatRank0MetaPropertySet(                              &
+            &                                               self%massCoreNormalID,        &
+            &                                               massCoreNormalRemnant         &
+            &                                              )
+       call darkMatterProfileHost%floatRank0MetaPropertySet(                              &
+            &                                               self%massCoreID,              &
+            &                                               massCoreRemnant               &
+            &                                              )
+       call darkMatterProfileHost%floatRank0MetaPropertySet(                              &
+            &                                               self%randomOffsetID,          &
+            &                                               +log10(                       &
+            &                                                      +massCoreRemnant       &
+            &                                                      /massCoreNormalRemnant &
+            &                                                     )                       &
+            &                                              )
     class is (functionClass)
        call Error_Report('object is not of [nodeOperatorSatelliteMergingSoliton] class, but of ['//char(self%objectType())//'] class'//{introspection:location})
     class default

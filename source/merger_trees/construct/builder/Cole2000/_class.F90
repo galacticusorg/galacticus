@@ -23,15 +23,16 @@
   An implementation of a merger tree builder using the algorithm of :cite:t:`cole_hierarchical_2000`.
   !!}
 
-  use :: Cosmological_Density_Field        , only : cosmologicalMassVarianceClass            , criticalOverdensityClass
-  use :: Cosmology_Functions               , only : cosmologyFunctionsClass
-  use :: Merger_Tree_Branching             , only : mergerTreeBranchingProbabilityClass
-  use :: Merger_Trees_Build_Mass_Resolution, only : mergerTreeMassResolutionClass
-  use :: Statistics_Distributions          , only : distributionFunction1DNegativeExponential
-  use :: Merger_Tree_Build_Controllers     , only : mergerTreeBuildControllerClass
-  use :: Merger_Tree_Walkers               , only : mergerTreeWalkerTreeConstruction
-  use :: Numerical_Random_Numbers          , only : randomNumberGeneratorClass
-  use :: Kind_Numbers                      , only : kind_int8
+  use            :: Cosmological_Density_Field        , only : cosmologicalMassVarianceClass            , criticalOverdensityClass
+  use            :: Cosmology_Functions               , only : cosmologyFunctionsClass
+  use            :: Merger_Tree_Branching             , only : mergerTreeBranchingProbabilityClass
+  use            :: Merger_Trees_Build_Mass_Resolution, only : mergerTreeMassResolutionClass
+  use            :: Statistics_Distributions          , only : distributionFunction1DNegativeExponential
+  use            :: Merger_Tree_Build_Controllers     , only : mergerTreeBuildControllerClass
+  use            :: Merger_Tree_Walkers               , only : mergerTreeWalkerTreeConstruction
+  use            :: Numerical_Random_Numbers          , only : randomNumberGeneratorClass
+  use            :: Kind_Numbers                      , only : kind_int8
+  use, intrinsic :: ISO_C_Binding                     , only : c_long
 
   ! Structure used to hold worker copies of objects.
   type :: mergerTreeBuilderCole2000Worker
@@ -78,6 +79,11 @@
       M_3 &amp; = M_1 (1-F) - M_2,
 
    so that the mass fraction :math:`M_2^\prime/M_\mathrm{b}` drawn from the branching distribution function is preserved in the split of the total progenitor mass, :math:`M_1 (1-F)`. This ensures a symmetric treatment of subresolution accretion close to :math:`M_1/2`, and that accretion in earlier timesteps is not removed a second time from the progenitors.
+
+   The random numbers used to build a tree come from a copy of the tree's own random number generator, seeded with a value drawn from
+   that generator. Drawing this seed advances the tree's random number sequence, so draws made from it after the tree is built (e.g.
+   during evolution) are independent of those used to build the tree, and the tree structure follows the per-tree seed set by the
+   :galacticus-class:`mergerTreeSeeds` class.
 
    .. [#] Note that we do not have to concern ourselves in the subsequent timestep with the fact that no branching occurred in the previous timestep because of the memorylessness nature of the negative exponential distribution. That is, the distribution of branching intervals conditioned on the fact that no branching occurred in the previous timestep, is just the same negative exponential distribution.
    </description>
@@ -142,6 +148,7 @@
      procedure :: convertTimeNode                => cole2000ConvertTimeNode
      procedure :: convertCriticalOverdensityNode => cole2000ConvertCriticalOverdensityNode
      procedure :: checkOrderNode                 => cole2000CheckOrderNode
+     procedure :: seedBuild                      => cole2000SeedBuild
      procedure :: stateStore                     => cole2000StateStore
      procedure :: stateRestore                   => cole2000StateRestore
   end type mergerTreeBuilderCole2000
@@ -157,6 +164,10 @@
   ! Sub-module scope variables used in tree building: the index of the worker (a set of per-thread objects) used by this thread.
   integer :: numberWorker
   !$omp threadprivate(numberWorker)
+
+  ! The upper limit (exclusive) of the seeds drawn from a tree's random number generator for the build. This matches the range of
+  ! seeds used by the "random" merger tree seeds class, and is within the range of all supported generators.
+  integer(c_long), parameter :: cole2000SeedMaximum=2_c_long**31
 
 contains
 
@@ -440,7 +451,7 @@ contains
     <deepCopyFinalize variables="self%workers(numberWorker)%randomNumberGenerator_"/>
     !!]
     !$omp end critical(mergerTreeBuilderCole2000ParallelDeepCopy)
-    call self%workers(numberWorker)%randomNumberGenerator_%seedSet(seed=tree%index+numberWorker,offset=.true.)
+    call self%workers(numberWorker)%randomNumberGenerator_%seedSet(seed=self%seedBuild(tree)+numberWorker,offset=.false.)
     ! Begin tree build loop.
     treeWalker=mergerTreeWalkerTreeConstruction(tree)
     do while (treeWalker%next(node))
@@ -481,6 +492,26 @@ contains
     !!]
     return
   end subroutine cole2000Build
+
+  function cole2000SeedBuild(self,tree) result(seed)
+    !!{RST
+    Draw, from the tree's own random number generator, the seed for the random number generators used to build ``tree``. Worker
+    :math:`k` uses the seed plus :math:`k`.
+    !!}
+    use :: Error           , only : Error_Report
+    use :: Galacticus_Nodes, only : mergerTree
+    implicit none
+    integer(c_long                   )                :: seed
+    class  (mergerTreeBuilderCole2000), intent(inout) :: self
+    type   (mergerTree               ), intent(inout) :: tree
+    !$GLC attributes unused :: self
+
+    if (tree%randomNumberGenerator_%rangeMaximum()-tree%randomNumberGenerator_%rangeMinimum() < cole2000SeedMaximum) &
+         & call Error_Report('random number generator has insufficient range to produce seeds'//{introspection:location})
+    ! Seeds are strictly positive, as a zero seed has special meaning for some generators.
+    seed=tree%randomNumberGenerator_%sample(cole2000SeedMaximum)+1_c_long
+    return
+  end function cole2000SeedBuild
   
   recursive subroutine cole2000BuildBranch(self,tree,massResolution,nodeTip,treeWalker)
     !!{RST

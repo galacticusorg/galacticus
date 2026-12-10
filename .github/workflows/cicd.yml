@@ -1763,6 +1763,7 @@ jobs:
         tests.initial_mass_functions.exe
         tests.stellar_populations.exe
         tests.stellar_populations.luminosities.exe
+        tests.output_analyses.IMF_conversion.exe
         tests.merger_tree_branching_CDM.exe
         tests.merger_tree_branching_WDM.exe
         tests.merger_tree_branching_modifiers.exe
@@ -2080,6 +2081,7 @@ jobs:
                 test-modelFacts.py,
                 test-haloTriaxiality.py,
                 test-parallelTreeBuild.py,
+                test-merger-tree-build-seeds.py,
                 test-duplicatedOutputPropertyName.py,
                 test-fullySpecifiedTreeMalformedProperty.py,
                 test-regridTimesSnap.py,
@@ -2106,6 +2108,7 @@ jobs:
                 test-progenitor-mass-function-forests.py,
                 test-formationTimeDistribution.py,
                 test-single-epoch-survey-volume.py,
+                test-stellar-half-mass-radii.py,
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
                 test-black-hole-Eddington-limit.py,

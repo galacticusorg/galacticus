@@ -122,7 +122,7 @@ _GROUP_RULES = [(re.compile(pattern), group) for pattern, group in (
     (r'^(structure_formation|halo_model|dark_matter/)',                               'structure'),
     (r'^(dark_matter_halos|dark_matter_profiles)',                                    'halos'),
     (r'^(satellites|tidal_stripping)',                                                'satellites'),
-    (r'^(hot_halo|cooling|accretion/|circumgalactic_medium|chemical|atomic|ram_pressure_stripping)',
+    (r'^(cooling|accretion/|circumgalactic_medium|chemical|atomic|ram_pressure_stripping)',
                                                                                       'cgm'),
     (r'^(galactic_structure|galactic_dynamics|mass_distributions)',                   'galaxy'),
     (r'^(star_formation|stellar_feedback|nuclear_star_clusters|stellar_astrophysics/feedback)',

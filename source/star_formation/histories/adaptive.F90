@@ -218,7 +218,6 @@ contains
          &                                                                                   metric               , metricChangeMinimum, &
          &                                                                                   metricChange         , metricMinimumGlobal
     type            (varying_string              )                                        :: fileName
-    type            (hdf5File                    )                                        :: file
     type            (lockDescriptor              )                                        :: fileLock
     character       (len=16                      )                                        :: name
     integer                                                                               :: iLock
@@ -272,6 +271,7 @@ contains
        if (File_Exists(fileName)) then
           !$ call hdf5Access%set()
           hdf5ReadScope: block
+            type(hdf5File) :: file
             file=hdf5File(fileName,readOnly=.true.)
             do iOutput=1,self%outputTimes_%count()
                write (name,'(a,i4.4)') 'times'   ,iOutput
@@ -384,6 +384,7 @@ contains
           end do
           !$ call hdf5Access%set()
           hdfWriteScope: block
+            type(hdf5File) :: file
             file=hdf5File(fileName,overWrite=.false.,readOnly=.false.)
             do iOutput=1,self%outputTimes_%count()
                write (name,'(a,i4.4)') 'times'   ,iOutput
