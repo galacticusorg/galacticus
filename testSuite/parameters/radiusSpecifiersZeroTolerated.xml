@@ -5,7 +5,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
 
   <!-- Component selection -->
@@ -320,12 +320,12 @@
     <nodePropertyExtractor value="densityProfile">
       <includeRadii      value="true"/>
       <zeroRadiusIsFatal value="false"/>
-      <radiusSpecifiers value="diskRadius:all:all:1.0  virialRadius:all:all:1.0  radius:CGM:gaseous:0.0"/>
+      <radiusSpecifiers value="diskRadius:all:all:1.0  virialRadius:all:all:1.0  radius:CGMHot:gaseous:0.0"/>
     </nodePropertyExtractor>
     <nodePropertyExtractor value="projectedDensity">
       <includeRadii      value="true"/>
       <zeroRadiusIsFatal value="false"/>
-      <radiusSpecifiers value="diskRadius:all:all:1.0  virialRadius:all:all:1.0  radius:CGM:gaseous:0.0  radius:CGM:gaseous:1.0e-4"/>
+      <radiusSpecifiers value="diskRadius:all:all:1.0  virialRadius:all:all:1.0  radius:CGMHot:gaseous:0.0  radius:CGMHot:gaseous:1.0e-4"/>
     </nodePropertyExtractor>
     <nodePropertyExtractor value="massProfile">
       <includeRadii value="true"/>
@@ -333,7 +333,7 @@
     </nodePropertyExtractor>
     <nodePropertyExtractor value="projectedMass">
       <includeRadii value="true"/>
-      <radiusSpecifiers value="diskRadius:all:all:1.0  virialRadius:all:all:1.0  radius:CGM:gaseous:1.0e-4"/>
+      <radiusSpecifiers value="diskRadius:all:all:1.0  virialRadius:all:all:1.0  radius:CGMHot:gaseous:1.0e-4"/>
     </nodePropertyExtractor>
   </nodePropertyExtractor>
 

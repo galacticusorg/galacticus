@@ -11,7 +11,7 @@
      properties of the tabulation rather than particular spin distribution values. -->
 
 <parameters>
-  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <formatVersion>2</formatVersion>
 
   <!-- Component selection. The class builds a `treeNode` of its own while tabulating, and sets its basic,

@@ -2,7 +2,7 @@
 <!-- Parameter file used to test that tidal mass loss from soliton-only satellites does not depend on the order of node operators
      (see testSuite/test-satellite-tidal-mass-loss-soliton-order.py). -->
 <parameters>
-  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <formatVersion>2</formatVersion>
 
   <randomNumberGenerator value="GSL">
