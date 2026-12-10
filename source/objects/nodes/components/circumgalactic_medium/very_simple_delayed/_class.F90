@@ -34,7 +34,7 @@ module Node_Component_CGM_VS_Delayed
    <class>CGM</class>
    <name>verySimpleDelayed</name>
    <description>
-   Extends the ``verySimple`` CGM by adding a reservoir of outflowed gas, from which the CGM is gradually replenished. Outflows are directed into this reservoir rather than directly into the hot phase, delaying their return and thereby suppressing star formation in low mass halos.
+   Extends the ``verySimple`` CGM by adding a reservoir of outflowed gas, from which the hot phase of the CGM is gradually replenished. Outflows are directed into this reservoir rather than directly into the hot phase, delaying their return and thereby suppressing star formation in low mass halos.
    </description>
    <extends>
     <class>CGM</class>
@@ -47,7 +47,7 @@ module Node_Component_CGM_VS_Delayed
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the CGM."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of outflowed gas in the CGM."/>
     </property>
     <property>
       <name>outflowedAbundances</name>

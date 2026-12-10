@@ -404,7 +404,7 @@ contains
   double precision function naozBarkana2007RateMassCorrection(self,node) result(rateMassCorrection)
     !!{RST
     Compute the rate (in units of :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) of the corrective flow of mass between the
-    accreted and unaccreted reservoirs (positive for flow from the CGM to the unaccreted reservoir). The accreted fraction is
+    accreted and unaccreted reservoirs (positive for flow from the hot-mode CGM to the unaccreted reservoir). The accreted fraction is
     that of the circumgalactic gas (hot, outflowed, and cold-mode), as baryons which have cooled into the galaxy are largely
     decoupled from the circumgalactic gas, and so do not affect its exchange of gas with the :term:`IGM`.
     !!}
@@ -624,7 +624,7 @@ contains
     else
        ! The mass accretion rate includes a corrective flow of mass between the accreted and unaccreted reservoirs (if the current
        ! mass fraction differs from that expected given the filtering mass). Find the rate of that flow (positive for flow from the
-       ! CGM to the unaccreted reservoir).
+       ! hot-mode CGM to the unaccreted reservoir).
        rateMassCorrection=self%rateMassCorrection(node)
        ! Gas freshly accreted from the IGM (i.e. the accretion rate excluding the corrective flow - the `accretionRate` method
        ! already has the corrective flow subtracted from it) carries the IGM metallicity. If the halo is losing mass (possible if
@@ -643,7 +643,7 @@ contains
        ! The corrective flow carries the metallicity of the reservoir from which it is drawn.
        if (rateMassCorrection > 0.0d0) then
           ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of metals in the
-          ! CGM.
+          ! hot-mode CGM.
           fractionMetals=self%fractionMetalsHalo      (node,accretionModeHot)
        else
           ! Mass is being moved from the unaccreted reservoir to the hot reservoir. Find the mass fraction of metals in the
@@ -691,7 +691,7 @@ contains
     else
        ! The failed accretion rate includes a corrective flow of mass between the accreted and unaccreted reservoirs (if the
        ! current mass fraction differs from that expected given the filtering mass). Find the rate of that flow (positive for flow
-       ! from the CGM to the unaccreted reservoir).
+       ! from the hot-mode CGM to the unaccreted reservoir).
        rateMassCorrection=self%rateMassCorrection(node)
        ! Gas failing to accrete from the IGM (i.e. the failed accretion rate excluding the corrective flow - the
        ! `failedAccretionRate` method already has the corrective flow added to it) carries the IGM metallicity. If the halo is
@@ -711,7 +711,7 @@ contains
        ! The corrective flow carries the metallicity of the reservoir from which it is drawn.
        if (rateMassCorrection > 0.0d0) then
           ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of metals in the
-          ! CGM.
+          ! hot-mode CGM.
           fractionMetals=self%fractionMetalsHalo(node,accretionModeHot)
        else
           ! Mass is being moved from the unaccreted reservoir to the hot reservoir. Find the mass fraction of metals in the
@@ -772,7 +772,7 @@ contains
        rateMassCorrection=self%rateMassCorrection(node)
        if (rateMassCorrection > 0.0d0) then
           ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of chemicals in the
-          ! CGM.
+          ! hot-mode CGM.
           if (CGM%mass() > massHotHaloMinimum) then
              fractionChemicals= CGM%chemicals() &
                   &            /CGM%mass     ()
