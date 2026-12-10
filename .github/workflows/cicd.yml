@@ -1579,6 +1579,7 @@ jobs:
         tests.random.philox.exe
         tests.posterior_sampling.samples_Sobol.exe
         tests.model_parameter_descriptors.exe
+        tests.star_formation_history_descriptors.exe
         tests.arrays.exe
         tests.meshes.exe
         tests.convex_hulls.exe
