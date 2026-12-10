@@ -315,10 +315,16 @@ def git_last_modified_hash(filename):
 
 
 def git_ancestry(hash_from, hash_to):
-    """Get the ancestry path between two commits (oldest first)."""
+    """Get the commits in the history of `hash_to` which are not in the history of `hash_from` (oldest first).
+
+    These are the commits whose migrations a parameter file last modified at `hash_from` has not had. This is deliberately not
+    `--ancestry-path`, which keeps only the commits that descend from `hash_from`: a migration committed on a branch that split
+    from master before `hash_from`, and was merged after it, does not descend from `hash_from` (only the merge commit does), and so
+    would be skipped, while the file was restamped as up to date.
+    """
     try:
         result = subprocess.run(
-            ["git", "rev-list", "--ancestry-path", f"{hash_from}..{hash_to}"],
+            ["git", "rev-list", "--topo-order", f"{hash_from}..{hash_to}"],
             capture_output=True,
             text=True,
             check=True,
