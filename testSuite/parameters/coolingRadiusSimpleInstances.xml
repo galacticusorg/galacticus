@@ -9,7 +9,7 @@
      metallicity, and, as the hot halo is isothermal, the growth rate would then not depend on the gas composition. -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="1d860eb8200cebe15f3fc653a1a7838c55aa20bc" time="2026-12-05T18:40:54"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
 
   <cosmologyParameters value="simple">
     <HubbleConstant  value="67.36"  />

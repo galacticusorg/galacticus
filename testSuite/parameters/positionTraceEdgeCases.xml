@@ -3,7 +3,7 @@
   <!-- Regression test for the positionInterpolated node operator on merger trees from the milli-Millennium simulation
      (see test-position-interpolated-trace-edge-cases.py): a branch that begins as a subhalo with no progenitors, and a forest
      consisting of a single node, each once caused the model to fail. Physics as in the lightcone benchmark model. -->
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
   <formatVersion>2</formatVersion>
   <!-- Dark matter properties -->
   <darkMatterParticle value="CDM"/>
@@ -217,7 +217,7 @@
   <!-- Black hole options -->
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="88.224859919476899"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="20.084785501950066"/>
+    <bondiHoyleAccretionEnhancementCGM value="20.084785501950066"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
     <bondiHoyleAccretionHotModeOnly value="true"/>
   </blackHoleAccretionRate>

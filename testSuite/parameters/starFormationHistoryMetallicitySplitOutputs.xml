@@ -4,12 +4,12 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
 
 
   <!-- Component selection -->
   <componentBasic value="standard"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scaleFree"/>
   <componentDisk value="standard">
@@ -66,7 +66,7 @@
   <darkMatterProfileDMO value="isothermal"/>
 
   <!-- Hot halo model options -->
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Galactic structure options -->
   <galacticStructureSolver value="fixed"/>

@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Parameters for default Roman model. --><parameters>
-  <lastModified revision="1ed74def7db679ba4791f26776d232bc1af1f51c" time="2026-12-09T18:22:06"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
   <formatVersion>2</formatVersion>
 
   <!-- Dark matter properties -->
@@ -260,7 +260,7 @@
   <!-- Black hole options -->
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="88.224859919476899"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="20.084785501950066"/>
+    <bondiHoyleAccretionEnhancementCGM value="20.084785501950066"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
     <bondiHoyleAccretionHotModeOnly value="true"/>
   </blackHoleAccretionRate>

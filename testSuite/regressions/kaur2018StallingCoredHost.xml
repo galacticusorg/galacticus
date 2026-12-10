@@ -5,7 +5,7 @@
      spheroid or black hole, causing a floating point exception. -->
 
 <parameters>
-  <lastModified revision="bc3894008b397cc5c736665741c836c5b7893a6b" time="2026-12-05T18:19:34"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
 
   <formatVersion>2</formatVersion>
   <!-- Specify tasks to perform -->
@@ -220,7 +220,7 @@
   </blackHoleWind>
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="5.0e0"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="6.0e0"/>
+    <bondiHoyleAccretionEnhancementCGM value="6.0e0"/>
     <bondiHoyleAccretionHotModeOnly value="true"/>
     <bondiHoyleAccretionTemperatureSpheroid value="1.0e2"/>
   </blackHoleAccretionRate>

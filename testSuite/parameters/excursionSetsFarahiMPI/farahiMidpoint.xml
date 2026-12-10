@@ -2,7 +2,7 @@
 <!-- Low-resolution excursion set first crossing solutions from the "farahiMidpoint" class, for comparison of runs on different numbers of MPI processes (see testSuite/test-excursionSetsFarahi_MPI.py). -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
 
   <!-- Specify tasks to perform. Spanning several epochs causes the first crossing tables to be extended in time, re-using the
        solutions already found. -->

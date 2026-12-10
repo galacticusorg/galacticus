@@ -1,13 +1,13 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <parameters formatVersion="2" version="0.9.4">
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
 
   <componentBasic value="standard" />
   <componentBlackHole value="null" />
   <componentDarkMatterProfile value="scale" />
   <componentDisk value="null" />
-  <componentHotHalo value="null" />
+  <componentCGM value="null"/>
   <componentSatellite value="standard" />
   <componentSpheroid value="null" />
   <componentSpin value="null" />
@@ -32,7 +32,7 @@
     <normalization value="0.302" />
     <p value="0.218" />
   </haloMassFunction>
-  <hotHaloMassDistribution value="null" />
+  <circumgalacticMediumMassDistribution value="null"/>
   <linearGrowth value="collisionlessMatter" />
   <mergerRemnantSize value="null" />
   <mergerTreeBranchingProbability value="parkinsonColeHelly">

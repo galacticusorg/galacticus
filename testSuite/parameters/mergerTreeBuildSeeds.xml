@@ -4,7 +4,7 @@
      testSuite/test-merger-tree-build-seeds.py, which changes the "mergerTreeSeeds" class and the output file name. -->
 <parameters formatVersion="2" version="0.9.4">
   <formatVersion>2</formatVersion>
-  <lastModified revision="116db52c2ed465f8cbfe921257cf862742547913" time="2026-12-07T10:09:33"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
 
   <componentBasic value="standard" />
   <componentBlackHole value="null" />

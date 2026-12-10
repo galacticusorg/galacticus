@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Default parameters for Galacticus v0.9.4 --><!-- 30-October-2011                          --><parameters>
-  <lastModified revision="bc3894008b397cc5c736665741c836c5b7893a6b" time="2026-12-05T18:20:12"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
   <formatVersion>2</formatVersion>
   <!-- Test of orphan velocities drawn by satelliteOrphanDistributionTraceDarkMatter: see testSuite/test-orphan-velocity-dispersion.py -->
   <!-- Component selection -->
@@ -182,7 +182,7 @@
   <!-- Black hole options -->
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="5.0"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="6.0"/>
+    <bondiHoyleAccretionEnhancementCGM value="6.0"/>
     <bondiHoyleAccretionHotModeOnly value="true"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
   </blackHoleAccretionRate>

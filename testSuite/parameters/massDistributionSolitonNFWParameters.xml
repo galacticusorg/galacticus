@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Parameters for the soliton-NFW mass distribution unit test (tests.mass_distributions.soliton_NFW_parameters.exe). -->
 <parameters>
-  <lastModified revision="1ed74def7db679ba4791f26776d232bc1af1f51c" time="2026-12-08T23:48:18"/>
+  <lastModified revision="f962a98936fcd3c63a81e2752bdc1ab43776fcb0" time="2026-12-10T15:43:30"/>
   <formatVersion>2</formatVersion>
 
   <!-- A soliton-NFW mass distribution, with no dimensionless parameter (so that its default is used), and a non-default
