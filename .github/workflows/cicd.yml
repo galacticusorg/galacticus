@@ -1601,6 +1601,7 @@ jobs:
         tests.SIDM_Kummer_satellites.exe
         tests.dynamical_friction_host_potential.exe
         tests.spin_distribution_nbody_errors.exe
+        tests.nbody_halo_mass_errors.exe
         tests.differentiation.exe
         tests.FFTlog.exe
         tests.tables.exe
