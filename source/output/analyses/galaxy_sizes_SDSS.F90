@@ -26,7 +26,16 @@ Implements a galaxy size output analysis class for SDSS data.
   !![
   <outputAnalysis name="outputAnalysisGalaxySizesSDSS" docformat="rst">
    <description>
-   An output analysis class which computes the mass-dependent :math:`z\approx 0.07` galaxy size distribution of :cite:t:`shen_size_2003` from the :term:`SDSS`. The size function reported by :cite:t:`shen_size_2003` is converted to the appropriate cosmology for the given Galacticus model (assuming that sizes scale as the angular diameter distance, and masses as the square of the luminosity distance). The model sizes and masses are then used to construct a mass-dependent radius function by binning into a 2-D histogram using the size and mass bins reported by :cite:t:`shen_size_2003` (modified as described above) as the centers of the bins (with bin boundaries placed at the geometric means of consecutive bin centers). Distributions are computed for both late-type and early-type galaxies, classified on the basis of the stellar mass spheroid-to-total ratio, with the division at a ratio given by ``[massStellarRatio]``.
+   An output analysis class which computes the mass-dependent :math:`z\approx 0.07` galaxy size distribution of
+   :cite:t:`shen_size_2003` from the :term:`SDSS`. The size function reported by :cite:t:`shen_size_2003` is converted to the
+   appropriate cosmology for the given Galacticus model (assuming that sizes scale as the angular diameter distance, and masses as
+   the square of the luminosity distance). The model sizes and masses are then used to construct a mass-dependent radius function
+   by binning into a 2-D histogram using the size and mass bins reported by :cite:t:`shen_size_2003` (modified as described above)
+   as the centers of the bins (with bin boundaries placed at the geometric means of consecutive bin centers). Distributions are
+   computed for both late-type and early-type galaxies, classified on the basis of the stellar mass spheroid-to-total ratio, with
+   the division at a ratio given by ``[massStellarRatio]``. The model size of each galaxy is the projected radius enclosing half
+   of the stellar mass of the face-on galaxy. For late-type galaxies, the distribution of sizes is then convolved with the
+   distribution of projected sizes of randomly inclined exponential disks.
    </description>
   </outputAnalysis>
   !!]
@@ -112,82 +121,82 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`outputAnalysisGalaxySizesSDSS` output analysis class.
     !!}
-    use :: Cosmology_Functions                     , only : cosmologyFunctionsClass                      , cosmologyFunctionsMatterLambda
+    use :: Cosmology_Functions                     , only : cosmologyFunctionsClass                               , cosmologyFunctionsMatterLambda
     use :: Cosmology_Parameters                    , only : cosmologyParametersSimple
-    use :: Galactic_Filters                        , only : filterList                                   , galacticFilterAll                             , galacticFilterNot                              , galacticFilterStellarMass                        , &
+    use :: Galactic_Filters                        , only : filterList                                            , galacticFilterAll                                     , galacticFilterNot                              , galacticFilterStellarMass                        , &
           &                                                 galacticFilterStellarMassMorphology
     use :: Error                                   , only : Error_Report
-    use :: Input_Paths                             , only : inputPath                                    , pathTypeDataStatic
+    use :: Input_Paths                             , only : inputPath                                             , pathTypeDataStatic
     use :: Geometry_Surveys                        , only : surveyGeometryLiWhite2009SDSS
     use :: Gravitational_Lensing                   , only : gravitationalLensingClass
     use :: HDF5_Access                             , only : hdf5Access
-    use :: IO_HDF5                                 , only : hdf5File                                     , hdf5Group
-    use :: ISO_Varying_String                      , only : var_str                                      , varying_string
-    use :: Node_Property_Extractors                , only : nodePropertyExtractorRadiusHalfMassStellar   , nodePropertyExtractorMassStellar
+    use :: IO_HDF5                                 , only : hdf5File                                              , hdf5Group
+    use :: ISO_Varying_String                      , only : var_str                                               , varying_string
+    use :: Node_Property_Extractors                , only : nodePropertyExtractorRadiusEffectiveStellar           , nodePropertyExtractorMassStellar
     use :: Numerical_Constants_Astronomical        , only : megaParsec
-    use :: Numerical_Constants_Prefixes            , only : kilo                                         , milli
+    use :: Numerical_Constants_Prefixes            , only : kilo                                                  , milli
     use :: Output_Analyses_Options                 , only : outputAnalysisCovarianceModelPoisson
-    use :: Output_Analysis_Distribution_Normalizers, only : normalizerList                               , outputAnalysisDistributionNormalizerBinWidth  , outputAnalysisDistributionNormalizerSequence   , outputAnalysisDistributionNormalizerUnitarity
+    use :: Output_Analysis_Distribution_Normalizers, only : normalizerList                                        , outputAnalysisDistributionNormalizerBinWidth          , outputAnalysisDistributionNormalizerSequence   , outputAnalysisDistributionNormalizerUnitarity
     use :: Output_Analysis_Target_Data             , only : outputAnalysisTargetDataStandard
-    use :: Output_Analysis_Distribution_Operators  , only : distributionOperatorList                     , lensedPropertySize                            , outputAnalysisDistributionOperatorClass        , outputAnalysisDistributionOperatorDiskSizeInclntn, &
-          &                                                 outputAnalysisDistributionOperatorGravitationalLensing, outputAnalysisDistributionOperatorIdentity    , outputAnalysisDistributionOperatorSequence
-    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10      , outputAnalysisPropertyOperatorCosmologyAngularDistance, outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc, outputAnalysisPropertyOperatorLog10              , &
-          &                                                 outputAnalysisPropertyOperatorMultiply       , outputAnalysisPropertyOperatorSequence        , propertyOperatorList
+    use :: Output_Analysis_Distribution_Operators  , only : distributionOperatorList                              , lensedPropertySize                                    , outputAnalysisDistributionOperatorClass        , outputAnalysisDistributionOperatorDiskSizeInclntn, &
+          &                                                 outputAnalysisDistributionOperatorGravitationalLensing, outputAnalysisDistributionOperatorIdentity            , outputAnalysisDistributionOperatorSequence
+    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10               , outputAnalysisPropertyOperatorCosmologyAngularDistance, outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc, outputAnalysisPropertyOperatorLog10              , &
+          &                                                 outputAnalysisPropertyOperatorMultiply                , outputAnalysisPropertyOperatorSequence                , propertyOperatorList
     use :: Output_Analysis_Utilities               , only : Output_Analysis_Output_Weight_Survey_Volume
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorNormal
     use :: Output_Times                            , only : outputTimesClass
     implicit none
-    type            (outputAnalysisGalaxySizesSDSS                  )                              :: self
-    integer                                                                       , intent(in   )  :: distributionNumber
-    double precision                                                              , intent(in   )  :: massStellarRatio                               , sizeSourceLensing
-    class           (cosmologyFunctionsClass                        ), target     , intent(in   )  :: cosmologyFunctions_
-    class           (outputTimesClass                               ), target     , intent(inout)  :: outputTimes_
-    class           (gravitationalLensingClass                      ), target     , intent(in   )  :: gravitationalLensing_
-    type            (cosmologyParametersSimple                      ), pointer                     :: cosmologyParametersData
-    type            (cosmologyFunctionsMatterLambda                 ), pointer                     :: cosmologyFunctionsData
-    type            (nodePropertyExtractorRadiusHalfMassStellar     ), pointer                     :: nodePropertyExtractor_
-    type            (nodePropertyExtractorMassStellar               ), pointer                     :: outputAnalysisWeightPropertyExtractor_
-    type            (outputAnalysisPropertyOperatorCosmologyAngularDistance ), pointer                     :: outputAnalysisPropertyOperatorCosmologyAngularDistance_
-    type            (outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc), pointer                     :: outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc_
-    type            (outputAnalysisPropertyOperatorLog10            ), pointer                     :: outputAnalysisPropertyOperatorLog10_
-    type            (outputAnalysisPropertyOperatorMultiply         ), pointer                     :: outputAnalysisPropertyOperatorMultiply_
-    type            (outputAnalysisPropertyOperatorSequence         ), pointer                     :: outputAnalysisPropertyOperatorSequence_         , outputAnalysisWeightPropertyOperatorSequence_
-    type            (outputAnalysisWeightOperatorNormal             ), pointer                     :: outputAnalysisWeightOperator_
-    type            (outputAnalysisDistributionNormalizerSequence   ), pointer                     :: outputAnalysisDistributionNormalizer_
-    type            (outputAnalysisPropertyOperatorAntiLog10        ), pointer                     :: outputAnalysisPropertyOperatorAntiLog10_
-    type            (outputAnalysisDistributionOperatorSequence     ), pointer                     :: outputAnalysisDistributionOperator_
-    type            (outputAnalysisDistributionOperatorGravitationalLensing  ), pointer                     :: outputAnalysisDistributionOperatorGravitationalLensing_
-    class           (outputAnalysisDistributionOperatorClass        ), pointer                     :: outputAnalysisDistributionOperatorProjection_
-    type            (distributionOperatorList                       ), pointer                     :: distributionOperatorSequence
-    type            (surveyGeometryLiWhite2009SDSS                  ), pointer                     :: surveyGeometry_
-    type            (outputAnalysisDistributionNormalizerBinWidth   ), pointer                     :: outputAnalysisDistributionNormalizerBinWidth_
-    type            (outputAnalysisDistributionNormalizerUnitarity  ), pointer                     :: outputAnalysisDistributionNormalizerUnitarity_
-    type            (normalizerList                                 ), pointer                     :: normalizerSequence
-    type            (propertyOperatorList                           ), pointer                     :: propertyOperatorSequence                        , weightPropertyOperatorSequence
-    type            (galacticFilterStellarMass                      ), pointer                     :: galacticFilterMassStellarMinimum_               , galacticFilterMassStellarMaximum_
-    type            (galacticFilterStellarMassMorphology            ), pointer                     :: galacticFilterMorphology_
-    type            (galacticFilterNot                              ), pointer                     :: galacticFilterMassStellarMaximumInverted_       , galacticFilterMorphologyInverted_
-    type            (galacticFilterAll                              ), pointer                     :: galacticFilterAll_
-    type            (filterList                                     ), pointer                     :: filters_                                        , filter_
-    double precision                                                 , allocatable, dimension(:  ) :: radii                                           , functionValueTarget                                , &
-         &                                                                                            functionErrorTarget
-    double precision                                                 , allocatable, dimension(:,:) :: outputWeight                                    , functionCovarianceTarget
-    integer                                                          , parameter                   :: covarianceBinomialBinsPerDecade         =2
-    double precision                                                 , parameter                   :: covarianceBinomialMassHaloMinimum       =3.00d11, covarianceBinomialMassHaloMaximum           =1.0d15
+    type            (outputAnalysisGalaxySizesSDSS                         )                              :: self
+    integer                                                                              , intent(in   )  :: distributionNumber
+    double precision                                                                     , intent(in   )  :: massStellarRatio                                              , sizeSourceLensing
+    class           (cosmologyFunctionsClass                               ), target     , intent(in   )  :: cosmologyFunctions_
+    class           (outputTimesClass                                      ), target     , intent(inout)  :: outputTimes_
+    class           (gravitationalLensingClass                             ), target     , intent(in   )  :: gravitationalLensing_
+    type            (cosmologyParametersSimple                             ), pointer                     :: cosmologyParametersData
+    type            (cosmologyFunctionsMatterLambda                        ), pointer                     :: cosmologyFunctionsData
+    type            (nodePropertyExtractorRadiusEffectiveStellar           ), pointer                     :: nodePropertyExtractor_
+    type            (nodePropertyExtractorMassStellar                      ), pointer                     :: outputAnalysisWeightPropertyExtractor_
+    type            (outputAnalysisPropertyOperatorCosmologyAngularDistance), pointer                     :: outputAnalysisPropertyOperatorCosmologyAngularDistance_
+    type            (outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc       ), pointer                     :: outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc_
+    type            (outputAnalysisPropertyOperatorLog10                   ), pointer                     :: outputAnalysisPropertyOperatorLog10_
+    type            (outputAnalysisPropertyOperatorMultiply                ), pointer                     :: outputAnalysisPropertyOperatorMultiply_
+    type            (outputAnalysisPropertyOperatorSequence                ), pointer                     :: outputAnalysisPropertyOperatorSequence_                        , outputAnalysisWeightPropertyOperatorSequence_
+    type            (outputAnalysisWeightOperatorNormal                    ), pointer                     :: outputAnalysisWeightOperator_
+    type            (outputAnalysisDistributionNormalizerSequence          ), pointer                     :: outputAnalysisDistributionNormalizer_
+    type            (outputAnalysisPropertyOperatorAntiLog10               ), pointer                     :: outputAnalysisPropertyOperatorAntiLog10_
+    type            (outputAnalysisDistributionOperatorSequence            ), pointer                     :: outputAnalysisDistributionOperator_
+    type            (outputAnalysisDistributionOperatorGravitationalLensing), pointer                     :: outputAnalysisDistributionOperatorGravitationalLensing_
+    class           (outputAnalysisDistributionOperatorClass               ), pointer                     :: outputAnalysisDistributionOperatorProjection_
+    type            (distributionOperatorList                              ), pointer                     :: distributionOperatorSequence
+    type            (surveyGeometryLiWhite2009SDSS                         ), pointer                     :: surveyGeometry_
+    type            (outputAnalysisDistributionNormalizerBinWidth          ), pointer                     :: outputAnalysisDistributionNormalizerBinWidth_
+    type            (outputAnalysisDistributionNormalizerUnitarity         ), pointer                     :: outputAnalysisDistributionNormalizerUnitarity_
+    type            (normalizerList                                        ), pointer                     :: normalizerSequence
+    type            (propertyOperatorList                                  ), pointer                     :: propertyOperatorSequence                                       , weightPropertyOperatorSequence
+    type            (galacticFilterStellarMass                             ), pointer                     :: galacticFilterMassStellarMinimum_                              , galacticFilterMassStellarMaximum_
+    type            (galacticFilterStellarMassMorphology                   ), pointer                     :: galacticFilterMorphology_
+    type            (galacticFilterNot                                     ), pointer                     :: galacticFilterMassStellarMaximumInverted_                      , galacticFilterMorphologyInverted_
+    type            (galacticFilterAll                                     ), pointer                     :: galacticFilterAll_
+    type            (filterList                                            ), pointer                     :: filters_                                                       , filter_
+    double precision                                                        , allocatable, dimension(:  ) :: radii                                                          , functionValueTarget                                 , &
+         &                                                                                                   functionErrorTarget
+    double precision                                                        , allocatable, dimension(:,:) :: outputWeight                                                   , functionCovarianceTarget
+    integer                                                                 , parameter                   :: covarianceBinomialBinsPerDecade                        =2
+    double precision                                                        , parameter                   :: covarianceBinomialMassHaloMinimum                      =3.00d11, covarianceBinomialMassHaloMaximum            =1.0d15
     !  Random error (in dex) on galaxy stellar masses in the Shen et al. (2003) sample. Shen et al. (2003) quote 95% confidence
     !  interval on masses of +/-40%, which corresponds to a standard deviation of 0.0806 dex assuming a normal distribution in
     !  log10(stellar mass).
-    double precision                                                 , parameter                   :: massStellarErrorDex                     =8.06d-2
-    integer         (c_size_t                                       )                              :: iBin
-    type            (hdf5File                                       )                              :: dataFile
-    type            (hdf5Group                                      )                              :: distribution
-    double precision                                                                               :: massStellarMinimum                             , massStellarMaximum                                  , &
-         &                                                                                            indexSersicMinimum                             , indexSersicMaximum
-    character       (len=16                                         )                              :: distributionName                               , massStellarMinimumLogarithmic                       , &
-         &                                                                                            massStellarMaximumLogarithmic
-    type            (varying_string                                 )                              :: description
-    logical                                                                                        :: isLateType
-    type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
+    double precision                                                        , parameter                   :: massStellarErrorDex                                    =8.06d-2
+    integer         (c_size_t                                              )                              :: iBin
+    type            (hdf5File                                              )                              :: dataFile
+    type            (hdf5Group                                             )                              :: distribution
+    double precision                                                                                      :: massStellarMinimum                                            , massStellarMaximum                                   , &
+         &                                                                                                   indexSersicMinimum                                            , indexSersicMaximum
+    character       (len=16                                                )                              :: distributionName                                              , massStellarMinimumLogarithmic                        , &
+         &                                                                                                   massStellarMaximumLogarithmic
+    type            (varying_string                                        )                              :: description
+    logical                                                                                               :: isLateType
+    type            (outputAnalysisTargetDataStandard                      )                              :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="distributionNumber, massStellarRatio, sizeSourceLensing, *cosmologyFunctions_, *gravitationalLensing_"/>
     !!]
@@ -198,7 +207,7 @@ contains
     write (distributionName,'(a,i2.2)') 'distribution',distributionNumber
     !$ call hdf5Access%set()
     dataFile    =hdf5File          (inputPath(pathTypeDataStatic)//'observations/galaxySizes/Galaxy_Sizes_By_Mass_SDSS_Shen_2003.hdf5',readOnly=.true.)
-    distribution=dataFile%openGroup(distributionName                                                                                                        )
+    distribution=dataFile%openGroup(distributionName                                                                                                  )
     call distribution%readDataset  ('radius'             ,radii              )
     call distribution%readDataset  ('radiusFunction'     ,functionValueTarget)
     call distribution%readDataset  ('radiusFunctionError',functionErrorTarget)
@@ -250,10 +259,10 @@ contains
     do iBin=1,self%binCount
        outputWeight(iBin,:)=Output_Analysis_Output_Weight_Survey_Volume(surveyGeometry_,self%cosmologyFunctions_,outputTimes_,massStellarMinimum)
     end do
-    ! Create a half-mass radius property extractor.
+    ! Create a projected (face-on) half-mass radius property extractor.
     allocate(nodePropertyExtractor_        )
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                           constructor="nodePropertyExtractorRadiusHalfMassStellar       (                                                                                                                                                             )"/>
+    <referenceConstruct object="nodePropertyExtractor_"                           constructor="nodePropertyExtractorRadiusEffectiveStellar      (                                                                                                                                                             )"/>
     !!]
     ! Create a stellar mass property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_        )
@@ -412,7 +421,7 @@ contains
     !!]
     ! Construct the object. We convert radii to log10(radii) here.
     write (distributionName,'(i2.2)') distributionNumber
-    description="Distribution of half-mass radii; "
+    description="Distribution of projected half-mass radii; "
     if (isLateType) then
        description=description//"late-type; "
     else
@@ -465,31 +474,31 @@ contains
          &                                outputAnalysisTargetData_                               &
          &                               )
     !![
-    <objectDestructor name="surveyGeometry_"                                 />
-    <objectDestructor name="nodePropertyExtractor_"                          />
-    <objectDestructor name="outputAnalysisPropertyOperatorSequence_"         />
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorSequence_"   />
-    <objectDestructor name="outputAnalysisPropertyOperatorMultiply_"         />
-    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"            />
-    <objectDestructor name="outputAnalysisPropertyOperatorCosmologyAngularDistance_" />
-    <objectDestructor name="outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc_"/>
-    <objectDestructor name="outputAnalysisPropertyOperatorAntiLog10_"        />
-    <objectDestructor name="outputAnalysisDistributionNormalizer_"           />
-    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"          />
-    <objectDestructor name="outputAnalysisWeightOperator_"                   />
-    <objectDestructor name="outputAnalysisDistributionOperator_"             />
-    <objectDestructor name="outputAnalysisDistributionOperatorGravitationalLensing_"  />
-    <objectDestructor name="outputAnalysisDistributionOperatorProjection_"   />
-    <objectDestructor name="galacticFilterAll_"                              />
-    <objectDestructor name="galacticFilterMassStellarMinimum_"               />
-    <objectDestructor name="galacticFilterMassStellarMaximum_"               />
-    <objectDestructor name="galacticFilterMassStellarMaximumInverted_"       />
-    <objectDestructor name="galacticFilterMorphology_"                       />
-    <objectDestructor name="galacticFilterMorphologyInverted_"               />
-    <objectDestructor name="cosmologyParametersData"                         />
-    <objectDestructor name="cosmologyFunctionsData"                          />
-    <objectDestructor name="outputAnalysisDistributionNormalizerBinWidth_"   />
-    <objectDestructor name="outputAnalysisDistributionNormalizerUnitarity_"  />
+    <objectDestructor name="surveyGeometry_"                                        />
+    <objectDestructor name="nodePropertyExtractor_"                                 />
+    <objectDestructor name="outputAnalysisPropertyOperatorSequence_"                />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorSequence_"          />
+    <objectDestructor name="outputAnalysisPropertyOperatorMultiply_"                />
+    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                   />
+    <objectDestructor name="outputAnalysisPropertyOperatorCosmologyAngularDistance_"/>
+    <objectDestructor name="outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc_"       />
+    <objectDestructor name="outputAnalysisPropertyOperatorAntiLog10_"               />
+    <objectDestructor name="outputAnalysisDistributionNormalizer_"                  />
+    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                 />
+    <objectDestructor name="outputAnalysisWeightOperator_"                          />
+    <objectDestructor name="outputAnalysisDistributionOperator_"                    />
+    <objectDestructor name="outputAnalysisDistributionOperatorGravitationalLensing_"/>
+    <objectDestructor name="outputAnalysisDistributionOperatorProjection_"          />
+    <objectDestructor name="galacticFilterAll_"                                     />
+    <objectDestructor name="galacticFilterMassStellarMinimum_"                      />
+    <objectDestructor name="galacticFilterMassStellarMaximum_"                      />
+    <objectDestructor name="galacticFilterMassStellarMaximumInverted_"              />
+    <objectDestructor name="galacticFilterMorphology_"                              />
+    <objectDestructor name="galacticFilterMorphologyInverted_"                      />
+    <objectDestructor name="cosmologyParametersData"                                />
+    <objectDestructor name="cosmologyFunctionsData"                                 />
+    <objectDestructor name="outputAnalysisDistributionNormalizerBinWidth_"          />
+    <objectDestructor name="outputAnalysisDistributionNormalizerUnitarity_"         />
     !!]
     nullify(propertyOperatorSequence      )
     nullify(weightPropertyOperatorSequence)

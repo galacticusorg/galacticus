@@ -26,7 +26,13 @@
   !![
   <mergerTreeBuilder name="mergerTreeBuilderCole2000Parallel" docformat="rst">
    <description>
-   A merger tree builder class derived fro the :galacticus-class:`mergerTreeBuilderCole2000` merger tree builder class which implements a recursive tree construction algorithm utilizing OpenMP task parallelism.
+   A merger tree builder class derived from the :galacticus-class:`mergerTreeBuilderCole2000` merger tree builder class which
+   implements a recursive tree construction algorithm utilizing OpenMP task parallelism.
+
+   Each OpenMP thread builds branches using its own copy of the tree's random number generator, seeded (as described for the
+   :galacticus-class:`mergerTreeBuilderCole2000` class) with a value drawn from the tree's generator plus the thread number. Which
+   thread builds which branch depends on how OpenMP schedules the tasks, so when more than one thread is used a tree built by this
+   class is not reproducible from run to run, even for a fixed seed and number of threads. A warning is issued in that case.
    </description>
   </mergerTreeBuilder>
   !!]
@@ -221,15 +227,16 @@ contains
     !!{RST
     Build a merger tree.
     !!}
-    !$ use OMP_Lib                 , only : OMP_Get_Max_Threads          , OMP_Get_Thread_Num
-    use :: Display                 , only : displayReset                 , displayMagenta
-    use :: Error                   , only : Error_Report                 , Warn
-    use :: Events_Hooks            , only : eventsHooksFutureThread
-    use :: Galacticus_Nodes        , only : mergerTree                   , nodeComponentBasic, treeNode
-    use :: ISO_Varying_String      , only : varying_string
-    use :: Kind_Numbers            , only : kind_int8
-    use :: Numerical_Random_Numbers, only : randomNumberGeneratorClass
-    use :: Merger_Tree_Walkers     , only : mergerTreeWalkerClass
+    !$ use            OMP_Lib                 , only : OMP_Get_Max_Threads       , OMP_Get_Thread_Num
+    use            :: Display                 , only : displayReset              , displayMagenta    , displayMessage
+    use            :: Error                   , only : Error_Report              , Warn
+    use            :: Events_Hooks            , only : eventsHooksFutureThread
+    use            :: Galacticus_Nodes        , only : mergerTree                , nodeComponentBasic, treeNode
+    use, intrinsic :: ISO_C_Binding           , only : c_long
+    use            :: ISO_Varying_String      , only : varying_string
+    use            :: Kind_Numbers            , only : kind_int8
+    use            :: Numerical_Random_Numbers, only : randomNumberGeneratorClass
+    use            :: Merger_Tree_Walkers     , only : mergerTreeWalkerClass
     implicit none
     class           (mergerTreeBuilderCole2000Parallel), intent(inout), target  :: self
     type            (mergerTree                       ), intent(inout), target  :: tree
@@ -239,6 +246,8 @@ contains
          &                                                                         rootVarianceGrowthFactor, timeNodeBase  , &
          &                                                                         timeOfCollapse
     integer                                                                     :: countWorkers
+    integer         (c_long                           )                         :: seedBuild
+    logical                                            , save                   :: nonReproducibleWarned=.false.
     
     ! Begin construction.
     self%nodeIndex =  1               ! Initialize the node index counter to unity.
@@ -291,6 +300,17 @@ contains
           call eventsHooksFutureThread()
        end do
     end if
+    ! Draw the seed for the workers' random number generators from the tree's generator.
+    seedBuild=self%seedBuild(tree)
+    ! Warn that the tree is not reproducible if more than one worker may build it.
+    if (countWorkers > 1 .and. .not.nonReproducibleWarned) then
+       !$omp critical(mergerTreeBuilderCole2000ParallelWarn)
+       if (.not.nonReproducibleWarned) then
+          call displayMessage(displayMagenta()//'WARNING:'//displayReset()//' trees built by the "cole2000Parallel" merger tree builder using more than one thread are not reproducible from run to run')
+          nonReproducibleWarned=.true.
+       end if
+       !$omp end critical(mergerTreeBuilderCole2000ParallelWarn)
+    end if
     ! Begin parallel tree build.
     !$omp parallel
     ! Determine our worker number.
@@ -304,7 +324,7 @@ contains
     <deepCopyFinalize variables="self%workers(numberWorker)%randomNumberGenerator_"/>
     !!]
     !$omp end critical(mergerTreeConstructBuilderCole2000DeepCopyReset)
-    call self%workers(numberWorker)%randomNumberGenerator_%seedSet(seed=tree%index+numberWorker,offset=.true.)
+    call self%workers(numberWorker)%randomNumberGenerator_%seedSet(seed=seedBuild+numberWorker,offset=.false.)
     !$omp barrier
     !$omp single
     ! Begin build of the main branch - other branches will be built recursively.

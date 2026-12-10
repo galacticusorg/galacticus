@@ -139,8 +139,8 @@ contains
     !$GLC attributes unused :: self, time
     
     allocate(names(2))
-    names(1)=var_str('hotHaloMassOutflowTracked'      )
-    names(2)=var_str('hotHaloMassMetalsOutflowTracked')
+    names(1)=var_str('CGMMassOutflowTracked'      )
+    names(2)=var_str('CGMMassMetalsOutflowTracked')
     return
   end subroutine trackOutflowedMassNames
 

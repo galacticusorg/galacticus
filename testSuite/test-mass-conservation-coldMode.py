@@ -43,8 +43,8 @@ def checkConservation(fileName,label):
       props    = {}
       for key in ("mergerTreeWeight", "blackHoleMass", "diskMassStellar", "diskMassGas",
                   "spheroidMassStellar", "spheroidMassGas",
-                  "hotHaloMass", "hotHaloMassCold", "hotHaloOutflowedMass",
-                  "hotHaloUnaccretedMass", "nodeIsIsolated", "basicMass", "mergerTreeIndex"):
+                  "CGMMass", "CGMMassCold", "CGMOutflowedMass",
+                  "CGMUnaccretedMass", "nodeIsIsolated", "basicMass", "mergerTreeIndex"):
           props[key] = nodeData[key][:]
 
   centrals   = np.where(props["nodeIsIsolated"] == 1)[0]
@@ -59,10 +59,10 @@ def checkConservation(fileName,label):
           + props["diskMassGas"][satellites][inTree].sum()
           + props["spheroidMassStellar"][satellites][inTree].sum()
           + props["spheroidMassGas"][satellites][inTree].sum()
-          + props["hotHaloMass"][satellites][inTree].sum()
-          + props["hotHaloMassCold"][satellites][inTree].sum()
-          + props["hotHaloOutflowedMass"][satellites][inTree].sum()
-          + props["hotHaloUnaccretedMass"][satellites][inTree].sum()
+          + props["CGMMass"][satellites][inTree].sum()
+          + props["CGMMassCold"][satellites][inTree].sum()
+          + props["CGMOutflowedMass"][satellites][inTree].sum()
+          + props["CGMUnaccretedMass"][satellites][inTree].sum()
           + props["blackHoleMass"][satellites][inTree].sum()
       )
       massSatellites[i] = satMass / baryonFraction / props["basicMass"][ci]
@@ -73,10 +73,10 @@ def checkConservation(fileName,label):
       + props["diskMassGas"][centrals]           / normFactor[centrals]
       + props["spheroidMassStellar"][centrals]   / normFactor[centrals]
       + props["spheroidMassGas"][centrals]       / normFactor[centrals]
-      + props["hotHaloMass"][centrals]           / normFactor[centrals]
-      + props["hotHaloMassCold"][centrals]       / normFactor[centrals]
-      + props["hotHaloOutflowedMass"][centrals]  / normFactor[centrals]
-      + props["hotHaloUnaccretedMass"][centrals] / normFactor[centrals]
+      + props["CGMMass"][centrals]           / normFactor[centrals]
+      + props["CGMMassCold"][centrals]       / normFactor[centrals]
+      + props["CGMOutflowedMass"][centrals]  / normFactor[centrals]
+      + props["CGMUnaccretedMass"][centrals] / normFactor[centrals]
       + props["blackHoleMass"][centrals]         / normFactor[centrals]
       + massSatellites
   )

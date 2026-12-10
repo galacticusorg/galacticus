@@ -152,8 +152,10 @@ for alpha in spectralIndices:
         status = False
         continue
     rateIonizingPhotons = luminosityBolometric[select] * ionizingPhotonsPerUnitLuminosity(alpha)  # s⁻¹
+    # Gas with non-positive metal mass (which roundoff can make slightly negative) has zero metallicity, as in the model, which
+    # the clamping below takes to the lowest metallicity in the table.
     with np.errstate(divide="ignore"):
-        metallicityLogarithmic = np.log10(massMetals[select] / massGas[select] / metallicitySolar)
+        metallicityLogarithmic = np.log10(np.maximum(massMetals[select], 0.0) / massGas[select] / metallicitySolar)
     # The table is interpolated linearly in log metallicity, clamped at its ends, at the smallest ionization parameter.
     logTableMetallicity = np.log10(tableMetallicity)
     metallicityLogarithmic = np.clip(metallicityLogarithmic, logTableMetallicity[0], logTableMetallicity[-1])

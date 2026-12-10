@@ -3080,6 +3080,7 @@
           <xs:enumeration value="randomError"/>
           <xs:enumeration value="randomErrorALFLF"/>
           <xs:enumeration value="randomErrorFixed"/>
+          <xs:enumeration value="randomErrorIMF"/>
           <xs:enumeration value="randomErrorNbodyConcentration"/>
           <xs:enumeration value="randomErrorNbodyMass"/>
           <xs:enumeration value="randomErrorPolynomial"/>
@@ -3116,6 +3117,7 @@
         <xs:simpleType>
          <xs:restriction base="xs:string">
           <xs:enumeration value="HIMass"/>
+          <xs:enumeration value="IMFConversion"/>
           <xs:enumeration value="antiLog10"/>
           <xs:enumeration value="boolean"/>
           <xs:enumeration value="cosmologyAngularDistance"/>
@@ -5256,6 +5258,23 @@
          <xs:restriction base="xs:string">
           <xs:enumeration value="orbital"/>
           <xs:enumeration value="position"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="quantity">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="mass"/>
+          <xs:enumeration value="specificStarFormationRate"/>
+          <xs:enumeration value="starFormationRate"/>
          </xs:restriction>
         </xs:simpleType>
        </xs:attribute>

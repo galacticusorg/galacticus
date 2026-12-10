@@ -43,7 +43,7 @@ with h5py.File("outputs/test-mass-conservation-standard/galacticus_0:1/galacticu
     props    = {}
     for key in ("mergerTreeWeight", "diskMassStellar", "diskMassGas",
                 "spheroidMassStellar", "spheroidMassGas",
-                "hotHaloMass", "hotHaloOutflowedMass", "hotHaloUnaccretedMass",
+                "CGMMass", "CGMOutflowedMass", "CGMUnaccretedMass",
                 "blackHoleMass", "nodeIsIsolated", "basicMass", "mergerTreeIndex"):
         props[key] = nodeData[key][:]
 
@@ -59,9 +59,9 @@ for i, ci in enumerate(centrals):
         + props["diskMassGas"][satellites][inTree].sum()
         + props["spheroidMassStellar"][satellites][inTree].sum()
         + props["spheroidMassGas"][satellites][inTree].sum()
-        + props["hotHaloMass"][satellites][inTree].sum()
-        + props["hotHaloOutflowedMass"][satellites][inTree].sum()
-        + props["hotHaloUnaccretedMass"][satellites][inTree].sum()
+        + props["CGMMass"][satellites][inTree].sum()
+        + props["CGMOutflowedMass"][satellites][inTree].sum()
+        + props["CGMUnaccretedMass"][satellites][inTree].sum()
         + props["blackHoleMass"][satellites][inTree].sum()
     )
     massSatellites[i] = satMass / baryonFraction / props["basicMass"][ci]
@@ -72,9 +72,9 @@ massTotal = (
     + props["diskMassGas"][centrals]          / normFactor[centrals]
     + props["spheroidMassStellar"][centrals]  / normFactor[centrals]
     + props["spheroidMassGas"][centrals]      / normFactor[centrals]
-    + props["hotHaloMass"][centrals]          / normFactor[centrals]
-    + props["hotHaloOutflowedMass"][centrals] / normFactor[centrals]
-    + props["hotHaloUnaccretedMass"][centrals] / normFactor[centrals]
+    + props["CGMMass"][centrals]          / normFactor[centrals]
+    + props["CGMOutflowedMass"][centrals] / normFactor[centrals]
+    + props["CGMUnaccretedMass"][centrals] / normFactor[centrals]
     + props["blackHoleMass"][centrals]        / normFactor[centrals]
     + massSatellites
 )

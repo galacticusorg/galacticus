@@ -201,8 +201,8 @@ with h5py.File(fileName, "r") as model:
     massHotHalo, radiusOuterHotHalo = [], []
     for output in sorted(model["Outputs"].keys()):
         nodes = model["Outputs"][output]["nodeData"]
-        massHotHalo       .append(nodes["hotHaloMass"       ][:])
-        radiusOuterHotHalo.append(nodes["hotHaloOuterRadius"][:])
+        massHotHalo       .append(nodes["CGMMass"       ][:])
+        radiusOuterHotHalo.append(nodes["CGMOuterRadius"][:])
     massHotHalo        = np.concatenate(massHotHalo       )
     radiusOuterHotHalo = np.concatenate(radiusOuterHotHalo)
 radiusCore = 0.3*radiiDensity[:, 1]
