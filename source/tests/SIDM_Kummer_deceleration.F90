@@ -18,7 +18,16 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Tests of the large-:math:`x` (:math:`x>x_\mathrm{critical}=100`) asymptotic deceleration factor, :math:`\chi_\mathrm{d}`, of the :cite:t:`kummer_effective_2018` self-interacting dark matter satellite deceleration model, for both the velocity-dependent and constant cross-section models. In this regime the factor has a closed analytic form, dispatched on the dark matter particle class; the reference values are evaluated directly from those forms.
+Tests of the large-:math:`x` (:math:`x>x_\mathrm{critical}=100`) asymptotic deceleration factor, :math:`\chi_\mathrm{d}`, of the
+:cite:t:`kummer_effective_2018` self-interacting dark matter satellite deceleration model, for both the velocity-dependent and
+constant cross-section models. In this regime the factor has a closed analytic form, dispatched on the dark matter particle class;
+the reference values are evaluated directly from those forms.
+
+The tabulated (small-:math:`x`) factor is also tested, for a velocity-dependent cross section with :math:`v \gg w`, where the
+cross section is sharply forward-peaked and :math:`\chi_\mathrm{d}` results from a near-cancellation. As :math:`\chi_\mathrm{d}`
+is independent of the normalization of the cross section, :math:`\sigma_0`, a model with a very small :math:`\sigma_0` (for which
+:math:`\sigma(v)\sim 10^{-7}` cm\ :math:`^2` g\ :math:`^{-1}`) must give the same factor as one with a large :math:`\sigma_0`, and
+both must match reference values computed by ``kummer2018DecelerationFactor.py`` (in ``galacticusDevTools/physicsReferences``).
 !!}
 
 program Tests_SIDM_Kummer_Deceleration
@@ -109,6 +118,22 @@ program Tests_SIDM_Kummer_Deceleration
     factorDirect       =decelerationReverse%decelerationFactor(9.0d0,11.0d0)
     factorDirect       =decelerationReverse%decelerationFactor(5.0d0,73.0d0)
     call Assert("tabulation is independent of the order of requests",factorDirect == factorTabulated,.true.)
+  end block
+  block
+    ! The tabulated factor for v=10⁴ km/s ≫ w=50 km/s. Reference values are from kummer2018DecelerationFactor.py (in
+    ! galacticusDevTools/physicsReferences), whose two independent evaluations agree to better than 10⁻⁹. Both x and v fall on
+    ! the nodes of the pinned tabulation lattices. With σ₀=0.01 cm² g⁻¹ the total cross section is σ(v)=2.5×10⁻⁷ cm² g⁻¹, so
+    ! any absolute tolerance on dσ/dθ in physical units would here be far too loose: such a tolerance of 10⁻⁶ cm² g⁻¹ gave
+    ! χ_d wrong by 28% at x=0.1.
+    type(darkMatterParticleSIDMVelocityDependent), pointer :: particleSmall
+    type(satelliteDecelerationSIDMKummer2018    )          :: decelerationSmall
+    allocate(particleSmall)
+    particleSmall    =darkMatterParticleSIDMVelocityDependent(velocityCharacteristic=50.0d0,sigma0=0.01d0,darkMatterParticle_=darkMatterParticleCDM_)
+    decelerationSmall=satelliteDecelerationSIDMKummer2018    (cosmologyParameters_,particleSmall,darkMatterHaloScale_,darkMatterProfileDMO_)
+    call Assert("tabulated deceleration factor, small sigma_0, x=0.1, v=1e4 km/s"           ,decelerationSmall%decelerationFactor(0.1d0,1.0d4),1.405462921d-4                                               ,relTol=1.0d-4)
+    call Assert("tabulated deceleration factor, small sigma_0, x=0.7, v=1e4 km/s"           ,decelerationSmall%decelerationFactor(0.7d0,1.0d4),2.792595575d-4                                               ,relTol=1.0d-4)
+    call Assert("tabulated deceleration factor is independent of sigma_0, x=0.1, v=1e4 km/s",decelerationSmall%decelerationFactor(0.1d0,1.0d4),decelerationVelocityDependent%decelerationFactor(0.1d0,1.0d4),relTol=1.0d-9)
+    call Assert("tabulated deceleration factor is independent of sigma_0, x=0.7, v=1e4 km/s",decelerationSmall%decelerationFactor(0.7d0,1.0d4),decelerationVelocityDependent%decelerationFactor(0.7d0,1.0d4),relTol=1.0d-9)
   end block
   ! Clean up the node-component hierarchy.
   call Node_Components_Thread_Uninitialize()

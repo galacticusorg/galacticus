@@ -358,7 +358,7 @@ contains
     double precision                                             , allocatable  , dimension(:  ) :: x                         , velocity
     integer                                                      , parameter                     :: countPerUnit           =10, countPerDex    =10
     type            (integrator                                 )                                :: integrator_
-    double precision                                                                             :: thetaCritical
+    double precision                                                                             :: thetaCritical             , crossSection
     integer                                                                                      :: i                         , j                 , &
          &                                                                                          countX                    , countVelocity
 
@@ -400,15 +400,17 @@ contains
        x           =self%latticeX       %values()
        velocity    =self%latticeVelocity%values()
        darkMatterParticleSIDM_ => darkMatterParticle_
-       integrator_             =  integrator(integrandEvaporationFactor,toleranceAbsolute=1.0d-6,toleranceRelative=1.0d-3)
+       ! The integrand is normalized by the total cross section, σ(v), so that it (and so the tolerances) is dimensionless - a
+       ! tolerance on dσ/dθ itself (in cm² g⁻¹) would loosen the accuracy of χ_e as σ(v) decreases.
+       integrator_=integrator(integrandEvaporationFactor,toleranceAbsolute=1.0d-6,toleranceRelative=1.0d-3)
        do i=1,countX
           thetaCritical=acos(                  & ! Equation (2) from Kummer et al. (2018).
                &             +(+x(i)**2-1.0d0) &
                &             /(+x(i)**2+1.0d0) &
                &            )
           do j=1,countVelocity
-             evaporationFactor_(i,j)=+integrator_        %integrate                  (Pi-thetaCritical,thetaCritical) &
-                  &                  /darkMatterParticle_%crossSectionSelfInteraction(velocity(j)                   )
+             crossSection           =+darkMatterParticle_%crossSectionSelfInteraction(velocity(j))
+             evaporationFactor_(i,j)=+integrator_%integrate(Pi-thetaCritical,thetaCritical)
           end do
        end do
        if (allocated(self%evaporationFactor_)) deallocate(self%evaporationFactor_)
@@ -428,7 +430,8 @@ contains
       implicit none
       double precision, intent(in   ) :: theta
 
-      integrandEvaporationFactor=+darkMatterParticleSIDM_%crossSectionSelfInteractionDifferential(theta,velocity(j))
+      integrandEvaporationFactor=+darkMatterParticleSIDM_%crossSectionSelfInteractionDifferential(theta,velocity(j)) &
+           &                     /crossSection
       return
     end function integrandEvaporationFactor
 
