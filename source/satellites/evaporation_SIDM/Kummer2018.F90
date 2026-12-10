@@ -342,7 +342,7 @@ contains
 
   subroutine kummer2018Tabulate(self,xMaximum,velocityMinimum,velocityMaximum)
     !!{RST
-    Tabulate the evaporation factor, :math:`\chi_\mathrm{d}`.
+    Tabulate the evaporation factor, :math:`\chi_\mathrm{e}`.
     !!}
     use :: Dark_Matter_Particles   , only : darkMatterParticleSelfInteractingDarkMatter
     use :: Numerical_Integration   , only : integrator
@@ -364,7 +364,7 @@ contains
 
     select type (darkMatterParticle_ => self%darkMatterParticle_)
     class is (darkMatterParticleSelfInteractingDarkMatter)
-       ! Tabulate the χ_d factor.
+       ! Tabulate the χ_e factor.
        ! Pin both axes to absolute lattices, so that the tabulation - and every value interpolated from it - depends only on
        ! which anchored intervals the request fell in, rather than on the requested x and speed themselves. The x axis is
        ! linear and runs from zero, so the *whole* range [0,xMaximum] is the target - `limitMinimum` only clamps a range which
