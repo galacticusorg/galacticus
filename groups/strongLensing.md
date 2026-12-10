@@ -10,5 +10,5 @@ Subhalo populations relevant to strong gravitational lensing measurements.
 
 | Metric | Status | Validation | Benchmark | Last commit |
 |--------|--------|------------|-----------|-------------|
-| PonosV projected subhalo MF | `FAIL`{: .label .label-red } | [plots]({{ '/dev/valid/strongLensing/' | relative_url }}) | — | [`1ed74de`](https://github.com/galacticusorg/galacticus/commit/1ed74def7db679ba4791f26776d232bc1af1f51c) |
+| PonosV projected subhalo MF | `PASS`{: .label .label-green } | [plots]({{ '/dev/valid/strongLensing/' | relative_url }}) | — | [`5e34b33`](https://github.com/galacticusorg/galacticus/commit/5e34b33767297682362354e3771100ad8ef2bfec) |
 
