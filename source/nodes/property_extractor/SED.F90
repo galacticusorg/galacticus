@@ -981,15 +981,16 @@ contains
     else
        redshift           =self%cosmologyFunctions_%redshiftFromExpansionFactor(self%cosmologyFunctions_%expansionFactor(time))
     end if
-    ! Where the postprocessing multiplier is independent of the age of the stellar population it is constant across the integral
-    ! over birth time. For a full resolution SED the wavelength is fixed within each (wavelength,time,metallicity) cell also, so
-    ! the multiplier is then constant across the whole of each cell and can be hoisted out of the integrals and applied just
-    ! once per cell. This is worthwhile because the multiplier can dominate the cost of the integrand: the IGM attenuation of
-    ! `inoue2014`, for example, costs several times as much as the stellar spectrum lookup which it multiplies.
+    ! Where the postprocessing multiplier is independent of the age and metallicity of the stellar population it is constant
+    ! across the integrals over birth time and metallicity. For a full resolution SED the wavelength is fixed within each
+    ! (wavelength,time,metallicity) cell also, so the multiplier is then constant across the whole of each cell and can be hoisted
+    ! out of the integrals and applied just once per cell. This is worthwhile because the multiplier can dominate the cost of the
+    ! integrand: the IGM attenuation of `inoue2014`, for example, costs several times as much as the stellar spectrum lookup which
+    ! it multiplies.
     if (parallelize_) then
-       multiplierIsHoisted=self%resolution < 0.0d0 .and. .not.     stellarPopulationSpectraPostprocessor_%isAgeDependent()
+       multiplierIsHoisted=self%resolution < 0.0d0 .and. .not.     stellarPopulationSpectraPostprocessor_%isAgeDependent() .and. .not.     stellarPopulationSpectraPostprocessor_%isMetallicityDependent()
     else
-       multiplierIsHoisted=self%resolution < 0.0d0 .and. .not.self%stellarPopulationSpectraPostprocessor_%isAgeDependent()
+       multiplierIsHoisted=self%resolution < 0.0d0 .and. .not.self%stellarPopulationSpectraPostprocessor_%isAgeDependent() .and. .not.self%stellarPopulationSpectraPostprocessor_%isMetallicityDependent()
     end if
     !$omp masked
     if (parallelize_) then
@@ -1044,10 +1045,10 @@ contains
           sedLuminosityMean(iWavelength,iTime,iMetallicity)=0.0d0
           cycle
        end if
-       ! Evaluate the postprocessing multiplier for this cell where it has been hoisted out of the integrals below. Any age may
-       ! be used, as the multiplier is known to be independent of age in this case. Where the multiplier is zero so is the cell:
-       ! the integrals are skipped, as the integrand was identically zero before the multiplier was hoisted out of it, and would
-       ! otherwise now be integrated in full only to be multiplied by zero.
+       ! Evaluate the postprocessing multiplier for this cell where it has been hoisted out of the integrals below. Any age (and
+       ! metallicity) may be used, as the multiplier is known to be independent of both in this case. Where the multiplier is zero
+       ! so is the cell: the integrals are skipped, as the integrand was identically zero before the multiplier was hoisted out of
+       ! it, and would otherwise now be integrated in full only to be multiplied by zero.
        if (multiplierIsHoisted) then
           multiplierHoisted=sedMultiplier(wavelength,self%agePopulationMaximum)
           if (multiplierHoisted == 0.0d0) then
@@ -1219,23 +1220,26 @@ contains
 
     double precision function sedMultiplier(wavelength,age_)
       !!{RST
-      Return the postprocessing multiplier for the stellar population at the given age, and the redshift at which the SED is
-      being computed---or, if only the redshift-independent factor is to be applied, that factor alone.
+      Return the postprocessing multiplier for the stellar population at the given age (and the current metallicity), and the
+      redshift at which the SED is being computed---or, if only the redshift-independent factor is to be applied, that factor
+      alone.
       !!}
       implicit none
-      double precision, intent(in   ) :: wavelength, age_
+      double precision, intent(in   ) :: wavelength , age_
+      double precision                :: metallicity
 
+      metallicity=abundancesStellar%metallicity()
       if (parallelize_) then
          if (redshiftIndependent_) then
-            sedMultiplier=     stellarPopulationSpectraPostprocessor_%multiplierAge(wavelength,age_         )
+            sedMultiplier=     stellarPopulationSpectraPostprocessor_%multiplierAge(wavelength,age_,metallicity         )
          else
-            sedMultiplier=     stellarPopulationSpectraPostprocessor_%multiplier   (wavelength,age_,redshift)
+            sedMultiplier=     stellarPopulationSpectraPostprocessor_%multiplier   (wavelength,age_,metallicity,redshift)
          end if
       else
          if (redshiftIndependent_) then
-            sedMultiplier=self%stellarPopulationSpectraPostprocessor_%multiplierAge(wavelength,age_         )
+            sedMultiplier=self%stellarPopulationSpectraPostprocessor_%multiplierAge(wavelength,age_,metallicity         )
          else
-            sedMultiplier=self%stellarPopulationSpectraPostprocessor_%multiplier   (wavelength,age_,redshift)
+            sedMultiplier=self%stellarPopulationSpectraPostprocessor_%multiplier   (wavelength,age_,metallicity,redshift)
          end if
       end if
       return
