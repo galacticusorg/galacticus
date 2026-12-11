@@ -13,10 +13,8 @@
     <temperatureCMB  value="2.72548"/>
   </cosmologyParameters>
   <cosmologyFunctions value="matterLambda"/>
-  <outputTimes value="uniformSpacingInRedshift">
-    <countRedshifts  value="2"  />
-    <redshiftMinimum value="0.0"/>
-    <redshiftMaximum value="1.0"/>
+  <outputTimes value="list">
+    <redshifts value="1.0 0.0"/>
   </outputTimes>
   <geometryLightcone value="square">
     <angularSize value="4.0"/>
