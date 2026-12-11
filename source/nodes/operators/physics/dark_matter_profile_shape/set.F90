@@ -67,6 +67,7 @@ contains
     !!]
     self=nodeOperatorDarkMatterProfileShapeSet(darkMatterProfileShape_)
     !![
+    <modelFact name="darkMatterProfile:shape:set"/>
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterProfileShape_"/>
     !!]
