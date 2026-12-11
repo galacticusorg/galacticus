@@ -18,21 +18,24 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
+An implementation of the CGM outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical
+timescale.
 !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
 
   !![
-  <hotHaloOutflowReincorporation name="hotHaloOutflowReincorporationHaloDynamicalTime" docformat="rst">
+  <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationHaloDynamicalTime" docformat="rst">
    <description>
-   An implementation of the hot halo outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
+   An implementation of the CGM outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical
+   timescale.
    </description>
-  </hotHaloOutflowReincorporation>
+  </circumgalacticMediumOutflowReincorporation>
   !!]
-  type, extends(hotHaloOutflowReincorporationClass) :: hotHaloOutflowReincorporationHaloDynamicalTime
+  type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationHaloDynamicalTime
      !!{RST
-     An implementation of the hot halo outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical timescale.
+     An implementation of the CGM outflow reincorporation class in which reincorporation occurs on a multiple of the halo
+     dynamical timescale.
      !!}
      private
      double precision                                    :: multiplier
@@ -40,28 +43,29 @@ An implementation of the hot halo outflow reincorporation class in which reincor
    contains
      final     ::         haloDynamicalTimeDestructor
      procedure :: rate => haloDynamicalTimeRate
-  end type hotHaloOutflowReincorporationHaloDynamicalTime
+  end type circumgalacticMediumOutflowReincorporationHaloDynamicalTime
 
-  interface hotHaloOutflowReincorporationHaloDynamicalTime
+  interface circumgalacticMediumOutflowReincorporationHaloDynamicalTime
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloOutflowReincorporationHaloDynamicalTime` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHaloDynamicalTime` CGM outflow
+     reincorporation class.
      !!}
      module procedure haloDynamicalTimeConstructorParameters
      module procedure haloDynamicalTimeConstructorInternal
-  end interface hotHaloOutflowReincorporationHaloDynamicalTime
+  end interface circumgalacticMediumOutflowReincorporationHaloDynamicalTime
 
 contains
 
   function haloDynamicalTimeConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``haloDynamicalTime`` hot halo outflow reincorporation class which takes a parameter set as input.
+    Default constructor for the ``haloDynamicalTime`` CGM outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloOutflowReincorporationHaloDynamicalTime)                :: self
-    type            (inputParameters                               ), intent(inout) :: parameters
-    class           (darkMatterHaloScaleClass                      ), pointer       :: darkMatterHaloScale_
-    double precision                                                                :: multiplier
+    type            (circumgalacticMediumOutflowReincorporationHaloDynamicalTime)                :: self
+    type            (inputParameters                                            ), intent(inout) :: parameters
+    class           (darkMatterHaloScaleClass                                   ), pointer       :: darkMatterHaloScale_
+    double precision                                                                             :: multiplier
 
     !![
     <inputParameter docformat="rst">
@@ -74,7 +78,7 @@ contains
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale"  name="darkMatterHaloScale_"  source="parameters"/>
     !!]
-    self=hotHaloOutflowReincorporationHaloDynamicalTime(multiplier,darkMatterHaloScale_)
+    self=circumgalacticMediumOutflowReincorporationHaloDynamicalTime(multiplier,darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -84,10 +88,10 @@ contains
 
   function haloDynamicalTimeConstructorInternal(multiplier,darkMatterHaloScale_) result(self)
     !!{RST
-    Default constructor for the ``haloDynamicalTime`` hot halo outflow reincorporation class.
+    Default constructor for the ``haloDynamicalTime`` CGM outflow reincorporation class.
     !!}
     implicit none
-    type            (hotHaloOutflowReincorporationHaloDynamicalTime)                        :: self
+    type            (circumgalacticMediumOutflowReincorporationHaloDynamicalTime)           :: self
     double precision                                                , intent(in   )         :: multiplier
     class           (darkMatterHaloScaleClass                      ), intent(in   ), target :: darkMatterHaloScale_
     !![
@@ -99,10 +103,11 @@ contains
 
   subroutine haloDynamicalTimeDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloOutflowReincorporationHaloDynamicalTime` hot halo outflow reincorporation class.
+    Destructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationHaloDynamicalTime` CGM outflow reincorporation
+    class.
     !!}
     implicit none
-    type(hotHaloOutflowReincorporationHaloDynamicalTime), intent(inout) :: self
+    type(circumgalacticMediumOutflowReincorporationHaloDynamicalTime), intent(inout) :: self
 
     !![
     <objectDestructor name="self%darkMatterHaloScale_" />
@@ -112,17 +117,17 @@ contains
 
   double precision function haloDynamicalTimeRate(self,node)
     !!{RST
-    Return the rate of mass reincorporation for outflowed gas in the hot halo.
+    Return the rate of mass reincorporation for outflowed gas in the CGM.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentCGM, treeNode
     implicit none
-    class(hotHaloOutflowReincorporationHaloDynamicalTime), intent(inout) :: self
-    type (treeNode                                      ), intent(inout) :: node
-    class(nodeComponentHotHalo                          ), pointer       :: hotHalo
+    class(circumgalacticMediumOutflowReincorporationHaloDynamicalTime), intent(inout) :: self
+    type (treeNode                                                   ), intent(inout) :: node
+    class(nodeComponentCGM                                           ), pointer       :: CGM
 
-    hotHalo               =>  node   %hotHalo                                (    )
-    haloDynamicalTimeRate =  +hotHalo%outflowedMass                          (    )  &
-         &                   *self   %multiplier                                     &
-         &                   /self   %darkMatterHaloScale_%timescaleDynamical(node)
+    CGM                   =>  node%CGM                                    (    )
+    haloDynamicalTimeRate =  +CGM %outflowedMass                          (    )  &
+         &                   *self%multiplier                                     &
+         &                   /self%darkMatterHaloScale_%timescaleDynamical(node)
     return
   end function haloDynamicalTimeRate

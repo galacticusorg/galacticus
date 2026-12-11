@@ -266,6 +266,12 @@ contains
       Truncate the given dimensionless mass distribution to retain a fraction ``fractionMassRetained`` of its mass, heat it, and
       scale it to the size and the given mass of the component, giving it the kinematics distribution
       ``kinematicsDistribution_``.
+
+      Since the truncated distribution is rescaled to the mass of the component, only its shape matters here. The retained
+      fraction is therefore limited from below to :math:`\exp(-200)`: the shape of a truncated disk no longer changes long before
+      that (:galacticus-class:`massDistributionExponentialDiskTidal` keeps the shape of its most strongly truncated tabulated
+      disk, with :math:`x \approx 9`, for all stronger truncations), while a smaller fraction (which the ODE solver can reach in
+      its trial steps) would make the mass of the truncated distribution underflow, and the scaling of its mass overflow.
       !!}
       use :: Error             , only : Error_Report
       use :: Mass_Distributions, only : massDistributionCylindrical, massDistributionCylindricalScaler
@@ -276,10 +282,11 @@ contains
       class           (kinematicsDistributionClass      ), intent(in   )          :: kinematicsDistribution_
       class           (massDistributionCylindrical      ), pointer                :: massDistributionTruncated
       type            (massDistributionCylindricalScaler), pointer                :: massDistributionScaler
+      double precision                                   , parameter              :: fractionMassRetainedMinimum   =exp(-200.0d0)
 
       select type (massDistributionDimensionless_)
       class is (massDistributionCylindrical)
-         massDistributionTruncated => galacticComponentTruncation_%massDistributionCylindrical(massDistributionDimensionless_,fractionMassRetained,heating)
+         massDistributionTruncated => galacticComponentTruncation_%massDistributionCylindrical(massDistributionDimensionless_,max(fractionMassRetained,fractionMassRetainedMinimum),heating)
       class default
          massDistributionTruncated => null()
          call Error_Report('truncation requires a cylindrically-symmetric mass distribution'//{introspection:location})

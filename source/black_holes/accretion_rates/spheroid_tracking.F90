@@ -110,7 +110,7 @@ contains
     return
   end subroutine spheroidTrackingDestructor
 
-  subroutine spheroidTrackingRateAccretion(self,blackHole,rateMassAccretionSpheroid,rateMassAccretionHotHalo,rateMassAccretionNuclearStarCluster)
+  subroutine spheroidTrackingRateAccretion(self,blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
     !!{RST
     Compute the accretion rate onto a black hole.
     !!}
@@ -118,14 +118,14 @@ contains
     implicit none
     class           (blackHoleAccretionRateSpheroidTracking), intent(inout) :: self
     class           (nodeComponentBlackHole                ), intent(inout) :: blackHole
-    double precision                                        , intent(  out) :: rateMassAccretionSpheroid          , rateMassAccretionHotHalo, &
+    double precision                                        , intent(  out) :: rateMassAccretionSpheroid          , rateMassAccretionCGM    , &
          &                                                                     rateMassAccretionNuclearStarCluster
     type            (treeNode                              ), pointer       :: node
 
     node                                =>  blackHole                            %host                        (    )
     rateMassAccretionSpheroid           =  +self                                 %growthRatioToStellarSpheroid       &
          &                                 *self     %starFormationRateSpheroids_%rate                        (node)
-    rateMassAccretionHotHalo            =  +0.0d0
+    rateMassAccretionCGM                =  +0.0d0
     rateMassAccretionNuclearStarCluster =  +0.0d0
     return
   end subroutine spheroidTrackingRateAccretion

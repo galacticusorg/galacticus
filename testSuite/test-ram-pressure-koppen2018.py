@@ -10,8 +10,8 @@ from scipy.special   import gamma, gammainc, gammaincc
 # Check ram pressure stripping of the gas of a satellite's disk by the `koppen2018` ramPressureStripping class against an
 # independent calculation.
 #
-# A single satellite, carrying a gaseous disk, orbits on an eccentric orbit in a static host which carries a hot halo (see
-# testSuite/parameters/ramPressureKoppen2018.xml). The gas disk is a test mass, and the satellite's own hot halo is negligible, so
+# A single satellite, carrying a gaseous disk, orbits on an eccentric orbit in a static host which carries a CGM (see
+# testSuite/parameters/ramPressureKoppen2018.xml). The gas disk is a test mass, and the satellite's own CGM is negligible, so
 # that the gravitational potential of the satellite is that of its NFW halo alone. The `outputTrajectory` node operator records,
 # after every accepted ODE step, the maximum, P, and time integral, I, of the ram pressure experienced by the satellite, the scale
 # length, R_d, and gas mass of its disk, and the degree of truncation of the gas, x_gas.
@@ -213,7 +213,7 @@ def check(efficiencyDecay):
         print(f"SUCCESS: degree of truncation of the gas agrees with the reference (to {errorTruncation:.3e}; {label})")
 
 def checkCooling():
-    """Run the model with gas cooling onto the disk from the satellite's own hot halo, and check that the untruncated mass of the
+    """Run the model with gas cooling onto the disk from the satellite's own CGM, and check that the untruncated mass of the
     gas, M_gas exp(x_gas), grows by the mass of gas which has cooled, as required by the assumption that arriving gas has the
     untruncated distribution."""
     label = "with cooling"
@@ -276,7 +276,7 @@ def checkMerger():
     tree = tree.replace(nodeSatellite, nodeSatellite+"    <firstSatellite>4</firstSatellite>\n")
     # The sub-satellite, on an orbit close to the center of the satellite. It merges at a preset time, set by the
     # `satellite` timestep, after the gas of the satellite has begun to be stripped. Its gas disk, of mass ΔM, is compact, so that it
-    # is not stripped by the (negligible) hot halo of the satellite.
+    # is not stripped by the (negligible) CGM of the satellite.
     subSatellite = f"""
   <node>
     <index>4</index>
@@ -291,12 +291,12 @@ def checkMerger():
     <darkMatterProfile>
       <scale>0.001</scale>
     </darkMatterProfile>
-    <hotHalo>
+    <CGM>
       <isInitialized>true</isInitialized>
       <mass>1.0e1</mass>
       <outerRadius>0.01</outerRadius>
       <angularMomentum>1.0e1</angularMomentum>
-    </hotHalo>
+    </CGM>
     <disk>
       <massStellar>0.0</massStellar>
       <massGas>{massGasMerger}</massGas>

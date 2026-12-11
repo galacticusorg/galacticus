@@ -147,15 +147,15 @@ contains
     class           (nodeComponentBlackHole        ), intent(inout) :: blackHole
     double precision                                , parameter     :: radiusCoolingFractionalTransitionMinimum=0.9d0
     double precision                                , parameter     :: radiusCoolingFractionalTransitionMaximum=1.0d0
-    double precision                                                :: rateAccretionSpheroid                         , rateAccretionHotHalo           , &
+    double precision                                                :: rateAccretionSpheroid                         , rateAccretionCGM               , &
          &                                                             rateAccretion                                 , rateAccretionNuclearStarCluster, &
          &                                                             efficiencyCoupling                            , x                              , &
          &                                                             radiusCoolingFractional
 
     ! Compute accretion rate onto the black hole.
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionHotHalo,rateAccretionNuclearStarCluster)
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
     rateAccretion=+rateAccretionSpheroid           &
-         &        +rateAccretionHotHalo            &
+         &        +rateAccretionCGM                &
          &        +rateAccretionNuclearStarCluster
     ! No heating for non-positive accretion rates.
     if (rateAccretion > 0.0d0) then

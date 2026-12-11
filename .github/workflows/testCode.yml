@@ -71,6 +71,32 @@ jobs:
           echo "GALACTICUS_DATA_PATH=$GITHUB_WORKSPACE/datasets" >> $GITHUB_ENV
           echo "PARAM_PATH=/home/galacticus/super/secret/stuff" >> $GITHUB_ENV
           echo "DEBIAN_FRONTEND=noninteractive" >> $GITHUB_ENV
+      # Record the hardware which the job runs on, so that run times can be compared between runs: GitHub-hosted runners of a
+      # single label come with differing CPUs, and run times of a test have differed by up to a factor of two between runs.
+      - name: "Record the runner hardware"
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -r /proc/cpuinfo ]; then
+           cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//' || true)
+           frequency=$(grep -m1 'cpu MHz' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//' || true)
+           cache=$(grep -m1 'cache size' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//' || true)
+           memory=$(awk '/MemTotal/ {printf "%.1f GB", $2/1048576}' /proc/meminfo || true)
+           memoryAvailable=$(awk '/MemAvailable/ {printf "%.1f GB", $2/1048576}' /proc/meminfo || true)
+           load=$(cut -d' ' -f1-3 /proc/loadavg || true)
+          else
+           cpu=$(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)
+           frequency=unknown
+           cache=unknown
+           memory=$(sysctl -n hw.memsize 2>/dev/null | awk '{printf "%.1f GB", $1/1073741824}' || true)
+           memoryAvailable=unknown
+           load=$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | sed 's/^ *//;s/ *$//' || true)
+          fi
+          # GNU nproc reports OMP_NUM_THREADS if set, rather than the CPUs available, so it is run without it.
+          cpuCount=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || true)
+          summary="${cpu:-unknown CPU}; ${cpuCount:-unknown} CPUs; ${frequency} MHz; cache ${cache}; memory ${memory} (${memoryAvailable} available); load ${load}; OMP_NUM_THREADS=${OMP_NUM_THREADS:-unset}"
+          echo "Runner: ${summary}"
+          echo "**Runner:** ${summary}" >> $GITHUB_STEP_SUMMARY
       # Downloading the executables occasionally fails for reasons which have nothing to do with the code being tested, and a
       # failure here fails the whole run, so it is tried twice.
       - name: Download executables

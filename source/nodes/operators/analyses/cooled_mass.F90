@@ -87,7 +87,7 @@ contains
     !!]
     
     !![
-    <addMetaProperty component="hotHalo" name="massCooled" id="self%massCooledID" isEvolvable="yes" isCreator="yes"/>
+    <addMetaProperty component="CGM" name="massCooled" id="self%massCooledID" isEvolvable="yes" isCreator="yes"/>
     !!]
     return
   end function massCooledConstructorInternal
@@ -109,18 +109,18 @@ contains
     !!{RST
     Mark :term:`CGM` mass cooled integrals as inactive for ODE solving.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class(nodeOperatorMassCooled), intent(inout) :: self
     type (treeNode              ), intent(inout) :: node
-    class(nodeComponentHotHalo  ), pointer       :: hotHalo
+    class(nodeComponentCGM      ), pointer       :: CGM
     
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! Hot halo does not yet exist - nothing to do here.
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! CGM does not yet exist - nothing to do here.
     class default
-       call hotHalo%floatRank0MetaPropertyInactive(self%massCooledID)
+       call CGM%floatRank0MetaPropertyInactive(self%massCooledID)
     end select
     return
   end subroutine massCooledDifferentialEvolutionInactives
@@ -129,21 +129,21 @@ contains
     !!{RST
     Set absolute ODE solver scale for the mass cooled out of the :term:`CGM`.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, nodeComponentBasic
+    use :: Galacticus_Nodes, only : nodeComponentCGM, nodeComponentBasic
     implicit none
     class           (nodeOperatorMassCooled), intent(inout) :: self
     type            (treeNode              ), intent(inout) :: node
-    class           (nodeComponentHotHalo  ), pointer       :: hotHalo
+    class           (nodeComponentCGM      ), pointer       :: CGM
     class           (nodeComponentBasic    ), pointer       :: basic
     double precision                        , parameter     :: scaleMassRelative=1.0d-6
 
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! Hot halo does not yet exist - nothing to do here.
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! CGM does not yet exist - nothing to do here.
        class default
        basic => node%basic()
-       call hotHalo%floatRank0MetaPropertyScale(self%massCooledID,scaleMassRelative*basic%mass())
+       call CGM%floatRank0MetaPropertyScale(self%massCooledID,scaleMassRelative*basic%mass())
     end select
     return
   end subroutine massCooledDifferentialEvolutionScales
@@ -152,26 +152,26 @@ contains
     !!{RST
     Integrates the mass cooling out of the :term:`CGM`.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, propertyActive
+    use :: Galacticus_Nodes, only : nodeComponentCGM, propertyActive
     implicit none
     class    (nodeOperatorMassCooled), intent(inout), target  :: self
     type     (treeNode              ), intent(inout), target  :: node
     logical                          , intent(inout)          :: interrupt
     procedure(interruptTask         ), intent(inout), pointer :: functionInterrupt
     integer                          , intent(in   )          :: propertyType
-    class    (nodeComponentHotHalo  )               , pointer :: hotHalo
+    class    (nodeComponentCGM  )               , pointer     :: CGM
     !$GLC attributes unused :: interrupt, functionInterrupt, propertyType
 
     ! Return immediately if active variables are requested.
     if (propertyActive(propertyType)) return
     ! Compute the cooling rate.
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     ! Accumulate rates.
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! Hot halo does not yet exist - nothing to do here.
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! CGM does not yet exist - nothing to do here.
     class default
-       call hotHalo%floatRank0MetaPropertyRate(self%massCooledID,self%coolingRate_%rate(node))
+       call CGM%floatRank0MetaPropertyRate(self%massCooledID,self%coolingRate_%rate(node))
     end select
     return
   end subroutine massCooledDifferentialEvolution

@@ -25,30 +25,40 @@
 
   use :: Black_Hole_Binary_Separations             , only : blackHoleBinarySeparationGrowthRateClass
   use :: Accretion_Disks                           , only : accretionDisksClass
-  use :: Circumgalactic_Medium_Temperature_Profiles, only : hotHaloTemperatureProfileClass
+  use :: Circumgalactic_Medium_Temperature_Profiles, only : circumgalacticMediumTemperatureProfileClass
   use :: Cooling_Radii                             , only : coolingRadiusClass
   use :: Dark_Matter_Halo_Scales                   , only : darkMatterHaloScaleClass
 
   !![
   <blackHoleAccretionRate name="blackHoleAccretionRateStandard" docformat="rst">
    <description>
-   Computes black hole accretion rates via Bondi-Hoyle accretion from spheroid gas, hot halo gas, and nuclear star cluster gas. Enhancement factors above the classical Bondi rate are set independently via ``[bondiHoyleAccretionEnhancementSpheroid]``, ``[bondiHoyleAccretionEnhancementHotHalo]``, and ``[bondiHoyleAccretionEnhancementNuclearStarCluster]``. The gas temperature assumed for each component and whether to restrict hot halo accretion to the hot-mode only are also configurable.
+   Computes black hole accretion rates via Bondi-Hoyle accretion from spheroid gas, CGM gas, and nuclear star cluster
+   gas. Enhancement factors above the classical Bondi rate are set independently via ``[bondiHoyleAccretionEnhancementSpheroid]``,
+   ``[bondiHoyleAccretionEnhancementCGM]``, and ``[bondiHoyleAccretionEnhancementNuclearStarCluster]``. The gas temperature
+   assumed for each component and whether to restrict CGM accretion to the hot-mode only are also configurable.
 
-   For accretion from the hot halo the Bondi radius is limited to the outer radius of the hot halo, and the resulting accretion rate is further limited to
+   For accretion from the CGM the Bondi radius is limited to the outer radius of the CGM, and the resulting accretion rate is
+   further limited to
 
    .. math::
 
       \dot{M}_\mathrm{0,~hot~halo,~maximum} = M_\mathrm{hot}/\tau_\mathrm{sound~crossing},
 
-   where :math:`\tau_\mathrm{sound~crossing}=r_\mathrm{hot~halo~outer}/c_\mathrm{s}`, :math:`r_\mathrm{hot~halo~outer}` is the outer radius of the hot halo, and :math:`c_\mathrm{s}` is the speed of sound in the hot halo.
+   where :math:`\tau_\mathrm{sound~crossing}=r_\mathrm{hot~halo~outer}/c_\mathrm{s}`, :math:`r_\mathrm{hot~halo~outer}` is the
+   outer radius of the CGM, and :math:`c_\mathrm{s}` is the speed of sound in the CGM.
 
-   If ``[bondiHoyleAccretionHotModeOnly]``\ :math:`=`\ ``true`` then accretion occurs only from that fraction of the hot halo gas which was accreted in the "hot mode". When the cold mode is explicitly tracked by the :term:`CGM` component that fraction is taken to be unity (since the hot and cold reservoirs are then separate). Otherwise, a simple estimate of the hot mode fraction is made by the ``hotModeFraction`` method:
+   If ``[bondiHoyleAccretionHotModeOnly]``\ :math:`=`\ ``true`` then accretion occurs only from that fraction of the CGM gas which
+   was accreted in the "hot mode". When the cold mode is explicitly tracked by the :term:`CGM` component that fraction is taken to
+   be unity (since the hot and cold reservoirs are then separate). Otherwise, a simple estimate of the hot mode fraction is made
+   by the ``hotModeFraction`` method:
 
    .. math::
 
       f_\mathrm{hot} = \left\{ \begin{array}{ll} 1 &amp; \hbox{ if } x &lt; 0.9 \\ y(x)^2[2 y(x) - 3]+1 &amp; \hbox{ if } 0.9 \le x \le 1.0 \\ 0 &amp; \hbox{ if } x &gt; 1.0, \end{array} \right.
 
-   where :math:`x = r_\mathrm{cool}/r_\mathrm{virial}` and :math:`y(x)=[x-0.9]/[1.0-0.9]`. This smoothly switches off accretion from the hot halo as the cooling radius grows to the virial radius (i.e. as the halo leaves the slow cooling regime). The density of hot halo gas at the galactic center is scaled by :math:`f_\mathrm{hot}` before the Bondi-Hoyle rate is evaluated.
+   where :math:`x = r_\mathrm{cool}/r_\mathrm{virial}` and :math:`y(x)=[x-0.9]/[1.0-0.9]`. This smoothly switches off accretion
+   from the CGM as the cooling radius grows to the virial radius (i.e. as the halo leaves the slow cooling regime). The density of
+   CGM gas at the galactic center is scaled by :math:`f_\mathrm{hot}` before the Bondi-Hoyle rate is evaluated.
 
    Finally, the total accretion rate, :math:`\dot{M} = \dot{M}_\mathrm{spheroid}+\dot{M}_\mathrm{hot~halo}+\dot{M}_\mathrm{NSC}`,
    is limited such that the luminosity, :math:`\epsilon(\dot{M}) \dot{M} \mathrm{c}^2`, does not exceed the Eddington luminosity,
@@ -63,20 +73,20 @@
      The standard black hole accretion rate calculation.
      !!}
      private
-     class           (blackHoleBinarySeparationGrowthRateClass), pointer :: blackHoleBinarySeparationGrowthRate_   => null()
-     class           (accretionDisksClass                     ), pointer :: accretionDisks_                        => null()
-     class           (hotHaloTemperatureProfileClass          ), pointer :: hotHaloTemperatureProfile_             => null()
-     class           (coolingRadiusClass                      ), pointer :: coolingRadius_                         => null()
-     class           (darkMatterHaloScaleClass                ), pointer :: darkMatterHaloScale_                   => null()
+     class           (blackHoleBinarySeparationGrowthRateClass   ), pointer :: blackHoleBinarySeparationGrowthRate_             => null()
+     class           (accretionDisksClass                        ), pointer :: accretionDisks_                                  => null()
+     class           (circumgalacticMediumTemperatureProfileClass), pointer :: circumgalacticMediumTemperatureProfile_          => null()
+     class           (coolingRadiusClass                         ), pointer :: coolingRadius_                                   => null()
+     class           (darkMatterHaloScaleClass                   ), pointer :: darkMatterHaloScale_                             => null()
      ! Enhancement factors for the accretion rate.
-     double precision                                                    :: bondiHoyleAccretionEnhancementHotHalo           , bondiHoyleAccretionEnhancementSpheroid          , &
-      &                                                                     bondiHoyleAccretionEnhancementNuclearStarCluster
+     double precision                                                       :: bondiHoyleAccretionEnhancementCGM                         , bondiHoyleAccretionEnhancementSpheroid          , &
+      &                                                                        bondiHoyleAccretionEnhancementNuclearStarCluster
      ! Temperature of accreting gas.
-     double precision                                                    :: bondiHoyleAccretionTemperatureSpheroid          , bondiHoyleAccretionTemperatureNuclearStarCluster
+     double precision                                                       :: bondiHoyleAccretionTemperatureSpheroid                    , bondiHoyleAccretionTemperatureNuclearStarCluster
      ! Control for hot mode only accretion.
-     logical                                                             :: bondiHoyleAccretionHotModeOnly
+     logical                                                                :: bondiHoyleAccretionHotModeOnly
      ! Record of whether cold mode is explicitly tracked.
-     logical                                                             :: coldModeTracked
+     logical                                                                :: coldModeTracked
 
    contains
      !![
@@ -107,17 +117,17 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type            (blackHoleAccretionRateStandard          )                :: self
-    type            (inputParameters                         ), intent(inout) :: parameters
-    class           (blackHoleBinarySeparationGrowthRateClass), pointer       :: blackHoleBinarySeparationGrowthRate_
-    class           (accretionDisksClass                     ), pointer       :: accretionDisks_
-    class           (hotHaloTemperatureProfileClass          ), pointer       :: hotHaloTemperatureProfile_
-    class           (coolingRadiusClass                      ), pointer       :: coolingRadius_
-    class           (darkMatterHaloScaleClass                ), pointer       :: darkMatterHaloScale_
-    double precision                                                          :: bondiHoyleAccretionEnhancementHotHalo           , bondiHoyleAccretionEnhancementSpheroid, &
-         &                                                                       bondiHoyleAccretionEnhancementNuclearStarCluster, bondiHoyleAccretionTemperatureSpheroid, &
-         &                                                                       bondiHoyleAccretionTemperatureNuclearStarCluster
-    logical                                                                   :: bondiHoyleAccretionHotModeOnly
+    type            (blackHoleAccretionRateStandard             )                :: self
+    type            (inputParameters                            ), intent(inout) :: parameters
+    class           (blackHoleBinarySeparationGrowthRateClass   ), pointer       :: blackHoleBinarySeparationGrowthRate_
+    class           (accretionDisksClass                        ), pointer       :: accretionDisks_
+    class           (circumgalacticMediumTemperatureProfileClass), pointer       :: circumgalacticMediumTemperatureProfile_
+    class           (coolingRadiusClass                         ), pointer       :: coolingRadius_
+    class           (darkMatterHaloScaleClass                   ), pointer       :: darkMatterHaloScale_
+    double precision                                                             :: bondiHoyleAccretionEnhancementCGM               , bondiHoyleAccretionEnhancementSpheroid, &
+         &                                                                          bondiHoyleAccretionEnhancementNuclearStarCluster, bondiHoyleAccretionTemperatureSpheroid, &
+         &                                                                          bondiHoyleAccretionTemperatureNuclearStarCluster
+    logical                                                                   ::    bondiHoyleAccretionHotModeOnly
 
     !![
     <inputParameter docformat="rst">
@@ -129,10 +139,10 @@ contains
       <source>parameters</source>
     </inputParameter>
     <inputParameter docformat="rst">
-      <name>bondiHoyleAccretionEnhancementHotHalo</name>
+      <name>bondiHoyleAccretionEnhancementCGM</name>
       <defaultValue>6.0d0</defaultValue>
       <description>
-      The factor by which the Bondi-Hoyle accretion rate of hot halo gas onto black holes is enhanced.
+      The factor by which the Bondi-Hoyle accretion rate of circumgalactic medium gas onto black holes is enhanced.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -148,7 +158,7 @@ contains
       <name>bondiHoyleAccretionHotModeOnly</name>
       <defaultValue>.true.</defaultValue>
       <description>
-      Determines whether accretion from the hot halo should only occur if the halo is in the hot accretion mode.
+      Determines whether accretion from the CGM should only occur if the halo is in the hot accretion mode.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -168,46 +178,46 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="accretionDisks"                      name="accretionDisks_"                      source="parameters"/>
-    <objectBuilder class="blackHoleBinarySeparationGrowthRate" name="blackHoleBinarySeparationGrowthRate_" source="parameters"/>
-    <objectBuilder class="hotHaloTemperatureProfile"           name="hotHaloTemperatureProfile_"           source="parameters"/>
-    <objectBuilder class="coolingRadius"                       name="coolingRadius_"                       source="parameters"/>
-    <objectBuilder class="darkMatterHaloScale"                 name="darkMatterHaloScale_"                 source="parameters"/>
+    <objectBuilder class="accretionDisks"                         name="accretionDisks_"                         source="parameters"/>
+    <objectBuilder class="blackHoleBinarySeparationGrowthRate"    name="blackHoleBinarySeparationGrowthRate_"    source="parameters"/>
+    <objectBuilder class="circumgalacticMediumTemperatureProfile" name="circumgalacticMediumTemperatureProfile_" source="parameters"/>
+    <objectBuilder class="coolingRadius"                          name="coolingRadius_"                          source="parameters"/>
+    <objectBuilder class="darkMatterHaloScale"                    name="darkMatterHaloScale_"                    source="parameters"/>
     !!]
-    self=blackHoleAccretionRateStandard(bondiHoyleAccretionEnhancementHotHalo,bondiHoyleAccretionEnhancementSpheroid,bondiHoyleAccretionEnhancementNuclearStarCluster,bondiHoyleAccretionTemperatureSpheroid,bondiHoyleAccretionTemperatureNuclearStarCluster,bondiHoyleAccretionHotModeOnly,blackHoleBinarySeparationGrowthRate_,hotHaloTemperatureProfile_,accretionDisks_,coolingRadius_,darkMatterHaloScale_)
+    self=blackHoleAccretionRateStandard(bondiHoyleAccretionEnhancementCGM,bondiHoyleAccretionEnhancementSpheroid,bondiHoyleAccretionEnhancementNuclearStarCluster,bondiHoyleAccretionTemperatureSpheroid,bondiHoyleAccretionTemperatureNuclearStarCluster,bondiHoyleAccretionHotModeOnly,blackHoleBinarySeparationGrowthRate_,circumgalacticMediumTemperatureProfile_,accretionDisks_,coolingRadius_,darkMatterHaloScale_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="accretionDisks_"                     />
-    <objectDestructor name="blackHoleBinarySeparationGrowthRate_"/>
-    <objectDestructor name="hotHaloTemperatureProfile_"          />
-    <objectDestructor name="coolingRadius_"                      />
-    <objectDestructor name="darkMatterHaloScale_"                />
+    <objectDestructor name="accretionDisks_"                        />
+    <objectDestructor name="blackHoleBinarySeparationGrowthRate_"   />
+    <objectDestructor name="circumgalacticMediumTemperatureProfile_"/>
+    <objectDestructor name="coolingRadius_"                         />
+    <objectDestructor name="darkMatterHaloScale_"                   />
     !!]
     return
   end function standardConstructorParameters
 
-  function standardConstructorInternal(bondiHoyleAccretionEnhancementHotHalo,bondiHoyleAccretionEnhancementSpheroid,bondiHoyleAccretionEnhancementNuclearStarCluster,bondiHoyleAccretionTemperatureSpheroid,bondiHoyleAccretionTemperatureNuclearStarCluster,bondiHoyleAccretionHotModeOnly,blackHoleBinarySeparationGrowthRate_,hotHaloTemperatureProfile_,accretionDisks_,coolingRadius_,darkMatterHaloScale_) result(self)
+  function standardConstructorInternal(bondiHoyleAccretionEnhancementCGM,bondiHoyleAccretionEnhancementSpheroid,bondiHoyleAccretionEnhancementNuclearStarCluster,bondiHoyleAccretionTemperatureSpheroid,bondiHoyleAccretionTemperatureNuclearStarCluster,bondiHoyleAccretionHotModeOnly,blackHoleBinarySeparationGrowthRate_,circumgalacticMediumTemperatureProfile_,accretionDisks_,coolingRadius_,darkMatterHaloScale_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`blackHoleAccretionRateStandard` black hole accretion rate class.
     !!}
-    use :: Galacticus_Nodes, only : defaultHotHaloComponent
+    use :: Galacticus_Nodes, only : defaultCGMComponent
     implicit none
-    type            (blackHoleAccretionRateStandard          )                        :: self
-    class           (blackHoleBinarySeparationGrowthRateClass), target, intent(in   ) :: blackHoleBinarySeparationGrowthRate_
-    class           (accretionDisksClass                     ), target, intent(in   ) :: accretionDisks_
-    class           (hotHaloTemperatureProfileClass          ), target, intent(in   ) :: hotHaloTemperatureProfile_
-    class           (coolingRadiusClass                      ), target, intent(in   ) :: coolingRadius_
-    class           (darkMatterHaloScaleClass                ), target, intent(in   ) :: darkMatterHaloScale_
-    double precision                                                  , intent(in   ) :: bondiHoyleAccretionEnhancementHotHalo           , bondiHoyleAccretionEnhancementSpheroid          , &
-         &                                                                               bondiHoyleAccretionEnhancementNuclearStarCluster, bondiHoyleAccretionTemperatureNuclearStarCluster, &
-         &                                                                               bondiHoyleAccretionTemperatureSpheroid
-    logical                                                           , intent(in   ) :: bondiHoyleAccretionHotModeOnly
+    type            (blackHoleAccretionRateStandard             )                        :: self
+    class           (blackHoleBinarySeparationGrowthRateClass   ), target, intent(in   ) :: blackHoleBinarySeparationGrowthRate_
+    class           (accretionDisksClass                        ), target, intent(in   ) :: accretionDisks_
+    class           (circumgalacticMediumTemperatureProfileClass), target, intent(in   ) :: circumgalacticMediumTemperatureProfile_
+    class           (coolingRadiusClass                         ), target, intent(in   ) :: coolingRadius_
+    class           (darkMatterHaloScaleClass                   ), target, intent(in   ) :: darkMatterHaloScale_
+    double precision                                                     , intent(in   ) :: bondiHoyleAccretionEnhancementCGM               , bondiHoyleAccretionEnhancementSpheroid          , &
+         &                                                                                  bondiHoyleAccretionEnhancementNuclearStarCluster, bondiHoyleAccretionTemperatureNuclearStarCluster, &
+         &                                                                                  bondiHoyleAccretionTemperatureSpheroid
+    logical                                                              , intent(in   ) :: bondiHoyleAccretionHotModeOnly
     !![
-    <constructorAssign variables="bondiHoyleAccretionEnhancementHotHalo, bondiHoyleAccretionEnhancementSpheroid, bondiHoyleAccretionEnhancementNuclearStarCluster, bondiHoyleAccretionTemperatureSpheroid, bondiHoyleAccretionTemperatureNuclearStarCluster, bondiHoyleAccretionHotModeOnly, *blackHoleBinarySeparationGrowthRate_, *hotHaloTemperatureProfile_, *accretionDisks_, *coolingRadius_, *darkMatterHaloScale_"/>
+    <constructorAssign variables="bondiHoyleAccretionEnhancementCGM, bondiHoyleAccretionEnhancementSpheroid, bondiHoyleAccretionEnhancementNuclearStarCluster, bondiHoyleAccretionTemperatureSpheroid, bondiHoyleAccretionTemperatureNuclearStarCluster, bondiHoyleAccretionHotModeOnly, *blackHoleBinarySeparationGrowthRate_, *circumgalacticMediumTemperatureProfile_, *accretionDisks_, *coolingRadius_, *darkMatterHaloScale_"/>
     !!]
 
     ! Check if cold mode is explicitly tracked.
-    self%coldModeTracked=defaultHotHaloComponent%massColdIsGettable()
+    self%coldModeTracked=defaultCGMComponent%massColdIsGettable()
     return
   end function standardConstructorInternal
 
@@ -219,23 +229,23 @@ contains
     type(blackHoleAccretionRateStandard), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%accretionDisks_"                     />
-    <objectDestructor name="self%blackHoleBinarySeparationGrowthRate_"/>
-    <objectDestructor name="self%hotHaloTemperatureProfile_"          />
-    <objectDestructor name="self%coolingRadius_"                      />
-    <objectDestructor name="self%darkMatterHaloScale_"                />
+    <objectDestructor name="self%accretionDisks_"                        />
+    <objectDestructor name="self%blackHoleBinarySeparationGrowthRate_"   />
+    <objectDestructor name="self%circumgalacticMediumTemperatureProfile_"/>
+    <objectDestructor name="self%coolingRadius_"                         />
+    <objectDestructor name="self%darkMatterHaloScale_"                   />
     !!]
     return
   end subroutine standardDestructor
 
-  subroutine standardRateAccretion(self,blackHole,rateMassAccretionSpheroid,rateMassAccretionHotHalo,rateMassAccretionNuclearStarCluster)
+  subroutine standardRateAccretion(self,blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
     !!{RST
     Compute the accretion rate onto a black hole.
     !!}
     use :: Bondi_Hoyle_Lyttleton_Accretion , only : Bondi_Hoyle_Lyttleton_Accretion_Radius, Bondi_Hoyle_Lyttleton_Accretion_Rate
-    use :: Galactic_Structure_Options      , only : componentTypeColdHalo                 , componentTypeHotHalo                , componentTypeSpheroid, componentTypeNuclearStarCluster, &
+    use :: Galactic_Structure_Options      , only : componentTypeCGMCold                  , componentTypeCGMHot                 , componentTypeSpheroid, componentTypeNuclearStarCluster, &
           &                                         coordinateSystemCylindrical           , massTypeGaseous
-    use :: Galacticus_Nodes                , only : nodeComponentBlackHole                , nodeComponentHotHalo                , nodeComponentSpheroid, nodeComponentNSC               , &
+    use :: Galacticus_Nodes                , only : nodeComponentBlackHole                , nodeComponentCGM                    , nodeComponentSpheroid, nodeComponentNSC               , &
           &                                         treeNode
     use :: Ideal_Gases_Thermodynamics      , only : Ideal_Gas_Jeans_Length                , Ideal_Gas_Sound_Speed
     use :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr                     , gigaYear                            , megaParsec
@@ -245,21 +255,21 @@ contains
     implicit none
     class           (blackHoleAccretionRateStandard), intent(inout) :: self
     class           (nodeComponentBlackHole        ), intent(inout) :: blackHole
-    double precision                                , intent(  out) :: rateMassAccretionSpheroid                ,rateMassAccretionHotHalo             , &
+    double precision                                , intent(  out) :: rateMassAccretionSpheroid                ,rateMassAccretionCGM                 , &
          &                                                             rateMassAccretionNuclearStarCluster
     type            (treeNode                      ), pointer       :: node
     class           (nodeComponentSpheroid         ), pointer       :: spheroid
-    class           (nodeComponentHotHalo          ), pointer       :: hotHalo
+    class           (nodeComponentCGM              ), pointer       :: CGM
     class           (nodeComponentNSC              ), pointer       :: nuclearStarCluster
-    class           (massDistributionClass         ), pointer       :: massDistributionSpheroid_                , massDistributionHotHalo_            , &
-         &                                                             massDistributionColdHalo_                , massDistributionNuclearStarCluster_
+    class           (massDistributionClass         ), pointer       :: massDistributionSpheroid_                , massDistributionCGMHot_             , &
+         &                                                             massDistributionCGMCold_                 , massDistributionNuclearStarCluster_
     class           (kinematicsDistributionClass   ), pointer       :: kinematicsDistribution_
     type            (coordinateSpherical           )                :: coordinates
     ! Lowest gas density to consider when computing accretion rates onto black hole (in units of M☉/Mpc³).
     double precision                                , parameter     :: densityGasMinimum                  =1.0d0
     double precision                                                :: radiusAccretion                          , rateAccretionMaximum                , &
          &                                                             massBlackHole                            , densityGas                          , &
-         &                                                             temperatureHotHalo                       , fractionHotMode                     , &
+         &                                                             temperatureCGMHot                        , fractionHotMode                     , &
          &                                                             lengthJeans                              , fractionColdMode                    , &
          &                                                             velocityRelative                         , rateAccretionTotal                  , &
          &                                                             rateAccretionLimited                     , fractionLimited
@@ -347,18 +357,18 @@ contains
             ! Gas density is negative - set zero accretion rate.
             rateMassAccretionNuclearStarCluster=0.0d0
          end if
-       ! Contribution from hot halo:
-       ! Get the hot halo component.
-       hotHalo => node%hotHalo()
+       ! Contribution from CGM:
+       ! Get the CGM component.
+       CGM => node%CGM()
        ! Get halo gas temperature.
-       massDistributionHotHalo_ => node                    %massDistribution      (componentType=componentTypeHotHalo,massType=massTypeGaseous)
-       kinematicsDistribution_  => massDistributionHotHalo_%kinematicsDistribution(                                                           )
-       coordinates              =  [0.0d0,0.0d0,0.0d0]
-       temperatureHotHalo       =  kinematicsDistribution_%temperature(coordinates)
+       massDistributionCGMHot_ => node                   %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
+       kinematicsDistribution_ => massDistributionCGMHot_%kinematicsDistribution(                                                          )
+       coordinates             =  [0.0d0,0.0d0,0.0d0]
+       temperatureCGMHot       =  kinematicsDistribution_%temperature           (coordinates                                               )
        ! Get the accretion radius. This must include the relative velocity, as the flux form of the accretion rate used below
        ! equals the Bondi-Hoyle-Lyttleton rate only when evaluated at the Bondi-Hoyle-Lyttleton radius, G M/(c_s²+v²).
-       radiusAccretion=Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,temperatureHotHalo,velocityRelative)
-       radiusAccretion=min(radiusAccretion,hotHalo%outerRadius())
+       radiusAccretion=Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,temperatureCGMHot,velocityRelative)
+       radiusAccretion=min(radiusAccretion,CGM%outerRadius())
        ! Set the position.
        coordinates=[radiusAccretion,0.0d0,0.0d0]
        ! Find the fraction of gas in the halo which is in the hot mode. Set this to unity if hot/cold mode is not to be
@@ -380,44 +390,44 @@ contains
           end if
        end select
        ! Get density of gas at the galactic center - scaled by the fraction in the hot accretion mode.
-       densityGas                   =  +fractionHotMode                                                                   &
-            &                          *massDistributionHotHalo_%density          (coordinates                          )
+       densityGas                   =  +fractionHotMode                                                                  &
+            &                          *massDistributionCGMHot_%density           (coordinates                         )
        if (self%coldModeTracked.and.fractionColdMode > 0.0d0) then
-          massDistributionColdHalo_ =>  node                     %massDistribution(componentTypeColdHalo,massTypeGaseous)
-          densityGas                =  +densityGas                                                                        &
-            &                          +fractionColdMode                                                                  &
-            &                          *massDistributionColdHalo_%density         (coordinates                          )
+          massDistributionCGMCold_ =>   node                     %massDistribution(componentTypeCGMCold,massTypeGaseous)
+          densityGas                =  +densityGas                                                                       &
+            &                          +fractionColdMode                                                                 &
+            &                          *massDistributionCGMCold_%density          (coordinates                         )
           !![
-          <objectDestructor name="massDistributionColdHalo_"/>
+          <objectDestructor name="massDistributionCGMCold_"/>
           !!]
        end if
        ! Check if we have a non-zero gas density.
        if (densityGas > densityGasMinimum) then
           ! Compute the accretion rate.
-          rateMassAccretionHotHalo=max(                                                                                                                     &
-               &                       +self%bondiHoyleAccretionEnhancementHotHalo                                                                          &
-               &                       *Bondi_Hoyle_Lyttleton_Accretion_Rate(massBlackHole,densityGas,velocityRelative,temperatureHotHalo,radiusAccretion), &
-               &                       +0.0d0                                                                                                               &
-               &                      )
-          ! Limit the accretion rate to the total mass of the hot halo, divided by the sound crossing time.
+          rateMassAccretionCGM=max(                                                                                                                         &
+               &                   +self%bondiHoyleAccretionEnhancementCGM                                                                              &
+               &                   *Bondi_Hoyle_Lyttleton_Accretion_Rate(massBlackHole,densityGas,velocityRelative,temperatureCGMHot ,radiusAccretion), &
+               &                   +0.0d0                                                                                                               &
+               &                  )
+          ! Limit the accretion rate to the total mass of the CGM, divided by the sound crossing time.
           rateAccretionMaximum=max(                                              &
-               &                   +hotHalo%mass()                               &
+               &                   +CGM%mass()                                   &
                &                   /(                                            &
-               &                     +hotHalo%outerRadius()                      &
-               &                     /Ideal_Gas_Sound_Speed(temperatureHotHalo)  &
+               &                     +CGM%outerRadius()                          &
+               &                     /Ideal_Gas_Sound_Speed(temperatureCGMHot)   &
                &                     *MpcPerKmPerSToGyr                          &
                &                    )                                          , &
                &                   +0.0d0                                        &
                &                  )
-          rateMassAccretionHotHalo=min(rateMassAccretionHotHalo,rateAccretionMaximum)
+          rateMassAccretionCGM=min(rateMassAccretionCGM,rateAccretionMaximum)
        else
           ! No gas density, so zero accretion rate.
-          rateMassAccretionHotHalo=0.0d0
+          rateMassAccretionCGM=0.0d0
        end if
        ! Limit the total accretion rate to the Eddington limit, with the radiative efficiency evaluated at the limited total
        ! rate. Each component is scaled down by the same factor, so that the components keep their proportions.
        rateAccretionTotal=+rateMassAccretionSpheroid           &
-            &             +rateMassAccretionHotHalo            &
+            &             +rateMassAccretionCGM                &
             &             +rateMassAccretionNuclearStarCluster
        if (rateAccretionTotal > 0.0d0) then
           rateAccretionLimited=self%rateEddingtonLimited(blackHole,rateAccretionTotal)
@@ -426,7 +436,7 @@ contains
                   &                              /rateAccretionTotal
              rateMassAccretionSpheroid          =+rateMassAccretionSpheroid           &
                   &                              *fractionLimited
-             rateMassAccretionHotHalo           =+rateMassAccretionHotHalo            &
+             rateMassAccretionCGM               =+rateMassAccretionCGM                &
                   &                              *fractionLimited
              rateMassAccretionNuclearStarCluster=+rateMassAccretionNuclearStarCluster &
                   &                              *fractionLimited
@@ -434,13 +444,13 @@ contains
        end if
        !![
        <objectDestructor name="massDistributionSpheroid_"          />
-       <objectDestructor name="massDistributionHotHalo_"           />
+       <objectDestructor name="massDistributionCGMHot_"            />
        <objectDestructor name="massDistributionNuclearStarCluster_"/>
        <objectDestructor name="kinematicsDistribution_"            />
        !!]
     else
        rateMassAccretionSpheroid          =0.0d0
-       rateMassAccretionHotHalo           =0.0d0
+       rateMassAccretionCGM               =0.0d0
        rateMassAccretionNuclearStarCluster=0.0d0
     end if
     return

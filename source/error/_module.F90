@@ -25,6 +25,7 @@ Contains a module which implements error reporting for the  Galacticus package.
 
 ! Specify an explicit dependence on the C interface files.
 !: $(BUILDPATH)/system/errno.o
+!: $(BUILDPATH)/system/signal_thread.o
 
 module Error
   !!{RST
@@ -85,26 +86,40 @@ module Error
   integer, parameter, public :: signalNone              =   0         ! Not a signal.
   
   !![
-  <constant variable="Kernel_EACCES"       kernelSymbol="EACCES"       kernelHeader="errno"  type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for permission denied."                                                                                        group="Kernel"/>
-  <constant variable="Kernel_ELOOP"        kernelSymbol="ELOOP"        kernelHeader="errno"  type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for loop exists in symbolic links."                                                                            group="Kernel"/>
-  <constant variable="Kernel_EMLINK"       kernelSymbol="EMLINK"       kernelHeader="errno"  type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for too many links."                                                                                           group="Kernel"/>
-  <constant variable="Kernel_ENAMETOOLONG" kernelSymbol="ENAMETOOLONG" kernelHeader="errno"  type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for name too long."                                                                                            group="Kernel"/>
-  <constant variable="Kernel_ENOENT"       kernelSymbol="ENOENT"       kernelHeader="errno"  type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for non-existent directory."                                                                                   group="Kernel"/>
-  <constant variable="Kernel_ENOSPC"       kernelSymbol="ENOSPC"       kernelHeader="errno"  type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for no space on file system."                                                                                  group="Kernel"/>
-  <constant variable="Kernel_ENOTDIR"      kernelSymbol="ENOTDIR"      kernelHeader="errno"  type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for not a directory."                                                                                          group="Kernel"/>
-  <constant variable="Kernel_EROFS"        kernelSymbol="EROFS"        kernelHeader="errno"  type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for read only file system."                                                                                    group="Kernel"/>
-  <constant variable="Kernel_SIGINT"       kernelSymbol="SIGINT"       kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for interrupt (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."                group="Kernel"/>
-  <constant variable="Kernel_SIGILL"       kernelSymbol="SIGILL"       kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for illegal instruction (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."      group="Kernel"/>
-  <constant variable="Kernel_SIGBUS"       kernelSymbol="SIGBUS"       kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for bus error (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."                group="Kernel"/>
-  <constant variable="Kernel_SIGFPE"       kernelSymbol="SIGFPE"       kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for floating point exception (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)." group="Kernel"/>
-  <constant variable="Kernel_SIGUSR1"      kernelSymbol="SIGUSR1"      kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for user-defined signal 1 (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."    group="Kernel"/>
-  <constant variable="Kernel_SIGSEGV"      kernelSymbol="SIGSEGV"      kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for segmentation fault (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."       group="Kernel"/>
-  <constant variable="Kernel_SIGTERM"      kernelSymbol="SIGTERM"      kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for termination (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."              group="Kernel"/>
-  <constant variable="Kernel_SIGXCPU"      kernelSymbol="SIGXCPU"      kernelHeader="signal" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for CPU time limit exceeded (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."  group="Kernel"/>
+  <constant variable="Kernel_EACCES"       kernelSymbol="EACCES"       kernelHeader="errno"                             type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for permission denied."                                                                                        group="Kernel"/>
+  <constant variable="Kernel_ELOOP"        kernelSymbol="ELOOP"        kernelHeader="errno"                             type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for loop exists in symbolic links."                                                                            group="Kernel"/>
+  <constant variable="Kernel_EMLINK"       kernelSymbol="EMLINK"       kernelHeader="errno"                             type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for too many links."                                                                                           group="Kernel"/>
+  <constant variable="Kernel_ENAMETOOLONG" kernelSymbol="ENAMETOOLONG" kernelHeader="errno"                             type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for name too long."                                                                                            group="Kernel"/>
+  <constant variable="Kernel_ENOENT"       kernelSymbol="ENOENT"       kernelHeader="errno"                             type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for non-existent directory."                                                                                   group="Kernel"/>
+  <constant variable="Kernel_ENOSPC"       kernelSymbol="ENOSPC"       kernelHeader="errno"                             type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for no space on file system."                                                                                  group="Kernel"/>
+  <constant variable="Kernel_ENOTDIR"      kernelSymbol="ENOTDIR"      kernelHeader="errno"                             type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for not a directory."                                                                                          group="Kernel"/>
+  <constant variable="Kernel_EROFS"        kernelSymbol="EROFS"        kernelHeader="errno"                             type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man3/errno.3.html"  description="Error code for read only file system."                                                                                    group="Kernel"/>
+  <constant variable="Kernel_SIGINT"       kernelSymbol="SIGINT"       kernelHeader="signal"                            type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for interrupt (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."                group="Kernel"/>
+  <constant variable="Kernel_SIGILL"       kernelSymbol="SIGILL"       kernelHeader="signal"                            type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for illegal instruction (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."      group="Kernel"/>
+  <constant variable="Kernel_SIGBUS"       kernelSymbol="SIGBUS"       kernelHeader="signal"                            type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for bus error (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."                group="Kernel"/>
+  <constant variable="Kernel_SIGFPE"       kernelSymbol="SIGFPE"       kernelHeader="signal"                            type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for floating point exception (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)." group="Kernel"/>
+  <constant variable="Kernel_SIGUSR1"      kernelSymbol="SIGUSR1"      kernelHeader="signal"                            type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for user-defined signal 1 (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."    group="Kernel"/>
+  <constant variable="Kernel_SIGSEGV"      kernelSymbol="SIGSEGV"      kernelHeader="signal"                            type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for segmentation fault (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."       group="Kernel"/>
+  <constant variable="Kernel_SIGTERM"      kernelSymbol="SIGTERM"      kernelHeader="signal"                            type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for termination (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."              group="Kernel"/>
+  <constant variable="Kernel_SIGXCPU"      kernelSymbol="SIGXCPU"      kernelHeader="signal"                            type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man7/signal.7.html" description="Signal number for CPU time limit exceeded (platform-dependent: e.g. SIGBUS and SIGUSR1 differ between Linux and macOS)."  group="Kernel"/>
+  <constant variable="Kernel_SIG_IGN"      kernelSymbol="SIG_IGN"      kernelHeader="signal" kernelSymbolPointer="true" type="integer" reference="Linux kernel man pages" referenceURL="https://man7.org/linux/man-pages/man2/signal.2.html" description="Signal handler which causes a signal to be ignored, as an integer (the form in which the Signal() intrinsic accepts it)." group="Kernel"/>
   !!]
   
-  ! Time to wait after errors under MPI.
-  integer                    :: errorWaitTime          =86400
+  ! Time to wait after errors under MPI. This is replaced by the value of the `errorWaitTime` parameter once the parameter file
+  ! has been read, so it applies only to errors before then (in parsing the parameter file, for example). It matches the default
+  ! of that parameter, so that such an error ends the run, rather than leaving every MPI process asleep.
+  integer                    :: errorWaitTime          =0
+
+  ! Count of attempts to end the run, by fatal errors and by handlers of terminating signals (SIGINT, SIGTERM, and SIGXCPU). Only
+  ! the first attempt proceeds to end the run. A terminating signal is often sent twice - GNU `timeout` signals both the process
+  ! and its process group, for example - and the second may be delivered to another thread while the first is still being
+  ! handled. A signal may also arrive while a fatal error is being reported, and two threads may report fatal errors at once. Two
+  ! threads calling `exit()` concurrently can deadlock: a library's exit-time shutdown (e.g. OpenBLAS's) may wait for one of its
+  ! own threads, which is itself blocked in `exit()` waiting for the first.
+  integer                    :: terminationEntries     =0
+  ! Set in the thread which made the first attempt to end the run.
+  logical                    :: terminationOwner       =.false.
+  !$omp threadprivate(terminationOwner)
 
   ! GSL error status.
   integer                 :: abortOnErrorGSL=0
@@ -278,6 +293,18 @@ contains
     ! error.
     call signalHandlersCall(signalNone )
     call BackTrace         (           )
+    ! If another thread is already ending the run (because of a fatal error of its own, or a terminating signal), wait for it to
+    ! do so, rather than also calling `exit()` - see the description of `terminationEntries`. (If this thread is the one ending
+    ! the run - an error raised while it handles a signal or an earlier error, for example - continue to exit.)
+    if (.not.terminationFirst()) then
+       if (.not.terminationOwner) then
+          call Flush(output_unit)
+          call Flush( error_unit)
+          do while (.true.)
+             call Sleep(1)
+          end do
+       end if
+    end if
     call Warn_Review       (           )
     call Error_Help_Message(           )
     call Flush             (output_unit)
@@ -427,34 +454,96 @@ contains
     !!{RST
     Register signal handlers.
     !!}
-    use, intrinsic :: ISO_C_Binding, only : c_funptr
+    use, intrinsic :: ISO_C_Binding, only : c_funloc          , c_funptr, c_int
     use            :: Interface_GSL, only : gslSetErrorHandler
     implicit none
-    type(c_funptr) :: standardGslErrorHandler
+    interface
+       function signalThreadStart(callback,signals,countSignals) bind(c,name='signalThreadStart')
+         !!{RST
+         Interface to the ``signalThreadStart`` function.
+         !!}
+         import c_funptr, c_int
+         integer(c_int)                              :: signalThreadStart
+         type   (c_funptr), value                    :: callback
+         integer(c_int   ), dimension(*), intent(in) :: signals
+         integer(c_int   ), value                    :: countSignals
+       end function signalThreadStart
+    end interface
+    type   (c_funptr)               :: standardGslErrorHandler
+    integer(c_int   ), dimension(3) :: signalsTerminating
 
-    call Signal(Kernel_SIGINT ,Signal_Handler_SIGINT )
-    call Signal(Kernel_SIGILL ,Signal_Handler_SIGILL )
-    call Signal(Kernel_SIGBUS ,Signal_Handler_SIGBUS )
-    call Signal(Kernel_SIGFPE ,Signal_Handler_SIGFPE )
-    call Signal(Kernel_SIGUSR1,Signal_Handler_SIGUSR1)
-    call Signal(Kernel_SIGSEGV,Signal_Handler_SIGSEGV)
-    call Signal(Kernel_SIGTERM,Signal_Handler_SIGINT )
-    call Signal(Kernel_SIGXCPU,Signal_Handler_SIGXCPU)
+    ! The terminating signals (SIGINT, SIGTERM, SIGXCPU) are handled by a dedicated thread, outside of signal context, since
+    ! their handlers write messages, allocate memory, close HDF5, and call `exit()`, none of which is safe in a signal handler:
+    ! each can deadlock if the signal interrupted a thread holding a lock which it needs (see `source/system/signal_thread.c`).
+    ! If that thread can not be started, they are handled directly, as before.
+    signalsTerminating=[Kernel_SIGINT,Kernel_SIGTERM,Kernel_SIGXCPU]
+    if (signalThreadStart(c_funloc(signalTerminatingDispatch),signalsTerminating,size(signalsTerminating,kind=c_int)) /= 0) then
+       call Signal(Kernel_SIGINT ,Signal_Handler_SIGINT )
+       call Signal(Kernel_SIGTERM,Signal_Handler_SIGINT )
+       call Signal(Kernel_SIGXCPU,Signal_Handler_SIGXCPU)
+    end if
+    call    Signal(Kernel_SIGILL ,Signal_Handler_SIGILL )
+    call    Signal(Kernel_SIGBUS ,Signal_Handler_SIGBUS )
+    call    Signal(Kernel_SIGFPE ,Signal_Handler_SIGFPE )
+    call    Signal(Kernel_SIGUSR1,Signal_Handler_SIGUSR1)
+    call    Signal(Kernel_SIGSEGV,Signal_Handler_SIGSEGV)
     !$omp critical(gslErrorHandler)
     standardGslErrorHandler=gslSetErrorHandler(errorHandlerGSL)
     !$omp end critical(gslErrorHandler)
     return
   end subroutine Error_Handler_Register
 
+  subroutine signalTerminatingDispatch(signalNumber) bind(c)
+    !!{RST
+    Call the handler for a terminating signal (``SIGINT``, ``SIGTERM``, or ``SIGXCPU``). This is called by the signal-handling
+    thread (see ``source/system/signal_thread.c``), in normal (not signal) context.
+    !!}
+    use, intrinsic :: ISO_C_Binding, only : c_int
+    implicit none
+    integer(c_int), value :: signalNumber
+
+    if (signalNumber == Kernel_SIGXCPU) then
+       call Signal_Handler_SIGXCPU()
+    else
+       call Signal_Handler_SIGINT ()
+    end if
+    return
+  end subroutine signalTerminatingDispatch
+
+  logical function terminationFirst()
+    !!{RST
+    Return true if this is the first attempt to end the run - by a fatal error, or by a handler of a terminating signal
+    (``SIGINT``, ``SIGTERM``, or ``SIGXCPU``) - and false otherwise. On the first attempt, terminating signals are ignored from
+    then on, and the calling thread is recorded as the one ending the run. If this returns false, an earlier attempt has been
+    made: a signal handler should then return at once, and a fatal error in any thread other than the one ending the run should
+    wait for the run to end - see the description of ``terminationEntries``.
+    !!}
+    implicit none
+    integer :: entries
+
+    ! An atomic update compiles to a single lock-free instruction, so is safe to use in a signal handler.
+    !$omp atomic capture
+    entries           =terminationEntries
+    terminationEntries=terminationEntries+1
+    !$omp end atomic
+    terminationFirst=entries == 0
+    if (terminationFirst) then
+       terminationOwner=.true.
+       call Signal(Kernel_SIGINT ,Kernel_SIG_IGN)
+       call Signal(Kernel_SIGTERM,Kernel_SIG_IGN)
+       call Signal(Kernel_SIGXCPU,Kernel_SIG_IGN)
+    end if
+    return
+  end function terminationFirst
+
   subroutine Signal_Handler_SIGINT()
     !!{RST
-    Handle ``SIGINT`` signals, by flushing all data and then aborting.
+    Handle ``SIGINT`` (and ``SIGTERM``) signals, by flushing all data and then aborting.
     !!}
     use   , intrinsic :: ISO_Fortran_Env   , only : error_unit        , output_unit
 #ifdef USEMPI
     use               :: MPI_F08           , only : MPI_Comm_Rank     , MPI_Comm_World
 #endif
-    !$ use            :: OMP_Lib           , only : OMP_Get_Thread_Num, OMP_In_Parallel
     use               :: Display           , only : displayBold       , displayRed     , displayReset
     use               :: System_Output     , only : stdOutIsATTY
     use               :: ISO_Varying_String, only : char
@@ -465,21 +554,19 @@ contains
     logical            :: flag
 #endif
 
+    ! Return at once if another thread is already ending the run.
+    if (.not.terminationFirst()) return
     if (stdOutIsATTY()) then
        write (error_unit,*) displayRed()//displayBold()//'Galacticus was interrupted - will try to flush data before exiting.'//displayReset()
     else
        write (error_unit,*)                              'Galacticus was interrupted - will try to flush data before exiting.'
     end if
-    !$ if (omp_in_parallel()) then
-    !$    write (error_unit,*) " => Error occurred in thread ",omp_get_thread_num()
-    !$ else
-    !$    write (error_unit,*) " => Error occurred in master thread"
-    !$ end if
+    ! No thread number or backtrace is reported: this runs in the signal-handling thread (see `Error_Handler_Register`), not in
+    ! the thread which the signal interrupted. (`SIGUSR1` gives a backtrace of a running model.)
     write (error_unit,*) " => Command line was: ",char(commandLine())
 #ifndef UNCLEANEXIT
     call closeHDF5()
 #endif
-    call BackTrace  (           )
     call Warn_Review(           )
     call Flush      (output_unit)
     call Flush      ( error_unit)
@@ -541,6 +628,22 @@ contains
     !$    write (error_unit,*) " => Error occurred in master thread"
     !$ end if
     write (error_unit,*) " => Command line was: ",char(commandLine())
+    ! If another thread is already ending the run (because of a fatal error, a terminating signal, or a crash of its own), wait
+    ! for it to do so, rather than also calling `exit()` - see the description of `terminationEntries`. (Returning is not an
+    ! option, as the instruction which caused the crash would be executed again.) If this thread is the one ending the run (a
+    ! crash while it does so, for example), continue to exit. A crash in a thread which `exit()` waits for (a library's worker
+    ! thread, for example) while another thread is ending the run could still hang, but that requires a crash during another
+    ! thread's shutdown.
+    if (.not.terminationFirst()) then
+       if (.not.terminationOwner) then
+          call BackTrace(           )
+          call Flush    (output_unit)
+          call Flush    ( error_unit)
+          do while (.true.)
+             call Sleep(1)
+          end do
+       end if
+    end if
 #ifndef UNCLEANEXIT
     call closeHDF5()
 #endif
@@ -618,6 +721,8 @@ contains
     use            :: System_Output  , only : stdOutIsATTY
     implicit none
 
+    ! Return at once if another thread is already ending the run.
+    if (.not.terminationFirst()) return
     call signalHandlersCall(24)
     if (stdOutIsATTY()) then
        write (error_unit,*) displayRed()//displayBold()//'Galacticus exceeded available CPU time - will try to flush data before exiting.'//displayReset()
@@ -710,6 +815,19 @@ contains
        !$    write (error_unit,*) " => Error occurred in master thread"
        !$ end if
        write (error_unit,*) " => Command line was: ",char(commandLine())
+       ! If another thread is already ending the run (because of a fatal error, or a terminating signal), wait for it to do so,
+       ! rather than also calling `exit()` - see the description of `terminationEntries`. (If this thread is the one ending the
+       ! run, continue to exit.)
+       if (.not.terminationFirst()) then
+          if (.not.terminationOwner) then
+             call BackTrace(           )
+             call Flush    (output_unit)
+             call Flush    ( error_unit)
+             do while (.true.)
+                call Sleep(1)
+             end do
+          end if
+       end if
 #ifndef UNCLEANEXIT
        call closeHDF5()
 #endif

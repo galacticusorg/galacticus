@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which provides various interfaces to the :term:`RecFast` code.
 !!}
@@ -102,11 +104,16 @@ contains
           call System_Command_Do(command)
        end if
        call displayMessage("compiling RecFast code....",verbosityLevelWorking)
+       ! Compile to a temporary file, and move it into place only once compilation has succeeded. The existence of the executable
+       ! is taken to mean that it has been built, so a compiler which is interrupted (by a signal sent to the whole process group,
+       ! say) while writing it directly would leave an incomplete (often empty) executable which every later run would then fail
+       ! to execute.
        escapedRecfastPath=shellEscape(recfastPath)
-       command="cd "//escapedRecfastPath//"; "//compiler(languageFortran)//" recfast.for -o recfast.exe -O3 -ffixed-form -ffixed-line-length-none"
+       command="cd "//escapedRecfastPath//"; "//compiler(languageFortran)//" recfast.for -o recfast.exe.tmp -O3 -ffixed-form -ffixed-line-length-none"
        if (static_) command=command//" -static"
-       call System_Command_Do(char(command))
-       if (.not.File_Exists(pathExe)) &
+       command=command//" && mv -f recfast.exe.tmp recfast.exe"
+       call System_Command_Do(char(command),status)
+       if (status /= 0 .or. .not.File_Exists(pathExe)) &
             & call Error_Report("failed to build RecFast code"//{introspection:location})
        call File_Unlock(fileLock)
     end if

@@ -3,12 +3,12 @@
      halo in the Benson &amp; Bower (2010) cooling model.
 
      The virial density contrast is pinned to a fixed value, so that the test does not also depend on the spherical collapse
-     solver. Each class is declared once, at the top level, so that the hot halo component, the node operator, and the cooling
+     solver. Each class is declared once, at the top level, so that the CGM component, the node operator, and the cooling
      classes share a single instance of each.
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="445c6edb4a0939dea25cffc74bcd6c4e78b9564d" time="2026-10-30T19:39:44"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <cosmologyParameters value="simple">
     <HubbleConstant  value="67.36"  />
@@ -25,18 +25,18 @@
   </virialDensityContrast>
   <darkMatterHaloScale value="virialDensityContrastDefinition"/>
 
-  <!-- Node components. Only the basic and hot halo components are needed. -->
+  <!-- Node components. Only the basic and CGM components are needed. -->
   <componentBasic   value="standard"/>
-  <componentHotHalo value="standard"/>
+  <componentCGM value="standard"/>
 
-  <!-- The hot halo. -->
-  <hotHaloMassDistribution value="betaProfile">
+  <!-- The CGM. -->
+  <circumgalacticMediumMassDistribution value="betaProfile">
     <beta value="0.666666666666666667"/>
-  </hotHaloMassDistribution>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  </circumgalacticMediumMassDistribution>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.3"/>
-  </hotHaloMassDistributionCoreRadius>
-  <hotHaloTemperatureProfile value="virial"/>
+  </circumgalacticMediumCoreRadius>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
 
   <!-- Cooling, following Benson &amp; Bower (2010). -->
   <coolingFunction value="summation">

@@ -62,22 +62,32 @@ contains
     !!{RST
     Return the truncation of the gas of a disk, given its current truncation, ``truncationGas``, and gas mass, ``massGas``, after
     a mass ``massGasArriving`` of gas (assumed to have the untruncated distribution) arrives in it, such that the untruncated mass,
-    :math:`M_\mathrm{gas}/f_\mathrm{gas}`, grows by the mass of the arriving gas.
+    :math:`M_\mathrm{gas}/f_\mathrm{gas}`, grows by the mass of the arriving gas. The new truncation is evaluated as
+    :math:`x_\mathrm{gas}-\log[(M_\mathrm{gas}+\Delta M)/(M_\mathrm{gas}+f_\mathrm{gas}\Delta M)]`, which (unlike the equivalent
+    :math:`-\log[(M_\mathrm{gas}+\Delta M)/(M_\mathrm{gas}/f_\mathrm{gas}+\Delta M)]`) remains finite when :math:`f_\mathrm{gas}`
+    underflows to zero. Gas arriving in a disk with no gas restores the untruncated distribution.
     !!}
     implicit none
     double precision, intent(in   ) :: truncationGas       , massGas       , &
          &                             massGasArriving
-    double precision                :: fractionMassRetained, massGasCurrent
+    double precision                :: fractionMassRetained, massGasCurrent, &
+         &                             truncationGasCurrent
 
     truncationGasNew=truncationGas
     if (massGasArriving <= 0.0d0) return
-    fractionMassRetained=exp(-max(0.0d0,truncationGas))
+    truncationGasCurrent=max(0.0d0,truncationGas)
+    fractionMassRetained=exp(-truncationGasCurrent)
     if (fractionMassRetained >= 1.0d0) return
     massGasCurrent  =+max(0.0d0,massGas)
-    truncationGasNew=-log(                                                        &
-         &                 +(massGasCurrent                     +massGasArriving) &
-         &                 /(massGasCurrent/fractionMassRetained+massGasArriving) &
-         &               )
+    if (massGasCurrent <= 0.0d0) then
+       truncationGasNew=0.0d0
+    else
+       truncationGasNew=+truncationGasCurrent                                         &
+            &           -log(                                                         &
+            &                +(massGasCurrent                     +massGasArriving)   &
+            &                /(massGasCurrent+fractionMassRetained*massGasArriving)   &
+            &               )
+    end if
     return
   end function Node_Component_Disk_Standard_Truncation_Gas_Arrive
 

@@ -130,7 +130,7 @@ contains
     type            (multiCounter                           ), intent(inout) , optional    :: instance
     class           (nodeComponentBlackHole                 )                , pointer     :: blackHole
     integer                                                                                :: i                                  , countBlackHoles
-    double precision                                                                       :: rateMassAccretionSpheroid          , rateMassAccretionHotHalo, &
+    double precision                                                                       :: rateMassAccretionSpheroid          , rateMassAccretionCGM, &
         &                                                                                     rateMassAccretionNuclearStarCluster
     !$GLC attributes unused :: instance
 
@@ -138,8 +138,8 @@ contains
     allocate(radiativeEfficiency(countBlackHoles,1))
     do i=1,countBlackHoles
        blackHole                => node     %blackHole(instance=i)
-       call  self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionHotHalo,rateMassAccretionNuclearStarCluster)
-       radiativeEfficiency(i,1) =  self%accretionDisks_%powerJet(blackHole,rateMassAccretionSpheroid+rateMassAccretionHotHalo+rateMassAccretionNuclearStarCluster)
+       call  self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
+       radiativeEfficiency(i,1) =  self%accretionDisks_%powerJet(blackHole,rateMassAccretionSpheroid+rateMassAccretionCGM+rateMassAccretionNuclearStarCluster)
     end do
     return
   end function jetPowerBlackHolesExtract

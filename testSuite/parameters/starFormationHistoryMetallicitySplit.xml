@@ -5,12 +5,12 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
 
   <!-- Component selection -->
   <componentBasic value="standard"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scaleFree"/>
   <componentDisk value="standard">
@@ -66,8 +66,8 @@
   <!-- Dark matter halo profile -->
   <darkMatterProfileDMO value="isothermal"/>
 
-  <!-- Hot halo model options -->
-  <hotHaloMassDistribution value="null"/>
+  <!-- CGM model options -->
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Galactic structure options -->
   <galacticStructureSolver value="fixed"/>
@@ -125,7 +125,6 @@
   <starFormationHistory value="metallicitySplit">
     <timeStep value="0.05"/>
     <timeStepFine value="0.001"/>
-    <timeStep value="0.1"/>
     <countMetallicities value="20"/>
   </starFormationHistory>
 

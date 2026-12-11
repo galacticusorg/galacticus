@@ -1,0 +1,175 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameters used by test-formationTimeDistribution.py to test the formationTimeDistribution output analysis. A small dark -->
+<!-- matter-only model, in which halo formation times are recorded by the nodeFormationTimeMassFraction node operator, and  -->
+<!-- the distribution of formation redshifts of halos at z=0 is computed by three instances of the analysis: one configured -->
+<!-- by parameters, one which reads its target (and bins) from a file in the format written by the timeFormation N-body    -->
+<!-- operator, and one which selects only halos that have always been isolated.                                            -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+
+  <!-- Component selection -->
+  <componentBasic value="standard"/>
+  <componentBlackHole value="null"/>
+  <componentDarkMatterProfile value="scaleFree"/>
+  <componentDisk value="null"/>
+  <componentCGM value="null"/>
+  <componentSatellite value="standard"/>
+  <componentSpheroid value="null"/>
+  <componentSpin value="null"/>
+
+  <!-- Cosmological parameters and options -->
+  <cosmologyFunctions value="matterLambda"/>
+  <cosmologyParameters value="simple">
+    <HubbleConstant value="70.2"/>
+    <OmegaMatter value="0.2725"/>
+    <OmegaDarkEnergy value="0.7275"/>
+    <OmegaBaryon value="0.0455"/>
+    <temperatureCMB value="2.72548"/>
+  </cosmologyParameters>
+
+  <!-- Power spectrum options -->
+  <transferFunction value="eisensteinHu1999">
+    <neutrinoNumberEffective value="3.046"/>
+    <neutrinoMassSummed value="0.000"/>
+  </transferFunction>
+  <powerSpectrumPrimordial value="powerLaw">
+    <index value="0.961"/>
+    <wavenumberReference value="1.000"/>
+    <running value="0.000"/>
+  </powerSpectrumPrimordial>
+  <powerSpectrumPrimordialTransferred value="simple"/>
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8 value="0.807"/>
+  </powerSpectrumNormalizer>
+  <cosmologicalMassVariance value="filteredPower"/>
+
+  <!-- Structure formation options -->
+  <linearGrowth value="collisionlessMatter"/>
+  <haloMassFunction value="tinker2008"/>
+  <criticalOverdensity value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+  <virialDensityContrast value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+
+  <!-- Merger tree building options -->
+  <mergerTreeConstructor value="build"/>
+  <mergerTreeBuilder value="cole2000">
+    <accretionLimit value="0.1"/>
+    <mergeProbability value="0.1"/>
+  </mergerTreeBuilder>
+  <mergerTreeBranchingProbability value="parkinsonColeHelly">
+    <G0 value="+0.57"/>
+    <gamma1 value="+0.38"/>
+    <gamma2 value="-0.01"/>
+    <accuracyFirstOrder value="+0.10"/>
+  </mergerTreeBranchingProbability>
+  <mergerTreeBuildMasses value="sampledDistributionUniform">
+    <massTreeMinimum value="1.0e11"/>
+    <massTreeMaximum value="1.0e13"/>
+    <treesPerDecade value="30"/>
+  </mergerTreeBuildMasses>
+  <mergerTreeMassResolution value="fixed">
+    <massResolution value="5.0e9"/>
+  </mergerTreeMassResolution>
+
+  <!-- Substructure hierarchy options -->
+  <mergerTreeNodeMerger value="singleLevelHierarchy"/>
+
+  <!-- Halo accretion options -->
+  <accretionHalo value="zero"/>
+
+  <!-- Dark matter halo profile -->
+  <darkMatterProfileDMO value="isothermal"/>
+
+  <!-- CGM model options -->
+  <circumgalacticMediumMassDistribution value="null"/>
+
+  <!-- Galactic structure options -->
+  <galacticStructureSolver value="fixed"/>
+
+  <!-- Node evolution and physics -->
+  <nodeOperator value="multi">
+    <!-- Cosmological epoch -->
+    <nodeOperator value="cosmicTime"/>
+    <!-- DMO evolution -->
+    <nodeOperator value="DMOInterpolate"/>
+    <!-- Dark matter profile -->
+    <nodeOperator value="darkMatterProfileInitialize"/>
+    <!-- Satellite evolution -->
+    <nodeOperator value="satelliteMergingTime"/>
+    <nodeOperator value="satelliteMassLoss"/>
+    <!-- Hierarchy levels (required by the alwaysIsolatedOnly option) -->
+    <nodeOperator value="hierarchy"/>
+    <!-- Halo formation times -->
+    <nodeOperator value="nodeFormationTimeMassFraction">
+      <fractionMassFormation value="0.5"/>
+    </nodeOperator>
+  </nodeOperator>
+
+  <!-- Numerical tolerances -->
+  <mergerTreeNodeEvolver value="standard">
+    <odeToleranceAbsolute value="0.01"/>
+    <odeToleranceRelative value="0.01"/>
+  </mergerTreeNodeEvolver>
+  <mergerTreeEvolver value="standard">
+    <fractionTimestepSatelliteMinimum value="0.75"/>
+    <timestepHostAbsolute value="1.0"/>
+    <timestepHostRelative value="0.1"/>
+  </mergerTreeEvolver>
+
+  <!-- Output options -->
+  <mergerTreeOutputter value="multi">
+    <mergerTreeOutputter value="standard">
+      <outputReferences value="false"/>
+    </mergerTreeOutputter>
+    <mergerTreeOutputter value="analyzer"/>
+  </mergerTreeOutputter>
+  <outputTimes value="list">
+    <redshifts value="0.0"/>
+  </outputTimes>
+  <nodePropertyExtractor value="multi">
+    <nodePropertyExtractor value="nodeIndices"/>
+    <nodePropertyExtractor value="nodeFormationTime"/>
+  </nodePropertyExtractor>
+
+  <!-- Analyses -->
+  <outputAnalysis value="multi">
+    <!-- Configured by parameters, with formation redshift bins matching those of the file below. -->
+    <outputAnalysis value="formationTimeDistribution">
+      <label                           value="Parameters"                                                 />
+      <comment                         value="Formation redshifts of halos at z=0 (bins from parameters)"/>
+      <redshiftParent                  value="0.0"                                                        />
+      <massParentMinimum               value="5.0e10"                                                     />
+      <massParentMaximum               value="2.0e13"                                                     />
+      <redshiftFormationMinimum        value="0.05"                                                       />
+      <redshiftFormationMaximum        value="1.45"                                                       />
+      <countRedshiftFormation          value="15"                                                         />
+      <virialDensityContrastDefinition value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"                  />
+    </outputAnalysis>
+    <!-- Configured from a file in the format written by the timeFormation N-body operator (written by the test script). -->
+    <outputAnalysis value="formationTimeDistribution">
+      <label                           value="File"                                                       />
+      <comment                         value="Formation redshifts of halos at z=0 (bins from file)"      />
+      <targetLabel                     value="Synthetic target"                                           />
+      <fileName                        value="testSuite/outputs/formationTimeDistributionTarget.hdf5"    />
+      <indexParent                     value="0"                                                          />
+      <virialDensityContrastDefinition value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"                  />
+    </outputAnalysis>
+    <!-- Only halos which have always been isolated. -->
+    <outputAnalysis value="formationTimeDistribution">
+      <label                           value="AlwaysIsolated"                                             />
+      <comment                         value="Formation redshifts of always-isolated halos at z=0"       />
+      <redshiftParent                  value="0.0"                                                        />
+      <massParentMinimum               value="5.0e10"                                                     />
+      <massParentMaximum               value="2.0e13"                                                     />
+      <redshiftFormationMinimum        value="0.05"                                                       />
+      <redshiftFormationMaximum        value="1.45"                                                       />
+      <countRedshiftFormation          value="15"                                                         />
+      <alwaysIsolatedOnly              value="true"                                                       />
+      <virialDensityContrastDefinition value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"                  />
+    </outputAnalysis>
+  </outputAnalysis>
+
+  <!-- Output file -->
+  <outputFileName value="testSuite/outputs/formationTimeDistribution.hdf5"/>
+
+</parameters>

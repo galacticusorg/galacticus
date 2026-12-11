@@ -21,7 +21,7 @@
   Implementation of an "equilibrium" solver for galactic structure.
   !!}
 
-  !+    Contributions to this file made by: Andrew Robertson, Codex.
+  !+    Contributions to this file made by: Andrew Robertson, Codex, Claude.
 
   use :: Galactic_Structure_Equilibrium_Iteration, only : equilibriumIterationState
   use :: Dark_Matter_Profiles_DMO                , only : darkMatterProfileDMOClass
@@ -62,12 +62,13 @@
 
   ! Module-scope variables used to communicate current state of radius solver.
   type            (equilibriumIterationState)                            :: iterationState
-  integer                                                                :: countComponentsActive        , countIterations
+  integer                                                                :: countComponentsActive        , countIterations, &
+       &                                                                    countComponentsFitted
   double precision                                                       :: fitMeasure
   type            (treeNode                 ), pointer                   :: node_
   double precision                           , allocatable, dimension(:) :: radiusStored                , velocityStored
   logical                                                                :: revertStructure     =.false.
-  !$omp threadprivate(iterationState,countIterations,countComponentsActive,fitMeasure,node_,radiusStored,velocityStored,revertStructure)
+  !$omp threadprivate(iterationState,countIterations,countComponentsActive,countComponentsFitted,fitMeasure,node_,radiusStored,velocityStored,revertStructure)
 
 contains
 
@@ -248,6 +249,7 @@ contains
        do while (countIterations <= 1 .or. ( fitMeasure > self%solutionTolerance .and. countIterations < self%countIterationsMaximum ) )
           countIterations      =countIterations+1
           countComponentsActive=0
+          countComponentsFitted=0
           if (countIterations > 1) fitMeasure=0.0d0
           radiusSolve_ => radiusSolve
           call radiusSolverTasks(node,specificAngularMomentumRequired,radiusSolve_)
@@ -255,6 +257,11 @@ contains
           if (countComponentsActive == 0) then
              fitMeasure=0.0d0
              exit
+          else if (countIterations > 1) then
+             ! Normalize the fit measure by the number of components which contributed to it. Components with no specific angular
+             ! momentum are not solved for, and contribute nothing to the fit measure, so must not dilute it. If no component
+             ! contributed, the fit measure remains zero.
+             if (countComponentsFitted > 0) fitMeasure=fitMeasure/dble(countComponentsFitted)
           else
              ! Normalize the fit measure by the number of active components.
              fitMeasure=fitMeasure/dble(countComponentsActive)
@@ -403,7 +410,8 @@ contains
          endif
          ! Correct an oscillating proposal and require both the equilibrium residual and the accepted step to be small.
          call iterationState%update(countIterations,countComponentsActive,radius,radiusNew,radiusFitContribution)
-         fitMeasure=fitMeasure+radiusFitContribution
+         fitMeasure           =fitMeasure           +radiusFitContribution
+         countComponentsFitted=countComponentsFitted+1
          ! Set radius to new radius.
          radius=radiusNew
          ! Catch unphysical states.

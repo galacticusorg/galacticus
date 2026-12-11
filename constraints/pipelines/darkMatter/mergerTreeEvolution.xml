@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <parameters>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <formatVersion>2</formatVersion>
   <version>0.9.4</version>
 
@@ -60,13 +60,13 @@
   <componentBlackHole          value="null"     />
   <componentDarkMatterProfile  value="scaleFree"/>
   <componentDisk               value="null"     />
-  <componentHotHalo            value="null"     />
+  <componentCGM value="null"/>
   <componentSatellite          value="null"     />
   <componentSpheroid           value="null"     />
   <componentSpin               value="null"     />
 
   <!-- Nullify irrelevant classes -->
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Substructure hierarchy options -->
   <mergerTreeNodeMerger value="singleLevelHierarchy"/>
