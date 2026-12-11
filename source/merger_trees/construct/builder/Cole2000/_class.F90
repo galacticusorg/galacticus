@@ -348,8 +348,7 @@ contains
     Destructor for the :galacticus-class:`mergerTreeBuilderCole2000` merger tree builder class.
     !!}
     implicit none
-    type   (mergerTreeBuilderCole2000), intent(inout) :: self
-    integer                                           :: i
+    type(mergerTreeBuilderCole2000), intent(inout) :: self
     
     !![
     <objectDestructor name="self%mergerTreeBranchingProbability_"/>
@@ -359,7 +358,20 @@ contains
     <objectDestructor name="self%cosmologicalMassVariance_"      />
     <objectDestructor name="self%mergerTreeBuildController_"     />
     !!]
-    if (self%workersInitialized) then
+    call cole2000WorkersDestroy(self)
+    return
+  end subroutine cole2000Destructor
+
+  subroutine cole2000WorkersDestroy(self)
+    !!{RST
+    Destroy the per-worker copies of objects used in building trees, if any exist, so that they will be created afresh when
+    next needed.
+    !!}
+    implicit none
+    class  (mergerTreeBuilderCole2000), intent(inout) :: self
+    integer                                           :: i
+
+    if (allocated(self%workers)) then
        do i=lbound(self%workers,dim=1),ubound(self%workers,dim=1)
           !![
 	  <objectDestructor name="self%workers(i)%cosmologyFunctions_"          />
@@ -369,9 +381,11 @@ contains
 	  <objectDestructor name="self%workers(i)%branchingIntervalDistribution"/>
           !!]
        end do
+       deallocate(self%workers)
     end if
+    self%workersInitialized=.false.
     return
-  end subroutine cole2000Destructor
+  end subroutine cole2000WorkersDestroy
 
   subroutine cole2000Build(self,tree)
     !!{RST
@@ -1161,6 +1175,8 @@ contains
     integer                                           :: boundLower      , boundUpper, &
          &                                               i
 
+    ! Destroy any existing workers - those to be restored (if any) are created afresh below.
+    call cole2000WorkersDestroy(self)
     call self%stateRestore_(stateFile,gslStateFile,stateOperationID)
     if (self%workersInitialized) then
        read (stateFile) boundLower,boundUpper
