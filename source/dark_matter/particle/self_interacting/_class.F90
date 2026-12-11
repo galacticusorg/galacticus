@@ -28,7 +28,7 @@ Implements a ``selfInteracting`` dark matter particle class.
   !![
   <darkMatterParticle name="darkMatterParticleSelfInteractingDarkMatter" abstract="yes" docformat="rst">
     <description>
-    Provides a self-interacting dark matter particle candidate in which dark matter undergoes elastic scattering, modifying halo density profiles on small scales. The elastic self-interaction cross section per unit mass in units of cm\ :math:`^2` g\ :math:`^{-1}` is set by ``[crossSectionSelfInteraction]``.
+    Provides a self-interacting dark matter particle candidate in which dark matter undergoes elastic scattering, modifying halo density profiles on small scales. The elastic self-interaction cross section per unit mass, in units of cm\ :math:`^2` g\ :math:`^{-1}`, is set by the concrete subclass.
     </description>
   </darkMatterParticle>
   !!]
@@ -44,7 +44,7 @@ Implements a ``selfInteracting`` dark matter particle class.
      !![
      <methods docformat="rst">
        <method method="crossSectionSelfInteraction"                 description="Return the self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                                                           />
-       <method method="crossSectionSelfInteractionDifferential"     description="Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\Omega`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}` ster\ :math:`^{-1}`."                       />
+       <method method="crossSectionSelfInteractionDifferential"     description="Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}` rad\ :math:`^{-1}`."                        />
        <method method="crossSectionSelfInteractionDifferentialCos"  description="Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\cos\theta`, of the dark matter particle as a function of :math:`\cos\theta`, in units of cm\ :math:`^2` g\ :math:`^{-1}`."/>
        <method method="crossSectionSelfInteractionMomentumTransfer" description="Return the momentum transfer self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                                         />
        <method method="crossSectionSelfInteractionViscosity"        description="Return the viscosity self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                                                 />
@@ -75,7 +75,7 @@ Implements a ``selfInteracting`` dark matter particle class.
   abstract interface
      double precision function crossSectionSelfInteractionDifferentialTemplate(self,theta,velocityRelative)
        !!{RST
-       Interface for differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, in units of cm\ :math:`^2` g\ :math:`^{-1}` ster\ :math:`^{-1}`, of a self-interacting dark matter particle.
+       Interface for differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, in units of cm\ :math:`^2` g\ :math:`^{-1}` rad\ :math:`^{-1}`, of a self-interacting dark matter particle. Its integral over :math:`\theta \in [0,\pi]` is the total cross section, :math:`\sigma`.
        !!}
        import darkMatterParticleSelfInteractingDarkMatter
        class (darkMatterParticleSelfInteractingDarkMatter), intent(inout) :: self
