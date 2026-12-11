@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which provides a hot halo temperature profile class.
+Contains a module which provides a CGM temperature profile class.
 !!}
 
 module Circumgalactic_Medium_Temperature_Profiles
   !!{RST
-  Provides a hot halo temperature profile class.
+  Provides a CGM temperature profile class.
   !!}
   use :: Galacticus_Nodes  , only : treeNode
   use :: Mass_Distributions, only : kinematicsDistributionClass
@@ -39,7 +39,7 @@ module Circumgalactic_Medium_Temperature_Profiles
    <default>virial</default>
    <method name="get" >
     <description>
-    Return the temperature distribution of the hot halo.
+    Return the temperature distribution of the CGM.
     </description>
     <type>class(kinematicsDistributionClass)</type>
     <pass>yes</pass>

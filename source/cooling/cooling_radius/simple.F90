@@ -38,7 +38,7 @@
    determined consistently based on the slope of the density profile, the density dependence of the cooling function and the rate
    at which the time available for cooling is increasing. This method assumes that the cooling time is a monotonic function of
    radius: if the cooling time decreases with radius at the cooling radius, the cooling radius would shrink as the time available
-   for cooling increases, and an error is reported. The hot halo mass distribution must provide a kinematics distribution, from
+   for cooling increases, and an error is reported. The CGM mass distribution must provide a kinematics distribution, from
    which the temperature of the gas is found.
    </description>
   </coolingRadius>
@@ -174,7 +174,7 @@ contains
     use :: Mass_Distributions        , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
     use :: Error                     , only : Error_Report
-    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (coolingRadiusSimple        ), intent(inout)           :: self
     type            (treeNode                   ), intent(inout)           :: node
@@ -218,13 +218,13 @@ contains
           end if
           ! Get density and temperature  at the cooling radius, plus their gradients.
           coordinates             =  [coolingRadius,0.0d0,0.0d0]
-          massDistribution_       => node                   %massDistribution              (componentTypeCGM,massTypeGaseous)
-          kinematicsDistribution_ => massDistribution_      %kinematicsDistribution        (                                )
-          if (.not.associated(kinematicsDistribution_)) call Error_Report('the hot halo mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
-          density                 =  massDistribution_      %density                       (coordinates                     )
-          temperature             =  kinematicsDistribution_%temperature                   (coordinates                     )
-          densityLogSlope         =  massDistribution_      %densityGradientRadial         (coordinates,logarithmic=.true.  )
-          temperatureLogSlope     =  kinematicsDistribution_%temperatureGradientLogarithmic(coordinates                     )
+          massDistribution_       => node                   %massDistribution              (componentTypeCGMHot,massTypeGaseous)
+          kinematicsDistribution_ => massDistribution_      %kinematicsDistribution        (                                   )
+          if (.not.associated(kinematicsDistribution_)) call Error_Report('the CGM mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
+          density                 =  massDistribution_      %density                       (coordinates                        )
+          temperature             =  kinematicsDistribution_%temperature                   (coordinates                        )
+          densityLogSlope         =  massDistribution_      %densityGradientRadial         (coordinates,logarithmic=.true.     )
+          temperatureLogSlope     =  kinematicsDistribution_%temperatureGradientLogarithmic(coordinates                        )
           !![
 	  <objectDestructor name="massDistribution_"      />
 	  <objectDestructor name="kinematicsDistribution_"/>
@@ -326,8 +326,8 @@ contains
        ! Set module-scope pointers.
        self_ => self
        node_ => node
-       ! Check if cooling time at hot halo outer radius is reached. The time available for cooling can be limited to the cooling time at
-       ! the outer radius once the entire hot halo is able to cool (see the "coolingEnergyRadiated" node operator), so the two are
+       ! Check if cooling time at CGM outer radius is reached. The time available for cooling can be limited to the cooling time at
+       ! the outer radius once the entire CGM is able to cool (see the "coolingEnergyRadiated" node operator), so the two are
        ! then equal up to rounding errors. Therefore, any difference within the tolerance of the root finder is treated as the outer
        ! radius having been reached. Otherwise, if the cooling time is independent of radius (as it is when Compton cooling
        ! dominates), the root function would be zero (up to rounding errors) at all radii, and a cooling radius of zero could be
@@ -364,7 +364,7 @@ contains
     use :: Mass_Distributions        , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates               , only : coordinateSpherical  , assignment(=)
     use :: Error                     , only : Error_Report
-    use :: Galactic_Structure_Options, only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     double precision                             , intent(in   ) :: radius
     double precision                                             :: coolingTime            , density, &
@@ -377,11 +377,11 @@ contains
    
     ! Compute density, temperature and abundances.
     coordinates             =   [radius,0.0d0,0.0d0]
-    massDistribution_       =>  node_                  %massDistribution      (componentTypeCGM,massTypeGaseous)
-    kinematicsDistribution_ =>  massDistribution_      %kinematicsDistribution(                                )
-    if (.not.associated(kinematicsDistribution_)) call Error_Report('the hot halo mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
-    density                 =   massDistribution_      %density               (coordinates                     )
-    temperature             =   kinematicsDistribution_%temperature           (coordinates                     )
+    massDistribution_       =>  node_                  %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+    kinematicsDistribution_ =>  massDistribution_      %kinematicsDistribution(                                   )
+    if (.not.associated(kinematicsDistribution_)) call Error_Report('the CGM mass distribution has no kinematics distribution, so its temperature is unknown'//{introspection:location})
+    density                 =   massDistribution_      %density               (coordinates                        )
+    temperature             =   kinematicsDistribution_%temperature           (coordinates                        )
     !![
     <objectDestructor name="massDistribution_"      />
     <objectDestructor name="kinematicsDistribution_"/>

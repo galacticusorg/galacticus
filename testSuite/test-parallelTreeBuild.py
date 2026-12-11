@@ -69,3 +69,28 @@ if countDuplicates > 0:
     print(f"FAILED: parallel tree build gave {countDuplicates} duplicate node indices among {nodeCount.sum()} nodes")
 else:
     print(f"SUCCESS: parallel tree build gave unique node indices for all {nodeCount.sum()} nodes")
+
+# Check that a state stored by the parallel builder can be restored when more threads are in use than when it was stored. The
+# builder keeps a copy of some objects for each thread, which are stored with the state, so these must be created afresh for the
+# larger number of threads.
+subprocess.run("rm -f outputs/parallelTreeBuildState*", shell=True)
+status = subprocess.run("export OMP_NUM_THREADS=2; cd ..; ./Galacticus.exe testSuite/parameters/parallelTreeBuildStateStore.xml", shell=True)
+if status.returncode != 0:
+    print("FAILED: failed to run parallel model for state store")
+    sys.exit(0)
+status = subprocess.run("export OMP_NUM_THREADS=4; cd ..; ./Galacticus.exe testSuite/parameters/parallelTreeBuildStateRetrieve.xml", shell=True)
+if status.returncode != 0:
+    print("FAILED: failed to restore the state of a parallel model with more threads than when it was stored")
+else:
+    print("SUCCESS: restored the state of a parallel model with more threads than when it was stored")
+
+# Check that the stored state of a GSL random number generator is refused if the type of generator has changed. The default type
+# ("mt19937") and "mt19937_1999" have states of the same size, so are distinguished only by name.
+status = subprocess.run(
+    "export OMP_NUM_THREADS=2 GSL_RNG_TYPE=mt19937_1999; cd ..; ./Galacticus.exe testSuite/parameters/parallelTreeBuildStateRetrieve.xml",
+    shell=True, capture_output=True, text=True
+)
+if status.returncode != 0 and "the stored state of the GSL random number generator is for type" in status.stdout+status.stderr:
+    print("SUCCESS: state of a GSL random number generator of a different type was refused")
+else:
+    print("FAILED: state of a GSL random number generator of a different type was not refused")

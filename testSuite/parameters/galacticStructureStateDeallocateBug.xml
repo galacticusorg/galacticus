@@ -7,7 +7,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
 
   <!-- Component selection -->
@@ -242,9 +242,9 @@
   </coolingTimeAvailable>
   <circumgalacticMediumHeating value="AGNFeedback"/>
   
-  <!-- Hot halo ram pressure stripping options -->
+  <!-- CGM ram pressure stripping options -->
   <circumgalacticMediumRamPressureStripping value="font2008"/>
-  <circumgalacticMediumRamPressureForce value="font2008"/>
+  <circumgalacticMediumRamPressureForce     value="font2008"/>
   <circumgalacticMediumRamPressureTimescale value="acceleration"/>
   <satelliteTidalField value="sphericalSymmetry"/>
   <satelliteTidalStripping value="zentner2005"/>
@@ -304,7 +304,7 @@
   <!-- Black hole options -->
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="  5.0"/>
-    <bondiHoyleAccretionEnhancementHotHalo  value="  6.0"/>
+    <bondiHoyleAccretionEnhancementCGM      value="  6.0"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
     <bondiHoyleAccretionHotModeOnly         value="true"/>
   </blackHoleAccretionRate>

@@ -768,9 +768,9 @@ contains
       ! be 1 for a photon-counting detector such as a CCD, or proportional to the photon energy for a bolometer/calorimeter type
       ! detector).
       wavelengthRedshifted=wavelength/(1.0d0+redshift_)
-      integrandFilteredLuminosity=+filterResponse_                        %interpolate(wavelength                             ) &
-           &                      *stellarPopulationSpectra__             %luminosity (abundances_  ,age_,wavelengthRedshifted) &
-           &                      *stellarPopulationSpectraPostprocessor__%multiplier (wavelengthRedshifted,age_,redshift_    ) &
+      integrandFilteredLuminosity=+filterResponse_                        %interpolate(wavelength                                                   ) &
+           &                      *stellarPopulationSpectra__             %luminosity (abundances_         ,age_,wavelengthRedshifted               ) &
+           &                      *stellarPopulationSpectraPostprocessor__%multiplier (wavelengthRedshifted,age_,abundances_%metallicity(),redshift_) &
            &                      /                                                    wavelength
       return
     end function integrandFilteredLuminosity

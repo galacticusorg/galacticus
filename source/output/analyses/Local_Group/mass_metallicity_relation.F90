@@ -24,7 +24,9 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupMassMetallicityRelation" docformat="rst">
    <description>
-   Computes the stellar mass--gas-phase metallicity relation for Local Group satellite galaxies, comparing model predictions against observed data with stellar mass and metallicity random/systematic error polynomial coefficients, binomial covariance parameters, and position-type selection.
+   Computes the stellar mass--stellar metallicity ([Fe/H]) relation for Local Group satellite galaxies, comparing model
+   predictions against observed data with stellar mass and metallicity random/systematic error polynomial coefficients, binomial
+   covariance parameters, and position-type selection.
    </description>
   </outputAnalysis>
   !!]
@@ -98,7 +100,7 @@ contains
       <variable>randomErrorMaximum</variable>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      The minimum random error for stellar masses.
+      The maximum random error for stellar masses.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">

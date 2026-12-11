@@ -68,11 +68,11 @@ Required
    make check
    make install
 
-* zlib `v1.3.1 <https://zlib.net/zlib-1.3.2.tar.gz>`_
+* zlib `v1.3.2 <https://zlib.net/fossils/zlib-1.3.2.tar.gz>`_
 
 .. code-block:: bash
 
-   wget https://zlib.net/zlib-1.3.2.tar.gz
+   wget https://zlib.net/fossils/zlib-1.3.2.tar.gz
    tar -vxzf zlib-1.3.2.tar.gz
    cd zlib-1.3.2
    ./configure --prefix=$INSTALL_PATH

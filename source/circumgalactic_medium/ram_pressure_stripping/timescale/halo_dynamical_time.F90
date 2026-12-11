@@ -18,7 +18,8 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
   !!{RST
-  Implements a class for the timescale of ram pressure stripping of hot halos in which the timescale is equal to the halo dynamical timescale.
+  Implements a class for the timescale of ram pressure stripping of the CGM in which the timescale is equal to the halo dynamical
+  timescale.
   !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
@@ -26,13 +27,13 @@
   !![
   <circumgalacticMediumRamPressureTimescale name="circumgalacticMediumRamPressureTimescaleHaloDynamicalTime" docformat="rst">
    <description>
-   A hot halo ram pressure timescale class in which the timescale is equal to the halo dynamical time of the associated halo.
+   A CGM ram pressure timescale class in which the timescale is equal to the halo dynamical time of the associated halo.
    </description>
   </circumgalacticMediumRamPressureTimescale>
   !!]
   type, extends(circumgalacticMediumRamPressureTimescaleClass) :: circumgalacticMediumRamPressureTimescaleHaloDynamicalTime
      !!{RST
-     Implementation of a hot halo ram pressure timescale class in which the timescale is equal to the halo dynamical time.
+     Implementation of a CGM ram pressure timescale class in which the timescale is equal to the halo dynamical time.
      !!}
      private
      class(darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
@@ -43,7 +44,8 @@
 
   interface circumgalacticMediumRamPressureTimescaleHaloDynamicalTime
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale
+     class.
      !!}
      module procedure haloDynamicalTimeConstructorParameters
      module procedure haloDynamicalTimeConstructorInternal
@@ -53,7 +55,8 @@ contains
 
   function haloDynamicalTimeConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale
+    class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -75,7 +78,8 @@ contains
 
   function haloDynamicalTimeConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure
+    timescale class.
     !!}
     implicit none
     type (circumgalacticMediumRamPressureTimescaleHaloDynamicalTime)                        :: self
@@ -89,7 +93,8 @@ contains
 
   subroutine haloDynamicalTimeDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` hot halo ram pressure timescale class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureTimescaleHaloDynamicalTime` CGM ram pressure timescale
+    class.
     !!}
     implicit none
     type(circumgalacticMediumRamPressureTimescaleHaloDynamicalTime), intent(inout) :: self
@@ -102,7 +107,7 @@ contains
 
   double precision function haloDynamicalTimeTimescale(self,node)
     !!{RST
-    Return a ram pressure timescale due to the hot halo assuming that it equals the halo dynamical time.
+    Return a ram pressure timescale due to the CGM assuming that it equals the halo dynamical time.
     !!}
     implicit none
     class(circumgalacticMediumRamPressureTimescaleHaloDynamicalTime), intent(inout) :: self

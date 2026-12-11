@@ -175,7 +175,7 @@ contains
     rateMassOutflowTotal=+rateMassOutflowEjected  &
          &               +rateMassOutflowExpelled
     if (rateMassOutflowTotal > 0.0d0) then
-       ! Find the fraction of material which outflows to the hot halo.
+       ! Find the fraction of material which outflows to the CGM.
        fractionEjected=+rateMassOutflowEjected &
             &          /rateMassOutflowTotal
        ! Get the total mass of the disk.

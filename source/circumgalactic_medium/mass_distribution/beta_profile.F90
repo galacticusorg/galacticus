@@ -20,7 +20,7 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-An implementation of the hot halo mass distribution class for :math:`\beta`-profile distributions.
+An implementation of the CGM mass distribution class for :math:`\beta`-profile distributions.
 !!}
 
   use :: Circumgalactic_Medium_Mass_Distributions_Core_Radii, only : circumgalacticMediumCoreRadiusClass
@@ -30,15 +30,16 @@ An implementation of the hot halo mass distribution class for :math:`\beta`-prof
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionBetaProfile" docformat="rst">
    <description>
-   A hot halo mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the hot halo. Specifically,
+   A CGM mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the
+   CGM. Specifically,
 
    .. math::
 
-      \rho_\mathrm{hot halo}(r) \propto \left[ 1 + (r/r_\mathrm{core})^2 \right]^{-3\beta/2},
+      \rho_\mathrm{CGM}(r) \propto \left[ 1 + (r/r_\mathrm{core})^2 \right]^{-3\beta/2},
 
    where the core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
    :galacticus-class:`circumgalacticMediumCoreRadius`). The value of :math:`\beta` is specified by the ``[beta]`` parameter. The
-   profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo,
+   profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the CGM,
    :math:`r_\mathrm{hot, outer}`.
    </description>
    <deepCopy>
@@ -52,7 +53,7 @@ An implementation of the hot halo mass distribution class for :math:`\beta`-prof
   !!]
   type, extends(circumgalacticMediumMassDistributionClass) :: circumgalacticMediumMassDistributionBetaProfile
      !!{RST
-     A :math:`\beta`-profile implementation of the hot halo mass distribution class.
+     A :math:`\beta`-profile implementation of the CGM mass distribution class.
      !!}
      private
      double precision                                                   :: beta
@@ -65,7 +66,7 @@ An implementation of the hot halo mass distribution class for :math:`\beta`-prof
 
   interface circumgalacticMediumMassDistributionBetaProfile
      !!{RST
-     Constructors for the :math:`\beta`-profile hot halo mass distribution class.
+     Constructors for the :math:`\beta`-profile CGM mass distribution class.
      !!}
      module procedure betaProfileConstructorParameters
      module procedure betaProfileConstructorInternal
@@ -75,7 +76,7 @@ contains
 
   function betaProfileConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` hot halo mass distribution class which
+    Constructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` CGM mass distribution class which
     takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
@@ -103,7 +104,7 @@ contains
       <name>beta</name>
       <defaultValue>2.0d0/3.0d0</defaultValue>
       <description>
-      The value of :math:`\beta` in :math:`\beta`-profile hot halo mass distributions.
+      The value of :math:`\beta` in :math:`\beta`-profile CGM mass distributions.
       </description>
       <source>parameters</source>
       <minimum inclusive="false">0.0</minimum>
@@ -120,7 +121,7 @@ contains
 
   function betaProfileConstructorInternal(beta,circumgalacticMediumCoreRadius_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` hot halo mass distribution class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` CGM mass distribution class.
     !!}
     implicit none
     type            (circumgalacticMediumMassDistributionBetaProfile)                        :: self
@@ -135,7 +136,7 @@ contains
 
   subroutine betaProfileDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` hot halo mass distribution class.
+    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionBetaProfile` CGM mass distribution class.
     !!}
     implicit none
     type(circumgalacticMediumMassDistributionBetaProfile), intent(inout) :: self
@@ -150,10 +151,10 @@ contains
 
   function betaProfileGet(self,node,weightBy,weightIndex,untruncated) result(massDistribution_)
     !!{RST
-    Return the :math:`\beta`-profile hot halo mass distribution for the given ``node``.
+    Return the :math:`\beta`-profile CGM mass distribution for the given ``node``.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGM, treeNode
-    use :: Galactic_Structure_Options, only : componentTypeCGM, massTypeGaseous, weightByMass
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot, massTypeGaseous, weightByMass
     implicit none
     class           (massDistributionClass                          ), pointer                 :: massDistribution_
     class           (circumgalacticMediumMassDistributionBetaProfile), intent(inout)           :: self
@@ -175,12 +176,12 @@ contains
     massDistribution_ => null()
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
-    ! Get properties of the hot halo.
+    ! Get properties of the CGM.
     radiusScale =  self%circumgalacticMediumCoreRadius_%radius     (node)
     CGM         => node                                %CGM        (    )
     radiusOuter =  CGM                                 %outerRadius(    )
     mass        =  CGM                                 %mass       (    )
-    ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
+    ! For an untruncated profile only the shape is required, so normalize an empty CGM to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
     if (radiusOuter <= 0.0d0 .or. mass <= 0.0d0) return
@@ -212,7 +213,7 @@ contains
                 &amp;                     mass                 =     mass            , &amp;
                 &amp;                     radiusOuter          =     radiusOuter     , &amp;
                 &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
-                &amp;                     componentType        =     componentTypeCGM, &amp;
+                &amp;                     componentType        =     componentTypeCGMHot, &amp;
                 &amp;                     massType             =     massTypeGaseous   &amp;
                 &amp;                    )
 	    </constructor>

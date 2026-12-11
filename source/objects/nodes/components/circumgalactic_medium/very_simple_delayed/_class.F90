@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which implements an extension to the very simple hot halo node component by including an outflowed reservoir with delayed reincorporation.
+Contains a module which implements an extension to the very simple CGM node component by including an outflowed reservoir with delayed reincorporation.
 !!}
 
 module Node_Component_CGM_VS_Delayed
   !!{RST
-  Implements an extension to the very simple hot halo node component by including an outflowed reservoir with delayed reincorporation.
+  Implements an extension to the very simple CGM node component by including an outflowed reservoir with delayed reincorporation.
   !!}
   implicit none
   private
@@ -34,7 +34,9 @@ module Node_Component_CGM_VS_Delayed
    <class>CGM</class>
    <name>verySimpleDelayed</name>
    <description>
-   Extends the ``verySimple`` hot halo by adding a reservoir of outflowed gas, from which the hot halo is gradually replenished. Outflows are directed into this reservoir rather than directly into the hot phase, delaying their return and thereby suppressing star formation in low mass halos.
+   Extends the ``verySimple`` CGM by adding a reservoir of outflowed gas, from which the hot phase of the CGM is gradually
+   replenished. Outflows are directed into this reservoir rather than directly into the hot phase, delaying their return and
+   thereby suppressing star formation in low mass halos.
    </description>
    <extends>
     <class>CGM</class>
@@ -47,14 +49,14 @@ module Node_Component_CGM_VS_Delayed
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of outflowed gas in the CGM."/>
     </property>
     <property>
       <name>outflowedAbundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the outflowed phase of the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the outflowed phase of the CGM."/>
     </property>
    </properties>
    <bindings>
@@ -74,7 +76,7 @@ contains
   !!]
   subroutine Node_Component_CGM_VS_Delayed_Initialize(parameters)
     !!{RST
-    Initializes the very simple hot halo component module.
+    Initializes the very simple CGM component module.
     !!}
     use :: Galacticus_Nodes, only : defaultCGMComponent, nodeComponentCGMVerySimpleDelayed
     use :: Input_Parameters, only : inputParameter     , inputParameters
@@ -85,7 +87,7 @@ contains
 
     !$omp critical (Node_Component_CGM_Very_Simple_Delayed_Initialize)
     if (defaultCGMComponent%verySimpleDelayedIsActive()) then
-       ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
+       ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the CGM.
        call CGM%      outflowingMassRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate      )
        call CGM%outflowingAbundancesRateFunction(Node_Component_CGM_VS_Delayed_Outflowing_Abundances_Rate)
        ! Find our parameters.
@@ -96,7 +98,8 @@ contains
          <name>scaleRelativeMass</name>
          <defaultValue>1.0d-2</defaultValue>
          <description>
-         The mass scale, relative to the total mass of the node, below which calculations in the delayed very simple hot halo component are allowed to become inaccurate.
+         The mass scale, relative to the total mass of the node, below which calculations in the delayed very simple CGM component
+         are allowed to become inaccurate.
          </description>
          <source>subParameters</source>
        </inputParameter>
@@ -108,7 +111,7 @@ contains
 
   subroutine Node_Component_CGM_VS_Delayed_Outflowing_Mass_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
-    Accept outflowing gas from a galaxy and deposit it into very simple hot halo.
+    Accept outflowing gas from a galaxy and deposit it into very simple CGM.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
@@ -125,7 +128,7 @@ contains
 
   subroutine Node_Component_CGM_VS_Delayed_Outflowing_Abundances_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
-    Accept outflowing gas abundances from a galaxy and deposit them into very simple hot halo.
+    Accept outflowing gas abundances from a galaxy and deposit them into very simple CGM.
     !!}
     use :: Abundances_Structure, only : abundances
     use :: Galacticus_Nodes    , only : nodeComponentCGM
@@ -159,7 +162,7 @@ contains
 
     ! Check if we are the default method.
     if (.not.defaultCGMComponent%verySimpleDelayedIsActive()) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Ensure that it is of our class.
     select type (CGM)

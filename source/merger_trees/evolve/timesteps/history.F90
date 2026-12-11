@@ -64,10 +64,10 @@ Implements a merger tree evolution timestepping class which limits the step the 
       Volume averaged stellar mass density in spheroids (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
    ``densityColdGas``
-      Volume averaged mass density of gas outside of the hot halo (i.e. in galaxies) (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
+      Volume averaged mass density of gas outside of the CGM (i.e. in galaxies) (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
    ``densityHotHaloGas``
-      Volume averaged hot halo gas mass density (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
+      Volume averaged CGM gas mass density (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
 
    ``densityNode``
       Volume averaged mass density of isolated (i.e. non-satellite) halos (in :math:`\mathrm{M}_\odot/`\ Mpc\ :math:`^3`).
@@ -300,7 +300,7 @@ contains
     !!{RST
     Store various properties in global arrays.
     !!}
-    use            :: Galactic_Structure_Options, only : componentTypeDisk    , componentTypeCGM  , componentTypeSpheroid, massTypeGaseous      , &
+    use            :: Galactic_Structure_Options, only : componentTypeDisk    , componentTypeCGMHot, componentTypeSpheroid, massTypeGaseous      , &
           &                                              massTypeStellar
     use            :: Error                     , only : Error_Report
     use            :: Galacticus_Nodes          , only : mergerTree           , nodeComponentBasic, nodeComponentDisk    , nodeComponentSpheroid, &
@@ -317,7 +317,7 @@ contains
     class           (nodeComponentBasic           )               , pointer :: basic
     class           (nodeComponentDisk            )               , pointer :: disk
     class           (nodeComponentSpheroid        )               , pointer :: spheroid
-    class           (massDistributionClass        )               , pointer :: massDistributionHotHalo_    , massDistributionGaseous_        , &
+    class           (massDistributionClass        )               , pointer :: massDistributionCGMHot_     , massDistributionGaseous_        , &
          &                                                                     massDistributionStellarDisk_, massDistributionStellarSpheroid_, &
          &                                                                     massDistributionStellar_
     integer         (c_size_t                     )                         :: timeIndex
@@ -372,13 +372,13 @@ contains
        <objectDestructor name="massDistributionStellarSpheroid_"/>
        !!]
        ! Hot gas density.
-       massDistributionHotHalo_                                 =>    node                            %massDistribution      (componentType=componentTypeCGM                              )
-       massHotGas                                               =  +  massDistributionHotHalo_        %massTotal             (                                                            )
+       massDistributionCGMHot_                                  =>    node                            %massDistribution      (componentType=componentTypeCGMHot                           )
+       massHotGas                                               =  +  massDistributionCGMHot_         %massTotal             (                                                            )
        self%densityHotHaloGas                       (timeIndex) =  +  self                            %densityHotHaloGas     (timeIndex                                                   ) &
             &                                                      +                                   massHotGas                                                                           &
             &                                                      *  tree                            %volumeWeight
        !![
-       <objectDestructor name="massDistributionHotHalo_"/>
+       <objectDestructor name="massDistributionCGMHot_"/>
        !!]
        ! Galactic gas density.
        massDistributionGaseous_                                 =>    node                            %massDistribution      (                                    massType=massTypeGaseous)

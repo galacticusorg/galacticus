@@ -28,7 +28,9 @@ Implements an intracluster medium X-ray luminosity property extractor class.
   !![
   <nodePropertyExtractor name="nodePropertyExtractorICMXRayLuminosity" docformat="rst">
    <description>
-   Extracts the X-ray luminosity of the intracluster medium by integrating thermal bremsstrahlung and line emission from hot halo gas out to the virial radius, using a cooling function evaluated at each radial shell. Useful for comparison with X-ray cluster survey observations.
+   Extracts the X-ray luminosity of the intracluster medium by integrating thermal bremsstrahlung and line emission from CGM gas
+   out to the virial radius, using a cooling function evaluated at each radial shell. Useful for comparison with X-ray cluster
+   survey observations.
    </description>
   </nodePropertyExtractor>
   !!]
@@ -128,7 +130,7 @@ contains
     use :: Numerical_Integration       , only : integrator
     use :: Radiation_Fields            , only : radiationFieldCosmicMicrowaveBackground
     use :: Mass_Distributions          , only : massDistributionClass                  , kinematicsDistributionClass
-    use :: Galactic_Structure_Options  , only : componentTypeCGM                       , massTypeGaseous
+    use :: Galactic_Structure_Options  , only : componentTypeCGMHot                    , massTypeGaseous
     implicit none
     class(nodePropertyExtractorICMXRayLuminosity ), intent(inout), target   :: self
     type (treeNode                               ), intent(inout), target   :: node
@@ -145,8 +147,8 @@ contains
     <referenceConstruct object="radiation_" constructor="radiationFieldCosmicMicrowaveBackground(self%cosmologyFunctions_)"/>
     !!]
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeCGM,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
+    massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
     ! Compute luminosity and temperature.
     integratorLuminosity    =integrator                     (integrandLuminosityXray ,toleranceRelative                           =1.0d-3)
     icmXRayLuminosityExtract=integratorLuminosity %integrate(0.0d0                   ,self%darkMatterHaloScale_%radiusVirial(node)       )

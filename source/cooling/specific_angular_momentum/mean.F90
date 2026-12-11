@@ -30,7 +30,7 @@
 
       j_\mathrm{cool} = J_\mathrm{hot}/M_\mathrm{hot},
 
-   where :math:`J_\mathrm{hot}` and :math:`M_\mathrm{hot}` are the total angular momentum and mass of the hot halo respectively.
+   where :math:`J_\mathrm{hot}` and :math:`M_\mathrm{hot}` are the total angular momentum and mass of the CGM respectively.
    </description>
   </coolingSpecificAngularMomentum>
   !!]
@@ -80,7 +80,7 @@ contains
     class           (nodeComponentCGM               )    , pointer       :: CGM
     !$GLC attributes unused :: self, radius
 
-    ! Compute mean specific angular momentum from the hot halo component.
+    ! Compute mean specific angular momentum from the CGM component.
     CGM                         =>  node%CGM            ()
     meanAngularMomentumSpecific =  +CGM %angularMomentum() &
          &                         /CGM %mass           ()

@@ -9,7 +9,7 @@ import numpy as np
 #
 # Ram pressure stripping of a satellite's CGM used to be gated on
 # `radiusOuter <= darkMatterHaloScale_%radiusVirial(node)`. That comparison was never between like
-# quantities: the outer radius returned by the standard hot halo component's deferred getter is
+# quantities: the outer radius returned by the standard CGM component's deferred getter is
 # already clamped to [0.1*rVir, rVir], but against a darkMatterHaloScale that the COMPONENT builds
 # from its own subParameters, whereas the guard compared it against a SEPARATE darkMatterHaloScale
 # built by the node operator from the top-level parameters. Being distinct instances the two are not
@@ -25,7 +25,7 @@ import numpy as np
 # then entered deliberately and by a factor of two rather than by floating point accident.
 #
 # With no cooling, star formation or feedback, ram pressure stripping is the only process that can
-# change the satellite's hot halo mass: without the fix the mass is exactly constant, with it the
+# change the satellite's CGM mass: without the fix the mass is exactly constant, with it the
 # mass decreases.
 #
 # Andrew Benson
@@ -58,7 +58,7 @@ with h5py.File("outputs/cgmRamPressureOuterRadius.hdf5", "r") as model:
     massFinal = read(2, "CGMMass")[isSatelliteFinal][0]
 
 # The virial radius reported above comes from the global darkMatterHaloScale, which is also the one
-# the hot halo component's (deferred, clamping) outerRadius getter uses. The ram pressure stripping
+# the CGM component's (deferred, clamping) outerRadius getter uses. The ram pressure stripping
 # node operator is deliberately given its own darkMatterHaloScale with 8x the virial density
 # contrast, and the guard under test used THAT virial radius. Since the virial radius scales as
 # densityContrast^(-1/3), the operator sees exactly half the global value.
@@ -72,7 +72,7 @@ radiusVirialOperator = radiusVirialInitial * (329.6207717164546 / 2636.966173731
 # nothing.
 if abs(radiusOuterInitial - radiusVirialInitial) > 1.0e-6 * radiusVirialInitial:
     print(f"FAILED: test precondition not met -- satellite CGM outer radius ({radiusOuterInitial:.6f} "
-          f"Mpc) is not clamped to the virial radius ({radiusVirialInitial:.6f} Mpc) as the hot halo "
+          f"Mpc) is not clamped to the virial radius ({radiusVirialInitial:.6f} Mpc) as the CGM "
           f"component's outerRadius getter should enforce; the model setup has drifted")
     sys.exit(0)
 

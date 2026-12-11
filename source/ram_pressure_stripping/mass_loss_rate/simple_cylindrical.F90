@@ -35,8 +35,8 @@
       \Sigma_\mathrm{gas}(r_\mathrm{half}) \Sigma_\mathrm{total}(r_\mathrm{half})}, R_\mathrm{maximum}\right) {M_\mathrm{gas,
       disk} \over \tau_\mathrm{dyn, disk}},
 
-   where :math:`\mathcal{F}_\mathrm{hot, host}` is the ram pressure force due to the hot halo of the node's host (computed using
-   the selected hot halo ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`),
+   where :math:`\mathcal{F}_\mathrm{hot, host}` is the ram pressure force due to the CGM of the node's host (computed using
+   the selected CGM ram pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`),
    :math:`\Sigma_\mathrm{gas}(r)` is the gas surface density in the disk, :math:`\Sigma_\mathrm{total}(r)` is the total surface
    density in the disk, :math:`r_\mathrm{half}` is the disk half-mass radius, :math:`M_\mathrm{gas, disk}` is the total gas mass
    in the disk, :math:`\tau_\mathrm{dyn, disk} = r_\mathrm{disk}/v_\mathrm{disk}` is the dynamical time in the disk,
@@ -147,7 +147,7 @@ contains
 
        \alpha = \beta F_\mathrm{ram}/F_\mathrm{gravity},
 
-    :math:`F_\mathrm{ram}` is the ram pressure force from the hot halo (see :galacticus-class:`circumgalacticMediumRamPressureForce`), and
+    :math:`F_\mathrm{ram}` is the ram pressure force from the CGM (see :galacticus-class:`circumgalacticMediumRamPressureForce`), and
 
     .. math::
 
@@ -181,7 +181,7 @@ contains
     ! Return immediately if this is not a satellite.
     node => component%hostNode
     if (.not.node%isSatellite()) return
-    ! Get the ram pressure force due to the hot halo.
+    ! Get the ram pressure force due to the CGM.
     forceRamPressure=self%circumgalacticMediumRamPressureForce_%force(node)
     ! Get required properties.
     select type (component)

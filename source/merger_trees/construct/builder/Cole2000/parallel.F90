@@ -33,6 +33,9 @@
    :galacticus-class:`mergerTreeBuilderCole2000` class) with a value drawn from the tree's generator plus the thread number. Which
    thread builds which branch depends on how OpenMP schedules the tasks, so when more than one thread is used a tree built by this
    class is not reproducible from run to run, even for a fixed seed and number of threads. A warning is issued in that case.
+   Since several tasks build branches of the same tree concurrently, the merger tree build controller must support this:
+   build controllers which do not (such as :galacticus-class:`mergerTreeBuildControllerSubsample`) can be used with this class
+   only with a single thread.
    </description>
   </mergerTreeBuilder>
   !!]
@@ -228,7 +231,8 @@ contains
     Build a merger tree.
     !!}
     !$ use            OMP_Lib                 , only : OMP_Get_Max_Threads       , OMP_Get_Thread_Num
-    use            :: Display                 , only : displayReset              , displayMagenta    , displayMessage
+    use            :: Display                 , only : displayReset              , displayMagenta    , displayMessage, &
+         &                                          displayGreen
     use            :: Error                   , only : Error_Report              , Warn
     use            :: Events_Hooks            , only : eventsHooksFutureThread
     use            :: Galacticus_Nodes        , only : mergerTree                , nodeComponentBasic, treeNode
@@ -272,6 +276,20 @@ contains
     ! Create copies of objects needed for evolution.
     countWorkers   =1
     !$ countWorkers=OMP_Get_Max_Threads()
+    ! Branches are built concurrently by several tasks when more than one thread is in use, which the build controller must
+    ! support.
+    if (countWorkers > 1 .and. .not.self%mergerTreeBuildController_%concurrentBuildSupported())                                   &
+         & call Error_Report(                                                                                                     &
+         &                   'the merger tree build controller does not support concurrent building of branches, as is done by'// &
+         &                   ' the "cole2000Parallel" merger tree builder when more than one thread is used'//char(10)         // &
+         &                   displayGreen()//'HELP:'//displayReset()//                                                            &
+         &                   ' use the "cole2000" merger tree builder, or a single thread'//{introspection:location}              &
+         &                  )
+    ! Workers restored from a stored state were created for the number of threads in use when that state was stored. If that
+    ! differs from the number of threads now in use, create the workers afresh.
+    if (self%workersInitialized) then
+       if (size(self%workers) /= countWorkers) call cole2000WorkersDestroy(self)
+    end if
     if (.not.self%workersInitialized) then
        allocate(self%workers(0:countWorkers-1))
        self%workersInitialized=.true.

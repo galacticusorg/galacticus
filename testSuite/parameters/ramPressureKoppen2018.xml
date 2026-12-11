@@ -9,12 +9,12 @@
      after every accepted ODE step. -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <!-- Task -->
   <task value="evolveForests"/>
 
-  <!-- Component selection: hot halo + disk + orbiting satellite only. -->
+  <!-- Component selection: CGM + disk + orbiting satellite only. -->
   <componentBasic             value="standard"/>
   <componentBlackHole         value="null"    />
   <componentDarkMatterProfile value="scale"   />
@@ -27,7 +27,7 @@
   <!-- Dark matter properties -->
   <darkMatterParticle value="CDM"/>
 
-  <!-- Cosmology: a static universe, so that the host potential and hot halo do not evolve. -->
+  <!-- Cosmology: a static universe, so that the host potential and CGM do not evolve. -->
   <cosmologyFunctions  value="staticUniverse"/>
   <cosmologyParameters value="simple"         >
     <HubbleConstant  value="67.36000"/>
@@ -60,7 +60,7 @@
   <!-- No halo accretion. -->
   <accretionHalo value="zero"/>
 
-  <!-- Hot halo gas model: a beta profile, with a finite central density. -->
+  <!-- CGM gas model: a beta profile, with a finite central density. -->
   <circumgalacticMediumMassDistribution value="betaProfile"/>
 
   <!-- Ram pressure: evaluated at the satellite's instantaneous orbital position. -->

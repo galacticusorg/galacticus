@@ -115,7 +115,7 @@ contains
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
        call CGM%outerRadiusAnalytic()
     end select
@@ -137,7 +137,7 @@ contains
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
        call CGM%outerRadiusSet(self%darkMatterHaloScale_%radiusVirial(node))
     end select
@@ -157,7 +157,7 @@ contains
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
        call CGM%outerRadiusSet(self%darkMatterHaloScale_%radiusVirial(node))
     end select

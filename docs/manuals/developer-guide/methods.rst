@@ -533,7 +533,7 @@ where ``node`` is the node to be initialized. The subroutine will be called once
 Post-step Tasks
 ^^^^^^^^^^^^^^^
 
-Additional methods for post-step tasks (i.e. things that should be done after each ODE solver step when evolving a node differentially) can be added using the ``postStepTask`` directive. For example, the standard hot halo component adds a task as follows:
+Additional methods for post-step tasks (i.e. things that should be done after each ODE solver step when evolving a node differentially) can be added using the ``postStepTask`` directive. For example, the standard CGM component adds a task as follows:
 
 .. code-block:: none
 

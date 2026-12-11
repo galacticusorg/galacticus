@@ -91,15 +91,15 @@ contains
     return
   end function unescapedConstructorInternal
 
-  double precision function unescapedMultiplier(self,wavelength,age,redshift)
+  double precision function unescapedMultiplier(self,wavelength,age,metallicity,redshift)
     !!{RST
     Perform an unescaped postprocessing on a spectrum.
     !!}
     implicit none
     class           (stellarPopulationSpectraPostprocessorUnescaped), intent(inout) :: self
-    double precision                                                , intent(in   ) :: age       , redshift, &
+    double precision                                                , intent(in   ) :: age       , metallicity, redshift, &
          &                                                                             wavelength
-    !$GLC attributes unused :: redshift, wavelength
+    !$GLC attributes unused :: redshift, wavelength, metallicity
 
     unescapedMultiplier=exp(-age/self%timescale)
     return

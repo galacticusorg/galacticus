@@ -323,7 +323,7 @@ contains
     use :: Numerical_Constants_Prefixes     , only : centi
     use :: Numerical_Constants_Math         , only : Pi
     use :: Mass_Distributions               , only : massDistributionClass
-    use :: Galactic_Structure_Options       , only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options       , only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (nodeOperatorCGMChemistry), intent(inout), target    :: self
     type            (treeNode                ), intent(inout), target    :: node
@@ -332,13 +332,13 @@ contains
     integer                                   , intent(in   )            :: propertyType
     class           (nodeComponentCGM        )               , pointer   :: CGM
     class           (massDistributionClass   )               , pointer   :: massDistribution_
-    double precision                                         , parameter :: massHotHaloTiny        =1.0d-6
+    double precision                                         , parameter :: massCGMHotTiny         =1.0d-6
     type            (chemicalAbundances      ), save                     :: chemicalDensitiesRates        , chemicalMassesRates, &
          &                                                                  chemicalDensities
     !$omp threadprivate(chemicalDensities,chemicalDensitiesRates,chemicalMassesRates)
     double precision                                                     :: temperature                   , lengthColumn       , &
          &                                                                  massToDensityConversion       , radiusOuter        , &
-         &                                                                  factorBoostColumn             , massHotHalo        , &
+         &                                                                  factorBoostColumn             , massCGMHot         , &
          &                                                                  factorClumping
 
     ! Return instantly if no chemicals are tracked.
@@ -347,28 +347,28 @@ contains
     call self%computeState(node,temperature,chemicalDensities,massToDensityConversion)
     ! Return if unphysical.
     if (massToDensityConversion <= 0.0d0) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Compute the column length through the halo (in cm).
-    massHotHalo=CGM%mass()
-    if (massHotHalo > massHotHaloTiny) then
-       massDistribution_ =>  node             %massDistribution     (componentTypeCGM,massTypeGaseous)
-       radiusOuter       =  +CGM              %outerRadius          (                                )
-       factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter               ) &
-            &               *4.0d0                                                                     &
-            &               *Pi                                                                        &
-            &               *radiusOuter  **2                                                          &
-            &               /3.0d0                                                                     &
-            &               /massHotHalo
-       lengthColumn      =  +radiusOuter                                                               &
-            &               *megaParsec                                                                &
+    massCGMHot=CGM%mass()
+    if (massCGMHot > massCGMHotTiny) then
+       massDistribution_ =>  node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
+       radiusOuter       =  +CGM              %outerRadius     (                                   )
+       factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter) &
+            &               *4.0d0                                                      &
+            &               *Pi                                                         &
+            &               *radiusOuter  **2                                           &
+            &               /3.0d0                                                      &
+            &               /massCGMHot
+       lengthColumn      =  +radiusOuter                                                &
+            &               *megaParsec                                                 &
             &               /centi
-       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter               ) &
-            &               *4.0d0                                                                     &
-            &               /3.0d0                                                                     &
-            &               *Pi                                                                        &
-            &               *radiusOuter**3                                                            &
-            &               /massHotHalo**2
+       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
+            &               *4.0d0                                                      &
+            &               /3.0d0                                                      &
+            &               *Pi                                                         &
+            &               *radiusOuter**3                                             &
+            &               /massCGMHot**2
        !![
        <objectDestructor name="massDistribution_"/>
        !!]          

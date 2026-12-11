@@ -20,7 +20,7 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-An implementation of the hot halo mass distribution class which uses the model of :cite:t:`ricotti_feedback_2000`.
+An implementation of the CGM mass distribution class which uses the model of :cite:t:`ricotti_feedback_2000`.
 !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
@@ -28,19 +28,24 @@ An implementation of the hot halo mass distribution class which uses the model o
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionRicotti2000" docformat="rst">
    <description>
-   A hot halo mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the hot halo with parameters selected using the fitting function of :cite:t:`ricotti_feedback_2000` who found these by solving for hydrostatic equilibrium in an :term:`NFW` density profile. Specifically, :math:`\beta = 0.9 b` where
+   A CGM mass distribution class which adopts a spherically symmetric :math:`\beta`-profile density profile for the CGM with
+   parameters selected using the fitting function of :cite:t:`ricotti_feedback_2000` who found these by solving for hydrostatic
+   equilibrium in an :term:`NFW` density profile. Specifically, :math:`\beta = 0.9 b` where
 
    .. math::
 
       b = {2 c \over 9 \Gamma} \left[ \log(1+c) - {c\over 1+c}\right]^{-1},
 
-   :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of virial and gas temperatures, which is assumed to be unity. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where :math:`r_\mathrm{s}` is the scale radius of the dark matter profile. The profile is normalized such that the current mass in the hot gas profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`.
+   :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of virial and gas
+   temperatures, which is assumed to be unity. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where
+   :math:`r_\mathrm{s}` is the scale radius of the dark matter profile. The profile is normalized such that the current mass in
+   the hot gas profile is contained within the outer radius of the CGM, :math:`r_\mathrm{hot, outer}`.
    </description>
   </circumgalacticMediumMassDistribution>
   !!]
   type, extends(circumgalacticMediumMassDistributionBetaProfile) :: circumgalacticMediumMassDistributionRicotti2000
      !!{RST
-     An implementation of the hot halo mass distribution class which uses the model of :cite:t:`ricotti_feedback_2000`.
+     An implementation of the CGM mass distribution class which uses the model of :cite:t:`ricotti_feedback_2000`.
      !!}
      private
      class(darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
@@ -51,7 +56,7 @@ An implementation of the hot halo mass distribution class which uses the model o
 
   interface circumgalacticMediumMassDistributionRicotti2000
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` hot halo mass distribution class.
+     Constructors for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` CGM mass distribution class.
      !!}
      module procedure ricotti2000ConstructorParameters
      module procedure ricotti2000ConstructorInternal
@@ -61,7 +66,7 @@ contains
 
   function ricotti2000ConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``ricotti2000`` hot halo mass distribution class.
+    Default constructor for the ``ricotti2000`` CGM mass distribution class.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -82,7 +87,7 @@ contains
 
   function ricotti2000ConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` hot halo mass distribution class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` CGM mass distribution class.
     !!}
     implicit none
     type   (circumgalacticMediumMassDistributionRicotti2000)                        :: self
@@ -113,7 +118,7 @@ contains
 
   subroutine ricotti2000Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` hot halo mass distribution class.
+    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionRicotti2000` CGM mass distribution class.
     !!}
     implicit none
     type(circumgalacticMediumMassDistributionRicotti2000), intent(inout) :: self
@@ -126,10 +131,10 @@ contains
 
   function ricotti2000Get(self,node,weightBy,weightIndex,untruncated) result(massDistribution_)
     !!{RST
-    Return the ``ricotti2000`` hot halo mass distribution for the given ``node``.
+    Return the ``ricotti2000`` CGM mass distribution for the given ``node``.
     !!}
-    use :: Galacticus_Nodes          , only : nodeComponentCGM, nodeComponentDarkMatterProfile
-    use :: Galactic_Structure_Options, only : componentTypeCGM, massTypeGaseous               , weightByMass
+    use :: Galacticus_Nodes          , only : nodeComponentCGM   , nodeComponentDarkMatterProfile
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot, massTypeGaseous               , weightByMass
     implicit none
     class           (massDistributionClass                          ), pointer                 :: massDistribution_
     class           (circumgalacticMediumMassDistributionRicotti2000), intent(inout)           :: self
@@ -158,7 +163,7 @@ contains
     darkMatterProfile =>  node                        %darkMatterProfile(    )
     radiusOuter       =   CGM                         %outerRadius      (    )
     mass              =   CGM                         %mass             (    )
-    ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
+    ! For an untruncated profile only the shape is required, so normalize an empty CGM to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
     if (radiusOuter <= 0.0d0 .or. mass <= 0.0d0) return
@@ -191,14 +196,14 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionBetaProfile(                                             &amp;
-             &amp;                     beta                 =     beta            , &amp;
-             &amp;                     radiusCore           =     radiusCore      , &amp;
-             &amp;                     mass                 =     mass            , &amp;
-             &amp;                     radiusOuter          =     radiusOuter     , &amp;
-             &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
-             &amp;                     componentType        =     componentTypeCGM, &amp;
-             &amp;                     massType             =     massTypeGaseous   &amp;
+           massDistributionBetaProfile(                                                &amp;
+             &amp;                     beta                 =     beta               , &amp;
+             &amp;                     radiusCore           =     radiusCore         , &amp;
+             &amp;                     mass                 =     mass               , &amp;
+             &amp;                     radiusOuter          =     radiusOuter        , &amp;
+             &amp;                     truncateAtOuterRadius=.not.untruncated_       , &amp;
+             &amp;                     componentType        =     componentTypeCGMHot, &amp;
+             &amp;                     massType             =     massTypeGaseous      &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

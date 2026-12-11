@@ -438,7 +438,7 @@ contains
 
   function simpleFractionMetalsUnaccreted(self,node) result(fractionMetals)
     !!{RST
-    Returns the mass fraction of metals in the unaccreted reservoir of ``node``. If the hot halo component does not track the
+    Returns the mass fraction of metals in the unaccreted reservoir of ``node``. If the CGM component does not track the
     abundances of that reservoir, or the reservoir mass is non-positive, the metallicity of the :term:`IGM` is assumed. Otherwise
     the metal fraction is as given by ``simpleFractionMetalsLimited()``: it is limited to unity, so that a numerically negligible
     reservoir mass can not drive arbitrarily large metal rates.
@@ -466,12 +466,12 @@ contains
     !!{RST
     Returns the mass fraction of metals in the :term:`CGM` gas of ``node`` from which gas lost from the halo in the given
     ``accretionMode`` is drawn: the hot-mode gas for ``accretionModeHot``, the cold-mode gas for ``accretionModeCold``, and both for
-    ``accretionModeTotal``. If the hot halo component does not track the abundances of that gas, the metallicity of the :term:`IGM`
+    ``accretionModeTotal``. If the CGM component does not track the abundances of that gas, the metallicity of the :term:`IGM`
     is assumed. Otherwise the metal fraction is as given by ``simpleFractionMetalsLimited()``: it is limited to unity, so that a
     numerically negligible gas mass can not drive arbitrarily large metal rates.
 
     Gas of non-positive mass is treated differently for the two modes. A negative hot-mode mass is reset to zero after each ODE
-    step (by the hot halo component), so gas notionally removed from an empty hot-mode CGM is not in fact removed, and carries no
+    step (by the CGM component), so gas notionally removed from an empty hot-mode CGM is not in fact removed, and carries no
     metals. A negative cold-mode mass persists, so gas removed from it is assumed to carry the metallicity of the :term:`IGM` (see
     ``simpleFractionMetalsLimited()``).
     !!}

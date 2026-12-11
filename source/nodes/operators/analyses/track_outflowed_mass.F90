@@ -125,7 +125,7 @@ contains
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! Hot halo does not exist - nothing to do here.
+       ! CGM does not exist - nothing to do here.
     class default
        basic      => node %basic()
        massVirial =  basic%mass ()
@@ -137,7 +137,7 @@ contains
 
   subroutine trackOutflowedMassCGMMassRemoval(self,CGM,massRate)
     !!{RST
-    Respond to mass removal from the hot halo component.
+    Respond to mass removal from the CGM component.
     !!}
     use :: Error             , only : Error_Report
     use :: Galacticus_Nodes  , only : nodeComponentCGM
@@ -162,7 +162,7 @@ contains
 
   subroutine trackOutflowedMassCGMMassReincorporation(self,CGM,rateMassReturn,rateAbundancesReturn)
     !!{RST
-    Respond to mass removal from the hot halo component.
+    Respond to mass removal from the CGM component.
     !!}
     use :: Error               , only : Error_Report
     use :: Galacticus_Nodes    , only : nodeComponentCGM
