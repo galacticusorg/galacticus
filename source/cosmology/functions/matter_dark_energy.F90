@@ -20,7 +20,8 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
-  An implementation of the cosmological functions class for cosmologies consisting of collisionless matter and dark energy with an equation of state of the form: :math:`P=w\rho c^2` with :math:`w(a)=w_0+w_1 a (1-a)`.
+  An implementation of the cosmological functions class for cosmologies consisting of collisionless matter and dark energy with an
+  equation of state of the form: :math:`P=w\rho c^2` with :math:`w(a)=w_0+w_1 a (1-a)`.
   !!}
 
   use :: Root_Finder, only : rootFinder
@@ -600,11 +601,11 @@ contains
     ! Universe and use the appropriate analytic solution.
     do iTime=1,iAnchor
        if (.not.isComputed(iTime))                                              &
-            &    self%ageTableExpansionFactor                (           iTime) &
+            &    self%ageTableExpansionFactor                (          iTime ) &
             & =(                                                                &
             &   -0.5d0                                                          &
             &   *densityPower                                                   &
-            &   *self%ageTableTime                            (          iTime) &
+            &   *self%ageTableTime                           (          iTime ) &
             &   *abs(self%cosmologyParameters_%HubbleConstant(hubbleUnitsTime)) &
             &   *sqrt(OmegaDominant)                                            &
             &  )**(-2.0d0/densityPower)

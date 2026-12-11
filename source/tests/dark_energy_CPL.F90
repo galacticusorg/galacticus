@@ -36,12 +36,12 @@ program Tests_Dark_Energy_CPL
   ! Expansion factors at which the equation of state is tested. These deliberately straddle a=1, where the expressions for the
   ! dark energy exponent and its derivative both have removable singularities, and include points just inside and just outside
   ! the range over which series expansions are used in their evaluation.
-  double precision                                       , dimension(9), parameter :: expansionFactor          =[1.0d-2,1.0d-1,5.0d-1,9.0d-1,0.9999d0,1.0d0,1.0001d0,1.001d0,1.01d0]
+  double precision                                       , dimension(9), parameter :: expansionFactor               =[1.0d-2,1.0d-1,5.0d-1,9.0d-1,0.9999d0,1.0d0,1.0001d0,1.001d0,1.01d0]
   ! Values of (w₀,w_a) tested.
-  double precision                                       , dimension(4), parameter :: equationOfState0         =[-1.0d0,-0.9d0,-1.1d0,-0.7d0]
-  double precision                                       , dimension(4), parameter :: equationOfStateA         =[+0.0d0,+0.3d0,-0.4d0,+0.5d0]
-  double precision                                                     , parameter :: toleranceRelative        =1.0d-9
-  double precision                                                     , parameter :: expansionFactorOffset    =1.0d-6
+  double precision                                       , dimension(4), parameter :: equationOfState0              =[-1.0d0,-0.9d0,-1.1d0,-0.7d0]
+  double precision                                       , dimension(4), parameter :: equationOfStateA              =[+0.0d0,+0.3d0,-0.4d0,+0.5d0]
+  double precision                                                     , parameter :: toleranceRelative             =1.0d-9
+  double precision                                                     , parameter :: expansionFactorOffset         =1.0d-6
   type            (cosmologyParametersSimple            )                          :: cosmologyParameters_
   type            (cosmologyFunctionsMatterDarkEnergyCPL )                         :: cosmologyFunctionsCPL_
   type            (cosmologyFunctionsMatterDarkEnergy   )                          :: cosmologyFunctionsJassal_
@@ -49,18 +49,18 @@ program Tests_Dark_Energy_CPL
   type            (cosmologyFunctionsMatterDarkEnergy   ), pointer                 :: cosmologyFunctionsJassalSigned_
   type            (cosmologyParametersSimple            ), pointer                 :: cosmologyParametersSigned_
   ! Density parameter of dark energy, and Hubble constant, for cosmologies in which one of them is negative.
-  double precision                                       , dimension(2), parameter :: OmegaDarkEnergySigned    =[-0.1d0,+0.7d0]
-  double precision                                       , dimension(2), parameter :: HubbleConstantSigned     =[+7.0d1,-7.0d1]
+  double precision                                       , dimension(2), parameter :: OmegaDarkEnergySigned          =[-0.1d0,+0.7d0]
+  double precision                                       , dimension(2), parameter :: HubbleConstantSigned          =[+7.0d1,-7.0d1]
   ! Expansion factors at which cosmic times are compared for those cosmologies.
-  double precision                                       , dimension(3), parameter :: expansionFactorSigned    =[1.0d-3,0.5d0,1.0d0]
+  double precision                                       , dimension(3), parameter :: expansionFactorSigned         =[1.0d-3,0.5d0,1.0d0]
   integer                                                                          :: iCosmology
   character       (len=1024                             )                          :: message
-  integer                                                                          :: iExpansion               , iEquationOfState
-  double precision                                                                 :: exponentActual           , exponentExpected         , &
-       &                                                                              derivativeActual         , derivativeExpected       , &
-       &                                                                              exponentJassal           , equationOfState
+  integer                                                                          :: iExpansion                    , iEquationOfState
+  double precision                                                                 :: exponentActual                , exponentExpected         , &
+       &                                                                              derivativeActual              , derivativeExpected       , &
+       &                                                                              exponentJassal                , equationOfState
   ! Equation of state parameters made available to the integrand function by host association.
-  double precision                                                                 :: equationOfState0Integrand, equationOfStateAIntegrand
+  double precision                                                                 :: equationOfState0Integrand     , equationOfStateAIntegrand
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -184,7 +184,7 @@ program Tests_Dark_Energy_CPL
      !![
      <referenceConstruct object="cosmologyParametersSigned_"     >
       <constructor>
-       cosmologyParametersSimple         (                                                         &amp;
+       cosmologyParametersSimple         (                                                              &amp;
         &amp;                            OmegaMatter                =0.30d0                           , &amp;
         &amp;                            OmegaBaryon                =0.05d0                           , &amp;
         &amp;                            OmegaDarkEnergy            =OmegaDarkEnergySigned(iCosmology), &amp;
@@ -195,14 +195,14 @@ program Tests_Dark_Energy_CPL
      </referenceConstruct>
      <referenceConstruct object="cosmologyFunctionsLambda_"      >
       <constructor>
-       cosmologyFunctionsMatterLambda    (                                                         &amp;
+       cosmologyFunctionsMatterLambda    (                                                              &amp;
         &amp;                            cosmologyParameters_       =cosmologyParametersSigned_         &amp;
         &amp;                           )
       </constructor>
      </referenceConstruct>
      <referenceConstruct object="cosmologyFunctionsJassalSigned_">
       <constructor>
-       cosmologyFunctionsMatterDarkEnergy(                                                         &amp;
+       cosmologyFunctionsMatterDarkEnergy(                                                              &amp;
         &amp;                            cosmologyParameters_       =cosmologyParametersSigned_       , &amp;
         &amp;                            darkEnergyEquationOfStateW0=-1.0d0                           , &amp;
         &amp;                            darkEnergyEquationOfStateW1=+0.0d0                             &amp;
