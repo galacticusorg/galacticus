@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "c88d5827abb91ccd2e392922db35b2c103bb6651",
-        "message": "Merge pull request #2084 from galacticusorg/rollup/2026-12-09\n\nchore(rollup): land #2075, #2076, #2077, #2078, #2079, #2080, #2081, #2082 and #2083\n",
-        "timestamp": "2026-12-10 15:08:35+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/c88d5827abb91ccd2e392922db35b2c103bb6651"
+        "id": "06cac97d1276d2bef46fe7ed0be78827c82c22bf",
+        "message": "Merge pull request #2102 from galacticusorg/rollup/2026-12-10\n\nchore(rollup): land #2085, #2086, #2087, #2088, #2089, #2090, #2091, #2092, #2093, #2094, #2095, #2096, #2097, #2098, #2099, #2100 and #2101\n",
+        "timestamp": "2026-12-11 15:23:03+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/06cac97d1276d2bef46fe7ed0be78827c82c22bf"
     },
     "results": [
         {
@@ -191,7 +191,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Symphony (Nadler et al. 2023)",
                 "comment": "Subhalo mean maximum velocity vs. bound mass relation",
                 "description": "Subhalo mean maximum velocity vs. bound mass relation",
-                "logLikelihood": "-184.2966198174495",
+                "logLikelihood": "-184.29661981744948",
                 "type": "function1D",
                 "xDataset": "massBound",
                 "yCovariance": "velocityMaximumMeanCovariance",
@@ -266,7 +266,7 @@ window.ANALYSES_DATA = {
                 "yError": [
                     0.16474718326795212,
                     0.2352481622619505,
-                    0.3349122742531114,
+                    0.3349122742531126,
                     0.43317787264793056,
                     0.5702135599324488,
                     0.8975526200488755,
