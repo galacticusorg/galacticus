@@ -215,6 +215,8 @@ contains
     <constructorAssign variables="shapeParameter, componentType, massType"/>
     !!]
 
+    ! Validate the shape parameter.
+    if (shapeParameter <= 0.0d0) call Error_Report('the shape parameter must be positive'//{introspection:location})
     ! Determine scale length
     if      (                            &
          &   present(scaleLength  )      &

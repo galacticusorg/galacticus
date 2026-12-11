@@ -300,6 +300,19 @@ cases = [
         1,
     ),
     (
+        # An Einasto profile needs a shape parameter, but no `darkMatterProfileShape*` node operator sets one.
+        "Einasto dark matter profile shape parameter never set",
+        """  <change type="replace" path="componentDarkMatterProfile">
+    <componentDarkMatterProfile value="scaleShape"/>
+  </change>
+  <change type="replace" path="darkMatterProfileDMO">
+    <darkMatterProfileDMO value="einasto"/>
+  </change>
+""",
+        ("rejected", ["requires a positive shape parameter", "has not been set"]),
+        1,
+    ),
+    (
         "zero dark matter profile scale radius with an NFW profile",
         """  <change type="replace" path="darkMatterProfileScaleRadius">
     <darkMatterProfileScaleRadius value="zero"/>
