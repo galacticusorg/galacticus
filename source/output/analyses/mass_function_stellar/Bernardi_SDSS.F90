@@ -222,7 +222,7 @@ contains
         &amp;                   HubbleConstant =70.00000d0, &amp;
         &amp;                   temperatureCMB = 2.72548d0, &amp;
         &amp;                   OmegaBaryon    = 0.04550d0  &amp;
-        &amp;                  )
+        &amp;                       )
      </constructor>
     </referenceConstruct>
     <referenceConstruct object="cosmologyFunctionsData">
