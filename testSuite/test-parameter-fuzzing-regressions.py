@@ -45,7 +45,8 @@ def outputFileNameFor(label):
 # Labels of the cases whose checks must find their own output file.
 labelMergerTreeMassUnion = "union of merger tree masses with two members"
 labelOutputTimesUnion    = "union of output times with two members"
-labelFailuresTolerated   = "failed evolution with failures tolerated and two output times"
+labelFailuresTolerated   = "failed evolution with failures tolerated"
+labelFailuresTolerated2  = "failed evolution with failures tolerated and two output times"
 
 
 def checkMergerTreeMassUnion():
@@ -98,21 +99,23 @@ def checkEvolutionOutput():
     return []
 
 
-def checkFailuresTolerated():
-    """Check that forests whose evolution failed, with failures tolerated, were not written to any output."""
-    # Every forest fails here. A failed forest is evolved no further, so it must not be output: before this was fixed, the run
-    # instead aborted at the first output ("failed to evolve tree to required time"), or, at the final output, wrote the
-    # half-evolved forest as if it had been evolved.
-    fileName = outputFileNameFor(labelFailuresTolerated)
-    if not os.path.exists(fileName):
-        return [f"output file '{fileName}' was not written"]
-    problems = []
-    with h5py.File(fileName, "r") as file:
-        if "Outputs" in file:
-            for name in file["Outputs"].keys():
-                if "mergerTreeIndex" in file[f"Outputs/{name}"] and len(file[f"Outputs/{name}/mergerTreeIndex"]) > 0:
-                    problems.append(f"output '{name}' contains forests, but the evolution of every forest failed")
-    return problems
+def checkFailuresTolerated(label):
+    """Return a check that, with failures tolerated, no forest whose evolution failed was output in the given case."""
+    # Every forest fails in these cases. A failed forest is evolved no further, so it must not be output: before this was fixed,
+    # the run instead aborted at the first of several outputs ("failed to evolve tree to required time"), or, at the final
+    # output, wrote the half-evolved forest as if it had been evolved.
+    def check():
+        fileName = outputFileNameFor(label)
+        if not os.path.exists(fileName):
+            return [f"output file '{fileName}' was not written"]
+        problems = []
+        with h5py.File(fileName, "r") as file:
+            if "Outputs" in file:
+                for name in file["Outputs"].keys():
+                    if "mergerTreeIndex" in file[f"Outputs/{name}"] and len(file[f"Outputs/{name}/mergerTreeIndex"]) > 0:
+                        problems.append(f"output '{name}' contains forests, but the evolution of every forest failed")
+        return problems
+    return check
 
 
 def checkFailedEvolutionStops(output):
@@ -469,7 +472,7 @@ cases = [
         1,
     ),
     (
-        "failed evolution with failures tolerated",
+        labelFailuresTolerated,
         """  <change type="update" path="mergerTreeNodeEvolver/odeToleranceAbsolute" value="1.0e-100"/>
   <change type="update" path="mergerTreeNodeEvolver/odeToleranceRelative" value="1.0e-100"/>
   <change type="replaceOrAppend" path="task">
@@ -478,12 +481,12 @@ cases = [
     </task>
   </change>
 """,
-        ("runs", lambda: []),
+        ("runs", checkFailuresTolerated(labelFailuresTolerated)),
         1,
     ),
     (
         # With more than one output time, a failed forest must not be evolved on to the next output.
-        labelFailuresTolerated,
+        labelFailuresTolerated2,
         """  <change type="update" path="mergerTreeNodeEvolver/odeToleranceAbsolute" value="1.0e-100"/>
   <change type="update" path="mergerTreeNodeEvolver/odeToleranceRelative" value="1.0e-100"/>
   <change type="replaceOrAppend" path="task">
@@ -497,7 +500,7 @@ cases = [
     </outputTimes>
   </change>
 """,
-        ("runs", checkFailuresTolerated),
+        ("runs", checkFailuresTolerated(labelFailuresTolerated2)),
         1,
     ),
 ]
