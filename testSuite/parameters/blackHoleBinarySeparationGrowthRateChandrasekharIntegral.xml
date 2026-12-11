@@ -4,7 +4,7 @@
      distributions of the host node. -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="41e0071930a146ab1f64d2f306e86a47bf24e516" time="2026-10-20T21:15:19"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <mergerTreeBuildMasses value="sampledDistributionUniform">
     <treesPerDecade value="20"/>
@@ -86,11 +86,11 @@
     <nodeOperator value="CGMOuterRadiusRamPressureStripping"/>
   </nodeOperator>
 
-<componentHotHalo value="standard"/>
+<componentCGM value="standard"/>
   <componentBlackHole value="nonCentral"/>
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="5.0e0"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="6.0e0"/>
+    <bondiHoyleAccretionEnhancementCGM      value="6.0e0"/>
     <bondiHoyleAccretionHotModeOnly value="true"/>
     <bondiHoyleAccretionTemperatureSpheroid value="1.0e2"/>
   </blackHoleAccretionRate>

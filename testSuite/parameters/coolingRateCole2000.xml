@@ -4,7 +4,7 @@
 <!-- Andrew Benson, Claude (19-November-2026)                                                                                  -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="a9511c71c4fcc7ef84ecc50201d3fc51fab25086" time="2026-11-19T12:00:00"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <mergerTreeBuildMasses value="sampledDistributionUniform">
     <treesPerDecade value="1"/>
@@ -86,7 +86,7 @@
 	<nodeOperator value="CGMOuterRadiusRamPressureStripping"/>
       </nodeOperator>
 
-  <componentHotHalo value="standard"/>
+  <componentCGM value="standard"/>
   <coolingRate value="cole2000"/>
   <coolingTimeAvailable value="formationTime"/>
   <outputTimes value="list">

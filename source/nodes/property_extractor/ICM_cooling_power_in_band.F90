@@ -28,7 +28,11 @@ Implements an intracluster medium cooling power in band property extractor class
   !![
   <nodePropertyExtractor name="nodePropertyExtractorICMCoolingPowerInBand" docformat="rst">
    <description>
-   A property extractor that returns the fraction of the hot halo (ICM) radiative cooling power emitted within a specified X-ray photon energy band---the ratio of in-band to bolometric cooling luminosity, integrated over the virial radius. The ``energyLow`` and ``energyHigh`` parameters specify the energy band boundaries in keV (e.g. 0.5--2.0 keV for soft X-ray). The ``label`` suffix distinguishes multiple instances of this extractor. Requires a :galacticus-class:`coolingFunctionClass` object to evaluate the cooling emissivity at each radius as a function of density, temperature, and metallicity.
+   A property extractor that returns the fraction of the CGM (ICM) radiative cooling power emitted within a specified X-ray photon
+   energy band---the ratio of in-band to bolometric cooling luminosity, integrated over the virial radius. The ``energyLow`` and
+   ``energyHigh`` parameters specify the energy band boundaries in keV (e.g. 0.5--2.0 keV for soft X-ray). The ``label`` suffix
+   distinguishes multiple instances of this extractor. Requires a :galacticus-class:`coolingFunctionClass` object to evaluate the
+   cooling emissivity at each radius as a function of density, temperature, and metallicity.
    </description>
   </nodePropertyExtractor>
   !!]
@@ -155,7 +159,7 @@ contains
     use :: Numerical_Integration       , only : integrator
     use :: Radiation_Fields            , only : radiationFieldCosmicMicrowaveBackground
     use :: Mass_Distributions          , only : massDistributionClass                  , kinematicsDistributionClass
-    use :: Galactic_Structure_Options  , only : componentTypeHotHalo                   , massTypeGaseous
+    use :: Galactic_Structure_Options  , only : componentTypeCGMHot                    , massTypeGaseous
     implicit none
     class           (nodePropertyExtractorICMCoolingPowerInBand), intent(inout), target   :: self
     type            (treeNode                                  ), intent(inout), target   :: node
@@ -173,8 +177,8 @@ contains
     <referenceConstruct object="radiation_" constructor="radiationFieldCosmicMicrowaveBackground(self%cosmologyFunctions_)"/>
     !!]
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeHotHalo,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                    )
+    massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
     ! Compute luminosity and temperature.
     integratorTotal =integrator                (integrandLuminosityTotal ,toleranceRelative                           =1.0d-3)
     integratorInBand=integrator                (integrandLuminosityInBand,toleranceRelative                           =1.0d-3)
@@ -287,7 +291,7 @@ contains
 
     write (labelLow ,'(f16.12)') self%energyLow
     write (labelHigh,'(f16.12)') self%energyHigh
-    icmCoolingPowerInBandDescription=var_str('The fraction of the cooling power of the hot halo emitted in the ')//trim(adjustl(labelLow))//"-"//trim(adjustl(labelHigh))//' keV band.'
+    icmCoolingPowerInBandDescription=var_str('The fraction of the cooling power of the CGM emitted in the ')//trim(adjustl(labelLow))//"-"//trim(adjustl(labelHigh))//' keV band.'
     return
   end function icmCoolingPowerInBandDescription
 

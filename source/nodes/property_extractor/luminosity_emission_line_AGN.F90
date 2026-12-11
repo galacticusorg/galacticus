@@ -379,7 +379,7 @@ contains
     double precision                                                , dimension(0:1,4)           :: interpolateFactor
     double precision                                                                             :: weight                                                 
     double precision                                                                             :: luminosityBolometricUnnormalized       , recombinationCoefficient, &
-         &                                                                                          rateMassAccretionSpheroid              , rateMassAccretionHotHalo, &
+         &                                                                                          rateMassAccretionSpheroid              , rateMassAccretionCGM    , &
          &                                                                                          rateAccretionNuclearStarCluster        , luminosityBolometricAGN , &
          &                                                                                          normalization                          , radiusStromgren         , &
          &                                                                                          radiativeEfficiency                    , rateAccretionBlackHole  , &
@@ -436,17 +436,17 @@ contains
     recombinationCoefficient=+self%atomicRecombinationRateRadiative_%rate(1,1,self%temperature,recombinationCaseB) &
          &                   *micro
     ! Get black hole accretion rates.
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionHotHalo,rateAccretionNuclearStarCluster)
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateAccretionNuclearStarCluster)
     ! Find the total black hole accretion rate in kg s⁻¹.
     rateAccretionBlackHole=+massSolar                         &
          &                 /gigaYear                          &
          &                 *(                                 &
-         &                   +rateMassAccretionHotHalo        &
+         &                   +rateMassAccretionCGM            &
          &                   +rateMassAccretionSpheroid       &
          &                   +rateAccretionNuclearStarCluster &
          &                 )
     ! Get the radiative efficiency of black hole.
-    radiativeEfficiency=self%accretionDisks_%efficiencyRadiative(blackHole,rateMassAccretionSpheroid+rateMassAccretionHotHalo+rateAccretionNuclearStarCluster)
+    radiativeEfficiency=self%accretionDisks_%efficiencyRadiative(blackHole,rateMassAccretionSpheroid+rateMassAccretionCGM+rateAccretionNuclearStarCluster)
     ! Compute the bolometric luminosity of AGN in W.
     luminosityBolometricAGN=+rateAccretionBlackHole    &
          &                  *speedLight            **2 &

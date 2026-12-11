@@ -30,7 +30,12 @@
   !![
   <nodeOperator name="nodeOperatorDiskVerySimpleAnalyticSolver" docformat="rst">
    <description>
-   A node operator class that analytically integrates the evolution of satellite disks for the :galacticus-class:`nodeComponentDiskVerySimple` disk component. At the start of each ODE step the timescales for fuel depletion, star formation and outflow are computed; the disk gas and stellar masses (and optionally their abundances), together with the host hot halo's outflowed mass and abundances, are then provided as closed-form analytic solutions during the integration. Satellites that are too small to ever be of interest, and that will not merge before the present day, are pruned from the tree at this point.
+   A node operator class that analytically integrates the evolution of satellite disks for the
+   :galacticus-class:`nodeComponentDiskVerySimple` disk component. At the start of each ODE step the timescales for fuel
+   depletion, star formation and outflow are computed; the disk gas and stellar masses (and optionally their abundances), together
+   with the host CGM's outflowed mass and abundances, are then provided as closed-form analytic solutions during the
+   integration. Satellites that are too small to ever be of interest, and that will not merge before the present day, are pruned
+   from the tree at this point.
    </description>
    <stateStorable>
     <!-- Not stored: abundancesGasInitial, abundancesStellarInitial, yieldMassEffective - working values, set for each node before
@@ -174,7 +179,7 @@ contains
     !!}
     use :: Abundances_Structure, only : abundances            , max              , operator(*)
     use :: Error               , only : Error_Report
-    use :: Galacticus_Nodes    , only : nodeComponentBasic    , nodeComponentDisk, nodeComponentDiskVerySimple, nodeComponentHotHalo, &
+    use :: Galacticus_Nodes    , only : nodeComponentBasic    , nodeComponentDisk, nodeComponentDiskVerySimple, nodeComponentCGM, &
          &                              nodeComponentSatellite
     implicit none
     class           (nodeOperatorDiskVerySimpleAnalyticSolver), intent(inout) :: self
@@ -183,7 +188,7 @@ contains
     class           (nodeComponentBasic                      ), pointer       :: basic                       , basicHost            , &
          &                                                                       basicParentHost
     class           (nodeComponentDisk                       ), pointer       :: disk
-    class           (nodeComponentHotHalo                    ), pointer       :: hotHaloHost
+    class           (nodeComponentCGM                        ), pointer       :: CGMHost
     class           (nodeComponentSatellite                  ), pointer       :: satellite
     double precision                                          , parameter     :: massTolerance        =1.0d-6
     double precision                                                          :: rateFuel                    , rateStars            , &
@@ -227,9 +232,9 @@ contains
           ! Distribute analytic outflow over each future host halo.
           nodeWalk => node%parent
           do while (associated(nodeWalk%parent))
-             basicHost       => nodeWalk       %basic  (                 )
-             hotHaloHost     => nodeWalk       %hotHalo(autoCreate=.true.)
-             basicParentHost => nodeWalk%parent%basic  (                 )
+             basicHost       => nodeWalk       %basic(                 )
+             CGMHost         => nodeWalk       %CGM  (autoCreate=.true.)
+             basicParentHost => nodeWalk%parent%basic(                 )
              massOutflowed   =  +self%massGasInitial                                                         &
                   &             *(                                                                           &
                   &               +self%timescaleFuel                                                        &
@@ -239,10 +244,10 @@ contains
                   &               +exp(-max(0.0d0,basicHost      %time()-self%timeStart)/self%timescaleFuel) &
                   &               -exp(-max(0.0d0,basicParentHost%time()-self%timeStart)/self%timescaleFuel) &
                   &              )
-             call hotHaloHost%outflowedMassSet(                             &
-                  &                            +hotHaloHost%outflowedMass() &
-                  &                            +            massOutflowed   &
-                  &                           )
+             call CGMHost%outflowedMassSet(                           &
+                  &                        +CGMHost%outflowedMass()   &
+                  &                        +            massOutflowed &
+                  &                       )
              if (self%trackAbundances) then
                 abundancesOutflowed=+(                                       &
                      &                -(                                     &
@@ -286,10 +291,10 @@ contains
                      &               )                                       &
                      &              *self%timescaleFuel                      &
                      &              /self%timescaleOutflow
-                call hotHaloHost%outflowedAbundancesSet(                                   &
-                     &                                  +hotHaloHost%outflowedAbundances() &
-                     &                                  +            abundancesOutflowed   &
-                     &                                 )
+                call CGMHost%outflowedAbundancesSet(                                 &
+                     &                              +CGMHost%outflowedAbundances()   &
+                     &                              +            abundancesOutflowed &
+                     &                             )
              end if
              nodeWalk => nodeWalk%parent
           end do
@@ -313,14 +318,14 @@ contains
 
   subroutine diskVerySimpleAnalyticSolverAnalytics(self,node)
     !!{RST
-    Mark the analytically-solvable properties of the disk and host hot halo.
+    Mark the analytically-solvable properties of the disk and host CGM.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentDisk, nodeComponentDiskVerySimple, nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentDisk, nodeComponentDiskVerySimple, nodeComponentCGM
     implicit none
     class(nodeOperatorDiskVerySimpleAnalyticSolver), intent(inout) :: self
     type (treeNode                                ), intent(inout) :: node
     class(nodeComponentDisk                       ), pointer       :: disk
-    class(nodeComponentHotHalo                    ), pointer       :: hotHalo
+    class(nodeComponentCGM                        ), pointer       :: CGM
 
     if (.not.self%active) return
     disk => node%disk()
@@ -333,13 +338,13 @@ contains
           call disk%abundancesStellarAnalytic()
        end if
     end select
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! Hot halo does not exist - nothing to mark.
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! CGM does not exist - nothing to mark.
     class default
-       call hotHalo%outflowedMassAnalytic()
-       if (self%trackAbundances) call hotHalo%outflowedAbundancesAnalytic()
+       call CGM%outflowedMassAnalytic()
+       if (self%trackAbundances) call CGM%outflowedAbundancesAnalytic()
     end select
     return
   end subroutine diskVerySimpleAnalyticSolverAnalytics
@@ -349,13 +354,13 @@ contains
     Set the values of the analytically-solvable disk and outflow properties at the given time.
     !!}
     use :: Abundances_Structure, only : abundances
-    use :: Galacticus_Nodes    , only : nodeComponentDisk, nodeComponentDiskVerySimple, nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : nodeComponentDisk, nodeComponentDiskVerySimple, nodeComponentCGM
     implicit none
     class           (nodeOperatorDiskVerySimpleAnalyticSolver), intent(inout) :: self
     type            (treeNode                                ), intent(inout) :: node
     double precision                                          , intent(in   ) :: time
-    class           (nodeComponentDisk                       ), pointer       :: disk
-    class           (nodeComponentHotHalo                    ), pointer       :: hotHalo
+    class           (nodeComponentDisk                    )   , pointer       :: disk
+    class           (nodeComponentCGM                     )   , pointer       :: CGM
     double precision                                                          :: timeStep           , exponentialFactor     , &
          &                                                                       massGasFinal       , massStellarFinal      , &
          &                                                                       massOutflowed
@@ -364,8 +369,8 @@ contains
     !$omp threadprivate(abundancesGasFinal,abundancesStellarFinal,abundancesOutflowed)
 
     if (.not.self%active) return
-    disk    => node%disk   ()
-    hotHalo => node%hotHalo()
+    disk => node%disk()
+    CGM  => node%CGM ()
     timeStep         =time-self%timeStart
     exponentialFactor=exp(-timeStep/self%timescaleFuel)
     massGasFinal     =                        +self%massGasInitial                                           *       exponentialFactor
@@ -406,11 +411,11 @@ contains
           call disk%abundancesStellarSet(abundancesStellarFinal)
        end if
     end select
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! Hot halo does not exist - nothing to set.
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! CGM does not exist - nothing to set.
     class default
-       call hotHalo%outflowedMassSet(massOutflowed)
+       call CGM%outflowedMassSet(massOutflowed)
        if (self%trackAbundances) then
           abundancesOutflowed=+(                              &
                &                +(                            &
@@ -430,7 +435,7 @@ contains
                &               )                              &
                &              *self%timescaleFuel             &
                &              /self%timescaleOutflow
-          call hotHalo%outflowedAbundancesSet(abundancesOutflowed)
+          call CGM%outflowedAbundancesSet(abundancesOutflowed)
        end if
     end select
     return

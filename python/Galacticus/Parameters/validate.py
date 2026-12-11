@@ -141,20 +141,36 @@ class _Index:
             yield current
             current = self.implementations[current].get('parent')
 
+    def lineage(self, impl_type):
+        """Yield `impl_type`, then each implementation it extends for so long
+        as the parameter constructor of one hands its parameters to that of the
+        next (the catalog's `delegates`). These are the constructors which read
+        the parameters of an element selecting `impl_type`, and build its
+        objects. An implementation whose constructor reads its parameters
+        itself does not accept those of the implementation it extends. A
+        catalog made before `delegates` was recorded has no such key, and every
+        implementation is then taken to delegate, as was once assumed."""
+        for type_name in self._inheritance_chain(impl_type):
+            yield type_name
+            if not self.implementations[type_name].get('delegates', True):
+                return
+
     def schema(self, impl_type):
         """Return the element-structure schema for an implementation type,
-        merged across its inheritance chain: scalars (own element),
+        merged across its lineage: scalars (own element),
         scalar_groups / object_groups (keyed by the nested `sourceElement`),
-        objects (own element, keyed by child element name = parameterName), and
-        `extras` (names read directly in hand-written code)."""
+        objects (own element, keyed by child element name = parameterName),
+        including those built by a hand-written call, and `extras` (names read
+        directly in hand-written code)."""
         if impl_type in self._schema_cache:
             return self._schema_cache[impl_type]
         scalars, scalar_groups = {}, {}
         objects, object_groups = {}, {}
         extras = set()
-        # Walk the chain; a subclass implementation accepts its ancestors'
-        # parameters too.  Nearer definitions take precedence (set first).
-        for type_name in self._inheritance_chain(impl_type):
+        # Walk the lineage; an implementation whose constructor hands its
+        # parameters to that of the implementation it extends accepts that
+        # one's parameters too.  Nearer definitions take precedence (set first).
+        for type_name in self.lineage(impl_type):
             impl = self.implementations.get(type_name, {})
             for parameter in impl.get('parameters', []):
                 name = parameter.get('name')
@@ -165,7 +181,7 @@ class _Index:
                     scalars.setdefault(name, parameter)
                 else:
                     scalar_groups.setdefault(element, {}).setdefault(name, parameter)
-            for obj in impl.get('objects', []):
+            for obj in impl.get('objects', []) + impl.get('declaredObjects', []):
                 parameter_name = obj.get('parameterName')
                 if not parameter_name:
                     continue
@@ -241,6 +257,24 @@ def _value_matches_type(value, ctype):
     return None
 
 
+def _default_element(parameter_name, default):
+    """An element holding the inline ``<default>`` of an object builder, as the
+    catalog records it. It is attached to nothing, as the parameters built from
+    such a default are, so no object is looked for beyond it."""
+    def fill(element, content):
+        for key, value in (content or {}).items():
+            if isinstance(value, dict):
+                fill(ET.SubElement(element, key), value)
+            elif isinstance(value, list):
+                for item in value:
+                    fill(ET.SubElement(element, key), item if isinstance(item, dict) else {'value': item})
+            elif key == 'value':
+                element.set('value', str(value))
+    element = ET.Element(parameter_name)
+    fill(element, (default or {}).get(parameter_name))
+    return element
+
+
 def validate_parameters(root, catalog):
     """Validate a ``<parameters>`` element tree against `catalog`.
 
@@ -268,32 +302,57 @@ def validate_parameters(root, catalog):
                   if isinstance(element.tag, str) and element.get('id') is not None}
     defaults_checked = set()
 
-    def locate_object(scope, obj):
+    def select(base, element, is_default):
+        """``(element, implementation, isDefault)`` for the object of `base`
+        selected by `element`, or None where it names no implementation."""
+        label = element.get('value')
+        if label is None:
+            label = index.default_label(base)
+        implementation = index.type_by_base_label.get((base, label))
+        return (element, implementation, is_default) if implementation else None
+
+    def dereference(child):
+        if child.get('idRef') is not None:
+            return identified.get((child.tag, child.get('idRef')))
+        return child
+
+    def locate_object(scope, obj, own):
         """Resolve the object `obj` built from the parameters of `scope`, as
         `objectBuilder` does: the nearest element named for it in `scope` or an
-        enclosing element, else a default built at the root. Returns
-        ``(element, implementation, isDefault)``, where `element` holds the
-        object's own parameters, or None where it can not be resolved."""
+        enclosing element, else a default built at the root. An object with an
+        inline default is looked for only in `own`, the element selecting the
+        object which builds it (None where that is itself a default), and is
+        otherwise built from that inline default. Returns ``(element,
+        implementation, isDefault)``, where `element` holds the object's own
+        parameters, or None where it can not be resolved."""
         if obj.get('source') != 'parameters' or obj.get('sourceElement') is not None:
             return None
         base, name = obj['class'], obj['parameterName']
+        if obj.get('default'):
+            for child in (own if own is not None else ()):
+                if child.tag == name:
+                    child = dereference(child)
+                    return select(base, child, False) if child is not None else None
+            return select(base, _default_element(name, obj['default']), True)
         current = scope
         while current is not None:
             for child in current:
                 if child.tag != name:
                     continue
-                if child.get('idRef') is not None:
-                    child = identified.get((child.tag, child.get('idRef')))
-                    if child is None:
-                        return None
-                label = child.get('value')
-                if label is None:
-                    label = index.default_label(base)
-                implementation = index.type_by_base_label.get((base, label))
-                return (child, implementation, False) if implementation else None
+                child = dereference(child)
+                return select(base, child, False) if child is not None else None
             current = parent_of.get(current)
+        if name != base:
+            # Only an object named for its class has a class default.
+            return None
         implementation = index.type_by_base_label.get((base, index.default_label(base)))
         return (root, implementation, True) if implementation else None
+
+    def own(scope):
+        """The element selecting the object whose parameters are those of
+        `scope`: `scope` itself, or None for a class default (built from the
+        parameters at the root, with none of its own)."""
+        return None if scope is root else scope
 
     def requirements(scope, impl_type, seen=frozenset()):
         """The ``(method, argument)`` pairs which `impl_type`, built from the
@@ -310,7 +369,7 @@ def validate_parameters(root, catalog):
             needed.update((entry['method'], entry['argument'])
                           for entry in implementation.get('requires') or [])
             for name in implementation.get('forwards') or []:
-                located = locate_object(scope, objects[name]) if name in objects else None
+                located = locate_object(scope, objects[name], own(scope)) if name in objects else None
                 if located:
                     needed |= requirements(located[0], located[1], seen)
         return needed
@@ -321,7 +380,7 @@ def validate_parameters(root, catalog):
         default has no element for `walk_scope` to reach, so the objects it
         builds in turn are checked from here."""
         for obj in index.schema(impl_type)['objects'].values():
-            located = locate_object(scope, obj)
+            located = locate_object(scope, obj, own(scope))
             if located is None:
                 continue
             object_scope, object_type, is_default = located
@@ -335,8 +394,11 @@ def validate_parameters(root, catalog):
                         f"implementation '{object_type}' requires the '{argument}' "
                         f"argument of its '{method}' method, but '{impl_type}' "
                         f"never supplies it"))
-            if is_default and object_type not in defaults_checked:
-                defaults_checked.add(object_type)
+            # A class default is the same object wherever it is built; an
+            # inline default is one of its own, built by each such builder.
+            key = (object_type, None if object_scope is root else (impl_type, obj['parameterName']))
+            if is_default and key not in defaults_checked:
+                defaults_checked.add(key)
                 check_capabilities(object_scope, object_type, object_path)
 
     def child_value(element):

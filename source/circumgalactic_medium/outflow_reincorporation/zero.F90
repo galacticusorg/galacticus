@@ -18,44 +18,45 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo outflow reincorporation class which gives zero reincorporation rate.
+An implementation of the CGM outflow reincorporation class which gives zero reincorporation rate.
 !!}
 
   !![
-  <hotHaloOutflowReincorporation name="hotHaloOutflowReincorporationZero" docformat="rst">
+  <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationZero" docformat="rst">
    <description>
-   An implementation of the hot halo outflow reincorporation class which gives zero reincorporation rate.
+   An implementation of the CGM outflow reincorporation class which gives zero reincorporation rate.
    </description>
-  </hotHaloOutflowReincorporation>
+  </circumgalacticMediumOutflowReincorporation>
   !!]
-  type, extends(hotHaloOutflowReincorporationClass) :: hotHaloOutflowReincorporationZero
+  type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationZero
      !!{RST
-     An implementation of the hot halo outflow reincorporation class which gives zero reincorporation rate.
+     An implementation of the CGM outflow reincorporation class which gives zero reincorporation rate.
      !!}
      private
    contains
      procedure :: rate => zeroRate
-  end type hotHaloOutflowReincorporationZero
+  end type circumgalacticMediumOutflowReincorporationZero
 
-  interface hotHaloOutflowReincorporationZero
+  interface circumgalacticMediumOutflowReincorporationZero
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloOutflowReincorporationZero` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationZero` CGM outflow reincorporation
+     class.
      !!}
      module procedure zeroConstructorParameters
-  end interface hotHaloOutflowReincorporationZero
+  end interface circumgalacticMediumOutflowReincorporationZero
 
 contains
 
   function zeroConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``zero`` hot halo outflow reincorporation class which takes a parameter set as input.
+    Default constructor for the ``zero`` CGM outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type(hotHaloOutflowReincorporationZero)                :: self
-    type(inputParameters                  ), intent(inout) :: parameters
+    type(circumgalacticMediumOutflowReincorporationZero)                :: self
+    type(inputParameters                               ), intent(inout) :: parameters
 
-    self=hotHaloOutflowReincorporationZero()
+    self=circumgalacticMediumOutflowReincorporationZero()
     !![
     <inputParametersValidate source="parameters"/>
     !!]
@@ -64,11 +65,11 @@ contains
 
   double precision function zeroRate(self,node)
     !!{RST
-    Return the rate of mass reincorporation for outflowed gas in the hot halo.
+    Return the rate of mass reincorporation for outflowed gas in the CGM.
     !!}
     implicit none
-    class(hotHaloOutflowReincorporationZero), intent(inout) :: self
-    type (treeNode                         ), intent(inout) :: node
+    class(circumgalacticMediumOutflowReincorporationZero), intent(inout) :: self
+    type (treeNode                                      ), intent(inout) :: node
     !$GLC attributes unused :: self, node
 
     zeroRate=0.0d0

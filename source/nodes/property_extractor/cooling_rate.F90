@@ -127,7 +127,7 @@ contains
     class(nodePropertyExtractorRateCooling), intent(inout) :: self
     !$GLC attributes unused :: self
 
-    rateCoolingName=var_str('hotHaloRateCooling')
+    rateCoolingName=var_str('CGMRateCooling')
     return
   end function rateCoolingName
 
@@ -140,7 +140,7 @@ contains
     class(nodePropertyExtractorRateCooling), intent(inout) :: self
     !$GLC attributes unused :: self
 
-    rateCoolingDescription=var_str('The rate of mass cooling in the hot halo [M☉/Gyr].')
+    rateCoolingDescription=var_str('The rate of mass cooling in the CGM [M☉/Gyr].')
     return
   end function rateCoolingDescription
 

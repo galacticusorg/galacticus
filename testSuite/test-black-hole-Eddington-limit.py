@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that the Eddington limit applies to the total black hole accretion rate.
 
-`blackHoleAccretionRateStandard` limits the total accretion rate, Ṁ (summed over the spheroid, hot halo and nuclear star
+`blackHoleAccretionRateStandard` limits the total accretion rate, Ṁ (summed over the spheroid, CGM and nuclear star
 cluster), such that the luminosity, ε(Ṁ) Ṁ c², does not exceed the Eddington luminosity, with the radiative efficiency, ε,
 evaluated at the limited total rate. The model evolves a single isolated halo in which cold gas in the spheroid and in the
 nuclear star cluster each, alone, would feed the black hole above the Eddington limit. The accretion disk is a switched

@@ -75,6 +75,9 @@
      procedure :: deserializeRaw       => gslDeserializeRaw
   end type randomNumberGeneratorGSL
 
+  ! Length of the name of the type of GSL generator written with its stored state.
+  integer, parameter :: gslNameLength=64
+
   interface randomNumberGeneratorGSL
      !!{RST
      Constructors for the :galacticus-class:`randomNumberGeneratorGSL` random number generator class.
@@ -205,6 +208,15 @@
        integer(c_size_t)        :: gsl_rng_size
        type   (c_ptr   ), value :: r
      end function gsl_rng_size
+
+     function gsl_rng_name(r) bind(c,name='gsl_rng_name')
+       !!{RST
+       Template for the GSL random number generator function which returns the name of the type of the generator.
+       !!}
+       import c_ptr
+       type(c_ptr)        :: gsl_rng_name
+       type(c_ptr), value :: r
+     end function gsl_rng_name
 
      function gsl_rng_fwrite(stream,r) bind(c,name='gsl_rng_fwrite')
        !!{RST
@@ -570,7 +582,9 @@ contains
        write (label,'(i16)') sizeof(self%mpirankoffset)
        call displayMessage('storing "mpirankoffset" with size '//trim(adjustl(label))//' bytes')
     end if
-    write (stateFile) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset
+    ! The name of the type of generator is stored so that a mismatch can be detected on restore - GSL's own stored state is just
+    ! an opaque block of memory.
+    write (stateFile) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset,gslName(self)
     status=GSL_Rng_FWrite(gslStateFile,self%randomNumberGenerator%rng)
     if (status /= GSL_Success) call Error_Report('failed to store GSL random number generator state'//{introspection:location})
     call displayUnindent('done',verbosity=verbosityLevelWorking)
@@ -589,11 +603,12 @@ contains
     use            :: Interface_GSL     , only : gsl_success
     use            :: String_Handling   , only : operator(//)
     implicit none
-    class  (randomNumberGeneratorGSL), intent(inout) :: self
-    integer                          , intent(in   ) :: stateFile
-    type   (c_ptr                   ), intent(in   ) :: gslStateFile
-    integer(c_size_t                ), intent(in   ) :: stateOperationID
-    integer                                          :: status
+    class    (randomNumberGeneratorGSL), intent(inout) :: self
+    integer                            , intent(in   ) :: stateFile
+    type     (c_ptr                   ), intent(in   ) :: gslStateFile
+    integer  (c_size_t                ), intent(in   ) :: stateOperationID
+    character(len=gslNameLength       )                :: nameStored
+    integer                                            :: status
 
     call displayIndent(var_str('restoring state for "randomNumberGenerator" [position: ')//FTell(stateFile)//']',verbosity=verbosityLevelWorking)
     if (self%stateOperationID == stateOperationID) then
@@ -606,9 +621,10 @@ contains
     call displayMessage('restoring "seed__"'                    ,verbosity=verbosityLevelWorking)
     call displayMessage('restoring "ompthreadoffset"'           ,verbosity=verbosityLevelWorking)
     call displayMessage('restoring "mpirankoffset"'             ,verbosity=verbosityLevelWorking)
-    read (stateFile) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset
+    read (stateFile) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset,nameStored
+    call gslNameCheck(self,nameStored)
     status=GSL_Rng_FRead(gslStateFile,self%randomNumberGenerator%rng)
-    if (status /= GSL_Success) call Error_Report('failed to store GSL random number generator state'//{introspection:location})
+    if (status /= GSL_Success) call Error_Report('failed to restore GSL random number generator state'//{introspection:location})
     call displayUnindent('done',verbosity=verbosityLevelWorking)
     return
   end subroutine gslStateRestore
@@ -624,11 +640,12 @@ contains
     integer(c_int8_t                ), pointer      , dimension(:) :: state
     integer(c_size_t                )                              :: sizeState
 
-    ! The state of the GSL generator is an opaque block of memory, of a size which depends on the type of generator. Store its
-    ! size, so that a mismatch in the type of generator can be detected on restore, followed by the block itself.
+    ! The state of the GSL generator is an opaque block of memory, of a size which depends on the type of generator. Store the
+    ! name of the type of generator, so that a mismatch can be detected on restore (several types have states of the same size),
+    ! and the size of the state, followed by the block itself.
     sizeState=GSL_Rng_Size(self%randomNumberGenerator%rng)
     call c_f_pointer(GSL_Rng_State(self%randomNumberGenerator%rng),state,[sizeState])
-    write (fileUnit) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset,sizeState
+    write (fileUnit) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset,gslName(self),sizeState
     write (fileUnit) state
     return
   end subroutine gslSerializeRaw
@@ -641,12 +658,14 @@ contains
     use            :: Display      , only : displayGreen, displayReset
     use            :: Error        , only : Error_Report
     implicit none
-    class  (randomNumberGeneratorGSL), intent(inout)               :: self
-    integer                          , intent(in   )               :: fileUnit
-    integer(c_int8_t                ), pointer      , dimension(:) :: state
-    integer(c_size_t                )                              :: sizeState, sizeStateStored
+    class    (randomNumberGeneratorGSL), intent(inout)               :: self
+    integer                            , intent(in   )               :: fileUnit
+    integer  (c_int8_t                ), pointer      , dimension(:) :: state
+    integer  (c_size_t                )                              :: sizeState , sizeStateStored
+    character(len=gslNameLength       )                              :: nameStored
 
-    read (fileUnit) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset,sizeStateStored
+    read (fileUnit) self%seed_,self%seed__,self%ompThreadOffset,self%mpiRankOffset,nameStored,sizeStateStored
+    call gslNameCheck(self,nameStored)
     sizeState=GSL_Rng_Size(self%randomNumberGenerator%rng)
     if (sizeStateStored /= sizeState)                                                                                                    &
          & call Error_Report(                                                                                                            &
@@ -659,3 +678,41 @@ contains
     read (fileUnit) state
     return
   end subroutine gslDeserializeRaw
+
+  function gslName(self) result(name)
+    !!{RST
+    Return the name of the type of this GSL random number generator.
+    !!}
+    use, intrinsic :: ISO_C_Binding  , only : c_char             , c_f_pointer
+    use            :: String_Handling, only : String_C_to_Fortran
+    implicit none
+    character(len=gslNameLength       )                              :: name
+    class    (randomNumberGeneratorGSL), intent(inout)               :: self
+    character(kind=c_char             ), pointer      , dimension(:) :: nameC
+
+    ! The bound on the length is only nominal: the name is read up to its terminating null character.
+    call c_f_pointer(GSL_Rng_Name(self%randomNumberGenerator%rng),nameC,[gslNameLength])
+    name=char(String_C_to_Fortran(nameC))
+    return
+  end function gslName
+
+  subroutine gslNameCheck(self,nameStored)
+    !!{RST
+    Check that the stored name of the type of GSL random number generator matches the type of this generator.
+    !!}
+    use :: Display, only : displayGreen, displayReset
+    use :: Error  , only : Error_Report
+    implicit none
+    class    (randomNumberGeneratorGSL), intent(inout) :: self
+    character(len=*                   ), intent(in   ) :: nameStored
+
+    if (trim(nameStored) /= trim(gslName(self)))                                                                                    &
+         & call Error_Report(                                                                                                       &
+         &                   'the stored state of the GSL random number generator is for type "'//trim(nameStored)//                &
+         &                   '", but this generator is of type "'//trim(gslName(self))//'"'//char(10)//                             &
+         &                   displayGreen()//'HELP:'//displayReset()//                                                              &
+         &                   ' the type of GSL generator (set by the `GSL_RNG_TYPE` environment variable) must be the same as when' &
+         &                   //' the state was stored'//{introspection:location}                                                    &
+         &                  )
+    return
+  end subroutine gslNameCheck

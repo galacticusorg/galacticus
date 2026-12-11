@@ -549,6 +549,9 @@ contains
     ! structure is the same for every galaxy, and the template built here serves all of them.
     times                     =self%starFormationHistory_%times                (node=node,starFormationHistory=starFormationHistory,allowTruncation=.false.,timeStart=timeStart)
     self%metallicityBoundaries=self%starFormationHistory_%metallicityBoundaries()
+    ! Each column of the mass array must correspond to one metallicity bin. (This is not the case for star formation history
+    ! classes, such as "inSitu", which store more than one history.)
+    if (countMetallicityBins /= size(self%metallicityBoundaries)) call Error_Report('the number of columns in the star formation history does not match the number of metallicity bins - the star formation history class may not be supported'//{introspection:location})
     ! The bin counts are those of the mass array which will be contracted against the template, so that the two cannot disagree
     ! about the bin structure.
     if (size(times) /= countAgeBins)                                                                                   &

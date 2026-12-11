@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Parameter file used by tests.cooling_chain.exe, which validates the chain of calculations leading to the rate at which gas
-     cools out of a hot halo against independently computed reference values (galacticusDevTools/physicsReferences/coolingChain.py).
+     cools out of a CGM against independently computed reference values (galacticusDevTools/physicsReferences/coolingChain.py).
 
      The virial density contrast is pinned to a *fixed* value of 200 relative to the *mean* matter density. The default is
      `sphericalCollapseClsnlssMttrCsmlgclCnstnt`, which would make the virial radius depend on the spherical collapse solver;
@@ -8,14 +8,14 @@
      With a fixed contrast the virial radius is analytic, so the reference values can be computed in closed form.
 
      Each class is declared once, at the top level. Object builders walk up the parameter tree from the scope in which they are
-     invoked, so the hot halo component and the cooling classes find these declarations and share a single instance of each.
+     invoked, so the CGM component and the cooling classes find these declarations and share a single instance of each.
 
      Every value below other than the density contrast is equal to the class default, and is stated explicitly only to document
      what the reference calculation assumes.
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <!-- Cosmology. Planck 2018 values. Note that `cosmologyFunctionsMatterLambda` includes no radiation term in its expansion
        rate, so the reference calculation excludes radiation also. -->
@@ -35,18 +35,18 @@
   </virialDensityContrast>
   <darkMatterHaloScale value="virialDensityContrastDefinition"/>
 
-  <!-- Node components. Only the basic and hot halo components are needed. No chemicals are tracked, so the cooling radius
-       class's requirement that the hot halo "chemicals" property be gettable is satisfied trivially. -->
+  <!-- Node components. Only the basic and CGM components are needed. No chemicals are tracked, so the cooling radius
+       class's requirement that the CGM "chemicals" property be gettable is satisfied trivially. -->
   <componentBasic   value="standard"/>
-  <componentHotHalo value="standard">
-    <hotHaloMassDistribution value="betaProfile">
+  <componentCGM value="standard">
+    <circumgalacticMediumMassDistribution value="betaProfile">
       <beta value="0.666666666666666667"/>
-      <hotHaloMassDistributionCoreRadius value="virialFraction">
+      <circumgalacticMediumCoreRadius value="virialFraction">
         <coreRadiusOverVirialRadius value="0.3"/>
-      </hotHaloMassDistributionCoreRadius>
-    </hotHaloMassDistribution>
-    <hotHaloTemperatureProfile value="virial"/>
-  </componentHotHalo>
+      </circumgalacticMediumCoreRadius>
+    </circumgalacticMediumMassDistribution>
+    <circumgalacticMediumTemperatureProfile value="virial"/>
+  </componentCGM>
 
   <!-- The cooling chain. -->
   <coolingFunction value="atomicCIECloudy"/>

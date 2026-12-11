@@ -44,7 +44,7 @@ Contains a module which implements a self-interacting dark matter particle class
      !![
      <methods docformat="rst">
        <method method="crossSectionSelfInteraction"                 description="Return the self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                                    />
-       <method method="crossSectionSelfInteractionDifferential"     description="Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\Omega`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}` ster\ :math:`^{-1}`."/>
+       <method method="crossSectionSelfInteractionDifferential"     description="Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}` rad\ :math:`^{-1}`." />
        <method method="crossSectionSelfInteractionMomentumTransfer" description="Return the momentum transfer self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                  />
        <method method="crossSectionSelfInteractionViscosity"        description="Return the viscosity self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                          />
      </methods>
@@ -61,7 +61,7 @@ Contains a module which implements a self-interacting dark matter particle class
 
   interface darkMatterParticleSelfInteractingDarkMatterConstant
      !!{RST
-     Constructors for the "``selfInteractingDarkMatter``" dark matter particle class.
+     Constructors for the "``selfInteractingDarkMatterConstant``" dark matter particle class.
      !!}
      module procedure sidmConstantConstructorParameters
      module procedure sidmConstantConstructorInternal
@@ -71,7 +71,7 @@ contains
 
   function sidmConstantConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the "``selfInteractingDarkMatter``" dark matter particle class which takes a parameter set as input.
+    Constructor for the "``selfInteractingDarkMatterConstant``" dark matter particle class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -100,7 +100,7 @@ contains
 
   function sidmConstantConstructorInternal(crossSectionSelfInteraction,darkMatterParticle_) result(self)
     !!{RST
-    Internal constructor for the "``selfInteractingDarkMatter``" dark matter particle class.
+    Internal constructor for the "``selfInteractingDarkMatterConstant``" dark matter particle class.
     !!}
     implicit none
     type            (darkMatterParticleSelfInteractingDarkMatterConstant)                        :: self
@@ -116,7 +116,7 @@ contains
 
   subroutine sidmConstantDestructor(self)
     !!{RST
-    Destructor for the ``selfInteractingDarkMatter`` dark matter particle class.
+    Destructor for the ``selfInteractingDarkMatterConstant`` dark matter particle class.
     !!}
     implicit none
     type(darkMatterParticleSelfInteractingDarkMatterConstant), intent(inout) :: self
@@ -165,7 +165,7 @@ contains
 
   double precision function sidmConstantCrossSectionSelfInteractionDifferential(self,theta,velocityRelative)
     !!{RST
-    Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, in units of cm\ :math:`^2` g\ :math:`^{-1}` ster\ :math:`^{-1}`, of a self-interacting dark matter particle.
+    Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, in units of cm\ :math:`^2` g\ :math:`^{-1}` rad\ :math:`^{-1}`, of a self-interacting dark matter particle.
     !!}
     implicit none
     class           (darkMatterParticleSelfInteractingDarkMatterConstant), intent(inout) :: self

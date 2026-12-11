@@ -90,7 +90,7 @@ contains
 
   function gnedin2000ConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the file :term:`IGM` state class.
+    Constructor for the :galacticus-class:`intergalacticMediumFilteringMassGnedin2000` filtering mass class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none

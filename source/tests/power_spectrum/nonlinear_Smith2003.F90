@@ -134,7 +134,7 @@ program Test_Power_Spectrum_Nonlinear_Smith2003
   darkMatterParticle_                =darkMatterParticleCDM                   ()
   linearGrowth_                      =linearGrowthCollisionlessMatter         (cosmologyParameters_=cosmologyParameters_,cosmologyFunctions_=cosmologyFunctions_)
   powerSpectrumPrimordial_           =powerSpectrumPrimordialPowerLaw         (index_=indexPrimordial,running=0.0d0,runningRunning=0.0d0,wavenumberReference=1.0d0,runningSmallScalesOnly=.false.)
-  transferFunction_                  =transferFunctionCAMB                    (darkMatterParticle_=darkMatterParticle_,cosmologyParameters_=cosmologyParameters_,cosmologyFunctions_=cosmologyFunctions_,transferFunctionType=transferFunctionTypeTotal,redshift=0.0d0,cambCountPerDecade=0)
+  transferFunction_                  =transferFunctionCAMB                    (darkMatterParticle_=darkMatterParticle_,cosmologyParameters_=cosmologyParameters_,cosmologyFunctions_=cosmologyFunctions_,transferFunctionType=transferFunctionTypeTotal,redshift=0.0d0,cambCountPerLogInterval=0)
   powerSpectrumNormalizer_           =powerSpectrumNormalizerSigma8(                                                &
        &                                                            sigma8                   =sigma8              , &
        &                                                            tolerance                =1.0d-6              , &

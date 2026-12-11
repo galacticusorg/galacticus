@@ -162,7 +162,7 @@ program Test_Prompt_Cusps
    <constructor>
     transferFunctionCAMB                                          (                                                                                                              &amp;
      &amp;                                                         redshift                                  =100.0d0                                                          , &amp;
-     &amp;                                                         cambCountPerDecade                        =  0                                                              , &amp;
+     &amp;                                                         cambCountPerLogInterval                   =  0                                                              , &amp;
      &amp;                                                         transferFunctionType                      =transferFunctionTypeTotal                                        , &amp;
      &amp;                                                         darkMatterParticle_                       =darkMatterParticleCDM_                                           , &amp;
      &amp;                                                         cosmologyParameters_                      =cosmologyParameters_                                             , &amp;
@@ -291,7 +291,6 @@ program Test_Prompt_Cusps
   <referenceConstruct object="nodePropertyExtractor_"             >
    <constructor>
     nodePropertyExtractorPromptCusps                              (                                                                                                              &amp;
-     &amp;                                                         darkMatterHaloScale_                      =darkMatterHaloScale_                                               &amp;
      &amp;                                                        )
    </constructor>
   </referenceConstruct>

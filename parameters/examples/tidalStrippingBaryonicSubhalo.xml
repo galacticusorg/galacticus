@@ -11,7 +11,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <!-- Task -->
   <task value="evolveForests"/>
@@ -25,7 +25,7 @@
       <dimensionless value="true"/>
     </massDistributionDisk>
   </componentDisk>
-  <componentHotHalo           value="null"    />
+  <componentCGM value="null"/>
   <componentSatellite         value="orbiting"/>
   <componentSpheroid          value="standard">
     <massDistributionSpheroid value="hernquist">
@@ -84,7 +84,7 @@
 
   <!-- No accretion onto halos -->
   <accretionHalo           value="zero"/>
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Galactic structure: sizes of the disk and spheroid are found from their angular momenta, in equilibrium with the (stripped
        and heated) dark matter halo -->

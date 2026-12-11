@@ -370,8 +370,9 @@ radiiScaleDelta   =      radiiScale[1   ]-radiiScale[0 ]
 radiiScaleCentral = 0.5*(radiiScale[0:-1]+radiiScale[1:])
 
 # Initialize job and result arrays.
-jobs    = []
-results = {}
+jobs      = []
+results   = {}
+modelsAll = []
 
 # Iterate over tree masses.
 for massTrees in massesTree:
@@ -467,9 +468,13 @@ for massTrees in massesTree:
             change                 = ET.SubElement(parameters,'change')
             change.attrib['type' ] = "remove"
             change.attrib['path' ] = "nodeOperator/nodeOperator[@value='subsubhaloPromotion']"
+            # Satellite orbits must be initialized (the Johnson et al. (2021) model uses them), but need not be evolved. This
+            # node operator is responsible for the initialization, so it must be kept.
             change                 = ET.SubElement(parameters,'change')
-            change.attrib['type' ] = "remove"
+            change.attrib['type' ] = "append"
             change.attrib['path' ] = "nodeOperator/nodeOperator[@value='satelliteOrbit']"
+            initializeOnly         = ET.SubElement(change,"initializeOnly")
+            initializeOnly.attrib['value'] = "true"
             change                 = ET.SubElement(parameters,'change')
             change.attrib['type' ] = "remove"
             change.attrib['path' ] = "nodeOperator/nodeOperator[@value='satelliteDynamicalFriction']"
@@ -614,7 +619,7 @@ for massTrees in massesTree:
             if args.acceptUnboundOrbits        is not None:
                 change                 = ET.SubElement(parameters,'change')
                 change.attrib['type' ] = "update"
-                change.attrib['path' ] = "componentSatellite/acceptUnboundOrbits"
+                change.attrib['path' ] = "nodeOperator/nodeOperator[@value='satelliteOrbit']/acceptUnboundOrbits"
                 change.attrib['value'] = args.acceptUnboundOrbits
                 change                 = ET.SubElement(parameters,'change')
                 change.attrib['type' ] = "update"
@@ -648,7 +653,7 @@ for massTrees in massesTree:
             if args.orbitModel                  is not None:
                 if args.orbitModel == "unchanged":
                     # Nothing to do.
-                    continue
+                    pass
                 elif args.orbitModel == "li2020":
                     change                 = ET.SubElement(parameters,'change')
                     change.attrib['type' ] = "replace"
@@ -723,8 +728,6 @@ for massTrees in massesTree:
                 expansionFactorTransition_                   = ET.SubElement(darkMatterProfileScaleRadius,'expansionFactorTransition'      )
                 expansionFactorWidth_                        = ET.SubElement(darkMatterProfileScaleRadius,'expansionFactorWidth'           )
                 scatter_                                     = ET.SubElement(darkMatterProfileScaleRadius,'scatter'                        )
-                correlationRateDecay_                        = ET.SubElement(darkMatterProfileScaleRadius,'correlationRateDecay'           )
-                correlationExponent_                         = ET.SubElement(darkMatterProfileScaleRadius,'correlationExponent'            )
                 change                      .attrib['path' ] = 'darkMatterProfileScaleRadius/darkMatterProfileScaleRadius/darkMatterProfileScaleRadius'
                 change                      .attrib['type' ] = 'replace'
                 darkMatterProfileScaleRadius.attrib['value'] = "powerLaw"
@@ -741,12 +744,18 @@ for massTrees in massesTree:
                 expansionFactorTransition_  .attrib['value'] = str(expansionFactorTransition)
                 expansionFactorWidth_       .attrib['value'] = str(expansionFactorWidth     )
                 scatter_                    .attrib['value'] = "0.000"
-                correlationRateDecay_       .attrib['value'] = str(correlationRateDecay     )
-                correlationExponent_        .attrib['value'] = str(correlationExponent      )
                 change                                       = ET.SubElement(parameters,'change')
                 change                      .attrib['path' ] = 'darkMatterProfileScaleRadius/darkMatterProfileScaleRadius/scatter'
                 change                      .attrib['type' ] = 'update'
                 change                      .attrib['value'] = str(modelScatter)
+                # The correlation of scatter along a branch is likewise a parameter of the `johnson2021` class.
+                change                                       = ET.SubElement(parameters,'change')
+                change                      .attrib['path' ] = 'darkMatterProfileScaleRadius/darkMatterProfileScaleRadius'
+                change                      .attrib['type' ] = 'append'
+                correlationRateDecay_                        = ET.SubElement(change,'correlationRateDecay')
+                correlationExponent_                         = ET.SubElement(change,'correlationExponent' )
+                correlationRateDecay_       .attrib['value'] = str(correlationRateDecay)
+                correlationExponent_        .attrib['value'] = str(correlationExponent )
 
             id = re.sub("/"         ,":",id)
             id = re.sub("\[@value='","-",id)
@@ -800,7 +809,7 @@ for massTrees in massesTree:
                 "logError":           path+"convergenceConcentration_"+id+".err"  ,
                 "nodes":               1,
                 "memoryPerThread":    memoryPerTree,
-                "walltime":           "1-00:00:00",
+                "walltime":           "7-00:00:00",
                 "command":            timeCommand+" -v ./Galacticus.exe testSuite/parameters/validate_concentrationConvergence.xml "+parameterFileName,
                 "onCompletion":       extractResults,
                 "optimizeFor":        "nodes",
@@ -809,13 +818,21 @@ for massTrees in massesTree:
                 "id":                 id,
                 "model":              model
             }
+            modelsAll.append(id)
             if os.path.exists(galacticusFileName):
                 extractResults(job)
             else:
                 jobs.append(job)
 
-                # Submit all jobs and wait for completion.
+# Submit all jobs and wait for completion.
 manager.submitJobs(jobs)
+
+# Verify that every model ran and had its results extracted. Without this check the validation would go on to fit, plot, and
+# write out a results file from whatever subset of the models happened to complete - or from none at all.
+modelsMissing = [id for id in modelsAll if not results.get(id)]
+if not modelsAll or modelsMissing:
+    print("FAILED: no results were extracted for "+("any model" if not modelsAll else "model(s): "+", ".join(modelsMissing)))
+    sys.exit(0)
 
 # Fit a scale radius model to the full output results.
 ## Perform the fit.

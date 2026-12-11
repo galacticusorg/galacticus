@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a stellar metallicity output analysis property extractor class.
 !!}
@@ -127,6 +129,9 @@ contains
        allocate(massElementsSpheroid(countElements))
        call abundancesDisk    %serialize(massElementsDisk    )
        call abundancesSpheroid%serialize(massElementsSpheroid)
+       ! Preserve element masses above, then convert the local abundances to mass fractions for the hydrogen calculation.
+       if (disk    %massStellar() > 0.0d0) call abundancesDisk    %massToMassFraction(disk    %massStellar())
+       if (spheroid%massStellar() > 0.0d0) call abundancesSpheroid%massToMassFraction(spheroid%massStellar())
        metallicityStellarExtract=+(                                                                  &
             &                      +massElementsDisk    (self%indexElement)                          &
             &                      +massElementsSpheroid(self%indexElement)                          &
