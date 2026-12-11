@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+  <lastModified revision="f02b87d21aa5e53a49b0b8febe44bfcf284c9059" time="2026-12-11T17:59:55"/>
 
   <accretionDisks value="switched">
     <accretionDisksADAF value="ADAF">
@@ -95,7 +95,6 @@
     <inactiveLuminositiesStellar value="false"/>
     <postStepZeroNegativeMasses value="false"/>
     <ratioAngularMomentumScaleRadius value="0.1185581220590025"/>
-    <toleranceAbsoluteMass value="1e-06"/>
     <toleranceRelativeMetallicity value="0.0001"/>
   </componentSpheroid>
   <coolingFunction value="atomicCIECloudy"/>
