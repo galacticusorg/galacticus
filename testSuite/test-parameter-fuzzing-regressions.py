@@ -29,7 +29,7 @@ os.makedirs("outputs", exist_ok=True)
 # Each case: (label, changes, expected outcome, OpenMP thread count). The expected outcome is one of:
 #   ("rejected"  , [strings which must all appear in the output]),
 #   ("runs"      , check) where `check` is a function returning a list of problems (empty if none), or
-#   ("taskFailed", None).
+#   ("taskFailed", check) where `check` is None, or a function of the model's output returning a list of problems.
 
 
 def tagFor(label):
@@ -45,6 +45,8 @@ def outputFileNameFor(label):
 # Labels of the cases whose checks must find their own output file.
 labelMergerTreeMassUnion = "union of merger tree masses with two members"
 labelOutputTimesUnion    = "union of output times with two members"
+labelFailuresTolerated   = "failed evolution with failures tolerated"
+labelFailuresTolerated2  = "failed evolution with failures tolerated and two output times"
 
 
 def checkMergerTreeMassUnion():
@@ -94,6 +96,36 @@ def checkEvolutionOutput():
         return [f"evolution output file has root element <{root.tag}>, not <evolution>"]
     if len(root) == 0:
         return ["evolution output file contains no node records"]
+    return []
+
+
+def checkFailuresTolerated(label):
+    """Return a check that, with failures tolerated, no forest whose evolution failed was output in the given case."""
+    # Every forest fails in these cases. A failed forest is evolved no further, so it must not be output: before this was fixed,
+    # the run instead aborted at the first of several outputs ("failed to evolve tree to required time"), or, at the final
+    # output, wrote the half-evolved forest as if it had been evolved.
+    def check():
+        fileName = outputFileNameFor(label)
+        if not os.path.exists(fileName):
+            return [f"output file '{fileName}' was not written"]
+        problems = []
+        with h5py.File(fileName, "r") as file:
+            if "Outputs" in file:
+                for name in file["Outputs"].keys():
+                    if "mergerTreeIndex" in file[f"Outputs/{name}"] and len(file[f"Outputs/{name}/mergerTreeIndex"]) > 0:
+                        problems.append(f"output '{name}' contains forests, but the evolution of every forest failed")
+        return problems
+    return check
+
+
+def checkFailedEvolutionStops(output):
+    """Check that, with failures not tolerated, the run stopped after the failing forest rather than going on to others."""
+    # The case runs on a single thread, and every forest fails, so only the first forest should be started. Before this was
+    # fixed, the thread went on to claim (and evolve, then suspend) further forests after the failure, which under MPI turned
+    # the failure into an unrelated abort ("suspending a tree ... is not supported under MPI").
+    countForests = output.count("Evolving tree number")
+    if countForests != 1:
+        return [f"{countForests} forests were started; evolution should stop after the first, failing, forest"]
     return []
 
 
@@ -436,11 +468,11 @@ cases = [
         """  <change type="update" path="mergerTreeNodeEvolver/odeToleranceAbsolute" value="1.0e-100"/>
   <change type="update" path="mergerTreeNodeEvolver/odeToleranceRelative" value="1.0e-100"/>
 """,
-        ("taskFailed", None),
+        ("taskFailed", checkFailedEvolutionStops),
         1,
     ),
     (
-        "failed evolution with failures tolerated",
+        labelFailuresTolerated,
         """  <change type="update" path="mergerTreeNodeEvolver/odeToleranceAbsolute" value="1.0e-100"/>
   <change type="update" path="mergerTreeNodeEvolver/odeToleranceRelative" value="1.0e-100"/>
   <change type="replaceOrAppend" path="task">
@@ -449,7 +481,26 @@ cases = [
     </task>
   </change>
 """,
-        ("runs", lambda: []),
+        ("runs", checkFailuresTolerated(labelFailuresTolerated)),
+        1,
+    ),
+    (
+        # With more than one output time, a failed forest must not be evolved on to the next output.
+        labelFailuresTolerated2,
+        """  <change type="update" path="mergerTreeNodeEvolver/odeToleranceAbsolute" value="1.0e-100"/>
+  <change type="update" path="mergerTreeNodeEvolver/odeToleranceRelative" value="1.0e-100"/>
+  <change type="replaceOrAppend" path="task">
+    <task value="evolveForests">
+      <tolerateFailures value="true"/>
+    </task>
+  </change>
+  <change type="replaceOrAppend" path="outputTimes">
+    <outputTimes value="list">
+      <redshifts value="1.0 0.0"/>
+    </outputTimes>
+  </change>
+""",
+        ("runs", checkFailuresTolerated(labelFailuresTolerated2)),
         1,
     ),
 ]
@@ -528,6 +579,12 @@ for label, changes, (kind, expectation), countThreads in cases:
         if "task failed" not in output:  # markers: exempt
             print(f"FAILED: {label}: model exited with status {returnCode}, but did not report a failed task")
             print(output[-3000:])
+            failed = True
+            continue
+        problems = expectation(output) if expectation is not None else []
+        if problems:
+            for problem in problems:
+                print(f"FAILED: {label}: {problem}")
             failed = True
             continue
         print(f"SUCCESS: {label}: task failure reported, with non-zero exit status {returnCode}")
