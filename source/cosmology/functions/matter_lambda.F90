@@ -641,18 +641,21 @@ contains
          &                  collapsingIn      =collapsingPhase      , &
          &                  expansionFactorOut=expansionFactorActual  &
          &                 )
-    matterLambdaHubbleParameterRateOfChange                                                                            &
-         & = +0.5d0                                                                                                    &
-         & *        self%hubbleParameterEpochal(expansionFactor=expansionFactorActual,collapsingPhase=collapsingPhase) &
-         & *        self%expansionRate         (                expansionFactorActual                                ) &
-         & *(                                                                                                          &
-         &   -3.0d0*self%cosmologyParameters_%OmegaMatter    ()/expansionFactorActual**3                               &
-         &   -2.0d0*self%cosmologyParameters_%OmegaCurvature ()/expansionFactorActual**2                               &
-         &  )                                                                                                          &
-         & /(                                                                                                          &
-         &   +      self%cosmologyParameters_%OmegaMatter    ()/expansionFactorActual**3                               &
-         &   +      self%cosmologyParameters_%OmegaDarkEnergy()                                                        &
-         &   +      self%cosmologyParameters_%OmegaCurvature ()/expansionFactorActual**2                               &
+    ! The rate of change of the Hubble parameter, dH/dt = ½ H² (d ln E²/d ln a), depends on H² and so is the same in the
+    ! expanding and collapsing phases. The Hubble parameter is therefore evaluated without regard to the phase, so that it is
+    ! always positive (as is the expansion rate).
+    matterLambdaHubbleParameterRateOfChange                                               &
+         & = +0.5d0                                                                       &
+         & *        self%hubbleParameterEpochal(expansionFactor=expansionFactorActual   ) &
+         & *        self%expansionRate         (                expansionFactorActual   ) &
+         & *(                                                                             &
+         &   -3.0d0*self%cosmologyParameters_%OmegaMatter    ()/expansionFactorActual**3  &
+         &   -2.0d0*self%cosmologyParameters_%OmegaCurvature ()/expansionFactorActual**2  &
+         &  )                                                                             &
+         & /(                                                                             &
+         &   +      self%cosmologyParameters_%OmegaMatter    ()/expansionFactorActual**3  &
+         &   +      self%cosmologyParameters_%OmegaDarkEnergy()                           &
+         &   +      self%cosmologyParameters_%OmegaCurvature ()/expansionFactorActual**2  &
          &  )
     return
   end function matterLambdaHubbleParameterRateOfChange
@@ -725,7 +728,7 @@ contains
     class           (cosmologyFunctionsMatterLambda), intent(inout)           :: self
     double precision                                , intent(in   ), optional :: expansionFactor      , time
     logical                                         , intent(in   ), optional :: collapsingPhase
-    double precision                                                          :: expansionFactorActual
+    double precision                                                          :: expansionFactorActual, hubbleParameter
 
     ! Validate the epoch.
     call self%epochValidate(                                          &
@@ -734,12 +737,15 @@ contains
          &                  collapsingIn      =collapsingPhase      , &
          &                  expansionFactorOut=expansionFactorActual  &
          &                 )
-    matterLambdaOmegaMatterRateOfChange                                                          &
-         & =self%omegaMatterEpochal(time,expansionFactor,collapsingPhase)                        &
-         & *(                                                                                    &
-         &   -3.0d0*self%expansionRate              (     expansionFactorActual                ) &
-         &   -2.0d0*self%hubbleParameterRateOfChange(time,expansionFactor      ,collapsingPhase) &
-         &   /      self%hubbleParameterEpochal     (time,expansionFactor      ,collapsingPhase) &
+    ! Find the Hubble parameter, which is negative in the collapsing phase. The expansion rate, da/dt/a, is given the same sign, as
+    ! the expansion rate function returns its magnitude only.
+    hubbleParameter=self%hubbleParameterEpochal(time,expansionFactor,collapsingPhase)
+    matterLambdaOmegaMatterRateOfChange                                                                                &
+         & =self%omegaMatterEpochal(time,expansionFactor,collapsingPhase)                                              &
+         & *(                                                                                                          &
+         &   -3.0d0*sign(self%expansionRate              (     expansionFactorActual                ),hubbleParameter) &
+         &   -2.0d0*     self%hubbleParameterRateOfChange(time,expansionFactor      ,collapsingPhase)                  &
+         &   /           hubbleParameter                                                                               &
          &  )
     return
   end function matterLambdaOmegaMatterRateOfChange
