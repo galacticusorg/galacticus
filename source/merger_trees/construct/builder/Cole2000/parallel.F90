@@ -230,29 +230,29 @@ contains
     !!{RST
     Build a merger tree.
     !!}
-    !$ use            OMP_Lib                 , only : OMP_Get_Max_Threads       , OMP_Get_Thread_Num
-    use            :: Display                 , only : displayReset              , displayMagenta    , displayMessage, &
-         &                                          displayGreen
-    use            :: Error                   , only : Error_Report              , Warn
-    use            :: Events_Hooks            , only : eventsHooksFutureThread
-    use            :: Galacticus_Nodes        , only : mergerTree                , nodeComponentBasic, treeNode
-    use, intrinsic :: ISO_C_Binding           , only : c_long
-    use            :: ISO_Varying_String      , only : varying_string
-    use            :: Kind_Numbers            , only : kind_int8
-    use            :: Numerical_Random_Numbers, only : randomNumberGeneratorClass
-    use            :: Merger_Tree_Walkers     , only : mergerTreeWalkerClass
+    !$ use            OMP_Lib                       , only : OMP_Get_Max_Threads            , OMP_Get_Thread_Num
+    use            :: Display                       , only : displayReset                   , displayMagenta    , displayMessage, &
+         &                                                   displayGreen
+    use            :: Error                         , only : Error_Report                   , Warn
+    use            :: Events_Hooks                  , only : eventsHooksFutureThread
+    use            :: Galacticus_Nodes              , only : mergerTree                     , nodeComponentBasic, treeNode
+    use, intrinsic :: ISO_C_Binding                 , only : c_long
+    use            :: ISO_Varying_String            , only : varying_string
+    use            :: Kind_Numbers                  , only : kind_int8
+    use            :: Numerical_Random_Numbers      , only : randomNumberGeneratorClass
+    use            :: Merger_Tree_Walkers           , only : mergerTreeWalkerClass
     use            :: Merger_Trees_Pruning_Utilities, only : Merger_Tree_Prune_Uniqueify_IDs
     implicit none
     class           (mergerTreeBuilderCole2000Parallel), intent(inout), target  :: self
     type            (mergerTree                       ), intent(inout), target  :: tree
-    type            (treeNode                         )               , pointer :: node                    , nodeChild
-    class           (nodeComponentBasic               )               , pointer :: basic                   , basicChild
-    double precision                                                            :: deltaCritical           , massResolution, &
-         &                                                                         rootVarianceGrowthFactor, timeNodeBase  , &
+    type            (treeNode                         )               , pointer :: node                            , nodeChild
+    class           (nodeComponentBasic               )               , pointer :: basic                           , basicChild
+    double precision                                                            :: deltaCritical                   , massResolution, &
+         &                                                                         rootVarianceGrowthFactor        , timeNodeBase  , &
          &                                                                         timeOfCollapse
     integer                                                                     :: countWorkers
     integer         (c_long                           )                         :: seedBuild
-    logical                                            , save                   :: nonReproducibleWarned=.false.
+    logical                                            , save                   :: nonReproducibleWarned   =.false.
     
     ! Begin construction.
     self%nodeIndex =  1               ! Initialize the node index counter to unity.

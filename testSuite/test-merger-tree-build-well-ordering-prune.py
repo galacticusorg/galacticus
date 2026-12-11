@@ -22,7 +22,7 @@ with open("outputs/test-merger-tree-build-well-ordering-prune/parallel.xml", "w"
     fileParallel.write(parameters)
 
 models = [
-    ("cole2000"        , "testSuite/parameters/mergerTreeBuildWellOrderingPrune.xml"                       , "outputs/mergerTreeBuildWellOrderingPrune.hdf5"        ),
+    ("cole2000"        , "testSuite/parameters/mergerTreeBuildWellOrderingPrune.xml"                , "outputs/mergerTreeBuildWellOrderingPrune.hdf5"        ),
     ("cole2000Parallel", "testSuite/outputs/test-merger-tree-build-well-ordering-prune/parallel.xml", "outputs/mergerTreeBuildWellOrderingPruneParallel.hdf5"),
 ]
 
