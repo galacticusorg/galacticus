@@ -36,6 +36,7 @@
    those hosts. Hosts are counted as all isolated halos at the output time, so the analysis is intended for merger trees rooted at
    the analysis redshift: if trees are rooted at a lower redshift every isolated progenitor of the root will also be counted as a
    host.
+
    The model covariance includes host-to-host scatter: the count in each bin in a single host is taken to follow the same negative
    binomial distribution as is assumed in the likelihood, and the likelihood includes the sampling uncertainty in the model mean
    which results from the finite number of model hosts (written as the ``countHostsEffective`` attribute).
@@ -532,7 +533,7 @@ contains
     <objectDestructor name="self%darkMatterProfileDMO_"           />
     <objectDestructor name="self%virialDensityContrast_"          />
     <objectDestructor name="self%virialDensityContrastDefinition_"/>
-   !!]
+    !!]
     return
   end subroutine subhaloMassFunctionDestructor
 
@@ -579,15 +580,15 @@ contains
     class           (outputAnalysisSubhaloMassFunction), intent(inout)                 :: self
     double precision                                   , allocatable  , dimension(:  ) :: massFunctionHosts
     double precision                                   , allocatable  , dimension(:,:) :: covarianceHosts
-    double precision                                                                   :: weight                 , weightSquared
+    double precision                                                                   :: weight           , weightSquared
     integer                                                                            :: i
 
     ! If already finalized, no need to do anything.
     if (self%finalized) return
     self%finalized=.true.
     ! Retrieve results from our 1-D volume functions.
-    call self%volumeFunctionsSubHalos %results(binCenter=self%massRatios,functionValue=self%massFunction,functionCovariance=self%covariance     )
-    call self%volumeFunctionsHostHalos%results(                              functionValue=     massFunctionHosts,functionCovariance=     covarianceHosts)
+    call self%volumeFunctionsSubHalos %results(binCenter=self%massRatios,functionValue=self%massFunction     ,functionCovariance=self%covariance     )
+    call self%volumeFunctionsHostHalos%results(                          functionValue=     massFunctionHosts,functionCovariance=     covarianceHosts)
     ! Find the effective number of hosts, (Σw)²/Σw², for hosts of weight w. Under the Poisson covariance model the variance of the
     ! host count in each bin is the sum of the squared weights of the hosts in that bin.
     weight       =sum(          massFunctionHosts)
@@ -664,7 +665,7 @@ contains
     call dataset         %writeAttribute(unitType(1.0d0),'units'                                                                                                                     )
     call analysisGroup   %writeDataset  (self%massFunction                    ,'massFunction'                ,'Subhalo number per bin [model]'                                       )
     call analysisGroup   %writeDataset  (self%covariance                      ,'massFunctionCovariance'      ,'Subhalo number per bin [model; covariance]'                           )
-    call analysisGroup   %writeAttribute(self%countHostsEffective             ,'countHostsEffective'                                                                             )
+    call analysisGroup   %writeAttribute(self%countHostsEffective             ,'countHostsEffective'                                                                                 )
     if (allocated(self%massFunctionTarget)) then
        call analysisGroup%writeAttribute(self%logLikelihood               ()  ,'logLikelihood'                                                                                       )
        call analysisGroup%writeAttribute('massFunctionTarget'                 ,'yDatasetTarget'                                                                                      )

@@ -35,6 +35,7 @@
    over which that mean is taken as a ``countHosts`` attribute; the likelihood is that of the total number over those hosts. Hosts
    are counted as all isolated halos at the output time, so the analysis is intended for merger trees rooted at the analysis
    redshift: if trees are rooted at a lower redshift every isolated progenitor of the root will also be counted as a host.
+
    The model covariance includes host-to-host scatter: the count in each bin in a single host is taken to follow the same negative
    binomial distribution as is assumed in the likelihood, and the likelihood includes the sampling uncertainty in the model mean
    which results from the finite number of model hosts (written as the ``countHostsEffective`` attribute).
@@ -623,8 +624,8 @@ contains
     if (self%finalized) return
     self%finalized=.true.
     ! Retrieve results from our 1-D volume functions.
-    call self%volumeFunctionsSubHalos %results(binCenter=self%radiiFractional,functionValue=self%radialDistribution,functionCovariance=self%covariance     )
-    call self%volumeFunctionsHostHalos%results(                                   functionValue=     radialDistributionHosts,functionCovariance=     covarianceHosts)
+    call self%volumeFunctionsSubHalos %results(binCenter=self%radiiFractional,functionValue=self%radialDistribution     ,functionCovariance=self%covariance     )
+    call self%volumeFunctionsHostHalos%results(                               functionValue=     radialDistributionHosts,functionCovariance=     covarianceHosts)
     ! Find the effective number of hosts, (Σw)²/Σw², for hosts of weight w. Under the Poisson covariance model the variance of the
     ! host count in each bin is the sum of the squared weights of the hosts in that bin.
     weight       =sum(          radialDistributionHosts)

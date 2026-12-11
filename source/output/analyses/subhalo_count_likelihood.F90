@@ -72,18 +72,18 @@ contains
     use :: Statistics_Distributions_Discrete, only : distributionFunctionDiscrete1DNegativeBinomial
     use :: String_Handling                  , only : operator(//)
     implicit none
-    double precision                                                , intent(in   ), dimension(:) :: countMean                               , countMeanTarget
+    double precision                                                , intent(in   ), dimension(:) :: countMean                  , countMeanTarget
     integer                                                         , intent(in   )               :: countHostsTarget
-    double precision                                                , intent(in   )               :: countHostsModel                         , negativeBinomialScatterFractional
+    double precision                                                , intent(in   )               :: countHostsModel            , negativeBinomialScatterFractional
     logical                                                         , intent(in   )               :: ignoreEmptyModelBins
     ! Tolerance used in checking that the target total count in each bin is an integer.
-    double precision                                                , parameter                   :: toleranceInteger                 =1.0d-6
+    double precision                                                , parameter                   :: toleranceInteger    =1.0d-6
     type            (distributionFunctionDiscrete1DNegativeBinomial)                              :: distribution
-    integer                                                                                       :: i                                       , countTotalTarget
-    double precision                                                                              :: countTotalTargetReal                    , countEffective    , &
-         &                                                                                           variance                                , probabilitySuccess, &
-         &                                                                                           countFailures                           , countMeanModel    , &
-         &                                                                                           countTotalMean                          , varianceInflation
+    integer                                                                                       :: i                          , countTotalTarget
+    double precision                                                                              :: countTotalTargetReal       , countEffective                   , &
+         &                                                                                           variance                   , probabilitySuccess               , &
+         &                                                                                           countFailures              , countMeanModel                   , &
+         &                                                                                           countTotalMean             , varianceInflation
     character       (len=32                                        )                              :: label
     type            (varying_string                                )                              :: message
 
@@ -115,41 +115,41 @@ contains
        end if
        ! Construct a negative binomial distribution with the required mean and variance. For a distribution of the number of
        ! successes before r failures, with success probability p, the mean is r(1-p)/p and the variance is the mean divided by p.
-       countTotalMean    =+dble(countHostsTarget)                      &
+       countTotalMean    =+dble(countHostsTarget)                         &
             &             *     countMeanModel
-       variance          =+countTotalMean                              &
-            &             *(                                           &
-            &               +1.0d0                                     &
-            &               +negativeBinomialScatterFractional**2      &
-            &               *countMeanModel                            &
-            &              )                                           &
+       variance          =+countTotalMean                                 &
+            &             *(                                              &
+            &               +1.0d0                                        &
+            &               +negativeBinomialScatterFractional**2         &
+            &               *countMeanModel                               &
+            &              )                                              &
             &             *varianceInflation
-       probabilitySuccess=+countTotalMean                              &
+       probabilitySuccess=+countTotalMean                                 &
             &             /variance
-       countFailures     =+countTotalMean                              &
-            &             *probabilitySuccess                          &
-            &             /(                                           &
-            &               +1.0d0                                     &
-            &               -probabilitySuccess                        &
+       countFailures     =+countTotalMean                                 &
+            &             *probabilitySuccess                             &
+            &             /(                                              &
+            &               +1.0d0                                        &
+            &               -probabilitySuccess                           &
             &              )
        distribution      = distributionFunctionDiscrete1DNegativeBinomial(probabilitySuccess,countFailures)
        ! Find the variance used in de-normalizing the log-likelihood.
        countEffective    =+dble(max(1,countTotalTarget))
-       variance          =+      countEffective                        &
-            &             *(                                           &
-            &               +1.0d0                                     &
-            &               +negativeBinomialScatterFractional**2      &
-            &               *countEffective                            &
-            &               /dble(countHostsTarget)                    &
-            &              )                                           &
+       variance          =+      countEffective                           &
+            &             *(                                              &
+            &               +1.0d0                                        &
+            &               +negativeBinomialScatterFractional**2         &
+            &               *countEffective                               &
+            &               /dble(countHostsTarget)                       &
+            &              )                                              &
             &             *varianceInflation
-       logLikelihood     =+logLikelihood                               &
+       logLikelihood     =+logLikelihood                                  &
             &             +distribution%massLogarithmic(countTotalTarget) &
-            &             +0.5d0                                       &
-            &             *log(                                        &
-            &                  +2.0d0                                  &
-            &                  *Pi                                     &
-            &                  *variance                               &
+            &             +0.5d0                                          &
+            &             *log(                                           &
+            &                  +2.0d0                                     &
+            &                  *Pi                                        &
+            &                  *variance                                  &
             &                 )
     end do
     return

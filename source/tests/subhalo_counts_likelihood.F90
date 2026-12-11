@@ -41,12 +41,12 @@ program Test_Subhalo_Counts_Likelihood
   use :: Unit_Tests                    , only : Assert                       , Unit_Tests_Begin_Group, Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
   ! Fractional scatter, number of target hosts, model mean count per host, and number of model hosts.
-  double precision, parameter :: scatterFractional=0.18d0, countMean        =2.3d0, &
-       &                         countHostsModel  =8.0d0 , countHostsLarge  =1.0d12
-  integer         , parameter :: countHostsTarget =5     , countTotalMaximum=400
-  double precision            :: logLikelihood           , logLikelihoodExpected  , &
-       &                         probability             , probabilityTotal       , &
-       &                         countTotalMean          , countTotalMeanSquared  , &
+  double precision, parameter :: scatterFractional=0.18d0, countMean            =2.3d00, &
+       &                         countHostsModel  =8.0d0 , countHostsLarge      =1.0d12
+  integer         , parameter :: countHostsTarget =5     , countTotalMaximum    =400
+  double precision            :: logLikelihood           , logLikelihoodExpected       , &
+       &                         probability             , probabilityTotal            , &
+       &                         countTotalMean          , countTotalMeanSquared       , &
        &                         varianceExpected        , countMeanFloor
   integer                     :: countTotal
 
@@ -63,9 +63,9 @@ program Test_Subhalo_Counts_Likelihood
   countTotalMean       =0.0d0
   countTotalMeanSquared=0.0d0
   do countTotal=0,countTotalMaximum
-     probability          =exp(                                                                                                                                         &
+     probability          =exp(                                                                                                                                                 &
           &                    +Subhalo_Counts_Log_Likelihood([countMean],[dble(countTotal)/dble(countHostsTarget)],countHostsTarget,countHostsModel,scatterFractional,.false.) &
-          &                    -logDenormalization           (countTotal,countHostsModel)                                                                               &
+          &                    -logDenormalization           (countTotal,countHostsModel)                                                                                       &
           &                   )
      probabilityTotal     =probabilityTotal     +probability
      countTotalMean       =countTotalMean       +probability*dble(countTotal)
@@ -101,9 +101,9 @@ contains
     integer         , intent(in   ) :: count
     double precision, intent(in   ) :: probabilitySuccess, countFailures
 
-    logProbabilityNegativeBinomial=+log_gamma(dble(count)+countFailures)       &
-         &                         -log_gamma(            countFailures)       &
-         &                         -log_gamma(dble(count)+1.0d0        )       &
+    logProbabilityNegativeBinomial=+log_gamma(dble(count)+countFailures)        &
+         &                         -log_gamma(            countFailures)        &
+         &                         -log_gamma(dble(count)+1.0d0        )        &
          &                         +countFailures*log(      probabilitySuccess) &
          &                         +dble(count)  *log(1.0d0-probabilitySuccess)
     return
@@ -119,13 +119,13 @@ contains
     double precision                :: countEffective
 
     countEffective    =dble(max(1,countTotal))
-    logDenormalization=+0.5d0                                                                &
-         &             *log(                                                                 &
-         &                  +2.0d0                                                           &
-         &                  *Pi                                                              &
-         &                  *countEffective                                                  &
+    logDenormalization=+0.5d0                                                                   &
+         &             *log(                                                                    &
+         &                  +2.0d0                                                              &
+         &                  *Pi                                                                 &
+         &                  *countEffective                                                     &
          &                  *(1.0d0+scatterFractional**2*countEffective/dble(countHostsTarget)) &
-         &                  *(1.0d0+dble(countHostsTarget)/countHostsModel)                   &
+         &                  *(1.0d0+dble(countHostsTarget)/countHostsModel)                     &
          &                 )
     return
   end function logDenormalization
