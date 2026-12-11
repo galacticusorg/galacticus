@@ -33,10 +33,11 @@ program Test_Accretion_Disks
   with the rotational energy extracted from the black hole reduced by the factor that limits the jet efficiency to
   ``[efficiencyJetMaximum]`` (which applies for :math:`j \gtrsim 0.969`). The expected efficiencies for a fixed viscosity
   parameter, :math:`\alpha=0.1`, were computed using the same independent implementation (``bensonBabul2009.py``, with
-  ``alpha=0.1``).
+  ``alpha=0.1``). The radiative efficiency of the Eddington-limited disk is checked for each type of disk component requested.
   !!}
   use :: Accretion_Disks             , only : accretionDisksADAF            , adafEnergyPureADAF    , adafFieldEnhancementExponential, adafRadiativeEfficiencyTypeFixed, &
-          &                                   adafViscosityFit              , adafViscosityFixed
+          &                                   adafViscosityFit              , adafViscosityFixed    , accretionDisksEddingtonLimited , accretionDiskTypeAny            , &
+          &                                   accretionDiskTypeThin         , accretionDiskTypeADAF
   use :: Display                     , only : displayVerbositySet           , verbosityLevelStandard
   use :: Galacticus_Nodes            , only : nodeComponentBlackHoleStandard
   use :: Numerical_Constants_Physical, only : speedLight
@@ -53,6 +54,7 @@ program Test_Accretion_Disks
   double precision                                , dimension(5) :: spinUp
   double precision                                , dimension(3) :: jetPowerCapped
   type            (accretionDisksADAF            )               :: accretionDisk                                                                      , accretionDiskFixed
+  type            (accretionDisksEddingtonLimited)               :: accretionDiskEddingtonLimited
   type            (nodeComponentBlackHoleStandard)               :: blackHole
   integer                                                        :: i
 
@@ -111,6 +113,15 @@ program Test_Accretion_Disks
   ! Test viscosity parameter and jet power efficiency.
   call Assert("Viscosity parameter vs. spin [ADAF, fixed α]" ,viscosityParameter,spread(0.1d0,1,size(spin)),compareEquals,relTol=1.0d-6)
   call Assert("Jet power efficiency vs. spin [ADAF, fixed α]",jetPower          ,jetPowerFixedExpected     ,compareEquals,relTol=1.0d-3)
+  ! Build an Eddington-limited accretion disk, and test its radiative efficiency for each type of disk component requested. This
+  ! disk is radiatively efficient (i.e. thin), so it has no ADAF component.
+  accretionDiskEddingtonLimited=accretionDisksEddingtonLimited(efficiencyRadiation=0.1d0,efficiencyJet=2.0d0)
+  call blackHole%massSet(1.0d0)
+  call blackHole%spinSet(0.0d0)
+  call Assert("Radiative efficiency [Eddington-limited, default]",accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0                      ),0.1d0,compareEquals,relTol=1.0d-12)
+  call Assert("Radiative efficiency [Eddington-limited, any]" ,accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeAny ),0.1d0,compareEquals,relTol=1.0d-12)
+  call Assert("Radiative efficiency [Eddington-limited, thin]",accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeThin),0.1d0,compareEquals,relTol=1.0d-12)
+  call Assert("Radiative efficiency [Eddington-limited, ADAF]",accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeADAF),0.0d0,compareEquals,absTol=1.0d-12)
   ! End the unit testing.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
