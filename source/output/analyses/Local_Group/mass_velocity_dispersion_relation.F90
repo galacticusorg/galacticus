@@ -106,7 +106,7 @@ contains
       <variable>randomErrorMaximum</variable>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      The minimum random error for stellar masses.
+      The maximum random error for stellar masses.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -252,8 +252,7 @@ contains
     double precision                                                         , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget                                         , &
          &                                                                                                      functionCovarianceTargetNonZero
     double precision                                                         , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d+0   , &
-         &                                                                                                      velocityDispersionErrorPolynomialZeroPoint      =+1.0d+0    , covarianceLarge                                      = 1.00d+0   , &
-         &                                                                                                      velocityDispersionUndefined                     =+1.3d+0    , toleranceRelative                                    = 1.00d-2   , &
+         &                                                                                                      velocityDispersionErrorPolynomialZeroPoint      =+1.0d+0    , toleranceRelative                                    = 1.00d-2   , &
          &                                                                                                      velocityDispersionMinimum                       =+1.0d-3
     integer         (c_size_t                                               ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
     double precision                                                         , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d+9   , &
@@ -381,7 +380,7 @@ contains
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyScalarizer_"                 constructor="nodePropertyExtractorScalarizer               (1,1,outputAnalysisWeightPropertyExtractor_                                                        )"/>
     !!]
-    ! Build a size weight property operator.
+    ! Build a velocity dispersion weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyOperatorSystematicPolynomial_" constructor="outputAnalysisPropertyOperatorSystematicPolynomial(velocityDispersionErrorPolynomialZeroPoint,velocityDispersionSystematicErrorPolynomialCoefficient )"/>
@@ -532,7 +531,7 @@ contains
            &amp;                        var_str('dimensionless'                                                                                        ), &amp;
            &amp;                        var_str(' '                                                                                                    ), &amp;
            &amp;                        .false.                                                                                                         , &amp;
-           &amp;                        0.0d0                                                                                                           , &amp;
+           &amp;                        1.0d0                                                                                                           , &amp;
 	   &amp;                        massesNonZero                                                                                                   , &amp;
 	   &amp;                        bufferCount                                                                                                     , &amp;
 	   &amp;                        outputWeight                                                                                                    , &amp;

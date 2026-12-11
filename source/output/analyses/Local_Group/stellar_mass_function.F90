@@ -136,7 +136,7 @@ contains
       <variable>randomErrorMaximum</variable>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      The minimum random error for stellar masses.
+      The maximum random error for stellar masses.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -582,7 +582,7 @@ contains
     type   (treeNode                                   ), intent(inout) :: node
     integer(c_size_t                                   ), intent(in   ) :: iOutput
 
-    ! Analyze for all three volume functions.
+    ! Analyze for both volume functions.
     call self%volumeFunctionSatellites%analyze(node,iOutput)
     call self%volumeFunctionCentrals  %analyze(node,iOutput)
     return

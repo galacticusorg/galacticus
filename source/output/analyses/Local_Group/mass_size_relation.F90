@@ -101,7 +101,7 @@ contains
       <variable>randomErrorMaximum</variable>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      The minimum random error for stellar masses.
+      The maximum random error for stellar masses.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -239,8 +239,7 @@ contains
     double precision                                                         , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget                                         , &
          &                                                                                                      functionCovarianceTargetNonZero
     double precision                                                         , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d0    , &
-         &                                                                                                      sizeErrorPolynomialZeroPoint                    =-4.0d+0    , covarianceLarge                                      = 1.00d0    , &
-         &                                                                                                      sizeUndefined                                   =-3.0d+0
+         &                                                                                                      sizeErrorPolynomialZeroPoint                    =-4.0d+0
     integer         (c_size_t                                               ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
     double precision                                                         , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d9    , &
          &                                                                                                      radiusOuter                                     =+3.0d-1    , sizeUncertaintyDefault                               = 0.25d0    , &
@@ -357,7 +356,7 @@ contains
     !![
     <referenceConstruct object="nodePropertyExtractor_"                                 constructor="nodePropertyExtractorMassStellar               (                                                                     )"/>
     !!]
-    ! Create a stellar metallicity weight property extractor.
+    ! Create a projected stellar half-mass radius weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorRadiusEffectiveStellar    (                                                                     )"/>
