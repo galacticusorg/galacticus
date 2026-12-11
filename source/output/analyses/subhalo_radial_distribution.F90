@@ -35,6 +35,9 @@
    over which that mean is taken as a ``countHosts`` attribute; the likelihood is that of the total number over those hosts. Hosts
    are counted as all isolated halos at the output time, so the analysis is intended for merger trees rooted at the analysis
    redshift: if trees are rooted at a lower redshift every isolated progenitor of the root will also be counted as a host.
+   The model covariance includes host-to-host scatter: the count in each bin in a single host is taken to follow the same negative
+   binomial distribution as is assumed in the likelihood, and the likelihood includes the sampling uncertainty in the model mean
+   which results from the finite number of model hosts (written as the ``countHostsEffective`` attribute).
    </description>
    <deepCopy>
     <functionClass variables="volumeFunctionsSubHalos, volumeFunctionsHostHalos"/>
@@ -62,7 +65,8 @@
      type            (varying_string                )                              :: labelTarget                                , fileName
      double precision                                                              :: negativeBinomialScatterFractional                                                        , &
           &                                                                           radiusFractionMinimum                      , radiusFractionMaximum                       , &
-          &                                                                           redshift                                   , massThreshold
+          &                                                                           redshift                                   , massThreshold                               , &
+          &                                                                           countHostsEffective
      integer         (c_size_t                      )                              :: countRadiiFractional 
      integer                                                                       :: countHostsTarget
      logical                                                                       :: finalized                                  , thresholdIsRatio
@@ -184,7 +188,8 @@ contains
       :cite:p:`boylan-kolchin_theres_2010`
       </defaultSource>
       <description>
-      The fractional scatter (relative to the Poisson scatter) in the negative binomial distribution used in likelihood calculations.
+      The fractional scatter (relative to the Poisson scatter) in the negative binomial distribution of subhalo counts in a single
+      host, used in likelihood calculations and to include host-to-host scatter in the model covariance.
       </description>
     </inputParameter>
     <objectBuilder class="outputTimes"           name="outputTimes_"                     source="parameters"                                                />
@@ -608,21 +613,47 @@ contains
     Finalize analysis of a ``subhaloRadialDistribution`` output analysis.
     !!}
     implicit none
-    class           (outputAnalysisSubhaloRadialDistribution), intent(inout)               :: self
-    double precision                                         , allocatable  , dimension(:) :: radialDistributionHosts
-    double precision                                                                       :: weight
+    class           (outputAnalysisSubhaloRadialDistribution), intent(inout)                 :: self
+    double precision                                         , allocatable  , dimension(:  ) :: radialDistributionHosts
+    double precision                                         , allocatable  , dimension(:,:) :: covarianceHosts
+    double precision                                                                         :: weight                 , weightSquared
+    integer                                                                                  :: i
 
     ! If already finalized, no need to do anything.
     if (self%finalized) return
     self%finalized=.true.
     ! Retrieve results from our 1-D volume functions.
-    call self%volumeFunctionsSubHalos %results(binCenter=self%radiiFractional,functionValue=self%radialDistribution     ,functionCovariance=self%covariance)
-    call self%volumeFunctionsHostHalos%results(                               functionValue=     radialDistributionHosts                                   )
-    ! Normalize the mass function.
-    weight=sum(radialDistributionHosts)
+    call self%volumeFunctionsSubHalos %results(binCenter=self%radiiFractional,functionValue=self%radialDistribution,functionCovariance=self%covariance     )
+    call self%volumeFunctionsHostHalos%results(                                   functionValue=     radialDistributionHosts,functionCovariance=     covarianceHosts)
+    ! Find the effective number of hosts, (Σw)²/Σw², for hosts of weight w. Under the Poisson covariance model the variance of the
+    ! host count in each bin is the sum of the squared weights of the hosts in that bin.
+    weight       =sum(          radialDistributionHosts)
+    weightSquared=0.0d0
+    do i=1,size(radialDistributionHosts)
+       weightSquared=+weightSquared        &
+            &        +covarianceHosts(i,i)
+    end do
+    if (weightSquared > 0.0d0) then
+       self%countHostsEffective=+weight**2     &
+            &                   /weightSquared
+    else
+       self%countHostsEffective=+0.0d0
+    end if
+    ! Normalize the radial distribution.
     if (weight > 0.0d0) then
        self%radialDistribution=+self%radialDistribution/weight
        self%covariance        =+self%covariance        /weight/weight
+       ! The covariance accumulated above is Poisson: μ/m for a mean count per host of μ over m effective hosts. Add the
+       ! host-to-host scatter, so that the variance of the count in a single host is that of the negative binomial distribution
+       ! assumed in the likelihood, μ(1+s²μ), and the variance of the mean over hosts is μ(1+s²μ)/m.
+       if (self%countHostsEffective > 0.0d0) then
+          do i=1,size(self%radialDistribution)
+             self%covariance(i,i)=+self%covariance                       (i,i)    &
+                  &               +self%negativeBinomialScatterFractional     **2 &
+                  &               *self%radialDistribution               (i  )**2 &
+                  &               /self%countHostsEffective
+          end do
+       end if
     else
        self%radialDistribution=0.0d0
        self%covariance        =0.0d0
@@ -670,6 +701,7 @@ contains
     call dataset         %writeAttribute(unitType(1.0d0),'units'                                                                                                                               )
     call analysisGroup   %writeDataset  (self%radialDistribution                  ,'radialDistribution'                ,'Subhalo number per bin [model]'                                       )
     call analysisGroup   %writeDataset  (self%covariance                          ,'radialDistributionCovariance'      ,'Subhalo number per bin [model; covariance]'                           )
+    call analysisGroup   %writeAttribute(self%countHostsEffective                 ,'countHostsEffective'                                                                                       )
     if (allocated(self%radialDistributionTarget)) then
        call analysisGroup%writeAttribute(self%logLikelihood                     (),'logLikelihood'                                                                                             )
        call analysisGroup%writeAttribute('radialDistributionTarget'               ,'yDatasetTarget'                                                                                            )
@@ -698,6 +730,6 @@ contains
 
     if (.not.allocated(self%radialDistributionTarget)) call Error_Report('no target data present - set [fileName] to compute a likelihood'//{introspection:location})
     call self%finalizeAnalysis()
-    subhaloRadialDistributionLogLikelihood=Subhalo_Counts_Log_Likelihood(self%radialDistribution,self%radialDistributionTarget,self%countHostsTarget,self%negativeBinomialScatterFractional,ignoreEmptyModelBins=.false.)
+    subhaloRadialDistributionLogLikelihood=Subhalo_Counts_Log_Likelihood(self%radialDistribution,self%radialDistributionTarget,self%countHostsTarget,self%countHostsEffective,self%negativeBinomialScatterFractional,ignoreEmptyModelBins=.false.)
     return
   end function subhaloRadialDistributionLogLikelihood
