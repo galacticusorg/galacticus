@@ -179,7 +179,7 @@ module Node_Component_NSC_Standard
   !$omp threadprivate(starFormationHistoryTemplate,stellarPropertiesHistoryTemplate)
 
   ! Parameters controlling the physical implementation.
-  double precision                            :: toleranceAbsoluteMass              , toleranceRelativeMetallicity          
+  double precision                            :: toleranceRelativeMetallicity
   logical                                     :: inactiveLuminositiesStellar
 
   ! The largest and smallest angular momentum, in units of that of a circular orbit at the virial radius, considered to be
@@ -247,14 +247,6 @@ contains
           The initial value appearing in the radius-mass relation
           </description>
           <source>subParameters</source>
-       </inputParameter>
-       <inputParameter docformat="rst">
-         <name>toleranceAbsoluteMass</name>
-         <defaultValue>1.0d-6</defaultValue>
-         <description>
-         The mass tolerance used to judge whether the nuclear star cluster is physically plausible.
-         </description>
-         <source>subParameters</source>
        </inputParameter>
        <inputParameter docformat="rst">
          <name>toleranceRelativeMetallicity</name>
