@@ -172,14 +172,14 @@ contains
              if (shapeParameter == shapeUnset) then
                 ! This is the class default value of the shape parameter, so it was never set.
                 message=message                                                                                                            // &
-                     & 'the shape parameter of node '//node%index()//' has not been set'//char(10)                                      // &
-                     & displayGreen()//'HELP:'//displayReset()                                                                         // &
-                     & ' shape parameters are set by [nodeOperator]=darkMatterProfileShapeSet - check that it is present, and that it is'// &
+                     & 'the shape parameter of node '//node%index()//' has not been set'//char(10)                                         // &
+                     & displayGreen()//'HELP:'//displayReset()                                                                             // &
+                     & ' shape parameters are set by [nodeOperator]=darkMatterProfileShapeSet - check that it is present, and that it is'  // &
                      & ' applied to every halo (an operator nested inside a filtering operator, such as [nodeOperator]=filteredMainBranch,'// &
                      & ' is applied to only some halos)'
              else
                 write (label,'(e12.6)') shapeParameter
-                message=message                                                                                                            // &
+                message=message                                                                  // &
                      & 'the shape parameter of node '//node%index()//' is '//trim(adjustl(label))
              end if
              call Error_Report(message//{introspection:location})
@@ -188,13 +188,13 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionEinasto(                                                                                  &amp;
-           &amp;                   mass          =basic            %mass                                     (    ), &amp;
-           &amp;                   radiusVirial  =self             %darkMatterHaloScale_%radiusVirial        (node), &amp;
-           &amp;                   scaleLength   =self                                  %scaleRadiusValidated(node), &amp;
-           &amp;                   shapeParameter=                                       shapeParameter            , &amp;
-           &amp;                   componentType =                                       componentTypeDarkHalo     , &amp;
-           &amp;                   massType      =                                       massTypeDark                &amp;
+           massDistributionEinasto(                                                                      &amp;
+           &amp;                   mass          =basic%mass                                     (    ), &amp;
+           &amp;                   radiusVirial  =self %darkMatterHaloScale_%radiusVirial        (node), &amp;
+           &amp;                   scaleLength   =self                      %scaleRadiusValidated(node), &amp;
+           &amp;                   shapeParameter=                           shapeParameter            , &amp;
+           &amp;                   componentType =                           componentTypeDarkHalo     , &amp;
+           &amp;                   massType      =                           massTypeDark                &amp;
            &amp;                  )
 	 </constructor>
        </referenceConstruct>
