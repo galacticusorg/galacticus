@@ -23,13 +23,17 @@
   Implements a stellar vs halo mass relation analysis class.
   !!}
 
-  use, intrinsic :: ISO_C_Binding           , only : c_size_t
-  use            :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOClass
+  use, intrinsic :: ISO_C_Binding                             , only : c_size_t
+  use            :: Dark_Matter_Profiles_DMO                  , only : darkMatterProfileDMOClass
+  use            :: Stellar_Astrophysics                      , only : stellarAstrophysicsClass
+  use            :: Stellar_Feedback                          , only : stellarFeedbackClass
+  use            :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionClass
+  use            :: Supernovae_Type_Ia                        , only : supernovaeTypeIaClass
 
   !![
   <outputAnalysis name="outputAnalysisStellarVsHaloMassRelationLeauthaud2012" docformat="rst">
    <description>
-   Computes the stellar mass--halo mass relation (mean or scatter) for one of three COSMOS redshift intervals from :cite:t:`leauthaud_new_2011`, with optional single-bin likelihood and likelihood normalization, and systematic error polynomial coefficients for both stellar and halo masses.
+   Computes the stellar mass--halo mass relation (mean or scatter) for one of three COSMOS redshift intervals from :cite:t:`leauthaud_new_2011`, with optional single-bin likelihood and likelihood normalization, and systematic error polynomial coefficients for both stellar and halo masses. Stellar masses of model galaxies are first converted from the initial mass function (IMF) of the model to the :cite:t:`chabrier_galactic_2003` IMF assumed by :cite:t:`leauthaud_new_2011` (see :galacticus-class:`outputAnalysisPropertyOperatorIMFConversion`; no conversion is made if the model IMF is the same). The scatter in that conversion is not included in the computed relation or its scatter.
    </description>
   </outputAnalysis>
   !!]
@@ -44,6 +48,10 @@
      class           (darkMatterProfileDMOClass ), pointer                     :: darkMatterProfileDMO_                  => null()
      class           (virialDensityContrastClass), pointer                     :: virialDensityContrast_                 => null()
      class           (outputTimesClass          ), pointer                     :: outputTimes_                           => null()
+     class           (initialMassFunctionClass  ), pointer                     :: initialMassFunction_                   => null()
+     class           (stellarAstrophysicsClass  ), pointer                     :: stellarAstrophysics_                   => null()
+     class           (stellarFeedbackClass      ), pointer                     :: stellarFeedback_                       => null()
+     class           (supernovaeTypeIaClass     ), pointer                     :: supernovaeTypeIa_                      => null()
      logical                                                                   :: computeScatter                                  , likelihoodNormalize
      integer         (c_size_t                  ), allocatable, dimension(:  ) :: likelihoodBins
      integer                                                                   :: redshiftInterval
@@ -86,6 +94,10 @@ contains
     class           (darkMatterProfileDMOClass                           ), pointer                     :: darkMatterProfileDMO_
     class           (virialDensityContrastClass                          ), pointer                     :: virialDensityContrast_
     class           (outputTimesClass                                    ), pointer                     :: outputTimes_
+    class           (initialMassFunctionClass                            ), pointer                     :: initialMassFunction_
+    class           (stellarAstrophysicsClass                            ), pointer                     :: stellarAstrophysics_
+    class           (stellarFeedbackClass                                ), pointer                     :: stellarFeedback_
+    class           (supernovaeTypeIaClass                               ), pointer                     :: supernovaeTypeIa_
     integer                                                                                             :: redshiftInterval
     logical                                                                                             :: computeScatter                      , likelihoodNormalize
     integer         (c_size_t                                            ), allocatable  , dimension(:) :: likelihoodBins
@@ -165,9 +177,13 @@ contains
     <objectBuilder class="darkMatterProfileDMO"  name="darkMatterProfileDMO_"  source="parameters"/>
     <objectBuilder class="virialDensityContrast" name="virialDensityContrast_" source="parameters"/>
     <objectBuilder class="outputTimes"           name="outputTimes_"           source="parameters"/>
+    <objectBuilder class="initialMassFunction"   name="initialMassFunction_"   source="parameters"/>
+    <objectBuilder class="stellarAstrophysics"   name="stellarAstrophysics_"   source="parameters"/>
+    <objectBuilder class="stellarFeedback"       name="stellarFeedback_"       source="parameters"/>
+    <objectBuilder class="supernovaeTypeIa"      name="supernovaeTypeIa_"      source="parameters"/>
     !!]
     ! Build the object.
-    self=outputAnalysisStellarVsHaloMassRelationLeauthaud2012(redshiftInterval,likelihoodBins,likelihoodNormalize,computeScatter,systematicErrorPolynomialCoefficient,systematicErrorMassHaloPolynomialCoefficient,cosmologyParameters_,cosmologyFunctions_,darkMatterProfileDMO_,virialDensityContrast_,outputTimes_)
+    self=outputAnalysisStellarVsHaloMassRelationLeauthaud2012(redshiftInterval,likelihoodBins,likelihoodNormalize,computeScatter,systematicErrorPolynomialCoefficient,systematicErrorMassHaloPolynomialCoefficient,cosmologyParameters_,cosmologyFunctions_,darkMatterProfileDMO_,virialDensityContrast_,outputTimes_,initialMassFunction_,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_)
     !![
     <inputParametersValidate source="parameters" />
     <objectDestructor name="cosmologyParameters_"  />
@@ -175,11 +191,15 @@ contains
     <objectDestructor name="darkMatterProfileDMO_" />
     <objectDestructor name="virialDensityContrast_"/>
     <objectDestructor name="outputTimes_"          />
+    <objectDestructor name="initialMassFunction_"  />
+    <objectDestructor name="stellarAstrophysics_"  />
+    <objectDestructor name="stellarFeedback_"      />
+    <objectDestructor name="supernovaeTypeIa_"     />
     !!]
     return
   end function stellarVsHaloMassRelationLeauthaud2012ConstructorParameters
 
-  function stellarVsHaloMassRelationLeauthaud2012ConstructorInternal(redshiftInterval,likelihoodBins,likelihoodNormalize,computeScatter,systematicErrorPolynomialCoefficient,systematicErrorMassHaloPolynomialCoefficient,cosmologyParameters_,cosmologyFunctions_,darkMatterProfileDMO_,virialDensityContrast_,outputTimes_) result (self)
+  function stellarVsHaloMassRelationLeauthaud2012ConstructorInternal(redshiftInterval,likelihoodBins,likelihoodNormalize,computeScatter,systematicErrorPolynomialCoefficient,systematicErrorMassHaloPolynomialCoefficient,cosmologyParameters_,cosmologyFunctions_,darkMatterProfileDMO_,virialDensityContrast_,outputTimes_,initialMassFunction_,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisStellarVsHaloMassRelationLeauthaud2012` output analysis class for internal use.
     !!}
@@ -200,8 +220,10 @@ contains
     use :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorIdentity
     use :: Output_Analysis_Target_Data           , only : outputAnalysisTargetDataStandard
     use :: Output_Analysis_Property_Operators    , only : outputAnalysisPropertyOperatorAntiLog10    , outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc, propertyOperatorList      , outputAnalysisPropertyOperatorLog10, &
+          &                                               outputAnalysisPropertyOperatorIMFConversion, imfConversionQuantityMass                      , &
           &                                               outputAnalysisPropertyOperatorSequence     , outputAnalysisPropertyOperatorSystematicPolynomial, 
     use :: Output_Analysis_Utilities             , only : Output_Analysis_Output_Weight_Survey_Volume
+    use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionChabrier2001
     use :: Output_Analysis_Weight_Operators      , only : outputAnalysisWeightOperatorIdentity
     use :: String_Handling                       , only : operator(//)
     use :: Tables                                , only : table                                      , table1DGeneric
@@ -217,6 +239,10 @@ contains
     class           (darkMatterProfileDMOClass                           ), intent(inout), target         :: darkMatterProfileDMO_
     class           (virialDensityContrastClass                          ), intent(in   ), target         :: virialDensityContrast_
     class           (outputTimesClass                                    ), intent(inout), target         :: outputTimes_
+    class           (initialMassFunctionClass                            ), intent(in   ), target         :: initialMassFunction_
+    class           (stellarAstrophysicsClass                            ), intent(in   ), target         :: stellarAstrophysics_
+    class           (stellarFeedbackClass                                ), intent(in   ), target         :: stellarFeedback_
+    class           (supernovaeTypeIaClass                               ), intent(in   ), target         :: supernovaeTypeIa_
     integer         (c_size_t                                            ), parameter                     :: massHaloCount                                         =26
     double precision                                                      , allocatable  , dimension(:  ) :: massHalo                                                      , massStellarDataLogarithmic                                         , &
          &                                                                                                   massHaloMeanDataLogarithmic                                   , massHaloLowDataLogarithmic                                         , &
@@ -236,6 +262,8 @@ contains
     type            (outputAnalysisPropertyOperatorAntiLog10             ), pointer                       :: outputAnalysisPropertyUnoperator_                            , outputAnalysisWeightPropertyOperatorAntiLog10_
     type            (outputAnalysisPropertyOperatorSequence              ), pointer                       :: outputAnalysisWeightPropertyOperator_                        , outputAnalysisPropertyOperator_
     type            (outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc     ), pointer                       :: outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_
+    type            (outputAnalysisPropertyOperatorIMFConversion         ), pointer                       :: outputAnalysisWeightPropertyOperatorIMF_
+    type            (initialMassFunctionChabrier2001                     ), pointer                       :: initialMassFunctionData
     type            (outputAnalysisPropertyOperatorSystematicPolynomial     ), pointer                       :: outputAnalysisWeightPropertyOperatorSystematicPolynomial_       , outputAnalysisPropertyOperatorSystematicPolynomial_
     type            (nodePropertyExtractorMassHalo                       ), pointer                       :: nodePropertyExtractor_
     type            (nodePropertyExtractorMassStellar                    ), pointer                       :: outputAnalysisWeightPropertyExtractor_
@@ -260,7 +288,7 @@ contains
     character       (len=4                                               )                                :: redshiftMinimumLabel                                          , redshiftMaximumLabel
     type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
     !![
-    <constructorAssign variables="redshiftInterval, likelihoodBins, likelihoodNormalize, computeScatter, systematicErrorPolynomialCoefficient, systematicErrorMassHaloPolynomialCoefficient, *cosmologyParameters_, *cosmologyFunctions_, *darkMatterProfileDMO_, *virialDensityContrast_, *outputTimes_"/>
+    <constructorAssign variables="redshiftInterval, likelihoodBins, likelihoodNormalize, computeScatter, systematicErrorPolynomialCoefficient, systematicErrorMassHaloPolynomialCoefficient, *cosmologyParameters_, *cosmologyFunctions_, *darkMatterProfileDMO_, *virialDensityContrast_, *outputTimes_, *initialMassFunction_, *stellarAstrophysics_, *stellarFeedback_, *supernovaeTypeIa_"/>
     !!]
 
     ! Construct survey geometry.
@@ -404,7 +432,30 @@ contains
     !![
     <referenceConstruct object="outputAnalysisPropertyOperator_"                               constructor="outputAnalysisPropertyOperatorSequence                (propertyOperatorsMassHalo_                                                                                                    )"/>
     !!]    
-    ! Build a sequence (log10, polynomial systematic, anti-log10, cosmological luminosity distance) of weight property operators.
+    ! Build a sequence (log10, IMF conversion, polynomial systematic, anti-log10, cosmological luminosity distance) of weight property operators.
+    !! Conversion from the model IMF to the Chabrier (2003) IMF assumed by Leauthaud et al. (2012). This is represented by the
+    !! "chabrier2001" IMF class with its default parameters, which follow Chabrier (2003). If the model IMF is identical no
+    !! conversion is made.
+    allocate(initialMassFunctionData                 )
+    allocate(outputAnalysisWeightPropertyOperatorIMF_)
+    !![
+    <referenceConstruct object="initialMassFunctionData" constructor="initialMassFunctionChabrier2001(massLower=0.1d0,massTransition=1.0d0,massUpper=125.0d0,exponent=-2.3d0,massCharacteristic=0.08d0,sigma=0.69d0)"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorIMF_">
+     <constructor>
+      outputAnalysisPropertyOperatorIMFConversion(                                                      &amp;
+        &amp;                                     quantity                   =imfConversionQuantityMass, &amp;
+        &amp;                                     filterNameMass             =var_str('2MASS_Ks' )     , &amp;
+        &amp;                                     filterNameStarFormationRate=var_str('Galex_FUV')     , &amp;
+        &amp;                                     initialMassFunctionModel   =initialMassFunction_     , &amp;
+        &amp;                                     initialMassFunctionData    =initialMassFunctionData  , &amp;
+        &amp;                                     stellarAstrophysics_       =stellarAstrophysics_     , &amp;
+        &amp;                                     stellarFeedback_           =stellarFeedback_         , &amp;
+        &amp;                                     supernovaeTypeIa_          =supernovaeTypeIa_        , &amp;
+        &amp;                                     outputTimes_               =outputTimes_               &amp;
+        &amp;                                    )
+     </constructor>
+    </referenceConstruct>
+    !!]
     allocate   (outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_       )
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_"        constructor="outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc       (cosmologyFunctions_     ,cosmologyFunctionsData              ,outputTimes_                                                    )"/>
@@ -430,11 +481,13 @@ contains
     allocate(propertyOperators_          %next%next          )
     allocate(propertyOperators_          %next%next%next     )
     allocate(propertyOperators_          %next%next%next%next)
-    propertyOperators_                              %operator_ => outputAnalysisWeightPropertyOperatorLog10_
-    propertyOperators_          %next               %operator_ => outputAnalysisWeightPropertyOperatorSystematicPolynomial_
-    propertyOperators_          %next%next          %operator_ => outputAnalysisWeightPropertyOperatorAntiLog10_
-    propertyOperators_          %next%next%next     %operator_ => outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_
-    propertyOperators_          %next%next%next%next%operator_ => outputAnalysisWeightPropertyOperatorLog10Second_
+    allocate(propertyOperators_          %next%next%next%next%next)
+    propertyOperators_                                   %operator_ => outputAnalysisWeightPropertyOperatorLog10_
+    propertyOperators_          %next                    %operator_ => outputAnalysisWeightPropertyOperatorIMF_
+    propertyOperators_          %next%next               %operator_ => outputAnalysisWeightPropertyOperatorSystematicPolynomial_
+    propertyOperators_          %next%next%next          %operator_ => outputAnalysisWeightPropertyOperatorAntiLog10_
+    propertyOperators_          %next%next%next%next     %operator_ => outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_
+    propertyOperators_          %next%next%next%next%next%operator_ => outputAnalysisWeightPropertyOperatorLog10Second_
     ! Create a stellar mass weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                          )
     !![
@@ -605,6 +658,8 @@ contains
     <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                       />
     <objectDestructor name="virialDensityContrastDefinition_"                             />
     <objectDestructor name="nodePropertyExtractor_"                                       />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorIMF_"                     />
+    <objectDestructor name="initialMassFunctionData"                                      />
     !!]
     nullify(propertyOperatorsMassHalo_)
     nullify(propertyOperators_        )
@@ -639,6 +694,10 @@ contains
     <objectDestructor name="self%darkMatterProfileDMO_" />
     <objectDestructor name="self%virialDensityContrast_"/>
     <objectDestructor name="self%outputTimes_"          />
+    <objectDestructor name="self%initialMassFunction_"  />
+    <objectDestructor name="self%stellarAstrophysics_"  />
+    <objectDestructor name="self%stellarFeedback_"      />
+    <objectDestructor name="self%supernovaeTypeIa_"     />
     !!]
     return
   end subroutine stellarVsHaloMassRelationLeauthaud2012Destructor

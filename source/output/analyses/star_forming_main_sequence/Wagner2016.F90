@@ -21,7 +21,11 @@
   Implements an output analysis class for the star forming main sequence measurements of :cite:t:`wagner_evolution_2016`.
   !!}
 
-  use :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOClass
+  use :: Dark_Matter_Profiles_DMO                   , only : darkMatterProfileDMOClass
+  use :: Stellar_Astrophysics                      , only : stellarAstrophysicsClass
+  use :: Stellar_Feedback                          , only : stellarFeedbackClass
+  use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionClass
+  use :: Supernovae_Type_Ia                        , only : supernovaeTypeIaClass
    
   ! Enumerations of analyses.
   !![
@@ -52,7 +56,7 @@
   !![
   <outputAnalysis name="outputAnalysisStarFormingMainSequenceWagner2016" docformat="rst">
     <description>
-    Computes the star-forming main sequence (mean specific star formation rate vs. stellar mass) for a specified redshift range and galaxy type (quiescent or star-forming) from :cite:t:`wagner_evolution_2016`, with stellar mass and specific SFR random/systematic error polynomial coefficients.
+    Computes the star-forming main sequence (mean specific star formation rate vs. stellar mass) for a specified redshift range and galaxy type (quiescent or star-forming) from :cite:t:`wagner_evolution_2016`, with stellar mass and specific SFR random/systematic error polynomial coefficients. Stellar masses and specific star formation rates of model galaxies are first converted from the initial mass function (IMF) of the model to the :cite:t:`chabrier_galactic_2003` IMF assumed by :cite:t:`wagner_evolution_2016` (see :galacticus-class:`outputAnalysisPropertyOperatorIMFConversion`; no conversion is made if the model IMF is the same), and the scatter in the stellar mass conversion is added, in quadrature, to the random error in stellar mass (see :galacticus-class:`outputAnalysisDistributionOperatorRandomErrorIMF`).
     </description>
   </outputAnalysis>
   !!]
@@ -64,6 +68,10 @@
      class           (cosmologyParametersClass                  ), pointer                     :: cosmologyParameters_             => null()
      class           (virialDensityContrastClass                ), pointer                     :: virialDensityContrast_           => null()
      class           (darkMatterProfileDMOClass                 ), pointer                     :: darkMatterProfileDMO_            => null()
+     class           (initialMassFunctionClass                  ), pointer                     :: initialMassFunction_             => null()
+     class           (stellarAstrophysicsClass                  ), pointer                     :: stellarAstrophysics_             => null()
+     class           (stellarFeedbackClass                      ), pointer                     :: stellarFeedback_                 => null()
+     class           (supernovaeTypeIaClass                     ), pointer                     :: supernovaeTypeIa_                => null()
      double precision                                            , allocatable  , dimension(:) :: randomErrorPolynomialCoefficient          , systematicErrorPolynomialCoefficient
      double precision                                                                          :: randomErrorMinimum                        , randomErrorMaximum
      type            (enumerationWagner2016SSFRRedshiftRangeType)                              :: redshiftRange
@@ -101,6 +109,10 @@ contains
     class           (starFormationRateDisksClass                    ), pointer                     :: starFormationRateDisks_
     class           (starFormationRateSpheroidsClass                ), pointer                     :: starFormationRateSpheroids_
     class           (starFormationRateNuclearStarClustersClass      ), pointer                     :: starFormationRateNuclearStarClusters_
+    class           (initialMassFunctionClass                       ), pointer                     :: initialMassFunction_
+    class           (stellarAstrophysicsClass                       ), pointer                     :: stellarAstrophysics_
+    class           (stellarFeedbackClass                           ), pointer                     :: stellarFeedback_
+    class           (supernovaeTypeIaClass                          ), pointer                     :: supernovaeTypeIa_
     double precision                                                 , allocatable  , dimension(:) :: randomErrorPolynomialCoefficient          , systematicErrorPolynomialCoefficient, &
          &                                                                                            weightSystematicErrorPolynomialCoefficient
     double precision                                                                               :: randomErrorMinimum                        , randomErrorMaximum
@@ -180,8 +192,12 @@ contains
     <objectBuilder class="starFormationRateDisks"               name="starFormationRateDisks_"               source="parameters"/>
     <objectBuilder class="starFormationRateSpheroids"           name="starFormationRateSpheroids_"           source="parameters"/>
     <objectBuilder class="starFormationRateNuclearStarClusters" name="starFormationRateNuclearStarClusters_" source="parameters"/>
+    <objectBuilder class="initialMassFunction"                  name="initialMassFunction_"                  source="parameters"/>
+    <objectBuilder class="stellarAstrophysics"                  name="stellarAstrophysics_"                  source="parameters"/>
+    <objectBuilder class="stellarFeedback"                      name="stellarFeedback_"                      source="parameters"/>
+    <objectBuilder class="supernovaeTypeIa"                     name="supernovaeTypeIa_"                     source="parameters"/>
     !!]
-    self=outputAnalysisStarFormingMainSequenceWagner2016(enumerationWagner2016SSFRRedshiftRangeEncode(char(redshiftRange),includesPrefix=.false.),enumerationWagner2016SSFRGalaxyTypeEncode(char(galaxyType),includesPrefix=.false.),randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,weightSystematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputTimes_,starFormationRateDisks_,starFormationRateSpheroids_,starFormationRateNuclearStarClusters_)
+    self=outputAnalysisStarFormingMainSequenceWagner2016(enumerationWagner2016SSFRRedshiftRangeEncode(char(redshiftRange),includesPrefix=.false.),enumerationWagner2016SSFRGalaxyTypeEncode(char(galaxyType),includesPrefix=.false.),randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,weightSystematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputTimes_,starFormationRateDisks_,starFormationRateSpheroids_,starFormationRateNuclearStarClusters_,initialMassFunction_,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_)
     !![
     <inputParametersValidate source="parameters" />
     <objectDestructor name="cosmologyParameters_"                 />
@@ -192,11 +208,15 @@ contains
     <objectDestructor name="starFormationRateDisks_"              />
     <objectDestructor name="starFormationRateSpheroids_"          />
     <objectDestructor name="starFormationRateNuclearStarClusters_"/>
+    <objectDestructor name="initialMassFunction_"                 />
+    <objectDestructor name="stellarAstrophysics_"                 />
+    <objectDestructor name="stellarFeedback_"                     />
+    <objectDestructor name="supernovaeTypeIa_"                    />
     !!]
     return
   end function starFormingMainSequenceWagner2016ConstructorParameters
 
-  function starFormingMainSequenceWagner2016ConstructorInternal(redshiftRange,galaxyType,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,weightSystematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputTimes_,starFormationRateDisks_,starFormationRateSpheroids_,starFormationRateNuclearStarClusters_) result(self)
+  function starFormingMainSequenceWagner2016ConstructorInternal(redshiftRange,galaxyType,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,weightSystematicErrorPolynomialCoefficient,darkMatterProfileDMO_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,outputTimes_,starFormationRateDisks_,starFormationRateSpheroids_,starFormationRateNuclearStarClusters_,initialMassFunction_,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`outputAnalysisStarFormingMainSequenceWagner2016` output analysis class.
     !!}
@@ -207,8 +227,11 @@ contains
     use :: Output_Times                          , only : outputTimesClass
     use :: Statistics_NBody_Halo_Mass_Errors     , only : nbodyHaloMassErrorClass
     use :: String_Handling                       , only : operator(//)
-    use :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorRandomErrorPolynomial
-    use :: Output_Analysis_Property_Operators    , only : outputAnalysisPropertyOperatorSystematicPolynomial
+    use :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorRandomErrorPolynomial, outputAnalysisDistributionOperatorRandomErrorIMF, outputAnalysisDistributionOperatorSequence, distributionOperatorList
+    use :: Output_Analysis_Property_Operators    , only : outputAnalysisPropertyOperatorSystematicPolynomial     , outputAnalysisPropertyOperatorIMFConversion     , outputAnalysisPropertyOperatorSequence    , propertyOperatorList    , &
+         &                                                 imfConversionQuantityMass                             , imfConversionQuantitySpecificStarFormationRate
+    use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionChabrier2001
+    use :: ISO_Varying_String                    , only : var_str
     use :: Geometry_Surveys                      , only : surveyGeometryFullSky
     use :: Galactic_Filters                      , only : filterList                                         , galacticFilterAll            , galacticFilterClass       , galacticFilterHaloNotIsolated  , &
           &                                               galacticFilterHighPass                             , galacticFilterNot            , galacticFilterNull        , galacticFilterStarFormationRate, &
@@ -230,6 +253,10 @@ contains
     class           (starFormationRateNuclearStarClustersClass          ), intent(in   ), target       :: starFormationRateNuclearStarClusters_
     class           (virialDensityContrastClass                         ), intent(in   ), target       :: virialDensityContrast_
     class           (darkMatterProfileDMOClass                          ), intent(inout), target       :: darkMatterProfileDMO_
+    class           (initialMassFunctionClass                           ), intent(in   ), target       :: initialMassFunction_
+    class           (stellarAstrophysicsClass                           ), intent(in   ), target       :: stellarAstrophysics_
+    class           (stellarFeedbackClass                               ), intent(in   ), target       :: stellarFeedback_
+    class           (supernovaeTypeIaClass                              ), intent(in   ), target       :: supernovaeTypeIa_
     type            (galacticFilterHaloNotIsolated                      )               , pointer      :: galacticFilterIsSubhalo_
     type            (galacticFilterHighPass                             )               , pointer      :: galacticFilterHostHaloMass_
     type            (galacticFilterStellarMass                          )               , pointer      :: galacticFilterStellarMass_
@@ -243,8 +270,15 @@ contains
     type            (surveyGeometryFullSky                              )               , pointer      :: surveyGeometry_
     type            (cosmologyParametersSimple                          )               , pointer      :: cosmologyParametersData
     type            (cosmologyFunctionsMatterLambda                     )               , pointer      :: cosmologyFunctionsData
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial    )               , pointer      :: outputAnalysisPropertyOperator_                  , outputAnalysisWeightPropertyOperator_
-    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer      :: outputAnalysisDistributionOperator_
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer      :: outputAnalysisPropertyOperatorSystematic_        , outputAnalysisWeightPropertyOperatorSystematic_
+    type            (outputAnalysisPropertyOperatorIMFConversion            )               , pointer      :: outputAnalysisPropertyOperatorIMF_               , outputAnalysisWeightPropertyOperatorIMF_
+    type            (outputAnalysisPropertyOperatorSequence                 )               , pointer      :: outputAnalysisPropertyOperator_                  , outputAnalysisWeightPropertyOperator_
+    type            (propertyOperatorList                                   )               , pointer      :: propertyOperatorSequence                         , weightPropertyOperatorSequence
+    type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer      :: outputAnalysisDistributionOperatorRandomError_
+    type            (outputAnalysisDistributionOperatorRandomErrorIMF       )               , pointer      :: outputAnalysisDistributionOperatorRandomErrorIMF_
+    type            (outputAnalysisDistributionOperatorSequence             )               , pointer      :: outputAnalysisDistributionOperator_
+    type            (distributionOperatorList                               )               , pointer      :: distributionOperatorSequence
+    type            (initialMassFunctionChabrier2001                        )               , pointer      :: initialMassFunctionData
     double precision                                                     , parameter                   :: errorPolynomialZeroPoint                  =11.0d0
     double precision                                                     , parameter                   :: errorPolynomialZeroPointWeight            = 0.0d0
     double precision                                                                                   :: redshiftMinimum                                  , redshiftMaximum                        , &
@@ -252,7 +286,7 @@ contains
     type            (varying_string                                     )                              :: fileName                                         , label                                  , &
          &                                                                                                description
     !![
-    <constructorAssign variables="redshiftRange, galaxyType, randomErrorMinimum, randomErrorMaximum, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, *cosmologyParameters_, *darkMatterProfileDMO_, *virialDensityContrast_"/>
+    <constructorAssign variables="redshiftRange, galaxyType, randomErrorMinimum, randomErrorMaximum, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, *cosmologyParameters_, *darkMatterProfileDMO_, *virialDensityContrast_, *initialMassFunction_, *stellarAstrophysics_, *stellarFeedback_, *supernovaeTypeIa_"/>
     !!]
 
     ! Construct file name and label for the analysis.
@@ -392,29 +426,90 @@ contains
     <referenceConstruct object="surveyGeometry_"                       constructor="surveyGeometryFullSky(redshiftMinimum=redshiftMinimum,redshiftMaximum=redshiftMaximum,cosmologyFunctions_=cosmologyFunctions_)"/>
     !!]
     ! Create property operators.
-    !! Systematic error model.
-    allocate(outputAnalysisPropertyOperator_    )
+    !! Conversion from the model IMF to the Chabrier (2003) IMF assumed by Wagner et al. (2016), for stellar masses and for specific
+    !! star formation rates. This is represented by the "chabrier2001" IMF class with its default parameters, which follow Chabrier
+    !! (2003). If the model IMF is identical no conversion is made.
+    allocate(initialMassFunctionData                 )
+    allocate(outputAnalysisPropertyOperatorIMF_      )
+    allocate(outputAnalysisWeightPropertyOperatorIMF_)
     !![
-    <referenceConstruct object="outputAnalysisPropertyOperator_"       constructor="outputAnalysisPropertyOperatorSystematicPolynomial(errorPolynomialZeroPoint,systematicErrorPolynomialCoefficient                )"/>
-    !!]
-    !! Systematic error model.
-    allocate(outputAnalysisWeightPropertyOperator_    )
-    !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperator_" constructor="outputAnalysisPropertyOperatorSystematicPolynomial(errorPolynomialZeroPoint,weightSystematicErrorPolynomialCoefficient          )"/>
-    !!]
-    ! Build a random error distribution operator.
-    allocate(outputAnalysisDistributionOperator_)
-    !![
-    <referenceConstruct object="outputAnalysisDistributionOperator_">
+    <referenceConstruct object="initialMassFunctionData" constructor="initialMassFunctionChabrier2001(massLower=0.1d0,massTransition=1.0d0,massUpper=125.0d0,exponent=-2.3d0,massCharacteristic=0.08d0,sigma=0.69d0)"/>
+    <referenceConstruct object="outputAnalysisPropertyOperatorIMF_">
      <constructor>
-      outputAnalysisDistributionOperatorRandomErrorPolynomial(                                  &amp;
-        &amp;                                             randomErrorMinimum              , &amp;
-        &amp;                                             randomErrorMaximum              , &amp;
-        &amp;                                             errorPolynomialZeroPoint        , &amp;
-        &amp;                                             randomErrorPolynomialCoefficient  &amp;
-        &amp;                                            )
+      outputAnalysisPropertyOperatorIMFConversion(                                                      &amp;
+        &amp;                                     quantity                   =imfConversionQuantityMass, &amp;
+        &amp;                                     filterNameMass             =var_str('2MASS_Ks' )     , &amp;
+        &amp;                                     filterNameStarFormationRate=var_str('Galex_FUV')     , &amp;
+        &amp;                                     initialMassFunctionModel   =initialMassFunction_     , &amp;
+        &amp;                                     initialMassFunctionData    =initialMassFunctionData  , &amp;
+        &amp;                                     stellarAstrophysics_       =stellarAstrophysics_     , &amp;
+        &amp;                                     stellarFeedback_           =stellarFeedback_         , &amp;
+        &amp;                                     supernovaeTypeIa_          =supernovaeTypeIa_        , &amp;
+        &amp;                                     outputTimes_               =outputTimes_               &amp;
+        &amp;                                    )
      </constructor>
     </referenceConstruct>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorIMF_">
+     <constructor>
+      outputAnalysisPropertyOperatorIMFConversion(                                                                           &amp;
+        &amp;                                     quantity                   =imfConversionQuantitySpecificStarFormationRate, &amp;
+        &amp;                                     filterNameMass             =var_str('2MASS_Ks' )                          , &amp;
+        &amp;                                     filterNameStarFormationRate=var_str('Galex_FUV')                          , &amp;
+        &amp;                                     initialMassFunctionModel   =initialMassFunction_                          , &amp;
+        &amp;                                     initialMassFunctionData    =initialMassFunctionData                       , &amp;
+        &amp;                                     stellarAstrophysics_       =stellarAstrophysics_                          , &amp;
+        &amp;                                     stellarFeedback_           =stellarFeedback_                              , &amp;
+        &amp;                                     supernovaeTypeIa_          =supernovaeTypeIa_                             , &amp;
+        &amp;                                     outputTimes_               =outputTimes_                                    &amp;
+        &amp;                                    )
+     </constructor>
+    </referenceConstruct>
+    !!]
+    !! Systematic error models.
+    allocate(outputAnalysisPropertyOperatorSystematic_      )
+    allocate(outputAnalysisWeightPropertyOperatorSystematic_)
+    !![
+    <referenceConstruct object="outputAnalysisPropertyOperatorSystematic_"       constructor="outputAnalysisPropertyOperatorSystematicPolynomial(errorPolynomialZeroPoint,systematicErrorPolynomialCoefficient      )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorSystematic_" constructor="outputAnalysisPropertyOperatorSystematicPolynomial(errorPolynomialZeroPoint,weightSystematicErrorPolynomialCoefficient)"/>
+    !!]
+    !! Apply the IMF conversions first, so that the systematic error models are evaluated at values for the data IMF.
+    allocate(propertyOperatorSequence           )
+    allocate(propertyOperatorSequence      %next)
+    allocate(weightPropertyOperatorSequence     )
+    allocate(weightPropertyOperatorSequence%next)
+    propertyOperatorSequence           %operator_ => outputAnalysisPropertyOperatorIMF_
+    propertyOperatorSequence      %next%operator_ => outputAnalysisPropertyOperatorSystematic_
+    weightPropertyOperatorSequence     %operator_ => outputAnalysisWeightPropertyOperatorIMF_
+    weightPropertyOperatorSequence%next%operator_ => outputAnalysisWeightPropertyOperatorSystematic_
+    allocate(outputAnalysisPropertyOperator_      )
+    allocate(outputAnalysisWeightPropertyOperator_)
+    !![
+    <referenceConstruct object="outputAnalysisPropertyOperator_"       constructor="outputAnalysisPropertyOperatorSequence(propertyOperatorSequence      )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperator_" constructor="outputAnalysisPropertyOperatorSequence(weightPropertyOperatorSequence)"/>
+    !!]
+    ! Build random error distribution operators, for the errors in stellar mass and for the scatter in the IMF conversion.
+    allocate(outputAnalysisDistributionOperatorRandomError_   )
+    allocate(outputAnalysisDistributionOperatorRandomErrorIMF_)
+    !![
+    <referenceConstruct object="outputAnalysisDistributionOperatorRandomError_">
+     <constructor>
+      outputAnalysisDistributionOperatorRandomErrorPolynomial(                                  &amp;
+        &amp;                                                 randomErrorMinimum              , &amp;
+        &amp;                                                 randomErrorMaximum              , &amp;
+        &amp;                                                 errorPolynomialZeroPoint        , &amp;
+        &amp;                                                 randomErrorPolynomialCoefficient  &amp;
+        &amp;                                                )
+     </constructor>
+    </referenceConstruct>
+    <referenceConstruct object="outputAnalysisDistributionOperatorRandomErrorIMF_" constructor="outputAnalysisDistributionOperatorRandomErrorIMF(outputAnalysisPropertyOperatorIMF_,outputTimes_)"/>
+    !!]
+    allocate(distributionOperatorSequence     )
+    allocate(distributionOperatorSequence%next)
+    distributionOperatorSequence     %operator_ => outputAnalysisDistributionOperatorRandomError_
+    distributionOperatorSequence%next%operator_ => outputAnalysisDistributionOperatorRandomErrorIMF_
+    allocate(outputAnalysisDistributionOperator_)
+    !![
+    <referenceConstruct object="outputAnalysisDistributionOperator_" constructor="outputAnalysisDistributionOperatorSequence(distributionOperatorSequence)"/>
     !!]
     self%outputAnalysisStarFormingMainSequence=                                         &
          & outputAnalysisStarFormingMainSequence(                                       &
@@ -446,8 +541,18 @@ contains
     <objectDestructor name="outputAnalysisPropertyOperator_"        />
     <objectDestructor name="outputAnalysisWeightPropertyOperator_"  />
     <objectDestructor name="outputAnalysisDistributionOperator_"    />
+    <objectDestructor name="outputAnalysisPropertyOperatorIMF_"               />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorIMF_"         />
+    <objectDestructor name="outputAnalysisPropertyOperatorSystematic_"        />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorSystematic_"  />
+    <objectDestructor name="outputAnalysisDistributionOperatorRandomError_"   />
+    <objectDestructor name="outputAnalysisDistributionOperatorRandomErrorIMF_"/>
+    <objectDestructor name="initialMassFunctionData"                          />
     !!]
-    nullify(filters_)    
+    nullify(filters_                      )
+    nullify(propertyOperatorSequence      )
+    nullify(weightPropertyOperatorSequence)
+    nullify(distributionOperatorSequence  )
     return
   end function starFormingMainSequenceWagner2016ConstructorInternal
 
@@ -462,6 +567,10 @@ contains
     <objectDestructor name="self%cosmologyParameters_"  />
     <objectDestructor name="self%darkMatterProfileDMO_" />
     <objectDestructor name="self%virialDensityContrast_"/>
+    <objectDestructor name="self%initialMassFunction_"  />
+    <objectDestructor name="self%stellarAstrophysics_"  />
+    <objectDestructor name="self%stellarFeedback_"      />
+    <objectDestructor name="self%supernovaeTypeIa_"     />
     !!]
     return
   end subroutine starFormingMainSequenceWagner2016Destructor
