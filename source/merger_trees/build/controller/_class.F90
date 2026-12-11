@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which provides controller objects for building merger trees.
 !!}
@@ -90,6 +92,18 @@ module Merger_Tree_Build_Controllers
     <code>
       !$GLC attributes unused :: self, node, massBranch, criticalOverdensityBranch
       mergerTreeBuildControllerControlTimeMaximum=.true.
+    </code>
+   </method>
+   <method name="concurrentBuildSupported" >
+    <description>
+    Return true if this controller may be used by several tasks building branches of the same tree concurrently (as in the
+    :galacticus-class:`mergerTreeBuilderCole2000Parallel` builder).
+    </description>
+    <type>logical</type>
+    <pass>yes</pass>
+    <code>
+      !$GLC attributes unused :: self
+      mergerTreeBuildControllerConcurrentBuildSupported=.true.
     </code>
    </method>
    <method name="branchingProbabilityObject" >
