@@ -90,7 +90,10 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorMetallicityStellar` property extractor class.
     !!}
-    use :: Abundances_Structure, only : Abundances_Names
+    use :: Abundances_Structure, only : Abundances_Names, Abundances_Property_Count
+    use :: Error               , only : Error_Report
+    use :: ISO_Varying_String  , only : var_str
+    use :: String_Handling     , only : operator(//)
     implicit none
     type(nodePropertyExtractorMetallicityStellar)                :: self
     integer                                      , intent(in   ) :: indexElement
@@ -98,6 +101,10 @@ contains
     <constructorAssign variables="indexElement"/>
     !!]
 
+    ! Index 1 is the total metallicity, so tracked elements have indices from 2 to the number of abundance properties.
+    if (indexElement < 2 .or. indexElement > Abundances_Property_Count())                                           &
+         & call Error_Report(var_str('element index ')//indexElement//' does not correspond to a tracked element'// &
+         &                   {introspection:location}                                                               )
     self%element=Abundances_Names(indexElement)
     return
   end function metallicityStellarConstructorInternal

@@ -181,6 +181,8 @@ contains
     !!}
     use :: Atomic_Data                             , only : Atomic_Number
     use :: Abundances_Structure                    , only : Abundances_Index_From_Name
+    use :: Display                                 , only : displayGreen                                          , displayReset
+    use :: Error                                   , only : Error_Report
     use :: Galactic_Filters                        , only : filterList                                            , galacticFilterAll                      , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                    , &
           &                                                 galacticFilterSurveyGeometry                          , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
@@ -199,6 +201,7 @@ contains
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
     use :: Statistics_Censored_Normal              , only : Censored_Normal_Mean
+    use :: String_Handling                         , only : stringXMLFormat
     implicit none
     type            (outputAnalysisLocalGroupMassMetallicityRelation        )                                :: self
     integer                                                                  , intent(in   )                 :: covarianceBinomialBinsPerDecade
@@ -248,6 +251,7 @@ contains
          &                                                                                                      bufferCount                                                 , binCountNonZero
     type            (localGroupDB                                           )                                :: localGroupDB_
     double precision                                                                                         :: massesWidthBin
+    integer                                                                                                  :: indexIron
     type            (outputAnalysisTargetDataStandard                       )                                :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="*outputTimes_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, metallicitySystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType"/>
@@ -341,10 +345,20 @@ contains
     !![
     <referenceConstruct object="nodePropertyExtractor_"                                   constructor="nodePropertyExtractorMassStellar                   (                                                                                   )"/>
     !!]
+    ! Find the index for the iron abundance.
+    indexIron=Abundances_Index_From_Name('Fe')
+    if (indexIron < 0)                                                                                                                    &
+         & call Error_Report(                                                                                                             &
+         &                   'iron abundance is required for this analysis'                                        //char(10)//           &
+         &                   displayGreen()//'HELP:'//displayReset()//' you can track iron abundance by including:'//char(10)//char(10)// &
+         &                   stringXMLFormat('<elementsToTrack value="Fe"/>',indentInitial=6)                      //char(10)//char(10)// &
+         &                   ' in your parameter file'                                                                                 // &
+         &                   {introspection:location}                                                                                     &
+         &                  )
     ! Create a stellar metallicity weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                   constructor="nodePropertyExtractorMetallicityStellar            (Abundances_Index_From_Name('Fe')                                                   )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                   constructor="nodePropertyExtractorMetallicityStellar            (indexIron                                                                          )"/>
     !!]
     ! Build a metallicity weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
