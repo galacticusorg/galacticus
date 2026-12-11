@@ -241,6 +241,7 @@ contains
     use            :: Kind_Numbers            , only : kind_int8
     use            :: Numerical_Random_Numbers, only : randomNumberGeneratorClass
     use            :: Merger_Tree_Walkers     , only : mergerTreeWalkerClass
+    use            :: Merger_Trees_Pruning_Utilities, only : Merger_Tree_Prune_Uniqueify_IDs
     implicit none
     class           (mergerTreeBuilderCole2000Parallel), intent(inout), target  :: self
     type            (mergerTree                       ), intent(inout), target  :: tree
@@ -357,6 +358,9 @@ contains
     call convertTimeBranch(tree%nodeBase)
     !$omp end task
     !$omp end taskgroup
+    ! Pruning a primary progenitor during the well-ordering checks inserts a clone of its parent, which carries the parent's unique
+    ! ID. Give such clones unique IDs of their own.
+    call Merger_Tree_Prune_Uniqueify_IDs(tree)
     ! Fix the time of the base node to that required by the tree.
     basic => tree%nodeBase%basic()
     call basic%timeSet(timeNodeBase)
