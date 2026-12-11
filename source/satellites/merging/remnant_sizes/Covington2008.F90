@@ -37,7 +37,7 @@
       \left[ \frac{M_1^2}{r_1} + \frac{M_2^2}{r_2} + \frac{ f_\mathrm{orbit}}{c}
       \frac{M_1 M_2}{r_1+r_2}\right] \left( 1 + f_\mathrm{gas} C_\mathrm{rad} \right),
 
-   where :math:`M_1` and :math:`M_2` are the baryonic masses of the merging galaxies and :math:`r_1` and :math:`r_2` are their half mass radii, :math:`r_\mathrm{new}` is the half mass radius of the spheroidal :term:`component` of the remnant galaxy and :math:`c` is a constant which depends on the distribution of the mass. For a Hernquist spheroid :math:`c=0.40` can be found by numerical integration while for a exponential disk :math:`c=0.49`. For simplicity a value of :math:`c=0.5` is adopted for all components. The parameter :math:`f_\mathrm{orbit}=`\ ``mergerRemnantSizeOrbitalEnergy`` depends on the orbital parameters of the galaxy pair. For example, a value of :math:`f_\mathrm{orbit} = 1` corresponds to point mass galaxies in circular orbits about their center of mass. The final term on the right hand side of eqn. (:eq:`eq-Covington2008Radius`) gives a correction to the final energy of the remnant due to dissipational losses based on the results of :cite:t:`covington_effects_2011`, with
+   where :math:`M_1` and :math:`M_2` are the baryonic masses of the merging galaxies and :math:`r_1` and :math:`r_2` are their half mass radii, :math:`r_\mathrm{new}` is the half mass radius of the spheroidal :term:`component` of the remnant galaxy and :math:`c` is a constant which depends on the distribution of the mass. For a Hernquist spheroid :math:`c=0.40` can be found by numerical integration while for a exponential disk :math:`c=0.49`. For simplicity a value of :math:`c=0.5` is adopted for all components. The parameter :math:`f_\mathrm{orbit}=`\ ``[energyOrbital]`` depends on the orbital parameters of the galaxy pair. For example, a value of :math:`f_\mathrm{orbit} = 1` corresponds to point mass galaxies in circular orbits about their center of mass. By default :math:`f_\mathrm{orbit}=0`, neglecting the orbital energy, since :cite:t:`covington_effects_2011` neglected it when calibrating the default value of :math:`C_\mathrm{rad}`. The final term on the right hand side of eqn. (:eq:`eq-Covington2008Radius`) gives a correction to the final energy of the remnant due to dissipational losses based on the results of :cite:t:`covington_effects_2011`, with
 
    .. math::
 
@@ -48,7 +48,7 @@
    merger, it would shrink the remnant by the factor :math:`1/(1+f_\mathrm{gas} C_\mathrm{rad})` even as the satellite mass tends
    to zero (whereas :cite:t:`covington_predicting_2008` find that radiative losses become insignificant in minor mergers). It is
    therefore applied only in major mergers (as determined by the :galacticus-class:`mergerMassMovementsClass` class), and is
-   omitted (:math:`C_\mathrm{rad}=0`) in minor mergers. To account for the effects of dark matter and non-spheroid baryonic matter the same approach is used as in the :cite:t:`cole_hierarchical_2000` algorithm (see :galacticus-class:`mergerRemnantSizeCole2000`).
+   omitted (:math:`C_\mathrm{rad}=0`) in minor mergers. The angular momentum of the remnant accounts for non-spheroid matter in the same way as the :cite:t:`cole_hierarchical_2000` algorithm (see :galacticus-class:`mergerRemnantSizeCole2000`). Unlike that algorithm, no dark matter mass is included in the energy equation, following :cite:t:`covington_predicting_2008`.
    </description>
   </mergerRemnantSize>
   !!]
@@ -93,9 +93,13 @@ contains
     !![
     <inputParameter docformat="rst">
       <name>energyOrbital</name>
-      <defaultValue>1.0d0</defaultValue>
+      <defaultSource>
+      :cite:p:`covington_effects_2011`
+      </defaultSource>
+      <defaultValue>0.0d0</defaultValue>
       <description>
-      The orbital energy in units of the characteristic orbital energy.
+      The orbital energy, :math:`f_\mathrm{orbit}`, in units of the characteristic orbital energy. The default of zero neglects
+      the orbital energy, as :cite:t:`covington_effects_2011` did when calibrating the default value of :math:`C_\mathrm{rad}`.
       </description>
       <source>parameters</source>
     </inputParameter>

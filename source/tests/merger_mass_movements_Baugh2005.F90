@@ -36,7 +36,9 @@ program Test_Merger_Mass_Movements_Baugh2005
   * a satellite with 1% of the central's mass, merging with a gas-rich central with a bulge-to-total ratio of 0.002: no burst under
     the mass ratio criterion, but a burst under the bulge-to-total criterion.
 
-  In a burst the gas of the central moves to its spheroid; otherwise it does not move. A fresh pair of nodes is used for each
+  In a burst the gas of the central moves to its spheroid; otherwise it does not move. It also builds the class from parameters,
+  leaving ``[destinationGasMinorMerger]`` at its default, and checks that in a minor merger which does not trigger a burst the gas
+  of the satellite moves to the disk of the central, as in :cite:t:`baugh_can_2005`. A fresh pair of nodes is used for each
   configuration, since the class memoizes its results by node unique ID.
   !!}
   use :: Display                         , only : displayVerbositySet             , verbosityLevelStandard
@@ -44,15 +46,16 @@ program Test_Merger_Mass_Movements_Baugh2005
   use :: Functions_Global_Utilities      , only : Functions_Global_Set
   use :: Galacticus_Nodes                , only : nodeClassHierarchyInitialize    , nodeComponentBasic                 , nodeComponentDisk                     , nodeComponentSpheroid       , &
        &                                          treeNode
-  use :: ISO_Varying_String              , only : assignment(=)                   , varying_string
+  use :: ISO_Varying_String              , only : assignment(=)                   , varying_string                     , var_str
   use :: Input_Parameters                , only : inputParameters
   use :: Node_Components                 , only : Node_Components_Initialize      , Node_Components_Thread_Initialize  , Node_Components_Thread_Uninitialize   , Node_Components_Uninitialize
   use :: Satellite_Merging_Mass_Movements, only : destinationMergerSpheroid       , destinationMergerUnmoved           , enumerationDestinationMergerType      , mergerMassMovementsBaugh2005, &
+       &                                          destinationMergerDisk                                                                                                , &
        &                                          baugh2005BurstCriterionMassRatio, baugh2005BurstCriterionBulgeToTotal, enumerationBaugh2005BurstCriterionType
   use :: Unit_Tests                      , only : Assert                          , Unit_Tests_Begin_Group             , Unit_Tests_End_Group                  , Unit_Tests_Finish
   implicit none
   type   (varying_string                        )                 :: parameterFile
-  type   (inputParameters                       )                 :: parameters
+  type   (inputParameters                       )                 :: parameters   , parametersDefault
   type   (enumerationBaugh2005BurstCriterionType), dimension(2  ) :: criteria     =[baugh2005BurstCriterionMassRatio,baugh2005BurstCriterionBulgeToTotal]
   character(len=14                              ), dimension(2  ) :: criteriaLabel=['mass ratio    ','bulge-to-total']
   ! Expected outcomes (burst or not) for each criterion (first index) and configuration (second index).
@@ -82,6 +85,9 @@ program Test_Merger_Mass_Movements_Baugh2005
              &     )
      end do
   end do
+  ! Default parameters: in a minor merger which does not trigger a burst, satellite gas must move to the central's disk.
+  parametersDefault=inputParameters(var_str('<parameters/>'),noOutput=.true.)
+  call Assert('default parameters: minor merger gas to disk',gasDestinationDefault() == destinationMergerDisk,.true.)
   call Unit_Tests_End_Group               ()
   call Unit_Tests_Finish                  ()
   call Node_Components_Thread_Uninitialize()
@@ -139,5 +145,49 @@ contains
     deallocate(nodeHost     )
     return
   end function triggersBurst
+
+  function gasDestinationDefault() result(destinationGasSatellite)
+    !!{RST
+    Build a satellite and a gas-poor central galaxy, whose merger is minor and does not trigger a burst, and return the destination
+    of the satellite's gas under the default parameters of the :galacticus-class:`mergerMassMovementsBaugh2005` class.
+    !!}
+    implicit none
+    type (enumerationDestinationMergerType)                :: destinationGasSatellite
+    type (mergerMassMovementsBaugh2005    )                :: mergerMassMovements_
+    type (treeNode                        ), pointer       :: nodeHost                 , nodeSatellite
+    class(nodeComponentBasic              ), pointer       :: basic
+    class(nodeComponentDisk               ), pointer       :: diskHost
+    class(nodeComponentSpheroid           ), pointer       :: spheroidHost             , spheroidSatellite
+    type (enumerationDestinationMergerType)                :: destinationStarsSatellite, destinationGasHost, &
+         &                                                    destinationStarsHost
+    logical                                                :: mergerIsMajor
+
+    mergerMassMovements_      =  mergerMassMovementsBaugh2005(parametersDefault)
+    nodeHost                  => treeNode                    (                 )
+    nodeSatellite             => treeNode                    (                 )
+    basic                     => nodeHost     %basic         (autoCreate=.true.)
+    basic                     => nodeSatellite%basic         (autoCreate=.true.)
+    diskHost                  => nodeHost     %disk          (autoCreate=.true.)
+    spheroidHost              => nodeHost     %spheroid      (autoCreate=.true.)
+    spheroidSatellite         => nodeSatellite%spheroid      (autoCreate=.true.)
+    nodeSatellite%mergeTarget => nodeHost
+    ! A central of 1.1×10¹⁰M☉ with a gas fraction of 0.1 (below f_gas,crit=0.75), and a satellite with 9% of its mass (below the
+    ! major merger mass ratio).
+    call diskHost         %massGasSet    (1.0d9 )
+    call diskHost         %massStellarSet(9.0d9 )
+    call diskHost         %radiusSet     (3.0d-3)
+    call spheroidHost     %massStellarSet(1.0d9 )
+    call spheroidHost     %radiusSet     (1.0d-3)
+    call spheroidSatellite%massStellarSet(1.0d9 )
+    call spheroidSatellite%radiusSet     (5.0d-4)
+    call mergerMassMovements_%get(nodeSatellite,destinationGasSatellite,destinationStarsSatellite,destinationGasHost,destinationStarsHost,mergerIsMajor)
+    call Assert('default parameters: merger is minor',mergerIsMajor                                ,.false.)
+    call Assert('default parameters: no burst'       ,destinationGasHost == destinationMergerUnmoved,.true. )
+    call nodeSatellite%destroy()
+    call nodeHost     %destroy()
+    deallocate(nodeSatellite)
+    deallocate(nodeHost     )
+    return
+  end function gasDestinationDefault
 
 end program Test_Merger_Mass_Movements_Baugh2005
