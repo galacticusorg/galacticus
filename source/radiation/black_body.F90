@@ -24,8 +24,9 @@
   !![
   <radiationField name="radiationFieldBlackBody" docformat="rst">
    <description>
-   A radiation field class that models thermal blackbody radiation, computing the specific intensity (energy per unit area, time, frequency and solid angle) at a given wavelength using the Planck
-   function. The field is independent of time. The radiation field intensity is controlled by the ``[temperature]`` parameter specifying the blackbody temperature in Kelvin.
+   A radiation field class that models thermal blackbody radiation, computing the specific intensity (energy per unit area, time,
+   frequency and solid angle) at a given wavelength using the Planck function. The field is independent of time. The radiation
+   field intensity is controlled by the ``[temperature]`` parameter specifying the blackbody temperature in Kelvin.
    </description>
   </radiationField>
   !!]

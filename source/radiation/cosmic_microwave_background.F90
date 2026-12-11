@@ -86,8 +86,8 @@ contains
     <constructorAssign variables="*cosmologyFunctions_"/>
     !!]
 
-    self%temperature_=        -1.0d0  ! Initialize to an unphysical value.
-    self%time_       =-huge(0.0d0)    ! Initialize to a time before any physical time.
+    self%temperature_=     -1.0d0  ! Initialize to an unphysical value.
+    self%time_       =-huge(0.0d0) ! Initialize to a time before any physical time.
     return
   end function cosmicMicrowaveBackgroundConstructorInternal
 

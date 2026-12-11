@@ -42,7 +42,7 @@
      double precision                                   :: redshiftSwitchOn             , timeSwitchOn, &
           &                                                time_
    contains
-     final     ::                      switchOnDestructor
+     final     ::                              switchOnDestructor
      procedure :: flux                      => switchOnFlux
      procedure :: integrateOverCrossSection => switchOnIntegrateOverCrossSection
      procedure :: time                      => switchOnTime
@@ -149,10 +149,10 @@ contains
     its own smooth flux, so the switch-on remains an exact step rather than being smeared by interpolation across it.
     !!}
     implicit none
-    class           (radiationFieldSwitchOn      ), intent(inout)              :: self
+    class           (radiationFieldSwitchOn      ), intent(inout)               :: self
     double precision                              , intent(in   ), dimension(2) :: wavelengthRange
     procedure       (crossSectionFunctionTemplate), pointer                     :: crossSectionFunction
-    type            (treeNode                    ), intent(inout)              :: node
+    type            (treeNode                    ), intent(inout)               :: node
 
     if (self%time_ < self%timeSwitchOn) then
        switchOnIntegrateOverCrossSection=0.0d0
