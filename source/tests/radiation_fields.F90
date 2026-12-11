@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 program Tests_Radiation_Fields
   !!{RST
   Tests the tabulation of rate coefficients---the integral of a radiation field over a cross section---which a radiation field
@@ -32,6 +34,11 @@ program Tests_Radiation_Fields
   The cosmic microwave background is used as the radiation field, so the rate coefficient must also decrease monotonically with
   time as the universe expands and the background cools---a check that the values are placed at the times they were computed
   for.
+
+  Finally, the cosmic microwave background is switched on at a given time, using :galacticus-class:`radiationFieldSwitchOn`. Its
+  rate coefficient must be zero before any time is set and before the switch-on, and must equal exactly that of the unwrapped
+  background after it. The times tested lie within one interval of the tabulation lattice, so a tabulation across the switch-on
+  would interpolate across the step and fail both tests.
   !!}
   use :: Cosmology_Functions       , only : cosmologyFunctionsMatterLambda
   use :: Cosmology_Parameters      , only : cosmologyParametersSimple
@@ -41,7 +48,7 @@ program Tests_Radiation_Fields
   use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize  , treeNode
   use :: Input_Parameters          , only : inputParameters
   use :: Node_Components           , only : Node_Components_Initialize    , Node_Components_Thread_Initialize
-  use :: Radiation_Fields          , only : crossSectionFunctionTemplate  , radiationFieldCosmicMicrowaveBackground
+  use :: Radiation_Fields          , only : crossSectionFunctionTemplate  , radiationFieldCosmicMicrowaveBackground, radiationFieldSwitchOn
   use :: Unit_Tests                , only : Assert                        , Unit_Tests_Begin_Group                 , Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
   ! Times at which the rate coefficient is evaluated, in Gyr. These span a decade, so that the tabulation must be extended
@@ -51,6 +58,13 @@ program Tests_Radiation_Fields
   ! Wavelength range over which to integrate, in Angstroms. This spans the peak of the cosmic microwave background over the
   ! whole range of times used here.
   double precision                                         , dimension(2), parameter :: wavelengthRange     =[1.0d6,1.0d9]
+  ! Time at which the switched-on field is switched on, and times just before and after it, in Gyr. All three lie between the
+  ! lattice points at 10^(14/30) and 10^(15/30) Gyr.
+  double precision                                                       , parameter :: timeSwitchOn        =3.00d0, timeBefore=2.95d0, &
+       &                                                                                timeAfter           =3.05d0
+  double precision                                                                   :: rateSwitchOn                                                      , rateReference
+  type            (radiationFieldCosmicMicrowaveBackground), target                  :: radiationWrapped                                                  , radiationReference
+  type            (radiationFieldSwitchOn                 )                          :: radiationSwitchOn
   double precision                                         , dimension(5)            :: rateAscending                                                     , rateDescending     , &
        &                                                                                rateSingle
   type            (cosmologyParametersSimple              )                          :: cosmologyParameters_
@@ -112,6 +126,20 @@ program Tests_Radiation_Fields
      write (message,'(a,f6.2,a)') "rate coefficient decreases as the background cools [t = ",time(i)," Gyr]"
      call Assert(trim(message),rateAscending(i) < rateAscending(i-1),.true.)
   end do
+  ! Evaluate the rate coefficient of a switched-on field before any time is set, just before the switch-on, and just after it.
+  radiationWrapped  =radiationFieldCosmicMicrowaveBackground(cosmologyFunctions_)
+  radiationReference=radiationFieldCosmicMicrowaveBackground(cosmologyFunctions_)
+  radiationSwitchOn =radiationFieldSwitchOn                 (timeSwitchOn,radiationWrapped,cosmologyFunctions_)
+  rateSwitchOn      =radiationSwitchOn%integrateOverCrossSection(wavelengthRange,crossSection_,node)
+  call Assert("switched-on rate coefficient is zero before the time is set"  ,rateSwitchOn,0.0d0        ,absTol=0.0d0)
+  call radiationSwitchOn%timeSet(timeBefore)
+  rateSwitchOn      =radiationSwitchOn%integrateOverCrossSection(wavelengthRange,crossSection_,node)
+  call Assert("switched-on rate coefficient is zero before the switch-on"    ,rateSwitchOn,0.0d0        ,absTol=0.0d0)
+  call radiationSwitchOn %timeSet(timeAfter)
+  call radiationReference%timeSet(timeAfter)
+  rateSwitchOn      =radiationSwitchOn %integrateOverCrossSection(wavelengthRange,crossSection_,node)
+  rateReference     =radiationReference%integrateOverCrossSection(wavelengthRange,crossSection_,node)
+  call Assert("switched-on rate coefficient is unchanged after the switch-on",rateSwitchOn,rateReference,absTol=0.0d0)
   ! End unit tests.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

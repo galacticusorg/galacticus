@@ -18,27 +18,30 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which provides an object that implements core radii for cored hot halo mass distributions.
+Contains a module which provides an object that implements core radii for cored CGM mass distributions.
 !!}
 
 module Circumgalactic_Medium_Mass_Distributions_Core_Radii
   !!{RST
-  Provides an object that implements core radii for hot halo mass distributions.
+  Provides an object that implements core radii for CGM mass distributions.
   !!}
   use :: Galacticus_Nodes, only : treeNode
   private
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloMassDistributionCoreRadius</name>
-   <descriptiveName>Hot Halo Mass Distributions Core Radii</descriptiveName>
+   <name>circumgalacticMediumCoreRadius</name>
+   <descriptiveName>Circumgalactic Medium Core Radii</descriptiveName>
    <description>
-   Class providing the core radius (in Mpc) for cored hot halo density profiles. A finite core radius softens the central density cusp and is motivated by the effects of AGN feedback and supernova heating, which can evacuate gas from the central regions of a halo. The core radius sets the transition between the flat central density and the declining outer profile in models such as the cored :math:`\beta`-model, and thus controls the central gas density and cooling rate.
+   Class providing the core radius (in Mpc) for cored CGM density profiles. A finite core radius softens the central density cusp
+   and is motivated by the effects of AGN feedback and supernova heating, which can evacuate gas from the central regions of a
+   halo. The core radius sets the transition between the flat central density and the declining outer profile in models such as
+   the cored :math:`\beta`-model, and thus controls the central gas density and cooling rate.
    </description>
    <default>virialFraction</default>
    <method name="radius" >
     <description>
-    Return the core radius of the hot halo mass distribution.
+    Return the core radius of the CGM mass distribution.
     </description>
     <type>double precision</type>
     <pass>yes</pass>

@@ -218,7 +218,6 @@ contains
          &                                                                                   metric               , metricChangeMinimum, &
          &                                                                                   metricChange         , metricMinimumGlobal
     type            (varying_string              )                                        :: fileName
-    type            (hdf5File                    )                                        :: file
     type            (lockDescriptor              )                                        :: fileLock
     character       (len=16                      )                                        :: name
     integer                                                                               :: iLock
@@ -272,6 +271,7 @@ contains
        if (File_Exists(fileName)) then
           !$ call hdf5Access%set()
           hdf5ReadScope: block
+            type(hdf5File) :: file
             file=hdf5File(fileName,readOnly=.true.)
             do iOutput=1,self%outputTimes_%count()
                write (name,'(a,i4.4)') 'times'   ,iOutput
@@ -384,6 +384,7 @@ contains
           end do
           !$ call hdf5Access%set()
           hdfWriteScope: block
+            type(hdf5File) :: file
             file=hdf5File(fileName,overWrite=.false.,readOnly=.false.)
             do iOutput=1,self%outputTimes_%count()
                write (name,'(a,i4.4)') 'times'   ,iOutput
@@ -676,12 +677,20 @@ contains
     call parameters%addParameter('timeStepMinimum'      ,trim(adjustl(parameterLabel)))
     write (parameterLabel,'(i17)   ') self%countTimeStepsMaximum
     call parameters%addParameter('countTimeStepsMaximum',trim(adjustl(parameterLabel)))
-    metallicityBoundariesLabel=""
-    do i=1,size(self%metallicityTable)
-       write (parameterLabel,'(e17.10)') self%metallicityTable(i)
-       metallicityBoundariesLabel=metallicityBoundariesLabel//trim(adjustl(parameterLabel))//" "
-    end do
-    call parameters%addParameter('metallicityBoundaries',char(metallicityBoundariesLabel))
+    write (parameterLabel,'(e17.10)') self%massScaleAbsolute
+    call parameters%addParameter('massScaleAbsolute'    ,trim(adjustl(parameterLabel)))
+    ! The final (infinite) metallicity boundary is omitted, as the constructor appends it. With no other boundaries there is no
+    ! metallicity resolution, which is specified by zero metallicity bins.
+    if (size(self%metallicityTable) == 1) then
+       call parameters%addParameter('countMetallicities','0')
+    else
+       metallicityBoundariesLabel=""
+       do i=1,size(self%metallicityTable)-1
+          write (parameterLabel,'(e17.10)') self%metallicityTable(i)
+          metallicityBoundariesLabel=metallicityBoundariesLabel//trim(adjustl(parameterLabel))//" "
+       end do
+       call parameters%addParameter('metallicityBoundaries',char(metallicityBoundariesLabel))
+    end if
     call self%outputTimes_%descriptor(parameters,includeClass,includeFileModificationTimes)
     return
   end subroutine adaptiveDescriptor

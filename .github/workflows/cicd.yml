@@ -1417,20 +1417,76 @@ jobs:
       uploadFile: ./testSuite/outputs/*.json
       uploadName: validate-PonosV
     secrets: inherit
-  Validate-Baryonic-Suppression:
+  Validate-Baryonic-Suppression-Model:
     needs: [ Plan, Build-Executable-Linux ]
-    if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Validate-Baryonic-Suppression') }}
+    if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Validate-Baryonic-Suppression-Model') }}
+    strategy:
+      # Ensure all jobs are run, even if some fail.
+      fail-fast: false
+      # Each model is a separate job: run together, the three took over six hours (the job time limit) on the slowest runners
+      # (an AMD EPYC 7763, in run 47605299499), against 4.3 hours on others. Each writes its mass functions to an artifact,
+      # from which `Validate-Baryonic-Suppression` validates them. (The artifacts are not named `validate-*`, which is the
+      # pattern of the validation results.)
+      matrix:
+        model: [ withoutBaryons, withBaryons, withBaryons_noReionization ]
     uses: ./.github/workflows/testModel.yml
     with:
-      timeoutMinutes: 360 # some of these tests run for more than three hours
+      timeoutMinutes: 360 # some of these models run for more than three hours
       install: python3 python3-h5py python3-numpy python3-git
       file: validate-baryonicSuppression.py
+      options: "--model ${{ matrix.model }}"
       artifact: galacticus-exec
       runPath: ./testSuite
       cacheData: 0
-      uploadFile: ./testSuite/outputs/*.json
-      uploadName: validate-baryonicSuppression
+      uploadFile: ./testSuite/outputs/baryonicSuppression_massFunction_${{ matrix.model }}.json
+      uploadName: baryonicSuppression-model-${{ matrix.model }}
     secrets: inherit
+  Validate-Baryonic-Suppression:
+    needs: [ Plan, Validate-Baryonic-Suppression-Model ]
+    if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Validate-Baryonic-Suppression') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: ghcr.io/galacticusorg/buildenv:latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out repository code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: "Set environmental variables"
+        run: |
+          echo "GALACTICUS_EXEC_PATH=$GITHUB_WORKSPACE" >> $GITHUB_ENV
+          echo "PYTHONPATH=$GITHUB_WORKSPACE/python" >> $GITHUB_ENV
+          echo "DEBIAN_FRONTEND=noninteractive" >> $GITHUB_ENV
+      - name: Install packages
+        run: |
+          # Package installation depends on the network, so it is retried.
+          for attempt in 1 2 3; do
+           if apt -y update && apt -y install python3 python3-h5py python3-numpy python3-git; then break; fi
+           if [ $attempt == 3 ]; then exit 1; fi
+           sleep 20
+          done
+      - name: Download the mass functions of the models
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: baryonicSuppression-model-*
+          merge-multiple: true
+          path: testSuite/outputs
+      - name: Validate the models
+        working-directory: testSuite
+        run: |
+          # The script records the commit through GitPython, which git refuses in the container's checkout unless it
+          # is marked safe (as `testModel.yml` does).
+          git config --global --add safe.directory $GALACTICUS_EXEC_PATH
+          set -o pipefail
+          ./validate-baryonicSuppression.py --combine 2>&1 | tee test.log
+          ! grep -q -e FAIL test.log
+      - name: Upload result
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: validate-baryonicSuppression
+          path: ./testSuite/outputs/results_baryonicSuppression.json
   Validate-Idealized-Subhalo-Simulations:
     needs: [ Plan, Build-Executable-Linux ]
     if: ${{ contains(fromJSON(needs.Plan.outputs.jobs), 'Validate-Idealized-Subhalo-Simulations') }}
@@ -1523,6 +1579,8 @@ jobs:
         tests.random.philox.exe
         tests.posterior_sampling.samples_Sobol.exe
         tests.model_parameter_descriptors.exe
+        tests.star_formation_history_descriptors.exe
+        tests.dark_matter_particle_descriptors.exe
         tests.arrays.exe
         tests.meshes.exe
         tests.convex_hulls.exe
@@ -1544,6 +1602,7 @@ jobs:
         tests.SIDM_Kummer_satellites.exe
         tests.dynamical_friction_host_potential.exe
         tests.spin_distribution_nbody_errors.exe
+        tests.nbody_halo_mass_errors.exe
         tests.differentiation.exe
         tests.FFTlog.exe
         tests.tables.exe
@@ -1562,6 +1621,7 @@ jobs:
         tests.dust.emission_AGN_torus_CLUMPY.exe
         tests.output_analyses.attenuation_scatter.exe
         tests.output_analyses.mean_covariance.exe
+        tests.output_analyses.subhalo_count_likelihood.exe
         tests.make_ranges.exe
         tests.tabulations_inverse.exe
         tests.cosmology_functions.exe
@@ -1629,6 +1689,7 @@ jobs:
         tests.abundances.exe
         tests.sigma.exe
         tests.power_spectrum.primordial.exe
+        tests.statistics.censored_normal.exe
         tests.power_spectrum.nonlinear_Smith2003.exe
         tests.power_spectrum.exe
         tests.power_spectrum.window_function_ETHOS.exe
@@ -1639,6 +1700,7 @@ jobs:
         tests.mergers_instabilities_physics.exe
         tests.mass_definitions_output_times.exe
         tests.cooling_chain.exe
+        tests.cooling_radius_simple_instances.exe
         tests.cooling_energy_radiated_cap.exe
         tests.circumgalactic_medium_outflow_stripping.exe
         tests.circumgalactic_medium_cold_mode_mass_distribution.exe
@@ -1663,6 +1725,8 @@ jobs:
         tests.satellite_tidal_heating_rate.exe
         tests.dark_matter_profiles.heated.exe
         tests.dark_matter_profiles.heated_tidal_NFW.exe
+        tests.dark_matter_profiles.heated_unbound_center.exe
+        tests.mass_distributions.decorator_fall_through.exe
         tests.dark_matter_halo_radius_enclosing_mass.exe
         tests.dark_matter_profiles.tidal_tracks.exe
         tests.dark_matter_profiles.generic.exe
@@ -1674,11 +1738,13 @@ jobs:
         tests.mass_distributions.Zhao1996_dispersion.exe
         tests.mass_distributions.Einasto_Burkert.exe
         tests.mass_distributions.cusp_soliton_NFW_limits.exe
+        tests.mass_distributions.soliton_NFW_parameters.exe
         tests.mass_distributions.SIDM_isothermal_baryons.exe
         tests.dark_matter_profiles.fuzzy_dark_matter.exe
         tests.satellites.tidal_stripping.radius.soliton_limited.exe
         tests.satellites.tidal_stripping.radius.King1962.exe
         tests.star_formation.molecular_fractions.exe
+        tests.star_formation.blitz2006_instances.exe
         tests.satellites.virial_orbits.exe
         tests.satellites.virial_orbit_samplers.exe
         tests.satellites.virial_orbit_filamentary.exe
@@ -1700,6 +1766,7 @@ jobs:
         tests.initial_mass_functions.exe
         tests.stellar_populations.exe
         tests.stellar_populations.luminosities.exe
+        tests.output_analyses.IMF_conversion.exe
         tests.merger_tree_branching_CDM.exe
         tests.merger_tree_branching_WDM.exe
         tests.merger_tree_branching_modifiers.exe
@@ -1738,8 +1805,6 @@ jobs:
       executable: ${{ matrix.executable }}
       enabled: ${{ !contains(fromJSON(needs.Plan.outputs.skipEntries), matrix.executable) }}
       artifact: test-exec-${{ matrix.executable }}
-      # tests.merger_tree_branching.exe takes from two to more than three hours, depending on the runner.
-      timeoutMinutes: ${{ matrix.executable == 'tests.merger_tree_branching.exe' && 360 || 180 }}
     secrets: inherit
   ### Test equilibrium iteration limits using the already-built physical-reference executable
   Equilibrium-Iteration-Limit:
@@ -1915,6 +1980,7 @@ jobs:
       matrix:
         file: [ test-bar-instability.py,
                 test-Local-Group-database-update.py,
+                test-Local-Group-target-binning.py,
                 test-bar-instability-binding-energy.py,
                 test-transfer-functions-axion.py,
                 test-transfer-function-CAMB-cosmology.py,
@@ -1939,10 +2005,12 @@ jobs:
                 test-luminosity-function-Halpha-Sobral.py,
                 test-emission-line-extractors.py,
                 test-emission-line-template-cache.py,
+                test-SED-nebular.py,
                 test-dust-analyses-SDSS.py,
                 test-outputAnalysisLikelihoods.py,
                 test-progenitorMassFunctionLikelihood.py,
                 test-morphologicalFractionGAMAMoffett2016.py,
+                test-star-forming-main-sequence-Schreiber2015.py,
                 test-dust-emission-energy-balance.py,
                 test-AGN-torus-misalignment.py,
                 test-AGN-torus-spectrum-check.py,
@@ -1954,7 +2022,9 @@ jobs:
                 test-treeFilterLabels.py,
                 test-output.py,
                 test-output-references.py,
+                test-output-tree-start-index.py,
                 test-output-times.py,
+                test-output-forests-starting-at-output-times.py,
                 test-output-tree-contiguousity.py,
                 test-output-variable-length-datasets.py,
                 test-output-list-extractor-top-level.py,
@@ -1988,6 +2058,7 @@ jobs:
                 test-UniverseMachine.py,
                 test-spheroid-power-law.py,
                 test-power-spectrum-normalizer-amplitude-scalar.py,
+                test-CLASS-multi-epoch.py,
                 test-stateRestore.py,
                 test-stateRestoreFarahi.py,
                 test-checkpointing.py,
@@ -1999,12 +2070,14 @@ jobs:
                 test-stellar-properties-Karakas2010Doherty2014.py,
                 test-stellar-properties-Sukhbold2016.py,
                 test-stellar-population-cache-interrupted.py,
+                test-signal-terminate-repeated.py,
                 test-tidalTracks.py,
                 test-tidal-stripping-disk-angular-momentum.py,
                 test-satellite-orbit-evolution.py,
                 test-satellite-tidal-heating-evolution.py,
                 test-satellite-granule.py,
                 test-satellite-tidal-mass-loss-soliton-order.py,
+                test-satellite-tidal-mass-loss-soliton-destruction.py,
                 test-transferFunctionHalfModeSlope.py,
                 test-transfer-function-negative-baryons.py,
                 test-galacticStructureStateDeallocateBug.py,
@@ -2013,10 +2086,12 @@ jobs:
                 test-modelFacts.py,
                 test-haloTriaxiality.py,
                 test-parallelTreeBuild.py,
+                test-merger-tree-build-seeds.py,
                 test-duplicatedOutputPropertyName.py,
                 test-fullySpecifiedTreeMalformedProperty.py,
                 test-regridTimesSnap.py,
                 test-fixedMassTreeWeights.py,
+                test-fixedMassDeterministicRoot.py,
                 test-emissionLinesAGN.py,
                 test-decayingDM-caustic.py,
                 test-decayingDM-profile.py,
@@ -2036,7 +2111,9 @@ jobs:
                 test-IGM-thermal-evolution.py,
                 test-disk-size-inclination-table.py,
                 test-progenitor-mass-function-forests.py,
+                test-formationTimeDistribution.py,
                 test-single-epoch-survey-volume.py,
+                test-stellar-half-mass-radii.py,
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
                 test-black-hole-Eddington-limit.py,
@@ -2170,7 +2247,8 @@ jobs:
       # Ensure all jobs are run, even if some fail.
       fail-fast: false
       matrix:
-        file: [ test-constrained-merger-trees.py ]
+        file: [ test-constrained-merger-trees.py,
+                test-local-group-likelihood-mass-minimum.py ]
     uses: ./.github/workflows/testModel.yml
     with:
       file: ${{ matrix.file }}
@@ -2294,6 +2372,7 @@ jobs:
                 testSuite/regressions/preInfallEvolutionNotOnMainBranch.xml,
                 testSuite/regressions/outputRank2ExtendSegFault.xml,
                 testSuite/regressions/barInstabilityFPE.xml,
+                testSuite/regressions/blackHoleZeroMassAccretion.xml,
                 testSuite/regressions/decayingDM-non-monotonic-mass-profile.xml,
                 testSuite/regressions/decayingDM-overflow-undepleted-profile.xml,
                 testSuite/regressions/heatingMonotonicWeakShellCrossingRadiusRoot.xml,
@@ -3201,6 +3280,32 @@ jobs:
           fi
           git checkout -
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+      - name: Push model maps
+        run: |
+          # Map the reference models, from the source of this commit, and publish the maps with a page listing them. The maps
+          # are made from the source alone, without running the models. They and the page are made before checking out
+          # gh-pages, which removes the source.
+          pip install --quiet lxml
+          tmp=$(mktemp -d)
+          export GALACTICUS_EXEC_PATH=`pwd`
+          python3 scripts/build/parameterCatalog.py `pwd` "$tmp/parameters.catalog.json"
+          for model in milkyWay darkMatterOnlySubHalos; do
+            python3 scripts/parameters/parametersGraph.py parameters/reference/$model.xml \
+              --catalog "$tmp/parameters.catalog.json" --html "$tmp/$model.html"
+          done
+          cp scripts/parameters/modelMaps.md "$tmp/index.md"
+          git checkout gh-pages
+          mkdir -p models
+          mv "$tmp/milkyWay.html" "$tmp/darkMatterOnlySubHalos.html" "$tmp/index.md" models/
+          git config --local user.email "github@users.noreply.github.com"
+          git config --local user.name "github-action-validate"
+          git add models
+          if ! git diff --cached --quiet; then
+            git commit -m "Update model maps"
+            git push --set-upstream origin gh-pages
+          fi
+          git checkout -
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
   # Gate
   ## The one status check which branch protection needs to require. It needs every job which builds or tests, runs whatever
   ## became of them, and passes only if the plan succeeded, no job failed or was canceled, and every job which was planned
@@ -3226,7 +3331,8 @@ jobs:
              Validate-Dark-Matter-Only-Subhalos, Validate-Dark-Matter-Only-Subhalos-Symphony,
              Validate-Dark-Matter-Only-Subhalos-Symphony-X64, Validate-Dark-Matter-Only-Subhalos-COZMICWDM,
              Validate-Halo-Mass-Function, Validate-Halo-Mass-Function-Fuzzy-Dark-Matter, Validate-Milky-Way-Model,
-             Validate-PonosV, Validate-Baryonic-Suppression, Validate-Idealized-Subhalo-Simulations,
+             Validate-PonosV, Validate-Baryonic-Suppression-Model, Validate-Baryonic-Suppression,
+             Validate-Idealized-Subhalo-Simulations,
              Validate-Decaying-Dark-Matter-Only-Subhalos, Validate-Fuzzy-Dark-Matter, Validate-Fuzzy-Dark-Matter-Heated,
              Codes-Quick, Codes, Equilibrium-Iteration-Limit, Parameters, IO-HDF5, Crash, Fail, Codes-MPI, Codes-Debugging,
              Cosmology, Mass-Conservation,

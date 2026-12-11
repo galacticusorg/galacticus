@@ -32,7 +32,7 @@ def mainBranch(fileName):
         for name in sorted(outputs.keys(),key=lambda name: int(name.replace("Output",""))):
             nodes = outputs[name]["nodeData"]
             i     = np.argmax(nodes["basicMass"][:])
-            rows.append((outputs[name].attrs["outputTime"],nodes["nodeFormationTime"][i],nodes["hotHaloRateCooling"][i]))
+            rows.append((outputs[name].attrs["outputTime"],nodes["nodeFormationTime"][i],nodes["CGMRateCooling"][i]))
     return np.array(rows)
 
 def runModel(parameterFile,label):

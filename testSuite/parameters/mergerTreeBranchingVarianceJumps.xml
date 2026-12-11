@@ -2,7 +2,7 @@
 <!-- Test of the branchingVariance merger tree operator: evaluate the jumps at splits using the n1 tables. -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f1963bd72182cbcb31d58faa2ce8f319b5074741" time="2026-11-03T11:03:21"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <verbosityLevel value="working"/>
   <task value="evolveForests"/>
   <evolveForestsWorkShare value="cyclic"/>
@@ -51,7 +51,7 @@
   <componentSpin value="null"/>
   <componentBlackHole value="null"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSpheroid value="null"/>
   <mergerTreeConstructor value="build">
     <redshiftBase value="0.0"/>

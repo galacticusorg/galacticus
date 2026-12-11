@@ -20,12 +20,12 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-Contains a module which provides a hot halo mass distribution class.
+Contains a module which provides a CGM mass distribution class.
 !!}
 
 module Circumgalactic_Medium_Mass_Distributions
   !!{RST
-  Provides an object which provides a hot halo mass distribution class.
+  Provides an object which provides a CGM mass distribution class.
   !!}
   use :: Galacticus_Nodes          , only : treeNode
   use :: Mass_Distributions        , only : massDistributionClass
@@ -34,15 +34,19 @@ module Circumgalactic_Medium_Mass_Distributions
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloMassDistribution</name>
-   <descriptiveName>Hot Halo Mass Distributions</descriptiveName>
+   <name>circumgalacticMediumMassDistribution</name>
+   <descriptiveName>Circumgalactic Medium Mass Distributions</descriptiveName>
    <description>
    Class providing the radial mass distribution of hot (virialized) gas in the halo, returned as a :galacticus-class:`massDistributionClass` object. The density profile of the hot atmosphere sets the local cooling rate and pressure support, and determines the ram pressure experienced by satellite galaxies. Common profiles include the :math:`\beta`-model and hydrostatic equilibrium solutions. The distribution can be weighted by mass or by other quantities for use in different physical calculations.
    </description>
    <default>betaProfile</default>
    <method name="get" >
     <description>
-    Return the mass distribution of the hot halo. By default the distribution is truncated at the outer radius of the hot halo. If ``untruncated`` is true the same distribution (with the same shape and normalization) is returned without truncation, such that it extends beyond the outer radius. In that case, if the hot halo is empty, implementations should return the distribution normalized as for a hot halo of unit mass, as such requests are used only for the shape of the profile. Implementations which never truncate the distribution need apply only the empty-halo normalization.
+    Return  the mass  distribution of  the CGM.  By default  the distribution  is truncated  at the  outer radius  of the  CGM. If
+    ``untruncated`` is  true the same distribution  (with the same shape  and normalization) is returned  without truncation, such
+    that it extends  beyond the outer radius. In  that case, if the  CGM is empty, implementations should  return the distribution
+    normalized as for a CGM of unit mass, as such requests are used only for the shape of the profile. Implementations which never
+    truncate the distribution need apply only the empty-halo normalization.
     </description>
     <type>class(massDistributionClass)</type>
     <pass>yes</pass>

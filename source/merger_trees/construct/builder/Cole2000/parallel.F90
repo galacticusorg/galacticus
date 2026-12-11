@@ -26,7 +26,16 @@
   !![
   <mergerTreeBuilder name="mergerTreeBuilderCole2000Parallel" docformat="rst">
    <description>
-   A merger tree builder class derived fro the :galacticus-class:`mergerTreeBuilderCole2000` merger tree builder class which implements a recursive tree construction algorithm utilizing OpenMP task parallelism.
+   A merger tree builder class derived from the :galacticus-class:`mergerTreeBuilderCole2000` merger tree builder class which
+   implements a recursive tree construction algorithm utilizing OpenMP task parallelism.
+
+   Each OpenMP thread builds branches using its own copy of the tree's random number generator, seeded (as described for the
+   :galacticus-class:`mergerTreeBuilderCole2000` class) with a value drawn from the tree's generator plus the thread number. Which
+   thread builds which branch depends on how OpenMP schedules the tasks, so when more than one thread is used a tree built by this
+   class is not reproducible from run to run, even for a fixed seed and number of threads. A warning is issued in that case.
+   Since several tasks build branches of the same tree concurrently, the merger tree build controller must support this:
+   build controllers which do not (such as :galacticus-class:`mergerTreeBuildControllerSubsample`) can be used with this class
+   only with a single thread.
    </description>
   </mergerTreeBuilder>
   !!]
@@ -36,8 +45,10 @@
      !!}
      private
    contains
-     procedure :: build    => cole2000ParallelBuild
-     procedure :: onBranch => cole2000ParallelOnBranch
+     procedure :: build              => cole2000ParallelBuild
+     procedure :: onBranch           => cole2000ParallelOnBranch
+     procedure :: nodeIndexNext      => cole2000ParallelNodeIndexNext
+     procedure :: controlTimeMaximum => cole2000ParallelControlTimeMaximum
   end type mergerTreeBuilderCole2000Parallel
 
   interface mergerTreeBuilderCole2000Parallel
@@ -65,7 +76,8 @@ contains
     double precision                                                     :: mergeProbability          , accretionLimit         , &
          &                                                                  redshiftMaximum           , toleranceResolutionSelf, &
          &                                                                  toleranceResolutionParent , toleranceTimeEarliest
-    logical                                                              :: branchIntervalStep        , ignoreNoProgress
+    logical                                                              :: branchIntervalStep        , ignoreNoProgress       , &
+         &                                                                  ignoreWellOrdering
 
     ! Check and read parameters.
     !![
@@ -137,6 +149,14 @@ contains
       If true, failure to make progress on a branch will be ignored (and the branch terminated).
       </description>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>ignoreWellOrdering</name>
+      <source>parameters</source>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, non-well-ordered tree branches are pruned away instead of causing errors.
+      </description>
+    </inputParameter>
     <objectBuilder class="mergerTreeMassResolution"       name="mergerTreeMassResolution_"  source="parameters"/>
     <objectBuilder class="cosmologyFunctions"             name="cosmologyFunctions_"        source="parameters"/>
     <objectBuilder class="criticalOverdensity"            name="criticalOverdensity_"       source="parameters"/>
@@ -152,6 +172,7 @@ contains
          &                                                                                                                   toleranceResolutionSelf     , &
          &                                                                                                                   toleranceResolutionParent   , &
          &                                                                                                                   ignoreNoProgress            , &
+         &                                                                                                                   ignoreWellOrdering          , &
          &                                                                                                                   mergerTreeMassResolution_   , &
          &                                                                                                                   cosmologyFunctions_         , &
          &                                                                                                                   criticalOverdensity_        , &
@@ -169,7 +190,7 @@ contains
     return
   end function cole2000ParallelConstructorParameters
 
-  function cole2000ParallelConstructorInternal(mergeProbability,accretionLimit,timeEarliest,toleranceTimeEarliest,branchIntervalStep,toleranceResolutionSelf,toleranceResolutionParent,ignoreNoProgress,mergerTreeMassResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,mergerTreeBuildController_) result(self)
+  function cole2000ParallelConstructorInternal(mergeProbability,accretionLimit,timeEarliest,toleranceTimeEarliest,branchIntervalStep,toleranceResolutionSelf,toleranceResolutionParent,ignoreNoProgress,ignoreWellOrdering,mergerTreeMassResolution_,cosmologyFunctions_,criticalOverdensity_,cosmologicalMassVariance_,mergerTreeBuildController_) result(self)
     !!{RST
     Internal constructor for the :cite:t:`cole_hierarchical_2000` merger tree building class.
     !!}
@@ -179,14 +200,15 @@ contains
     double precision                                     , intent(in   )         :: mergeProbability          , accretionLimit         , &
          &                                                                          timeEarliest              , toleranceResolutionSelf, &
          &                                                                          toleranceResolutionParent , toleranceTimeEarliest
-    logical                                              , intent(in   )         :: branchIntervalStep        , ignoreNoProgress
+    logical                                              , intent(in   )         :: branchIntervalStep        , ignoreNoProgress       , &
+         &                                                                          ignoreWellOrdering
     class           (mergerTreeMassResolutionClass      ), intent(in   ), target :: mergerTreeMassResolution_
     class           (cosmologyFunctionsClass            ), intent(in   ), target :: cosmologyFunctions_
     class           (criticalOverdensityClass           ), intent(in   ), target :: criticalOverdensity_
     class           (cosmologicalMassVarianceClass      ), intent(in   ), target :: cosmologicalMassVariance_
     class           (mergerTreeBuildControllerClass     ), intent(in   ), target :: mergerTreeBuildController_
     !![
-    <constructorAssign variables="mergeProbability, accretionLimit, timeEarliest, toleranceTimeEarliest, branchIntervalStep, toleranceResolutionSelf, toleranceResolutionParent, ignoreNoProgress, *mergerTreeMassResolution_, *cosmologyFunctions_, *criticalOverdensity_, *cosmologicalMassVariance_, *mergerTreeBuildController_"/>
+    <constructorAssign variables="mergeProbability, accretionLimit, timeEarliest, toleranceTimeEarliest, branchIntervalStep, toleranceResolutionSelf, toleranceResolutionParent, ignoreNoProgress, ignoreWellOrdering, *mergerTreeMassResolution_, *cosmologyFunctions_, *criticalOverdensity_, *cosmologicalMassVariance_, *mergerTreeBuildController_"/>
     !!]
 
     ! Store maximum redshift.
@@ -208,15 +230,17 @@ contains
     !!{RST
     Build a merger tree.
     !!}
-    !$ use OMP_Lib                 , only : OMP_Get_Max_Threads          , OMP_Get_Thread_Num
-    use :: Display                 , only : displayReset                 , displayMagenta
-    use :: Error                   , only : Error_Report                 , Warn
-    use :: Events_Hooks            , only : eventsHooksFutureThread
-    use :: Galacticus_Nodes        , only : mergerTree                   , nodeComponentBasic, treeNode
-    use :: ISO_Varying_String      , only : varying_string
-    use :: Kind_Numbers            , only : kind_int8
-    use :: Numerical_Random_Numbers, only : randomNumberGeneratorClass
-    use :: Merger_Tree_Walkers     , only : mergerTreeWalkerClass
+    !$ use            OMP_Lib                 , only : OMP_Get_Max_Threads       , OMP_Get_Thread_Num
+    use            :: Display                 , only : displayReset              , displayMagenta    , displayMessage, &
+         &                                          displayGreen
+    use            :: Error                   , only : Error_Report              , Warn
+    use            :: Events_Hooks            , only : eventsHooksFutureThread
+    use            :: Galacticus_Nodes        , only : mergerTree                , nodeComponentBasic, treeNode
+    use, intrinsic :: ISO_C_Binding           , only : c_long
+    use            :: ISO_Varying_String      , only : varying_string
+    use            :: Kind_Numbers            , only : kind_int8
+    use            :: Numerical_Random_Numbers, only : randomNumberGeneratorClass
+    use            :: Merger_Tree_Walkers     , only : mergerTreeWalkerClass
     implicit none
     class           (mergerTreeBuilderCole2000Parallel), intent(inout), target  :: self
     type            (mergerTree                       ), intent(inout), target  :: tree
@@ -226,6 +250,8 @@ contains
          &                                                                         rootVarianceGrowthFactor, timeNodeBase  , &
          &                                                                         timeOfCollapse
     integer                                                                     :: countWorkers
+    integer         (c_long                           )                         :: seedBuild
+    logical                                            , save                   :: nonReproducibleWarned=.false.
     
     ! Begin construction.
     self%nodeIndex =  1               ! Initialize the node index counter to unity.
@@ -250,6 +276,20 @@ contains
     ! Create copies of objects needed for evolution.
     countWorkers   =1
     !$ countWorkers=OMP_Get_Max_Threads()
+    ! Branches are built concurrently by several tasks when more than one thread is in use, which the build controller must
+    ! support.
+    if (countWorkers > 1 .and. .not.self%mergerTreeBuildController_%concurrentBuildSupported())                                   &
+         & call Error_Report(                                                                                                     &
+         &                   'the merger tree build controller does not support concurrent building of branches, as is done by'// &
+         &                   ' the "cole2000Parallel" merger tree builder when more than one thread is used'//char(10)         // &
+         &                   displayGreen()//'HELP:'//displayReset()//                                                            &
+         &                   ' use the "cole2000" merger tree builder, or a single thread'//{introspection:location}              &
+         &                  )
+    ! Workers restored from a stored state were created for the number of threads in use when that state was stored. If that
+    ! differs from the number of threads now in use, create the workers afresh.
+    if (self%workersInitialized) then
+       if (size(self%workers) /= countWorkers) call cole2000WorkersDestroy(self)
+    end if
     if (.not.self%workersInitialized) then
        allocate(self%workers(0:countWorkers-1))
        self%workersInitialized=.true.
@@ -278,6 +318,17 @@ contains
           call eventsHooksFutureThread()
        end do
     end if
+    ! Draw the seed for the workers' random number generators from the tree's generator.
+    seedBuild=self%seedBuild(tree)
+    ! Warn that the tree is not reproducible if more than one worker may build it.
+    if (countWorkers > 1 .and. .not.nonReproducibleWarned) then
+       !$omp critical(mergerTreeBuilderCole2000ParallelWarn)
+       if (.not.nonReproducibleWarned) then
+          call displayMessage(displayMagenta()//'WARNING:'//displayReset()//' trees built by the "cole2000Parallel" merger tree builder using more than one thread are not reproducible from run to run')
+          nonReproducibleWarned=.true.
+       end if
+       !$omp end critical(mergerTreeBuilderCole2000ParallelWarn)
+    end if
     ! Begin parallel tree build.
     !$omp parallel
     ! Determine our worker number.
@@ -291,7 +342,7 @@ contains
     <deepCopyFinalize variables="self%workers(numberWorker)%randomNumberGenerator_"/>
     !!]
     !$omp end critical(mergerTreeConstructBuilderCole2000DeepCopyReset)
-    call self%workers(numberWorker)%randomNumberGenerator_%seedSet(seed=tree%index+numberWorker,offset=.true.)
+    call self%workers(numberWorker)%randomNumberGenerator_%seedSet(seed=seedBuild+numberWorker,offset=.false.)
     !$omp barrier
     !$omp single
     ! Begin build of the main branch - other branches will be built recursively.
@@ -386,3 +437,36 @@ contains
     !$omp end task
     return
   end subroutine cole2000ParallelOnBranch
+
+  function cole2000ParallelNodeIndexNext(self) result(nodeIndex)
+    !!{RST
+    Increment the node index counter and return the new value, which is the index for a new node. Several tasks may build
+    branches of the same tree concurrently, so the counter is updated and read within a single critical section. (An atomic
+    update followed by a separate read would allow two tasks to read the same value.)
+    !!}
+    implicit none
+    integer(kind_int8                        )                :: nodeIndex
+    class  (mergerTreeBuilderCole2000Parallel), intent(inout) :: self
+
+    !$omp critical (mergerTreeBuilderCole2000ParallelNodeIndex)
+    nodeIndex=self%mergerTreeBuilderCole2000%nodeIndexNext()
+    !$omp end critical (mergerTreeBuilderCole2000ParallelNodeIndex)
+    return
+  end function cole2000ParallelNodeIndexNext
+
+  logical function cole2000ParallelControlTimeMaximum(self,node,massBranch,criticalOverdensityBranch) result(continueBuild)
+    !!{RST
+    Allow the build controller to respond to a timestep limited by it. The controller may create nodes, and so update the
+    node index counter. Several tasks may build branches of the same tree concurrently, so this is done within the critical
+    section that guards the counter.
+    !!}
+    implicit none
+    class           (mergerTreeBuilderCole2000Parallel), intent(inout)          :: self
+    type            (treeNode                         ), intent(inout), pointer :: node
+    double precision                                   , intent(in   )          :: massBranch, criticalOverdensityBranch
+
+    !$omp critical (mergerTreeBuilderCole2000ParallelNodeIndex)
+    continueBuild=self%mergerTreeBuilderCole2000%controlTimeMaximum(node,massBranch,criticalOverdensityBranch)
+    !$omp end critical (mergerTreeBuilderCole2000ParallelNodeIndex)
+    return
+  end function cole2000ParallelControlTimeMaximum

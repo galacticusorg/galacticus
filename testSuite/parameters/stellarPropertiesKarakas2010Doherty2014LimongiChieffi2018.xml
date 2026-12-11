@@ -5,7 +5,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="e80031a1463a217bbc2109b9a924b0bdbd4bea29" time="2026-10-25T03:58:15"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
 
   <!-- Component selection -->
@@ -18,7 +18,7 @@
       <dimensionless value="true"/>
     </massDistributionDisk>
   </componentDisk>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="standard">
     <toleranceAbsoluteMass value="1.0e-6"/>
@@ -73,8 +73,8 @@
   <!-- Dark matter halo profile -->
   <darkMatterProfileDMO value="isothermal"/>
 
-  <!-- Hot halo model options -->
-  <hotHaloMassDistribution value="null"/>
+  <!-- CGM model options -->
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Galactic structure options -->
   <galacticStructureSolver value="fixed"/>

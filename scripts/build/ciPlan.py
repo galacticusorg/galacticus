@@ -177,6 +177,7 @@ PR_DEFERRED_ENTRIES = (
     "test-massProfileSatelliteBoundMass.py",
     "test-decayingDM-shell-crossing-capture.py",
     "test-treeFilterLabels.py",
+    "test-SED-nebular.py",
     # Regressions
     "testSuite/regressions/preInfallEvolutionNotOnMainBranch.xml",
     "testSuite/regressions/particulate.py",

@@ -41,9 +41,9 @@ with h5py.File("outputs/test-mass-conservation-simple/galacticus_0:1/galacticus.
     # Read datasets.
     nodeData = galacticus["Outputs/Output1/nodeData"]
     props    = {}
-    for key in ("mergerTreeWeight", "diskMassStellar", "diskMassGas", "hotHaloMass",
-                "hotHaloOutflowedMass", "nodeIsIsolated", "massBertschinger",
-                "hotHaloUnaccretedMass", "mergerTreeIndex"):
+    for key in ("mergerTreeWeight", "diskMassStellar", "diskMassGas", "CGMMass",
+                "CGMOutflowedMass", "nodeIsIsolated", "massBertschinger",
+                "CGMUnaccretedMass", "mergerTreeIndex"):
         props[key] = nodeData[key][:]
 
 # Find centrals and satellites.
@@ -58,9 +58,9 @@ for i, ci in enumerate(centrals):
     satMass = (
         props["diskMassStellar"][satellites][inTree].sum()
         + props["diskMassGas"][satellites][inTree].sum()
-        + props["hotHaloMass"][satellites][inTree].sum()
-        + props["hotHaloOutflowedMass"][satellites][inTree].sum()
-        + props["hotHaloUnaccretedMass"][satellites][inTree].sum()
+        + props["CGMMass"][satellites][inTree].sum()
+        + props["CGMOutflowedMass"][satellites][inTree].sum()
+        + props["CGMUnaccretedMass"][satellites][inTree].sum()
     )
     massSatellites[i] = satMass / baryonFraction / props["massBertschinger"][ci]
 
@@ -69,9 +69,9 @@ normFactor = baryonFraction * props["massBertschinger"]
 massTotal = (
       props["diskMassStellar"      ][centrals] / normFactor[centrals]
     + props["diskMassGas"          ][centrals] / normFactor[centrals]
-    + props["hotHaloMass"          ][centrals] / normFactor[centrals]
-    + props["hotHaloOutflowedMass" ][centrals] / normFactor[centrals]
-    + props["hotHaloUnaccretedMass"][centrals] / normFactor[centrals]
+    + props["CGMMass"          ][centrals] / normFactor[centrals]
+    + props["CGMOutflowedMass" ][centrals] / normFactor[centrals]
+    + props["CGMUnaccretedMass"][centrals] / normFactor[centrals]
     + massSatellites
 )
 

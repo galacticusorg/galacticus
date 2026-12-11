@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which provides a hot halo temperature profile class.
+Contains a module which provides a CGM temperature profile class.
 !!}
 
 module Circumgalactic_Medium_Temperature_Profiles
   !!{RST
-  Provides a hot halo temperature profile class.
+  Provides a CGM temperature profile class.
   !!}
   use :: Galacticus_Nodes  , only : treeNode
   use :: Mass_Distributions, only : kinematicsDistributionClass
@@ -31,15 +31,15 @@ module Circumgalactic_Medium_Temperature_Profiles
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloTemperatureProfile</name>
-   <descriptiveName>Hot halo temperature profiles</descriptiveName>
+   <name>circumgalacticMediumTemperatureProfile</name>
+   <descriptiveName>Circumgalactic Medium Temperature Profiles</descriptiveName>
    <description>
    Class providing the temperature profile of the hot gas atmosphere surrounding a galaxy, returned as a :galacticus-class:`kinematicsDistributionClass` object. The temperature profile enters the local cooling time calculation, determines the thermal pressure support against gravity, and sets the sound speed relevant for ram pressure estimates. Implementations range from an isothermal profile at the virial temperature to polytropic or observationally-motivated radially varying profiles.
    </description>
    <default>virial</default>
    <method name="get" >
     <description>
-    Return the temperature distribution of the hot halo.
+    Return the temperature distribution of the CGM.
     </description>
     <type>class(kinematicsDistributionClass)</type>
     <pass>yes</pass>

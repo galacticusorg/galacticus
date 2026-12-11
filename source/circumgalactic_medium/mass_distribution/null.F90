@@ -20,44 +20,45 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-A null implementation of the hot halo mass distribution class.
+A null implementation of the CGM mass distribution class.
 !!}
 
   !![
-  <hotHaloMassDistribution name="hotHaloMassDistributionNull" docformat="rst">
+  <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionNull" docformat="rst">
    <description>
-   A hot halo mass distribution class that assumes no hot halo mass distribution. It is useful, for example, when performing dark matter-only calculations.
+   A CGM mass  distribution class  that  assumes no  CGM  mass distribution.  It is  useful,  for example,  when performing  dark
+   matter-only calculations.
    </description>
-  </hotHaloMassDistribution>
+  </circumgalacticMediumMassDistribution>
   !!]
-  type, extends(hotHaloMassDistributionClass) :: hotHaloMassDistributionNull
+  type, extends(circumgalacticMediumMassDistributionClass) :: circumgalacticMediumMassDistributionNull
      !!{RST
-     A null implementation of the hot halo mass distribution class.
+     A null implementation of the CGM mass distribution class.
      !!}
      private
    contains
      procedure :: get => nullGet
-  end type hotHaloMassDistributionNull
+  end type circumgalacticMediumMassDistributionNull
 
-  interface hotHaloMassDistributionNull
+  interface circumgalacticMediumMassDistributionNull
      !!{RST
-     Constructors for the null hot halo mass distribution class.
+     Constructors for the null CGM mass distribution class.
      !!}
      module procedure nullConstructorParameters
-  end interface hotHaloMassDistributionNull
+  end interface circumgalacticMediumMassDistributionNull
 
 contains
 
   function nullConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the null hot halo mass distribution class which builds the object from a parameter set.
+    Constructor for the null CGM mass distribution class which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type(hotHaloMassDistributionNull)                :: self
-    type(inputParameters            ), intent(inout) :: parameters
+    type(circumgalacticMediumMassDistributionNull)                :: self
+    type(inputParameters                         ), intent(inout) :: parameters
 
-    self=hotHaloMassDistributionNull()
+    self=circumgalacticMediumMassDistributionNull()
     !![
     <inputParametersValidate source="parameters"/>
     !!]
@@ -66,15 +67,15 @@ contains
 
   function nullGet(self,node,weightBy,weightIndex,untruncated) result(massDistribution_)
     !!{RST
-    Return a null hot halo mass distribution.
+    Return a null CGM mass distribution.
     !!}
     implicit none
-    class  (massDistributionClass      ), pointer                 :: massDistribution_
-    class  (hotHaloMassDistributionNull), intent(inout)           :: self
-    type   (treeNode                   ), intent(inout)           :: node
-    type   (enumerationWeightByType    ), intent(in   ), optional :: weightBy
-    integer                             , intent(in   ), optional :: weightIndex
-    logical                             , intent(in   ), optional :: untruncated
+    class  (massDistributionClass                   ), pointer                 :: massDistribution_
+    class  (circumgalacticMediumMassDistributionNull), intent(inout)           :: self
+    type   (treeNode                                ), intent(inout)           :: node
+    type   (enumerationWeightByType                 ), intent(in   ), optional :: weightBy
+    integer                                          , intent(in   ), optional :: weightIndex
+    logical                                          , intent(in   ), optional :: untruncated
 
     massDistribution_ => null()
     return

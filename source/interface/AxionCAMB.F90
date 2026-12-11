@@ -120,7 +120,7 @@ contains
        end if
        call displayMessage("compiling AxionCAMB code",verbosityLevelWorking)
        escapedAxionCambPath=shellEscape(axionCambPath)
-       command='cd '//escapedAxionCambPath//'; sed -E -i~ s/"Ini_Read_Double\('//"'"//'omega_axion'//"'"//'\)\/\(P%H0\/100\)\*\*2"/"Ini_Read_Double\('//"'"//'omega_axion'//"'"//'\)"/ inidriver_axion.F90; sed -E -i~ s/"^F90C[[:space:]]*=[[:space:]]*[[:alpha:]]+"/"F90C = '//stringSubstitute(compiler(languageFortran),"/","\/")//'\nFFLAGS = -O3 '// &
+       command='cd '//escapedAxionCambPath//'; sed -E -i~ s/"Ini_Read_Double\('//"'"//'omega_axion'//"'"//'\)\/\(P%H0\/100\)\*\*2"/"Ini_Read_Double\('//"'"//'omega_axion'//"'"//'\)"/ inidriver_axion.F90; sed -E -i~ s/"^F90C[[:space:]]*=.*"/"F90C = '//stringSubstitute(compiler(languageFortran),"/","\/")//'\nFFLAGS = -O3 '// &
             &  stringSubstitute(compilerOptions(languageFortran),"/","\/")
        if (static_) command=command//" -static -Wl,--whole-archive -lpthread -Wl,--no-whole-archive"
        command=command//'"/ Makefile; find . -name "*.f90" | xargs sed -E -i~ s/"error stop"/"error stop "/; make -j1 camb'
@@ -131,7 +131,7 @@ contains
     return
   end subroutine Interface_AxionCAMB_Initialize
 
-  subroutine Interface_AxionCAMB_Transfer_Function(cosmologyParameters_,darkMatterParticle_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,transferFunctionDarkMatter,transferFunctionColdDarkMatter,transferFunctionFuzzyDarkMatter,transferFunctionBaryons,equationOfState0,equationOfStateA)
+  subroutine Interface_AxionCAMB_Transfer_Function(cosmologyParameters_,darkMatterParticle_,redshifts,wavenumberRequired,wavenumberMaximum,countPerLogInterval,fileName,wavenumberMaximumReached,transferFunctionDarkMatter,transferFunctionColdDarkMatter,transferFunctionFuzzyDarkMatter,transferFunctionBaryons,equationOfState0,equationOfStateA)
     !!{RST
     Run AxionCAMB as necessary to compute transfer functions. If given, ``equationOfState0`` and ``equationOfStateA`` are the
     parameters, :math:`w_0` and :math:`w_a`, of a CPL dark energy equation of state, :math:`w(a)=w_0+w_a(1-a)` (which AxionCAMB
@@ -169,7 +169,7 @@ contains
     class           (darkMatterParticleClass ), intent(inout)                   :: darkMatterParticle_
     double precision                          , intent(in   ), dimension(:    ) :: redshifts
     double precision                          , intent(in   )                   :: wavenumberRequired                      , wavenumberMaximum
-    integer                                   , intent(in   ), optional         :: countPerDecade
+    integer                                   , intent(in   ), optional         :: countPerLogInterval
     type            (varying_string          ), intent(  out), optional         :: fileName
     type            (table1DGeneric          ), intent(  out), optional         :: transferFunctionDarkMatter              , transferFunctionColdDarkMatter, &
          &                                                                         transferFunctionFuzzyDarkMatter         , transferFunctionBaryons
@@ -204,9 +204,9 @@ contains
     type            (inputParameters         )                                  :: descriptor
     logical                                                                     :: allEpochsFound
     !![
-    <optionalArgument name="countPerDecade"   defaultsTo="0"     />
-    <optionalArgument name="equationOfState0" defaultsTo="-1.0d0"/>
-    <optionalArgument name="equationOfStateA" defaultsTo="+0.0d0"/>
+    <optionalArgument name="countPerLogInterval" defaultsTo="0"     />
+    <optionalArgument name="equationOfState0"    defaultsTo="-1.0d0"/>
+    <optionalArgument name="equationOfStateA"    defaultsTo="+0.0d0"/>
     !!]
 
     if (present(equationOfState0) .neqv. present(equationOfStateA)) &
@@ -235,8 +235,8 @@ contains
     write (parameterLabel,'(f4.2)') heliumByMassPrimordial
     call descriptor%addParameter("Y_He"          ,parameterLabel)
     ! Add wavenumber resolution to descriptor.
-    write (parameterLabel,'(i4)'  ) countPerDecade_
-    call descriptor%addParameter("countPerDecade",parameterLabel)
+    write (parameterLabel,'(i4)'  ) countPerLogInterval_
+    call descriptor%addParameter("countPerLogInterval",parameterLabel)
     select type (darkMatterParticle_)
     class is (darkMatterParticleFuzzyDarkMatter)
        ! Add fuzzy dark matter to descriptor.
@@ -461,7 +461,7 @@ contains
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'CMB_outputscale              ',7.42835025d12
        write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'transfer_high_precision      ','T'
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'transfer_kmax                ',wavenumberAxionCAMB/cosmologyParameters_%HubbleConstant(units=hubbleUnitsLittleH)
-       write (axionCambParameterFile,'(a,1x,"=",1x,i5   )' ) 'transfer_k_per_logint        ',countPerDecade_
+       write (axionCambParameterFile,'(a,1x,"=",1x,i5   )' ) 'transfer_k_per_logint        ',countPerLogInterval_
        write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'transfer_num_redshifts       ',countRedshiftsUnique
        write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'transfer_interp_matterpower  ','T'
        do i=countRedshiftsUnique,1,-1

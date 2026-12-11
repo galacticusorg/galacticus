@@ -34,12 +34,21 @@ module HII_Region_Escape_Fraction
    <name>hiiRegionEscapeFraction</name>
    <descriptiveName>HII Regions Escape Fractions</descriptiveName>
    <description>
-   Class providing models of the escape fraction :math:`f_\mathrm{esc}` of hydrogen-ionizing (Lyman-continuum) photons from individual H**ii** regions---the fraction of photons produced by massive stars that escape the H**ii** region into the surrounding :term:`ISM` or :term:`IGM` rather than being absorbed by gas within the region. The escape fraction is returned as a function of H**ii** region age, reflecting the time evolution as stellar winds and supernovae clear channels through the surrounding gas.
+   Class providing models of the escape fraction :math:`f_\mathrm{esc}` of light from individual H**ii** regions---the fraction of
+   the light produced by their stars that escapes the H**ii** region into the surrounding :term:`ISM` or :term:`IGM` without being
+   processed by the region. The escape fraction is returned as a function of H**ii** region age, reflecting the time evolution as
+   stellar winds and supernovae clear channels through the surrounding gas.
+
+   The escape fraction is a *covering fraction*: light escapes through holes in the H**ii** region, and so the same fraction
+   escapes, unprocessed, at all wavelengths. The remaining fraction, :math:`1-f_\mathrm{esc}`, passes through a radiation-bounded
+   H**ii** region, which absorbs all of its hydrogen-ionizing (Lyman-continuum) photons, and some of its longer wavelength light
+   (see :galacticus-class:`stellarPopulationSpectraPostprocessorHIIRegionAbsorption`). For hydrogen-ionizing photons alone,
+   :math:`f_\mathrm{esc}` is therefore the usual escape fraction of ionizing photons.
    </description>
    <default>fixed</default>
    <method name="escapeFraction" >
     <description>
-    Returns the escape fraction for hydrogen-ionizing photons.
+    Returns the escape (covering) fraction of light from H**ii** regions of the given age (in Gyr).
     </description>
     <type>double precision</type>
     <pass>yes</pass>

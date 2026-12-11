@@ -74,14 +74,14 @@ program Test_Meiksin2006
   postprocessor=stellarPopulationSpectraPostprocessorMeiksin2006()
   ! At zero redshift there is no intervening medium, so nothing is absorbed.
   do i=1,countFractions
-     transmissionZeroRedshift(i)=postprocessor%multiplier(wavelengthFractions(i)*lymanSeriesLimitWavelengthHydrogen_atomic,0.0d0,0.0d0)
+     transmissionZeroRedshift(i)=postprocessor%multiplier(wavelengthFractions(i)*lymanSeriesLimitWavelengthHydrogen_atomic,0.0d0,0.0d0,0.0d0)
   end do
   call Assert('no attenuation at zero redshift',transmissionZeroRedshift,spread(1.0d0,1,countFractions),relTol=tolerance)
   ! Compare with the independent implementation, and require the transmission to be physical.
   transmissionMaximum=0.0d0
   do j=1,countRedshifts
      do i=1,countFractions
-        transmission(i)=postprocessor%multiplier(wavelengthFractions(i)*lymanSeriesLimitWavelengthHydrogen_atomic,0.0d0,redshifts(j))
+        transmission(i)=postprocessor%multiplier(wavelengthFractions(i)*lymanSeriesLimitWavelengthHydrogen_atomic,0.0d0,0.0d0,redshifts(j))
         transmissionMaximum=max(transmissionMaximum,transmission(i))
      end do
      call Assert('transmission against an independent implementation',transmission,transmissionReference(:,j),relTol=tolerance)
@@ -89,7 +89,7 @@ program Test_Meiksin2006
   call Assert('transmission never exceeds unity',transmissionMaximum,1.0d0,compareLessThanOrEqual)
   ! Redward of Lyman-α no transition absorbs, so the transmission is exactly unity.
   do j=1,countRedshifts
-     transmission(1)=postprocessor%multiplier(1.4d0*lymanSeriesLimitWavelengthHydrogen_atomic,0.0d0,redshifts(j))
+     transmission(1)=postprocessor%multiplier(1.4d0*lymanSeriesLimitWavelengthHydrogen_atomic,0.0d0,0.0d0,redshifts(j))
      call Assert('unit transmission redward of Lyman-α',transmission(1),1.0d0,relTol=tolerance)
   end do
   call Unit_Tests_End_Group()

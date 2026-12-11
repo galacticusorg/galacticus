@@ -77,8 +77,8 @@ contains
     type(nodePropertyExtractorTrackOutflowedMass) :: self
 
     !![
-    <addMetaProperty component="hotHalo" name="massOutflowed"       id="self%massOutflowedID"       isEvolvable="yes" isCreator="no"/>
-    <addMetaProperty component="hotHalo" name="massMetalsOutflowed" id="self%massMetalsOutflowedID" isEvolvable="yes" isCreator="no"/> 
+    <addMetaProperty component="CGM" name="massOutflowed"       id="self%massOutflowedID"       isEvolvable="yes" isCreator="no"/>
+    <addMetaProperty component="CGM" name="massMetalsOutflowed" id="self%massMetalsOutflowedID" isEvolvable="yes" isCreator="no"/> 
     !!]
     return
   end function trackOutflowedMassConstructorInternal
@@ -100,29 +100,29 @@ contains
     !!{RST
     Implement a ``trackOutflowedMass`` property extractor.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     double precision                                         , dimension(:) , allocatable :: trackOutflowedMassExtract
     class           (nodePropertyExtractorTrackOutflowedMass), intent(inout), target      :: self
     type            (treeNode                               ), intent(inout), target      :: node
     double precision                                         , intent(in   )              :: time
     type            (multiCounter                           ), intent(inout), optional    :: instance
-    class           (nodeComponentHotHalo                   )               , pointer     :: hotHalo
+    class           (nodeComponentCGM                       )               , pointer     :: CGM
     !$GLC attributes unused :: time, instance
 
     allocate(trackOutflowedMassExtract(2))
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! Hot halo does not exist.
-       trackOutflowedMassExtract=[                                                               & 
-            &                     0.0d0                                                        , &
-            &                     0.0d0                                                          &
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! CGM does not exist.
+       trackOutflowedMassExtract=[                                                           & 
+            &                     0.0d0                                                    , &
+            &                     0.0d0                                                      &
             &                    ]
     class default
-       trackOutflowedMassExtract=[                                                               &
-            &                     hotHalo%floatRank0MetaPropertyGet(self%massOutflowedID      ), &
-            &                     hotHalo%floatRank0MetaPropertyGet(self%massMetalsOutflowedID)  &            
+       trackOutflowedMassExtract=[                                                           &
+            &                     CGM%floatRank0MetaPropertyGet(self%massOutflowedID      ), &
+            &                     CGM%floatRank0MetaPropertyGet(self%massMetalsOutflowedID)  &            
             &                    ]
     end select
     return
@@ -139,8 +139,8 @@ contains
     !$GLC attributes unused :: self, time
     
     allocate(names(2))
-    names(1)=var_str('hotHaloMassOutflowTracked'      )
-    names(2)=var_str('hotHaloMassMetalsOutflowTracked')
+    names(1)=var_str('CGMMassOutflowTracked'      )
+    names(2)=var_str('CGMMassMetalsOutflowTracked')
     return
   end subroutine trackOutflowedMassNames
 

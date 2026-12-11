@@ -134,6 +134,14 @@ contains
        self%fitType=bryanNorman1998FitFlatUniverse
     else if (self%allowUnsupportedCosmology) then
        self%useFittingFunction=.false.
+    else
+       call Error_Report('no fitting formula available for this cosmology'//{introspection:location})
+    end if
+    ! Build a spherical collapse model if one is needed. This is the case for unsupported cosmologies (for which it provides
+    ! all quantities), and for any cosmology with a positive cosmological constant (for which it provides the ratio of
+    ! turnaround to virial radii, which is not precisely 2 in such cosmologies). Cosmologies with negative cosmological constant
+    ! are not supported by the spherical collapse model, so in that case the ratio of 2 is retained for flat cosmologies.
+    if (.not.self%useFittingFunction .or. self%cosmologyParameters_%OmegaDarkEnergy() > 0.0d0) then
        allocate(self%virialDensityContrastTopHat_)
        !![
        <referenceConstruct isResult="yes" owner="self" object="virialDensityContrastTopHat_">
@@ -145,8 +153,6 @@ contains
 	 </constructor>
        </referenceConstruct>
        !!]
-    else
-       call Error_Report('no fitting formula available for this cosmology'//{introspection:location})
     end if
     return
   end function bryanNorman1998ConstructorInternal
@@ -162,7 +168,7 @@ contains
     <objectDestructor name="self%cosmologyParameters_" />
     <objectDestructor name="self%cosmologyFunctions_"  />
     !!]
-    if (.not.self%useFittingFunction) then
+    if (associated(self%virialDensityContrastTopHat_)) then
        !![
        <objectDestructor name="self%virialDensityContrastTopHat_" />
        !!]
@@ -246,7 +252,11 @@ contains
 
   double precision function bryanNorman1998TurnAroundOverVirialRadii(self,mass,time,expansionFactor,collapsing)
     !!{RST
-    Return the ratio of turnaround and virial radii at the given epoch, based spherical collapse in a matter plus cosmological constant universe.
+    Return the ratio of turnaround and virial radii at the given epoch, based on spherical collapse in a matter plus cosmological
+    constant universe. This ratio is precisely 2 only in the absence of a cosmological constant. For :math:`\Omega_\Lambda > 0` it
+    is found from the virialization condition, :math:`2\eta x^3 - (2+\eta) x + 1 = 0` where :math:`x` is the ratio of virial to
+    turnaround radii and :math:`\eta` is the ratio of cosmological constant and gravitational forces at turnaround
+    :cite:p:`percival_cosmological_2005`.
     !!}
     implicit none
     class           (virialDensityContrastBryanNorman1998), intent(inout)           :: self
@@ -254,12 +264,11 @@ contains
     double precision                                      , intent(in   ), optional :: time      , expansionFactor
     logical                                               , intent(in   ), optional :: collapsing
 
-    if (self%useFittingFunction) then
-       ! In simple cosmological constant dark energy universes, this ratio is always precisely 2 (e.g. Percival 2005;
-       ! http://adsabs.harvard.edu/abs/2005A%26A...443..819P)
-       bryanNorman1998TurnAroundOverVirialRadii=2.0d0
-    else
+    if (associated(self%virialDensityContrastTopHat_)) then
        bryanNorman1998TurnAroundOverVirialRadii=self%virialDensityContrastTopHat_%turnAroundOverVirialRadii(mass,time,expansionFactor,collapsing)
+    else
+       ! Without a positive cosmological constant use a ratio of 2 (which is exact in the absence of a cosmological constant).
+       bryanNorman1998TurnAroundOverVirialRadii=2.0d0
     end if
     return
   end function bryanNorman1998TurnAroundOverVirialRadii

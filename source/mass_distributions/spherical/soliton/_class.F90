@@ -108,7 +108,7 @@
      </inputParameter>
      <inputParameter docformat="rst">
        <name>dimensionless</name>
-       <defaultValue>.true.</defaultValue>
+       <defaultValue>.false.</defaultValue>
        <description>
        If true the soliton profile is treated as dimensionless (scale-free), allowing its radial and density quantities to be specified in arbitrary units.
        </description>

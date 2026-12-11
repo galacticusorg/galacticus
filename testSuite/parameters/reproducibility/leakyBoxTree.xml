@@ -14,12 +14,12 @@
     <spin>
       <angularMomentum>1.635e12</angularMomentum>
     </spin>
-    <hotHalo>
+    <CGM>
       <mass>0.0</mass>
       <abundances>
 	<metals>0.0</metals>
       </abundances>
-    </hotHalo>
+    </CGM>
     <disk>
       <massStellar>0.0</massStellar>
       <massGas>1.0e11</massGas>

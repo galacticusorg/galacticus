@@ -566,10 +566,45 @@
     <translation function="baugh2005_major_merger_ratio_default"/>
   </migration>
 
+  <migration commit="3c101fd6c13849dcbf11b1e11391022c1d99ad33">
+    <!-- The hot halo component, functionClasses, and labels were renamed to circumgalactic medium (issue #52).                -->
+    <translation function="hot_halo_to_circumgalactic_medium"/>
+  </migration>
+
+  <migration commit="59e3318e43291cfa958ad594e474510fd5d57753">
+    <!-- The CAMB and AxionCAMB wavenumber sampling parameters are passed to CAMB as `transfer_k_per_logint`, a number of     -->
+    <!-- points per unit interval of ln(k), but were named (and documented) as a number per decade. Rename them; the value is -->
+    <!-- unchanged. Each rename is scoped to the implementation which reads it, so that the CLASS-based `countPerDecade`      -->
+    <!-- parameters (which really are per decade) are left alone.                                                             -->
+    <translation xpath="//transferFunction[@value='CAMB']/cambCountPerDecade[@value]">
+      <name new="cambCountPerLogInterval"/>
+    </translation>
+    <translation xpath="//linearGrowth[@value='baryonsDarkMatter']/cambCountPerDecade[@value]">
+      <name new="cambCountPerLogInterval"/>
+    </translation>
+    <translation xpath="//transferFunction[@value='axionCAMB']/countPerDecade[@value]">
+      <name new="countPerLogInterval"/>
+    </translation>
+  </migration>
+
+  <migration commit="f1aaa01bd1d2c1707257053d233ea8823818bf2f">
+    <!-- The `bondiHoyleAccretionEnhancementHotHalo` parameter of the `standard` black hole accretion rate class was renamed  -->
+    <!-- to `bondiHoyleAccretionEnhancementCGM` (issue #52).                                                                  -->
+    <translation xpath="//blackHoleAccretionRate[@value='standard']/bondiHoyleAccretionEnhancementHotHalo[@value]">
+      <name new="bondiHoyleAccretionEnhancementCGM"/>
+    </translation>
+  </migration>
+
+  <migration commit="dc75471e6fa7874681a3dcd8ff2d0483b42a408e">
+    <!-- The `CGM` component type label, which selects only the hot phase of the circumgalactic medium, was renamed `CGMHot`  -->
+    <!-- (issue #52).                                                                                                         -->
+    <translation function="circumgalactic_medium_hot_component_type"/>
+  </migration>
+
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
   <default parameter="componentDisk"                  value="standard"        />
-  <default parameter="componentHotHalo"               value="standard"        />
+  <default parameter="componentCGM"                   value="standard"        />
   <default parameter="componentSpheroid"              value="standard"        />
   <default parameter="cosmologyParameters"            value="simple"          />
   <default parameter="mergerTreeBuilder"              value="cole2000"        />

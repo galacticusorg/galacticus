@@ -9,7 +9,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <cosmologyParameters value="simple">
     <OmegaMatter value="0.2725"/>
@@ -160,9 +160,9 @@
     <odeToleranceAbsolute value="0.01"/>
   </mergerTreeNodeEvolver>
 
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.1"/>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   <satelliteMergingTimescales value="jiang2008"/>
   <componentDisk value="standard">
     <toleranceAbsoluteMass value="1e-06"/>
@@ -175,8 +175,8 @@
     <massResolution value="5.0e10"/>
   </mergerTreeMassResolution>
   <darkMatterProfileConcentration value="gao2008"/>
-  <hotHaloMassDistribution value="betaProfile"/>
-  <hotHaloTemperatureProfile value="virial"/>
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
   <verbosityLevel value="standard"/>
   <stellarPopulation value="standard">
     <metalYield value="0.02"/>
@@ -231,13 +231,13 @@
   <componentSatellite value="standard"/>
 
   <initialMassFunction value="salpeter1955"/>
-  <componentHotHalo value="standard">
+  <componentCGM value="standard">
     <starveSatellites value="true"/>
-  </componentHotHalo>
+  </componentCGM>
 
-  <hotHaloOutflowStripping value="standard">
+  <circumgalacticMediumOutflowStripping value="standard">
      <efficiency value="0.1"/>
-  </hotHaloOutflowStripping>
+  </circumgalacticMediumOutflowStripping>
   <coolingInfallTorque value="fixed">
      <fractionLossAngularMomentum value="0.3"/>
   </coolingInfallTorque>
@@ -269,7 +269,7 @@
   <coolingRadius value="simple"/>
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="  1.0"/>
-    <bondiHoyleAccretionEnhancementHotHalo  value="  1.0"/>
+    <bondiHoyleAccretionEnhancementCGM      value="  1.0"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
     <bondiHoyleAccretionHotModeOnly         value="true"/>
   </blackHoleAccretionRate>
@@ -286,9 +286,9 @@
     <treeBeginAt value="1"/>
     <redshiftBase value="0"/>
   </mergerTreeConstructor>
-  <hotHaloOutflowReincorporation value="haloDynamicalTime">
+  <circumgalacticMediumOutflowReincorporation value="haloDynamicalTime">
     <multiplier value="1.26027"/>
-  </hotHaloOutflowReincorporation>
+  </circumgalacticMediumOutflowReincorporation>
 
   <mergerTreeBuildMassDistribution value="powerLaw">
     <exponent value="1.0"/>

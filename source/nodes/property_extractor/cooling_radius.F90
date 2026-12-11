@@ -126,7 +126,7 @@ contains
     class(nodePropertyExtractorRadiusCooling), intent(inout) :: self
     !$GLC attributes unused :: self
 
-    radiusCoolingName=var_str('hotHaloRadiusCooling')
+    radiusCoolingName=var_str('CGMRadiusCooling')
     return
   end function radiusCoolingName
 
@@ -139,7 +139,7 @@ contains
     class(nodePropertyExtractorRadiusCooling), intent(inout) :: self
     !$GLC attributes unused :: self
 
-    radiusCoolingDescription=var_str('Cooling radius in the hot halo [Mpc].')
+    radiusCoolingDescription=var_str('Cooling radius in the CGM [Mpc].')
     return
   end function radiusCoolingDescription
 
