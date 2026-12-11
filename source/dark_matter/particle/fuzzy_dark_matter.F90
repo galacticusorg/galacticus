@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a fuzzy dark matter particle class.
 !!}
@@ -33,6 +35,8 @@ Implements a fuzzy dark matter particle class.
      A fuzzy dark matter particle class.
      !!}
      private
+     ! The mass is stored in the units of the [mass] parameter (10⁻²² eV), so that the generated descriptor describes it in
+     ! those units. It is converted to keV by the mass() method.
      double precision :: massValue, densityFractionValue
    contains
      !![
@@ -95,15 +99,15 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`darkMatterParticleFuzzyDarkMatter` dark matter particle class.
     !!}
-    use :: Numerical_Constants_Prefixes, only : kilo
+    use :: Error, only : Error_Report
     implicit none
-    type            (darkMatterParticleFuzzyDarkMatter)                   :: self
-    double precision                                   , intent   (in   ) :: mass                         , densityFraction
-    double precision                                   , parameter        :: massUnitsFuzzyDM=1.0d-22/kilo
+    type            (darkMatterParticleFuzzyDarkMatter)                :: self
+    double precision                                   , intent(in   ) :: mass, densityFraction
 
-    self%massValue           =+mass             &
-         &                    *massUnitsFuzzyDM
-    self%densityFractionValue= densityFraction
+    if (.not. mass            > 0.0d0                                ) call Error_Report('`mass` must be positive'                     //{introspection:location})
+    if (.not.(densityFraction > 0.0d0 .and. densityFraction <= 1.0d0)) call Error_Report('`densityFraction` must be in the range (0,1]'//{introspection:location})
+    self%massValue           =mass
+    self%densityFractionValue=densityFraction
     return
   end function fuzzyDMConstructorInternal
 
@@ -111,10 +115,13 @@ contains
     !!{RST
     Return the mass, in units of keV, of a fuzzy dark matter particle.
     !!}
+    use :: Numerical_Constants_Prefixes, only : kilo
     implicit none
-    class(darkMatterParticleFuzzyDarkMatter), intent(inout) :: self
+    class           (darkMatterParticleFuzzyDarkMatter), intent(inout) :: self
+    double precision                                   , parameter     :: massUnitsFuzzyDM=1.0d-22/kilo
 
-    fuzzyDMMass=self%massValue
+    fuzzyDMMass=+self%massValue        &
+         &      *     massUnitsFuzzyDM
     return
   end function fuzzyDMMass
 
