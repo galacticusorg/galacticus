@@ -19,7 +19,7 @@
 
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+    <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
     <!-- Component selection -->
     <componentBasic value="standard"/>
@@ -163,7 +163,7 @@
       </intergalacticMediumState>
     </intergalacticMediumState>
 
-    <!-- Hot halo gas cooling model options -->
+    <!-- CGM gas cooling model options -->
     <coolingRate value="whiteFrenk1991">
       <velocityCutOff value="10000"/>
     </coolingRate>
@@ -193,7 +193,7 @@
     <coolingTimeAvailable value="whiteFrenk1991">
       <ageFactor value="0"/>
     </coolingTimeAvailable>
-    <!-- Hot halo ram pressure stripping options -->
+    <!-- CGM ram pressure stripping options -->
     <circumgalacticMediumRamPressureStripping value="font2008">
       <formFactor value="2"/>
     </circumgalacticMediumRamPressureStripping>
@@ -262,7 +262,7 @@
     </blackHoleSeeds>
     <blackHoleAccretionRate value="standard">
       <bondiHoyleAccretionEnhancementSpheroid value="  5.0"/>
-      <bondiHoyleAccretionEnhancementHotHalo  value="  6.0"/>
+      <bondiHoyleAccretionEnhancementCGM      value="  6.0"/>
       <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
       <bondiHoyleAccretionHotModeOnly         value="true"/>
     </blackHoleAccretionRate>

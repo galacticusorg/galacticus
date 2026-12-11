@@ -53,7 +53,7 @@ program Test_Inoue2014
      read (inoueUnit,*,iostat=ioStatus) wavelength,transmissionInoue
      transmissionSelf=1.0d0
      do i=1,7
-        transmissionSelf(i)=postprocessor%multiplier(wavelength,0.0d0,redshift(i))
+        transmissionSelf(i)=postprocessor%multiplier(wavelength,0.0d0,0.0d0,redshift(i))
         relativeError=abs(transmissionSelf(i)-transmissionInoue(i))/abs(transmissionInoue(i))
         relativeErrorMaximum=max(relativeError,relativeErrorMaximum)
      end do

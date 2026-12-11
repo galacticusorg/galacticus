@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a program which tests the limit on the energy radiated by the hot halo in the :cite:t:`benson_galaxy_2010-1` cooling model.
+Contains a program which tests the limit on the energy radiated by the CGM in the :cite:t:`benson_galaxy_2010-1` cooling model.
 !!}
 
 !+    Contributions to this file made by: Andrew Benson, Claude.
@@ -26,18 +26,18 @@ Contains a program which tests the limit on the energy radiated by the hot halo 
 program Test_Cooling_Energy_Radiated_Cap
   !!{RST
   Tests the limit applied by the :galacticus-class:`nodeOperatorCoolingEnergyRadiated` node operator to the energy radiated by the
-  hot halo, :math:`\mathcal{E}`, in the :cite:t:`benson_galaxy_2010-1` cooling model. The time available for cooling (from
+  CGM, :math:`\mathcal{E}`, in the :cite:t:`benson_galaxy_2010-1` cooling model. The time available for cooling (from
   :galacticus-class:`coolingTimeAvailableBensonBower2010`) is :math:`\mathcal{E}/\dot{\mathcal{E}}`, and the limit is such that this
-  can not exceed the cooling time of the hot halo gas at the outer radius of the hot halo.
+  can not exceed the cooling time of the CGM gas at the outer radius of the CGM.
 
   For a set of halos, each given a hot atmosphere containing one tenth of its mass with an outer radius equal to the virial
   radius, the radiated energy is first set to a value far in excess of the limit, and the operator's post-step limiter
   applied. The test checks that the limiter reports that it changed the node state (requiring the ODE solver to recompute
   derivatives), and that the resulting time available for cooling equals the cooling time at the outer radius, evaluated directly
-  from the :galacticus-class:`coolingTime` class using the density and temperature of the hot halo at that radius. The radiated
+  from the :galacticus-class:`coolingTime` class using the density and temperature of the CGM at that radius. The radiated
   energy is then set to half of its limited value, and the test checks that the limiter leaves it, and the node state, unchanged.
 
-  Since the limited time available for cooling equals the cooling time at the outer radius, the entire hot halo is able to cool,
+  Since the limited time available for cooling equals the cooling time at the outer radius, the entire CGM is able to cool,
   so the test also checks that the :galacticus-class:`coolingRadiusSimple` and :galacticus-class:`coolingRadiusBetaProfile`
   cooling radii equal the outer radius in the limited state, and that their growth rates are zero. This includes halos with
   almost no hot gas at high redshift, in which Compton cooling off the cosmic microwave background dominates, so that the cooling
@@ -60,7 +60,7 @@ program Test_Cooling_Energy_Radiated_Cap
   use :: Error                        , only : Error_Handler_Register
   use :: Events_Hooks                 , only : eventsHooksInitialize
   use :: Functions_Global_Utilities   , only : Functions_Global_Set
-  use :: Galactic_Structure_Options   , only : componentTypeCGM                       , massTypeGaseous
+  use :: Galactic_Structure_Options   , only : componentTypeCGMHot                    , massTypeGaseous
   use :: Galacticus_Nodes             , only : nodeClassHierarchyInitialize           , nodeComponentBasic               , &
        &                                       nodeComponentCGM                       , treeNode
   use :: IO_HDF5                      , only : ioHDF5AccessInitialize
@@ -143,7 +143,7 @@ program Test_Cooling_Energy_Radiated_Cap
   !![
   <referenceConstruct object="radiation" constructor="radiationFieldCosmicMicrowaveBackground(cosmologyFunctions_)"/>
   !!]
-  ! The hot halo mass distribution is a β-profile with β=2/3, as the coolingRadiusBetaProfile class assumes.
+  ! The CGM mass distribution is a β-profile with β=2/3, as the coolingRadiusBetaProfile class assumes.
   allocate(coolingRadiusBetaProfile_)
   !![
   <referenceConstruct object="coolingRadiusBetaProfile_" constructor="coolingRadiusBetaProfile(cosmologyFunctions_,coolingTimeAvailable_,coolingTime_)"/>
@@ -161,12 +161,12 @@ program Test_Cooling_Energy_Radiated_Cap
      call CGM    %massSet            (massHotFraction(i)*massHalo(i))
      call CGM    %outerRadiusSet     (                radiusOuter   )
      call CGM    %abundancesSet      (                zeroAbundances)
-     ! Find the cooling time of the hot halo gas at the outer radius directly.
+     ! Find the cooling time of the CGM gas at the outer radius directly.
      coordinates             =  [radiusOuter,0.0d0,0.0d0]
-     massDistribution_       => node                   %massDistribution      (componentTypeCGM,massTypeGaseous)
-     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                )
-     density                 =  massDistribution_      %density               (coordinates                     )
-     temperature             =  kinematicsDistribution_%temperature           (coordinates                     )
+     massDistribution_       => node                   %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                   )
+     density                 =  massDistribution_      %density               (coordinates                        )
+     temperature             =  kinematicsDistribution_%temperature           (coordinates                        )
      !![
      <objectDestructor name="massDistribution_"      />
      <objectDestructor name="kinematicsDistribution_"/>

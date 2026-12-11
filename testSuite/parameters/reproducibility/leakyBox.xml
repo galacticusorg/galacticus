@@ -5,7 +5,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
 
   <!-- Component selection -->
@@ -66,7 +66,7 @@
   <!-- Dark matter halo profile -->
   <darkMatterProfileDMO value="isothermal"/>
 
-  <!-- Hot halo model options -->
+  <!-- CGM model options -->
   <circumgalacticMediumMassDistribution value="null"/>
   <coolingRate value="zero"/>
 

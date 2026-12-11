@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo temperature class which uses the "hydrostatic" solution from the Enzo code.
+An implementation of the CGM temperature class which uses the "hydrostatic" solution from the Enzo code.
 !!}
 
   use :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOClass
@@ -26,19 +26,21 @@ An implementation of the hot halo temperature class which uses the "hydrostatic"
   !![
   <circumgalacticMediumTemperatureProfile name="circumgalacticMediumTemperatureProfileEnzoHydrostatic" docformat="rst">
    <description>
-   A hot halo temperature profile class that implements the "hydrostatic" temperature profile available in the :term:`ENZO` code. Specifically,
+   A CGM temperature profile class that implements the "hydrostatic" temperature profile available in the :term:`ENZO`
+   code. Specifically,
 
    .. math::
 
       T(r) = \hbox{max}\left( {\mathrm{G} M(&lt;r) \mu m_\mathrm{H} \over 3 \mathrm{k_B} r} , T_\mathrm{min} \right),
 
-   where :math:`M(&lt;r)` is the total mass enclosed within radius :math:`r`, :math:`\mu` is the primordial mean atomic mass, and :math:`T_\mathrm{min}=100` K is a temperature floor introduced so as to avoid the temperature reaching arbitrarily low values.
+   where :math:`M(&lt;r)` is the total mass enclosed within radius :math:`r`, :math:`\mu` is the primordial mean atomic mass, and
+   :math:`T_\mathrm{min}=100` K is a temperature floor introduced so as to avoid the temperature reaching arbitrarily low values.
    </description>
   </circumgalacticMediumTemperatureProfile>
   !!]
   type, extends(circumgalacticMediumTemperatureProfileClass) :: circumgalacticMediumTemperatureProfileEnzoHydrostatic
      !!{RST
-     An implementation of the hot halo temperature profile class which uses the "hydrostatic" solution from the Enzo code.
+     An implementation of the CGM temperature profile class which uses the "hydrostatic" solution from the Enzo code.
      !!}
      private
      class(darkMatterProfileDMOClass), pointer :: darkMatterProfileDMO_ => null()
@@ -49,7 +51,7 @@ An implementation of the hot halo temperature class which uses the "hydrostatic"
 
   interface circumgalacticMediumTemperatureProfileEnzoHydrostatic
      !!{RST
-     Constructors for the enzoHydrostatic hot halo temperature profile class.
+     Constructors for the enzoHydrostatic CGM temperature profile class.
      !!}
      module procedure enzoHydrostaticConstructorParameters
      module procedure enzoHydrostaticConstructorInternal
@@ -96,7 +98,7 @@ contains
 
   subroutine enzoHydrostaticDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileEnzoHydrostatic` hot halo temperature profile class.
+    Destructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileEnzoHydrostatic` CGM temperature profile class.
     !!}
     implicit none
     type(circumgalacticMediumTemperatureProfileEnzoHydrostatic), intent(inout) :: self
@@ -109,7 +111,7 @@ contains
 
   function enzoHydrostaticGet(self,node) result(kinematicsDistribution_)
     !!{RST
-    Return the virial hot halo temperature distribution for the given ``node``.
+    Return the virial CGM temperature distribution for the given ``node``.
     !!}
     use :: Mass_Distributions, only : massDistributionClass, kinematicsDistributionEnzoHydrostatic
     implicit none

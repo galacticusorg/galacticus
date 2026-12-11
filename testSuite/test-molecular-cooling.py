@@ -64,7 +64,7 @@ for (outputName, output) in outputs.items():
 # The values were updated again when the Blitz & Rosolowsky (2006) star formation rate surface density law, which this model
 # uses, was corrected: its characteristic pressure had been a factor of some 7,700 too small, and its molecular fraction was
 # min(R_mol,1) rather than R_mol/(1+R_mol). That model's disk is consequently far less molecular, its star formation rate lower,
-# and its feedback weaker, which feeds through to the hot halo. The masses fell by 2.0%, 6.4% and 8.4% at z = 12, 10 and 8, and
+# and its feedback weaker, which feeds through to the CGM. The masses fell by 2.0%, 6.4% and 8.4% at z = 12, 10 and 8, and
 # the cooling functions by 0.3%, 3.0% and 7.0%. Restoring the two superseded expressions - with the tabulation of the disk
 # integral still removed - reproduces the previous values exactly, which is what identifies the star formation law rather than
 # the removal of that tabulation as the cause.

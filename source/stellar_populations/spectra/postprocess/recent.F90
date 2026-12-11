@@ -91,15 +91,15 @@ contains
     return
   end function recentConstructorInternal
 
-  double precision function recentMultiplier(self,wavelength,age,redshift)
+  double precision function recentMultiplier(self,wavelength,age,metallicity,redshift)
     !!{RST
     Perform a recent postprocessing on a spectrum.
     !!}
     implicit none
     class           (stellarPopulationSpectraPostprocessorRecent), intent(inout) :: self
-    double precision                                             , intent(in   ) :: age       , redshift, &
-         &                                                                          wavelength
-    !$GLC attributes unused :: redshift, wavelength
+    double precision                                             , intent(in   ) :: age       , redshift   , &
+         &                                                                          wavelength, metallicity
+    !$GLC attributes unused :: redshift, wavelength, metallicity
 
     if (age > self%timeLimit) then
        recentMultiplier=0.0d0

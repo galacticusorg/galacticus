@@ -1580,6 +1580,7 @@ jobs:
         tests.posterior_sampling.samples_Sobol.exe
         tests.model_parameter_descriptors.exe
         tests.star_formation_history_descriptors.exe
+        tests.dark_matter_particle_descriptors.exe
         tests.arrays.exe
         tests.meshes.exe
         tests.convex_hulls.exe
@@ -1601,6 +1602,7 @@ jobs:
         tests.SIDM_Kummer_satellites.exe
         tests.dynamical_friction_host_potential.exe
         tests.spin_distribution_nbody_errors.exe
+        tests.nbody_halo_mass_errors.exe
         tests.differentiation.exe
         tests.FFTlog.exe
         tests.tables.exe

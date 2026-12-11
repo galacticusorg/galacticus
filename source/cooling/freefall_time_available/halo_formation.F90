@@ -20,7 +20,8 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
-  Implementation of the :cite:t:`cole_hierarchical_2000` method for computing the time available for freefall in cooling calculations in hot halos.
+  Implementation of the :cite:t:`cole_hierarchical_2000` method for computing the time available for freefall in cooling
+  calculations in the CGM.
   !!}
 
   !![

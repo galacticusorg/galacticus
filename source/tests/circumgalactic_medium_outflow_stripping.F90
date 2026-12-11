@@ -18,16 +18,16 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a program which tests the fraction of outflowing gas stripped from the hot halos of satellites.
+Contains a program which tests the fraction of outflowing gas stripped from the CGM of satellites.
 !!}
 
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 program Test_Circumgalactic_Medium_Outflow_Stripping
   !!{RST
-  Tests the fraction of outflowing gas stripped from the hot halos of satellites by the
+  Tests the fraction of outflowing gas stripped from the CGM of satellites by the
   :galacticus-class:`circumgalacticMediumOutflowStrippingStandard` class, against reference values. Following :cite:t:`font_colours_2008`
-  this fraction is :math:`\epsilon_\mathrm{strip}` times the fraction of the *unstripped* hot halo which lies beyond the outer
+  this fraction is :math:`\epsilon_\mathrm{strip}` times the fraction of the *unstripped* CGM which lies beyond the outer
   radius of the stripped halo. For a :math:`\beta=2/3` profile with core radius :math:`r_\mathrm{c}` this is
 
   .. math::
@@ -38,10 +38,10 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   where :math:`x=r/r_\mathrm{c}`. The reference values were computed by numerically integrating the :math:`\beta=2/3` density
   profile (using ``scipy.integrate.quad``), for :math:`r_\mathrm{c}=0.3 r_\mathrm{virial}`, rather than from this closed form.
 
-  The cases tested are a satellite whose hot halo outer radius is at the virial radius (for which no stripping occurs), satellites
-  whose outer radius is stripped to several fractions of the virial radius, a satellite with an empty hot halo (for which the
+  The cases tested are a satellite whose CGM outer radius is at the virial radius (for which no stripping occurs), satellites
+  whose outer radius is stripped to several fractions of the virial radius, a satellite with an empty CGM (for which the
   fraction depends only on the shape of the profile, and so must equal that of the corresponding non-empty halo), and an
-  isolated halo (for which no stripping occurs). The truncated hot halo mass distribution contains no mass beyond the outer
+  isolated halo (for which no stripping occurs). The truncated CGM mass distribution contains no mass beyond the outer
   radius, so these cases fail if the fraction is computed from the truncated, rather than the unstripped, distribution.
   !!}
   use :: Abundances_Structure                    , only : zeroAbundances
@@ -74,7 +74,7 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   double precision                                           , parameter               :: efficiency                           =0.25d0
   ! Properties of the test halo.
   double precision                                           , parameter               :: massHalo                             =1.0d12, massHotFraction=0.1d0
-  ! Test cases: ratios of the hot halo outer radius to the virial radius. The outer radius is limited to be no less than one
+  ! Test cases: ratios of the CGM outer radius to the virial radius. The outer radius is limited to be no less than one
   ! tenth of the virial radius, so all cases lie above that.
   integer                                                    , parameter               :: countCases                           =4
   double precision                                           , dimension(countCases)   :: radiusOuterFraction                  =[1.0000000000d+0,7.0000000000d-1,5.0000000000d-1,2.0000000000d-1]
@@ -92,7 +92,7 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
   ! Initialize the lock used to serialize access to the HDF5 library.
   call ioHDF5AccessInitialize()
   ! Begin unit tests.
-  call Unit_Tests_Begin_Group("Hot halo outflow stripping")
+  call Unit_Tests_Begin_Group("CGM outflow stripping")
   ! Read in controlling parameters and initialize the node component hierarchy.
   parameterFile='testSuite/parameters/circumgalacticMediumOutflowStripping.xml'
   parameters=inputParameters(parameterFile)
@@ -128,7 +128,7 @@ program Test_Circumgalactic_Medium_Outflow_Stripping
      call CGM%outerRadiusSet(radiusOuterFraction(i)*radiusVirial)
      fractionStrippedComputed(i)=circumgalacticMediumOutflowStripping_%fractionStripped(nodeSatellite)/efficiency
   end do
-  ! An empty hot halo.
+  ! An empty CGM.
   call CGM%massSet       (                       0.0d0             )
   call CGM%outerRadiusSet(radiusOuterFraction(3)*radiusVirial      )
   fractionStrippedEmpty   =circumgalacticMediumOutflowStripping_%fractionStripped(nodeSatellite)/efficiency

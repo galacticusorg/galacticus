@@ -15,7 +15,7 @@ Two models are run:
     the sentinel appears in the density and projected density exactly where the
     radius is zero (while the radius itself is still reported as zero), that the
     enclosed and projected masses are defined and agree there, and that the
-    density and projected density of the beta-profile hot halo - which has a
+    density and projected density of the beta-profile CGM - which has a
     finite central density, and so also a finite projected density along a line
     of sight through its center - are still evaluated at exactly zero radius. The
     central projected density is checked against the projected mass within a
@@ -109,7 +109,7 @@ mass            , radiiMass             = gather(fileName, "massProfile"     , 2
 massProjected   , radiiMassProjected    = gather(fileName, "projectedMass"   , 3)
 
 # The first two radii of the `densityProfile` extractor are the disk radius and the virial radius;
-# the third is the fixed, zero radius in the hot halo.
+# the third is the fixed, zero radius in the CGM.
 isZero = radiiDensity[:, 0] == 0.0
 check(np.any(isZero), "some node has a zero disk radius")
 check(
@@ -144,75 +144,75 @@ check(
     "projected mass at zero radius equals the enclosed mass of the central point mass",
 )
 
-# The beta-profile hot halo has a finite central density, so evaluating it at exactly zero radius
+# The beta-profile CGM has a finite central density, so evaluating it at exactly zero radius
 # is well defined and must not be rejected - even though this extractor leaves `zeroRadiusIsFatal`
 # at its default of true.
 check(
     np.all(radiiDensity[:, 2] == 0.0),
-    "the fixed hot halo radius is zero",
+    "the fixed CGM radius is zero",
 )
 check(
     np.all(density[:, 2] >= 0.0) and np.any(density[:, 2] > 0.0),
-    "the central density of the hot halo is evaluated at zero radius",
+    "the central density of the CGM is evaluated at zero radius",
 )
 
-# The line of sight integral through the center of the hot halo converges for the same reason - the
+# The line of sight integral through the center of the CGM converges for the same reason - the
 # central logarithmic slope of a beta-profile is zero, which exceeds the -1 that the integral requires
 # - and so must also be evaluated, rather than rejected as it is for the NFW halo above.
 densityProjectedCentral = densityProjected[:, 2]
 check(
     np.all(radiiDensityProjected[:, 2] == 0.0),
-    "the fixed hot halo radius is zero in the projected density",
+    "the fixed CGM radius is zero in the projected density",
 )
 check(
     np.all(densityProjectedCentral != radiusUndefined),
-    "the central projected density of the hot halo is evaluated at zero radius",
+    "the central projected density of the CGM is evaluated at zero radius",
 )
 check(
     np.all(densityProjectedCentral >= 0.0) and np.any(densityProjectedCentral > 0.0),
-    "the central projected density of the hot halo is positive",
+    "the central projected density of the CGM is positive",
 )
 
 # The projected mass within a cylinder of radius R approaches pi R^2 times the central projected
 # density as R goes to zero. Evaluated at a radius far inside the core radius of the beta-profile
 # (0.3 of the virial radius), this is an independent check on the value of the central projected
 # density - the two are computed by different extractors, with only the density profile in common.
-# Nodes in which the hot halo is empty, or in which it has been stripped back to inside this radius
+# Nodes in which the CGM is empty, or in which it has been stripped back to inside this radius
 # (so that the projected density has already fallen away there), are excluded.
 inCore = (densityProjectedCentral > 0.0) & (densityProjected[:, 3] > 0.9*densityProjectedCentral)
-check(np.any(inCore), "some node has a hot halo resolved well inside its core radius")
+check(np.any(inCore), "some node has a CGM resolved well inside its core radius")
 densityProjectedImplied = (
     massProjected[inCore, 2]/np.pi/radiiMassProjected[inCore, 2]**2
 )
 check(
     np.all(np.abs(densityProjectedImplied/densityProjectedCentral[inCore]-1.0) < 5.0e-2),
-    "the central projected density of the hot halo matches the projected mass within a small radius",
+    "the central projected density of the CGM matches the projected mass within a small radius",
 )
 
-# The central projected density of the beta-profile hot halo is also known analytically. With
+# The central projected density of the beta-profile CGM is also known analytically. With
 # beta = 2/3 (the default), rho(r) = rho_0/[1+(r/r_c)^2], truncated at the outer radius r_o, and
-# normalized such that the mass within that radius is the hot halo mass, M:
+# normalized such that the mass within that radius is the CGM mass, M:
 #
 #   Sigma(0) = 2 rho_0 r_c atan(x) = M atan(x)/[2 pi r_c^2 (x - atan x)],   x = r_o/r_c,
 #
 # where the core radius, r_c, is 0.3 of the virial radius here (see `circumgalacticMediumCoreRadius`
 # above), and the virial radius is reported as the second radius of the `densityProfile` extractor.
 with h5py.File(fileName, "r") as model:
-    massHotHalo, radiusOuterHotHalo = [], []
+    massCGM, radiusOuterCGM = [], []
     for output in sorted(model["Outputs"].keys()):
         nodes = model["Outputs"][output]["nodeData"]
-        massHotHalo       .append(nodes["CGMMass"       ][:])
-        radiusOuterHotHalo.append(nodes["CGMOuterRadius"][:])
-    massHotHalo        = np.concatenate(massHotHalo       )
-    radiusOuterHotHalo = np.concatenate(radiusOuterHotHalo)
+        massCGM           .append(nodes["CGMMass"       ][:])
+        radiusOuterCGM.append(nodes["CGMOuterRadius"][:])
+    massCGM            = np.concatenate(massCGM           )
+    radiusOuterCGM = np.concatenate(radiusOuterCGM)
 radiusCore = 0.3*radiiDensity[:, 1]
-x          = radiusOuterHotHalo/radiusCore
+x          = radiusOuterCGM/radiusCore
 densityProjectedAnalytic = (
-    massHotHalo*np.arctan(x)/(2.0*np.pi*radiusCore**2*(x-np.arctan(x)))
+    massCGM*np.arctan(x)/(2.0*np.pi*radiusCore**2*(x-np.arctan(x)))
 )
 check(
     np.all(np.abs(densityProjectedAnalytic[inCore]/densityProjectedCentral[inCore]-1.0) < 1.0e-2),
-    "the central projected density of the hot halo matches the analytic beta-profile result",
+    "the central projected density of the CGM matches the analytic beta-profile result",
 )
 
 print()

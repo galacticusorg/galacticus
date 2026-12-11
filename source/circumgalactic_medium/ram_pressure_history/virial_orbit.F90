@@ -20,7 +20,7 @@
   !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
-  Implements a hot halo ram pressure history class which integrates the satellite's virial orbit through its host.
+  Implements a CGM ram pressure history class which integrates the satellite's virial orbit through its host.
   !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
@@ -31,7 +31,7 @@
   !![
   <circumgalacticMediumRamPressureHistory name="circumgalacticMediumRamPressureHistoryVirialOrbit" docformat="rst">
    <description>
-   A hot halo ram pressure history class which reconstructs the history of the ram pressure experienced by a satellite by
+   A CGM ram pressure history class which reconstructs the history of the ram pressure experienced by a satellite by
    integrating its orbit through its host, starting from its virial orbit at the time of infall. It therefore requires only the
    virial orbit to be stored by the satellite component, and so works with the ``standard`` satellite component, which does not
    track the satellite's position and velocity.
@@ -41,7 +41,7 @@
    gravitational acceleration is that used by :galacticus-class:`nodeOperatorSatelliteOrbit`, including the factor of
    :math:`(1+M_\mathrm{sat}/M_\mathrm{host})` which converts the two-body problem into the equivalent one-body problem. No
    dynamical friction, or loss of mass by the satellite, is included. Along this orbit the ram pressure is
-   :math:`p=\rho_\mathrm{hot, host}(r) v^2`, where :math:`\rho_\mathrm{hot, host}(r)` is the density of the host's hot halo at
+   :math:`p=\rho_\mathrm{hot, host}(r) v^2`, where :math:`\rho_\mathrm{hot, host}(r)` is the density of the host's CGM at
    the orbital radius, :math:`r`, and :math:`v` is the orbital speed, and the time integral, :math:`I`, and running maximum,
    :math:`P`, of :math:`p` are accumulated exactly as by the :galacticus-class:`nodeOperatorRamPressureHistory` node operator,
    including the decay over the orbital period controlled by ``[efficiencyDecay]``. In a static host, and in the absence of
@@ -56,7 +56,7 @@
   !!]
   type, extends(circumgalacticMediumRamPressureHistoryClass) :: circumgalacticMediumRamPressureHistoryVirialOrbit
      !!{RST
-     Implementation of a hot halo ram pressure history class which integrates the satellite's virial orbit through its host.
+     Implementation of a CGM ram pressure history class which integrates the satellite's virial orbit through its host.
      !!}
      private
      class           (darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_        => null()
@@ -78,7 +78,7 @@
 
   interface circumgalacticMediumRamPressureHistoryVirialOrbit
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` CGM ram pressure history class.
      !!}
      module procedure virialOrbitConstructorParameters
      module procedure virialOrbitConstructorInternal
@@ -86,10 +86,10 @@
 
   ! Objects used in the ODE functions.
   class           (circumgalacticMediumRamPressureHistoryVirialOrbit), pointer :: self_
-  class           (massDistributionClass                            ), pointer :: massDistributionHost_     , massDistributionHotHalo_, &
+  class           (massDistributionClass                            ), pointer :: massDistributionHost_     , massDistributionCGMHot_ , &
        &                                                                          massDistributionSatellite_
   double precision                                                ::              massBoundSatellite_       , timescaleDynamicalHost_
-  !$omp threadprivate(self_,massDistributionHost_,massDistributionHotHalo_,massDistributionSatellite_,massBoundSatellite_,timescaleDynamicalHost_)
+  !$omp threadprivate(self_,massDistributionHost_,massDistributionCGMHot_,massDistributionSatellite_,massBoundSatellite_,timescaleDynamicalHost_)
 
   ! Indices of the variables in the ODE system.
   integer, parameter :: indexPosition=1, indexVelocity=3, indexTimeIntegrated=5, indexMaximum=6, countVariables=6
@@ -98,7 +98,7 @@ contains
 
   function virialOrbitConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` hot halo ram pressure history class which builds
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` CGM ram pressure history class which builds
     the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
@@ -137,7 +137,7 @@ contains
 
   function virialOrbitConstructorInternal(efficiencyDecay,toleranceRelative,darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` CGM ram pressure history class.
     !!}
     use :: Error, only : Error_Report
     implicit none
@@ -162,7 +162,7 @@ contains
 
   subroutine virialOrbitDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` hot halo ram pressure history class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureHistoryVirialOrbit` CGM ram pressure history class.
     !!}
     implicit none
     type(circumgalacticMediumRamPressureHistoryVirialOrbit), intent(inout) :: self
@@ -204,8 +204,8 @@ contains
     Compute the history of the ram pressure force along the satellite's virial orbit, by integrating the orbit from the time of
     infall to the present time.
     !!}
-    use            :: Galactic_Structure_Options      , only : componentTypeCGM  , massTypeGaseous
-    use            :: Galacticus_Nodes                , only : nodeComponentBasic, nodeComponentSatellite
+    use            :: Galactic_Structure_Options      , only : componentTypeCGMHot, massTypeGaseous
+    use            :: Galacticus_Nodes                , only : nodeComponentBasic , nodeComponentSatellite
     use, intrinsic :: ISO_C_Binding                   , only : c_size_t
     use            :: Kepler_Orbits                   , only : keplerOrbit
     use            :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr
@@ -250,11 +250,11 @@ contains
     orbit     =  satellite%virialOrbit()
     ! Get the mass distributions needed in the ODE functions.
     self_                      => self
-    massDistributionHost_      => nodeHost                      %massDistribution  (                                )
-    massDistributionHotHalo_   => nodeHost                      %massDistribution  (componentTypeCGM,massTypeGaseous)
-    massDistributionSatellite_ => node                          %massDistribution  (                                )
-    massBoundSatellite_        =  satellite                     %boundMass         (                                )
-    timescaleDynamicalHost_    =  self     %darkMatterHaloScale_%timescaleDynamical(nodeHost                        )
+    massDistributionHost_      => nodeHost                      %massDistribution  (                                   )
+    massDistributionCGMHot_    => nodeHost                      %massDistribution  (componentTypeCGMHot,massTypeGaseous)
+    massDistributionSatellite_ => node                          %massDistribution  (                                   )
+    massBoundSatellite_        =  satellite                     %boundMass         (                                   )
+    timescaleDynamicalHost_    =  self     %darkMatterHaloScale_%timescaleDynamical(nodeHost                           )
     ! Set scales for the ODE variables. The ram pressure scale is the mean density within the host's virial radius times its virial
     ! velocity squared, and the scale for its time integral is that times the virial crossing time.
     radiusVirial     =+self%darkMatterHaloScale_%radiusVirial  (nodeHost)
@@ -292,7 +292,7 @@ contains
     self%forceTimeIntegratedPrevious=variables(indexTimeIntegrated)
     !![
     <objectDestructor name="massDistributionHost_"     />
-    <objectDestructor name="massDistributionHotHalo_"  />
+    <objectDestructor name="massDistributionCGMHot_"   />
     <objectDestructor name="massDistributionSatellite_"/>
     !!]
     return
@@ -394,7 +394,7 @@ contains
     type            (coordinateSpherical)                              :: coordinates
 
     coordinates           =[sqrt(sum(variables(indexPosition:indexPosition+1)**2)),0.0d0,0.0d0]
-    virialOrbitRamPressure=+massDistributionHotHalo_%density(coordinates)    &
+    virialOrbitRamPressure=+massDistributionCGMHot_%density(coordinates)     &
          &                 *sum(variables(indexVelocity:indexVelocity+1)**2)
     return
   end function virialOrbitRamPressure

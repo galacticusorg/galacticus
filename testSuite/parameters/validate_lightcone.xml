@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Parameters for default Roman model. --><parameters>
-  <lastModified revision="1ed74def7db679ba4791f26776d232bc1af1f51c" time="2026-12-09T18:22:06"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <formatVersion>2</formatVersion>
 
   <!-- Dark matter properties -->
@@ -151,7 +151,7 @@
     </intergalacticMediumState>
   </intergalacticMediumState>
 
-  <!-- Hot halo gas cooling model options -->
+  <!-- CGM gas cooling model options -->
   <circumgalacticMediumMassDistribution value="betaProfile"/>
   <circumgalacticMediumTemperatureProfile value="virial"/>
   <circumgalacticMediumCoreRadius value="virialFraction">
@@ -192,7 +192,7 @@
     <coolingTimeAvailable value="bensonBower2010"/>
   
   
-  <!-- Hot halo ram pressure stripping options -->
+  <!-- CGM ram pressure stripping options -->
   <circumgalacticMediumRamPressureStripping value="font2008">
     <solverFailureIsFatal value="false"/>
   </circumgalacticMediumRamPressureStripping>
@@ -260,7 +260,7 @@
   <!-- Black hole options -->
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="88.224859919476899"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="20.084785501950066"/>
+    <bondiHoyleAccretionEnhancementCGM      value="20.084785501950066"/>
     <bondiHoyleAccretionTemperatureSpheroid value="100.0"/>
     <bondiHoyleAccretionHotModeOnly value="true"/>
   </blackHoleAccretionRate>

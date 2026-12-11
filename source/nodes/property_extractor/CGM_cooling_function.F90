@@ -31,9 +31,16 @@
   !![
   <nodePropertyExtractor name="nodePropertyExtractorCGMCoolingFunction" docformat="rst">
    <description>
-   A property extractor that returns the radiative cooling function :math:`\Lambda(T,n_\mathrm{H},Z)` (in erg cm\ :math:`^3` s\ :math:`^{-1}`) of the circumgalactic medium at a user-specified set of radii in the hot halo, evaluated using the supplied :galacticus-class:`coolingFunctionClass` object with local density, temperature, and metallicity. The ``radiusSpecifiers`` parameter defines the radii; ``includeRadii`` and ``includeDensity`` optionally add the radius (Mpc) and hydrogen number density (cm\ :math:`^{-3}`) columns to the output. The ``label`` suffix distinguishes multiple instances of this extractor.
+   A property extractor that returns the radiative cooling function :math:`\Lambda(T,n_\mathrm{H},Z)` (in erg cm\ :math:`^3` s\
+   :math:`^{-1}`) of the circumgalactic medium at a user-specified set of radii in the CGM, evaluated using the supplied
+   :galacticus-class:`coolingFunctionClass` object with local density, temperature, and metallicity. The ``radiusSpecifiers``
+   parameter defines the radii; ``includeRadii`` and ``includeDensity`` optionally add the radius (Mpc) and hydrogen number
+   density (cm\ :math:`^{-3}`) columns to the output. The ``label`` suffix distinguishes multiple instances of this extractor.
 
-   A radius specifier can evaluate to zero---most often because the component on which it is based is absent or empty in the node in question. The cooling function is then evaluable only if the hot halo mass distribution has a finite central density. By default a radius of zero at which it does not is reported as a fatal error naming the offending specifier; setting ``zeroRadiusIsFatal`` to ``false`` instead writes the undefined-value sentinel in place of the cooling function.
+   A radius specifier can evaluate to zero---most often because the component on which it is based is absent or empty in the node
+   in question. The cooling function is then evaluable only if the CGM mass distribution has a finite central density. By default
+   a radius of zero at which it does not is reported as a fatal error naming the offending specifier; setting
+   ``zeroRadiusIsFatal`` to ``false`` instead writes the undefined-value sentinel in place of the cooling function.
    </description>
    <deepCopy>
     <functionClass variables="radiation"/>
@@ -132,7 +139,7 @@ contains
       <name>zeroRadiusIsFatal</name>
       <defaultValue>.true.</defaultValue>
       <description>
-      Specifies whether a radius specifier which evaluates to zero, in a node in which the density of the hot halo diverges at
+      Specifies whether a radius specifier which evaluates to zero, in a node in which the density of the CGM diverges at
       zero radius, should be reported as a fatal error. If ``false``, the undefined-value sentinel is written in place of the
       cooling function instead.
       </description>
@@ -264,7 +271,7 @@ contains
     !!}
     use :: Abundances_Structure                , only : abundances
     use :: Chemical_Abundances_Structure       , only : chemicalAbundances
-    use :: Galactic_Structure_Options          , only : componentTypeCGM       , massTypeGaseous
+    use :: Galactic_Structure_Options          , only : componentTypeCGMHot    , massTypeGaseous
     use :: Galactic_Structure_Radii_Definitions, only : radiusResolver         , radiusUndefined
     use :: Galacticus_Nodes                    , only : nodeComponentBasic     , treeNode
     use :: Mass_Distributions                  , only : massDistributionClass  , kinematicsDistributionClass
@@ -314,16 +321,16 @@ contains
        end if
        ! Get density and temperature.
        coordinates       =  [radius,0.0d0,0.0d0]
-       massDistribution_ => node%massDistribution(componentTypeCGM,massTypeGaseous)
+       massDistribution_ => node%massDistribution(componentTypeCGMHot,massTypeGaseous)
        if     (                                                             &
             &   radius                                             <= 0.0d0 &
             &  .and.                                                        &
             &   massDistribution_%densitySlopeLogarithmicCentral() <  0.0d0 &
             & ) then
-          ! The radius is zero, but the density of the hot halo diverges at the center (or its central slope is unknown), so
+          ! The radius is zero, but the density of the CGM diverges at the center (or its central slope is unknown), so
           ! the cooling function can not be evaluated here.
-          if (self%zeroRadiusIsFatal)                                                                                         &
-               & call resolver%reportZeroRadius(i,'cgmCoolingFunction','the density of the hot halo diverges at zero radius')
+          if (self%zeroRadiusIsFatal)                                                                                    &
+               & call resolver%reportZeroRadius(i,'cgmCoolingFunction','the density of the CGM diverges at zero radius')
           cgmCoolingFunctionExtract       (i,                1)=radiusUndefined
           if (self%includeRadii  )                                              &
                & cgmCoolingFunctionExtract(i,self%indexRadii  )=radius

@@ -162,9 +162,9 @@ contains
     !!{RST
     Compute the rate of change of the outer radius of the :term:`CGM` in response to ram pressure stripping (and return of gas).
     !!}
-    use :: Coordinates                     , only : coordinateSpherical  , assignment(=)
-    use :: Galacticus_Nodes                , only : nodeComponentBasic   , nodeComponentCGM
-    use :: Galactic_Structure_Options      , only : componentTypeCGM     , componentTypeCGMCold, massTypeGaseous
+    use :: Coordinates                     , only : coordinateSpherical               , assignment(=)
+    use :: Galacticus_Nodes                , only : nodeComponentBasic                , nodeComponentCGM
+    use :: Galactic_Structure_Options      , only : componentTypeCGMHot               , componentTypeCGMCold, massTypeGaseous
     use :: Mass_Distributions              , only : massDistributionClass
     use :: Node_Component_CGM_Standard_Data, only : outerRadiusOverVirialRadiusMinimum
     use :: Numerical_Constants_Math        , only : Pi
@@ -184,11 +184,11 @@ contains
          &                                                                                      radiusRamPressure    , massLossRate        , &
          &                                                                                      radiusOuterGrowthRate
     
-    ! Get the hot halo component to work with.
+    ! Get the CGM component to work with.
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
        ! First handle return of mass to the circumgalactic medium, which makes the outer radius expand.    
        ! Get the rate at which mass is being returned to the circumgalactic medium.
@@ -198,9 +198,9 @@ contains
        radiusVirial=self%darkMatterHaloScale_%radiusVirial(node)
        if (radiusOuter < radiusVirial) then
           coordinates          =  [radiusOuter,0.0d0,0.0d0]
-          basic                => node             %basic           (                                )
-          massDistribution_    => node             %massDistribution(componentTypeCGM,massTypeGaseous)
-          densityAtOuterRadius =  massDistribution_%density         (coordinates                     )
+          basic                => node             %basic           (                                   )
+          massDistribution_    => node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
+          densityAtOuterRadius =  massDistribution_%density         (coordinates                        )
           !![
 	  <objectDestructor name="massDistribution_"/>
           !!]
@@ -269,8 +269,8 @@ contains
                &   CGM%mass             () >  0.0d0 &
                & ) then
              coordinates          =  [radiusOuter,0.0d0,0.0d0]
-             massDistribution_    => node             %massDistribution(componentTypeCGM,massTypeGaseous)
-             densityAtOuterRadius =  massDistribution_%density         (coordinates                     )
+             massDistribution_    => node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
+             densityAtOuterRadius =  massDistribution_%density         (coordinates                        )
              !![
              <objectDestructor name="massDistribution_"/>
              !!]

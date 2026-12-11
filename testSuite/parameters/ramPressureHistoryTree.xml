@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Host + subhalo pair used by testSuite/test-ram-pressure-history.py. The host carries a hot halo which supplies the ram
+<!-- Host + subhalo pair used by testSuite/test-ram-pressure-history.py. The host carries a CGM which supplies the ram
      pressure; the satellite is on an eccentric orbit, so that the ram pressure it experiences varies strongly along the orbit
      and both its running maximum and its time integral are non-trivial. -->
 <tree>

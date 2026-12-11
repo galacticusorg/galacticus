@@ -108,7 +108,7 @@ contains
          & ) call Error_Report                                                                                       &
          & (                                                                                                         &
          &  'This method requires that the "mass", "abundances", "outerRadius", and "chemicals" '//                  &
-         &  '(if any chemicals are being used) properties of the hot halo are gettable.'         //                  &
+         &  '(if any chemicals are being used) properties of the CGM are gettable.'              //                  &
          &  Component_List(                                                                                          &
          &                 'CGM'                                                                                  ,  &
          &                  defaultCGMComponent%massAttributeMatch       (requireGettable=.true.                 )   &

@@ -9,7 +9,7 @@
      Cholesky decomposition. -->
 
 <parameters>
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <lastModified/>
   <formatVersion>2</formatVersion>
   <version>0.9.4</version>
@@ -29,16 +29,7 @@
   <!-- Component selection -->
   <!-- Baryonic components are set to null since we are not modeling them here. -->
   <componentBasic             value="standard"/>
-  <componentBlackHole value="standard">
-  <heatsHotHalo value="true"/>
-    <mass value="100"/>
-    <efficiencyWind value="0.0024"/>
-    <efficiencyWindScalesWithEfficiencyRadiative value="true"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="6.0"/>
-    <bondiHoyleAccretionEnhancementSpheroid value="5.0"/>
-    <bondiHoyleAccretionTemperatureSpheroid value="100"/>
-    <bondiHoyleAccretionHotModeOnly value="true"/>
-  </componentBlackHole>
+  <componentBlackHole value="standard"/>
 
   <blackHoleCGMHeating value="jetPower">
 
@@ -58,7 +49,7 @@
 
   <bondiHoyleAccretionEnhancementSpheroid value="5.0e0"/>
 
-  <bondiHoyleAccretionEnhancementHotHalo value="6.0e0"/>
+  <bondiHoyleAccretionEnhancementCGM value="6.0e0"/>
 
   <bondiHoyleAccretionHotModeOnly value="true"/>
 
@@ -311,7 +302,7 @@
     </intergalacticMediumState>
   </intergalacticMediumState>
 
-  <!-- Hot halo gas cooling model options -->
+  <!-- CGM gas cooling model options -->
   <circumgalacticMediumMassDistribution value="betaProfile"/>
   <circumgalacticMediumTemperatureProfile value="virial"/>
   <circumgalacticMediumCoreRadius value="virialFraction">
@@ -350,7 +341,7 @@
   <coolingTimeAvailable value="whiteFrenk1991">
     <ageFactor value="0"/>
   </coolingTimeAvailable>
-  <!-- Hot halo ram pressure stripping options -->
+  <!-- CGM ram pressure stripping options -->
   <circumgalacticMediumRamPressureStripping value="font2008">
     <solverFailureIsFatal value="false"/>
   </circumgalacticMediumRamPressureStripping>

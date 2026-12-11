@@ -4,7 +4,7 @@
 <!-- 30-November-2020                                                                   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="1397a8659923e7a8293b44f765b61b3d5e7a29b4" time="2026-12-02T22:12:03"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <!-- Task and work control -->
   <task value="evolveForests">
     </task>
@@ -154,7 +154,7 @@
   <coolingTimeAvailable value="whiteFrenk1991">
     <ageFactor value="0.835280449340279"/>
   </coolingTimeAvailable>
-  <!-- Hot halo ram pressure stripping options -->
+  <!-- CGM ram pressure stripping options -->
   <circumgalacticMediumRamPressureStripping value="virialRadius"/>
   <!-- Galactic structure options -->
   <galacticStructureSolver value="simple"/>

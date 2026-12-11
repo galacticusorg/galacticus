@@ -742,7 +742,7 @@ contains
           call self%        massGasRate(-           massOutflowRate)
           call self%angularMomentumRate(-angularMomentumOutflowRate)
           call self%  abundancesGasRate(-     abundancesOutflowRate)
-          ! Add outflowing rates to the hot halo component.
+          ! Add outflowing rates to the CGM component.
           node => self%host()
           CGM  => node%CGM ()
           call CGM%           outflowingMassRate(           massOutflowRate)

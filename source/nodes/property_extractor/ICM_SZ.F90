@@ -281,7 +281,7 @@ contains
       use :: Numerical_Constants_Prefixes     , only : centi
       use :: Mass_Distributions               , only : massDistributionClass                , kinematicsDistributionClass
       use :: Coordinates                      , only : coordinateSpherical                  , assignment(=)
-      use :: Galactic_Structure_Options       , only : componentTypeCGM                     , massTypeGaseous
+      use :: Galactic_Structure_Options       , only : componentTypeCGMHot                  , massTypeGaseous
       use :: Circumgalactic_Medium_Composition, only : Circumgalactic_Medium_Gas_Composition, Hydrogen_Number_Density
       implicit none
       double precision                             , intent(in   ) :: radius
@@ -294,12 +294,12 @@ contains
 
       ! Get the mass distribution.
       coordinates             =  [radius,0.0d0,0.0d0]
-      massDistribution_       => node                   %massDistribution      (componentTypeCGM,massTypeGaseous)
-      kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                )      
+      massDistribution_       => node                   %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+      kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                   )      
       ! Get the density of the ICM.
-      density                 =  massDistribution_      %density               (coordinates                     )
+      density                 =  massDistribution_      %density               (coordinates                        )
       ! Get the temperature of the ICM.
-      temperature             =  kinematicsDistribution_%temperature           (coordinates                     )
+      temperature             =  kinematicsDistribution_%temperature           (coordinates                        )
       !![
       <objectDestructor name="massDistribution_"      />
       <objectDestructor name="kinematicsDistribution_"/>

@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Implements a cold mode hot halo mass distribution core radius class which sets the core radius to a fraction of the virial radius.
+Implements a cold mode CGM mass distribution core radius class which sets the core radius to a fraction of the virial radius.
 !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
@@ -26,13 +26,15 @@ Implements a cold mode hot halo mass distribution core radius class which sets t
   !![
   <circumgalacticMediumColdModeCoreRadius name="circumgalacticMediumColdModeCoreRadiusVirialFraction" docformat="rst">
    <description>
-   Provides an implementation of the cold mode hot halo mass distribution core radius class which sets the core radius to a fraction of the virial radius.
+   Provides an implementation of the cold mode CGM mass distribution core radius class which sets the core radius to a fraction of
+   the virial radius.
    </description>
   </circumgalacticMediumColdModeCoreRadius>
   !!]
   type, extends(circumgalacticMediumColdModeCoreRadiusClass) :: circumgalacticMediumColdModeCoreRadiusVirialFraction
      !!{RST
-     An implementation of the cold mode hot halo mass distribution core radius class which sets the core radius to a fraction of the virial radius.
+     An implementation of the cold mode CGM mass distribution core radius class which sets the core radius to a fraction of the
+     virial radius.
      !!}
      private
      class           (darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
@@ -44,7 +46,8 @@ Implements a cold mode hot halo mass distribution core radius class which sets t
 
   interface circumgalacticMediumColdModeCoreRadiusVirialFraction
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode hot halo mass distribution core radius class.
+     Constructors for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode CGM mass distribution
+     core radius class.
      !!}
      module procedure virialRadiusFractionConstructorParameters
      module procedure virialRadiusFractionConstructorInternal
@@ -54,7 +57,8 @@ contains
 
   function virialRadiusFractionConstructorParameters(parameters) result(self)
     !!{RST
-    A constructor for the ``virialRadiusFraction`` cold mode hot halo mass distribution core radius class which builds the object from a parameter set.
+    A constructor for the ``virialRadiusFraction`` cold mode CGM mass distribution core radius class which builds the object from
+    a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -68,7 +72,7 @@ contains
       <name>coreRadiusOverVirialRadius</name>
       <defaultValue>0.3d0</defaultValue>
       <description>
-      The core radius in the hot halo density profile in units of the virial radius.
+      The core radius in the CGM density profile in units of the virial radius.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -84,7 +88,7 @@ contains
 
   function virialRadiusFractionConstructorInternal(coreRadiusOverVirialRadius,darkMatterHaloScale_) result(self)
     !!{RST
-    Default constructor for the ``virialRadiusFraction`` cold mode hot halo mass distribution core radius class.
+    Default constructor for the ``virialRadiusFraction`` cold mode CGM mass distribution core radius class.
     !!}
     implicit none
     type            (circumgalacticMediumColdModeCoreRadiusVirialFraction)          :: self
@@ -99,7 +103,8 @@ contains
 
   subroutine virialRadiusFractionDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode hot halo mass distribution core radius class.
+    Destructor for the :galacticus-class:`circumgalacticMediumColdModeCoreRadiusVirialFraction` cold mode CGM mass distribution
+    core radius class.
     !!}
     implicit none
     type(circumgalacticMediumColdModeCoreRadiusVirialFraction), intent(inout) :: self
@@ -112,7 +117,7 @@ contains
 
   double precision function virialRadiusFractionRadius(self,node)
     !!{RST
-    Return the core radius of the hot halo mass distribution.
+    Return the core radius of the CGM mass distribution.
     !!}
     implicit none
     class(circumgalacticMediumColdModeCoreRadiusVirialFraction), intent(inout) :: self

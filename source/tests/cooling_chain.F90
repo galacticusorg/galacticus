@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a program which tests the chain of calculations determining the rate at which gas cools out of a hot halo, against
+Contains a program which tests the chain of calculations determining the rate at which gas cools out of a CGM, against
 independently computed reference values.
 !!}
 
@@ -26,7 +26,7 @@ independently computed reference values.
 
 program Test_Cooling_Chain
   !!{RST
-  Tests the chain of calculations which determines the rate at which gas cools out of a hot halo, against reference values
+  Tests the chain of calculations which determines the rate at which gas cools out of a CGM, against reference values
   computed independently by the ``coolingChain.py`` script in the `galacticusDevTools
   <https://github.com/galacticusorg/galacticusDevTools>`_ repository. The chain tested is
 
@@ -92,7 +92,7 @@ program Test_Cooling_Chain
   use            :: Error                      , only : Error_Handler_Register
   use            :: Events_Hooks               , only : eventsHooksInitialize
   use            :: Functions_Global_Utilities , only : Functions_Global_Set
-  use            :: Galactic_Structure_Options , only : componentTypeCGM                   , massTypeGaseous
+  use            :: Galactic_Structure_Options , only : componentTypeCGMHot                , massTypeGaseous
   use            :: Galacticus_Nodes           , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , &
   &                                                     nodeComponentCGM                   , treeNode
   use            :: IO_HDF5                    , only : ioHDF5AccessInitialize
@@ -210,12 +210,12 @@ program Test_Cooling_Chain
      call nodeParent %destroy()
      deallocate(nodeSibling)
      deallocate(nodeParent )
-     ! The hot gas density at the cooling radius. This exercises the beta-profile built by the hot halo component itself, rather
+     ! The hot gas density at the cooling radius. This exercises the beta-profile built by the CGM component itself, rather
      ! than any object constructed by this test.
      if (radiusCoolingComputed(i) > 0.0d0) then
         coordinates                =  [radiusCoolingComputed(i),0.0d0,0.0d0]
-        massDistribution_          => node             %massDistribution(componentTypeCGM,massTypeGaseous)
-        densityCoolingComputed  (i)=  massDistribution_%density         (coordinates                     )
+        massDistribution_          => node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
+        densityCoolingComputed  (i)=  massDistribution_%density         (coordinates                        )
         !![
         <objectDestructor name="massDistribution_"/>
         !!]

@@ -150,7 +150,7 @@ contains
 
        \alpha = \beta F_\mathrm{ram}/F_\mathrm{gravity},
 
-    :math:`F_\mathrm{ram}` is the ram pressure force from the hot halo (see :galacticus-class:`circumgalacticMediumRamPressureForce`), and
+    :math:`F_\mathrm{ram}` is the ram pressure force from the CGM (see :galacticus-class:`circumgalacticMediumRamPressureForce`), and
 
     .. math::
 
@@ -184,7 +184,7 @@ contains
     ! Return immediately if this is not a satellite.
     node => component%hostNode
     if (.not.node%isSatellite()) return
-    ! Get the ram pressure force due to the hot halo.
+    ! Get the ram pressure force due to the CGM.
     forceRamPressure=self%circumgalacticMediumRamPressureForce_%force(node)
     ! Get required properties.
     select type (component)

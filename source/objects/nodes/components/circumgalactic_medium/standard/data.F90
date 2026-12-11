@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which provides data for the standard hot halo node component.
+Contains a module which provides data for the standard CGM node component.
 !!}
 
 module Node_Component_CGM_Standard_Data
   !!{RST
-  Provides data for the standard hot halo node component.
+  Provides data for the standard CGM node component.
   !!}
   public
 
@@ -35,7 +35,7 @@ module Node_Component_CGM_Standard_Data
   logical                     :: starveSatellites
   logical                     :: starveSatellitesOutflowed
   ! Minimum outer radius (in units of the virial radius). A default value is given here so that this is defined even if the standard
-  ! hot halo component is not in use.
+  ! CGM component is not in use.
   double precision            :: outerRadiusOverVirialRadiusMinimum=1.0d-1
 
 end module Node_Component_CGM_Standard_Data

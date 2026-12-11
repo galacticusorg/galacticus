@@ -2,7 +2,7 @@
 <!-- Parameters for the star formation history descriptor unit test (tests.star_formation_history_descriptors.exe). -->
 
 <parameters>
-  <lastModified revision="1ed74def7db679ba4791f26776d232bc1af1f51c" time="2026-12-08T00:00:00"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <formatVersion>2</formatVersion>
 
   <cosmologyParameters value="simple">

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Host + subhalo pair used to test that CGM ram pressure stripping is applied
      to a satellite whose CGM outer radius exceeds its virial radius. The
-     satellite's hot halo outer radius is deliberately set well above its virial
+     satellite's CGM outer radius is deliberately set well above its virial
      radius; ram pressure stripping must still act. See
      testSuite/test-CGM-ram-pressure-outer-radius.py. -->
 <tree>

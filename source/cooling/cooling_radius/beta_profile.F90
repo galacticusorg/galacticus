@@ -140,7 +140,7 @@ contains
     use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentCGM           , treeNode
     use :: Mass_Distributions           , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates                  , only : coordinateSpherical  , assignment(=)
-    use :: Galactic_Structure_Options   , only : componentTypeCGM     , massTypeGaseous
+    use :: Galactic_Structure_Options   , only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (coolingRadiusBetaProfile   ), intent(inout)           :: self
     type            (treeNode                   ), intent(inout)           :: node
@@ -172,8 +172,8 @@ contains
     ! Get the outer radius.
     outerRadius=CGM%outerRadius()
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeCGM,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                )
+    massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
     ! Get the temperature.
     coordinates             =  [outerRadius,0.0d0,0.0d0]
     temperature             =  kinematicsDistribution_       %temperature(coordinates                                                                              )
@@ -303,7 +303,7 @@ contains
        call self%coolingTimes(node,time,timeAvailable,outerRadius,coolingTimeZero,coolingTimeOuter)
        if (coolingTimeOuter-timeAvailable <= toleranceRelative*timeAvailable) then
           ! Cooling time available reaches the cooling time at the outer radius, return the outer radius. The time available for
-          ! cooling can be limited to the cooling time at the outer radius once the entire hot halo is able to cool (see the
+          ! cooling can be limited to the cooling time at the outer radius once the entire CGM is able to cool (see the
           ! "coolingEnergyRadiated" node operator), so the two are then equal up to rounding errors. Therefore, any difference
           ! within the tolerance is treated as the outer radius having been reached. Otherwise, if the cooling times at zero and
           ! outer radii are also equal (as they are when Compton cooling dominates, such that the cooling time is independent of
