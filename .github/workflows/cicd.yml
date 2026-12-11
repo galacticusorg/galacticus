@@ -1580,6 +1580,7 @@ jobs:
         tests.posterior_sampling.samples_Sobol.exe
         tests.model_parameter_descriptors.exe
         tests.star_formation_history_descriptors.exe
+        tests.dark_matter_particle_descriptors.exe
         tests.arrays.exe
         tests.meshes.exe
         tests.convex_hulls.exe
