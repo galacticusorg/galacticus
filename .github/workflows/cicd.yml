@@ -1766,6 +1766,7 @@ jobs:
         tests.initial_mass_functions.exe
         tests.stellar_populations.exe
         tests.stellar_populations.luminosities.exe
+        tests.stellar_astrophysics_lifetimes.exe
         tests.output_analyses.IMF_conversion.exe
         tests.merger_tree_branching_CDM.exe
         tests.merger_tree_branching_WDM.exe
@@ -2017,6 +2018,7 @@ jobs:
                 test-interoutput-star-formation-rate.py,
                 test-mass-host-maximum.py,
                 test-noninstantaneous-recycling.py,
+                test-alphaFe-closedBox.py,
                 test-satellite-distance-minimum.py,
                 test-treeFilterLabels.py,
                 test-output.py,
