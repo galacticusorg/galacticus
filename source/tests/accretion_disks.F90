@@ -119,9 +119,9 @@ program Test_Accretion_Disks
   call blackHole%massSet(1.0d0)
   call blackHole%spinSet(0.0d0)
   call Assert("Radiative efficiency [Eddington-limited, default]",accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0                      ),0.1d0,compareEquals,relTol=1.0d-12)
-  call Assert("Radiative efficiency [Eddington-limited, any]" ,accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeAny ),0.1d0,compareEquals,relTol=1.0d-12)
-  call Assert("Radiative efficiency [Eddington-limited, thin]",accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeThin),0.1d0,compareEquals,relTol=1.0d-12)
-  call Assert("Radiative efficiency [Eddington-limited, ADAF]",accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeADAF),0.0d0,compareEquals,absTol=1.0d-12)
+  call Assert("Radiative efficiency [Eddington-limited, any]"    ,accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeAny ),0.1d0,compareEquals,relTol=1.0d-12)
+  call Assert("Radiative efficiency [Eddington-limited, thin]"   ,accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeThin),0.1d0,compareEquals,relTol=1.0d-12)
+  call Assert("Radiative efficiency [Eddington-limited, ADAF]"   ,accretionDiskEddingtonLimited%efficiencyRadiative(blackHole,1.0d0,accretionDiskTypeADAF),0.0d0,compareEquals,absTol=1.0d-12)
   ! End the unit testing.
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
