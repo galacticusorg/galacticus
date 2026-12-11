@@ -102,9 +102,8 @@ contains
     !!]
 
     ! Index 1 is the total metallicity, so tracked elements have indices from 2 to the number of abundance properties.
-    if (indexElement < 2 .or. indexElement > Abundances_Property_Count())                                           &
-         & call Error_Report(var_str('element index ')//indexElement//' does not correspond to a tracked element'// &
-         &                   {introspection:location}                                                               )
+    if (indexElement < 2 .or. indexElement > Abundances_Property_Count())                                                                    &
+         & call Error_Report(var_str('element index ')//indexElement//' does not correspond to a tracked element'//{introspection:location})
     self%element=Abundances_Names(indexElement)
     return
   end function metallicityISMConstructorInternal
