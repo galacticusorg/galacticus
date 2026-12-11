@@ -76,6 +76,7 @@ contains
     !!]
     self=darkMatterProfileDMOEinasto(darkMatterHaloScale_)
     !![
+    <modelRequire name="darkMatterProfile:shape:set" reason="the Einasto dark matter profile requires that the shape parameter of each halo's dark matter profile is set"/>
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
     !!]

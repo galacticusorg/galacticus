@@ -300,13 +300,34 @@ cases = [
         1,
     ),
     (
-        # An Einasto profile needs a shape parameter, but no `darkMatterProfileShape*` node operator sets one.
+        # An Einasto profile needs a shape parameter, but no `darkMatterProfileShape*` node operator sets one. The model facts
+        # check reports the missing `darkMatterProfileShapeSet` node operator before any tree is evolved.
+        "Einasto dark matter profile with no shape parameter operator",
+        """  <change type="replace" path="componentDarkMatterProfile">
+    <componentDarkMatterProfile value="scaleShape"/>
+  </change>
+  <change type="replace" path="darkMatterProfileDMO">
+    <darkMatterProfileDMO value="einasto"/>
+  </change>
+""",
+        ("rejected", ["requires that the shape parameter of each halo's dark matter profile is set",
+                      "the fact 'darkMatterProfile:shape:set' is established by"]),
+        1,
+    ),
+    (
+        # Nested inside `filteredMainBranch` the shape parameter is set only for halos on the main branch. The model facts
+        # check is satisfied, so the unset shape must be caught when the Einasto profile is built.
         "Einasto dark matter profile shape parameter never set",
         """  <change type="replace" path="componentDarkMatterProfile">
     <componentDarkMatterProfile value="scaleShape"/>
   </change>
   <change type="replace" path="darkMatterProfileDMO">
     <darkMatterProfileDMO value="einasto"/>
+  </change>
+  <change type="append" path="nodeOperator">
+    <nodeOperator value="filteredMainBranch">
+      <nodeOperator value="darkMatterProfileShapeSet"/>
+    </nodeOperator>
   </change>
 """,
         ("rejected", ["requires a positive shape parameter", "has not been set"]),
