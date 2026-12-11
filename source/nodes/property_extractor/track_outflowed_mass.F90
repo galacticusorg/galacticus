@@ -114,7 +114,7 @@ contains
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! Hot halo does not exist.
+       ! CGM does not exist.
        trackOutflowedMassExtract=[                                                           & 
             &                     0.0d0                                                    , &
             &                     0.0d0                                                      &

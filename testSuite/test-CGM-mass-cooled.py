@@ -6,7 +6,7 @@ import h5py
 # Check calculations of mass cooled out of the CGM.
 # Andrew Benson (ported to Python)
 
-# This model has a cooling CGM hot halo, but no star formation or feedback. So, the mass cooled out of the CGM should equal
+# This model has a cooling CGM, but no star formation or feedback. So, the mass cooled out of the CGM should equal
 # the initial mass minus the final mass.
 status = subprocess.run("cd ..; ./Galacticus.exe testSuite/parameters/cgmMassCooled.xml", shell=True)
 if status.returncode != 0:

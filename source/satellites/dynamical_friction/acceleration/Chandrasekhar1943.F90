@@ -63,7 +63,7 @@
    rotation velocity depends on the option. Disk kinematics are computed directly in both cases, so for a disk this option
    requires no solution of the Jeans equation and adds little cost.
 
-   The acceleration is summed over the components of the host. For collisional (gaseous) components, such as the hot halo,
+   The acceleration is summed over the components of the host. For collisional (gaseous) components, such as the CGM,
    the factor :math:`\ln\Lambda[\mathrm{erf}(x)-2x\exp(-x^2)/\sqrt{\pi}]` is replaced by the dimensionless drag force,
    :math:`\mathcal{I}(\mathcal{M},\ln\Lambda)`, for a gaseous medium given by a
    :galacticus-class:`dynamicalFrictionGaseousClass` object, where :math:`\mathcal{M}=v_\mathrm{sat}/c_\mathrm{s}` is the Mach

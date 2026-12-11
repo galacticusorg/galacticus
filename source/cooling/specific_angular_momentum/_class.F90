@@ -34,7 +34,10 @@ module Cooling_Specific_Angular_Momenta
    <name>coolingSpecificAngularMomentum</name>
    <descriptiveName>Specific Angular Momenta of Cooling Gas</descriptiveName>
    <description>
-   Class providing models of the specific angular momentum (in km s\ :math:`^{-1}` Mpc) of gas cooling out of the hot halo and infalling onto the galaxy. The angular momentum of infalling gas determines the size and rotational structure of the galaxy disk that forms from it. Different implementations may assume solid-body rotation of the hot gas, track the angular momentum profile of the halo, or apply corrections for angular momentum transport during infall.
+   Class providing models of the specific angular momentum (in km s\ :math:`^{-1}` Mpc) of gas cooling out of the CGM and
+   infalling onto the galaxy. The angular momentum of infalling gas determines the size and rotational structure of the galaxy
+   disk that forms from it. Different implementations may assume solid-body rotation of the hot gas, track the angular momentum
+   profile of the halo, or apply corrections for angular momentum transport during infall.
    </description>
    <default>constantRotation</default>
    <method name="angularMomentumSpecific" >

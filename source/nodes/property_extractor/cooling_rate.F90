@@ -140,7 +140,7 @@ contains
     class(nodePropertyExtractorRateCooling), intent(inout) :: self
     !$GLC attributes unused :: self
 
-    rateCoolingDescription=var_str('The rate of mass cooling in the hot halo [M☉/Gyr].')
+    rateCoolingDescription=var_str('The rate of mass cooling in the CGM [M☉/Gyr].')
     return
   end function rateCoolingDescription
 

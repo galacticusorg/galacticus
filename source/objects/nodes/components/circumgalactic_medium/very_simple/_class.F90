@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which implements a very simple hot halo node component.
+Contains a module which implements a very simple CGM node component.
 !!}
 
 module Node_Component_CGM_Very_Simple
   !!{RST
-  Implements a very simple hot halo node component.
+  Implements a very simple CGM node component.
   !!}
   implicit none
   private
@@ -43,21 +43,21 @@ module Node_Component_CGM_Very_Simple
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas in the CGM."/>
     </property>
     <property>
       <name>abundances</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the CGM."/>
     </property>
     <property>
       <name>unaccretedMass</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas that failed to accrete into the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of gas that failed to accrete into the CGM."/>
     </property>
     <property>
       <name>outflowingMass</name>
@@ -76,7 +76,7 @@ module Node_Component_CGM_Very_Simple
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" isNonNegative="true" />
-      <output unitsInSI="megaParsec" unitsDescription="Mpc" unitsQuantity="Mpc" comment="Outer radius of the hot halo."/>
+      <output unitsInSI="megaParsec" unitsDescription="Mpc" unitsQuantity="Mpc" comment="Outer radius of the CGM."/>
     </property>
    </properties>
    <bindings>
@@ -93,7 +93,7 @@ contains
   !!]
   subroutine Node_Component_CGM_Very_Simple_Initialize(parameters)
     !!{RST
-    Initializes the very simple hot halo component module.
+    Initializes the very simple CGM component module.
     !!}
     use :: Input_Parameters, only : inputParameters
     use :: Galacticus_Nodes, only : nodeComponentCGMVerySimple
@@ -102,7 +102,7 @@ contains
     type(nodeComponentCGMVerySimple)                :: CGM
     !$GLC attributes unused :: parameters
     
-    ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the hot halo.
+    ! Bind outflowing material pipes to the functions that will handle input of outflowing material to the CGM.
     call CGM%      outflowingMassRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate      )
     call CGM%outflowingAbundancesRateFunction(Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate)
     return
@@ -110,7 +110,7 @@ contains
 
   subroutine Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
-    Accept outflowing gas from a galaxy and deposit it into very simple hot halo.
+    Accept outflowing gas from a galaxy and deposit it into very simple CGM.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
@@ -120,14 +120,14 @@ contains
     procedure       (                ), intent(inout), optional, pointer :: interruptProcedure
     !$GLC attributes unused :: interrupt, interruptProcedure
 
-    ! Funnel the outflow gas into the hot halo.
+    ! Funnel the outflow gas into the CGM.
     call self%massRate(rate)
     return
   end subroutine Node_Component_CGM_Very_Simple_Outflowing_Mass_Rate
 
   subroutine Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate(self,rate,interrupt,interruptProcedure)
     !!{RST
-    Accept outflowing gas abundances from a galaxy and deposit them into very simple hot halo.
+    Accept outflowing gas abundances from a galaxy and deposit them into very simple CGM.
     !!}
     use :: Abundances_Structure, only : abundances
     use :: Galacticus_Nodes    , only : nodeComponentCGM
@@ -138,7 +138,7 @@ contains
     procedure(                ), intent(inout), optional, pointer :: interruptProcedure
     !$GLC attributes unused :: interrupt, interruptProcedure
 
-    ! Funnel the outflow gas abundances into the hot halo.
+    ! Funnel the outflow gas abundances into the CGM.
     call self%abundancesRate(rate)
     return
   end subroutine Node_Component_CGM_Very_Simple_Outflowing_Abundances_Rate
@@ -162,7 +162,7 @@ contains
 
     ! Check if we are the default method.
     if (.not.defaultCGMComponent%verySimpleIsActive()) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Ensure that it is of the very simple class.
     select type (CGM)

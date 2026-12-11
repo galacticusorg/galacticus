@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Host + subhalo pair used by testSuite/test-ram-pressure-koppen2018.py (and identical to that used by
-     test-ram-pressure-history.py, except that the satellite carries a gaseous disk). The host carries a hot halo which supplies the
+     test-ram-pressure-history.py, except that the satellite carries a gaseous disk). The host carries a CGM which supplies the
      ram pressure; the satellite is on an eccentric orbit, so that the ram pressure it experiences varies strongly along the orbit.
 
-     The gas disk of the satellite is a test mass (1e6 Msun), and the satellite's own hot halo is negligible, so that the
+     The gas disk of the satellite is a test mass (1e6 Msun), and the satellite's own CGM is negligible, so that the
      gravitational potential of the satellite is that of its NFW halo alone, allowing the test to compute the stripping criterion
-     independently. The masses of the host's hot halo are scaled down (from 1e11 Msun) in proportion to the disk mass. -->
+     independently. The masses of the host's CGM are scaled down (from 1e11 Msun) in proportion to the disk mass. -->
 <tree>
   <!-- Host halo at the initial time. -->
   <node>

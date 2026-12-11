@@ -118,7 +118,7 @@ contains
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! Hot halo does not yet exist - nothing to do here.
+       ! CGM does not yet exist - nothing to do here.
     class default
        call CGM%floatRank0MetaPropertyInactive(self%massCooledID)
     end select
@@ -140,7 +140,7 @@ contains
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! Hot halo does not yet exist - nothing to do here.
+       ! CGM does not yet exist - nothing to do here.
        class default
        basic => node%basic()
        call CGM%floatRank0MetaPropertyScale(self%massCooledID,scaleMassRelative*basic%mass())
@@ -169,7 +169,7 @@ contains
     ! Accumulate rates.
     select type (CGM)
     type is (nodeComponentCGM)
-       ! Hot halo does not yet exist - nothing to do here.
+       ! CGM does not yet exist - nothing to do here.
     class default
        call CGM%floatRank0MetaPropertyRate(self%massCooledID,self%coolingRate_%rate(node))
     end select

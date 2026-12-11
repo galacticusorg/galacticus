@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module that implements a class for calculations of ram pressure stripping timescales for hot halos.
+Contains a module that implements a class for calculations of ram pressure stripping timescales for the CGM.
 !!}
 
 module Circumgalactic_Medium_Ram_Pressure_Stripping_Timescales
   !!{RST
-  Implements a class for calculations of ram pressure stripping timescales for hot halos.
+  Implements a class for calculations of ram pressure stripping timescales for the CGM.
   !!}
   use :: Galacticus_Nodes, only : treeNode
   private

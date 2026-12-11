@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains custom functions for the cold mode hot halo component.
+Contains custom functions for the cold mode CGM component.
 !!}
 
 double precision function Node_Component_CGM_Cole_Mode_Mass_Baryonic(self) result(massBaryonic)

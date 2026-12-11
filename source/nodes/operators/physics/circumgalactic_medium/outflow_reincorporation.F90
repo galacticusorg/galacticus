@@ -155,11 +155,11 @@ contains
     nodeParent => node      %parent
     CGM        => node      %CGM()
     CGMParent  => nodeParent%CGM()
-    ! If the parent node has a hot halo component, then add it to that of this node, and perform other changes needed prior to
+    ! If the parent node has a CGM component, then add it to that of this node, and perform other changes needed prior to
     ! promotion.
     select type (CGMParent)
     type is (nodeComponentCGM)
-       ! The parent has no hot halo component - nothing to do.
+       ! The parent has no CGM component - nothing to do.
     class default
        ! If outflowed mass is non-positive, set mass and all related quantities to zero.
        if (CGM%outflowedMass() <= 0.0d0) then
@@ -197,7 +197,7 @@ contains
 
   subroutine satelliteMerger(self,node)
     !!{RST
-    Remove any hot halo associated with ``node`` before it merges with its host halo.
+    Remove any CGM associated with ``node`` before it merges with its host halo.
     !!}
     use :: Error                        , only : Error_Report
     use :: Abundances_Structure         , only : zeroAbundances
@@ -215,18 +215,18 @@ contains
 
     select type (self)
     class is (nodeOperatorCGMOutflowReincorporation)
-       ! Get the hot halo component.
+       ! Get the CGM component.
        CGM => node%CGM()
        select type (CGM)
        type is (nodeComponentCGM)
-          ! No hot halo exists - nothing to do.
+          ! No CGM exists - nothing to do.
        class default
           ! Find the node to merge with.
           nodeHost  => node    %mergesWith(                 )
           basicHost => nodeHost%basic     (                 )
           CGMHost   => nodeHost%CGM       (autoCreate=.true.)
           spinHost  => nodeHost%spin      (                 )
-          ! Move the hot halo to the host.
+          ! Move the CGM to the host.
           call        CGMHost%           outflowedMassSet(                                      &
                &                                          +CGMHost  %outflowedMass           () &
                &                                          +CGM      %outflowedMass           () &
@@ -295,15 +295,15 @@ contains
 
     ! Return immediately if inactive variables are requested.
     if (propertyInactive(propertyType)) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Don't reincorporate gas for satellites if requested.
     if (.not.self%includeSatellites.and.node%isSatellite()) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     select type (CGM)
     type is (nodeComponentCGM)
-       ! No hot halo exists - nothing to do.
+       ! No CGM exists - nothing to do.
     class default
        ! Move outflowed material back to the hot reservoir.
        massOutflowed =CGM                                                %outflowedMass(    )

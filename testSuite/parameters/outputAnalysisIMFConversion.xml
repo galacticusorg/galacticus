@@ -2,7 +2,7 @@
 <!-- Parameter file used by the IMF conversion unit test (source/tests/output_analyses/IMF_conversion.F90). It sets the model IMF -->
 <!-- (Chabrier 2001) and output redshifts; all other stellar astrophysics classes take their default values.                   -->
 <parameters>
-  <lastModified revision="116db52c2ed465f8cbfe921257cf862742547913" time="2026-12-07T23:06:38"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <formatVersion>2</formatVersion>
 
   <initialMassFunction value="chabrier2001"/>

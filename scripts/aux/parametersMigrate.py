@@ -2365,6 +2365,51 @@ def hot_halo_to_circumgalactic_medium(input_doc, parameters, is_grid):
                 value.text = text_new
 
 
+def circumgalactic_medium_hot_component_type(input_doc, parameters, is_grid):
+    """Rename the `CGM` component type label to `CGMHot`.
+
+    The label selects only the hot phase of the circumgalactic medium (the cold mode being `CGMCold`). It is renamed in the
+    values of `componentType` and `component` parameters, and in the component field of radius specifiers. Only the exact
+    label is renamed (so `CGMCold`, and the `CGMOuterRadius` radius unit, are unaffected), and the change is idempotent.
+    """
+    def rename_label(text):
+        return re.sub(r"(?<!\S)CGM(?!\S)", "CGMHot", text)
+
+    def rename_specifier(match):
+        # A radius specifier: `unit:component:mass[:...]:radius`. The component is the first field following the unit -
+        # which may itself contain colons within braces.
+        fields = match.group(0).split(":")
+        depth = fields[0].count("{") - fields[0].count("}")
+        i = 1
+        while depth > 0 and i < len(fields):
+            depth += fields[i].count("{") - fields[i].count("}")
+            i += 1
+        if i < len(fields) and fields[i] == "CGM":
+            fields[i] = "CGMHot"
+        return ":".join(fields)
+
+    def rename_value(element, text):
+        if element.tag in ("componentType", "component"):
+            return rename_label(text)
+        if element.tag == "radiusSpecifiers":
+            return re.sub(r"\S+", rename_specifier, text)
+        return text
+
+    for element in parameters.iter(etree.Element):
+        text = element.get("value")
+        if text is not None:
+            text_new = rename_value(element, text)
+            if text_new != text:
+                print(f"   translate 'value' of '{element.tag}': {text} --> {text_new}")
+                element.set("value", text_new)
+        for value in element.findall("value"):
+            if value.text is not None:
+                text_new = rename_value(element, value.text)
+                if text_new != value.text:
+                    print(f"   translate value of '{element.tag}': {value.text} --> {text_new}")
+                    value.text = text_new
+
+
 def supernovae_type_ii_mass_stellar_astrophysics(input_doc, parameters, is_grid):
     """Move `initialMassForSupernovaeTypeII` from the standard stellar feedback class to the stellar astrophysics class.
 
@@ -2484,6 +2529,7 @@ SPECIAL_FUNCTIONS = {
     "supernovae_type_ii_mass_stellar_astrophysics": supernovae_type_ii_mass_stellar_astrophysics,
     "nuclear_star_cluster_star_formation_timescale": nuclear_star_cluster_star_formation_timescale,
     "hot_halo_to_circumgalactic_medium": hot_halo_to_circumgalactic_medium,
+    "circumgalactic_medium_hot_component_type": circumgalactic_medium_hot_component_type,
 }
 
 

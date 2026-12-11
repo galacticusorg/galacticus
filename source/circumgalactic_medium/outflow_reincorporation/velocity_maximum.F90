@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo outflow reincorporation class which uses simple scalings based on the halo maximum circular
+An implementation of the CGM outflow reincorporation class which uses simple scalings based on the halo maximum circular
 velocity.
 !!}
 
@@ -30,7 +30,7 @@ velocity.
   !![
   <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationVelocityMaximum" docformat="rst">
    <description>
-   A hot halo outflow reincorporation class which uses simple scalings based on the halo maximum circular velocity. Specifically,
+   A CGM outflow reincorporation class which uses simple scalings based on the halo maximum circular velocity. Specifically,
 
    .. math::
 
@@ -50,7 +50,7 @@ velocity.
   !!]
   type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationVelocityMaximum
      !!{RST
-     An implementation of the hot halo outflow reincorporation class which uses simple scalings based on the halo maximum circular velocity.
+     An implementation of the CGM outflow reincorporation class which uses simple scalings based on the halo maximum circular velocity.
      !!}
      private
      class           (cosmologyFunctionsClass  ), pointer :: cosmologyFunctions_     => null()
@@ -78,7 +78,8 @@ velocity.
 
   interface circumgalacticMediumOutflowReincorporationVelocityMaximum
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationVelocityMaximum` hot halo outflow reincorporation class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationVelocityMaximum` CGM outflow
+     reincorporation class.
      !!}
      module procedure velocityMaximumConstructorParameters
      module procedure velocityMaximumConstructorInternal
@@ -91,7 +92,7 @@ contains
 
   function velocityMaximumConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``velocityMaximum`` hot halo outflow reincorporation class which takes a parameter set as input.
+    Default constructor for the ``velocityMaximum`` CGM outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -149,7 +150,7 @@ contains
 
   function velocityMaximumConstructorInternal(timeScale,timeScaleMinimum,velocityExponent,redshiftExponent,cosmologyFunctions_,darkMatterProfileDMO_) result(self)
     !!{RST
-    Default constructor for the velocityMaximum hot halo outflow reincorporation class.
+    Default constructor for the velocityMaximum CGM outflow reincorporation class.
     !!}
     implicit none
     type            (circumgalacticMediumOutflowReincorporationVelocityMaximum)                        :: self
@@ -228,7 +229,7 @@ contains
 
   double precision function velocityMaximumRate(self,node)
     !!{RST
-    Return the rate of mass reincorporation for outflowed gas in the hot halo.
+    Return the rate of mass reincorporation for outflowed gas in the CGM.
     !!}
     use :: Galacticus_Nodes  , only : nodeComponentBasic   , nodeComponentCGM, treeNode
     use :: Mass_Distributions, only : massDistributionClass

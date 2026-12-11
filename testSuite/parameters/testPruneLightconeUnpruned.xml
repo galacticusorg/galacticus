@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f09bf9462418b87eacee9d81b9dd8bd72f6f0bcc" time="2026-12-07T18:46:29"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <accretionDisks value="switched">
     <accretionDisksADAF value="ADAF">
@@ -30,7 +30,7 @@
   </accretionHalo>
   <accretionHaloTotal value="simple"/>
   <blackHoleAccretionRate value="standard">
-    <bondiHoyleAccretionEnhancementHotHalo value="6.0"/>
+    <bondiHoyleAccretionEnhancementCGM value="6.0"/>
     <bondiHoyleAccretionEnhancementNuclearStarCluster value="5.0"/>
     <bondiHoyleAccretionEnhancementSpheroid value="5.0"/>
     <bondiHoyleAccretionHotModeOnly value="true"/>

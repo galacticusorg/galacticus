@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo temperature class which uses an isothermal virial temperature.
+An implementation of the CGM temperature class which uses an isothermal virial temperature.
 !!}
 
   use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
@@ -26,13 +26,14 @@ An implementation of the hot halo temperature class which uses an isothermal vir
   !![
   <circumgalacticMediumTemperatureProfile name="circumgalacticMediumTemperatureProfileVirial" docformat="rst">
    <description>
-   A hot halo temperature profile class which assumes an isothermal halo with a temperature equal to the virial temperature of the halo.
+   A CGM temperature profile class which assumes an isothermal halo with a temperature equal to the virial temperature of the
+   halo.
    </description>
   </circumgalacticMediumTemperatureProfile>
   !!]
   type, extends(circumgalacticMediumTemperatureProfileClass) :: circumgalacticMediumTemperatureProfileVirial
      !!{RST
-     An implementation of the hot halo temperature profile class which uses an isothermal virial temperature.
+     An implementation of the CGM temperature profile class which uses an isothermal virial temperature.
      !!}
      private
      class(darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
@@ -43,7 +44,7 @@ An implementation of the hot halo temperature class which uses an isothermal vir
 
   interface circumgalacticMediumTemperatureProfileVirial
      !!{RST
-     Constructors for the virial hot halo temperature profile class.
+     Constructors for the virial CGM temperature profile class.
      !!}
      module procedure virialConstructorParameters
      module procedure virialConstructorInternal
@@ -88,7 +89,7 @@ contains
 
   subroutine virialDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileVirial` hot halo temperature profile class.
+    Destructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileVirial` CGM temperature profile class.
     !!}
     implicit none
     type(circumgalacticMediumTemperatureProfileVirial), intent(inout) :: self
@@ -101,7 +102,7 @@ contains
 
   function virialGet(self,node) result(kinematicsDistribution_)
     !!{RST
-    Return the virial hot halo temperature distribution for the given ``node``.
+    Return the virial CGM temperature distribution for the given ``node``.
     !!}
     use :: Mass_Distributions              , only : kinematicsDistributionIsothermal
     use :: Numerical_Constants_Astronomical, only : meanAtomicMassPrimordial

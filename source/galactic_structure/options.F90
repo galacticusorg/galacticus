@@ -58,9 +58,9 @@ module Galactic_Structure_Options
    <entry label="all"                description="All components"                />
    <entry label="disk"               description="The disk component"            />
    <entry label="spheroid"           description="The spheroid component"        />
-   <entry label="CGM"                description="The CGM component"             />
+   <entry label="CGMHot"             description="The hot phase of the CGM"      />
    <entry label="nuclearStarCluster" description="The \gls{nsc} component"       />
-   <entry label="CGMCold"            description="The cold mode CGM component"   />
+   <entry label="CGMCold"            description="The cold mode of the CGM"      />
    <entry label="darkHalo"           description="The dark matter halo component"/>
    <entry label="blackHole"          description="The black hole component"      />
    <entry label="darkMatterOnly"     description="The dark matter only component"/>

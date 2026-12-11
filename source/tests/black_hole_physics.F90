@@ -241,7 +241,7 @@ program Test_Black_Hole_Physics
   call Assert("accretion radius {T=10²K, v= 50km/s}",Bondi_Hoyle_Lyttleton_Accretion_Radius(1.0d8,1.0d2,velocity=5.0d1),1.7187687758d-04,relTol=5.0d-4)
   call Assert("accretion radius {T=10⁷K, v=300km/s}",Bondi_Hoyle_Lyttleton_Accretion_Radius(1.0d8,1.0d7,velocity=3.0d2),1.3338119163d-06,relTol=5.0d-4)
   call Assert("accretion radius {T=0  K, v=300km/s}",Bondi_Hoyle_Lyttleton_Accretion_Radius(1.0d8,0.0d0,velocity=3.0d2),4.7787969668d-06,relTol=5.0d-4)
-  ! The flux form evaluated at that radius (as used for accretion from the hot halo) must recover the Bondi-Hoyle-Lyttleton rate,
+  ! The flux form evaluated at that radius (as used for accretion from the CGM) must recover the Bondi-Hoyle-Lyttleton rate,
   ! which falls as the relative velocity increases. The second reference is the v=0 rate scaled by [c_s²/(c_s²+v²)]^{3/2}.
   rateBondiMoving=[                                                                                                                                          &
        &           Bondi_Hoyle_Lyttleton_Accretion_Rate(1.0d8,1.0d18,5.0d1,1.0d2,radius=Bondi_Hoyle_Lyttleton_Accretion_Radius(1.0d8,1.0d2,velocity=5.0d1)), &

@@ -18,19 +18,19 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-An implementation of the hot halo outflow reincorporation class which gives zero reincorporation rate.
+An implementation of the CGM outflow reincorporation class which gives zero reincorporation rate.
 !!}
 
   !![
   <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationZero" docformat="rst">
    <description>
-   An implementation of the hot halo outflow reincorporation class which gives zero reincorporation rate.
+   An implementation of the CGM outflow reincorporation class which gives zero reincorporation rate.
    </description>
   </circumgalacticMediumOutflowReincorporation>
   !!]
   type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationZero
      !!{RST
-     An implementation of the hot halo outflow reincorporation class which gives zero reincorporation rate.
+     An implementation of the CGM outflow reincorporation class which gives zero reincorporation rate.
      !!}
      private
    contains
@@ -39,7 +39,7 @@ An implementation of the hot halo outflow reincorporation class which gives zero
 
   interface circumgalacticMediumOutflowReincorporationZero
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationZero` hot halo outflow reincorporation
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowReincorporationZero` CGM outflow reincorporation
      class.
      !!}
      module procedure zeroConstructorParameters
@@ -49,7 +49,7 @@ contains
 
   function zeroConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``zero`` hot halo outflow reincorporation class which takes a parameter set as input.
+    Default constructor for the ``zero`` CGM outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
@@ -65,7 +65,7 @@ contains
 
   double precision function zeroRate(self,node)
     !!{RST
-    Return the rate of mass reincorporation for outflowed gas in the hot halo.
+    Return the rate of mass reincorporation for outflowed gas in the CGM.
     !!}
     implicit none
     class(circumgalacticMediumOutflowReincorporationZero), intent(inout) :: self

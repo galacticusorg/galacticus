@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which implements an extension to the standard hot halo node component which supports a cold mode reservoir.
+Contains a module which implements an extension to the standard CGM node component which supports a cold mode reservoir.
 !!}
 
 module Node_Component_CGM_Cold_Mode
   !!{RST
-  Implements an extension to the standard hot halo node component which supports a cold mode reservoir.
+  Implements an extension to the standard CGM node component which supports a cold mode reservoir.
   !!}
   use :: Accretion_Halos                                   , only : accretionHaloClass
   use :: Dark_Matter_Halo_Scales                           , only : darkMatterHaloScaleClass
@@ -40,7 +40,9 @@ module Node_Component_CGM_Cold_Mode
    <class>CGM</class>
    <name>coldMode</name>
    <description>
-   Extends the ``standard`` hot halo by tracking gas accreted in the "cold mode"---that which was never shock heated to the virial temperature---in its own mass, abundance, and angular momentum reservoirs, so that hot and cold accretion may be followed separately (see :galacticus-class:`nodeOperatorCGMColdModeInflow`).
+   Extends the ``standard`` CGM by tracking gas accreted in the "cold mode"---that which was never shock heated to the virial
+   temperature---in its own mass, abundance, and angular momentum reservoirs, so that hot and cold accretion may be followed
+   separately (see :galacticus-class:`nodeOperatorCGMColdModeInflow`).
    </description>
    <extends>
      <class>CGM</class>
@@ -53,21 +55,21 @@ module Node_Component_CGM_Cold_Mode
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of cold-mode gas in the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of cold-mode gas in the CGM."/>
     </property>
     <property>
       <name>abundancesCold</name>
       <type>abundances</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the cold-mode of the hot halo."/>
+      <output unitsInSI="massSolar" unitsDescription="Solar masses" unitsQuantity="solMass" comment="Mass of metals in the cold-mode of the CGM."/>
     </property>
     <property>
       <name>angularMomentumCold</name>
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="true" createIfNeeded="true" />
-      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of cold-mode gas in the hot halo."/>
+      <output unitsInSI="massSolar*megaParsec*kilo" unitsDescription="Msun Mpc km/s" unitsQuantity="solMass Mpc km/s" comment="Angular momentum of cold-mode gas in the CGM."/>
     </property>
    </properties>
    <bindings>
@@ -113,7 +115,7 @@ contains
   !!]
   subroutine Node_Component_CGM_Cold_Mode_Initialize(parameters)
     !!{RST
-    Initializes the tree node hot halo methods module.
+    Initializes the tree node CGM methods module.
     !!}
     use :: Abundances_Structure, only : Abundances_Property_Count
     use :: Galacticus_Nodes    , only : defaultCGMComponent      , nodeComponentCGMColdMode
@@ -143,7 +145,7 @@ contains
   !!]
   subroutine Node_Component_CGM_Cold_Mode_Thread_Initialize(parameters)
     !!{RST
-    Initializes the tree node hot halo cold mode methods module.
+    Initializes the tree node CGM cold mode methods module.
     !!}
     use :: Events_Hooks                                      , only : nodePromotionEvent                    , satelliteMergerEvent, openMPThreadBindingAtLevel, dependencyRegEx, &
          &                                                            dependencyDirectionAfter              , haloFormationEvent
@@ -176,7 +178,7 @@ contains
   !!]
   subroutine Node_Component_CGM_Cold_Mode_Thread_Uninitialize()
     !!{RST
-    Uninitializes the tree node hot halo cold mode methods module.
+    Uninitializes the tree node CGM cold mode methods module.
     !!}
     use :: Events_Hooks    , only : nodePromotionEvent , satelliteMergerEvent, haloFormationEvent
     use :: Galacticus_Nodes, only : defaultCGMComponent
@@ -216,7 +218,7 @@ contains
 
     ! Check if we are the default method.
     if (.not.defaultCGMComponent%coldModeIsActive()) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Ensure that it is of the cold mode class.
     select type (CGM)
@@ -239,7 +241,8 @@ contains
   !!]
   subroutine Node_Component_CGM_Cold_Mode_Tree_Initialize(node)
     !!{RST
-    Initialize the contents of the hot halo component for any sub-resolution accretion (i.e. the gas that would have been accreted if the merger tree had infinite resolution).
+    Initialize the contents of the CGM component for any sub-resolution accretion (i.e. the gas that would have been accreted if
+    the merger tree had infinite resolution).
     !!}
     use :: Accretion_Halos , only : accretionModeCold
     use :: Galacticus_Nodes, only : defaultCGMComponent      , nodeComponentBasic, nodeComponentCGM, nodeEvent, &
@@ -252,7 +255,7 @@ contains
     class           (nodeEvent         )               , pointer :: event
     double precision                                             :: angularMomentum, coldModeMass
 
-    ! If the node has a child or the standard hot halo is not active, then return immediately.
+    ! If the node has a child or the standard CGM is not active, then return immediately.
     if (associated(node%firstChild).or..not.defaultCGMComponent%coldModeIsActive()) return
     ! Search for a subhalo promotion events associated with this node.
     event => node%event
@@ -267,11 +270,11 @@ contains
        end select
        event => event%next
     end do
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Get the mass of cold mode gas accreted.
     coldModeMass=accretionHalo_%accretedMass(node,accretionModeCold)
-    ! If non-zero, then create a hot halo component and add to it.
+    ! If non-zero, then create a CGM component and add to it.
     if (coldModeMass > 0.0d0) then
        ! Ensure that it is of unspecified class.
        CGM   => node%CGM  (autoCreate=.true.)
@@ -306,9 +309,9 @@ contains
     class(nodeComponentSpin ), pointer       :: spinHost
     !$GLC attributes unused :: self
 
-    ! Return immediately if satellites are starved, as in that case there is no hot halo to transfer.
+    ! Return immediately if satellites are starved, as in that case there is no CGM to transfer.
     if (starveSatellites) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Ensure that it is of unspecified class.
     select type (CGM)
@@ -361,7 +364,7 @@ contains
     CGM        => node      %CGM(autoCreate=.true.)
     nodeParent => node      %parent
     CGMParent  => nodeParent%CGM(autoCreate=.true.)
-    ! If the parent node has a hot halo component, then add its cold mode to that of this node,
+    ! If the parent node has a CGM component, then add its cold mode to that of this node,
     ! and perform other changes needed prior to promotion.
     select type (CGMParent)
     class is (nodeComponentCGMColdMode)
@@ -383,7 +386,7 @@ contains
 
   subroutine haloFormation(self,node)
     !!{RST
-    Updates the hot halo gas distribution at a formation event, if requested.
+    Updates the CGM gas distribution at a formation event, if requested.
     !!}
     use :: Abundances_Structure            , only : abundances              , zeroAbundances
     use :: Galacticus_Nodes                , only : nodeComponentCGM        , nodeComponentCGMColdMode, treeNode
@@ -396,7 +399,7 @@ contains
 
     ! Return immediately if return of outflowed gas on formation events is not requested.
     if (.not.outflowReturnOnFormation) return
-    ! Get the hot halo component.
+    ! Get the CGM component.
     CGM => node%CGM()
     ! Ensure that it is of unspecified class.
     select type (CGM)
@@ -471,7 +474,7 @@ contains
 
   function Node_Component_CGM_Cold_Mode_Mass_Distribution(self,componentType,massType,weightBy,weightIndex) result(massDistribution_)
     !!{RST
-    Return the mass distribution associated with the hot halo.
+    Return the mass distribution associated with the CGM.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGMStandard, nodeComponentCGMColdMode
     use :: Galactic_Structure_Options, only : enumerationWeightByType , enumerationComponentTypeType, enumerationMassTypeType  , componentTypeCGMCold, &

@@ -129,10 +129,10 @@ contains
       <defaultValue>var_str('currentNode')</defaultValue>
       <description>
       Specifies whether the properties of cooling gas should be computed from the ``currentNode`` or the ``formationNode``. This
-      selects the node whose hot halo supplies the composition of the cooling gas (its metal and chemical abundances are those of
-      that hot halo), and the node from which the infall radius (evaluated at the current time) and the specific angular momentum of
+      selects the node whose CGM supplies the composition of the cooling gas (its metal and chemical abundances are those of
+      that CGM), and the node from which the infall radius (evaluated at the current time) and the specific angular momentum of
       the cooling gas are computed. The mass cooling rate itself is always that given by the :galacticus-class:`coolingRateClass`
-      object for the current node, and the cooled mass, metals, chemicals and angular momentum are always removed from the hot halo of
+      object for the current node, and the cooled mass, metals, chemicals and angular momentum are always removed from the CGM of
       the current node.
       </description>
       <source>parameters</source>
@@ -150,7 +150,7 @@ contains
       <name>rateMaximumExpulsion</name>
       <defaultValue>1.0d0</defaultValue>
       <description>
-      Specifies the maximum rate at which mass can be expelled from the hot halo in units of the inverse halo dynamical time.
+      Specifies the maximum rate at which mass can be expelled from the CGM in units of the inverse halo dynamical time.
       </description>
       <source>parameters</source>
     </inputParameter>

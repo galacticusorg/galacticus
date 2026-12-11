@@ -20,7 +20,7 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-An implementation of the hot halo mass distribution class which uses the "hydrostatic" profile used by the Enzo simulation code.
+An implementation of the CGM mass distribution class which uses the "hydrostatic" profile used by the Enzo simulation code.
 !!}
 
   use :: Circumgalactic_Medium_Mass_Distributions_Core_Radii, only : circumgalacticMediumCoreRadiusClass
@@ -28,11 +28,12 @@ An implementation of the hot halo mass distribution class which uses the "hydros
   !![
   <circumgalacticMediumMassDistribution name="circumgalacticMediumMassDistributionEnzoHydrostatic" docformat="rst">
    <description>
-   A hot halo mass distribution class which adopts a spherically symmetric density profile for the hot halo motivated by the "hydrostatic" profile available in the :term:`ENZO` code. Specifically,
+   A CGM mass distribution class  which adopts a spherically symmetric density profile for the  CGM motivated by the "hydrostatic"
+   profile available in the :term:`ENZO` code. Specifically,
 
    .. math::
 
-      \rho_\mathrm{hot halo}(r) \propto \left\{ \begin{array}{ll} T^{-1}(r) r^{-3} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}(r_\mathrm{core})
+      \rho_\mathrm{CGM}(r) \propto \left\{ \begin{array}{ll} T^{-1}(r) r^{-3} &amp; \hbox{ if } r &gt; r_\mathrm{core} \\ T^{-1}(r_\mathrm{core})
       r_\mathrm{core}^{-3} &amp; \hbox{ if } r \le r_\mathrm{core}, \end{array} \right.
 
    (For a temperature :math:`T(r) = \mathrm{G} M(&lt;r) \mu m_\mathrm{H}/3 \mathrm{k}_\mathrm{B} r`, hydrostatic equilibrium gives
@@ -40,14 +41,14 @@ An implementation of the hot halo mass distribution class which uses the "hydros
    temperature profile, :math:`T(r)`, is that of the :galacticus-class:`circumgalacticMediumTemperatureProfile` used by the
    :term:`CGM` component. The core radius, :math:`r_\mathrm{core}`, is set using the selected cored profile core radius method (see
    :galacticus-class:`circumgalacticMediumCoreRadius`). The profile is normalized such that the current mass in the hot gas
-   profile is contained within the outer radius of the hot halo, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO`
+   profile is contained within the outer radius of the CGM, :math:`r_\mathrm{hot, outer}`. Note that the :term:`ENZO`
    hydrostatic profile does not include this core, but without introducing this the profile mass can be divergent at small radii.
    </description>
   </circumgalacticMediumMassDistribution>
   !!]
   type, extends(circumgalacticMediumMassDistributionClass) :: circumgalacticMediumMassDistributionEnzoHydrostatic
      !!{RST
-     An implementation of the hot halo mass distribution class which uses the "hydrostatic" profile used by the Enzo simulation code.
+     An implementation of the CGM mass distribution class which uses the "hydrostatic" profile used by the Enzo simulation code.
      !!}
      private
      class(circumgalacticMediumCoreRadiusClass), pointer :: circumgalacticMediumCoreRadius_ => null()
@@ -58,7 +59,7 @@ An implementation of the hot halo mass distribution class which uses the "hydros
 
   interface circumgalacticMediumMassDistributionEnzoHydrostatic
      !!{RST
-     Constructors for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` hot halo mass distribution class.
+     Constructors for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` CGM mass distribution class.
      !!}
      module procedure enzoHydrostaticConstructorParameters
      module procedure enzoHydrostaticConstructorInternal
@@ -68,7 +69,7 @@ contains
 
   function enzoHydrostaticConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``enzoHydrostatic`` hot halo mass distribution class.
+    Default constructor for the ``enzoHydrostatic`` CGM mass distribution class.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -89,7 +90,7 @@ contains
 
   function enzoHydrostaticConstructorInternal(circumgalacticMediumCoreRadius_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` hot halo mass distribution class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` CGM mass distribution class.
     !!}
     implicit none
     type (circumgalacticMediumMassDistributionEnzoHydrostatic)                        :: self
@@ -103,7 +104,7 @@ contains
 
   subroutine enzoHydrostaticDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` hot halo mass distribution class.
+    Destructor for the :galacticus-class:`circumgalacticMediumMassDistributionEnzoHydrostatic` CGM mass distribution class.
     !!}
     implicit none
     type(circumgalacticMediumMassDistributionEnzoHydrostatic), intent(inout) :: self
@@ -116,10 +117,10 @@ contains
 
   function enzoHydrostaticGet(self,node,weightBy,weightIndex,untruncated) result(massDistribution_)
     !!{RST
-    Return the Enzo hydrostatic hot halo mass distribution for the given ``node``.
+    Return the Enzo hydrostatic CGM mass distribution for the given ``node``.
     !!}
     use :: Galacticus_Nodes          , only : nodeComponentCGM               , treeNode
-    use :: Galactic_Structure_Options, only : componentTypeCGM               , massTypeGaseous, weightByMass
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot            , massTypeGaseous, weightByMass
     use :: Mass_Distributions        , only : massDistributionEnzoHydrostatic
     implicit none
     class           (massDistributionClass                              ), pointer                 :: massDistribution_
@@ -140,12 +141,12 @@ contains
     massDistribution_ => null()
     ! If weighting is not by mass, return a null profile.
     if (weightBy_ /= weightByMass) return
-    ! Get properties of the hot halo.
+    ! Get properties of the CGM.
     radiusScale =  self%circumgalacticMediumCoreRadius_%radius     (node)
     CGM         => node                                %CGM        (    )
     radiusOuter =  CGM                                 %outerRadius(    )
     mass        =  CGM                                 %mass       (    )
-    ! For an untruncated profile only the shape is required, so normalize an empty hot halo to unit mass.
+    ! For an untruncated profile only the shape is required, so normalize an empty CGM to unit mass.
     if (untruncated_ .and. mass <= 0.0d0) mass=1.0d0
     ! If outer radius is non-positive return a null profile.
     if (radiusOuter <= 0.0d0 .or. mass <= 0.0d0) return
@@ -156,13 +157,13 @@ contains
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionEnzoHydrostatic(                                         &amp;
-             &amp;                     mass                 =     mass            , &amp;
-             &amp;                     radiusOuter          =     radiusOuter     , &amp;
-             &amp;                     radiusScale          =     radiusScale     , &amp;
-             &amp;                     truncateAtOuterRadius=.not.untruncated_    , &amp;
-             &amp;                     componentType        =     componentTypeCGM, &amp;
-             &amp;                     massType             =     massTypeGaseous   &amp;
+           massDistributionEnzoHydrostatic(                                            &amp;
+             &amp;                     mass                 =     mass               , &amp;
+             &amp;                     radiusOuter          =     radiusOuter        , &amp;
+             &amp;                     radiusScale          =     radiusScale        , &amp;
+             &amp;                     truncateAtOuterRadius=.not.untruncated_       , &amp;
+             &amp;                     componentType        =     componentTypeCGMHot, &amp;
+             &amp;                     massType             =     massTypeGaseous      &amp;
              &amp;                    )
 	 </constructor>
        </referenceConstruct>

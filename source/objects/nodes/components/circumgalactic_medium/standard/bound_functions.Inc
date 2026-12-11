@@ -18,12 +18,12 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains custom functions for the standard hot halo component.
+Contains custom functions for the standard CGM component.
 !!}
 
 double precision function Node_Component_CGM_Standard_Mass_Baryonic(self) result(massBaryonic)
   !!{RST
-  Return the baryonic mass for the hot halo standard component.
+  Return the baryonic mass for the CGM standard component.
   !!}
   implicit none
   class(nodeComponentCGMStandard), intent(inout) :: self
