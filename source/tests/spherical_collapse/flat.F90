@@ -32,7 +32,7 @@ program Tests_Spherical_Collapse_Flat
   use :: Cosmology_Parameters    , only : cosmologyParametersSimple
   use :: Display                 , only : displayVerbositySet                                           , verbosityLevelStandard
   use :: Numerical_Constants_Math, only : Pi
-  use :: Unit_Tests              , only : Assert                                                        , Unit_Tests_Begin_Group, Unit_Tests_End_Group, Unit_Tests_Finish
+  use :: Unit_Tests              , only : Assert                                                        , Unit_Tests_Begin_Group              , Unit_Tests_End_Group, Unit_Tests_Finish
   use :: Virial_Density_Contrast , only : virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt, virialDensityContrastBryanNorman1998
   implicit none
   double precision                                                               , dimension(7) :: redshift              =[0.0d0,1.0d0,3.0d0,7.0d0,15.0d0,31.0d0,63.0d0]
@@ -59,36 +59,36 @@ program Tests_Spherical_Collapse_Flat
   !![
   <referenceConstruct object="cosmologyParameters_"  >
    <constructor>
-    cosmologyParametersSimple                                     (                                           &amp;
-     &amp;                                                         OmegaMatter         = 0.1d0              , &amp;
-     &amp;                                                         OmegaBaryon         = 0.0d0              , &amp;
-     &amp;                                                         OmegaDarkEnergy     = 0.9d0              , &amp;
-     &amp;                                                         temperatureCMB      = 2.7d0              , &amp;
-     &amp;                                                         HubbleConstant      =70.0d0                &amp;
+    cosmologyParametersSimple                                     (                                                &amp;
+     &amp;                                                         OmegaMatter         = 0.1d0                   , &amp;
+     &amp;                                                         OmegaBaryon         = 0.0d0                   , &amp;
+     &amp;                                                         OmegaDarkEnergy     = 0.9d0                   , &amp;
+     &amp;                                                         temperatureCMB      = 2.7d0                   , &amp;
+     &amp;                                                         HubbleConstant      =70.0d0                     &amp;
      &amp;                                                        )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="cosmologyFunctions_"   >
    <constructor>
-    cosmologyFunctionsMatterLambda                                (                                           &amp;
-     &amp;                                                         cosmologyParameters_=cosmologyParameters_  &amp;
+    cosmologyFunctionsMatterLambda                                (                                                &amp;
+     &amp;                                                         cosmologyParameters_=cosmologyParameters_       &amp;
      &amp;                                                        )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="virialDensityContrast_">
    <constructor>
-    virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt(                                           &amp;
-     &amp;                                                         cosmologyFunctions_ =cosmologyFunctions_ , &amp;
-     &amp;                                                         tableStore          =.true.                &amp;
+    virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt(                                                &amp;
+     &amp;                                                         cosmologyFunctions_ =cosmologyFunctions_      , &amp;
+     &amp;                                                         tableStore          =.true.                     &amp;
      &amp;                                                        )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="virialDensityContrastBryanNorman_">
    <constructor>
-    virialDensityContrastBryanNorman1998                          (                                           &amp;
-     &amp;                                                         allowUnsupportedCosmology=.false.      , &amp;
-     &amp;                                                         cosmologyParameters_ =cosmologyParameters_, &amp;
-     &amp;                                                         cosmologyFunctions_  =cosmologyFunctions_   &amp;
+    virialDensityContrastBryanNorman1998                          (                                                &amp;
+     &amp;                                                         allowUnsupportedCosmology=.false.             , &amp;
+     &amp;                                                         cosmologyParameters_     =cosmologyParameters_, &amp;
+     &amp;                                                         cosmologyFunctions_      =cosmologyFunctions_   &amp;
      &amp;                                                        )
    </constructor>
   </referenceConstruct>
@@ -108,7 +108,7 @@ program Tests_Spherical_Collapse_Flat
      age            =cosmologyFunctions_%cosmicTime(expansionFactor)
      write (message,'(a,f3.1,a)') "turnaround/virial radius ratio [spherical collapse; z=",redshift(iExpansion),"]"
      call Assert(trim(message),virialDensityContrast_           %turnAroundOverVirialRadii(mass,age),radiusRatioTarget(iExpansion),relTol=1.0d-3)
-     write (message,'(a,f3.1,a)') "turnaround/virial radius ratio [Bryan & Norman; z=",redshift(iExpansion),"]"
+     write (message,'(a,f3.1,a)') "turnaround/virial radius ratio [Bryan & Norman; z="    ,redshift(iExpansion),"]"
      call Assert(trim(message),virialDensityContrastBryanNorman_%turnAroundOverVirialRadii(mass,age),radiusRatioTarget(iExpansion),relTol=1.0d-3)
   end do
   ! End unit tests.
