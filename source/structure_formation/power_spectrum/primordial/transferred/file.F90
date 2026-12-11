@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   A transferred primordial power spectrum class which reads the power spectrum from file and interpolates in it.
   !!}
@@ -67,39 +69,23 @@
            }
            GROUP "parameters" {
               ATTRIBUTE "HubbleConstant" {
-                 DATATYPE  H5T_STRING {
-                    STRSIZE 4;
-                    STRPAD H5T_STR_NULLTERM;
-                    CSET H5T_CSET_ASCII;
-                    CTYPE H5T_C_S1;
-                 }
+                 DATATYPE  H5T_IEEE_F64LE
                  DATASPACE  SCALAR
               }
               ATTRIBUTE "OmegaBaryon" {
-                 DATATYPE  H5T_STRING {
-                    STRSIZE 6;
-                    STRPAD H5T_STR_NULLTERM;
-                    CSET H5T_CSET_ASCII;
-                    CTYPE H5T_C_S1;
-                 }
+                 DATATYPE  H5T_IEEE_F64LE
                  DATASPACE  SCALAR
               }
               ATTRIBUTE "OmegaDarkEnergy" {
-                 DATATYPE  H5T_STRING {
-                    STRSIZE 5;
-                    STRPAD H5T_STR_NULLTERM;
-                    CSET H5T_CSET_ASCII;
-                    CTYPE H5T_C_S1;
-                 }
+                 DATATYPE  H5T_IEEE_F64LE
                  DATASPACE  SCALAR
               }
               ATTRIBUTE "OmegaMatter" {
-                 DATATYPE  H5T_STRING {
-                    STRSIZE 5;
-                    STRPAD H5T_STR_NULLTERM;
-                    CSET H5T_CSET_ASCII;
-                    CTYPE H5T_C_S1;
-                 }
+                 DATATYPE  H5T_IEEE_F64LE
+                 DATASPACE  SCALAR
+              }
+              ATTRIBUTE "temperatureCMB" {
+                 DATATYPE  H5T_IEEE_F64LE
                  DATASPACE  SCALAR
               }
            }
@@ -119,6 +105,16 @@
         }
 
     The `power` dataset should tabulate the transferred power spectrum as a function of :math:`(z,k)` where :math:`z` is redshift and :math:`k` is wavenumber.
+    The `wavenumber` dataset gives comoving wavenumbers in units of Mpc\ :math:`^{-1}` (not :math:`h` Mpc\ :math:`^{-1}`), and must be
+    positive and strictly increasing. The `redshift` dataset may be given in any order. If the tabulated power spectrum is used
+    without renormalization (i.e. with a :galacticus-class:`powerSpectrumNormalizerIdentity`) the `power` dataset must be in units of
+    Mpc\ :math:`^3`.
+
+    The `parameters` group gives the cosmological parameters (:math:`H_0` in km s\ :math:`^{-1}` Mpc\ :math:`^{-1}`, and the CMB
+    temperature in K) for which the power spectrum was computed. All five attributes are required. A warning is issued if any of them
+    differs from the corresponding parameter of the :galacticus-class:`cosmologyParametersClass` object in use. The
+    `extrapolationWavenumber` and `extrapolationRedshift` attributes give the extrapolation type (one of ``extrapolate``, ``fix``,
+    ``zero``, ``abort``) to use beyond the tabulated range in each dimension.
 
     The tabulated power spectrum is multiplied by a normalization determined by a :galacticus-class:`powerSpectrumNormalizerClass`
     object. If the tabulated power spectrum is already normalized use a :galacticus-class:`powerSpectrumNormalizerIdentity`. If a
@@ -339,6 +335,9 @@ contains
        if (all(shape(power) == [size(redshift),size(wavenumber)])) message=message//' (it appears that the axes of your `power` array may be transposed - they should be [redshift,wavenumber] in the HDF5 dataset)'
        call Error_Report(message//{introspection:location})
     end if
+    if (any(wavenumber <= 0.0d0)) call Error_Report('`wavenumber` values must be positive'//{introspection:location})
+    if (any(wavenumber(2:size(wavenumber)) <= wavenumber(1:size(wavenumber)-1))) &
+         & call Error_Report('`wavenumber` values must be strictly increasing'//{introspection:location})
     ! Construct the tabulated power spectrum and interpolators. Note that the tabulated power must be in order of increasing time, so sort on redshift and index in reverse.
     order=sortIndex(redshift)
     allocate(self%wavenumberLogarithmic(size(wavenumber)               ))
