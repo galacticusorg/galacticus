@@ -127,7 +127,7 @@ def run(label, massMinimum, fileNameTableHII, fileNameTableAGN):
     # line emission.
     accretion = root.find("blackHoleAccretionRate")
     accretion.find("bondiHoyleAccretionEnhancementSpheroid").set("value", "500.0")
-    accretion.find("bondiHoyleAccretionEnhancementHotHalo" ).set("value", "600.0")
+    accretion.find("bondiHoyleAccretionEnhancementCGM"     ).set("value", "600.0")
     accretion.find("bondiHoyleAccretionHotModeOnly"        ).set("value", "false")
     # Set the minimum mass of the HII region mass function.
     massFunction = root.find("hiiRegionMassFunction")

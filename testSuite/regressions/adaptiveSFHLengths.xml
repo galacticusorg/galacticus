@@ -3,7 +3,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="ea6b55717d89e3ac2234e42c78fca7eebcf9e2fc" time="2026-10-30T23:06:36"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <!-- Task and work control -->
   <task value="evolveForests">
@@ -22,7 +22,7 @@
       <dimensionless value="true"/>
     </massDistributionDisk>
   </componentDisk>
-  <componentHotHalo value="standard"/>
+  <componentCGM value="standard"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="standard">
     <efficiencyEnergeticOutflow value="1.0e-2"/>
@@ -212,21 +212,21 @@
   </coldModeInfallRate>
   
   <!-- CGM gas cooling model options -->
-  <hotHaloMassDistribution value="betaProfile"/>
-  <hotHaloTemperatureProfile value="virial"/>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.142588563154576"/>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   <coolingSpecificAngularMomentum value="constantRotation">
     <sourceAngularMomentumSpecificMean value="hotGas"/>
     <sourceNormalizationRotation value="hotGas"/>
   </coolingSpecificAngularMomentum>
-  <hotHaloOutflowReincorporation value="haloDynamicalTime">
+  <circumgalacticMediumOutflowReincorporation value="haloDynamicalTime">
     <multiplier value="7.84401490527569"/>
-  </hotHaloOutflowReincorporation>
-  <hotHaloOutflowStripping value="standard">
+  </circumgalacticMediumOutflowReincorporation>
+  <circumgalacticMediumOutflowStripping value="standard">
      <efficiency value="0.1"/>
-  </hotHaloOutflowStripping>
+  </circumgalacticMediumOutflowStripping>
   <coolingInfallTorque value="fixed">
     <fractionLossAngularMomentum value="0.0871188291891892"/>
   </coolingInfallTorque>
@@ -258,10 +258,10 @@
   <circumgalacticMediumHeating value="AGNFeedback"/>
   <starveSatellites value="false"/>
 
-  <!-- Hot halo ram pressure stripping options --> 
-  <hotHaloRamPressureStripping value="font2008"/>
-  <hotHaloRamPressureForce value="font2008"/>
-  <hotHaloRamPressureTimescale value="ramPressureAcceleration"/>
+  <!-- CGM ram pressure stripping options --> 
+  <circumgalacticMediumRamPressureStripping value="font2008"/>
+  <circumgalacticMediumRamPressureForce     value="font2008"/>
+  <circumgalacticMediumRamPressureTimescale value="acceleration"/>
   <satelliteTidalField value="sphericalSymmetry"/>
   <satelliteTidalStripping value="zentner2005"/>
   
@@ -311,8 +311,8 @@
   </blackHoleCGMHeating>
   <blackHoleAccretionRate value="standard">
     <bondiHoyleAccretionEnhancementSpheroid value="5.0e0"/>
-    <bondiHoyleAccretionEnhancementHotHalo value="6.0e0"/>
-    <bondiHoyleAccretionHotModeOnly value="true"/>
+    <bondiHoyleAccretionEnhancementCGM      value="6.0e0"/>
+    <bondiHoyleAccretionHotModeOnly         value="true"/>
     <bondiHoyleAccretionTemperatureSpheroid value="1.0e2"/>
   </blackHoleAccretionRate>
   

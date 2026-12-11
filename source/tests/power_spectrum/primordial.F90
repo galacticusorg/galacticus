@@ -26,11 +26,18 @@ program Tests_Power_Spectrum_Primordial
   Tests primordial power spectrum calculations.
   !!}
   use :: Display                 , only : displayVerbositySet                     , verbosityLevelStandard
-  use :: Power_Spectra_Primordial, only : powerSpectrumPrimordialPiecewisePowerLaw
+  use :: Numerical_Constants_Math, only : Pi
+  use :: Power_Spectra_Primordial, only : powerSpectrumPrimordialCosmologicalCube , powerSpectrumPrimordialPiecewisePowerLaw, powerSpectrumPrimordialPowerLaw
   use :: Unit_Tests              , only : Assert                                  , Unit_Tests_Begin_Group, Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
-  type            (powerSpectrumPrimordialPiecewisePowerLaw), pointer   :: powerSpectrumPrimordial_
-  double precision                                          , parameter :: tolerance               =1.0d-6
+  type            (powerSpectrumPrimordialPiecewisePowerLaw), pointer                 :: powerSpectrumPrimordial_
+  type            (powerSpectrumPrimordialPowerLaw         ), pointer                 :: powerSpectrumPrimordialPowerLaw_
+  type            (powerSpectrumPrimordialCosmologicalCube ), pointer                 :: powerSpectrumPrimordialCosmologicalCube_
+  double precision                                          , parameter, dimension(4) :: wavenumbersCube                         =[1.2d0,1.5d0,1.6d0,1.7d0]
+  double precision                                          , parameter               :: tolerance                               =1.0d-6                    , stepLogarithmic                =1.0d-4
+  double precision                                          , parameter, dimension(4) :: wavenumbers                             =[0.1d0,3.0d0,5.0d0,20.0d0]
+  double precision                                                     , dimension(4) :: logarithmicDerivative                                              , logarithmicDerivativeNumerical
+  integer                                                                             :: i
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -79,8 +86,70 @@ program Tests_Power_Spectrum_Primordial
        &      [powerSpectrumPrimordial_%power(1.0d0*(1.0d0+tolerance)),powerSpectrumPrimordial_%power(10.0d0*(1.0d0+tolerance))], &
        &      relTol=2.0d0*tolerance                                                                                              &
        &     )
+  ! Test that the logarithmic derivative matches a numerical derivative of the power spectrum when the index runs.
+  do i=1,size(wavenumbers)
+     logarithmicDerivativeNumerical(i)=+(                                                                           &
+          &                              +log(powerSpectrumPrimordial_%power(wavenumbers(i)*exp(+stepLogarithmic))) &
+          &                              -log(powerSpectrumPrimordial_%power(wavenumbers(i)*exp(-stepLogarithmic))) &
+          &                             )                                                                           &
+          &                            /2.0d0                                                                       &
+          &                            /stepLogarithmic
+     logarithmicDerivative         (i)=+powerSpectrumPrimordial_%logarithmicDerivative(wavenumbers(i))
+  end do
+  call Assert(                                &
+       &      'dlnPₚ/dlnk(k) with running'  , &
+       &      logarithmicDerivative         , &
+       &      logarithmicDerivativeNumerical, &
+       &      relTol=1.0d-6                   &
+       &     )
   !![
   <objectDestructor name="powerSpectrumPrimordial_"/>
+  !!]
+  ! Test that the logarithmic derivative of the cosmological cube power spectrum matches a numerical derivative of the power
+  ! spectrum. The cube length is chosen such that the minimum wavenumber is 1, so the test wavenumbers span both the
+  ! 1 < k/k_min < √2 and √2 < k/k_min < √3 regimes.
+  allocate(powerSpectrumPrimordialPowerLaw_        )
+  allocate(powerSpectrumPrimordialCosmologicalCube_)
+  !![
+  <referenceConstruct object="powerSpectrumPrimordialPowerLaw_">
+   <constructor>
+     powerSpectrumPrimordialPowerLaw        (                                                           &amp;
+      &amp;                                  index_                  =1.0d0                           , &amp;
+      &amp;                                  running                 =0.0d0                           , &amp;
+      &amp;                                  runningRunning          =0.0d0                           , &amp;
+      &amp;                                  wavenumberReference     =1.0d0                           , &amp;
+      &amp;                                  runningSmallScalesOnly  =.false.                           &amp;
+      &amp;                                 )
+   </constructor>
+  </referenceConstruct>
+  <referenceConstruct object="powerSpectrumPrimordialCosmologicalCube_">
+   <constructor>
+     powerSpectrumPrimordialCosmologicalCube(                                                           &amp;
+      &amp;                                  lengthCube              =2.0d0*Pi                        , &amp;
+      &amp;                                  wavenumberMinimumFactor =1.0d0                           , &amp;
+      &amp;                                  powerSpectrumPrimordial_=powerSpectrumPrimordialPowerLaw_  &amp;
+      &amp;                                 )
+   </constructor>
+  </referenceConstruct>
+  !!]
+  do i=1,size(wavenumbersCube)
+     logarithmicDerivativeNumerical(i)=+(                                                                                               &
+          &                              +log(powerSpectrumPrimordialCosmologicalCube_%power(wavenumbersCube(i)*exp(+stepLogarithmic))) &
+          &                              -log(powerSpectrumPrimordialCosmologicalCube_%power(wavenumbersCube(i)*exp(-stepLogarithmic))) &
+          &                             )                                                                                               &
+          &                            /2.0d0                                                                                           &
+          &                            /stepLogarithmic
+     logarithmicDerivative         (i)=+powerSpectrumPrimordialCosmologicalCube_%logarithmicDerivative(wavenumbersCube(i))
+  end do
+  call Assert(                                         &
+       &      'dlnPₚ/dlnk(k) for a cosmological cube', &
+       &      logarithmicDerivative                  , &
+       &      logarithmicDerivativeNumerical         , &
+       &      relTol=1.0d-6                            &
+       &     )
+  !![
+  <objectDestructor name="powerSpectrumPrimordialCosmologicalCube_"/>
+  <objectDestructor name="powerSpectrumPrimordialPowerLaw_"        />
   !!]
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()

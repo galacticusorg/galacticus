@@ -23,15 +23,16 @@
   An implementation of a merger tree builder using the algorithm of :cite:t:`cole_hierarchical_2000`.
   !!}
 
-  use :: Cosmological_Density_Field        , only : cosmologicalMassVarianceClass            , criticalOverdensityClass
-  use :: Cosmology_Functions               , only : cosmologyFunctionsClass
-  use :: Merger_Tree_Branching             , only : mergerTreeBranchingProbabilityClass
-  use :: Merger_Trees_Build_Mass_Resolution, only : mergerTreeMassResolutionClass
-  use :: Statistics_Distributions          , only : distributionFunction1DNegativeExponential
-  use :: Merger_Tree_Build_Controllers     , only : mergerTreeBuildControllerClass
-  use :: Merger_Tree_Walkers               , only : mergerTreeWalkerTreeConstruction
-  use :: Numerical_Random_Numbers          , only : randomNumberGeneratorClass
-  use :: Kind_Numbers                      , only : kind_int8
+  use            :: Cosmological_Density_Field        , only : cosmologicalMassVarianceClass            , criticalOverdensityClass
+  use            :: Cosmology_Functions               , only : cosmologyFunctionsClass
+  use            :: Merger_Tree_Branching             , only : mergerTreeBranchingProbabilityClass
+  use            :: Merger_Trees_Build_Mass_Resolution, only : mergerTreeMassResolutionClass
+  use            :: Statistics_Distributions          , only : distributionFunction1DNegativeExponential
+  use            :: Merger_Tree_Build_Controllers     , only : mergerTreeBuildControllerClass
+  use            :: Merger_Tree_Walkers               , only : mergerTreeWalkerTreeConstruction
+  use            :: Numerical_Random_Numbers          , only : randomNumberGeneratorClass
+  use            :: Kind_Numbers                      , only : kind_int8
+  use, intrinsic :: ISO_C_Binding                     , only : c_long
 
   ! Structure used to hold worker copies of objects.
   type :: mergerTreeBuilderCole2000Worker
@@ -78,6 +79,11 @@
       M_3 &amp; = M_1 (1-F) - M_2,
 
    so that the mass fraction :math:`M_2^\prime/M_\mathrm{b}` drawn from the branching distribution function is preserved in the split of the total progenitor mass, :math:`M_1 (1-F)`. This ensures a symmetric treatment of subresolution accretion close to :math:`M_1/2`, and that accretion in earlier timesteps is not removed a second time from the progenitors.
+
+   The random numbers used to build a tree come from a copy of the tree's own random number generator, seeded with a value drawn from
+   that generator. Drawing this seed advances the tree's random number sequence, so draws made from it after the tree is built (e.g.
+   during evolution) are independent of those used to build the tree, and the tree structure follows the per-tree seed set by the
+   :galacticus-class:`mergerTreeSeeds` class.
 
    .. [#] Note that we do not have to concern ourselves in the subsequent timestep with the fact that no branching occurred in the previous timestep because of the memorylessness nature of the negative exponential distribution. That is, the distribution of branching intervals conditioned on the fact that no branching occurred in the previous timestep, is just the same negative exponential distribution.
    </description>
@@ -127,6 +133,8 @@
        <method description="Convert from time to critical overdensity for a node." method="convertCriticalOverdensityNode"/>
        <method description="Check well-ordering in time for a node."               method="checkOrderNode"                />
        <method description="Perform any required actions on branching."            method="onBranch"                      />
+       <method description="Return the next free node index."                      method="nodeIndexNext"                 />
+       <method description="Respond to a timestep limited by the controller."      method="controlTimeMaximum"            />
      </methods>
      !!]
      final     ::                                   cole2000Destructor
@@ -134,10 +142,13 @@
      procedure :: timeEarliestSet                => cole2000TimeEarliestSet
      procedure :: buildBranch                    => cole2000BuildBranch
      procedure :: onBranch                       => cole2000OnBranch
+     procedure :: nodeIndexNext                  => cole2000NodeIndexNext
+     procedure :: controlTimeMaximum             => cole2000ControlTimeMaximum
      procedure :: criticalOverdensityUpdate      => cole2000CriticalOverdensityUpdate
      procedure :: convertTimeNode                => cole2000ConvertTimeNode
      procedure :: convertCriticalOverdensityNode => cole2000ConvertCriticalOverdensityNode
      procedure :: checkOrderNode                 => cole2000CheckOrderNode
+     procedure :: seedBuild                      => cole2000SeedBuild
      procedure :: stateStore                     => cole2000StateStore
      procedure :: stateRestore                   => cole2000StateRestore
   end type mergerTreeBuilderCole2000
@@ -153,6 +164,10 @@
   ! Sub-module scope variables used in tree building: the index of the worker (a set of per-thread objects) used by this thread.
   integer :: numberWorker
   !$omp threadprivate(numberWorker)
+
+  ! The upper limit (exclusive) of the seeds drawn from a tree's random number generator for the build. This matches the range of
+  ! seeds used by the "random" merger tree seeds class, and is within the range of all supported generators.
+  integer(c_long), parameter :: cole2000SeedMaximum=2_c_long**31
 
 contains
 
@@ -333,8 +348,7 @@ contains
     Destructor for the :galacticus-class:`mergerTreeBuilderCole2000` merger tree builder class.
     !!}
     implicit none
-    type   (mergerTreeBuilderCole2000), intent(inout) :: self
-    integer                                           :: i
+    type(mergerTreeBuilderCole2000), intent(inout) :: self
     
     !![
     <objectDestructor name="self%mergerTreeBranchingProbability_"/>
@@ -344,7 +358,20 @@ contains
     <objectDestructor name="self%cosmologicalMassVariance_"      />
     <objectDestructor name="self%mergerTreeBuildController_"     />
     !!]
-    if (self%workersInitialized) then
+    call cole2000WorkersDestroy(self)
+    return
+  end subroutine cole2000Destructor
+
+  subroutine cole2000WorkersDestroy(self)
+    !!{RST
+    Destroy the per-worker copies of objects used in building trees, if any exist, so that they will be created afresh when
+    next needed.
+    !!}
+    implicit none
+    class  (mergerTreeBuilderCole2000), intent(inout) :: self
+    integer                                           :: i
+
+    if (allocated(self%workers)) then
        do i=lbound(self%workers,dim=1),ubound(self%workers,dim=1)
           !![
 	  <objectDestructor name="self%workers(i)%cosmologyFunctions_"          />
@@ -354,9 +381,11 @@ contains
 	  <objectDestructor name="self%workers(i)%branchingIntervalDistribution"/>
           !!]
        end do
+       deallocate(self%workers)
     end if
+    self%workersInitialized=.false.
     return
-  end subroutine cole2000Destructor
+  end subroutine cole2000WorkersDestroy
 
   subroutine cole2000Build(self,tree)
     !!{RST
@@ -436,7 +465,7 @@ contains
     <deepCopyFinalize variables="self%workers(numberWorker)%randomNumberGenerator_"/>
     !!]
     !$omp end critical(mergerTreeBuilderCole2000ParallelDeepCopy)
-    call self%workers(numberWorker)%randomNumberGenerator_%seedSet(seed=tree%index+numberWorker,offset=.true.)
+    call self%workers(numberWorker)%randomNumberGenerator_%seedSet(seed=self%seedBuild(tree)+numberWorker,offset=.false.)
     ! Begin tree build loop.
     treeWalker=mergerTreeWalkerTreeConstruction(tree)
     do while (treeWalker%next(node))
@@ -477,6 +506,26 @@ contains
     !!]
     return
   end subroutine cole2000Build
+
+  function cole2000SeedBuild(self,tree) result(seed)
+    !!{RST
+    Draw, from the tree's own random number generator, the seed for the random number generators used to build ``tree``. Worker
+    :math:`k` uses the seed plus :math:`k`.
+    !!}
+    use :: Error           , only : Error_Report
+    use :: Galacticus_Nodes, only : mergerTree
+    implicit none
+    integer(c_long                   )                :: seed
+    class  (mergerTreeBuilderCole2000), intent(inout) :: self
+    type   (mergerTree               ), intent(inout) :: tree
+    !$GLC attributes unused :: self
+
+    if (tree%randomNumberGenerator_%rangeMaximum()-tree%randomNumberGenerator_%rangeMinimum() < cole2000SeedMaximum) &
+         & call Error_Report('random number generator has insufficient range to produce seeds'//{introspection:location})
+    ! Seeds are strictly positive, as a zero seed has special meaning for some generators.
+    seed=tree%randomNumberGenerator_%sample(cole2000SeedMaximum)+1_c_long
+    return
+  end function cole2000SeedBuild
   
   recursive subroutine cole2000BuildBranch(self,tree,massResolution,nodeTip,treeWalker)
     !!{RST
@@ -589,9 +638,7 @@ contains
                & ) then
              ! Branch should be terminated. If we have any accumulated accretion, terminate the branch with a final node.
              if (accretionFractionCumulative > 0.0d0) then
-                !$omp atomic
-                self%nodeIndex  =  self%nodeIndex+1
-                nodeNew1        => treeNode(self%nodeIndex,nodeCurrent%hostTree)
+                nodeNew1        => treeNode(self%nodeIndexNext(),nodeCurrent%hostTree)
                 basicNew1       => nodeNew1%basic(autoCreate=.true.)
                 ! Compute new mass accounting for sub-resolution accretion.
                 nodeMass1       =  basic_%mass()*(1.0d0-accretionFractionCumulative)
@@ -622,9 +669,7 @@ contains
              ! consider the node to have reached the end of its resolved evolution and so walk to the next node.
              if (accretionFraction < 0.0d0) then
                 ! Terminate the branch with a final node.
-                !$omp atomic
-                self%nodeIndex     =  self%nodeIndex+1
-                nodeNew1           => treeNode      (self%nodeIndex,nodeCurrent%hostTree)
+                nodeNew1           => treeNode      (self%nodeIndexNext(),nodeCurrent%hostTree)
                 basicNew1          => nodeNew1%basic(autoCreate=.true.)
                 ! Create a node at the mass resolution.
                 nodeMass1          =  massResolution
@@ -802,9 +847,7 @@ contains
                 select case (doBranch)
                 case (.true.)
                    ! Branching occurs - create two progenitors.
-                   !$omp atomic
-                   self%nodeIndex  =  self%nodeIndex+1
-                   nodeNew1        => treeNode(self%nodeIndex,nodeCurrent%hostTree)
+                   nodeNew1        => treeNode(self%nodeIndexNext(),nodeCurrent%hostTree)
                    basicNew1       => nodeNew1%basic(autoCreate=.true.)
                    ! Compute mass of one of the new nodes. The mass is drawn for a parent of the current branch mass, and the resulting
                    ! mass fraction is then applied to the total progenitor mass, which accounts for all accretion since the node.
@@ -819,9 +862,7 @@ contains
                    call basicNew1%timeSet(deltaCritical1)
                    ! Create second progenitor if it would be above the mass resolution.
                    if (nodeMass2 > massResolution) then
-                      !$omp atomic
-                      self%nodeIndex  =  self%nodeIndex+1
-                      nodeNew2        => treeNode(self%nodeIndex,nodeCurrent%hostTree)
+                      nodeNew2        => treeNode(self%nodeIndexNext(),nodeCurrent%hostTree)
                       basicNew2       => nodeNew2%basic(autoCreate=.true.)
                       ! Compute the critical overdensity of the second new node.
                       deltaCritical2=self%criticalOverdensityUpdate(deltaCritical_,branchMassCurrent,nodeMass2,nodeNew2)
@@ -856,9 +897,7 @@ contains
                 case (.false.)
                    ! No branching occurs - create one progenitor.
                    if (accretionFractionCumulative >= self%accretionLimit .or. (controlLimited .and. controlInsertNode)) then
-                      !$omp atomic
-                      self%nodeIndex  =  self%nodeIndex+1
-                      nodeNew1        => treeNode(self%nodeIndex,nodeCurrent%hostTree)
+                      nodeNew1        => treeNode(self%nodeIndexNext(),nodeCurrent%hostTree)
                       basicNew1       => nodeNew1%basic(autoCreate=.true.)
                       ! Compute new mass accounting for sub-resolution accretion.
                       nodeMass1       =  basic_%mass()*(1.0d0-accretionFractionCumulative)
@@ -883,7 +922,7 @@ contains
                    end if
                 end select
                 ! If the timestep was limited by the build controller, allow the build controller to respond.
-                if (controlLimited) branchIsDone=branchIsDone .or. .not.self%workers(numberWorker)%mergerTreeBuildController_%controlTimeMaximum(nodeCurrent,branchMassCurrent,branchDeltaCriticalCurrent,self%nodeIndex)
+                if (controlLimited) branchIsDone=branchIsDone .or. .not.self%controlTimeMaximum(nodeCurrent,branchMassCurrent,branchDeltaCriticalCurrent)
              end if
           end if
        end do
@@ -895,6 +934,33 @@ contains
     end do
     return
   end subroutine cole2000BuildBranch
+
+  function cole2000NodeIndexNext(self) result(nodeIndex)
+    !!{RST
+    Increment the node index counter and return the new value, which is the index for a new node.
+    !!}
+    implicit none
+    integer(kind_int8                )                :: nodeIndex
+    class  (mergerTreeBuilderCole2000), intent(inout) :: self
+
+    self%nodeIndex=self%nodeIndex+1
+    nodeIndex     =self%nodeIndex
+    return
+  end function cole2000NodeIndexNext
+
+  logical function cole2000ControlTimeMaximum(self,node,massBranch,criticalOverdensityBranch) result(continueBuild)
+    !!{RST
+    Allow the build controller to respond to a timestep limited by it. The controller may create nodes, and so update the
+    node index counter.
+    !!}
+    implicit none
+    class           (mergerTreeBuilderCole2000), intent(inout)          :: self
+    type            (treeNode                 ), intent(inout), pointer :: node
+    double precision                           , intent(in   )          :: massBranch, criticalOverdensityBranch
+
+    continueBuild=self%workers(numberWorker)%mergerTreeBuildController_%controlTimeMaximum(node,massBranch,criticalOverdensityBranch,self%nodeIndex)
+    return
+  end function cole2000ControlTimeMaximum
 
   recursive subroutine cole2000OnBranch(self,tree,massResolution,node)
     !!{RST
@@ -1109,6 +1175,8 @@ contains
     integer                                           :: boundLower      , boundUpper, &
          &                                               i
 
+    ! Destroy any existing workers - those to be restored (if any) are created afresh below.
+    call cole2000WorkersDestroy(self)
     call self%stateRestore_(stateFile,gslStateFile,stateOperationID)
     if (self%workersInitialized) then
        read (stateFile) boundLower,boundUpper

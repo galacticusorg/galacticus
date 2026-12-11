@@ -1,0 +1,81 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameter file used by tests.galactic_structure_equilibrium.exe for its second set of models, which validate the
+     equilibrium galactic structure solver with the Cole et al. (2000) correction applied to the disk's specific angular
+     momentum, against reference values computed independently by `galacticStructureEquilibrium.py` in galacticusDevTools
+     (physicsReferences), given its Cole et al. (2000) option and a structure solver radius of 2.2 scale lengths.
+
+     It is identical to galacticStructureEquilibrium.xml, whose comments explain each choice, except that:
+
+       * `structureSolverUseCole2000Method` is true;
+       * `radiusStructureSolver` is 2.2 scale lengths. At one scale length (the default) the correction factor k is negative
+         for this (thick) disk, so the specific angular momentum it implies can never vanish. At 2.2 scale lengths k = 0.157,
+         so it does whenever the radius exceeds j^2/(k G M), which is the case the test's second pass probes. The disk's
+         `ratioAngularMomentumSolverRadius` then defaults to 2.2 x I_1/I_2 = 1.1, as the reference calculation assumes.
+       * the contraction's `toleranceRelative` is 1.0e-8 rather than 1.0e-6. Reusing contraction solutions between radii up
+         to 1.0e-6 apart makes the rotation curve jump, intermittently, by ~1e-7, and with the correction the specific
+         angular momentum (which depends on the rotation velocity) jumps with it, so that the solver's convergence measure
+         stalls at ~5e-8, above its tolerance.
+  -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+
+  <!-- Cosmology. Planck 2018 values, matching the reference calculation. -->
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="67.36"  />
+    <OmegaMatter     value="0.3153" />
+    <OmegaDarkEnergy value="0.6847" />
+    <OmegaBaryon     value="0.0493" />
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
+  <cosmologyFunctions value="matterLambda"/>
+
+  <!-- A fixed virial density contrast of 200 relative to the mean matter density; see the note above. -->
+  <virialDensityContrast value="fixed">
+    <densityContrastValue value="200.0"/>
+    <densityType          value="mean" />
+  </virialDensityContrast>
+  <darkMatterHaloScale value="virialDensityContrastDefinition"/>
+
+  <!-- The uncontracted halo, and its contraction in response to the baryons. A and omega are stated explicitly although they
+       are the class defaults, because the reference calculation assumes them. -->
+  <darkMatterProfileDMO value="NFW"/>
+  <darkMatterProfile value="adiabaticGnedin2004">
+    <A                     value="0.80"  />
+    <omega                 value="0.77"  />
+    <radiusFractionalPivot value="1.00"  />
+    <toleranceRelative     value="1.0e-8"/>
+  </darkMatterProfile>
+
+  <!-- The solver under test. -->
+  <galacticStructureSolver value="equilibrium">
+    <includeBaryonGravity  value="true"  />
+    <solutionTolerance     value="1.0e-9"/>
+    <velocityMaximumFactor value="0.0"   />
+  </galacticStructureSolver>
+
+  <!-- Node components. -->
+  <componentBasic             value="standard"/>
+  <componentDarkMatterProfile value="scale"   />
+  <componentBlackHole         value="null"    />
+  <componentCGM value="null"/>
+  <componentSatellite         value="null"    />
+  <componentSpin              value="null"    />
+
+  <componentDisk value="standard">
+    <massDistributionDisk value="exponentialDisk">
+      <dimensionless value="true"/>
+    </massDistributionDisk>
+    <structureSolverUseCole2000Method value="true"/>
+    <radiusStructureSolver            value="2.2" />
+  </componentDisk>
+
+  <componentSpheroid value="standard">
+    <massDistributionSpheroid value="hernquist">
+      <dimensionless value="true"/>
+    </massDistributionSpheroid>
+  </componentSpheroid>
+
+  <circumgalacticMediumMassDistribution value="null"/>
+  <mergerRemnantSize       value="null"/>
+</parameters>

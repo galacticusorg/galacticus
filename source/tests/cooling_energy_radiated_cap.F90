@@ -18,7 +18,7 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a program which tests the limit on the energy radiated by the hot halo in the :cite:t:`benson_galaxy_2010-1` cooling model.
+Contains a program which tests the limit on the energy radiated by the CGM in the :cite:t:`benson_galaxy_2010-1` cooling model.
 !!}
 
 !+    Contributions to this file made by: Andrew Benson, Claude.
@@ -26,18 +26,18 @@ Contains a program which tests the limit on the energy radiated by the hot halo 
 program Test_Cooling_Energy_Radiated_Cap
   !!{RST
   Tests the limit applied by the :galacticus-class:`nodeOperatorCoolingEnergyRadiated` node operator to the energy radiated by the
-  hot halo, :math:`\mathcal{E}`, in the :cite:t:`benson_galaxy_2010-1` cooling model. The time available for cooling (from
+  CGM, :math:`\mathcal{E}`, in the :cite:t:`benson_galaxy_2010-1` cooling model. The time available for cooling (from
   :galacticus-class:`coolingTimeAvailableBensonBower2010`) is :math:`\mathcal{E}/\dot{\mathcal{E}}`, and the limit is such that this
-  can not exceed the cooling time of the hot halo gas at the outer radius of the hot halo.
+  can not exceed the cooling time of the CGM gas at the outer radius of the CGM.
 
   For a set of halos, each given a hot atmosphere containing one tenth of its mass with an outer radius equal to the virial
   radius, the radiated energy is first set to a value far in excess of the limit, and the operator's post-step limiter
   applied. The test checks that the limiter reports that it changed the node state (requiring the ODE solver to recompute
   derivatives), and that the resulting time available for cooling equals the cooling time at the outer radius, evaluated directly
-  from the :galacticus-class:`coolingTime` class using the density and temperature of the hot halo at that radius. The radiated
+  from the :galacticus-class:`coolingTime` class using the density and temperature of the CGM at that radius. The radiated
   energy is then set to half of its limited value, and the test checks that the limiter leaves it, and the node state, unchanged.
 
-  Since the limited time available for cooling equals the cooling time at the outer radius, the entire hot halo is able to cool,
+  Since the limited time available for cooling equals the cooling time at the outer radius, the entire CGM is able to cool,
   so the test also checks that the :galacticus-class:`coolingRadiusSimple` and :galacticus-class:`coolingRadiusBetaProfile`
   cooling radii equal the outer radius in the limited state, and that their growth rates are zero. This includes halos with
   almost no hot gas at high redshift, in which Compton cooling off the cosmic microwave background dominates, so that the cooling
@@ -60,9 +60,9 @@ program Test_Cooling_Energy_Radiated_Cap
   use :: Error                        , only : Error_Handler_Register
   use :: Events_Hooks                 , only : eventsHooksInitialize
   use :: Functions_Global_Utilities   , only : Functions_Global_Set
-  use :: Galactic_Structure_Options   , only : componentTypeHotHalo                   , massTypeGaseous
+  use :: Galactic_Structure_Options   , only : componentTypeCGMHot                    , massTypeGaseous
   use :: Galacticus_Nodes             , only : nodeClassHierarchyInitialize           , nodeComponentBasic               , &
-       &                                       nodeComponentHotHalo                   , treeNode
+       &                                       nodeComponentCGM                       , treeNode
   use :: IO_HDF5                      , only : ioHDF5AccessInitialize
   use :: ISO_Varying_String           , only : assignment(=)                          , varying_string
   use :: Input_Parameters             , only : inputParameters
@@ -87,7 +87,7 @@ program Test_Cooling_Energy_Radiated_Cap
   type            (radiationFieldCosmicMicrowaveBackground), pointer               :: radiation
   type            (treeNode                               ), pointer               :: node
   class           (nodeComponentBasic                     ), pointer               :: basic
-  class           (nodeComponentHotHalo                   ), pointer               :: hotHalo
+  class           (nodeComponentCGM                       ), pointer               :: CGM
   type            (coordinateSpherical                    )                        :: coordinates
   type            (varying_string                         )                        :: parameterFile
   type            (inputParameters                        )                        :: parameters
@@ -137,46 +137,46 @@ program Test_Cooling_Energy_Radiated_Cap
   <objectBuilder class="nodeOperator"         name="nodeOperator_"         source="parameters"/>
   <objectBuilder class="coolingTimeAvailable" name="coolingTimeAvailable_" source="parameters"/>
   <objectBuilder class="coolingRadius"        name="coolingRadius_"        source="parameters"/>
-  <addMetaProperty component="hotHalo" name="energyRadiatedBensonBower2010" id="energyRadiatedID" isEvolvable="yes"/>
+  <addMetaProperty component="CGM" name="energyRadiatedBensonBower2010" id="energyRadiatedID" isEvolvable="yes"/>
   !!]
   allocate(radiation)
   !![
   <referenceConstruct object="radiation" constructor="radiationFieldCosmicMicrowaveBackground(cosmologyFunctions_)"/>
   !!]
-  ! The hot halo mass distribution is a β-profile with β=2/3, as the coolingRadiusBetaProfile class assumes.
+  ! The CGM mass distribution is a β-profile with β=2/3, as the coolingRadiusBetaProfile class assumes.
   allocate(coolingRadiusBetaProfile_)
   !![
   <referenceConstruct object="coolingRadiusBetaProfile_" constructor="coolingRadiusBetaProfile(cosmologyFunctions_,coolingTimeAvailable_,coolingTime_)"/>
   !!]
   ! Build a halo with a hot atmosphere at each test mass and redshift.
   do i=1,countCases
-     time    =  cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(redshift(i)))
-     node    => treeNode                      (                                                            )
-     basic   => node               %basic     (autoCreate=.true.                                           )
-     hotHalo => node               %hotHalo   (autoCreate=.true.                                           )
+     time  =  cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(redshift(i)))
+     node  => treeNode                      (                                                            )
+     basic => node               %basic     (autoCreate=.true.                                           )
+     CGM   => node               %CGM       (autoCreate=.true.                                           )
      call basic  %massSet            (                massHalo(i)   )
      call basic  %timeSet            (                time          )
      call basic  %timeLastIsolatedSet(                time          )
      radiusOuter=darkMatterHaloScale_%radiusVirial(node)
-     call hotHalo%massSet            (massHotFraction(i)*massHalo(i))
-     call hotHalo%outerRadiusSet     (                radiusOuter   )
-     call hotHalo%abundancesSet      (                zeroAbundances)
-     ! Find the cooling time of the hot halo gas at the outer radius directly.
+     call CGM    %massSet            (massHotFraction(i)*massHalo(i))
+     call CGM    %outerRadiusSet     (                radiusOuter   )
+     call CGM    %abundancesSet      (                zeroAbundances)
+     ! Find the cooling time of the CGM gas at the outer radius directly.
      coordinates             =  [radiusOuter,0.0d0,0.0d0]
-     massDistribution_       => node                   %massDistribution      (componentTypeHotHalo,massTypeGaseous)
-     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                    )
-     density                 =  massDistribution_      %density               (coordinates                         )
-     temperature             =  kinematicsDistribution_%temperature           (coordinates                         )
+     massDistribution_       => node                   %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+     kinematicsDistribution_ => massDistribution_      %kinematicsDistribution(                                   )
+     density                 =  massDistribution_      %density               (coordinates                        )
+     temperature             =  kinematicsDistribution_%temperature           (coordinates                        )
      !![
      <objectDestructor name="massDistribution_"      />
      <objectDestructor name="kinematicsDistribution_"/>
      !!]
-     abundancesGas=hotHalo%abundances()
-     call abundancesGas%massToMassFraction(hotHalo%mass())
+     abundancesGas=CGM%abundances()
+     call abundancesGas%massToMassFraction(CGM%mass())
      call radiation%timeSet(time)
      timeCoolingOuter(i)=coolingTime_%time(node,temperature,density,abundancesGas,densityChemicals,radiation)
      ! Set a radiated energy far in excess of the limit, and apply the limiter.
-     call hotHalo%floatRank0MetaPropertySet(energyRadiatedID,energyRadiatedExcessive)
+     call CGM%floatRank0MetaPropertySet(energyRadiatedID,energyRadiatedExcessive)
      status=GSL_Success
      call nodeOperator_%differentialEvolutionPostStep(node,status)
      limitedStateChanged    (i)=status == GSL_Failure
@@ -187,12 +187,12 @@ program Test_Cooling_Energy_Radiated_Cap
      radiusGrowthRateBetaLimited(i)=coolingRadiusBetaProfile_%radiusGrowthRate(node)
      radiusOuterCase            (i)=radiusOuter
      ! Set a radiated energy below the limit, and apply the limiter.
-     energyRadiatedHalf     (i)=0.5d0*hotHalo%floatRank0MetaPropertyGet(energyRadiatedID)
-     call hotHalo%floatRank0MetaPropertySet(energyRadiatedID,energyRadiatedHalf(i))
+     energyRadiatedHalf     (i)=0.5d0*CGM%floatRank0MetaPropertyGet(energyRadiatedID)
+     call CGM%floatRank0MetaPropertySet(energyRadiatedID,energyRadiatedHalf(i))
      status=GSL_Success
      call nodeOperator_%differentialEvolutionPostStep(node,status)
      unlimitedStateChanged  (i)=status /= GSL_Success
-     energyRadiatedUnlimited(i)=hotHalo%floatRank0MetaPropertyGet(energyRadiatedID)
+     energyRadiatedUnlimited(i)=CGM%floatRank0MetaPropertyGet(energyRadiatedID)
      call node%destroy()
      deallocate(node)
   end do

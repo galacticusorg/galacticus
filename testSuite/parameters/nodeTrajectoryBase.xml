@@ -3,7 +3,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <!-- Component selection -->
   <componentBasic value="standard"/>
@@ -15,7 +15,7 @@
       <dimensionless value="true"/>
     </massDistributionDisk>
   </componentDisk>
-  <componentHotHalo value="standard"/>
+  <componentCGM value="standard"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="null">
     <toleranceAbsoluteMass value="1.0e-6"/>
@@ -68,8 +68,8 @@
   <!-- Halo accretion options -->
   <accretionHalo value="zero"/>
 
-  <!-- Hot halo model options -->
-  <hotHaloMassDistribution value="betaProfile"/>
+  <!-- CGM model options -->
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
 
   <!-- Galactic structure options -->
   <galacticStructureSolver value="fixed"/>

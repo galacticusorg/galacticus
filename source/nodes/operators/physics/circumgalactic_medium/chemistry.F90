@@ -262,7 +262,7 @@ contains
     !!{RST
     Evolve :term:`CGM` chemistry.
     !!}
-    use :: Galacticus_Nodes             , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes             , only : nodeComponentCGM
     use :: Chemical_Abundances_Structure, only : chemicalAbundances 
     use :: Numerical_Constants_Atomic   , only : atomicMassUnit
     use :: Numerical_Constants_Physical , only : electronMass
@@ -270,8 +270,8 @@ contains
     class           (nodeOperatorCGMChemistry), intent(inout) :: self
     type            (treeNode                ), intent(inout) :: node
     double precision                          , intent(in   ) :: time
-    class           (nodeComponentHotHalo    ), pointer       :: hotHalo
-    type            (chemicalAbundances      ), save          :: chemicalMasses
+    class           (nodeComponentCGM      )  , pointer       :: CGM
+    type            (chemicalAbundances    )  , save          :: chemicalMasses
     !$omp threadprivate(chemicalMasses)
     double precision                                          :: timescaleCollisionalIonization, timescaleRadiativeRecombination, &
          &                                                       timescalePhotoionization      , fractionAtomicHydrogen         , &
@@ -301,14 +301,14 @@ contains
             &                           +           rateCollisionalIonization                           &
             &                           +           rateRadiativeRecombination                          &
             &                          )
-       hotHalo                    =>   node          %hotHalo  (                              )
-       chemicalMasses             =    hotHalo       %chemicals(                              )
+       CGM                        =>   node          %CGM      (                              )
+       chemicalMasses             =    CGM           %chemicals(                              )
        massHydrogen               =   +chemicalMasses%abundance(self%atomicHydrogenIndex      ) &
             &                         +chemicalMasses%abundance(self%atomicHydrogenCationIndex)
-       call chemicalMasses%abundanceSet(self%atomicHydrogenIndex      ,        +fractionAtomicHydrogen *massHydrogen                            )
-       call chemicalMasses%abundanceSet(self%atomicHydrogenCationIndex,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen                            )
-       call chemicalMasses%abundanceSet(self%electronIndex            ,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen*electronMass/atomicMassUnit)
-       call hotHalo%chemicalsSet(chemicalMasses)
+       call chemicalMasses%abundanceSet(self%atomicHydrogenIndex      ,        +fractionAtomicHydrogen *massHydrogen                              )
+       call chemicalMasses%abundanceSet(self%atomicHydrogenCationIndex,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen                              )
+       call chemicalMasses%abundanceSet(self%electronIndex            ,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen  *electronMass/atomicMassUnit)
+       call CGM           %chemicalsSet(                                                                chemicalMasses                            )
     end if
     return
   end subroutine cgmChemistryDifferentialEvolutionSolveAnalytics
@@ -318,27 +318,27 @@ contains
     Perform differential evolution.
     !!}
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances 
-    use :: Galacticus_Nodes                 , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes                 , only : nodeComponentCGM
     use :: Numerical_Constants_Astronomical , only : gigaYear             , megaParsec
     use :: Numerical_Constants_Prefixes     , only : centi
     use :: Numerical_Constants_Math         , only : Pi
     use :: Mass_Distributions               , only : massDistributionClass
-    use :: Galactic_Structure_Options       , only : componentTypeHotHalo , massTypeGaseous
+    use :: Galactic_Structure_Options       , only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (nodeOperatorCGMChemistry), intent(inout), target    :: self
     type            (treeNode                ), intent(inout), target    :: node
     logical                                   , intent(inout)            :: interrupt
     procedure       (interruptTask           ), intent(inout), pointer   :: functionInterrupt
     integer                                   , intent(in   )            :: propertyType
-    class           (nodeComponentHotHalo    )               , pointer   :: hotHalo
+    class           (nodeComponentCGM        )               , pointer   :: CGM
     class           (massDistributionClass   )               , pointer   :: massDistribution_
-    double precision                                         , parameter :: massHotHaloTiny        =1.0d-6
+    double precision                                         , parameter :: massCGMHotTiny         =1.0d-6
     type            (chemicalAbundances      ), save                     :: chemicalDensitiesRates        , chemicalMassesRates, &
          &                                                                  chemicalDensities
     !$omp threadprivate(chemicalDensities,chemicalDensitiesRates,chemicalMassesRates)
     double precision                                                     :: temperature                   , lengthColumn       , &
          &                                                                  massToDensityConversion       , radiusOuter        , &
-         &                                                                  factorBoostColumn             , massHotHalo        , &
+         &                                                                  factorBoostColumn             , massCGMHot         , &
          &                                                                  factorClumping
 
     ! Return instantly if no chemicals are tracked.
@@ -347,28 +347,28 @@ contains
     call self%computeState(node,temperature,chemicalDensities,massToDensityConversion)
     ! Return if unphysical.
     if (massToDensityConversion <= 0.0d0) return
-    ! Get the hot halo component.
-    hotHalo => node%hotHalo()
+    ! Get the CGM component.
+    CGM => node%CGM()
     ! Compute the column length through the halo (in cm).
-    massHotHalo=hotHalo%mass()
-    if (massHotHalo > massHotHaloTiny) then
-       massDistribution_ =>  node             %massDistribution     (componentTypeHotHalo,massTypeGaseous)
-       radiusOuter       =  +hotHalo          %outerRadius          (                                    )
-       factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter                   ) &
-            &               *4.0d0                                                                         &
-            &               *Pi                                                                            &
-            &               *radiusOuter  **2                                                              &
-            &               /3.0d0                                                                         &
-            &               /massHotHalo
-       lengthColumn      =  +radiusOuter                                                                   &
-            &               *megaParsec                                                                    &
+    massCGMHot=CGM%mass()
+    if (massCGMHot > massCGMHotTiny) then
+       massDistribution_ =>  node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
+       radiusOuter       =  +CGM              %outerRadius     (                                   )
+       factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter) &
+            &               *4.0d0                                                      &
+            &               *Pi                                                         &
+            &               *radiusOuter  **2                                           &
+            &               /3.0d0                                                      &
+            &               /massCGMHot
+       lengthColumn      =  +radiusOuter                                                &
+            &               *megaParsec                                                 &
             &               /centi
-       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter                   ) &
-            &               *4.0d0                                                                         &
-            &               /3.0d0                                                                         &
-            &               *Pi                                                                            &
-            &               *radiusOuter**3                                                                &
-            &               /massHotHalo**2
+       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
+            &               *4.0d0                                                      &
+            &               /3.0d0                                                      &
+            &               *Pi                                                         &
+            &               *radiusOuter**3                                             &
+            &               /massCGMHot**2
        !![
        <objectDestructor name="massDistribution_"/>
        !!]          
@@ -391,7 +391,7 @@ contains
        call chemicalMassesRates%abundanceSet(self%electronIndex            ,0.0d0)
     end if
     ! Adjust rates appropriately.
-    call hotHalo%chemicalsRate(chemicalMassesRates,interrupt,functionInterrupt)
+    call CGM%chemicalsRate(chemicalMassesRates,interrupt,functionInterrupt)
     return
   end subroutine cgmChemistryDifferentialEvolution
 
@@ -401,46 +401,46 @@ contains
     !!}
     use :: Chemical_Abundances_Structure    , only : chemicalAbundances 
     use :: Chemical_Reaction_Rates_Utilities, only : Chemicals_Mass_To_Density_Conversion
-    use :: Galacticus_Nodes                 , only : nodeComponentBasic                   , nodeComponentHotHalo
+    use :: Galacticus_Nodes                 , only : nodeComponentBasic                  , nodeComponentCGM
     implicit none
     class           (nodeOperatorCGMChemistry), intent(inout)           :: self
     type            (treeNode                ), intent(inout)           :: node
     double precision                          , intent(  out)           :: temperature
     type            (chemicalAbundances      ), intent(inout)           :: chemicalDensities
     double precision                          , intent(  out), optional :: massToDensityConversion
-    class           (nodeComponentBasic      ), pointer                 :: basic
-    class           (nodeComponentHotHalo    ), pointer                 :: hotHalo
-    type            (chemicalAbundances      ), save                    :: chemicalMasses
+    class           (nodeComponentBasic    )  , pointer                 :: basic
+    class           (nodeComponentCGM      )  , pointer                 :: CGM
+    type            (chemicalAbundances    )  , save                    :: chemicalMasses
     double precision                                                    :: massToDensityConversion_, massChemicals, &
          &          radiusOuter
     !$omp threadprivate(chemicalMasses)
 
     ! Get required components.
-    basic   => node%basic  ()
-    hotHalo => node%hotHalo()
+    basic => node%basic()
+    CGM   => node%CGM  ()
     ! Get the temperature of the CGM.
     temperature=self%darkMatterHaloScale_%temperatureVirial(node)
     ! Set the radiation background.
     call self%radiation_%timeSet(basic%time())
     ! Get the masses of chemicals.
-    chemicalMasses=hotHalo%chemicals()
+    chemicalMasses=CGM%chemicals()
     ! Truncate masses to zero to avoid unphysical behavior.
     call chemicalMasses%enforcePositive()
     massChemicals=chemicalMasses%sumOver()
-    if     (                                                                        &
-         &             massChemicals >         0.0d0                                &
-         &  .and.                                                                   &
-         &             massChemicals >         hotHalo%mass()                       &
-         &  .and.                                                                   &
-         &   -exponent(massChemicals)+exponent(hotHalo%mass()) < maxExponent(0.0d0) &
-         & ) call chemicalMasses%scale(                                             &
-         &                             +hotHalo%mass          ()                    &
-         &                             /        massChemicals                       &
+    if     (                                                                    &
+         &             massChemicals >         0.0d0                            &
+         &  .and.                                                               &
+         &             massChemicals >         CGM%mass()                       &
+         &  .and.                                                               &
+         &   -exponent(massChemicals)+exponent(CGM%mass()) < maxExponent(0.0d0) &
+         & ) call chemicalMasses%scale(                                         &
+         &                             +CGM%mass          ()                    &
+         &                             /    massChemicals                       &
          &                            )
     ! Scale all chemical masses by their mass in atomic mass units to get a number density.
     call chemicalMasses%massToNumber(chemicalDensities)
     ! Compute factor converting mass of chemicals in (M☉/mᵤ) to number density in cm⁻³.
-    radiusOuter=hotHalo%outerRadius()
+    radiusOuter=CGM%outerRadius()
     if (radiusOuter > 0.0d0) then
        massToDensityConversion_=Chemicals_Mass_To_Density_Conversion(radiusOuter)
     else

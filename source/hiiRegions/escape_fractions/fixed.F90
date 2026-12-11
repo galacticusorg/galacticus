@@ -26,7 +26,9 @@
   !![
   <hiiRegionEscapeFraction name="hiiRegionEscapeFractionFixed" docformat="rst">
    <description>
-   Computes the escape fraction of hydrogen ionizing photons from HII regions. A fixed escape fraction of :math:`f_\mathrm{esc}`\ ``[escapeFraction]`` is assumed for HII regions with ages less than :math:`\tau_\mathrm{limit}=`\ ``{ageLimit}``.
+   Computes the escape fraction of light (a covering fraction, applying at all wavelengths---see
+   :galacticus-class:`hiiRegionEscapeFractionClass`) from HII regions. A fixed escape fraction of :math:`f_\mathrm{esc}`\
+   ``[escapeFraction]`` is assumed for HII regions with ages less than :math:`\tau_\mathrm{limit}=`\ ``{ageLimit}``.
    </description>
   </hiiRegionEscapeFraction>
   !!]
@@ -64,7 +66,7 @@ contains
       <name>escapeFraction</name>
       <defaultValue>0.006d0</defaultValue>
       <description>
-      Escape fraction of ionizing photons from young HII regions.
+      Escape fraction of light (including ionizing photons) from young HII regions.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -72,7 +74,7 @@ contains
       <name>ageLimit</name>
       <defaultValue>0.03d0</defaultValue>
       <description>
-      The age beyond which all ionizing photons are assumed to escape from HII regions.
+      The age beyond which all light (including ionizing photons) is assumed to escape from HII regions.
       </description>
       <source>parameters</source>
     </inputParameter>

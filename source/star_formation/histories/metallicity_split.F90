@@ -41,13 +41,12 @@ Implements a star formation histories class which records star formation split b
      A star formation histories class which records star formation split by metallicity.
      !!}
      private
-     class           (outputTimesClass), pointer                   :: outputTimes_            => null()
+     class           (outputTimesClass), pointer                   :: outputTimes_       => null()
      integer                                                       :: countMetallicities
-     double precision                                              :: timeStep                         , timeStepFine          , &
-          &                                                           timeFine                         , metallicityMaximum    , &
-          &                                                           metallicityMinimum               , massScaleAbsolute
-     double precision                  , allocatable, dimension(:) :: metallicityTable                 , metallicityBoundaries_
-     logical                                                       :: metallicityTableWritten
+     double precision                                              :: timeStep                    , timeStepFine          , &
+          &                                                           timeFine                    , metallicityMaximum    , &
+          &                                                           metallicityMinimum          , massScaleAbsolute
+     double precision                  , allocatable, dimension(:) :: metallicityTable            , metallicityBoundaries_
    contains
      !![
      <methods docformat="rst">
@@ -76,7 +75,7 @@ Implements a star formation histories class which records star formation split b
   ! Type used to store timestep range information.
   type metallicitySplitTimeStepRange
      private
-     integer                                                  :: count
+     integer                                                  :: count     =  0
      double precision                                         :: timeBegin          , timeEnd
      type            (metallicitySplitTimeStepRange), pointer :: next      => null()
   end type metallicitySplitTimeStepRange
@@ -251,7 +250,6 @@ contains
        end select
        self%metallicityBoundaries_=self%metallicityTable(1:countMetallicities)
     end if
-    self%metallicityTableWritten=.false.
     return
   end function metallicitySplitConstructorInternal
 
@@ -403,13 +401,13 @@ contains
     type            (history                             ), intent(inout)                         :: historyStarFormation
     double precision                                      , intent(in   )                         :: timeBegin           , timeEnd
     double precision                                      , intent(in   ), dimension(:), optional :: timesCurrent
-    type            (metallicitySplitTimeStepRange       ), pointer                               :: timeStepFirst       , timeStepNext , &
+    type            (metallicitySplitTimeStepRange       ), pointer                               :: timeStepFirst       , timeStepNext    , &
          &                                                                                           timeStepNow
-    integer                                                                                       :: countTimeCoarse     , countTimeFine, &
+    integer                                                                                       :: countTimeCoarse     , countTimeFine   , &
          &                                                                                           countTime
-    logical                                                                                       :: timeStepFirstFound
-    double precision                                                                              :: timeCoarseBegin     , timeCoarseEnd, &
-         &                                                                                           timeFineBegin       , timeNext     , &
+    logical                                                                                       :: timeStepFirstFound  , rangeCoarseShort
+    double precision                                                                              :: timeCoarseBegin     , timeCoarseEnd   , &
+         &                                                                                           timeFineBegin       , timeNext        , &
          &                                                                                           timeNow
 
     ! Exit with a null history if it would contain no time.
@@ -452,11 +450,13 @@ contains
           timeCoarseEnd  =timeNext
        end if
        ! Determine the number of coarse time bins required for this history.
-       if (timeCoarseEnd > timeCoarseBegin) then
-          countTimeCoarse=max(int((timeCoarseEnd-timeCoarseBegin)/self%timeStep)+1,2)
-       else if (countTimeFine == 0) then
-          countTimeCoarse=2
-          timeCoarseBegin=(timeCoarseEnd-timeNow)/3.0d0+timeNow
+       rangeCoarseShort=.false.
+       if      (timeCoarseEnd >  timeCoarseBegin) then
+          countTimeCoarse =max(int((timeCoarseEnd-timeCoarseBegin)/self%timeStep)+1,2)
+       else if (countTimeFine == 0              ) then
+          countTimeCoarse =2
+          timeCoarseBegin =(timeCoarseEnd-timeNow)/3.0d0+timeNow
+          rangeCoarseShort=.true.
        else
           countTimeCoarse=0
        end if
@@ -467,7 +467,31 @@ contains
        else
           allocate(timeStepFirst)
           timeStepNow => timeStepFirst
-          if (countTimeCoarse > 0) then
+          if (present(timesCurrent) .and. (countTimeCoarse == 0 .or. rangeCoarseShort)) then
+             ! When extending an existing history the first new time replaces the final existing time (see below), so it must
+             ! equal that time. Otherwise the end of the last existing bin would move - giving a zero-width bin, a bin which
+             ! does not span the times of the stars it contains, or non-monotonic times. The regular coarse range (below)
+             ! begins at that time automatically. For a fine-only or short coarse range, begin instead with a single time
+             ! equal to the final existing time, followed by the range unchanged.
+             timeStepNow%count    =  1
+             timeStepNow%timeBegin=  timeNow
+             timeStepNow%timeEnd  =  timeNow
+             allocate(timeStepNow%next)
+             timeStepNow          => timeStepNow%next
+             countTime            =  countTime+1
+             ! If a fine-only range itself begins at the final existing time, drop that duplicate time. Otherwise, add one
+             ! further fine time before it if that falls after the final existing time (as the regular coarse branch does), so
+             ! that the whole "timeFine" interval before the output has fine bins.
+             if (countTimeCoarse == 0) then
+                if      (timeFineBegin                   <= timeNow+1.0d-6*self%timeStepFine) then
+                   countTimeFine=countTimeFine-1
+                   timeFineBegin=timeFineBegin+self%timeStepFine
+                else if (timeFineBegin-self%timeStepFine >  timeNow+1.0d-6*self%timeStepFine) then
+                   countTimeFine=countTimeFine+1
+                   timeFineBegin=timeFineBegin-self%timeStepFine
+                end if
+             end if
+          else if (countTimeCoarse > 0) then
              countTimeCoarse=countTimeCoarse+1
              timeCoarseBegin=max(timeCoarseBegin-self%timeStep    ,0.0d0)
           else
@@ -555,10 +579,10 @@ contains
     type (history                             ), intent(in   ) :: starFormationHistory, rangeHistory
     !$GLC attributes unused :: self
 
-    if (.not.starFormationHistory%exists())                                             &
-         & call Error_Report(                                                           &
-         &                   'no star formation history has been created in spheroid'// &
-         &                   {introspection:location}                                   &
+    if (.not.starFormationHistory%exists())                                 &
+         & call Error_Report(                                               &
+         &                   'no star formation history has been created'// &
+         &                   {introspection:location}                       &
          &                  )
    rangeIsSufficient= rangeHistory%time(                      1) >= starFormationHistory%time(                              1) &
         &            .and.                                                                                                     &

@@ -7,7 +7,7 @@
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="558c6b5ed4f3a73544637613c7e5130b9126b2af" time="2026-11-28T08:00:00"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <!-- Cosmology. -->
   <cosmologyParameters value="simple">
@@ -33,10 +33,10 @@
   <componentSatellite         value="standard"/>
   <componentBlackHole         value="null"    />
   <componentDisk              value="null"    />
-  <componentHotHalo           value="null"    />
+  <componentCGM value="null"/>
   <componentSpheroid          value="null"    />
   <componentSpin              value="null"    />
-  <hotHaloMassDistribution    value="null"    />
+  <circumgalacticMediumMassDistribution value="null"/>
   <mergerRemnantSize          value="null"    />
 
   <!-- The tree. -->

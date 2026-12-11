@@ -20,13 +20,13 @@
 !+    Contributions to this file made by: Claude.
 
   !!{RST
-  Implements a morphological fraction output analysis class for comparison with the :cite:t:`moffett_galaxy_2016` GAMA measurements.
+  Implements a morphological fraction output analysis class for comparison with the :cite:t:`moffett_galaxy_2016_1` GAMA measurements.
   !!}
 
   !![
   <outputAnalysis name="outputAnalysisMorphologicalFractionGAMAMoffett2016" docformat="rst">
    <description>
-   Computes the early-type morphological fraction as a function of stellar mass for comparison with the :term:`GAMA` :cite:t:`moffett_galaxy_2016` survey, classifying galaxies by spheroid-to-total ratio threshold (``ratioEarlyType``) with stellar mass and classification error polynomial coefficients.
+   Computes the early-type morphological fraction as a function of stellar mass for comparison with the :term:`GAMA` survey measurements of :cite:t:`moffett_galaxy_2016_1`: the fraction, by number, of galaxies which are spheroid-dominated (visually classified as ``E`` or ``S0-Sa``; their Fig. 5). Model galaxies are classified as early-type if their spheroid-to-total stellar mass ratio exceeds ``[ratioEarlyType]`` (smoothed by ``[ratioEarlyTypeError]``), with systematic and random errors in stellar mass described by polynomial coefficients.
    </description>
   </outputAnalysis>
   !!]

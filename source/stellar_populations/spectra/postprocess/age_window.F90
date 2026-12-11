@@ -96,15 +96,15 @@ contains
     return
   end function ageWindowConstructorInternal
 
-  double precision function ageWindowMultiplier(self,wavelength,age,redshift)
+  double precision function ageWindowMultiplier(self,wavelength,age,metallicity,redshift)
     !!{RST
     Perform a ageWindow postprocessing on a spectrum.
     !!}
     implicit none
     class           (stellarPopulationSpectraPostprocessorAgeWindow), intent(inout) :: self
-    double precision                                                , intent(in   ) :: age       , redshift, &
-         &                                                                             wavelength
-    !$GLC attributes unused :: redshift, wavelength
+    double precision                                                , intent(in   ) :: age       , redshift   , &
+         &                                                                             wavelength, metallicity
+    !$GLC attributes unused :: redshift, wavelength, metallicity
 
     if     (                        &
          &   age >= self%ageMinimum &

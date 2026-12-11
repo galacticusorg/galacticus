@@ -381,6 +381,52 @@
     <xs:anyAttribute processContents="lax"/>
    </xs:complexType>
   </xs:element>
+  <xs:element name="circumgalacticMediumColdModeCoreRadius">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="virialFraction"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumColdModeMassDistribution">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="betaProfile"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumCoreRadius">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="growing"/>
+          <xs:enumeration value="virialFraction"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
   <xs:element name="circumgalacticMediumHeating">
    <xs:complexType mixed="true">
     <xs:sequence>
@@ -392,6 +438,140 @@
           <xs:enumeration value="AGNFeedback"/>
           <xs:enumeration value="summation"/>
           <xs:enumeration value="zero"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumMassDistribution">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="betaProfile"/>
+          <xs:enumeration value="enzoHydrostatic"/>
+          <xs:enumeration value="null"/>
+          <xs:enumeration value="patejLoeb2015"/>
+          <xs:enumeration value="ricotti2000"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumOutflowReincorporation">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="haloDynamicalTime"/>
+          <xs:enumeration value="henriques2013"/>
+          <xs:enumeration value="velocityMaximum"/>
+          <xs:enumeration value="zero"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumOutflowStripping">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="standard"/>
+          <xs:enumeration value="zero"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumRamPressureForce">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="font2008"/>
+          <xs:enumeration value="orbitalPosition"/>
+          <xs:enumeration value="zero"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumRamPressureHistory">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="accumulated"/>
+          <xs:enumeration value="virialOrbit"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumRamPressureStripping">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="font2008"/>
+          <xs:enumeration value="virialRadius"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumRamPressureTimescale">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="acceleration"/>
+          <xs:enumeration value="haloDynamicalTime"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="circumgalacticMediumTemperatureProfile">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="enzoHydrostatic"/>
+          <xs:enumeration value="virial"/>
          </xs:restriction>
         </xs:simpleType>
        </xs:attribute>
@@ -1598,186 +1778,6 @@
     <xs:anyAttribute processContents="lax"/>
    </xs:complexType>
   </xs:element>
-  <xs:element name="hotHaloColdModeCoreRadii">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="virialFraction"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloColdModeMassDistribution">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="betaProfile"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloMassDistribution">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="betaProfile"/>
-          <xs:enumeration value="enzoHydrostatic"/>
-          <xs:enumeration value="null"/>
-          <xs:enumeration value="patejLoeb2015"/>
-          <xs:enumeration value="ricotti2000"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloMassDistributionCoreRadius">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="growing"/>
-          <xs:enumeration value="virialFraction"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloOutflowReincorporation">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="haloDynamicalTime"/>
-          <xs:enumeration value="henriques2013"/>
-          <xs:enumeration value="velocityMaximumScaling"/>
-          <xs:enumeration value="zero"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloOutflowStripping">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="standard"/>
-          <xs:enumeration value="zero"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloRamPressureForce">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="font2008"/>
-          <xs:enumeration value="orbitalPosition"/>
-          <xs:enumeration value="zero"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloRamPressureHistory">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="accumulated"/>
-          <xs:enumeration value="virialOrbit"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloRamPressureStripping">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="font2008"/>
-          <xs:enumeration value="virialRadius"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloRamPressureTimescale">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="haloDynamicalTime"/>
-          <xs:enumeration value="ramPressureAcceleration"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
-  <xs:element name="hotHaloTemperatureProfile">
-   <xs:complexType mixed="true">
-    <xs:sequence>
-     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
-    </xs:sequence>
-       <xs:attribute name="value" use="optional">
-        <xs:simpleType>
-         <xs:restriction base="xs:string">
-          <xs:enumeration value="enzoHydrostatic"/>
-          <xs:enumeration value="virial"/>
-         </xs:restriction>
-        </xs:simpleType>
-       </xs:attribute>
-    <xs:anyAttribute processContents="lax"/>
-   </xs:complexType>
-  </xs:element>
   <xs:element name="initialMassFunction">
    <xs:complexType mixed="true">
     <xs:sequence>
@@ -2761,6 +2761,7 @@
           <xs:enumeration value="SED"/>
           <xs:enumeration value="SEDAGN"/>
           <xs:enumeration value="SEDDustEmission"/>
+          <xs:enumeration value="SEDNebular"/>
           <xs:enumeration value="SIDMParametric"/>
           <xs:enumeration value="adiabaticRatioOrbitalDisk"/>
           <xs:enumeration value="agesStellarMassWeighted"/>
@@ -3080,6 +3081,7 @@
           <xs:enumeration value="randomError"/>
           <xs:enumeration value="randomErrorALFLF"/>
           <xs:enumeration value="randomErrorFixed"/>
+          <xs:enumeration value="randomErrorIMF"/>
           <xs:enumeration value="randomErrorNbodyConcentration"/>
           <xs:enumeration value="randomErrorNbodyMass"/>
           <xs:enumeration value="randomErrorPolynomial"/>
@@ -3116,6 +3118,7 @@
         <xs:simpleType>
          <xs:restriction base="xs:string">
           <xs:enumeration value="HIMass"/>
+          <xs:enumeration value="IMFConversion"/>
           <xs:enumeration value="antiLog10"/>
           <xs:enumeration value="boolean"/>
           <xs:enumeration value="cosmologyAngularDistance"/>
@@ -3131,6 +3134,7 @@
           <xs:enumeration value="minMax"/>
           <xs:enumeration value="multiply"/>
           <xs:enumeration value="normal"/>
+          <xs:enumeration value="redshiftFromTime"/>
           <xs:enumeration value="sequence"/>
           <xs:enumeration value="square"/>
           <xs:enumeration value="systematicPolynomial"/>
@@ -4504,13 +4508,13 @@
        <xs:attribute name="value" use="optional">
         <xs:simpleType>
          <xs:restriction base="xs:string">
+          <xs:enumeration value="CGMCold"/>
+          <xs:enumeration value="CGMHot"/>
           <xs:enumeration value="all"/>
           <xs:enumeration value="blackHole"/>
-          <xs:enumeration value="coldHalo"/>
           <xs:enumeration value="darkHalo"/>
           <xs:enumeration value="darkMatterOnly"/>
           <xs:enumeration value="disk"/>
-          <xs:enumeration value="hotHalo"/>
           <xs:enumeration value="none"/>
           <xs:enumeration value="nuclearStarCluster"/>
           <xs:enumeration value="spheroid"/>
@@ -5255,6 +5259,23 @@
          <xs:restriction base="xs:string">
           <xs:enumeration value="orbital"/>
           <xs:enumeration value="position"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
+  <xs:element name="quantity">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="mass"/>
+          <xs:enumeration value="specificStarFormationRate"/>
+          <xs:enumeration value="starFormationRate"/>
          </xs:restriction>
         </xs:simpleType>
        </xs:attribute>

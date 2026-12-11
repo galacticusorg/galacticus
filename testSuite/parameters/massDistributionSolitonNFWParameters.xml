@@ -1,0 +1,45 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameters for the soliton-NFW mass distribution unit test (tests.mass_distributions.soliton_NFW_parameters.exe). -->
+<parameters>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+  <formatVersion>2</formatVersion>
+
+  <!-- A soliton-NFW mass distribution, with no dimensionless parameter (so that its default is used), and a non-default
+       tolerance for the potential. -->
+  <solitonNFW>
+    <massDistribution value="solitonNFW">
+      <radiusScale                value="1.0e-2"/>
+      <densityNormalizationNFW    value="1.0e15"/>
+      <radiusCore                 value="1.0e-4"/>
+      <radiusSoliton              value="3.0e-4"/>
+      <densitySolitonCentral      value="1.0e18"/>
+      <toleranceRelativePotential value="1.0e-4"/>
+    </massDistribution>
+  </solitonNFW>
+
+  <!-- The same soliton-NFW mass distribution, with its scale radius specified by virial radius and concentration. -->
+  <solitonNFWVirial>
+    <massDistribution value="solitonNFW">
+      <radiusVirial               value="1.0e-1"/>
+      <concentration              value="1.0e+1"/>
+      <densityNormalizationNFW    value="1.0e15"/>
+      <radiusCore                 value="1.0e-4"/>
+      <radiusSoliton              value="3.0e-4"/>
+      <densitySolitonCentral      value="1.0e18"/>
+      <toleranceRelativePotential value="1.0e-4"/>
+    </massDistribution>
+  </solitonNFWVirial>
+
+  <!-- A heated soliton-NFW mass distribution, with no dimensionless parameter (so that its default is used). -->
+  <solitonNFWHeated>
+    <massDistribution value="solitonNFWHeated">
+      <radiusCore            value="1.0e-4"/>
+      <radiusSoliton         value="3.0e-4"/>
+      <densitySolitonCentral value="1.0e18"/>
+      <massDistribution value="NFW">
+        <scaleLength          value="1.0e-2"/>
+        <densityNormalization value="1.0e15"/>
+      </massDistribution>
+    </massDistribution>
+  </solitonNFWHeated>
+</parameters>

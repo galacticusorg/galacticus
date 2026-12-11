@@ -22,7 +22,7 @@ tests = [
         "outputFileName": "testSuite/outputs/reproducibility/cooling.hdf5",
         "assertions": [
             {
-                "name":              "hot halo mass",
+                "name":              "CGM mass",
                 # Updated when the cosmology function tabulations were pinned to an absolute lattice (#1317). That moved the
                 # abscissae of the expansion factor tabulation, and placed the initial condition of the ordinary differential
                 # equation it solves at a fixed, earlier epoch at which the analytic approximation used for that condition is
@@ -39,14 +39,14 @@ tests = [
                 #
                 # Updated again when the helium mass fraction was allowed to increase with metallicity (#1496). Previously
                 # `Abundances_Helium_Mass_Fraction` clamped its result from above at the primordial value, so helium never
-                # tracked metallicity at all. The hot halo in this model sits at 1.005 times the Solar metallicity, where the
+                # tracked metallicity at all. The CGM in this model sits at 1.005 times the Solar metallicity, where the
                 # helium mass fraction consequently rises from 0.2486 to 0.2741. The `simple` cooling time is proportional to the
                 # total particle number density at fixed hydrogen density - that is, to the reciprocal of the hydrogen number
                 # fraction - which rises by 0.84%, so the gas cools more slowly, the cooling radius is smaller, and more mass
                 # remains hot. Measured here, this value moved by 425 parts per million. Reverting that one change reproduces the
                 # previous value bit for bit, so it is the sole cause of the shift.
                 "output":            1,
-                "property":          "hotHaloMass",
+                "property":          "CGMMass",
                 "values":            np.array([8.001306768315475e10]),
                 "toleranceRelative": 4.0e-6,
             }

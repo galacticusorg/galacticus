@@ -344,7 +344,9 @@ contains
        call outputAnalysisPropertyOperator_%prepend(outputAnalysisPropertyOperatorLog10_            )
        call outputAnalysisPropertyOperator_%prepend(outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc_)
        call outputAnalysisPropertyOperator_%prepend(outputAnalysisPropertyOperatorHIMass_           )
-       outputAnalysisPropertyOperatorSequence_ => outputAnalysisPropertyOperator_
+       !![
+       <referenceAcquire target="outputAnalysisPropertyOperatorSequence_" source="outputAnalysisPropertyOperator_"/>
+       !!]
     class default
        ! Existing operator is some other type - combine with our operators into a sequence operator.
        allocate(propertyOperatorSequence               )

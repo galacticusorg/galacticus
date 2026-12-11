@@ -18,7 +18,7 @@
 
   <parameters>
     <formatVersion>2</formatVersion>
-    <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+    <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
     <accretionHalo value="bertschinger">
       <redshiftReionization value="10.5"/>
       <velocitySuppressionReionization value="47.370163695687651"/>
@@ -83,12 +83,12 @@
       <lambda0 value="4.3245512787675661E-002"/>
     </haloSpinDistribution>
     <hdf5CompressionLevel value="-1"/>
-    <hotHaloOutflowReincorporation value="velocityMaximumScaling">
+    <circumgalacticMediumOutflowReincorporation value="velocityMaximum">
       <redshiftExponent value="-0.17671288265659479e+0"/>
       <timeScale value="+0.73801252050383448e+0"/>
       <timescaleMinimum value="+1.09539447829157790e-2"/>
       <velocityExponent value="+0.29779289184659419e+0"/>
-    </hotHaloOutflowReincorporation>
+    </circumgalacticMediumOutflowReincorporation>
     <stellarPopulation value="standard">
       <recycledFraction value="0.46"/>
       <metalYield value="0.0"/>
@@ -201,9 +201,9 @@
       <toleranceAbsoluteMass value="1.0e-6"/>
       <scaleAbsoluteMass value="1.0e6"/>
     </componentDisk>
-    <componentHotHalo value="verySimpleDelayed">
+    <componentCGM value="verySimpleDelayed">
       <scaleRelativeMass value="1.0"/>
-    </componentHotHalo>
+    </componentCGM>
     <componentSatellite value="mergeTime"/>
     <componentSpheroid value="null"/>
     <componentSpin value="scalar"/>

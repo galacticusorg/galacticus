@@ -230,6 +230,7 @@ contains
          &                                                                                   radiusScalePrevious2nd       , rangeExpandFactor
     integer                                                                               :: iterationCount               , i                      , &
          &                                                                                   status
+    logical                                                                               :: formationBeforeBranch
 
     ! For halos with no progenitors, simply keep the fall-back result. Otherwise, perform our calculation
     if (self%requireBranchHistory() .and. .not.associated(node%firstChild)) then
@@ -326,18 +327,27 @@ contains
                 timeFormationLatest=max(timeFormationLatest,timeFormationEarliest)
              end if
           end if
-          ! Test if the formation time is before the earliest time in the branch.
-          if (self%requireBranchHistory() .and. self%formationTimeRoot(timeBranchEarliest) > 0.0d0) then
+          ! Test if the formation time is before the earliest time in the branch. This test is made only if the branch history is
+          ! required, as the earliest time in the branch is not otherwise known. (A separate test is used as Fortran does not
+          ! guarantee short-circuit evaluation of the ".and." operator.)
+          formationBeforeBranch=.false.
+          if (self%requireBranchHistory()) formationBeforeBranch=self%formationTimeRoot(timeBranchEarliest) > 0.0d0
+          if (formationBeforeBranch) then
              ! The characteristic halo mass is never resolved in this branch - fall though to an alternative concentration calculation.
              radiusScale        =+self%darkMatterProfileScaleRadius_%radius(node)
              ! Force convergence by setting the previous scale radius to that which we just set - since we're choosing a (possibly
              ! random) concentration from a distribution we no longer need to iterate to find a solution.
              radiusScalePrevious=+radiusScale
+             ! No formation time was found.
+             timeFormation      =-huge(0.0d0)
           else if (self%formationTimeRoot(basic%time()) < 0.0d0) then
              ! The characteristic mass exceeds that at the present time. This is possible in early iterations if the progenitor
              ! halo was assigned a very large scale radius (usually from the fall-through method). Fall through to the alternative
              ! concentration calculation, but do not force convergence.
              radiusScale        =+self%darkMatterProfileScaleRadius_%radius(node)
+             ! No formation time was found - mark it as such so that the next iteration searches the full range of formation times,
+             ! rather than beginning from a formation time found on some earlier iteration.
+             timeFormation      =-huge(0.0d0)
           else
              ! Find the time at which the mass in progenitors equals this characteristic halo mass.
              if (iterationCount > 2) then
