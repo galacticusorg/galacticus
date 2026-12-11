@@ -50,8 +50,7 @@ program Test_Merger_Mass_Movements_Baugh2005
   use :: Input_Parameters                , only : inputParameters
   use :: Node_Components                 , only : Node_Components_Initialize      , Node_Components_Thread_Initialize  , Node_Components_Thread_Uninitialize   , Node_Components_Uninitialize
   use :: Satellite_Merging_Mass_Movements, only : destinationMergerSpheroid       , destinationMergerUnmoved           , enumerationDestinationMergerType      , mergerMassMovementsBaugh2005, &
-       &                                          destinationMergerDisk                                                                                                , &
-       &                                          baugh2005BurstCriterionMassRatio, baugh2005BurstCriterionBulgeToTotal, enumerationBaugh2005BurstCriterionType
+       &                                          baugh2005BurstCriterionMassRatio, baugh2005BurstCriterionBulgeToTotal, enumerationBaugh2005BurstCriterionType, destinationMergerDisk
   use :: Unit_Tests                      , only : Assert                          , Unit_Tests_Begin_Group             , Unit_Tests_End_Group                  , Unit_Tests_Finish
   implicit none
   type   (varying_string                        )                 :: parameterFile
@@ -152,15 +151,15 @@ contains
     of the satellite's gas under the default parameters of the :galacticus-class:`mergerMassMovementsBaugh2005` class.
     !!}
     implicit none
-    type (enumerationDestinationMergerType)                :: destinationGasSatellite
-    type (mergerMassMovementsBaugh2005    )                :: mergerMassMovements_
-    type (treeNode                        ), pointer       :: nodeHost                 , nodeSatellite
-    class(nodeComponentBasic              ), pointer       :: basic
-    class(nodeComponentDisk               ), pointer       :: diskHost
-    class(nodeComponentSpheroid           ), pointer       :: spheroidHost             , spheroidSatellite
-    type (enumerationDestinationMergerType)                :: destinationStarsSatellite, destinationGasHost, &
-         &                                                    destinationStarsHost
-    logical                                                :: mergerIsMajor
+    type (enumerationDestinationMergerType)          :: destinationGasSatellite
+    type (mergerMassMovementsBaugh2005    )          :: mergerMassMovements_
+    type (treeNode                        ), pointer :: nodeHost                 , nodeSatellite
+    class(nodeComponentBasic              ), pointer :: basic
+    class(nodeComponentDisk               ), pointer :: diskHost
+    class(nodeComponentSpheroid           ), pointer :: spheroidHost             , spheroidSatellite
+    type (enumerationDestinationMergerType)          :: destinationStarsSatellite, destinationGasHost, &
+         &                                              destinationStarsHost
+    logical                                          :: mergerIsMajor
 
     mergerMassMovements_      =  mergerMassMovementsBaugh2005(parametersDefault)
     nodeHost                  => treeNode                    (                 )
@@ -181,7 +180,7 @@ contains
     call spheroidSatellite%massStellarSet(1.0d9 )
     call spheroidSatellite%radiusSet     (5.0d-4)
     call mergerMassMovements_%get(nodeSatellite,destinationGasSatellite,destinationStarsSatellite,destinationGasHost,destinationStarsHost,mergerIsMajor)
-    call Assert('default parameters: merger is minor',mergerIsMajor                                ,.false.)
+    call Assert('default parameters: merger is minor',mergerIsMajor                                 ,.false.)
     call Assert('default parameters: no burst'       ,destinationGasHost == destinationMergerUnmoved,.true. )
     call nodeSatellite%destroy()
     call nodeHost     %destroy()

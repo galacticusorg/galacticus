@@ -54,7 +54,7 @@ program Test_Merger_Remnant_Size_Covington2008
   use :: Events_Hooks                           , only : eventsHooksInitialize
   use :: Functions_Global_Utilities             , only : Functions_Global_Set
   use :: Galacticus_Nodes                       , only : nodeClassHierarchyInitialize      , nodeComponentBasic               , nodeComponentSpheroid              , treeNode
-  use :: ISO_Varying_String                     , only : assignment(=)                     , varying_string                     , var_str
+  use :: ISO_Varying_String                     , only : assignment(=)                     , varying_string                   , var_str
   use :: Input_Parameters                       , only : inputParameters
   use :: Node_Components                        , only : Node_Components_Initialize        , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
   use :: Satellite_Merging_Mass_Movements       , only : destinationMergerSpheroid         , mergerMassMovementsSimple
@@ -70,14 +70,14 @@ program Test_Merger_Remnant_Size_Covington2008
   type            (mergerProgenitorPropertiesStandard)            :: mergerProgenitorProperties_
   ! Radiative efficiency, and progenitor properties: spheroid stellar and gas masses [M☉] of the host, the stellar mass of the
   ! satellites in the major and minor mergers, the gas fraction of all progenitor spheroids, and spheroid scale radii [Mpc].
-  double precision                                    , parameter :: efficiencyRadiative        =2.75d0        , massStellarHost     =1.0d10, &
-       &                                                             massSatelliteMajor         =0.5d10        , massSatelliteMinor  =1.0d07, &
-       &                                                             fractionGas                =0.2d0         , radiusHost          =1.0d-3, &
+  double precision                                    , parameter :: efficiencyRadiative        =2.75d0        , massStellarHost          =1.0d10, &
+       &                                                             massSatelliteMajor         =0.5d10        , massSatelliteMinor       =1.0d07, &
+       &                                                             fractionGas                =0.2d0         , radiusHost               =1.0d-3, &
        &                                                             radiusSatellite            =5.0d-4
   ! The half mass radius of a Hernquist profile in units of its scale radius.
   double precision                                    , parameter :: radiusHalfMassHernquist    =2.4142135624d0
-  double precision                                                :: radiusDissipative                         , radiusNonDissipative, &
-       &                                                             massHost                                  , massSatellite       , &
+  double precision                                                :: radiusDissipative                         , radiusNonDissipative            , &
+       &                                                             massHost                                  , massSatellite                   , &
        &                                                             radiusExpected
 
   ! Set verbosity level.
@@ -162,10 +162,10 @@ contains
     implicit none
     type            (mergerRemnantSizeCovington2008), intent(inout) :: mergerRemnantSize_
     double precision                                , intent(in   ) :: massSatellite
-    type            (treeNode                      ), pointer       :: nodeHost           , nodeSatellite
+    type            (treeNode                      ), pointer       :: nodeHost          , nodeSatellite
     class           (nodeComponentBasic            ), pointer       :: basic
-    class           (nodeComponentSpheroid         ), pointer       :: spheroidHost       , spheroidSatellite
-    double precision                                                :: velocityCircular   , angularMomentumSpecific
+    class           (nodeComponentSpheroid         ), pointer       :: spheroidHost      , spheroidSatellite
+    double precision                                                :: velocityCircular  , angularMomentumSpecific
 
     nodeHost                  => treeNode              (                 )
     nodeSatellite             => treeNode              (                 )
@@ -174,15 +174,15 @@ contains
     spheroidHost              => nodeHost     %spheroid(autoCreate=.true.)
     spheroidSatellite         => nodeSatellite%spheroid(autoCreate=.true.)
     nodeSatellite%mergeTarget => nodeHost
-    call spheroidHost     %massStellarSet    (massStellarHost                                )
-    call spheroidHost     %massGasSet        (massStellarHost*fractionGas/(1.0d0-fractionGas))
-    call spheroidHost     %radiusSet         (radiusHost                                     )
-    call spheroidHost     %angularMomentumSet(0.0d0                                          )
-    call spheroidSatellite%massStellarSet    (massSatellite                                  )
-    call spheroidSatellite%massGasSet        (massSatellite  *fractionGas/(1.0d0-fractionGas))
-    call spheroidSatellite%radiusSet         (radiusSatellite                                )
-    call spheroidSatellite%angularMomentumSet(0.0d0                                          )
-    call mergerRemnantSize_%get(nodeSatellite,remnantRadius,velocityCircular,angularMomentumSpecific)
+    call spheroidHost      %massStellarSet    (massStellarHost                                                     )
+    call spheroidHost      %massGasSet        (massStellarHost*fractionGas/(1.0d0-fractionGas)                     )
+    call spheroidHost      %radiusSet         (radiusHost                                                          )
+    call spheroidHost      %angularMomentumSet(0.0d0                                                               )
+    call spheroidSatellite %massStellarSet    (massSatellite                                                       )
+    call spheroidSatellite %massGasSet        (massSatellite  *fractionGas/(1.0d0-fractionGas)                     )
+    call spheroidSatellite %radiusSet         (radiusSatellite                                                     )
+    call spheroidSatellite %angularMomentumSet(0.0d0                                                               )
+    call mergerRemnantSize_%get               (nodeSatellite,remnantRadius,velocityCircular,angularMomentumSpecific)
     call nodeSatellite%destroy()
     call nodeHost     %destroy()
     deallocate(nodeSatellite)
