@@ -23,8 +23,8 @@
   A transferred primordial power spectrum class which reads the power spectrum from file and interpolates in it.
   !!}
   
-  use :: Cosmology_Functions    , only : cosmologyFunctions , cosmologyFunctionsClass
-  use :: Cosmology_Parameters   , only : cosmologyParameters, cosmologyParametersClass
+  use :: Cosmology_Functions    , only : cosmologyFunctions              , cosmologyFunctionsClass
+  use :: Cosmology_Parameters   , only : cosmologyParameters             , cosmologyParametersClass
   use :: Numerical_Interpolation, only : interpolator
   use :: Table_Labels           , only : enumerationExtrapolationTypeType
   
@@ -140,24 +140,24 @@
      Implements a file transferred primordial power spectrum.
      !!}
      private
-     class           (cosmologyParametersClass), pointer                     :: cosmologyParameters_     => null()
-     class           (cosmologyFunctionsClass ), pointer                     :: cosmologyFunctions_      => null()
+     class           (cosmologyParametersClass        ), pointer                     :: cosmologyParameters_     => null()
+     class           (cosmologyFunctionsClass         ), pointer                     :: cosmologyFunctions_      => null()
      ! The normalizer is held as an unlimited polymorphic object, and operated on through global functions, to avoid a circular
      ! module dependency (see Power_Spectrum_Normalizer_Utilities).
-     class           (*                       ), pointer                     :: powerSpectrumNormalizer_ => null()
-     double precision                                                        :: normalization_
-     type            (varying_string          )                              :: fileName
-     double precision                          , allocatable, dimension(:  ) :: timeLogarithmic                   , wavenumberLogarithmic
-     double precision                          , allocatable, dimension(:,:) :: powerLogarithmic
-     type            (interpolator            )                              :: interpolatorWavenumber            , interpolatorTime
-     type            (enumerationExtrapolationTypeType)                      :: extrapolateWavenumber             , extrapolateRedshift
+     class           (*                               ), pointer                     :: powerSpectrumNormalizer_ => null()
+     double precision                                                                :: normalization_
+     type            (varying_string                  )                              :: fileName
+     double precision                                  , allocatable, dimension(:  ) :: timeLogarithmic                   , wavenumberLogarithmic
+     double precision                                  , allocatable, dimension(:,:) :: powerLogarithmic
+     type            (interpolator                    )                              :: interpolatorWavenumber            , interpolatorTime
+     type            (enumerationExtrapolationTypeType)                              :: extrapolateWavenumber             , extrapolateRedshift
    contains
      !![
      <methods docformat="rst">
-       <method description="Read the named power spectrum file."                                                                     method="readFile"         />
-       <method description="Return the unnormalized transferred primordial power spectrum at the given ``wavenumber`` and ``time``." method="powerUnnormalized"/>
-       <method description="Return the normalization of the power spectrum, computing it if necessary."                              method="normalization"    />
-       <method description="Return true if the given (logarithmic) wavenumber and time lie outside the tabulated range in a dimension whose extrapolation type is ``zero``." method="isTruncated"/>
+       <method description="Read the named power spectrum file."                                                                                                             method="readFile"         />
+       <method description="Return the unnormalized transferred primordial power spectrum at the given ``wavenumber`` and ``time``."                                         method="powerUnnormalized"/>
+       <method description="Return the normalization of the power spectrum, computing it if necessary."                                                                      method="normalization"    />
+       <method description="Return true if the given (logarithmic) wavenumber and time lie outside the tabulated range in a dimension whose extrapolation type is ``zero``." method="isTruncated"      />
      </methods>
      !!]
      final     ::                                fileDestructor
@@ -265,15 +265,15 @@ contains
     !!}
     use, intrinsic :: ISO_C_Binding          , only : c_size_t
     use            :: Cosmology_Parameters   , only : cosmologyParametersSimple
-    use            :: Display                , only : displayMessage                  , displayMagenta                    , displayGreen                , displayReset
+    use            :: Display                , only : displayMessage                    , displayMagenta                    , displayGreen                , displayReset
     use            :: File_Utilities         , only : File_Exists
     use            :: Error                  , only : Error_Report
     use            :: HDF5_Access            , only : hdf5Access
-    use            :: IO_HDF5                , only : hdf5File                        , hdf5Group
+    use            :: IO_HDF5                , only : hdf5File                          , hdf5Group
     use            :: Numerical_Comparison   , only : Values_Differ
     use            :: Numerical_Interpolation, only : GSL_Interp_cSpline
     use            :: Table_Labels           , only : enumerationExtrapolationTypeEncode, extrapolationTypeExtrapolate
-    use            :: ISO_Varying_String     , only : var_str                         , operator(//)
+    use            :: ISO_Varying_String     , only : var_str                           , operator(//)
     use            :: Sorting                , only : sortIndex
     use            :: String_Handling        , only : operator(//)
     implicit none
@@ -283,8 +283,8 @@ contains
     double precision                                        , dimension(:  ), allocatable :: wavenumber             , redshift
     double precision                                        , dimension(:,:), allocatable :: power
     integer         (c_size_t                              ), dimension(:  ), allocatable :: order
-    double precision                                                                      :: HubbleConstant         , OmegaBaryon        , &
-         &                                                                                   OmegaMatter            , OmegaDarkEnergy    , &
+    double precision                                                                      :: HubbleConstant         , OmegaBaryon    , &
+         &                                                                                   OmegaMatter            , OmegaDarkEnergy, &
          &                                                                                   temperatureCMB
     integer                                                                               :: versionNumber          , i
     type            (hdf5File                              )                              :: fileObject
@@ -356,9 +356,9 @@ contains
     ! Warn about potential problems extrapolating power to large wavenumber, i.e. if, at any tabulated time, the power increases
     ! between the two largest tabulated wavenumbers.
     if     (                                                                                                                                                                                                                                           &
-         &       self%extrapolateWavenumber                   ==      extrapolationTypeExtrapolate                                                                                                                                                     &
+         &       self%extrapolateWavenumber                     ==      extrapolationTypeExtrapolate                                                                                                                                                   &
          &  .and.                                                                                                                                                                                                                                      &
-         &   any(self%powerLogarithmic     (size(wavenumber),:) >  self%powerLogarithmic          (size(wavenumber)-1,:))                                                                                                                              &
+         &   any(self%powerLogarithmic     (size(wavenumber),:) >  self%powerLogarithmic            (size(wavenumber)-1,:))                                                                                                                            &
          & ) call Warn(                                                                                                                                                                                                                                &
          &             displayMagenta()// "WARNING:"//displayReset()//" You have requested extrapolation of the power spectrum in wavenumber, but your power spectrum is increasing with wavenumber at the largest wavenumbers tabulated."//char(10)// &
          &                               "         "                //" This can lead to excessive power when extrapolated to very large wavenumbers."                                                                                    //char(10)// &
@@ -468,14 +468,14 @@ contains
     ! be zero.
     fileLogarithmicDerivative=0.0d0
     if (self%isTruncated(log(wavenumber),log(time))) return
-    if     (                                                                                    &
-         &   self%extrapolateWavenumber == extrapolationTypeFix                                 &
-         &  .and.                                                                               &
-         &   (                                                                                  &
-         &     log(wavenumber) < self%wavenumberLogarithmic(                                 1) &
-         &    .or.                                                                              &
-         &     log(wavenumber) > self%wavenumberLogarithmic(size(self%wavenumberLogarithmic))   &
-         &   )                                                                                  &
+    if     (                                                                                  &
+         &   self%extrapolateWavenumber == extrapolationTypeFix                               &
+         &  .and.                                                                             &
+         &   (                                                                                &
+         &     log(wavenumber) < self%wavenumberLogarithmic(                               1) &
+         &    .or.                                                                            &
+         &     log(wavenumber) > self%wavenumberLogarithmic(size(self%wavenumberLogarithmic)) &
+         &   )                                                                                &
          & ) return
     call self%interpolatorWavenumber%linearFactors(log(wavenumber),iWavenumber,hWavenumber) 
     call self%interpolatorTime      %linearFactors(log(time      ),iTime      ,hTime      )
@@ -504,24 +504,24 @@ contains
     class           (powerSpectrumPrimordialTransferredFile), intent(inout) :: self
     double precision                                        , intent(in   ) :: wavenumberLogarithmic, timeLogarithmic
 
-    fileIsTruncated=  (                                                                                          &
-         &              self%extrapolateWavenumber == extrapolationTypeZero                                      &
-         &             .and.                                                                                     &
-         &              (                                                                                        &
-         &                wavenumberLogarithmic < self%wavenumberLogarithmic(                                 1) &
-         &               .or.                                                                                    &
-         &                wavenumberLogarithmic > self%wavenumberLogarithmic(size(self%wavenumberLogarithmic))   &
-         &              )                                                                                        &
-         &            )                                                                                          &
-         &           .or.                                                                                        &
-         &            (                                                                                          &
-         &              self%extrapolateRedshift   == extrapolationTypeZero                                      &
-         &             .and.                                                                                     &
-         &              (                                                                                        &
-         &                timeLogarithmic       < self%timeLogarithmic      (                                 1) &
-         &               .or.                                                                                    &
-         &                timeLogarithmic       > self%timeLogarithmic      (size(self%timeLogarithmic      ))   &
-         &              )                                                                                        &
+    fileIsTruncated=  (                                                                                        &
+         &              self%extrapolateWavenumber == extrapolationTypeZero                                    &
+         &             .and.                                                                                   &
+         &              (                                                                                      &
+         &                wavenumberLogarithmic < self%wavenumberLogarithmic(                               1) &
+         &               .or.                                                                                  &
+         &                wavenumberLogarithmic > self%wavenumberLogarithmic(size(self%wavenumberLogarithmic)) &
+         &              )                                                                                      &
+         &            )                                                                                        &
+         &           .or.                                                                                      &
+         &            (                                                                                        &
+         &              self%extrapolateRedshift   == extrapolationTypeZero                                    &
+         &             .and.                                                                                   &
+         &              (                                                                                      &
+         &                timeLogarithmic       < self%timeLogarithmic      (                               1) &
+         &               .or.                                                                                  &
+         &                timeLogarithmic       > self%timeLogarithmic      (size(self%timeLogarithmic      )) &
+         &              )                                                                                      &
          &            )
     return
   end function fileIsTruncated

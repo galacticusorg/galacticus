@@ -38,7 +38,13 @@
 
       n_\mathrm{eff,i}(k) = n_\mathrm{s,i} + {1\over 2}{\d n \over \d \ln k}_i \ln \left( {k \over k_\mathrm{ref,i}} \right) + {1\over 6}{\d^2 n \over \d \ln k^2}_i \left[ \ln \left( {k \over k_\mathrm{ref,i}} \right) \right]^2,
 
-   where :math:`n_\mathrm{s,i}=`\ ``[index]`` is the power spectrum index at wavenumber :math:`k_\mathrm{ref,i}=`\ ``[wavenumberReference]``, :math:`\d n / \d \ln k_i=`\ ``[running]``, and :math:`\d^2 n / \d \ln k^2_i=`\ ``[runningRunning]`` describes the running of this index with wavenumber. The subscript "i", which runs from :math:`1` to :math:`N` refers to each interval of the piecewise power-law. Note that :math:`k_\mathrm{ref,i}` is defined only for :math:`i\ge 2`. For the first (:math:`i=1`) interval, the wavenumber ranges from :math:`0` to :math:`k_\mathrm{ref,2}`, and :math:`k_\mathrm{ref,2}` is also its reference wavenumber (i.e. :math:`k_\mathrm{ref,1} \equiv k_\mathrm{ref,2}`). The reference wavenumbers must be positive and strictly increasing.
+   where :math:`n_\mathrm{s,i}=`\ ``[index]`` is the power spectrum index at wavenumber :math:`k_\mathrm{ref,i}=`\
+   ``[wavenumberReference]``, :math:`\d n / \d \ln k_i=`\ ``[running]``, and :math:`\d^2 n / \d \ln k^2_i=`\ ``[runningRunning]``
+   describes the running of this index with wavenumber. The subscript "i", which runs from :math:`1` to :math:`N` refers to each
+   interval of the piecewise power-law. Note that :math:`k_\mathrm{ref,i}` is defined only for :math:`i\ge 2`. For the first
+   (:math:`i=1`) interval, the wavenumber ranges from :math:`0` to :math:`k_\mathrm{ref,2}`, and :math:`k_\mathrm{ref,2}` is also
+   its reference wavenumber (i.e. :math:`k_\mathrm{ref,1} \equiv k_\mathrm{ref,2}`). The reference wavenumbers must be positive
+   and strictly increasing.
 
    The amplitudes, :math:`A_i`, are chosen to make the power spectrum continuous.
    </description>
@@ -140,9 +146,10 @@ contains
       <source>parameters</source>
       <defaultValue>[1.0d0]</defaultValue>
       <description>
-      The reference wavenumbers, :math:`k_\mathrm{ref,i}` (for :math:`i=2,\ldots,N`) in units of Mpc\ :math:`^{-1}`, at which each interval of the
-      piecewise power law begins, and at which the index of that interval is equal to the corresponding element of ``[index]``. These
-      must be positive and strictly increasing, and there must be one fewer of them than elements of ``[index]``.
+      The reference wavenumbers, :math:`k_\mathrm{ref,i}` (for :math:`i=2,\ldots,N`) in units of Mpc\ :math:`^{-1}`, at which each
+      interval of the piecewise power law begins, and at which the index of that interval is equal to the corresponding element of
+      ``[index]``. These must be positive and strictly increasing, and there must be one fewer of them than elements of
+      ``[index]``.
       </description>
     </inputParameter>
     !!]

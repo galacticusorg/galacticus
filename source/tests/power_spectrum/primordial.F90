@@ -34,7 +34,7 @@ program Tests_Power_Spectrum_Primordial
   use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Numerical_Constants_Math            , only : Pi
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialCosmologicalCube , powerSpectrumPrimordialPiecewisePowerLaw, powerSpectrumPrimordialPowerLaw
-  use :: Unit_Tests                          , only : Assert                                  , Unit_Tests_Begin_Group, Unit_Tests_End_Group, Unit_Tests_Finish
+  use :: Unit_Tests                          , only : Assert                                  , Unit_Tests_Begin_Group                  , Unit_Tests_End_Group           , Unit_Tests_Finish
   implicit none
   type            (powerSpectrumPrimordialPiecewisePowerLaw), pointer                 :: powerSpectrumPrimordial_
   type            (powerSpectrumPrimordialPowerLaw         ), pointer                 :: powerSpectrumPrimordialPowerLaw_
@@ -170,19 +170,19 @@ program Tests_Power_Spectrum_Primordial
   !![
   <referenceConstruct object="cosmologyParameters_">
    <constructor>
-    cosmologyParametersSimple     (                                            &amp;
-     &amp;                         OmegaMatter         = 0.30000d0           , &amp;
-     &amp;                         OmegaBaryon         = 0.05000d0           , &amp;
-     &amp;                         OmegaDarkEnergy     = 0.70000d0           , &amp;
-     &amp;                         temperatureCMB      = 2.72548d0           , &amp;
-     &amp;                         HubbleConstant      =70.00000d0             &amp;
+    cosmologyParametersSimple     (                                           &amp;
+     &amp;                         OmegaMatter         = 0.30000d0          , &amp;
+     &amp;                         OmegaBaryon         = 0.05000d0          , &amp;
+     &amp;                         OmegaDarkEnergy     = 0.70000d0          , &amp;
+     &amp;                         temperatureCMB      = 2.72548d0          , &amp;
+     &amp;                         HubbleConstant      =70.00000d0            &amp;
      &amp;                        )
    </constructor>
   </referenceConstruct>
   <referenceConstruct object="cosmologyFunctions_" >
    <constructor>
-    cosmologyFunctionsMatterLambda(                                            &amp;
-     &amp;                         cosmologyParameters_=cosmologyParameters_   &amp;
+    cosmologyFunctionsMatterLambda(                                           &amp;
+     &amp;                         cosmologyParameters_=cosmologyParameters_  &amp;
      &amp;                        )
    </constructor>
   </referenceConstruct>
@@ -213,8 +213,8 @@ contains
     character       (len=*                                 ), intent(in   )            :: extrapolationType
     double precision                                        , parameter, dimension(5)  :: wavenumberTable                    =[1.0d-2,1.0d-1,1.0d0,1.0d1,1.0d2]
     double precision                                        , parameter, dimension(3)  :: redshiftTable                      =[0.0d0,1.0d0,3.0d0]
-    double precision                                        , parameter                :: amplitude                          =1.0d3                            , index_   =-1.5d0, &
-         &                                                                                wavenumberLow                      =1.0d-3                           , wavenumberHigh=1.0d3
+    double precision                                        , parameter                :: amplitude                          =1.0d3                            , index_        =-1.5d0, &
+         &                                                                                wavenumberLow                      =1.0d-3                           , wavenumberHigh=+1.0d3
     double precision                                                   , dimension(5,3) :: powerTable
     type            (powerSpectrumNormalizerIdentity       ), pointer                  :: powerSpectrumNormalizer_
     type            (powerSpectrumPrimordialTransferredFile), pointer                  :: powerSpectrumPrimordialTransferred_
@@ -230,7 +230,7 @@ contains
     block
       type(hdf5File ) :: fileObject
       type(hdf5Group) :: groupParameters
-      fileObject     =hdf5File(char(fileName),overWrite=.true.,readOnly=.false.)
+      fileObject=hdf5File(char(fileName),overWrite=.true.,readOnly=.false.)
       call fileObject     %writeAttribute(1                                     ,'fileFormat'             )
       call fileObject     %writeAttribute(extrapolationType                     ,'extrapolationWavenumber')
       call fileObject     %writeAttribute(extrapolationType                     ,'extrapolationRedshift'  )
@@ -264,61 +264,61 @@ contains
      </constructor>
     </referenceConstruct>
     !!]
-    timePresent=cosmologyFunctions_%cosmicTime(                                                    1.0d0 )
+    timePresent=cosmologyFunctions_%cosmicTime(                                                1.0d0 )
     timeEarly  =cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(5.0d0))
     ! Within the table.
-    call Assert(                                                                                                                         &
-         &      'P(k) within the table ('//extrapolationType//')'                                                                      , &
-         &      [powerSpectrumPrimordialTransferred_%power                (1.0d0,timePresent),powerSpectrumPrimordialTransferred_%power                (3.0d0,timePresent)], &
-         &      [amplitude                                                                   ,amplitude*3.0d0**index_                                                     ], &
-         &      relTol=1.0d-6                                                                                                            &
+    call Assert(                                                                                                                                             &
+         &      'P(k) within the table ('//extrapolationType//')'                                                                                          , &
+         &      [powerSpectrumPrimordialTransferred_%power                (1.0d0,timePresent),powerSpectrumPrimordialTransferred_%power(3.0d0,timePresent)], &
+         &      [amplitude                                                                   ,amplitude*3.0d0**index_                                     ], &
+         &      relTol=1.0d-6                                                                                                                                &
          &     )
-    call Assert(                                                                                                                         &
-         &      'dlnP/dlnk within the table ('//extrapolationType//')'                                                                 , &
-         &      powerSpectrumPrimordialTransferred_%logarithmicDerivative(3.0d0,timePresent)                                           , &
-         &      index_                                                                                                                 , &
-         &      relTol=1.0d-6                                                                                                            &
+    call Assert(                                                                                                                                             &
+         &      'dlnP/dlnk within the table ('//extrapolationType//')'                                                                                     , &
+         &      powerSpectrumPrimordialTransferred_%logarithmicDerivative(3.0d0,timePresent)                                                               , &
+         &      index_                                                                                                                                     , &
+         &      relTol=1.0d-6                                                                                                                                &
          &     )
     ! Beyond the table.
     select case (extrapolationType)
     case ('extrapolate')
-       call Assert(                                                                                                                                                         &
-            &      'P(k) beyond the table (extrapolate)'                                                                                                                  , &
-            &      [powerSpectrumPrimordialTransferred_%power                (wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%power                (wavenumberHigh,timePresent)], &
-            &      amplitude*[wavenumberLow,wavenumberHigh]**index_                                                                                                       , &
-            &      relTol=1.0d-6                                                                                                                                            &
+       call Assert(                                                                                                                                                                                                                                         &
+            &      'P(k) beyond the table (extrapolate)'                                                                                                                                                                                                  , &
+            &      [powerSpectrumPrimordialTransferred_%power                (wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%power                (wavenumberHigh,timePresent)                                                           ], &
+            &      amplitude*[wavenumberLow,wavenumberHigh]**index_                                                                                                                                                                                       , &
+            &      relTol=1.0d-6                                                                                                                                                                                                                            &
             &     )
-       call Assert(                                                                                                                                                         &
-            &      'dlnP/dlnk beyond the table (extrapolate)'                                                                                                             , &
-            &      [powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberHigh,timePresent)], &
-            &      [index_,index_]                                                                                                                                        , &
-            &      relTol=1.0d-6                                                                                                                                            &
+       call Assert(                                                                                                                                                                                                                                         &
+            &      'dlnP/dlnk beyond the table (extrapolate)'                                                                                                                                                                                             , &
+            &      [powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberHigh,timePresent)                                                           ], &
+            &      [index_,index_]                                                                                                                                                                                                                        , &
+            &      relTol=1.0d-6                                                                                                                                                                                                                            &
             &     )
     case ('fix'        )
-       call Assert(                                                                                                                                                         &
-            &      'P(k) beyond the table (fix)'                                                                                                                          , &
-            &      [powerSpectrumPrimordialTransferred_%power                (wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%power                (wavenumberHigh,timePresent)], &
-            &      amplitude*[wavenumberTable(1),wavenumberTable(size(wavenumberTable))]**index_                                                                          , &
-            &      relTol=1.0d-6                                                                                                                                            &
+       call Assert(                                                                                                                                                                                                                                         &
+            &      'P(k) beyond the table (fix)'                                                                                                                                                                                                          , &
+            &      [powerSpectrumPrimordialTransferred_%power                (wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%power                (wavenumberHigh,timePresent)                                                           ], &
+            &      amplitude*[wavenumberTable(1),wavenumberTable(size(wavenumberTable))]**index_                                                                                                                                                          , &
+            &      relTol=1.0d-6                                                                                                                                                                                                                            &
             &     )
-       call Assert(                                                                                                                                                         &
-            &      'dlnP/dlnk beyond the table (fix)'                                                                                                                     , &
-            &      [powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberHigh,timePresent)], &
-            &      [0.0d0,0.0d0]                                                                                                                                          , &
-            &      absTol=1.0d-12                                                                                                                                           &
+       call Assert(                                                                                                                                                                                                                                         &
+            &      'dlnP/dlnk beyond the table (fix)'                                                                                                                                                                                                     , &
+            &      [powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberHigh,timePresent)                                                           ], &
+            &      [0.0d0,0.0d0]                                                                                                                                                                                                                          , &
+            &      absTol=1.0d-12                                                                                                                                                                                                                           &
             &     )
     case ('zero'       )
-       call Assert(                                                                                                                                                         &
-            &      'P(k) beyond the table (zero)'                                                                                                                         , &
+       call Assert(                                                                                                                                                                                                                                         &
+            &      'P(k) beyond the table (zero)'                                                                                                                                                                                                         , &
             &      [powerSpectrumPrimordialTransferred_%power                (wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%power                (wavenumberHigh,timePresent),powerSpectrumPrimordialTransferred_%power(1.0d0,timeEarly)], &
-            &      [0.0d0,0.0d0,0.0d0]                                                                                                                                    , &
-            &      absTol=1.0d-30                                                                                                                                           &
+            &      [0.0d0,0.0d0,0.0d0]                                                                                                                                                                                                                    , &
+            &      absTol=1.0d-30                                                                                                                                                                                                                           &
             &     )
-       call Assert(                                                                                                                                                         &
-            &      'dlnP/dlnk beyond the table (zero)'                                                                                                                    , &
-            &      [powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberHigh,timePresent)], &
-            &      [0.0d0,0.0d0]                                                                                                                                          , &
-            &      absTol=1.0d-12                                                                                                                                           &
+       call Assert(                                                                                                                                                                                                                                         &
+            &      'dlnP/dlnk beyond the table (zero)'                                                                                                                                                                                                    , &
+            &      [powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberLow,timePresent),powerSpectrumPrimordialTransferred_%logarithmicDerivative(wavenumberHigh,timePresent)                                                           ], &
+            &      [0.0d0,0.0d0]                                                                                                                                                                                                                          , &
+            &      absTol=1.0d-12                                                                                                                                                                                                                           &
             &     )
     end select
     !![
