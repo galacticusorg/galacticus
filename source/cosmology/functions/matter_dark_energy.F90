@@ -158,11 +158,14 @@ contains
     state functions overridden by an extending class are correctly used when initializing the root finders and the expansion
     factor table.
     !!}
+    use :: Error      , only : Error_Report
     use :: Root_Finder, only : rangeExpandMultiplicative
     implicit none
     class           (cosmologyFunctionsMatterDarkEnergy), intent(inout) :: self
-    double precision                                                    :: rangeExpandDownward      , rangeExpandUpward, &
+    integer                                             , parameter     :: countExtensionsMaximum   =1000
+    double precision                                                    :: rangeExpandDownward           , rangeExpandUpward, &
          &                                                                 darkEnergyExponentCurrent
+    integer                                                             :: countExtensions
 
     self%collapsingUniverse                  =.false.
     self%enableRangeChecks                   =.true.
@@ -211,9 +214,78 @@ contains
          &                         rangeExpandDownward=rangeExpandDownward       , &
          &                         rangeExpandType    =rangeExpandMultiplicative   &
          &                        )
-    ! Force a build of the expansion factor table, which will determine if this Universe collapses.
+    ! Build the expansion factor table. This initial table extends only to early times, and so does not reach the turnaround of a
+    ! collapsing Universe (which the tabulation detects only once its range extends beyond that turnaround).
     call self%expansionFactorTabulate()
+    ! Determine if this Universe collapses. If it does, extend the table until it reaches beyond the turnaround, so that the
+    ! tabulation detects the collapse, and finds the times of turnaround and of the Big Crunch. Without this, whether the collapse
+    ! is known - and so, for example, what `timeBigCrunch()` returns - would depend on which epochs had been requested so far.
+    if (collapses()) then
+       countExtensions=0
+       do while (.not.self%collapsingUniverse)
+          countExtensions=countExtensions+1
+          if (countExtensions > countExtensionsMaximum) call Error_Report('failed to find the turnaround of a collapsing universe'//{introspection:location})
+          call self%expansionFactorTabulate(2.0d0*self%ageTableTimeMaximum)
+       end do
+    end if
     return
+
+  contains
+
+    logical function collapses()
+      !!{RST
+      Return true if this Universe collapses, i.e. if the Friedmann equation, :math:`H^2(a)/H_0^2 = \Omega_\mathrm{m} a^{-3} +
+      \Omega_\mathrm{k} a^{-2} + \Omega_\mathrm{DE} a^{\alpha(a)}`, where :math:`\alpha(a)` is the dark energy exponent, has a root
+      at some expansion factor later than the epoch at which matter dominates. The search is made in steps of
+      :math:`\Delta\log_{10}a=0.01` up to :math:`a=10^6` - a Universe which turns around later than this is treated as
+      non-collapsing.
+      !!}
+      implicit none
+      double precision, parameter :: expansionFactorMaximum=1.0d6, stepLogarithmic        =log(10.0d0)/100.0d0, &
+           &                         exponentMaximum       =6.0d2
+      double precision            :: densityPower                , expansionFactorDominant                    , &
+           &                         expansionFactor             , powerDarkEnergy                            , &
+           &                         densityDarkEnergy           , expansionRateSquared
+
+      collapses=.false.
+      ! If neither curvature nor dark energy density is negative, every term in the Friedmann equation is positive, so H² can
+      ! never reach zero.
+      if     (                                                      &
+           &   self%cosmologyParameters_%OmegaCurvature () >= 0.0d0 &
+           &  .and.                                                 &
+           &   self%cosmologyParameters_%OmegaDarkEnergy() >= 0.0d0 &
+           & ) return
+      ! Search for a root of H²a³ ∝ Ωₘ + Ωₖ a + Ω_DE a^{3+α(a)}, beginning from the epoch at which matter dominates (where H²>0).
+      call self%densityScalingEarlyTime(factorDominate,densityPower,expansionFactorDominant)
+      expansionFactor=expansionFactorDominant
+      do while (expansionFactor < expansionFactorMaximum)
+         expansionFactor=expansionFactor*exp(stepLogarithmic)
+         ! Evaluate the dark energy term, a^{3+α(a)}, guarding against overflow - once this term is large enough it dominates, and
+         ! only its sign matters - and underflow.
+         densityDarkEnergy=0.0d0
+         if (self%cosmologyParameters_%OmegaDarkEnergy() /= 0.0d0) then
+            powerDarkEnergy=(3.0d0+self%exponentDarkEnergy(expansionFactor=expansionFactor))*log(expansionFactor)
+            if      (powerDarkEnergy >  exponentMaximum) then
+               densityDarkEnergy=+huge(1.0d0)
+            else if (powerDarkEnergy > -exponentMaximum) then
+               densityDarkEnergy=+exp(powerDarkEnergy)
+            end if
+         end if
+         if (densityDarkEnergy == huge(1.0d0)) then
+            expansionRateSquared=sign(1.0d0,self%cosmologyParameters_%OmegaDarkEnergy())
+         else
+            expansionRateSquared=+self%cosmologyParameters_%OmegaMatter    ()                   &
+                 &               +self%cosmologyParameters_%OmegaCurvature ()*expansionFactor   &
+                 &               +self%cosmologyParameters_%OmegaDarkEnergy()*densityDarkEnergy
+         end if
+         if (expansionRateSquared <= 0.0d0) then
+            collapses=.true.
+            return
+         end if
+      end do
+      return
+    end function collapses
+
   end subroutine matterDarkEnergyInitialize
 
   double precision function matterDarkEnergyCosmicTime(self,expansionFactor,collapsingPhase)
@@ -301,7 +373,7 @@ contains
        darkEnergyExponentCurrent=self%exponentDarkEnergy(expansionFactor=1.0d0)
        if (darkEnergyExponentCurrent > -3.0d0) then
           ! Dark energy density is decaying less rapidly than matter.
-          if (self%cosmologyParameters_%OmegaMatter() < dominateFactor*self%cosmologyParameters_%OmegaDarkEnergy()) then
+          if (self%cosmologyParameters_%OmegaMatter() < dominateFactor*abs(self%cosmologyParameters_%OmegaDarkEnergy())) then
              ! Matter density is less than dominated dark energy density. Search backward for epoch of domination.
              rangeExpandUpward  =1.0d0
              rangeExpandDownward=0.5d0
@@ -312,7 +384,7 @@ contains
           end if
        else
           ! Dark energy density is decaying more rapidly than matter.
-          if (self%cosmologyParameters_%OmegaMatter() < dominateFactor*self%cosmologyParameters_%OmegaDarkEnergy()) then
+          if (self%cosmologyParameters_%OmegaMatter() < dominateFactor*abs(self%cosmologyParameters_%OmegaDarkEnergy())) then
              ! Matter density is less than dominated dark energy density. Search forward for epoch of domination.
              rangeExpandUpward  =2.0d0
              rangeExpandDownward=1.0d0
@@ -462,15 +534,16 @@ contains
 
   double precision function matterDarkEnergyDomination(expansionFactor)
     !!{RST
-    Function used in root finding when seeking epoch at which matter dominates over dark energy.
+    Function used in root finding when seeking epoch at which matter dominates over dark energy. The magnitude of the dark energy
+    density is used, so that the epoch is also defined where that density is negative.
     !!}
     implicit none
     double precision, intent(in   ) :: expansionFactor
 
-    matterDarkEnergyDomination=+self_%cosmologyParameters_%OmegaMatter    ()                               &
+    matterDarkEnergyDomination=+    self_%cosmologyParameters_%OmegaMatter    ()                           &
          &                     /expansionFactor**3                                                         &
          &                     -factorDominateCurrent                                                      &
-         &                     *self_%cosmologyParameters_%OmegaDarkEnergy()                               &
+         &                     *abs(self_%cosmologyParameters_%OmegaDarkEnergy())                          &
          &                     *expansionFactor**self_%exponentDarkEnergy(expansionFactor=expansionFactor)
     return
   end function matterDarkEnergyDomination
