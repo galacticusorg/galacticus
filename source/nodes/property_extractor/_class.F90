@@ -25,7 +25,7 @@ module Node_Property_Extractors
   !!{RST
   Provides a class that implements extraction of properties from nodes.
   !!}
-  use :: Dust_Attenuation_Descriptors, only : decompositionRequest                         , luminosityDecomposition
+  use :: Dust_Attenuation_Descriptors, only : decompositionRequest                         , luminosityDecomposition                  , enumerationHiiRegionDustCouplingType
   use :: Dust_Attenuations           , only : dustAttenuationClass
   use :: Galacticus_Nodes            , only : treeNode
   use :: Multi_Counters              , only : multiCounter
@@ -141,6 +141,29 @@ module Node_Property_Extractors
      !$GLC attributes unused :: self, node, time, request
      call nodePropertyExtractorDecompose%initialize(0,0)
      call Error_Report('this property extractor does not support dust attenuation'//{introspection:location})
+    </code>
+   </method>
+   <method name="hiiRegionDustCoupling" >
+    <description>
+    Return how the emission of this extractor accounts for absorption by dust within HII regions (see
+    :galacticus-class:`stellarPopulationSpectraPostprocessorHIIRegionAbsorption`). If that absorption is counted as part
+    of the optical depth of birth clouds, ``timescale`` is set to the lifetime of those clouds (in Gyr; or a negative value
+    if the emission is attenuated by birth clouds at all ages, so that the lifetime is irrelevant), and
+    ``descriptorExtinctionCurve`` to the hashed descriptor of the extinction curve assumed for their dust.
+    :galacticus-class:`nodePropertyExtractorDustAttenuation` uses this to check that the emission is consistent with the
+    attenuation it applies (see ``hiiRegionDustCouplingValidate`` in the ``Dust_Attenuations`` module). The default is that
+    no such absorption is included.
+    </description>
+    <type>type(enumerationHiiRegionDustCouplingType)</type>
+    <pass>yes</pass>
+    <modules>Dust_Attenuation_Descriptors ISO_Varying_String</modules>
+    <argument>double precision                , intent(  out) :: timescale</argument>
+    <argument>type            (varying_string), intent(  out) :: descriptorExtinctionCurve</argument>
+    <code>
+     !$GLC attributes unused :: self
+     timescale                                =0.0d0
+     descriptorExtinctionCurve                =''
+     nodePropertyExtractorHiiRegionDustCoupling=hiiRegionDustCouplingNone
     </code>
    </method>
    <method name="recompose" >

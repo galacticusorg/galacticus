@@ -22,6 +22,7 @@
   !!{RST
   Implements a property extractor class for the SED of the nebular continuum emission of a component.
   !!}
+  use :: Dust_Extinction_Curves          , only : dustExtinctionCurveClass
   use :: HII_Region_Luminosity_Functions , only : hiiRegionLuminosityFunctionClass
   use :: HII_Region_Mass_Functions       , only : hiiRegionMassFunctionClass
   use :: HII_Region_Density_Distributions, only : hiiRegionDensityDistributionClass
@@ -56,7 +57,21 @@
    emission in :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine`---since HII regions are embedded in the
    clouds from which their stars formed. The tabulated continuum may already include the effect of dust *within* the HII
    region (depending on the dust-to-metals ratio of the tabulation), so configuring an additional birth cloud attenuation
-   risks counting the same dust twice.
+   risks counting the same dust twice. Setting ``couplingBirthCloud`` to ``true`` avoids this, by counting the dust of the HII
+   region as part of the optical depth of the birth cloud, exactly as does
+   :galacticus-class:`stellarPopulationSpectraPostprocessorHIIRegionAbsorption` for the light processed by HII regions. The
+   continuum is then multiplied by :math:`\exp[\tau_\mathrm{HII}(\mathrm{V},t,Z) k(\lambda)/k(\mathrm{V})]`, where
+   :math:`\tau_\mathrm{HII}(\mathrm{V},t,Z) = -\ln \langle T \rangle(\mathrm{V},t,Z)` is the :math:`V`-band optical depth of
+   the HII regions (from the ``continuum/transmission`` dataset of the same tabulation), and :math:`k(\lambda)/k(\mathrm{V})`
+   is the extinction curve of the birth clouds (given by the ``dustExtinctionCurve`` object of this class), at all ages, since
+   the continuum is attenuated by birth clouds at all ages. This requires that the dust attenuation include birth clouds with
+   the same extinction curve, which :galacticus-class:`nodePropertyExtractorDustAttenuation` checks. Without coupling no such
+   check is made.
+
+   The ``stellarPopulationSpectraPostprocessor`` of this class is applied to the nebular continuum, and so should describe
+   only processes outside of the galaxy, such as absorption by the intergalactic medium. Absorption within HII regions (by
+   :galacticus-class:`stellarPopulationSpectraPostprocessorHIIRegionAbsorption`) applies to stellar light only, and is
+   reported as an error.
    </description>
    <stateStorable>
     <!-- Not stored: templates - templates built on demand, and each records whether it has been built, so a restored object
@@ -75,12 +90,16 @@
      class           (hiiRegionMassFunctionClass       ), pointer                       :: hiiRegionMassFunction_        => null()
      class           (hiiRegionDensityDistributionClass), pointer                       :: hiiRegionDensityDistribution_ => null()
      class           (hiiRegionEscapeFractionClass     ), pointer                       :: hiiRegionEscapeFraction_      => null()
+     class           (dustExtinctionCurveClass         ), pointer                       :: dustExtinctionCurve_          => null()
      type            (varying_string                   )                                :: cloudyTableFileName                    , url
+     logical                                                                            :: couplingBirthCloud
      double precision                                   , allocatable, dimension(:    ) :: agesNebular                            , metallicitiesNebular
+     double precision                                   , allocatable, dimension(:,:  ) :: transmissionV
      double precision                                   , allocatable, dimension(:,:,:) :: luminosityNebular
-     ! A hash of the tabulated ages, metallicities, and wavelengths, used to determine if interpolators built for these axes can
-     ! be reused (see `sedNebularLuminositySpectral`).
-     character       (len=32                           )                                :: hashAxes
+     ! Hashes of the tabulated ages, metallicities, and wavelengths (and of the ages and metallicities of the V-band
+     ! transmission), used to determine if interpolators built for these axes can be reused (see
+     ! `sedNebularLuminositySpectral`).
+     character       (len=32                           )                                :: hashAxes                               , hashAxesV
    contains
      final     ::                            sedNebularDestructor
      procedure :: luminositySpectral      => sedNebularLuminositySpectral
@@ -88,6 +107,7 @@
      procedure :: names                   => sedNebularNames
      procedure :: descriptions            => sedNebularDescriptions
      procedure :: decompose               => sedNebularDecompose
+     procedure :: hiiRegionDustCoupling   => sedNebularHIIRegionDustCoupling
   end type nodePropertyExtractorSEDNebular
 
   interface nodePropertyExtractorSEDNebular
@@ -119,11 +139,13 @@ contains
     class           (hiiRegionMassFunctionClass                )               , pointer :: hiiRegionMassFunction_
     class           (hiiRegionDensityDistributionClass         )               , pointer :: hiiRegionDensityDistribution_
     class           (hiiRegionEscapeFractionClass              )               , pointer :: hiiRegionEscapeFraction_
+    class           (dustExtinctionCurveClass                  )               , pointer :: dustExtinctionCurve_
     type            (hdf5Group                                 )                         :: parametersGroup
     type            (varying_string                            )                         :: component                             , frame            , &
          &                                                                                  cloudyTableFileName                   , url
     double precision                                                                     :: wavelengthMinimum                     , wavelengthMaximum, &
          &                                                                                  resolution                            , toleranceRelative
+    logical                                                                              :: couplingBirthCloud
 
     !![
     <inputParameter docformat="rst">
@@ -193,6 +215,16 @@ contains
       The relative tolerance used in integration over the nebular continuum spectra.
       </description>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>couplingBirthCloud</name>
+      <defaultValue>.false.</defaultValue>
+      <source>parameters</source>
+      <description>
+      If true, absorption by dust within HII regions is counted as part of the optical depth of the birth clouds in which they
+      are embedded, as described for this class. This requires that the dust attenuation applied to the emission include birth
+      clouds with the same ``dustExtinctionCurve``.
+      </description>
+    </inputParameter>
     <objectBuilder class="stellarPopulationSpectraPostprocessor" name="stellarPopulationSpectraPostprocessor_" source="parameters"/>
     <objectBuilder class="starFormationHistory"                  name="starFormationHistory_"                  source="parameters"/>
     <objectBuilder class="outputTimes"                           name="outputTimes_"                           source="parameters"/>
@@ -202,7 +234,13 @@ contains
     <objectBuilder class="hiiRegionDensityDistribution"          name="hiiRegionDensityDistribution_"          source="parameters"/>
     <objectBuilder class="hiiRegionEscapeFraction"               name="hiiRegionEscapeFraction_"               source="parameters"/>
     !!]
-    self=nodePropertyExtractorSEDNebular(cloudyTableFileName,url,enumerationComponentTypeEncode(char(component),includesPrefix=.false.),enumerationFrameEncode(char(frame),includesPrefix=.false.),wavelengthMinimum,wavelengthMaximum,resolution,toleranceRelative,stellarPopulationSpectraPostprocessor_,starFormationHistory_,outputTimes_,cosmologyFunctions_,hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_)
+    nullify(dustExtinctionCurve_)
+    if (couplingBirthCloud) then
+       !![
+       <objectBuilder class="dustExtinctionCurve" name="dustExtinctionCurve_" source="parameters"/>
+       !!]
+    end if
+    self=nodePropertyExtractorSEDNebular(cloudyTableFileName,url,enumerationComponentTypeEncode(char(component),includesPrefix=.false.),enumerationFrameEncode(char(frame),includesPrefix=.false.),wavelengthMinimum,wavelengthMaximum,resolution,toleranceRelative,stellarPopulationSpectraPostprocessor_,starFormationHistory_,outputTimes_,cosmologyFunctions_,hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_,dustExtinctionCurve_)
     parametersGroup=parameters%parametersGroup()
     self%parametersGroupPath=parametersGroup%pathTo(includeFileName=.false.)
     !![
@@ -216,10 +254,15 @@ contains
     <objectDestructor name="hiiRegionDensityDistribution_"         />
     <objectDestructor name="hiiRegionEscapeFraction_"              />
     !!]
+    if (associated(dustExtinctionCurve_)) then
+       !![
+       <objectDestructor name="dustExtinctionCurve_"/>
+       !!]
+    end if
     return
   end function sedNebularConstructorParameters
 
-  function sedNebularConstructorInternal(cloudyTableFileName,url,component,frame,wavelengthMinimum,wavelengthMaximum,resolution,toleranceRelative,stellarPopulationSpectraPostprocessor_,starFormationHistory_,outputTimes_,cosmologyFunctions_,hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_) result(self)
+  function sedNebularConstructorInternal(cloudyTableFileName,url,component,frame,wavelengthMinimum,wavelengthMaximum,resolution,toleranceRelative,stellarPopulationSpectraPostprocessor_,starFormationHistory_,outputTimes_,cosmologyFunctions_,hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_,dustExtinctionCurve_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorSEDNebular` property extractor class.
 
@@ -230,11 +273,17 @@ contains
     do not escape, and then normalized to unit mass of stars formed. This follows exactly the procedure used for emission lines
     by :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine`, which see for details. The tabulation is read in slices
     (one per HII region mass and density) to avoid holding the full table in memory.
+
+    If ``dustExtinctionCurve_`` is given, absorption by dust within HII regions is counted as part of the optical depth of birth
+    clouds with that extinction curve (see the description of this class).
     !!}
     use :: Atomic_Data                     , only : Abundance_Pattern_Lookup
+    use :: Dust_Attenuation_Descriptors    , only : hiiRegionDustCouplingNone
+    use :: Dust_Extinction_Curves          , only : wavelengthVBand
     use :: Error                           , only : Error_Report
     use :: Galactic_Structure_Options      , only : componentTypeDisk         , componentTypeSpheroid           , componentTypeNuclearStarCluster
-    use :: HII_Region_Cloudy_Tabulations   , only : hiiRegionCloudyTableLocate, hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes
+    use :: HII_Region_Cloudy_Tabulations   , only : hiiRegionCloudyTableLocate, hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes   , &
+         &                                          hiiRegionCloudyTransmissionV
     use :: Numerical_Constants_Astronomical, only : luminositySolar
     use :: Numerical_Constants_Units       , only : ergs
     implicit none
@@ -251,10 +300,15 @@ contains
     class           (hiiRegionLuminosityFunctionClass          ), intent(in   ), target :: hiiRegionLuminosityFunction_
     class           (hiiRegionMassFunctionClass                ), intent(in   ), target :: hiiRegionMassFunction_
     class           (hiiRegionDensityDistributionClass         ), intent(in   ), target :: hiiRegionDensityDistribution_
-    class           (hiiRegionEscapeFractionClass              ), intent(in   ), target :: hiiRegionEscapeFraction_
-    type            (varying_string                            )                        :: pathFile
+    class           (hiiRegionEscapeFractionClass              ), intent(in   ), target           :: hiiRegionEscapeFraction_
+    class           (dustExtinctionCurveClass                  ), intent(in   ), target, optional :: dustExtinctionCurve_
+    type            (varying_string                            )                                  :: pathFile                 , descriptorExtinctionCurve
+    double precision                                            , allocatable  , dimension(:    ) :: agesTransmission         , metallicitiesTransmission, &
+         &                                                                                           wavelengthsTransmission
+    double precision                                            , allocatable  , dimension(:,:,:) :: transmission
+    double precision                                                                              :: timescale
     !![
-    <constructorAssign variables="cloudyTableFileName, url, component, frame, wavelengthMinimum, wavelengthMaximum, resolution, toleranceRelative, *stellarPopulationSpectraPostprocessor_, *starFormationHistory_, *outputTimes_, *cosmologyFunctions_, *hiiRegionLuminosityFunction_, *hiiRegionMassFunction_, *hiiRegionDensityDistribution_, *hiiRegionEscapeFraction_"/>
+    <constructorAssign variables="cloudyTableFileName, url, component, frame, wavelengthMinimum, wavelengthMaximum, resolution, toleranceRelative, *stellarPopulationSpectraPostprocessor_, *starFormationHistory_, *outputTimes_, *cosmologyFunctions_, *hiiRegionLuminosityFunction_, *hiiRegionMassFunction_, *hiiRegionDensityDistribution_, *hiiRegionEscapeFraction_, *dustExtinctionCurve_"/>
     !!]
 
     if     (                                                                                                                          &
@@ -264,6 +318,13 @@ contains
          &  .and.                                                                                                                     &
          &   component /= componentTypeNuclearStarCluster                                                                             &
          & ) call Error_Report("only 'disk', 'spheroid' and 'nuclearStarCluster' components are supported"//{introspection:location})
+    if (self%stellarPopulationSpectraPostprocessor_%hiiRegionDustCoupling(timescale,descriptorExtinctionCurve) /= hiiRegionDustCouplingNone) &
+         & call Error_Report(                                                                                                                &
+         &                   'the postprocessor of the nebular continuum includes absorption within HII regions, which applies to stellar'// &
+         &                   ' light only - give this extractor a postprocessor of its own, without such absorption'                      // &
+         &                   {introspection:location}                                                                                        &
+         &                  )
+    self%couplingBirthCloud   =present(dustExtinctionCurve_)
     self%metallicityBoundaries=self%starFormationHistory_%metallicityBoundaries()
     self%abundanceIndex       =Abundance_Pattern_Lookup(abundanceName="solar")
     self%parametersGroupPath  =""
@@ -281,6 +342,22 @@ contains
     self%metallicityPopulationMaximum=maxval(self%metallicitiesNebular)
     ! Compute a hash of the tabulated axes.
     self%hashAxes=hiiRegionCloudyTableHashAxes(self%agesNebular,self%metallicitiesNebular,self%wavelengths_)
+    ! For coupling to birth clouds, read the transmission through the HII regions, and find it in the V-band. The transmission
+    ! is tabulated on the same axes as the nebular continuum.
+    if (self%couplingBirthCloud) then
+       call hiiRegionCloudyContinuumTabulate(pathFile,'transmission',.true.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,agesTransmission,metallicitiesTransmission,wavelengthsTransmission,transmission)
+       self%transmissionV=hiiRegionCloudyTransmissionV(wavelengthsTransmission,transmission)
+       self%hashAxesV    =hiiRegionCloudyTableHashAxes(agesTransmission,metallicitiesTransmission,[wavelengthVBand])
+       if     (                                                                                                 &
+            &   any(agesTransmission          /= self%agesNebular         )                                     &
+            &  .or.                                                                                             &
+            &   any(metallicitiesTransmission /= self%metallicitiesNebular)                                     &
+            & ) call Error_Report('the transmission and nebular continuum must be tabulated on the same axes'// &
+            &                     {introspection:location}                                                      &
+            &                    )
+    else
+       self%hashAxesV    =''
+    end if
     ! Convert from erg s¯¹ Hz¯¹ to L☉ Hz¯¹.
     self%luminosityNebular=+self%luminosityNebular &
          &                 *     ergs              &
@@ -300,6 +377,7 @@ contains
     <objectDestructor name="self%hiiRegionMassFunction_"       />
     <objectDestructor name="self%hiiRegionDensityDistribution_"/>
     <objectDestructor name="self%hiiRegionEscapeFraction_"     />
+    <objectDestructor name="self%dustExtinctionCurve_"         />
     !!]
     return
   end subroutine sedNebularDestructor
@@ -310,34 +388,45 @@ contains
     :math:`\mathrm{M}_\odot` of stars formed), of the nebular continuum emitted by a stellar population with the given abundances
     and age (in Gyr) at the given wavelength (in Å), interpolated linearly in age, metallicity, and wavelength from the reduced
     tabulation. Ages and metallicities outside of the tabulated range are clamped to the range. The continuum is zero outside
-    of the tabulated range of wavelengths.
+    of the tabulated range of wavelengths. With coupling to birth clouds the continuum is multiplied by
+    :math:`\exp[\tau_\mathrm{HII}(\mathrm{V},t,Z) k(\lambda)/k(\mathrm{V})]` (see the description of this class).
 
     This function is called concurrently by multiple threads (from the integrands of
     :galacticus-class:`nodePropertyExtractorSED`), all sharing this object---which is safe as the interpolation (see the
     ``HII_Region_Cloudy_Tabulations`` module) keeps its interpolators per thread.
     !!}
     use :: Abundances_Structure         , only : abundances                     , metallicityTypeLinearByMassSolar
-    use :: HII_Region_Cloudy_Tabulations, only : hiiRegionCloudyTableInterpolate
+    use :: HII_Region_Cloudy_Tabulations, only : hiiRegionCloudyTableInterpolate, hiiRegionCloudyDepthOpticalV
     implicit none
     class           (nodePropertyExtractorSEDNebular), intent(inout)          :: self
     class           (stellarPopulationSpectraClass  ), intent(in   ), pointer :: stellarPopulationSpectra_
     type            (abundances                     ), intent(in   )          :: abundancesStellar
     double precision                                 , intent(in   )          :: age                      , wavelength
+    double precision                                                          :: metallicity              , depthOpticalV
     !$GLC attributes unused :: stellarPopulationSpectra_
 
     if (wavelength < self%wavelengths_(1) .or. wavelength > self%wavelengths_(self%countWavelengths)) then
        luminosity=0.0d0
     else
-       luminosity=hiiRegionCloudyTableInterpolate(                                                                 &
-            &                                     self%hashAxes                                                  , &
-            &                                     self%agesNebular                                               , &
-            &                                     self%metallicitiesNebular                                      , &
-            &                                     self%wavelengths_                                              , &
-            &                                     self%luminosityNebular                                         , &
-            &                                     age                                                            , &
-            &                                     abundancesStellar%metallicity(metallicityTypeLinearByMassSolar), &
-            &                                     wavelength                                                       &
-            &                                    )
+       metallicity=abundancesStellar%metallicity(metallicityTypeLinearByMassSolar)
+       luminosity =hiiRegionCloudyTableInterpolate(                           &
+            &                                      self%hashAxes            , &
+            &                                      self%agesNebular         , &
+            &                                      self%metallicitiesNebular, &
+            &                                      self%wavelengths_        , &
+            &                                      self%luminosityNebular   , &
+            &                                      age                      , &
+            &                                      metallicity              , &
+            &                                      wavelength                 &
+            &                                     )
+       if (self%couplingBirthCloud) then
+          depthOpticalV=hiiRegionCloudyDepthOpticalV(self%hashAxesV,self%agesNebular,self%metallicitiesNebular,self%transmissionV,age,metallicity)
+          luminosity   =+luminosity                                                     &
+               &        *exp(                                                           &
+               &             +depthOpticalV                                             &
+               &             *self%dustExtinctionCurve_%attenuationRelative(wavelength) &
+               &            )
+       end if
     end if
     return
   end function sedNebularLuminositySpectral
@@ -345,8 +434,8 @@ contains
   function sedNebularHistoryHashedDescriptor(self,node,indexOutput,starFormationHistory,redshiftIndependent) result(hashedDescriptor)
     !!{RST
     Return a hashed descriptor of the object which incorporates the time and metallicity binning of the star formation history.
-    This extends the descriptor of our parent class with the HII region classes, and the Cloudy tabulation (including its
-    modification time).
+    This extends the descriptor of our parent class with the HII region classes, the extinction curve of birth clouds (if coupled
+    to them), and the Cloudy tabulation (including its modification time).
     !!}
     use :: Error               , only : Error_Report          , errorStatusSuccess, errorStatusNotExist
     use :: File_Utilities      , only : File_Modification_Time
@@ -373,6 +462,8 @@ contains
     call self%hiiRegionMassFunction_       %descriptor(descriptor)
     call self%hiiRegionDensityDistribution_%descriptor(descriptor)
     call self%hiiRegionEscapeFraction_     %descriptor(descriptor)
+    if (self%couplingBirthCloud) &
+         & call self%dustExtinctionCurve_%descriptor(descriptor)
     timeModification=File_Modification_Time(self%cloudyTableFileName,status)
     if (status == errorStatusSuccess) then
        call descriptor%addParameter('runTimeFileDependency1',char(self%cloudyTableFileName//": "//trim(timeModification)))
@@ -446,3 +537,30 @@ contains
     end do
     return
   end function sedNebularDecompose
+
+  function sedNebularHIIRegionDustCoupling(self,timescale,descriptorExtinctionCurve) result(coupling)
+    !!{RST
+    Return how the nebular continuum accounts for absorption by dust within HII regions. With coupling to birth clouds this is
+    as part of their optical depth, at all ages (so a negative ``timescale`` is returned). Otherwise none is reported, although
+    the tabulated continuum may include such absorption (see the description of this class), so that the behavior of models
+    made before coupling was available is unchanged.
+    !!}
+    use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType, hiiRegionDustCouplingNone, hiiRegionDustCouplingCoupled
+    use :: ISO_Varying_String          , only : assignment(=)
+    implicit none
+    type            (enumerationHiiRegionDustCouplingType)                :: coupling
+    class           (nodePropertyExtractorSEDNebular     ), intent(inout) :: self
+    double precision                                      , intent(  out) :: timescale
+    type            (varying_string                      ), intent(  out) :: descriptorExtinctionCurve
+
+    if (self%couplingBirthCloud) then
+       coupling                 =hiiRegionDustCouplingCoupled
+       timescale                =-1.0d0
+       descriptorExtinctionCurve=self%dustExtinctionCurve_%hashedDescriptor()
+    else
+       coupling                 =hiiRegionDustCouplingNone
+       timescale                =+0.0d0
+       descriptorExtinctionCurve=''
+    end if
+    return
+  end function sedNebularHIIRegionDustCoupling

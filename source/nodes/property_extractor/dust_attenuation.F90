@@ -255,10 +255,15 @@ contains
     Check that every child extractor can be attenuated, reporting any that can not at construction rather than part
     way through a run.
     !!}
-    use :: Error, only : Error_Report
+    use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType
+    use :: Dust_Attenuations           , only : hiiRegionDustCouplingValidate
+    use :: Error                       , only : Error_Report
     implicit none
-    type (nodePropertyExtractorDustAttenuation), intent(inout) :: self
-    type (multiExtractorList                  ), pointer       :: extractor_
+    type            (nodePropertyExtractorDustAttenuation), intent(inout) :: self
+    type            (multiExtractorList                  ), pointer       :: extractor_
+    type            (enumerationHiiRegionDustCouplingType)                :: coupling
+    double precision                                                      :: timescale
+    type            (varying_string                      )                :: descriptorExtinctionCurve
 
     if (self%outputSumOnly) then
        if (self%outputUnattenuated)                                                                                    &
@@ -290,6 +295,9 @@ contains
             &                   ' parcels of emission'                                                      // &
             &                   {introspection:location}                                                       &
             &                  )
+       ! Absorption by dust within HII regions must be counted consistently with any attenuation by birth clouds.
+       coupling=extractor_%extractor_%hiiRegionDustCoupling(timescale,descriptorExtinctionCurve)
+       call hiiRegionDustCouplingValidate(self%dustAttenuation_,coupling,timescale,descriptorExtinctionCurve,extractor_%extractor_%objectType())
        ! Light from an accretion disk whose spectrum already includes the emission of the dusty torus around the AGN must
        ! not be attenuated by a model of that torus, which would count the emission of the torus twice.
        select type (child => extractor_%extractor_)

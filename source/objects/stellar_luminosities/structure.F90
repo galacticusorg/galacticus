@@ -112,6 +112,7 @@ module Stellar_Luminosities_Structure
        <method description="Return the redshift to which the filter of a luminosity specified by index is shifted (zero for rest-frame filters)." method="bandRedshift" />
        <method description="Return the rest-frame effective wavelength (in Å) of a luminosity specified by index." method="wavelengthRestFrame" />
        <method description="Return the range of stellar population ages contributing to a luminosity specified by index, and whether that range is a sharp window." method="ageWindow" />
+       <method description="Return how the postprocessing of a luminosity specified by index accounts for absorption by dust within HII regions." method="hiiRegionDustCoupling" />
        <method description="Truncate the number of stellar luminosities stored to match that in the given ``templateLuminosities``." method="truncate" />
        <method description="Returns the size of any non-static components of the type." method="nonStaticSizeOf" />
      </methods>
@@ -156,6 +157,7 @@ module Stellar_Luminosities_Structure
      procedure, nopass :: bandRedshift                               => Stellar_Luminosities_Band_Redshift
      procedure, nopass :: wavelengthRestFrame                        => Stellar_Luminosities_Wavelength_Rest_Frame
      procedure, nopass :: ageWindow                                  => Stellar_Luminosities_Age_Window
+     procedure, nopass :: hiiRegionDustCoupling                      => Stellar_Luminosities_HII_Region_Dust_Coupling
      procedure         :: truncate                                   => Stellar_Luminosities_Truncate
   end type stellarLuminosities
   
@@ -1002,6 +1004,33 @@ contains
     end if
     return
   end subroutine Stellar_Luminosities_Age_Window
+
+  function Stellar_Luminosities_HII_Region_Dust_Coupling(index,timescale,descriptorExtinctionCurve) result(coupling)
+    !!{RST
+    Return how the postprocessing chain applied to the specified entry in the stellar luminosities structure accounts for
+    absorption by dust within HII regions (see the ``hiiRegionDustCoupling`` method of
+    :galacticus-class:`stellarPopulationSpectraPostprocessorClass`).
+    !!}
+    use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType, hiiRegionDustCouplingNone
+    use :: Error                       , only : Error_Report
+    use :: ISO_Varying_String          , only : assignment(=)
+    implicit none
+    type            (enumerationHiiRegionDustCouplingType)                :: coupling
+    integer                                               , intent(in   ) :: index
+    double precision                                      , intent(  out) :: timescale
+    type            (varying_string                      ), intent(  out) :: descriptorExtinctionCurve
+
+    ! Check for index in range.
+    if (index > 0 .and. index <= luminosityCount) then
+       coupling                 =luminosityPostprocessor(index)%stellarPopulationSpectraPostprocessor_%hiiRegionDustCoupling(timescale,descriptorExtinctionCurve)
+    else
+       coupling                 =hiiRegionDustCouplingNone
+       timescale                =0.0d0
+       descriptorExtinctionCurve=''
+       call Error_Report('index out of range'//{introspection:location})
+    end if
+    return
+  end function Stellar_Luminosities_HII_Region_Dust_Coupling
 
   subroutine Stellar_Luminosities_Create(self)
     !!{RST
