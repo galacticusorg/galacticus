@@ -39,7 +39,9 @@
   !![
   <stellarAstrophysics name="stellarAstrophysicsFile" docformat="rst">
    <description>
-   A stellar astrophysics class which reads properties of individual stars of different initial mass and metallicity from an XML file and interpolates in them. The stars can be irregularly spaced in the plane of initial mass and metallicity. The XML file should have the following structure:
+   A stellar astrophysics class which reads properties of individual stars of different initial mass and metallicity from an XML
+   file and interpolates in them. The stars can be irregularly spaced in the plane of initial mass and metallicity. The XML file
+   should have the following structure:
 
    .. code-block:: none
 
@@ -64,23 +66,62 @@
         .
        &lt;/stars&gt;
 
-   Each ``star`` element must contain the ``initialMass`` (given in :math:`\mathrm{M}_\odot`) and ``metallicity`` tags. Other tags are optional. ``lifetime`` gives the lifetime of such a star (in Gyr), ``ejectedMass`` gives the total mass (in :math:`\mathrm{M}_\odot`) ejected by such a star during its lifetime, ``metalYieldMass`` gives the total mass of metals yielded by the star during its lifetime while ``elementYieldMassX`` gives the mass of element ``X`` yielded by the star during its lifetime. The ``source`` and ``url`` tags are not used, but are strongly recommended to provide a reference to the origin of the stellar data.
+   Each ``star`` element must contain the ``initialMass`` (given in :math:`\mathrm{M}_\odot`) and ``metallicity`` tags. Other tags
+   are optional. ``lifetime`` gives the lifetime of such a star (in Gyr), ``ejectedMass`` gives the total mass (in
+   :math:`\mathrm{M}_\odot`) ejected by such a star during its lifetime, ``metalYieldMass`` gives the total mass of metals yielded
+   by the star during its lifetime while ``elementYieldMassX`` gives the mass of element ``X`` yielded by the star during its
+   lifetime. The ``source`` and ``url`` tags are not used, but are strongly recommended to provide a reference to the origin of
+   the stellar data.
 
-   The minimum initial mass of a star which ends its life as a Type II supernova is set by the ``[initialMassForSupernovaeTypeII]`` parameter.
+   The minimum initial mass of a star which ends its life as a Type II supernova is set by the
+   ``[initialMassForSupernovaeTypeII]`` parameter.
 
-   A star which provides a yield for any element is assumed to yield zero mass of every element (for which any star provides a yield) that it does not list.
+   A star which provides a yield for any element is assumed to yield zero mass of every element (for which any star provides a
+   yield) that it does not list.
 
-   Lifetimes (and their inverse, the initial mass of a star of given lifetime) are interpolated in the plane of initial mass and metallicity using a bivariate interpolation on the irregularly spaced points. Ejected masses, metal yields, and element yields are typically compiled from different sources which each cover a different region of that plane, such that the points do not cover it uniformly---for example, the asymptotic giant branch and massive star yields in the standard compilation are tabulated at different sets of metallicities. A bivariate interpolation across such gaps can return arbitrary values. These properties are therefore interpolated linearly in initial mass between the stars tabulated at each metallicity, and then linearly in metallicity between the two tabulated metallicities nearest to (and bracketing) the requested metallicity, considering only those metallicities at which the tabulated stars extend down to the requested initial mass. If the requested metallicity lies outside the range of such metallicities, the value at the nearest is used. If no tabulated metallicity extends down to the requested initial mass, the property is zero. Above the most massive star tabulated at a given metallicity, the property at that metallicity is taken to be that of the most massive star scaled in proportion to initial mass (i.e. its value per unit initial mass is held fixed). This keeps each metallicity's own models in use where its tabulation stops short of others---for example, the Limongi &amp; Chieffi (2018) models extend to 120 :math:`\mathrm{M}_\odot` at their highest metallicity but only to 80 :math:`\mathrm{M}_\odot` at lower metallicities---rather than taking the property from a tabulation at a very different metallicity. It also means that yields tabulated only at zero metallicity (e.g. those of pair instability supernovae) do not apply at higher metallicities. No such extension is made below the least massive star tabulated at a metallicity, since that would extrapolate one class of stellar model into the mass range of another. A metallicity whose tabulation covers a narrower range of masses than those of its neighbors therefore enters the interpolation only at its least massive star, and properties can change abruptly at that mass. (In ``stellarPropertiesCompilationKarakas2010Doherty2014LimongiChieffi2018.xml``, for example, the only models at :math:`Z=0.001` are super-AGB stars of 6.5 :math:`\mathrm{M}_\odot` and above, so yields at nearby metallicities change at that mass.)
+   Lifetimes are interpolated in the plane of initial mass and metallicity using a bivariate interpolation on the irregularly
+   spaced points. The initial mass of a star of given lifetime is found by inverting that interpolated lifetime at fixed
+   metallicity (rather than by a bivariate interpolation of initial mass in the plane of lifetime and metallicity, which is not
+   monotonic in lifetime), so that the two are consistent. Lifetimes outside the range spanned by the tabulated stars map to the
+   least or most massive tabulated star. Ejected masses, metal yields, and element yields are typically compiled from different
+   sources which each cover a different region of that plane, such that the points do not cover it uniformly---for example, the
+   asymptotic giant branch and massive star yields in the standard compilation are tabulated at different sets of metallicities. A
+   bivariate interpolation across such gaps can return arbitrary values. These properties are therefore interpolated linearly in
+   initial mass between the stars tabulated at each metallicity, and then linearly in metallicity between the two tabulated
+   metallicities nearest to (and bracketing) the requested metallicity, considering only those metallicities at which the
+   tabulated stars extend down to the requested initial mass. If the requested metallicity lies outside the range of such
+   metallicities, the value at the nearest is used. If no tabulated metallicity extends down to the requested initial mass, the
+   property is zero. Above the most massive star tabulated at a given metallicity, the property at that metallicity is taken to be
+   that of the most massive star scaled in proportion to initial mass (i.e. its value per unit initial mass is held fixed). This
+   keeps each metallicity's own models in use where its tabulation stops short of others---for example, the Limongi &amp; Chieffi
+   (2018) models extend to 120 :math:`\mathrm{M}_\odot` at their highest metallicity but only to 80 :math:`\mathrm{M}_\odot` at
+   lower metallicities---rather than taking the property from a tabulation at a very different metallicity. It also means that
+   yields tabulated only at zero metallicity (e.g. those of pair instability supernovae) do not apply at higher metallicities. No
+   such extension is made below the least massive star tabulated at a metallicity, since that would extrapolate one class of
+   stellar model into the mass range of another. A metallicity whose tabulation covers a narrower range of masses than those of
+   its neighbors therefore enters the interpolation only at its least massive star, and properties can change abruptly at that
+   mass. (In ``stellarPropertiesCompilationKarakas2010Doherty2014LimongiChieffi2018.xml``, for example, the only models at
+   :math:`Z=0.001` are super-AGB stars of 6.5 :math:`\mathrm{M}_\odot` and above, so yields at nearby metallicities change at that
+   mass.)
 
-   Yields change discontinuously at ``[initialMassForSupernovaeTypeII]``, where the stars that end their lives on the asymptotic giant branch give way to those that end as supernovae, and the two populations are usually tabulated from different sources with a gap between them (from 5 to 9 :math:`\mathrm{M}_\odot` in the standard compilation). Ejected masses and yields are therefore never interpolated across that mass: at each metallicity only the tabulated stars on the same side of it as the requested initial mass are used. Below ``[initialMassForSupernovaeTypeII]``, the tabulation at each metallicity is extended upward to it as described above. A star lying between ``[initialMassForSupernovaeTypeII]`` and the least massive tabulated star above it (at any metallicity) is assigned the ejected mass and yields per unit initial mass of a star of that least massive tabulated mass.
+   Yields change discontinuously at ``[initialMassForSupernovaeTypeII]``, where the stars that end their lives on the asymptotic
+   giant branch give way to those that end as supernovae, and the two populations are usually tabulated from different sources
+   with a gap between them (from 5 to 9 :math:`\mathrm{M}_\odot` in the standard compilation). Ejected masses and yields are
+   therefore never interpolated across that mass: at each metallicity only the tabulated stars on the same side of it as the
+   requested initial mass are used. Below ``[initialMassForSupernovaeTypeII]``, the tabulation at each metallicity is extended
+   upward to it as described above. A star lying between ``[initialMassForSupernovaeTypeII]`` and the least massive tabulated star
+   above it (at any metallicity) is assigned the ejected mass and yields per unit initial mass of a star of that least massive
+   tabulated mass.
    </description>
    <stateStorable>
     <!-- Not stored: readDone, lifetimeLifetime, lifetimeMass, lifetimeMetallicity, atomIndexMap, countYieldElement, countElement,
          tableMassEjected, tableYieldMetals, tableYieldElement - data read from file on demand: the tables are not state-storable,
          so none of it (including the flag recording that it was read) is restored, and a restored object reads it afresh. -->
-    <!-- Not stored: interpolationWorkspaceMassInitial, interpolationWorkspaceLifetime, interpolationResetMassInitial,
-         interpolationResetLifetime - interpolation workspaces, together with the flags recording that they need to be reset. -->
-    <exclude variables="readDone, lifetimeLifetime, lifetimeMass, lifetimeMetallicity, atomIndexMap, countYieldElement, countElement, tableMassEjected, tableYieldMetals, tableYieldElement, interpolationWorkspaceMassInitial, interpolationWorkspaceLifetime, interpolationResetMassInitial, interpolationResetLifetime"/>
+    <!-- Not stored: interpolationWorkspaceLifetime, interpolationResetLifetime - the interpolation workspace, together with the
+         flag recording that it needs to be reset. -->
+    <!-- Not stored: massInitialPrevious, lifetimePrevious, metallicityPrevious - a memo of the most recent initial mass computed.
+         It is reset on construction, so an object restored from state recomputes it. -->
+    <exclude variables="readDone, lifetimeLifetime, lifetimeMass, lifetimeMetallicity, atomIndexMap, countYieldElement, countElement, tableMassEjected, tableYieldMetals, tableYieldElement, interpolationWorkspaceLifetime, interpolationResetLifetime, massInitialPrevious, lifetimePrevious, metallicityPrevious"/>
    </stateStorable>
    <runTimeFileDependencies paths="fileName"/>
   </stellarAstrophysics>
@@ -99,9 +140,11 @@
      integer                                       , allocatable, dimension(:  ) :: atomIndexMap                     , countYieldElement
      integer                                                                     :: countElement
      double precision                                                            :: initialMassForSupernovaeTypeII
-     type            (interpolator2DIrregular     )                              :: interpolationWorkspaceMassInitial, interpolationWorkspaceLifetime
-     logical                                                                     :: interpolationResetMassInitial    , interpolationResetLifetime    , &
-          &                                                                         readDone
+     type            (interpolator2DIrregular     )                              :: interpolationWorkspaceLifetime
+     logical                                                                     :: interpolationResetLifetime       , readDone
+     ! Memo of the most recent initial mass computed, and the lifetime and metallicity for which it was computed.
+     double precision                                                            :: massInitialPrevious              , lifetimePrevious               , &
+          &                                                                         metallicityPrevious
   contains
      !![
      <methods docformat="rst">
@@ -182,9 +225,11 @@ contains
     ! Allocate array to store number of entries in file for yield of each element.
     allocate(self%countYieldElement(Atomic_Data_Atoms_Count()))
     allocate(self%atomIndexMap     (Atomic_Data_Atoms_Count()))
-    self%interpolationResetMassInitial=.true.
     self%interpolationResetLifetime   =.true.
     self%readDone                     =.false.
+    self%lifetimePrevious             =-huge(0.0d0)
+    self%metallicityPrevious          =-huge(0.0d0)
+    self%massInitialPrevious          =-huge(0.0d0)
     return
   end function fileConstructorInternal
 
@@ -604,25 +649,51 @@ contains
 
   double precision function fileMassInitial(self,lifetime,metallicity)
     !!{RST
-    Return the initial mass of a star of given ``lifetime`` and ``metallicity``.
+    Return the initial mass of a star of given ``lifetime`` and ``metallicity``. This is found by inverting the interpolated
+    lifetime at fixed metallicity, using bisection in the logarithm of initial mass between the least and most massive tabulated
+    stars, so that it is consistent with the lifetime returned by the ``lifetime`` method. (A bivariate interpolation of initial
+    mass in the plane of lifetime and metallicity is not monotonic in lifetime: it would give turn-off masses which rise and fall
+    by factors of up to three with increasing age.) Lifetimes shorter than that of the most massive tabulated star, or longer than
+    that of the least massive, map to the mass of that star.
     !!}
-    use :: Numerical_Interpolation_2D_Irregular, only : Interpolate_2D_Irregular
     implicit none
     class           (stellarAstrophysicsFile), intent(inout) :: self
-    double precision                         , intent(in   ) :: lifetime, metallicity
+    double precision                         , intent(in   ) :: lifetime              , metallicity
+    double precision                         , parameter     :: toleranceMass  =1.0d-6
+    double precision                                         :: logMassLow            , logMassHigh, &
+         &                                                      logMassMidpoint
 
+    ! Return the memoized result if the arguments are unchanged - repeated calls with the same arguments are common (e.g. when
+    ! integrating over the initial mass function at fixed age).
+    if (lifetime == self%lifetimePrevious .and. metallicity == self%metallicityPrevious) then
+       fileMassInitial=self%massInitialPrevious
+       return
+    end if
     call self%read()
-    fileMassInitial=Interpolate_2D_Irregular(                                                            &
-         &                                                       self%lifetimeLifetime                 , &
-         &                                                       self%lifetimeMetallicity              , &
-         &                                                       self%lifetimeMass                     , &
-         &                                                            lifetime                         , &
-         &                                                            metallicity                      , &
-         &                                                       self%interpolationWorkspaceMassInitial, &
-         &                                   reset              =self%interpolationResetMassInitial    , &
-         &                                   dataStatic         =.true.                                , &
-         &                                   numberComputePoints=     3                                  &
-         &                                  )
+    logMassLow =log(minval(self%lifetimeMass))
+    logMassHigh=log(maxval(self%lifetimeMass))
+    if      (lifetime >= self%lifetime(exp(logMassLow ),metallicity)) then
+       ! Lifetime exceeds that of the least massive tabulated star.
+       fileMassInitial=exp(logMassLow )
+    else if (lifetime <= self%lifetime(exp(logMassHigh),metallicity)) then
+       ! Lifetime is shorter than that of the most massive tabulated star.
+       fileMassInitial=exp(logMassHigh)
+    else
+       ! Bisect in log(mass). Lifetime decreases with increasing mass, so the root lies above any mass whose lifetime exceeds the
+       ! target lifetime.
+       do while (logMassHigh-logMassLow > toleranceMass)
+          logMassMidpoint=0.5d0*(logMassLow+logMassHigh)
+          if (self%lifetime(exp(logMassMidpoint),metallicity) > lifetime) then
+             logMassLow =logMassMidpoint
+          else
+             logMassHigh=logMassMidpoint
+          end if
+       end do
+       fileMassInitial=exp(0.5d0*(logMassLow+logMassHigh))
+    end if
+    self%lifetimePrevious   =lifetime
+    self%metallicityPrevious=metallicity
+    self%massInitialPrevious=fileMassInitial
     return
   end function fileMassInitial
 
