@@ -10,10 +10,11 @@ import numpy as np
 # timestepper, merges the satellite with its target) even when some later criterion (e.g. not allowing a satellite to evolve
 # too far ahead of its host) cut the timestep short. Satellites were then merged before reaching their merger time.
 #
-# Preset merger times are the times of nodes in the N-body merger trees, i.e. snapshot times. The model is first run with
-# outputs at every snapshot, to obtain the snapshot times exactly as computed by Galacticus. It is then run with a single
-# output (so that output times do not limit timesteps), recording each galaxy-galaxy merger in a galaxy merger tree. The time
-# of each satellite immediately prior to merging must be a snapshot time.
+# Preset merger times are the times of nodes in the N-body merger trees, i.e. snapshot times (the parameter file sets a zero
+# sub-resolution merging time, so no time is added to them). The model is first run with outputs at every snapshot, to obtain
+# the snapshot times exactly as computed by Galacticus. It is then run with a single output (so that output times do not limit
+# timesteps), recording each galaxy-galaxy merger in a galaxy merger tree. The time of each satellite immediately prior to
+# merging must be a snapshot time. (Early mergers which happen to occur at a snapshot time are not detected.)
 # Andrew Benson (12-December-2026)
 
 fileTrees      = "testSuite/data/mergerTrees/millenniumTestTreesGLC.hdf5"

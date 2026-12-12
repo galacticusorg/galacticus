@@ -30,6 +30,8 @@
     <presetPositions value="true"/>
     <presetScaleRadii value="false"/>
     <presetAngularMomenta value="false"/>
+    <!-- No sub-resolution merging time is added, so preset merger times are exactly snapshot times, as the driver script assumes. -->
+    <satelliteMergingTimescalesSubresolution value="zero"/>
   </mergerTreeConstructor>
 
   <mergerTreeEvolver value="standard">
