@@ -49,10 +49,11 @@ Implements a stellar luminosity property extractor class.
      integer                                       , allocatable, dimension(:,:) :: luminosityIndexChain
      class           (outputTimesClass            ), pointer                     :: outputTimes_         => null()
    contains
-     final     ::                luminosityStellarDestructor
-     procedure :: extract             => luminosityStellarExtract
-     procedure :: supportsAttenuation => luminosityStellarSupportsAttenuation
-     procedure :: decompose           => luminosityStellarDecompose
+     final     ::                          luminosityStellarDestructor
+     procedure :: extract               => luminosityStellarExtract
+     procedure :: supportsAttenuation   => luminosityStellarSupportsAttenuation
+     procedure :: decompose             => luminosityStellarDecompose
+     procedure :: hiiRegionDustCoupling => luminosityStellarHIIRegionDustCoupling
      !![
      <methods docformat="rst">
        <method method="luminosityValue" description="Return the luminosity of this extractor's component for a given entry in the stellar luminosities structure."/>
@@ -579,6 +580,63 @@ contains
     end do
     return
   end function luminosityStellarDecompose
+
+  function luminosityStellarHIIRegionDustCoupling(self,timescale,descriptorExtinctionCurve) result(coupling)
+    !!{RST
+    Return how the postprocessing of this luminosity (including that of any age-resolving chains, and at every output time)
+    accounts for absorption by dust within HII regions. All must agree, since luminosities computed with different
+    postprocessing are combined when the luminosity is decomposed; an error is reported if they do not.
+    !!}
+    use :: Dust_Attenuation_Descriptors  , only : enumerationHiiRegionDustCouplingType, hiiRegionDustCouplingNone
+    use :: Error                         , only : Error_Report
+    use :: ISO_Varying_String            , only : assignment(=)                       , operator(/=)
+    use :: Stellar_Luminosities_Structure, only : unitStellarLuminosities
+    implicit none
+    type            (enumerationHiiRegionDustCouplingType  )                :: coupling
+    class           (nodePropertyExtractorLuminosityStellar), intent(inout) :: self
+    double precision                                        , intent(  out) :: timescale
+    type            (varying_string                        ), intent(  out) :: descriptorExtinctionCurve
+    type            (enumerationHiiRegionDustCouplingType  )                :: couplingIndex
+    double precision                                                        :: timescaleIndex
+    type            (varying_string                        )                :: descriptorExtinctionCurveIndex
+    integer                                                                 :: i                             , j
+    logical                                                                 :: first
+
+    coupling                 =hiiRegionDustCouplingNone
+    timescale                =0.0d0
+    descriptorExtinctionCurve=''
+    first                    =.true.
+    do i=1,size(self%luminosityIndex)
+       do j=0,size(self%luminosityIndexChain,dim=1)
+          if (j == 0) then
+             if (self%luminosityIndex     (  i) <= 0) cycle
+             couplingIndex=unitStellarLuminosities%hiiRegionDustCoupling(self%luminosityIndex     (  i),timescaleIndex,descriptorExtinctionCurveIndex)
+          else
+             if (self%luminosityIndexChain(j,i) <= 0) cycle
+             couplingIndex=unitStellarLuminosities%hiiRegionDustCoupling(self%luminosityIndexChain(j,i),timescaleIndex,descriptorExtinctionCurveIndex)
+          end if
+          if (first) then
+             coupling                 =couplingIndex
+             timescale                =timescaleIndex
+             descriptorExtinctionCurve=descriptorExtinctionCurveIndex
+             first                    =.false.
+          else if     (                                                                   &
+               &        couplingIndex                  /= coupling                        &
+               &       .or.                                                               &
+               &        timescaleIndex                 /= timescale                       &
+               &       .or.                                                               &
+               &        descriptorExtinctionCurveIndex /= descriptorExtinctionCurve       &
+               &      ) then
+             call Error_Report(                                                                                     &
+                  &            'the postprocessing chains of this luminosity treat absorption by dust within HII'// &
+                  &            ' regions differently, so their luminosities can not be combined'                 // &
+                  &            {introspection:location}                                                             &
+                  &           )
+          end if
+       end do
+    end do
+    return
+  end function luminosityStellarHIIRegionDustCoupling
 
   double precision function luminosityStellarLuminosityValue(self,node,index) result(luminosity)
     !!{RST
