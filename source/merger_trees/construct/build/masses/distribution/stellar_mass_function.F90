@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a merger tree halo mass function sampling class optimized to minimize variance in the model stellar mass function.
   !!}
@@ -399,6 +401,8 @@ contains
     !!{RST
     Computes the halo mass function sampling rate optimized to minimize errors in the stellar mass function.
     !!}
+    use :: Display              , only : displayGreen, displayReset
+    use :: Error                , only : Error_Report
     use :: Numerical_Integration, only : integrator
     implicit none
     class           (mergerTreeBuildMassDistributionStellarMassFunction), intent(inout) :: self
@@ -426,6 +430,16 @@ contains
          &           *xiIntegral
     ! Get the time taken to compute a tree of this mass.
     treeComputeTime =self%metaTreeProcessingTime_%time(mass)
+    ! A non-positive time means that no estimate is available (e.g. from the default "null" class), in which case the optimal
+    ! weighting is undefined.
+    if (treeComputeTime <= 0.0d0)                                                                                     &
+         & call Error_Report(                                                                                         &
+         &                   'no estimate of the tree processing time is available, but the "stellarMassFunction" '// &
+         &                   'tree mass distribution requires one'                                                 // &
+         &                   char(10)//displayGreen()//'HELP:'//displayReset()                                     // &
+         &                   ' set [metaTreeProcessingTime] to a class which provides estimates (e.g. "file")'     // &
+         &                   {introspection:location}                                                                 &
+         &                  )
     ! Compute the optimal weighting for trees of this mass.
     stellarMassFunctionSample=sqrt(xi/treeComputeTime)
     return
