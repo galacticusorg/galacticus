@@ -1887,6 +1887,10 @@ program Test_Mass_Distributions
   end select
   call Assert("Radius enclosing density (ρ̅=0.960ρc)",massDistribution_%radiusEnclosingDensity(0.960d0),0.30677223180024721d0,relTol=1.0d-4)
   call Assert("Radius enclosing density (ρ̅=0.995ρc)",massDistribution_%radiusEnclosingDensity(0.995d0),0.10716980396853026d0,relTol=1.0d-4)
+  ! Total mass and half-mass radius. Targets were found by numerical quadrature and root finding (scipy); the total mass is also
+  ! 33π²/(1024 c^{3/2}) ρc rc³ with c=0.091.
+  call Assert("Total mass"                         ,massDistribution_%massTotal             (       ),11.586483303726020d0 ,relTol=1.0d-9)
+  call Assert("Half-mass radius"                   ,massDistribution_%radiusEnclosingMass   (massFractional=0.5d0), 1.452185878252468d0 ,relTol=1.0d-5)
   deallocate(massDistribution_)
   call Unit_Tests_End_Group()
 
