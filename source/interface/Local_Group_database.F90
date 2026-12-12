@@ -460,14 +460,13 @@ contains
     !!{RST
     Update the database.
     !!}
-    use :: FoX_DOM                         , only : appendChild                 , createElementNS    , setAttribute    , getAttributeNode, &
-         &                                          getNamespaceURI             , getTextContent     , hasAttribute    , serialize       , &
-         &                                          extractDataContent
+    use :: FoX_DOM                         , only : createElementNS             , setAttribute       , getAttributeNode  , getNamespaceURI, &
+         &                                          getTextContent              , hasAttribute       , extractDataContent
     use :: Error                           , only : Error_Report
     use :: Input_Paths                     , only : inputPath                   , pathTypeDataStatic
     use :: IO_XML                          , only : XML_Get_Elements_By_Tag_Name
-    use :: ISO_Varying_String              , only : char
-    use :: Numerical_Constants_Astronomical, only : arcminutesToDegrees         , arcsecondsToDegrees, degreesToRadians, hoursToDegrees  , &
+    use :: ISO_Varying_String              , only : operator(//)                , operator(/=)       , varying_string    , assignment(=)
+    use :: Numerical_Constants_Astronomical, only : arcminutesToDegrees         , arcsecondsToDegrees, degreesToRadians  , hoursToDegrees , &
           &                                         minutesToDegrees            , secondsToDegrees
     implicit none
     class           (localGroupDB  ), intent(inout)             :: self
@@ -484,7 +483,11 @@ contains
          &                                                         distanceHeliocentric          , distanceModulus                 , uncertainty1                    , uncertainty2         , &
          &                                                         positionHeliocentricX         , positionHeliocentricY           , positionHeliocentricZ           , distance
     character       (len=64        )                            :: textContent
+    type            (varying_string), dimension(:), allocatable :: additions
 
+    ! Initialize the record of elements added to each galaxy.
+    allocate(additions(0:size(self%galaxies)-1))
+    additions=''
     ! Set names of uncertainties.
     uncertainties(1)='uncertainty'
     uncertainties(2)='uncertaintyLow'
@@ -523,7 +526,7 @@ contains
           newNode => createElementNS(self%database%document,getNamespaceURI(self%database%document),'declinationDecimal')
           write (textContent,'(f16.12)') declinationDecimal
           call setAttribute(newNode,"value",trim(adjustl(textContent)))
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        else if (.not.hasSexagesimal .and. hasDecimal) then
           ! Convert decimal declination to sexagesimal.
           attribute => getAttributeNode(propertyList2(0)%element,'value')
@@ -541,7 +544,7 @@ contains
           call setAttribute(newNode,"arcminutes",trim(adjustl(textContent)))
           write (textContent,'(f16.12)') declinationSexagesimalArcSeconds
           call setAttribute(newNode,"arcseconds",trim(adjustl(textContent)))
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        end if
        ! Look for right ascensions.
        call XML_Get_Elements_By_Tag_Name(galaxy,'rightAscensionSexagesimal',propertyList1)
@@ -562,7 +565,7 @@ contains
           newNode => createElementNS(self%database%document,getNamespaceURI(self%database%document),'rightAscensionDecimal')
           write (textContent,'(f16.12)') rightAscensionDecimal
           call setAttribute(newNode,"value",trim(adjustl(textContent)))
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        else if (.not.hasSexagesimal .and. hasDecimal) then
           ! Convert decimal right ascension to sexagesimal.
           attribute => getAttributeNode(propertyList2(0)%element,'value')
@@ -577,7 +580,7 @@ contains
           call setAttribute(newNode,"minutes",trim(adjustl(textContent)))
           write (textContent,'(f16.12)') rightAscensionSexagesimalSeconds
           call setAttribute(newNode,"seconds",trim(adjustl(textContent)))
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        end if
        ! Look for distances
        call XML_Get_Elements_By_Tag_Name(galaxy,'distanceHeliocentric',propertyList1)
@@ -601,7 +604,7 @@ contains
                 call setAttribute(newNode,trim(uncertainties(j)),trim(adjustl(textContent)))
              end if
           end do
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        else if (.not.hasHeliocentric .and. hasModulus) then
           ! Convert distance modulus to a heliocentric distance.
           attribute => getAttributeNode(propertyList2(0)%element,'value')
@@ -619,7 +622,7 @@ contains
                 call setAttribute(newNode,trim(uncertainties(j)),trim(adjustl(textContent)))
              end if
           end do
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        end if
        ! Compute Cartesian heliocentric coordinates.
        call XML_Get_Elements_By_Tag_Name(galaxy,'distanceHeliocentric'         ,propertyList1)
@@ -654,7 +657,7 @@ contains
                 call setAttribute(newNode,trim(uncertainties(j)),trim(adjustl(textContent)))
              end if
           end do
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        end if
     end do
     ! Get heliocentric Cartesian positions of Milky Way and M31.
@@ -698,7 +701,7 @@ contains
                 call setAttribute(newNode,trim(uncertainties(j)),trim(adjustl(textContent)))
              end if
           end do
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        end if
        ! M31.
        galaxy => self%galaxies(i)%element
@@ -727,13 +730,124 @@ contains
                 call setAttribute(newNode,trim(uncertainties(j)),trim(adjustl(textContent)))
              end if
           end do
-          newNode => appendChild(galaxy,newNode)
+          call localGroupDBAppend(galaxy,newNode,additions(i))
        end if
     end do
-    ! Write out the updated database.
-    call serialize(self%database%document,char(inputPath(pathTypeDataStatic))//"observations/localGroup/localGroupSatellites.xml")
+    ! Write out the updated database. Only the added elements are written: they are inserted into the text of the file, which is
+    ! otherwise left unchanged. (Serializing the whole document instead reformats the hand-maintained file, and loses any
+    ! non-ASCII character reference, such as the "&#246;" in "Bo&#246;tes".)
+    if (any(additions /= '')) call localGroupDBInsert(inputPath(pathTypeDataStatic)//"observations/localGroup/localGroupSatellites.xml",additions)
     return
   end subroutine localGroupDBUpdate
+
+  subroutine localGroupDBAppend(galaxy,element,addition)
+    !!{RST
+    Append a new ``element`` to a ``galaxy`` in the database, and append its text, a single line of XML, to ``addition``.
+    !!}
+    use :: FoX_DOM           , only : appendChild , getAttributes, getLength     , getName, &
+         &                            getNodeName , getValue     , item          , namedNodeMap
+    use :: ISO_Varying_String, only : operator(//), varying_string
+    implicit none
+    type   (node          ), intent(inout), pointer :: galaxy    , element
+    type   (varying_string), intent(inout)          :: addition
+    type   (node          )               , pointer :: attribute
+    type   (namedNodeMap  )               , pointer :: attributes
+    integer                                         :: i
+
+    addition   =  addition//'<'//getNodeName(element)
+    attributes => getAttributes(element)
+    do i=0,getLength(attributes)-1
+       attribute => item(attributes,i)
+       addition=addition//' '//getName(attribute)//'="'//getValue(attribute)//'"'
+    end do
+    addition=addition//'/>'//char(10)
+    element  => appendChild(galaxy,element)
+    return
+  end subroutine localGroupDBAppend
+
+  subroutine localGroupDBInsert(fileName,additions)
+    !!{RST
+    Insert the text of elements added to each galaxy (``additions``, indexed by the position of the galaxy in the database) into
+    the database file, each before the closing tag of its galaxy and indented by two spaces more than it. The rest of the file is
+    copied unchanged. The result is written to a temporary file, which replaces the database only if the galaxies in the file
+    match those in the database.
+    !!}
+    use :: Error             , only : Error_Report
+    use :: File_Utilities    , only : File_Rename
+    use :: ISO_Varying_String, only : operator(//) , operator(==), operator(/=)  , char  , &
+         &                            extract      , get         , index         , len   , &
+         &                            repeat       , var_str     , varying_string, verify, &
+         &                            assignment(=)
+    use :: String_Handling   , only : operator(//)
+    implicit none
+    type     (varying_string), intent(in   )                :: fileName
+    type     (varying_string), intent(in   ), dimension(0:) :: additions
+    type     (varying_string)                               :: line                             , remaining    , &
+         &                                                     fileNameTemporary                , message
+    integer                                                 :: unitIn                           , unitOut      , &
+         &                                                     status                           , countGalaxies, &
+         &                                                     indent                           , i
+    logical                                                 :: inGalaxy
+    ! Tags are assembled from pieces here, as otherwise the build system's directive parser would take them for XML.
+    character(len=*         ), parameter                    :: tagGalaxyOpen    ='<galaxy'
+    character(len=*         ), parameter                    :: tagGalaxyClose   ='</galaxy'//'>'
+
+    fileNameTemporary=fileName//'.tmp'
+    open(newUnit=unitIn ,file=char(fileName         ),status='old'    ,form='formatted',action='read' ,iostat=status)
+    if (status /= 0) call Error_Report('unable to open "'//char(fileName         )//'" for reading'//{introspection:location})
+    open(newUnit=unitOut,file=char(fileNameTemporary),status='replace',form='formatted',action='write',iostat=status)
+    if (status /= 0) call Error_Report('unable to open "'//char(fileNameTemporary)//'" for writing'//{introspection:location})
+    message      =''
+    countGalaxies=0
+    inGalaxy     =.false.
+    do
+       call get(unitIn,line,iostat=status)
+       if (is_iostat_end(status)) exit
+       if (status > 0) then
+          message='failed to read the file'
+          exit
+       end if
+       if (index(line,tagGalaxyClose) > 0) then
+          if (.not.inGalaxy) then
+             message='found a closing galaxy tag outside of a galaxy'
+             exit
+          end if
+          inGalaxy=.false.
+          ! Indent by two spaces more than the closing tag.
+          indent   =max(verify(line,' '),1)+1
+          remaining=additions(countGalaxies-1)
+          do while (len(remaining) > 0)
+             i=index(remaining,char(10))
+             write (unitOut,'(a)') repeat(' ',indent)//char(extract(remaining,1,i-1))
+             remaining=extract(remaining,i+1)
+          end do
+       end if
+       write (unitOut,'(a)') char(line)
+       if (index(line,tagGalaxyOpen//' ') > 0 .or. index(line,tagGalaxyOpen//'>') > 0) then
+          if (inGalaxy) then
+             message='found a galaxy within another'
+             exit
+          end if
+          countGalaxies=countGalaxies+1
+          inGalaxy     =.true.
+          if (countGalaxies > size(additions)) exit
+       end if
+    end do
+    close(unitIn)
+    if (message == '' .and. (countGalaxies /= size(additions) .or. inGalaxy)) &
+         & message=var_str('found ')//countGalaxies//' galaxies, but the database has '//size(additions)
+    if (message /= '') then
+       close(unitOut,status='delete')
+       call Error_Report(                                                                                   &
+            &            'unable to insert the new elements into "'//char(fileName)//'": '//char(message)// &
+            &            ' - the file was not changed'                                                   // &
+            &            {introspection:location}                                                           &
+            &           )
+    end if
+    close(unitOut)
+    call File_Rename(fileNameTemporary,fileName,overwrite=.true.)
+    return
+  end subroutine localGroupDBInsert
 
   logical function vector3DEquals(self,other)
     !!{RST
