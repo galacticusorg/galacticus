@@ -1,0 +1,127 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Reads merger trees with preset merger times and merge targets, and preset satellite properties, and records each      -->
+<!-- galaxy-galaxy merger in a galaxy merger tree. The driver script (satellitePresetMergeTime.py) checks that every        -->
+<!-- satellite merges at its preset merger time (i.e. at one of the snapshot times of the N-body merger trees), not earlier. -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+
+  <cosmologyParameters value="simple">
+    <HubbleConstant value="73.0"/>
+    <OmegaMatter value="0.25"/>
+    <OmegaDarkEnergy value="0.75"/>
+    <OmegaBaryon value="0.045"/>
+    <temperatureCMB value="2.72548"/>
+  </cosmologyParameters>
+
+  <cosmologicalMassVariance value="filteredPower"/>
+
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8 value="0.9"/>
+  </powerSpectrumNormalizer>
+
+  <mergerTreeConstructor value="read">
+    <fileNames value="testSuite/data/mergerTrees/millenniumTestTreesGLC.hdf5"/>
+    <presetSubhaloIndices value="true"/>
+    <presetOrbits value="true"/>
+    <presetMergerTimes value="true"/>
+    <presetMergerNodes value="true"/>
+    <presetSubhaloMasses value="true"/>
+    <presetPositions value="true"/>
+    <presetScaleRadii value="false"/>
+    <presetAngularMomenta value="false"/>
+  </mergerTreeConstructor>
+
+  <mergerTreeEvolver value="standard">
+    <fractionTimestepSatelliteMinimum value="0.75"/>
+    <allTreesExistAtFinalTime value="false"/>
+  </mergerTreeEvolver>
+
+  <!-- Halo scale radii and concentrations -->
+  <darkMatterProfileScaleRadius value="concentrationLimiter">
+    <concentrationMinimum value="  4.0"/>
+    <concentrationMaximum value="100.0"/>
+    <darkMatterProfileScaleRadius value="concentration"/>
+  </darkMatterProfileScaleRadius>
+
+  <nodeOperator value="multi">
+    <!-- Cosmological epoch -->
+    <nodeOperator value="cosmicTime"/>
+    <!-- Galaxy merger tree: a large timestep means that each galaxy is recorded only when it first appears and when it merges -->
+    <nodeOperator value="uniqueIDBranchTip"/>
+    <nodeOperator value="galaxyMergerTree">
+      <timeStep value="1000.0"/>
+      <nodePropertyExtractor value="massBasic"/>
+    </nodeOperator>
+    <!-- DMO evolution -->
+    <nodeOperator value="DMOInterpolate"/>
+    <!-- Halo concentrations -->
+    <nodeOperator value="darkMatterProfileScaleSet"        />
+    <nodeOperator value="darkMatterProfileScaleInterpolate"/>
+    <!-- Halo spins -->
+    <nodeOperator value="haloAngularMomentumRandom">
+      <factorReset value="2.0"/>
+    </nodeOperator>
+    <nodeOperator value="haloAngularMomentumInterpolate"/>
+    <!-- Star formation -->
+    <nodeOperator value="starFormationDisks"/>
+    <nodeOperator value="starFormationSpheroids"/>
+    <!--Stellar feedback outflows-->
+    <nodeOperator value="stellarFeedbackDisks">
+      <stellarFeedbackOutflows value="rateLimit">
+        <timescaleOutflowFractionalMinimum value="0.001"/>
+        <stellarFeedbackOutflows value="powerLaw">
+          <velocityCharacteristic value="250.0"/>
+          <exponent value="3.5"/>
+        </stellarFeedbackOutflows>
+      </stellarFeedbackOutflows>
+    </nodeOperator>
+    <nodeOperator value="stellarFeedbackSpheroids">
+      <stellarFeedbackOutflows value="rateLimit">
+        <timescaleOutflowFractionalMinimum value="0.001"/>
+        <stellarFeedbackOutflows value="powerLaw">
+          <velocityCharacteristic value="100.0"/>
+          <exponent value="3.5"/>
+        </stellarFeedbackOutflows>
+      </stellarFeedbackOutflows>
+    </nodeOperator>
+    <!-- Bar instability in galactic disks -->
+    <nodeOperator value="barInstability">
+      <galacticDynamicsBarInstability value="efstathiou1982">
+	<stabilityThresholdGaseous value="0.7"/>
+	<stabilityThresholdStellar value="1.1"/>
+      </galacticDynamicsBarInstability>
+    </nodeOperator>
+    <!-- CGM physics -->
+    <nodeOperator value="CGMAccretion">
+      <allowNegativeCGMMass value="true"/>
+      <angularMomentumAlwaysGrows value="false"/>
+    </nodeOperator>
+    <nodeOperator value="CGMOutflowReincorporation">
+      <includeSatellites value="true"/>
+    </nodeOperator>
+    <nodeOperator value="CGMCoolingHeating">
+      <component value="disk"/>
+      <coolingFrom value="currentNode"/>
+      <excessHeatDrivesOutflow value="true"/>
+      <rateMaximumExpulsion value="1.0"/>
+    </nodeOperator>
+    <nodeOperator value="CGMOuterRadiusRamPressureStripping"/>
+  </nodeOperator>
+  <componentCGM value="standard"/>
+  <componentPosition value="cartesian"/>
+  <componentSatellite value="preset"/>
+
+  <!-- Output options -->
+  <outputFileName value="testSuite/outputs/regressions/satellitePresetMergeTime.hdf5"/>
+  <outputTimes value="list">
+    <redshifts value="0.0"/>
+  </outputTimes>
+  <mergerTreeOutputter value="standard">
+    <outputReferences value="false"/>
+  </mergerTreeOutputter>
+  <nodePropertyExtractor value="multi">
+    <nodePropertyExtractor value="nodeIndices"/>
+    <nodePropertyExtractor value="galaxyMergerTree"/>
+  </nodePropertyExtractor>
+</parameters>
