@@ -601,6 +601,17 @@
     <translation function="circumgalactic_medium_hot_component_type"/>
   </migration>
 
+  <migration commit="f02b87d21aa5e53a49b0b8febe44bfcf284c9059">
+    <!-- The unused `toleranceAbsoluteMass` parameter of the `standard` spheroid and nuclear star cluster components was       -->
+    <!-- removed.                                                                                                              -->
+    <translation xpath="//componentSpheroid[@value='standard']/toleranceAbsoluteMass[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//componentNSC[@value='standard']/toleranceAbsoluteMass[@value]">
+      <remove/>
+    </translation>
+  </migration>
+
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
   <default parameter="componentDisk"                  value="standard"        />

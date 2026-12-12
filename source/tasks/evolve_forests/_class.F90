@@ -764,7 +764,10 @@ contains
        ! Perform any pre-tree construction tasks.
        call mergerTreeOperator_%operatePreConstruction()
        ! Get a tree.
-       if (checkpointing .and. self%timeIntervalCheckpoint > 0 .and. File_Exists(self%fileNameCheckpoint)) then
+       if (failed) then
+          ! Evolution of some forest failed (and failures are not tolerated), so no further forests are to be processed.
+          tree => null()
+       else if (checkpointing .and. self%timeIntervalCheckpoint > 0 .and. File_Exists(self%fileNameCheckpoint)) then
           ! Resume from a checkpointed tree.
           if (checkpointRestored) then
              tree => null()
@@ -794,8 +797,8 @@ contains
        end if
        finished                                =  finished.or..not.associated(tree)
        treeIsNew                               =  .not.finished.and..not.checkpointRestored       
-       ! If no new tree was available, attempt to pop one off the universe stack.
-       if (finished) then
+       ! If no new tree was available, attempt to pop one off the universe stack (unless evolution has failed).
+       if (finished .and. .not.failed) then
           call self%resumeTree(tree)
           treeIsNew=.false.
           finished =.not.associated(tree)
@@ -910,27 +913,35 @@ contains
 	       <argument name="status" value="statusForest" condition="present(status)"/>
 	     </conditionalCall>
              !!]
+             !$omp critical (universeStatus)
+             ! Record that evolution of the universe of trees occurred if this tree evolved and was not suspended. This is done
+             ! before any failure is handled, so that progress made by a forest before it failed still counts (otherwise, with
+             ! failures tolerated, a pass in which forests progressed and then failed could be mistaken for a deadlock).
+             if (treeDidEvolve) treesDidEvolve=.true.
+             !$omp end critical (universeStatus)
              if (statusForest /= errorStatusSuccess) then
                 ! Tree evolution failed - abort further evolution of this tree.
                 treeIsFinished=.true.
                 if (.not.self%tolerateFailures) then
                    ! Failures are not being tolerated. We must have a `status` argument to reach this point. Therefore, set the
-                   ! return status, and mark that we have failed.
-                   status=statusForest
-                   failed=.true.
-                   exit
+                   ! return status, mark that we have failed, and mark this thread as finished so that it claims no further
+                   ! forests.
+                   status  =statusForest
+                   failed  =.true.
+                   finished=.true.
                 end if
-             end if
-             ! Check for failure state. This ensures that if any thread marked a failure, all threads will finish, allowing the
-             ! task to complete (with the status set to a failure code already).
-             if (failed) then
-                finished=.true.
+                ! Whether or not failures are tolerated, this forest is evolved no further, and is not output (its nodes have not
+                ! reached the output time).
                 exit
              end if
-             !$omp critical (universeStatus)
-             ! Record that evolution of the universe of trees occurred if this tree evolved and was not suspended.
-             if (treeDidEvolve) treesDidEvolve=.true.
-             !$omp end critical (universeStatus)
+             ! Check for failure state. This ensures that if any thread marked a failure, all threads will finish, allowing the
+             ! task to complete (with the status set to a failure code already). The current tree is marked as finished so that
+             ! it is destroyed, rather than suspended (which would leak it, and which is not supported under MPI).
+             if (failed) then
+                treeIsFinished=.true.
+                finished      =.true.
+                exit
+             end if
              ! If tree was marked to be suspended, record that evolution is limited by this suspension event.
              if (suspendTree) evolutionIsEventLimited=.true.
              ! Locate trees which consist of only a base node with no progenitors. These have reached
@@ -1171,7 +1182,8 @@ contains
           call self%universeProcessed%lock%unset()
           !$omp end masked
           !$omp barrier
-          if (universeUpdated) finished=.false.
+          ! Begin another pass through the universe if it was updated - unless evolution has failed, in which case we stop.
+          if (universeUpdated .and. .not.failed) finished=.false.
           !$omp barrier
        end if
     end do treeProcess

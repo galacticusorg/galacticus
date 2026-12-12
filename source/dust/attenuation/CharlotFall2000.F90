@@ -71,12 +71,13 @@
           &                                                                  timescale                      , exponent_     , &
           &                                                                  wavelengthReference
    contains
-     final     ::                       charlotFall2000Destructor
-     procedure :: transmission       => charlotFall2000Transmission
-     procedure :: request            => charlotFall2000Request
-     procedure :: countPhases        => charlotFall2000CountPhases
-     procedure :: labelPhase         => charlotFall2000LabelPhase
-     procedure :: transmissionPhases => charlotFall2000TransmissionPhases
+     final     ::                         charlotFall2000Destructor
+     procedure :: transmission         => charlotFall2000Transmission
+     procedure :: request              => charlotFall2000Request
+     procedure :: countPhases          => charlotFall2000CountPhases
+     procedure :: labelPhase           => charlotFall2000LabelPhase
+     procedure :: transmissionPhases   => charlotFall2000TransmissionPhases
+     procedure :: birthCloudProperties => charlotFall2000BirthCloudProperties
   end type dustAttenuationCharlotFall2000
 
   interface dustAttenuationCharlotFall2000
@@ -289,3 +290,16 @@ contains
     transmission(:,2)=self%screenISM_ %transmission(node,descriptors)
     return
   end function charlotFall2000TransmissionPhases
+
+  logical function charlotFall2000BirthCloudProperties(self,timescale,descriptorExtinctionCurve) result(hasBirthClouds)
+    !!{RST
+    Return true, and the properties of the birth cloud component.
+    !!}
+    implicit none
+    class           (dustAttenuationCharlotFall2000), intent(inout) :: self
+    double precision                                , intent(  out) :: timescale
+    type            (varying_string                ), intent(  out) :: descriptorExtinctionCurve
+
+    hasBirthClouds=self%birthCloud_%birthCloudProperties(timescale,descriptorExtinctionCurve)
+    return
+  end function charlotFall2000BirthCloudProperties

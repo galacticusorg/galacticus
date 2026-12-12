@@ -78,6 +78,22 @@ module Dust_Attenuation_Descriptors
   </enumeration>
   !!]
 
+  !![
+  <enumeration docformat="rst">
+   <name>hiiRegionDustCoupling</name>
+   <description>
+   Specifies how the emission of a luminosity-producing object accounts for absorption by dust *within* HII regions, so that
+   it can be checked for consistency with any attenuation by the dust of birth clouds applied to it (see
+   :galacticus-class:`stellarPopulationSpectraPostprocessorHIIRegionAbsorption`).
+   </description>
+   <validator>yes</validator>
+   <visibility>public</visibility>
+   <entry label="none"      description="No absorption by dust within HII regions is included in the emission"                             />
+   <entry label="uncoupled" description="Absorption by dust within HII regions is included, in addition to any attenuation by birth clouds"/>
+   <entry label="coupled"   description="Absorption by dust within HII regions is included, as part of the optical depth of birth clouds"  />
+  </enumeration>
+  !!]
+
   type :: emissionDescriptor
      !!{RST
      Describes a single, homogeneous parcel of emission to be attenuated by dust.

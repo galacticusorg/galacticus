@@ -61,6 +61,46 @@ def test_omp_lock_kind_optional_accepted():
     assert classify_arg(arg, REGISTERED) is None
 
 
+@pytest.mark.parametrize('intrinsic,type_spec', [
+    ('type', 'varying_string'),
+    ('character', 'len=*'),
+])
+@pytest.mark.parametrize('intent', ['intent(out)', 'intent(inout)'])
+def test_scalar_string_output_rejected(intrinsic, type_spec, intent):
+    # A string is passed to the method as `String_C_to_Fortran(...)`, an
+    # expression, which an intent(out|inout) dummy can not accept: the
+    # generated wrapper failed to compile for
+    # stellarPopulationSpectraPostprocessor's hiiRegionDustCoupling.
+    verdict = classify_arg(_arg(intrinsic, type_spec, attributes=[intent]),
+                           REGISTERED)
+    assert verdict[0] == 'blocked'
+    assert 'string output' in verdict[1]
+    # Optional ones too: the wrapper would still pass the expression.
+    verdict = classify_arg(
+        _arg(intrinsic, type_spec, attributes=[intent, 'optional']),
+        REGISTERED)
+    assert verdict[0] == 'blocked'
+
+
+@pytest.mark.parametrize('intrinsic,type_spec', [
+    ('type', 'varying_string'),
+    ('character', 'len=*'),
+])
+def test_scalar_string_input_accepted(intrinsic, type_spec):
+    for attributes in (['intent(in)'], [], ['intent(in)', 'optional']):
+        arg = _arg(intrinsic, type_spec, attributes=attributes)
+        assert classify_arg(arg, REGISTERED) is None
+
+
+def test_varying_string_array_output_not_caught_by_scalar_rule():
+    # Arrays of strings are governed by the dimension block, not the scalar
+    # string-output rule.
+    arg = _arg('type', 'varying_string',
+               attributes=['intent(out)', 'dimension(:)'])
+    verdict = classify_arg(arg, REGISTERED)
+    assert verdict is None or 'string output' not in verdict[1]
+
+
 # ---------------------------------------------------------------------------
 # class(...) arguments
 # ---------------------------------------------------------------------------

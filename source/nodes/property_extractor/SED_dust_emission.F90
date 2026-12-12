@@ -345,23 +345,29 @@ contains
     Validate the configuration of a :galacticus-class:`nodePropertyExtractorSEDDustEmission` object, reporting any
     problem at construction rather than part way through a run, and build its quadrature rules.
     !!}
-    use :: Error, only : Error_Report
+    use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType
+    use :: Dust_Attenuations           , only : hiiRegionDustCouplingValidate
+    use :: Error                       , only : Error_Report
     implicit none
     type            (nodePropertyExtractorSEDDustEmission), intent(inout) :: self
+    type            (enumerationHiiRegionDustCouplingType)                :: coupling
+    double precision                                                      :: timescale
+    type            (varying_string                      )                :: descriptorExtinctionCurve
     type            (dustEmissionSpectrumList            ), pointer       :: dustEmissionSpectrum_
-    type            (multiExtractorList                  ), pointer       :: extractor_                  , extractorSingle
+    type            (multiExtractorList                  ), pointer       :: extractor_                      , extractorSingle
     ! Tolerance on the mass fractions summing to one, loose enough to admit values written to a few significant figures.
-    double precision                                      , parameter     :: toleranceSum         =1.0d-6
+    double precision                                      , parameter     :: toleranceSum             =1.0d-6
     integer                                                               :: countSpectra
-    double precision                                                      :: wavelengthMinimum           , wavelengthMaximum
+    double precision                                                      :: wavelengthMinimum               , wavelengthMaximum
 
     if (self%resolution               <= 0.0d0                                                                    ) &
-         & call Error_Report('`resolution` must be positive'                  //{introspection:location})
+         & call Error_Report('`resolution` must be positive'                       //{introspection:location})
     if (self%wavelengthMinimum        <= 0.0d0 .or. self%wavelengthMaximum        <= self%wavelengthMinimum       ) &
-         & call Error_Report('the wavelength range of the spectrum is invalid'//{introspection:location})
+         & call Error_Report('the wavelength range of the spectrum is invalid'     //{introspection:location})
     if (self%wavelengthHeatingMinimum <= 0.0d0 .or. self%wavelengthHeatingMaximum <= self%wavelengthHeatingMinimum) &
          & call Error_Report('the wavelength range of the heating light is invalid'//{introspection:location})
-    if (self%orderInclinationAverage  <  1                            ) call Error_Report('`orderInclinationAverage` must be positive'//{introspection:location})
+    if (self%orderInclinationAverage  <  1                                                                        ) &
+         & call Error_Report('`orderInclinationAverage` must be positive'          //{introspection:location})
     ! The factor by which the extreme wavelengths of a resolution element differ from its central wavelength, as for
     ! `nodePropertyExtractorSED`.
     self%factorWavelength=(1.0d0+sqrt(1.0d0+4.0d0*self%resolution**2))/2.0d0/self%resolution
@@ -383,12 +389,15 @@ contains
     ! the heating light.
     call sedDustEmissionChildren(self,extractor_,extractorSingle)
     do while (associated(extractor_))
-       if (.not.extractor_%extractor_%supportsAttenuation())                                                               &
-            & call Error_Report(                                                                                           &
-            &                   'property extractor "'//extractor_%extractor_%objectType()//'" does not support dust'   // &
-            &                   ' attenuation, so can not supply light to heat dust'                                    // &
-            &                   {introspection:location}                                                                   &
+       if (.not.extractor_%extractor_%supportsAttenuation())                                                            &
+            & call Error_Report(                                                                                        &
+            &                   'property extractor "'//extractor_%extractor_%objectType()//'" does not support dust'// &
+            &                   ' attenuation, so can not supply light to heat dust'                                 // &
+            &                   {introspection:location}                                                                &
             &                  )
+       ! Absorption by dust within HII regions must be counted consistently with any attenuation by birth clouds.
+       coupling=extractor_%extractor_%hiiRegionDustCoupling(timescale,descriptorExtinctionCurve)
+       call hiiRegionDustCouplingValidate(self%dustAttenuation_,coupling,timescale,descriptorExtinctionCurve,extractor_%extractor_%objectType())
        ! Light from an accretion disk whose spectrum already includes the emission of the dusty torus around the AGN must
        ! not be attenuated by a model of that torus, which would count the emission of the torus twice.
        select type (child => extractor_%extractor_)
