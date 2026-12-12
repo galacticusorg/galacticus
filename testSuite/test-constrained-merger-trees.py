@@ -233,8 +233,8 @@ with h5py.File("outputs/constrainedMergerTrees.hdf5", "r") as model:
 # mass). The builder's time variable is w=δc(t)/D(t), and the variance is that of the present-day field, σ²(M,t₀)=[σ(M,t)/D(t)]²
 # (for the scale-independent growth used here). The constraint (w,σ²) = (11.6998,4.6587) is equivalent to the constraint
 # (M,z) = (10¹² M☉,8) used above (so that the same excursion set tables are used). The constrained node is inserted at a time
-# variable 1.001 times that of the constraint, so the constrained branch must have a node with w in [1,1.002]×11.6998 and σ²
-# equal to 4.6587.
+# variable 1.001 times that of the constraint, so the first node on the constrained branch at or above w=11.6998 must have w in
+# [1,1.002]×11.6998 and σ² equal to 4.6587.
 with open("outputs/constrainedMergerTreesVarianceForm.log", "w") as logFile:
     status = subprocess.run(
         "cd ..; ./Galacticus.exe testSuite/parameters/constrainedMergerTreesVarianceForm.xml",
@@ -258,9 +258,12 @@ else:
             linearGrowth          = tree["linearGrowth"                   ][:]
             criticalOverdensity   = tree["criticalOverdensityLastIsolated"][:]/linearGrowth
             variance              = (tree["haloSigma"                     ][:]/linearGrowth)**2
-            constrainedBranch     = np.where(isOnConstrainedBranch == 1)[0]
+            # Select the constrained node: the node on the constrained branch with the smallest w at or above the constraint (that
+            # is, the latest node at or before the constrained epoch). A node just below the constraint in w can be closer to it, as
+            # nodes on the branch after the constrained epoch are raised to the constrained mass.
+            constrainedBranch     = np.where((isOnConstrainedBranch == 1) & (criticalOverdensity >= criticalOverdensityConstraint*(1.0-1.0e-6)))[0]
             if len(constrainedBranch) > 0:
-                closest = np.argmin(np.abs(criticalOverdensity[constrainedBranch]-criticalOverdensityConstraint))
+                closest = np.argmin(criticalOverdensity[constrainedBranch])
                 variancesClosest.append(variance           [constrainedBranch[closest]])
                 timesClosest    .append(criticalOverdensity[constrainedBranch[closest]])
         variancesClosest = np.array(variancesClosest)
