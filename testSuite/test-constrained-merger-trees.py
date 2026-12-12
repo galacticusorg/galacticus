@@ -229,6 +229,43 @@ with h5py.File("outputs/constrainedMergerTrees.hdf5", "r") as model:
             break
     print(f"{statusIndicator}: constrained branch indicator")
 
+# Check constrained merger trees with the constraint given as a critical overdensity and variance (rather than a redshift and
+# mass). The builder's time variable is w=δc(t)/D(t), and the variance is that of the present-day field, σ²(M,t₀)=[σ(M,t)/D(t)]²
+# (for the scale-independent growth used here). The constrained branch must pass through (w,σ²) = (11.7115,4.6587), the values
+# of the constraint (M,z) = (10¹² M☉,8) used above (so that the same excursion set tables are used).
+with open("outputs/constrainedMergerTreesVarianceForm.log", "w") as logFile:
+    status = subprocess.run(
+        "cd ..; ./Galacticus.exe testSuite/parameters/constrainedMergerTreesVarianceForm.xml",
+        shell=True, stdout=logFile, stderr=subprocess.STDOUT
+    )
+if status.returncode != 0:
+    print("FAILED: model run (critical overdensity and variance constraint):")
+    with open("outputs/constrainedMergerTreesVarianceForm.log") as f:
+        print(f.read())
+else:
+    print("SUCCESS: model run (critical overdensity and variance constraint)")
+    criticalOverdensityConstraint = 11.7115
+    varianceConstraint            =  4.6587
+    with h5py.File("outputs/constrainedMergerTreesVarianceForm.hdf5", "r") as model:
+        trees             = model["mergerTreeStructures"]
+        variancesClosest  = []
+        for treeName in trees.keys():
+            tree                  = trees[treeName]
+            isOnConstrainedBranch = tree["nodeIsConstrained"              ][:]
+            linearGrowth          = tree["linearGrowth"                   ][:]
+            criticalOverdensity   = tree["criticalOverdensityLastIsolated"][:]/linearGrowth
+            variance              = (tree["haloSigma"                     ][:]/linearGrowth)**2
+            constrainedBranch     = np.where(isOnConstrainedBranch == 1)[0]
+            if len(constrainedBranch) > 0:
+                closest = np.argmin(np.abs(criticalOverdensity[constrainedBranch]-criticalOverdensityConstraint))
+                variancesClosest.append(variance[constrainedBranch[closest]])
+        variancesClosest = np.array(variancesClosest)
+        tolerance        = 1.0e-3
+        if len(variancesClosest) == len(trees.keys()) and len(variancesClosest) > 0 and np.all(np.abs(variancesClosest-varianceConstraint) < varianceConstraint*tolerance):
+            print("SUCCESS: constrained merger trees (critical overdensity and variance constraint)")
+        else:
+            print(f"FAILED: constrained merger trees (critical overdensity and variance constraint): variances at the constraint {variancesClosest}")
+
 # Check the statistics of constrained branches against those found by rejection in unconstrained trees.
 with open("outputs/constrainedMergerTreesRegression.log", "w") as logFile:
     status = subprocess.run(
