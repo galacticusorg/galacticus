@@ -131,9 +131,13 @@ contains
     </inputParameter>
     <inputParameter docformat="rst">
       <name>destinationGasMinorMerger</name>
-      <defaultValue>var_str('spheroid')</defaultValue>
+      <defaultSource>
+      :cite:p:`baugh_can_2005`
+      </defaultSource>
+      <defaultValue>var_str('disk')</defaultValue>
       <description>
-      The component to which satellite galaxy gas moves to as a result of a minor merger.
+      The component to which satellite galaxy gas moves as a result of a minor merger which does not trigger a burst. The
+      default, the disk, follows :cite:t:`baugh_can_2005` (and :cite:t:`cole_hierarchical_2000`).
       </description>
       <source>parameters</source>
     </inputParameter>
