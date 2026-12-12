@@ -313,6 +313,10 @@ contains
        if (present(indexOutput)) indexOutput=-1
     else
        i               =searchArray(self%times,timeCurrent)
+       ! The search finds the output at or before the current time. If the current time is precisely an output time, step back
+       ! to the preceding output, so that the result is strictly prior to the current time (as it is at the first and last
+       ! outputs). The current time exceeds the first output time here, so i>1 in that case.
+       if (self%times(i) >= timeCurrent) i=i-1
        listTimePrevious=self%times(i)
        if (present(indexOutput)) indexOutput=i
     end if
