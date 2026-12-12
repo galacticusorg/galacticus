@@ -826,8 +826,10 @@ contains
     logical                                                                           :: isLimitedByTimestepper
     character       (len=9                        )                                   :: timeFormatted
 
-    ! Initially set to the global end time.
-    evolveToTime=timeEnd
+    ! Initially set to the global end time, with no end of timestep task.
+    evolveToTime  =  timeEnd
+    timestepTask_ => null()
+    timestepSelf  => null()
     if (report) call Evolve_To_Time_Report("start (target): ",evolveToTime)
     ! Initialize the lock node if present.
     if (present(nodeLock)) nodeLock => null()
@@ -902,6 +904,7 @@ contains
              if (present(lockType)) lockType =  "promotion"
              evolveToTime          =basicParent%time()
              isLimitedByTimestepper=.false.
+             call standardTimestepTaskCancel()
           end if
        end if
        if (report) call Evolve_To_Time_Report("promotion limit: ",evolveToTime)
@@ -963,6 +966,7 @@ contains
           if (present(lockType)) lockType =  "satellite in host"
           evolveToTime          =hostTimeLimit
           isLimitedByTimestepper=.false.
+          call standardTimestepTaskCancel()
        end if
        if (report) call Evolve_To_Time_Report("satellite in host limit: ",evolveToTime,node%parent%index())
     end select
@@ -979,6 +983,7 @@ contains
              if (present(lockType)) lockType =  "sibling"
              evolveToTime          =max(timeNode,basicSibling%time())
              isLimitedByTimestepper=.false.
+             call standardTimestepTaskCancel()
           end if
           if (report) call Evolve_To_Time_Report("sibling: ",evolveToTime,nodeSibling%index())
           nodeSibling => nodeSibling%sibling
@@ -997,6 +1002,7 @@ contains
              if (present(lockType)) lockType =  "hosted satellite"
              evolveToTime          =max(timeSatellite,timeNode)
              isLimitedByTimestepper=.false.
+             call standardTimestepTaskCancel()
              if (evolveToTime == timeNode) exit
           end if
           if (report) then
@@ -1025,6 +1031,7 @@ contains
           end if
           evolveToTime          =max(satelliteSatellite%timeOfMerging(),timeNode)
           isLimitedByTimestepper=.false.
+          call standardTimestepTaskCancel()
        end if
        if (report) call Evolve_To_Time_Report("mergee limit: ",evolveToTime,nodeSatellite%index())
        nodeSatellite => nodeSatellite%siblingMergee
@@ -1032,7 +1039,10 @@ contains
     ! If the timestepper class provided the limit, allow it to optionally refuse to evolve (e.g. if the step is too small to be
     ! efficient).
     if (isLimitedByTimestepper) then
-       if (mergerTreeEvolveTimestep_%refuseToEvolve(node)) evolveToTime=timeNode
+       if (mergerTreeEvolveTimestep_%refuseToEvolve(node)) then
+          evolveToTime=timeNode
+          call standardTimestepTaskCancel()
+       end if
     end if
     ! Check that end time exceeds current time.
     if (evolveToTime < timeNode) then
@@ -1059,6 +1069,23 @@ contains
        end if
     end if
     return
+
+  contains
+
+    subroutine standardTimestepTaskCancel()
+      !!{RST
+      Cancel any end of timestep task set by the timestepper. Such a task (e.g. merging a satellite with its target, or storing
+      a history) is to be performed once the node reaches the end of the timestep proposed by the timestepper. When some other
+      criterion limits the timestep to an earlier time the node will not reach that point in this step, so the task must not be
+      performed.
+      !!}
+      implicit none
+
+      timestepTask_ => null()
+      timestepSelf  => null()
+      return
+    end subroutine standardTimestepTaskCancel
+
   end function standardTimeEvolveTo
 
   subroutine standardDeadlockAddNode(self,node,treeIndex,nodeLock,lockType)
