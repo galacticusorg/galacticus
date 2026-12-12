@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements an output analysis class that computes mass-metallicity relations for Local Group satellite galaxies.
   !!}
@@ -184,7 +186,7 @@ contains
     use :: Display                                 , only : displayGreen                                          , displayReset
     use :: Error                                   , only : Error_Report
     use :: Galactic_Filters                        , only : filterList                                            , galacticFilterAll                      , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                    , &
-          &                                                 galacticFilterSurveyGeometry                          , enumerationPositionTypeType
+          &                                                 galacticFilterSurveyGeometry                          , galacticFilterHighPass                 , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
     use :: Interface_Local_Group_DB                , only : comparisonEquals                                      , comparisonLessThan                     , localGroupDB                          , setOperatorIntersection                        , &
           &                                                 setOperatorRelativeComplement                         , setOperatorUnion                       , attributeUncertainty, attributeLimitUpper, attributeLimitLower
@@ -224,6 +226,7 @@ contains
     type            (galacticFilterHaloNotIsolated                          )               , pointer        :: galacticFilterHaloNotIsolated_
     type            (galacticFilterHostMassRange                            )               , pointer        :: galacticFilterHostMassRange_
     type            (galacticFilterSurveyGeometry                           )               , pointer        :: galacticFilterSurveyGeometry_
+    type            (galacticFilterHighPass                                 )               , pointer        :: galacticFilterHighPass_
     type            (galacticFilterAll                                      )               , pointer        :: galacticFilter_
     type            (filterList                                             )               , pointer        :: filters_
     type            (propertyOperatorList                                   )               , pointer        :: operators_                                                  , weightPropertyOperators_
@@ -245,7 +248,8 @@ contains
          &                                                                                                      metallicityErrorPolynomialZeroPoint             =+0.0d+0
     integer         (c_size_t                                               ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
     double precision                                                         , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d9    , &
-         &                                                                                                      radiusOuter                                     =+3.0d-1    , metallicityUncertaintyDefault                        = 0.25d0
+         &                                                                                                      radiusOuter                                     =+3.0d-1    , metallicityUncertaintyDefault                        = 0.25d0    , &
+         &                                                                                                      metallicityMinimum                              =tiny(0.0d0)
     logical                                                                  , parameter                     :: likelihoodNormalize                             =.false.
     integer         (c_size_t                                               )                                :: i                                                           , j                                                                , &
          &                                                                                                      bufferCount                                                 , binCountNonZero
@@ -451,12 +455,27 @@ contains
      </constructor>
     </referenceConstruct>
     !!]
-    allocate(filters_          )
-    allocate(filters_%next     )
-    allocate(filters_%next%next)
-    filters_          %filter_ => galacticFilterHaloNotIsolated_ 
-    filters_%next     %filter_ => galacticFilterHostMassRange_
-    filters_%next%next%filter_ => galacticFilterSurveyGeometry_
+    ! Build a filter which excludes galaxies with no stellar iron. Their [Fe/H] is undefined: the solar-relative metallicity
+    ! operator would give -huge(), whose contribution to the mean and its covariance overflows.
+    allocate(galacticFilterHighPass_       )
+    !![
+    <referenceConstruct object="galacticFilterHighPass_"     >
+     <constructor>
+      galacticFilterHighPass     (                                                               &amp;
+        &amp;                     threshold             =metallicityMinimum                    , &amp;
+        &amp;                     nodePropertyExtractor_=outputAnalysisWeightPropertyExtractor_  &amp;
+        &amp;                    )
+     </constructor>
+    </referenceConstruct>
+    !!]
+    allocate(filters_               )
+    allocate(filters_%next          )
+    allocate(filters_%next%next     )
+    allocate(filters_%next%next%next)
+    filters_               %filter_ => galacticFilterHaloNotIsolated_ 
+    filters_%next          %filter_ => galacticFilterHostMassRange_
+    filters_%next%next     %filter_ => galacticFilterSurveyGeometry_
+    filters_%next%next%next%filter_ => galacticFilterHighPass_
     allocate(galacticFilter_)
     !![
     <referenceConstruct object="galacticFilter_" constructor="galacticFilterAll(filters_)"/>
@@ -543,6 +562,7 @@ contains
     <objectDestructor name="outputAnalysisDistributionOperator_"                   />
     <objectDestructor name="galacticFilterHaloNotIsolated_"                        />
     <objectDestructor name="galacticFilterHostMassRange_"                          />
+    <objectDestructor name="galacticFilterHighPass_"                               />
     <objectDestructor name="galacticFilterSurveyGeometry_"                         />
     <objectDestructor name="galacticFilter_"                                       />
     <objectDestructor name="surveyGeometry_"                                       />
