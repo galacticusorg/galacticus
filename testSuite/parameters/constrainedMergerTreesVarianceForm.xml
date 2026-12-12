@@ -3,7 +3,7 @@
 
 <!--  (M0,z0) = (10^14,0.0)                                                                                          -->
 
-<!--  (delta_c/D,sigma^2) = (11.7115,4.6587): (M1,z1)=(10^12,8) of constrainedMergerTrees.xml, so its tables are reused -->
+<!--  (delta_c/D,sigma^2) = (11.6998,4.6587): (M1,z1)=(10^12,8) of constrainedMergerTrees.xml, so its tables are reused -->
 
 <parameters>
   <formatVersion>2</formatVersion>
@@ -106,11 +106,11 @@
     <redshiftMaximum  value="15.0"/>
     <toleranceTimeEarliest value="8.00000e-6"/>
     <mergerTreeBuildController value="constrained">
-      <criticalOverdensityConstrained value="11.7115" ignoreWarnings="true"/>
+      <criticalOverdensityConstrained value="11.6998" ignoreWarnings="true"/>
       <varianceConstrained value="4.6587" ignoreWarnings="true"/>
       <constructionOption value="constrainedAndMainBranchOnly"/>
       <mergerTreeBranchingProbabilityConstrained value="constraintConditioned">
-        <criticalOverdensityConstrained value="11.7115"/>
+        <criticalOverdensityConstrained value="11.6998"/>
         <varianceConstrained value="4.6587"/>
         <mergerTreeBranchingProbability value="generalizedPressSchechter">
           <distributionFunctionLowerHalfOnly value="false"/>
