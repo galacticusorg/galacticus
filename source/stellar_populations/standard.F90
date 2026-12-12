@@ -185,8 +185,11 @@
   double precision                           , parameter :: tableAgeMinimum        =1.0d-3
   double precision                           , parameter :: tableAgeMaximum        =1.0d+2
 
-  ! File format version.
-  integer                                    , parameter :: fileFormatCurrent      =1
+  ! File format version. Version 2 marks tables computed after `stellarAstrophysicsFile` began to find turn-off masses by inverting
+  ! its stellar lifetimes: tables of earlier versions used non-monotonic turn-off masses (which set the timing of Type Ia
+  ! supernovae), and since that change does not alter the descriptor from which table file names are derived, they must be
+  ! invalidated explicitly.
+  integer                                    , parameter :: fileFormatCurrent      =2
 
 contains
 

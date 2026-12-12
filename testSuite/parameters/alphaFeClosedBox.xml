@@ -1,0 +1,139 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Closed-box model of an isolated galaxy, used to test [O/Fe] vs. [Fe/H] against a literature one-zone chemical evolution  -->
+<!-- model (testSuite/test-alphaFe-closedBox.py). The star formation timescale is changed by the test script.                 -->
+<!-- 10-December-2026                                                                                                         -->
+
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="c88d5827abb91ccd2e392922db35b2c103bb6651" time="2026-12-10T17:00:00"/>
+
+
+  <!-- Component selection -->
+  <componentBasic value="standard"/>
+  <componentBlackHole value="null"/>
+  <componentDarkMatterProfile value="scaleFree"/>
+  <componentDisk value="standard">
+    <toleranceAbsoluteMass value="1.0e-6"/>
+    <massDistributionDisk value="exponentialDisk">
+      <dimensionless value="true"/>
+    </massDistributionDisk>
+  </componentDisk>
+  <componentCGM value="null"/>
+  <componentSatellite value="standard"/>
+  <componentSpheroid value="standard">
+    <toleranceAbsoluteMass value="1.0e-6"/>
+    <massDistributionSpheroid value="hernquist">
+      <dimensionless value="true"/>
+    </massDistributionSpheroid>
+  </componentSpheroid>
+  <componentSpin value="scalar"/>
+  <!-- Cosmological parameters and options -->
+  <cosmologyFunctions value="matterLambda"/>
+  <cosmologyParameters value="simple">
+    <HubbleConstant value="70.2"/>
+    <OmegaMatter value="0.2725"/>
+    <OmegaDarkEnergy value="0.7275"/>
+    <OmegaBaryon value="0.0455"/>
+    <temperatureCMB value="2.72548"/>
+  </cosmologyParameters>
+
+  <!-- Power spectrum options -->
+  <transferFunction value="eisensteinHu1999">
+    <neutrinoNumberEffective value="3.046"/>
+    <neutrinoMassSummed value="0.000"/>
+  </transferFunction>
+  <powerSpectrumPrimordial value="powerLaw">
+    <index value="0.961"/>
+    <wavenumberReference value="1.000"/>
+    <running value="0.000"/>
+  </powerSpectrumPrimordial>
+  <powerSpectrumPrimordialTransferred value="simple"/>
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8 value="0.807"/>
+  </powerSpectrumNormalizer>
+  <cosmologicalMassVariance value="filteredPower"/>
+
+  <!-- Structure formation options -->
+  <linearGrowth value="collisionlessMatter"/>
+  <haloMassFunction value="tinker2008"/>
+  <criticalOverdensity value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+  <virialDensityContrast value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+
+  <!-- Merger tree building options -->
+  <mergerTreeConstructor value="fullySpecified">
+    <fileName value="testSuite/parameters/alphaFeClosedBoxTree.xml"/>
+  </mergerTreeConstructor>
+  
+  <!-- Substructure hierarchy options -->
+  <mergerTreeNodeMerger value="singleLevelHierarchy"/>
+
+  <!-- Halo accretion options -->
+  <accretionHalo value="zero"/>
+
+  <!-- Dark matter halo profile -->
+  <darkMatterProfileDMO value="isothermal"/>
+
+  <!-- Hot halo model options -->
+  <circumgalacticMediumMassDistribution value="null"/>
+
+  <!-- Galactic structure options -->
+  <galacticStructureSolver value="fixed"/>
+
+  <!-- Star formation rate -->
+  <starFormationRateDisks value="timescale">
+    <starFormationTimescale value="fixed">
+      <timescale value="3.0"/>
+    </starFormationTimescale>
+  </starFormationRateDisks>
+
+  <!-- Galaxy merger options -->
+  <satelliteMergingTimescales value="zero"/>
+
+  <!-- Metal production -->
+  <stellarPopulation value="standard"/>
+  <supernovaeTypeIa value="nagashima2005"/>
+  <stellarPopulationProperties value="noninstantaneous">
+    <countHistoryTimes value="100"/>
+  </stellarPopulationProperties>
+  <elementsToTrack value="O Fe"/>
+
+  <!-- Node evolution and physics -->
+  <nodeOperator value="multi">
+    <!-- Cosmological epoch -->
+    <nodeOperator value="cosmicTime"/>
+    <!-- DMO evolution -->
+    <nodeOperator value="DMOInterpolate"/>
+    <!-- Dark matter profile -->
+    <nodeOperator value="darkMatterProfileInitialize"/>
+    <!-- Halo spins -->
+    <nodeOperator value="haloAngularMomentumInterpolate"/>
+    <!-- Satellite evolution -->
+    <nodeOperator value="satelliteMergingTime"/>
+    <nodeOperator value="satelliteMassLoss"/>
+    <!-- Star formation -->
+    <nodeOperator value="starFormationDisks"/>
+  </nodeOperator>
+
+  <!-- Numerical tolerances -->
+  <mergerTreeNodeEvolver value="standard">
+    <odeToleranceAbsolute value="1.0e-4"/>
+    <odeToleranceRelative value="1.0e-4"/>
+  </mergerTreeNodeEvolver>
+  <mergerTreeEvolver value="standard">
+    <fractionTimestepSatelliteMinimum value="0.75"/>
+    <timestepHostAbsolute value="1.0"/>
+    <timestepHostRelative value="0.1"/>
+  </mergerTreeEvolver>
+
+  <!-- Output options -->
+  <mergerTreeOutputter value="standard">
+    <outputReferences value="false"/>
+  </mergerTreeOutputter>
+  <outputTimes value="list">
+    <times value="0.5100 0.5393 0.5703 0.6031 0.6378 0.6745 0.7132 0.7542 0.7976 0.8434 0.8919 0.9432 0.9974 1.0548 1.1154 1.1796 1.2474 1.3191 1.3949 1.4751 1.5599 1.6496 1.7444 1.8447 1.9508 2.0629 2.1815 2.3069 2.4396 2.5798 2.7281 2.8850 3.0508 3.2262 3.4117 3.6078 3.8152 4.0346 4.2665 4.5118 4.7712 5.0455 5.3356 5.6423 5.9667 6.3097 6.6725 7.0561 7.4617 7.8907 8.3443 8.8240 9.3313 9.8678 10.4351 11.0350 11.6694 12.3403 13.0498 13.8000"/>
+  </outputTimes>
+  
+  <!-- Output file -->
+  <outputFileName value="testSuite/outputs/alphaFeClosedBox.hdf5"/>
+
+</parameters>
