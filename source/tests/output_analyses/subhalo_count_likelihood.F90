@@ -36,48 +36,53 @@ program Test_Output_Analyses_Subhalo_Count_Likelihood
   * a target averaged over 47 hosts, including bins with mean counts well below one per host (which the previous, single-host
     likelihood rounded to the nearest integer);
   * a target from a single host;
-  * an empty model bin with a non-zero target (an impossible likelihood, unless empty model bins are ignored), and with a zero
-    target (which contributes nothing).
+  * an empty model bin with a non-zero target (which uses a model mean of :math:`1/(2m)`, unless empty model bins are ignored),
+    and with a zero target (which contributes nothing).
+
+  Except where stated, the number of model hosts, :math:`m`, is made so large that the model's own sampling variance (included
+  through a factor :math:`1+n/m` in the variance) is negligible. The effect of a finite :math:`m` is tested in
+  ``tests.subhalo_counts_likelihood``.
   !!}
   use :: Display                       , only : displayVerbositySet          , verbosityLevelStandard
   use :: Error                         , only : Error_Handler_Register
-  use :: Models_Likelihoods_Constants  , only : logImpossible
   use :: Output_Analyses_Subhalo_Counts, only : Subhalo_Counts_Log_Likelihood
   use :: Unit_Tests                    , only : Assert                       , Unit_Tests_Begin_Group, Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
-  double precision, parameter :: scatterFractional=0.18d0, toleranceRelative=1.0d-9
+  double precision, parameter :: scatterFractional=0.18d00, toleranceRelative =1.0d-9, &
+       &                         countHostsModel  =1.00d12, countHostsModelFew=1.0d+2
 
   call displayVerbositySet   (verbosityLevelStandard)
   call Error_Handler_Register(                      )
   call Unit_Tests_Begin_Group("Subhalo count likelihood")
-  call Assert(                                                                                                                                                                  &
-       &      'mean over 47 hosts'                                                                                                                                            , &
-       &      Subhalo_Counts_Log_Likelihood([31.0d0,0.5d0,2.0d0,0.02d0],[1466.0d0/47.0d0,20.0d0/47.0d0,94.0d0/47.0d0,0.0d0],47,scatterFractional,ignoreEmptyModelBins=.false.), &
-       &      -3.098592433536261d-01                                                                                                                                          , &
-       &      relTol=toleranceRelative                                                                                                                                          &
+  call Assert(                                                                                                                                                                                     &
+       &      'mean over 47 hosts'                                                                                                                                                               , &
+       &      Subhalo_Counts_Log_Likelihood([31.0d0,0.5d0,2.0d0,0.02d0],[1466.0d0/47.0d0,20.0d0/47.0d0,94.0d0/47.0d0,0.0d0],47,countHostsModel,scatterFractional   ,ignoreEmptyModelBins=.false.), &
+       &      -3.098592433536261d-01                                                                                                                                                             , &
+       &      relTol=toleranceRelative                                                                                                                                                             &
        &     )
-  call Assert(                                                                                                                                                                  &
-       &      'single host'                                                                                                                                                   , &
-       &      Subhalo_Counts_Log_Likelihood([2.5d0,0.1d0],[3.0d0,0.0d0]                                                    , 1,scatterFractional,ignoreEmptyModelBins=.false.), &
-       &      +7.638894694204973d-01                                                                                                                                          , &
-       &      relTol=toleranceRelative                                                                                                                                          &
+  call Assert(                                                                                                                                                                                     &
+       &      'single host'                                                                                                                                                                      , &
+       &      Subhalo_Counts_Log_Likelihood([2.5d0,0.1d0],[3.0d0,0.0d0]                                                    , 1,countHostsModel,scatterFractional   ,ignoreEmptyModelBins=.false.), &
+       &      +7.638894694204973d-01                                                                                                                                                             , &
+       &      relTol=toleranceRelative                                                                                                                                                             &
        &     )
-  call Assert(                                                                                                                                                                  &
-       &      'empty model bin, non-zero target'                                                                                                                              , &
-       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0]                                      ,34,scatterFractional,ignoreEmptyModelBins=.false.), &
-       &      logImpossible                                                                                                                                                     &
+  call Assert(                                                                                                                                                                                     &
+       &      'empty model bin, non-zero target'                                                                                                                                                 , &
+       &      Subhalo_Counts_Log_Likelihood([0.0d0                   ,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0]                   ,34,countHostsModelFew,scatterFractional,ignoreEmptyModelBins=.false.), &
+       &      Subhalo_Counts_Log_Likelihood([0.5d0/countHostsModelFew,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0]                   ,34,countHostsModelFew,scatterFractional,ignoreEmptyModelBins=.false.), &
+       &      relTol=1.0d-12                                                                                                                                                                       &
        &     )
-  call Assert(                                                                                                                                                                  &
-       &      'empty model bin, non-zero target, ignored'                                                                                                                     , &
-       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0]                                      ,34,scatterFractional,ignoreEmptyModelBins=.true. ), &
-       &      -1.904038553301292d+01                                                                                                                                          , &
-       &      relTol=toleranceRelative                                                                                                                                          &
+  call Assert(                                                                                                                                                                                     &
+       &      'empty model bin, non-zero target, ignored'                                                                                                                                        , &
+       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[1.0d0/34.0d0,5.0d0/34.0d0]                                      ,34,countHostsModel,scatterFractional   ,ignoreEmptyModelBins=.true. ), &
+       &      -1.904038553301292d+01                                                                                                                                                             , &
+       &      relTol=toleranceRelative                                                                                                                                                             &
        &     )
-  call Assert(                                                                                                                                                                  &
-       &      'empty model bin, zero target'                                                                                                                                  , &
-       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[0.0d0,5.0d0/34.0d0]                                             ,34,scatterFractional,ignoreEmptyModelBins=.false.), &
-       &      -1.904038553301292d+01                                                                                                                                          , &
-       &      relTol=toleranceRelative                                                                                                                                          &
+  call Assert(                                                                                                                                                                                     &
+       &      'empty model bin, zero target'                                                                                                                                                     , &
+       &      Subhalo_Counts_Log_Likelihood([0.0d0,1.0d0],[0.0d0,5.0d0/34.0d0]                                             ,34,countHostsModel,scatterFractional   ,ignoreEmptyModelBins=.false.), &
+       &      -1.904038553301292d+01                                                                                                                                                             , &
+       &      relTol=toleranceRelative                                                                                                                                                             &
        &     )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
