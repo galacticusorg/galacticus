@@ -236,16 +236,17 @@ contains
     !![
     <referenceConstruct object="galacticFilter_" constructor="galacticFilterStellarMass(massThreshold=10.0d0**5.25d0)"/>
     !!]
-    ! Create cosmological model in which data were analyzed.
+    ! Create cosmological model in which data were analyzed. Baldry et al. (2012) assume H₀=70 km/s/Mpc, Ωₘ=0.3, Ω_Λ=0.7, and the
+    ! stored data are as published.
     allocate(cosmologyParametersData)
     allocate(cosmologyFunctionsData )
     !![
     <referenceConstruct object="cosmologyParametersData">
      <constructor>
       cosmologyParametersSimple(                            &amp;
-        &amp;                   OmegaMatter    = 0.27250d0, &amp;
-        &amp;                   OmegaDarkEnergy= 0.72750d0, &amp;
-        &amp;                   HubbleConstant =70.20000d0, &amp;
+        &amp;                   OmegaMatter    = 0.30000d0, &amp;
+        &amp;                   OmegaDarkEnergy= 0.70000d0, &amp;
+        &amp;                   HubbleConstant =70.00000d0, &amp;
         &amp;                   temperatureCMB = 2.72548d0, &amp;
         &amp;                   OmegaBaryon    = 0.04550d0  &amp;
         &amp;                  )
