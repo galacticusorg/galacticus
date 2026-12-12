@@ -76,6 +76,7 @@ contains
     !!]
     self=darkMatterProfileDMOEinasto(darkMatterHaloScale_)
     !![
+    <modelRequire name="darkMatterProfile:shape:set" reason="the Einasto dark matter profile requires that the shape parameter of each halo's dark matter profile is set"/>
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
     !!]
@@ -129,9 +130,13 @@ contains
     !!{RST
     Return the dark matter mass distribution for the given ``node``.
     !!}
+    use :: Display                   , only : displayGreen           , displayReset
+    use :: Error                     , only : Error_Report
     use :: Galacticus_Nodes          , only : nodeComponentBasic     , nodeComponentDarkMatterProfile
     use :: Galactic_Structure_Options, only : componentTypeDarkHalo  , massTypeDark                       , weightByMass
+    use :: ISO_Varying_String        , only : varying_string         , assignment(=)                      , operator(//)
     use :: Mass_Distributions        , only : massDistributionEinasto, kinematicsDistributionCollisionless
+    use :: String_Handling           , only : operator(//)
     implicit none
     class           (massDistributionClass              ), pointer                 :: massDistribution_
     type            (kinematicsDistributionCollisionless), pointer                 :: kinematicsDistribution_
@@ -141,7 +146,10 @@ contains
     integer                                              , intent(in   ), optional :: weightIndex
     class           (nodeComponentBasic                 ), pointer                 :: basic
     class           (nodeComponentDarkMatterProfile     ), pointer                 :: darkMatterProfile
+    double precision                                     , parameter               :: shapeUnset             =-1.0d0
     double precision                                                               :: shapeParameter
+    type            (varying_string                     )                          :: message
+    character       (len=16                             )                          :: label
     !![
     <optionalArgument name="weightBy" defaultsTo="weightByMass" />
     !!]
@@ -160,17 +168,34 @@ contains
           shapeParameter=self%darkMatterProfileShape_%shape(node)
        else
           shapeParameter=     darkMatterProfile      %shape(    )
+          if (shapeParameter <= 0.0d0) then
+             message='the [einasto] dark matter profile requires a positive shape parameter, but '
+             if (shapeParameter == shapeUnset) then
+                ! This is the class default value of the shape parameter, so it was never set.
+                message=message                                                                                                            // &
+                     & 'the shape parameter of node '//node%index()//' has not been set'//char(10)                                         // &
+                     & displayGreen()//'HELP:'//displayReset()                                                                             // &
+                     & ' shape parameters are set by [nodeOperator]=darkMatterProfileShapeSet - check that it is present, and that it is'  // &
+                     & ' applied to every halo (an operator nested inside a filtering operator, such as [nodeOperator]=filteredMainBranch,'// &
+                     & ' is applied to only some halos)'
+             else
+                write (label,'(e12.6)') shapeParameter
+                message=message                                                                  // &
+                     & 'the shape parameter of node '//node%index()//' is '//trim(adjustl(label))
+             end if
+             call Error_Report(message//{introspection:location})
+          end if
        end if
        !![
        <referenceConstruct object="massDistribution_">
 	 <constructor>
-           massDistributionEinasto(                                                                                  &amp;
-           &amp;                   mass          =basic            %mass                                     (    ), &amp;
-           &amp;                   radiusVirial  =self             %darkMatterHaloScale_%radiusVirial        (node), &amp;
-           &amp;                   scaleLength   =self                                  %scaleRadiusValidated(node), &amp;
-           &amp;                   shapeParameter=                                       shapeParameter            , &amp;
-           &amp;                   componentType =                                       componentTypeDarkHalo     , &amp;
-           &amp;                   massType      =                                       massTypeDark                &amp;
+           massDistributionEinasto(                                                                      &amp;
+           &amp;                   mass          =basic%mass                                     (    ), &amp;
+           &amp;                   radiusVirial  =self %darkMatterHaloScale_%radiusVirial        (node), &amp;
+           &amp;                   scaleLength   =self                      %scaleRadiusValidated(node), &amp;
+           &amp;                   shapeParameter=                           shapeParameter            , &amp;
+           &amp;                   componentType =                           componentTypeDarkHalo     , &amp;
+           &amp;                   massType      =                           massTypeDark                &amp;
            &amp;                  )
 	 </constructor>
        </referenceConstruct>
