@@ -61,13 +61,13 @@ module Dust_Attenuations
   use :: Dust_Properties                     , only : componentGasProperties, densitySurfaceGasDepthOpticalVUnitMilkyWay, dustPropertiesClass
   use :: Galactic_Structure_Options          , only : componentTypeAll      , enumerationComponentTypeType
   use :: Galacticus_Nodes                    , only : treeNode
-  use :: ISO_Varying_String                  , only : varying_string
+  use :: ISO_Varying_String                  , only : varying_string        , assignment(=)
   use :: Numerical_Quadrature_Gauss_Legendre , only : gaussLegendreRule
   private
   ! Made public so that it survives into the object file: it is called only from the submodules into which the
   ! implementations of this class are generated, never from this module itself, and a private procedure with no
   ! caller in its own module can be discarded before those submodules are linked against it.
-  public :: absorbedFractionsPhases, radiusSpheroidRelative
+  public :: absorbedFractionsPhases, radiusSpheroidRelative, hiiRegionDustCouplingValidate
 
   !![
   <functionClass docformat="rst">
@@ -209,6 +209,27 @@ module Dust_Attenuations
      dustAttenuationIncludesTorus=.false.
     </code>
    </method>
+   <method name="birthCloudProperties" >
+    <description>
+    Return true if this attenuator includes attenuation by the dust of the birth clouds of young stellar populations, in
+    which case ``timescale`` is set to the lifetime of those clouds (in Gyr) and ``descriptorExtinctionCurve`` to the
+    hashed descriptor of the extinction curve of their dust. This allows emission which already accounts for the dust
+    within HII regions as part of the optical depth of birth clouds (see
+    :galacticus-class:`stellarPopulationSpectraPostprocessorHIIRegionAbsorption`) to be checked for consistency with the
+    birth clouds actually applied. Attenuators which combine others report the first such component. The default is
+    false.
+    </description>
+    <type>logical</type>
+    <pass>yes</pass>
+    <argument>double precision                , intent(  out) :: timescale</argument>
+    <argument>type            (varying_string), intent(  out) :: descriptorExtinctionCurve</argument>
+    <code>
+     !$GLC attributes unused :: self
+     timescale                          =0.0d0
+     descriptorExtinctionCurve          =''
+     dustAttenuationBirthCloudProperties=.false.
+    </code>
+   </method>
    <method name="absorbedFractions" >
     <description>
     Return the fraction of the emission of each of the given parcels which is absorbed by each phase of dust, averaged
@@ -274,6 +295,68 @@ contains
     end do
     return
   end function absorbedFractionsPhases
+
+  subroutine hiiRegionDustCouplingValidate(dustAttenuation_,coupling,timescale,descriptorExtinctionCurve,nameProducer)
+    !!{RST
+    Check that the treatment of dust within HII regions by a producer of emission (named ``nameProducer``), as reported by
+    ``coupling``, ``timescale``, and ``descriptorExtinctionCurve`` (see the ``hiiRegionDustCoupling`` method of
+    :galacticus-class:`nodePropertyExtractorClass`), is consistent with the attenuation by birth clouds applied by
+    ``dustAttenuation_``, reporting an error if it is not.
+
+    Emission which includes absorption by dust within HII regions *in addition* to attenuation by birth clouds counts that
+    dust twice. Emission which instead includes it *as part of* the optical depth of birth clouds is correct only if
+    birth clouds are applied, with the same extinction curve, and (for stellar emission) the same lifetime. A negative
+    ``timescale`` indicates that the producer's emission is attenuated by birth clouds at all ages, so that the lifetime
+    is irrelevant.
+    !!}
+    use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType, hiiRegionDustCouplingCoupled, hiiRegionDustCouplingUncoupled
+    use :: Error                       , only : Error_Report
+    use :: ISO_Varying_String          , only : operator(//)                        , operator(/=)                , char
+    use :: Numerical_Comparison        , only : Values_Agree
+    implicit none
+    class           (dustAttenuationClass                ), intent(inout) :: dustAttenuation_
+    type            (enumerationHiiRegionDustCouplingType), intent(in   ) :: coupling
+    double precision                                      , intent(in   ) :: timescale
+    type            (varying_string                      ), intent(in   ) :: descriptorExtinctionCurve, nameProducer
+    double precision                                                      :: timescaleBirthCloud
+    type            (varying_string                      )                :: descriptorExtinctionCurveBirthCloud
+    logical                                                               :: hasBirthClouds
+
+    hasBirthClouds=dustAttenuation_%birthCloudProperties(timescaleBirthCloud,descriptorExtinctionCurveBirthCloud)
+    if      (coupling == hiiRegionDustCouplingUncoupled) then
+       if (hasBirthClouds)                                                                                                     &
+            & call Error_Report(                                                                                               &
+            &                   'the emission of "'//char(nameProducer)//'" includes absorption by dust within HII regions,'// &
+            &                   ' and the dust attenuation includes birth clouds, so that dust would be counted twice - set'// &
+            &                   ' [couplingBirthCloud=true] in the HII region absorption, so that its dust is counted as'   // &
+            &                   ' part of the optical depth of the birth clouds'                                            // &
+            &                   {introspection:location}                                                                       &
+            &                  )
+    else if (coupling == hiiRegionDustCouplingCoupled  ) then
+       if (.not.hasBirthClouds)                                                                                                &
+            & call Error_Report(                                                                                               &
+            &                   'the emission of "'//char(nameProducer)//'" counts absorption by dust within HII regions as'// &
+            &                   ' part of the optical depth of birth clouds, but the dust attenuation includes no birth'    // &
+            &                   ' clouds, so that dust would be omitted'                                                    // &
+            &                   {introspection:location}                                                                       &
+            &                  )
+       if (descriptorExtinctionCurve /= descriptorExtinctionCurveBirthCloud)                                                   &
+            & call Error_Report(                                                                                               &
+            &                   'the emission of "'//char(nameProducer)//'" counts absorption by dust within HII regions as'// &
+            &                   ' part of the optical depth of birth clouds, but with an extinction curve which differs'    // &
+            &                   ' from that of the birth clouds of the dust attenuation'                                    // &
+            &                   {introspection:location}                                                                       &
+            &                  )
+       if (timescale >= 0.0d0 .and. .not.Values_Agree(timescale,timescaleBirthCloud,relTol=1.0d-6))                            &
+            & call Error_Report(                                                                                               &
+            &                   'the emission of "'//char(nameProducer)//'" counts absorption by dust within HII regions as'// &
+            &                   ' part of the optical depth of birth clouds, but with a birth cloud lifetime which differs' // &
+            &                   ' from that of the birth clouds of the dust attenuation'                                    // &
+            &                   {introspection:location}                                                                       &
+            &                  )
+    end if
+    return
+  end subroutine hiiRegionDustCouplingValidate
 
   double precision function radiusSpheroidRelative(node) result(radiusSpheroid)
     !!{RST
