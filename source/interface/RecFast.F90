@@ -38,7 +38,7 @@ contains
     !!}
     use :: Display           , only : displayMessage   , verbosityLevelWorking
     use :: File_Utilities    , only : Directory_Make   , File_Exists          , File_Lock         , File_Unlock   , &
-          &                           lockDescriptor
+          &                           lockDescriptor   , File_Rename
     use :: Error             , only : Error_Report
     use :: Input_Paths       , only : inputPath        , pathTypeTools        , pathTypeDataStatic
     use :: ISO_Varying_String, only : assignment(=)    , char                 , operator(//)      , varying_string, &
@@ -54,7 +54,8 @@ contains
     type     (varying_string)                          :: command           , pathExe          , &
          &                                                pathPatched       , pathFor          , &
          &                                                pathVersion       , escapedRecfastPath, &
-         &                                                escapedPatchSource, escapedPatched
+         &                                                escapedPatchSource, escapedPatched   , &
+         &                                                pathOriginal
     type     (lockDescriptor)                          :: fileLock
     !![
     <optionalArgument name="static" defaultsTo=".false." />
@@ -69,11 +70,18 @@ contains
        call Directory_Make(recfastPath                              )
        call File_Lock     (pathExe    ,fileLock,lockIsShared=.false.)
        ! Patch the code if not already patched.
+       !
+       ! Each step here may be interrupted (by a signal sent to the whole process group, say) part way through, and must leave
+       ! nothing which a later run could mistake for its completed result. So, the code is downloaded under a temporary name and
+       ! moved into place as `recfast.for.original` only once complete, and is never modified. The patched code is then always
+       ! made afresh from that original, again under a temporary name, and moved into place as `recfast.for` only once patched.
+       ! (Patching `recfast.for` in place would leave it patched, but not marked as such, if interrupted before the marker file
+       ! was made, and every later run would then fail in trying to apply the patch a second time.)
        pathPatched=recfastPath//"patched"
        if (.not.File_Exists(pathPatched)) then
           ! Download the code if not already downloaded.
-          pathFor=recfastPath//"recfast.for"
-          if (.not.File_Exists(pathFor)) then
+          pathOriginal=recfastPath//"recfast.for.original"
+          if (.not.File_Exists(pathOriginal)) then
              block
                type(varying_string), dimension(3) :: urls
 
@@ -87,16 +95,18 @@ contains
                urls(1)=var_str("https://users.obs.carnegiescience.edu/abenson/galacticus/recfast.for"                           )
                urls(2)=var_str("https://www.astro.ubc.ca/people/scott/recfast.for"                                              )
                urls(3)=var_str("https://web.archive.org/web/20250818121544im_/https://www.astro.ubc.ca/people/scott/recfast.for")
+               pathFor=pathOriginal//".tmp"
                call download(urls,pathFor,retries=5,retryWait=10)
                if (.not.File_Exists(pathFor)) &
                   & call Error_Report("failed to download RecFast code"//{introspection:location})
+               call File_Rename(pathFor,pathOriginal,overwrite=.true.)
              end block
           end if
           call displayMessage("patching RecFast code....",verbosityLevelWorking)
           escapedRecfastPath=shellEscape(recfastPath       )
           escapedPatchSource=inputPath  (pathTypeDataStatic)//"patches/RecFast/recfast.for.patch"
           escapedPatchSource=shellEscape(escapedPatchSource)
-          command="cp "//escapedPatchSource//" "//escapedRecfastPath//"; cd "//escapedRecfastPath//"; patch < recfast.for.patch"
+          command="cd "//escapedRecfastPath//"; patch -o recfast.for.tmp recfast.for.original < "//escapedPatchSource//" && mv -f recfast.for.tmp recfast.for"
           call System_Command_Do(command,status)
           if (status /= 0) call Error_Report("failed to patch RecFast file 'recfast.for'"//{introspection:location})
           escapedPatched=shellEscape(recfastPath//"patched")
@@ -131,9 +141,12 @@ contains
           end if
        end do
        close(recFastUnit)
-       open(newUnit=recFastUnit,file=char(pathVersion),status='new',form='formatted')
+       ! Write the version to a temporary file and move it into place, so that an interrupted write can not leave an empty or
+       ! incomplete version file for later runs to read.
+       open(newUnit=recFastUnit,file=char(pathVersion//'.tmp'),status='replace',form='formatted')
        write (recfastUnit,'(a)') char(recFastVersion)
        close(recFastUnit)
+       call File_Rename(pathVersion//'.tmp',pathVersion,overwrite=.true.)
     else
        open(newUnit=recFastUnit,file=char(pathVersion),status='old',form='formatted')
        read (recfastUnit,'(a)') versionLabel
