@@ -2348,6 +2348,7 @@ jobs:
                 testSuite/regressions/adaptiveSFHLengths.py,
                 testSuite/regressions/mergerTreeBoxSizeWeight.py,
                 testSuite/regressions/satellitePresetBoundMassNonZero.py,
+                testSuite/regressions/initialSatelliteOrbitEpoch.py,
                 testSuite/regressions/cosmicEmu.py,
                 testSuite/regressions/euclidEmulator2.py,
                 testSuite/regressions/nGenHalofit.py,
