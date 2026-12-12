@@ -55,7 +55,7 @@ contains
          &                                                pathPatched       , pathFor          , &
          &                                                pathVersion       , escapedRecfastPath, &
          &                                                escapedPatchSource, escapedPatched   , &
-         &                                                pathOriginal
+         &                                                pathOriginal      , pathVersionTemporary
     type     (lockDescriptor)                          :: fileLock
     !![
     <optionalArgument name="static" defaultsTo=".false." />
@@ -142,11 +142,14 @@ contains
        end do
        close(recFastUnit)
        ! Write the version to a temporary file and move it into place, so that an interrupted write can not leave an empty or
-       ! incomplete version file for later runs to read.
-       open(newUnit=recFastUnit,file=char(pathVersion//'.tmp'),status='replace',form='formatted')
+       ! incomplete version file for later runs to read. (The temporary file name is held in a variable, rather than written as
+       ! an expression in the `open` statement, since gfortran does not free the varying_string temporary made for such an
+       ! expression in an I/O specifier, which is then reported as a memory leak.)
+       pathVersionTemporary=pathVersion//'.tmp'
+       open(newUnit=recFastUnit,file=char(pathVersionTemporary),status='replace',form='formatted')
        write (recfastUnit,'(a)') char(recFastVersion)
        close(recFastUnit)
-       call File_Rename(pathVersion//'.tmp',pathVersion,overwrite=.true.)
+       call File_Rename(pathVersionTemporary,pathVersion,overwrite=.true.)
     else
        open(newUnit=recFastUnit,file=char(pathVersion),status='old',form='formatted')
        read (recfastUnit,'(a)') versionLabel
