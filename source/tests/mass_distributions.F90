@@ -46,7 +46,8 @@ program Test_Mass_Distributions
        &                                        kinematicsDistributionClass          , kinematicsDistributionLocal           , massDistributionSphericalHeated             , massDistributionHeatingTidal                , &
        &                                        massDistributionHeatingClass         , massDistributionSphericalHeatedTracer , nonAnalyticSolversNumerical                 , massDistributionSphericalAccelerator        , &
        &                                        massDistributionDiemerKravtsov2014   , massDistributionSphericalAccretionFlow, sphericalAdiabaticGnedin2004Initializor     , nonAnalyticSolversFallThrough               , &
-       &                                        massDistributionSolitonNFWHeated     , kinematicsDistributionSolitonNFWHeated, massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionUndecorator
+       &                                        massDistributionSolitonNFWHeated     , kinematicsDistributionSolitonNFWHeated, massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionUndecorator           , &
+       &                                        massDistributionSphericalTruncatedExponential
   use :: Numerical_Constants_Math      , only : Pi                                   , e
   use :: Tensors                       , only : assignment(=)
   use :: Unit_Tests                    , only : Assert                               , Unit_Tests_Begin_Group                , Unit_Tests_End_Group                        , Unit_Tests_Finish                           , &
@@ -406,6 +407,40 @@ program Test_Mass_Distributions
   <objectDestructor name="massDistributionUntruncated_"/>
   !!]
   deallocate(galacticComponentTruncation_)
+  ! Projected mass of an exponentially-truncated Hernquist profile (r_min=r_s, r_decay=r_s/10). This distribution has no analytic
+  ! projected mass, so this exercises the numerical projected mass of spherical distributions. Reference values were computed by
+  ! direct numerical integration of the surface density, Σ(R)=2∫₀^∞ρ(√[R²+z²])dz, over the projected disk (Python/SciPy).
+  block
+    class(massDistributionSpherical), pointer :: hernquist_, truncated_
+
+    allocate(massDistributionHernquist :: hernquist_)
+    select type (hernquist_)
+    type is (massDistributionHernquist)
+       !![
+       <referenceConstruct object="hernquist_" constructor="massDistributionHernquist(dimensionless=.true.)"/>
+       !!]
+    end select
+    allocate(massDistributionSphericalTruncatedExponential :: truncated_)
+    select type (truncated_)
+    type is (massDistributionSphericalTruncatedExponential)
+       !![
+       <referenceConstruct object="truncated_" constructor="massDistributionSphericalTruncatedExponential(radiusTruncateMinimum=1.0d0,radiusTruncateDecay=0.1d0,nonAnalyticSolver=nonAnalyticSolversNumerical,massDistribution_=hernquist_)"/>
+       !!]
+    end select
+    call Assert("Mass within cylinder (R=0.5rₛ)",truncated_%massEnclosedByCylinder(0.5d0),0.1647393237902247d0,relTol=1.0d-5)
+    call Assert("Mass within cylinder (R=1.0rₛ)",truncated_%massEnclosedByCylinder(1.0d0),0.2954039514015501d0,relTol=1.0d-5)
+    call Assert("Mass within cylinder (R=2.0rₛ)",truncated_%massEnclosedByCylinder(2.0d0),0.3523707910898980d0,relTol=1.0d-5)
+    call Assert(                                                                                                &
+         &      "Projected half-mass radius"                                                                  , &
+         &      truncated_%massEnclosedByCylinder(truncated_%radiusCylindricalEnclosingMass(massFractional=0.5d0)), &
+         &      0.5d0*truncated_%massTotal()                                                                  , &
+         &      relTol=1.0d-5                                                                                   &
+         &     )
+    !![
+    <objectDestructor name="truncated_"/>
+    <objectDestructor name="hernquist_"/>
+    !!]
+  end block
   call Unit_Tests_End_Group()
 
   ! Heating of a tracer population along with a heated reference (dark matter) distribution.
@@ -1844,6 +1879,18 @@ program Test_Mass_Distributions
        &      massDistribution_%energy(300.0d-3,massDistribution_)                                       , &
        &      -3.58417d15                                                                                , &
        &      relTol=1.0d-3                                                                                &
+       &     )
+  ! The projected mass of the singular isothermal sphere, ρ(r)=ρ₀(r₀/r)², is M(<R)=2π²ρ₀r₀²R=(π/2)M(r₀)R/r₀. The isothermal
+  ! distribution has no analytic projected mass, so this exercises the numerical projected mass of spherical distributions.
+  call Assert(                                                                                             &
+       &      "M(<R) cylindrical at R=[0.5,1,2]r₀ numerical"                                             , &
+       &      [                                                                                            &
+       &       massDistribution_%massEnclosedByCylinder(150.0d-3)                                        , &
+       &       massDistribution_%massEnclosedByCylinder(300.0d-3)                                        , &
+       &       massDistribution_%massEnclosedByCylinder(600.0d-3)                                          &
+       &      ]                                                                                          , &
+       &      0.5d0*Pi*1.0d12*[0.5d0,1.0d0,2.0d0]                                                        , &
+       &      relTol=1.0d-5                                                                                &
        &     )
   call Unit_Tests_End_Group()
 
