@@ -2018,6 +2018,7 @@ jobs:
                 test-mass-host-maximum.py,
                 test-noninstantaneous-recycling.py,
                 test-satellite-distance-minimum.py,
+                test-satellite-pre-infall-tidal-heating.py,
                 test-treeFilterLabels.py,
                 test-output.py,
                 test-output-references.py,
