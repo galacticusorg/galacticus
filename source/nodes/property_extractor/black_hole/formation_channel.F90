@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node property extractor which reports the formation channel for the central black hole of a given node.
   !!}
@@ -83,7 +85,7 @@ contains
     !!{RST
     Implement a ``blackHoleFormationChannel`` node property extractor.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBlackHole               , nodeComponentBlackHoleStandard
+    use :: Galacticus_Nodes, only : nodeComponentBlackHole
     use :: Black_Hole_Seeds, only : blackHoleFormationChannelUndetermined
     implicit none
     integer         (kind_int8                                     )                          :: blackHoleFormationChannelExtract
@@ -94,14 +96,16 @@ contains
     class           (nodeComponentBlackHole                        )               , pointer  :: blackHole
     !$GLC attributes unused :: instance, time
 
-    blackHole => node%blackHole()
+    blackHoleFormationChannelExtract=blackHoleFormationChannelUndetermined%ID
+    blackHole                       => node%blackHole()
     select type (blackHole)
-    class is (nodeComponentBlackHole)
+    type is (nodeComponentBlackHole)
        ! No black hole exists - the formation channel is undetermined.
-       blackHoleFormationChannelExtract=blackHoleFormationChannelUndetermined%ID
     class default
-       ! Extract the formation channel.
-       blackHoleFormationChannelExtract=blackHole                            %integerRank0MetaPropertyGet(self%blackHoleSeedsFormationChannelID)
+       ! Extract the formation channel. The meta-property is created only by the black hole seeding operator - if no class
+       ! creates it the formation channel is undetermined.
+       if (blackHole%integerRank0MetaPropertyIsCreated(self%blackHoleSeedsFormationChannelID))                                   &
+            & blackHoleFormationChannelExtract=blackHole%integerRank0MetaPropertyGet(self%blackHoleSeedsFormationChannelID)
     end select
     return
   end function blackHoleFormationChannelExtract

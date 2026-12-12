@@ -1781,6 +1781,7 @@ jobs:
         tests.stellar_feedback_outflows_Creasey2013.exe
         tests.orbits.exe
         tests.black_hole_seeds_Vergara2023.exe
+        tests.property_extractor_black_hole_formation_channel.exe
         tests.debugging.exe
         tests.accretion_halo_isocurvature.exe
         tests.accretion_halo_cold_mode_chemicals.exe
