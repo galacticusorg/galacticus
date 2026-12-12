@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Changes, applied to validate_milkyWay.xml, which give a small Milky Way model in which no iron is ever made: the metal -->
+<!-- yield is zero and the intergalactic medium is pristine. Every satellite which forms stars then has a stellar mass but no -->
+<!-- stellar iron, so its [Fe/H] is undefined. Used by test-Local-Group-metallicity-no-iron.py.                              -->
+<changes>
+
+  <!-- A single tree, at low resolution, keeps the run short while still giving tens of satellites with stellar masses in the -->
+  <!-- range of the analysis. -->
+  <change type="update" path="mergerTreeBuildMasses/treeCount"        value="1"    />
+  <change type="update" path="mergerTreeMassResolution/massResolution" value="1.0e9"/>
+
+  <!-- No dynamical friction. Dynamical friction against the disk of the host needs a tabulation (of the acceleration due to a -->
+  <!-- Gaussian ellipsoid) which takes about ten minutes to build, and the orbits of the satellites do not matter here. -->
+  <change type="replace" path="satelliteDynamicalFriction">
+    <satelliteDynamicalFriction value="zero"/>
+  </change>
+
+  <!-- No metal yield. -->
+  <change type="update" path="stellarPopulation/metalYield" value="0.0"/>
+
+  <!-- A pristine intergalactic medium: the same state as the reference model, without its metallicity. -->
+  <change type="replace" path="intergalacticMediumState">
+    <intergalacticMediumState value="instantReionization">
+      <electronScatteringOpticalDepth value="0.0633" />
+      <reionizationTemperature        value="2.0e4"  />
+      <presentDayTemperature          value="1.0e3"  />
+      <intergalacticMediumState       value="recFast"/>
+    </intergalacticMediumState>
+  </change>
+
+  <!-- Only the mass-metallicity relation analysis. -->
+  <change type="replace" path="outputAnalysis">
+    <outputAnalysis value="localGroupMassMetallicityRelation">
+      <positionType value="orbital"/>
+    </outputAnalysis>
+  </change>
+
+  <!-- No luminosities are needed, so none are computed (which would need stellar population spectra to be built). -->
+  <change type="remove" path="luminosityFilter"  />
+  <change type="remove" path="luminosityType"    />
+  <change type="remove" path="luminosityRedshift"/>
+
+  <!-- Write node data as well as the analysis, so that the test can confirm that the satellites have no iron. -->
+  <change type="replace" path="mergerTreeOutputter">
+    <mergerTreeOutputter value="multi">
+      <mergerTreeOutputter value="analyzer"/>
+      <mergerTreeOutputter value="standard"/>
+    </mergerTreeOutputter>
+  </change>
+
+  <change type="update" path="outputFileName" value="testSuite/outputs/test-Local-Group-metallicity-no-iron.hdf5"/>
+
+</changes>
