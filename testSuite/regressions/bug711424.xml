@@ -9,7 +9,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+  <lastModified revision="f02b87d21aa5e53a49b0b8febe44bfcf284c9059" time="2026-12-11T17:59:55"/>
 
   <cosmologyParameters value="simple">
     <OmegaMatter value="0.2725"/>
@@ -140,7 +140,6 @@
   <componentBlackHole value="standard"/>
   <componentSpheroid value="standard">
     <efficiencyEnergeticOutflow value="1"/>
-    <toleranceAbsoluteMass value="1e-06"/>
     <massDistributionSpheroid value="hernquist">
       <dimensionless value="true"/>
     </massDistributionSpheroid>
