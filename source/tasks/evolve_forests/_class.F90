@@ -764,7 +764,10 @@ contains
        ! Perform any pre-tree construction tasks.
        call mergerTreeOperator_%operatePreConstruction()
        ! Get a tree.
-       if (checkpointing .and. self%timeIntervalCheckpoint > 0 .and. File_Exists(self%fileNameCheckpoint)) then
+       if (failed) then
+          ! Evolution of some forest failed (and failures are not tolerated), so no further forests are to be processed.
+          tree => null()
+       else if (checkpointing .and. self%timeIntervalCheckpoint > 0 .and. File_Exists(self%fileNameCheckpoint)) then
           ! Resume from a checkpointed tree.
           if (checkpointRestored) then
              tree => null()
@@ -794,8 +797,8 @@ contains
        end if
        finished                                =  finished.or..not.associated(tree)
        treeIsNew                               =  .not.finished.and..not.checkpointRestored       
-       ! If no new tree was available, attempt to pop one off the universe stack.
-       if (finished) then
+       ! If no new tree was available, attempt to pop one off the universe stack (unless evolution has failed).
+       if (finished .and. .not.failed) then
           call self%resumeTree(tree)
           treeIsNew=.false.
           finished =.not.associated(tree)
@@ -915,16 +918,20 @@ contains
                 treeIsFinished=.true.
                 if (.not.self%tolerateFailures) then
                    ! Failures are not being tolerated. We must have a `status` argument to reach this point. Therefore, set the
-                   ! return status, and mark that we have failed.
-                   status=statusForest
-                   failed=.true.
+                   ! return status, mark that we have failed, and mark this thread as finished so that it claims no further
+                   ! forests.
+                   status  =statusForest
+                   failed  =.true.
+                   finished=.true.
                    exit
                 end if
              end if
              ! Check for failure state. This ensures that if any thread marked a failure, all threads will finish, allowing the
-             ! task to complete (with the status set to a failure code already).
+             ! task to complete (with the status set to a failure code already). The current tree is marked as finished so that
+             ! it is destroyed, rather than suspended (which would leak it, and which is not supported under MPI).
              if (failed) then
-                finished=.true.
+                treeIsFinished=.true.
+                finished      =.true.
                 exit
              end if
              !$omp critical (universeStatus)
@@ -1171,7 +1178,8 @@ contains
           call self%universeProcessed%lock%unset()
           !$omp end masked
           !$omp barrier
-          if (universeUpdated) finished=.false.
+          ! Begin another pass through the universe if it was updated - unless evolution has failed, in which case we stop.
+          if (universeUpdated .and. .not.failed) finished=.false.
           !$omp barrier
        end if
     end do treeProcess
