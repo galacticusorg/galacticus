@@ -430,12 +430,7 @@ program Test_Mass_Distributions
     call Assert("Mass within cylinder (R=0.5rₛ)",truncated_%massEnclosedByCylinder(0.5d0),0.1647393237902247d0,relTol=1.0d-5)
     call Assert("Mass within cylinder (R=1.0rₛ)",truncated_%massEnclosedByCylinder(1.0d0),0.2954039514015501d0,relTol=1.0d-5)
     call Assert("Mass within cylinder (R=2.0rₛ)",truncated_%massEnclosedByCylinder(2.0d0),0.3523707910898980d0,relTol=1.0d-5)
-    call Assert(                                                                                                &
-         &      "Projected half-mass radius"                                                                  , &
-         &      truncated_%massEnclosedByCylinder(truncated_%radiusCylindricalEnclosingMass(massFractional=0.5d0)), &
-         &      0.5d0*truncated_%massTotal()                                                                  , &
-         &      relTol=1.0d-5                                                                                   &
-         &     )
+    call Assert("Projected half-mass radius    ",truncated_%radiusCylindricalEnclosingMass(massFractional=0.5d0),0.5350463716492d0,relTol=1.0d-5)
     !![
     <objectDestructor name="truncated_"/>
     <objectDestructor name="hernquist_"/>
