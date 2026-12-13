@@ -26,7 +26,7 @@
   !![
   <outputAnalysis name="outputAnalysisMorphologicalFractionGAMAMoffett2016" docformat="rst">
    <description>
-   Computes the early-type morphological fraction as a function of stellar mass for comparison with the :term:`GAMA` survey measurements of :cite:t:`moffett_galaxy_2016_1`: the fraction, by number, of galaxies which are spheroid-dominated (visually classified as ``E`` or ``S0-Sa``; their Fig. 5). Model galaxies are classified as early-type if their spheroid-to-total stellar mass ratio exceeds ``[ratioEarlyType]`` (smoothed by ``[ratioEarlyTypeError]``), with systematic and random errors in stellar mass described by polynomial coefficients.
+   Computes the early-type morphological fraction as a function of stellar mass for comparison with the :term:`GAMA` survey measurements of :cite:t:`moffett_galaxy_2016_1`: the fraction, by number, of galaxies which are spheroid-dominated (visually classified as ``E`` or ``S0-Sa``; their Fig. 5). Model galaxies are classified as early-type if their spheroid-to-total stellar mass ratio exceeds ``[ratioEarlyType]`` (smoothed by ``[ratioEarlyTypeError]``), with systematic and random errors in stellar mass described by polynomial coefficients. Output times are weighted using the geometry of the :term:`GAMA`-II sample of :cite:t:`moffett_galaxy_2016_1` (:galacticus-class:`surveyGeometryMoffett2016GAMAII`).
    </description>
   </outputAnalysis>
   !!]
@@ -150,7 +150,7 @@ contains
     use :: Cosmology_Parameters                  , only : cosmologyParametersSimple
     use :: Galactic_Filters                      , only : galacticFilterStellarMass
     use :: Input_Paths                           , only : inputPath                                              , pathTypeDataStatic
-    use :: Geometry_Surveys                      , only : surveyGeometryBaldry2012GAMA
+    use :: Geometry_Surveys                      , only : surveyGeometryMoffett2016GAMAII
     use :: HDF5_Access                           , only : hdf5Access
     use :: IO_HDF5                               , only : hdf5File
     use :: Node_Property_Extractors              , only : nodePropertyExtractorMassStellar                       , nodePropertyExtractorMassStellarMorphology
@@ -190,7 +190,7 @@ contains
     type            (cosmologyParametersSimple                              ), pointer                       :: cosmologyParametersData
     type            (cosmologyFunctionsMatterLambda                         ), pointer                       :: cosmologyFunctionsData
     type            (propertyOperatorList                                   ), pointer                       :: propertyOperators_
-    type            (surveyGeometryBaldry2012GAMA                           ), pointer                       :: surveyGeometry_
+    type            (surveyGeometryMoffett2016GAMAII                        ), pointer                       :: surveyGeometry_
     logical                                                                  , parameter                     :: likelihoodNormalize                             =.false.
     double precision                                                         , parameter                     :: errorPolynomialZeroPoint                        =11.300d00
     double precision                                                         , parameter                     :: confidenceLevel                                 = 0.683d00 ! 1-sigma confidence level
@@ -271,7 +271,7 @@ contains
     ! Construct survey geometry.
     allocate(surveyGeometry_)
     !![
-    <referenceConstruct object="surveyGeometry_" constructor="surveyGeometryBaldry2012GAMA(cosmologyFunctions_)"/>
+    <referenceConstruct object="surveyGeometry_" constructor="surveyGeometryMoffett2016GAMAII(cosmologyFunctions_)"/>
     !!]
     ! Compute weights that apply to each output redshift.
     allocate(outputWeight(binCount,outputTimes_%count()))
