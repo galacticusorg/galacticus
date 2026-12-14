@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a black hole CGM heating class where the coupling strength is determined by how quasistatic the :term:`CGM` is.
   !!}
@@ -60,7 +62,7 @@
   
   interface blackHoleCGMHeatingQuasistatic
      !!{RST
-     Constructors for the :galacticus-class:`blackHoleCGMHeatingQuasistatic` black hole winds class.
+     Constructors for the :galacticus-class:`blackHoleCGMHeatingQuasistatic` black hole CGM heating class.
      !!}
      module procedure quasistaticConstructorParameters
      module procedure quasistaticConstructorInternal
@@ -70,7 +72,8 @@ contains
 
   function quasistaticConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`blackHoleCGMHeatingQuasistatic` black hole winds class which takes a parameter list as input.
+    Constructor for the :galacticus-class:`blackHoleCGMHeatingQuasistatic` black hole CGM heating class which takes a parameter
+    list as input.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
@@ -106,7 +109,7 @@ contains
 
   function quasistaticConstructorInternal(efficiencyHeating,blackHoleAccretionRate_,darkMatterHaloScale_,coolingRadius_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`blackHoleCGMHeatingQuasistatic` black hole winds class.
+    Internal constructor for the :galacticus-class:`blackHoleCGMHeatingQuasistatic` black hole CGM heating class.
     !!}
     implicit none
     type            (blackHoleCGMHeatingQuasistatic)                        :: self
@@ -138,7 +141,7 @@ contains
   
   double precision function quasistaticHeatingRate(self,blackHole) result(rateHeating)
     !!{RST
-    Compute the heating rate of the CGM based on the accretion disk jet power.
+    Compute the heating rate of the CGM as a fraction of the accretion power, :math:`\dot{M} \mathrm{c}^2`, of the black hole.
     !!}
     use :: Numerical_Constants_Physical, only : speedLight
     use :: Numerical_Constants_Prefixes, only : kilo

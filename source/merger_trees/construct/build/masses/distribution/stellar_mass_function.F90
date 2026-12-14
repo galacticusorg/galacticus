@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a merger tree halo mass function sampling class optimized to minimize variance in the model stellar mass function.
   !!}
@@ -328,7 +330,8 @@ contains
     <inputParameter docformat="rst">
       <name>binWidthLogarithmic</name>
       <description>
-      The logarithmic width of bins in the stellar mass function to be assumed when computing the optimal sampling density function for tree masses.
+      The width of bins, in :math:`\log_{10}` of stellar mass, in the stellar mass function to be assumed when computing the
+      optimal sampling density function for tree masses.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -342,7 +345,7 @@ contains
     <inputParameter docformat="rst">
       <name>massMaximum</name>
       <description>
-      The minimum stellar mass to consider when computing the optimal sampling density function for tree masses.
+      The maximum stellar mass to consider when computing the optimal sampling density function for tree masses.
       </description>
       <source>parameters</source>
     </inputParameter>
