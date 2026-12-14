@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Niusha Ahvazi
+!+    Contributions to this file made by: Niusha Ahvazi, Claude.
 
 !!{RST
 Tests of the inputs to the SIDM parametric model of :cite:t:`yang_parametric_2024` (implemented by the :galacticus-class:`nodeOperatorSIDMParametric` class). A cold dark matter (CDM) halo mass accretion history, extracted from an N-body simulation, is read from file; for each step the maximum circular velocity and virial radius of the corresponding NFW halo are computed and compared against the values tabulated in the simulation. This validates the CDM-side quantities from which the parametric SIDM solution is built.
@@ -26,6 +26,7 @@ The reference data files ``testSuite/data/SIDM/data_799_cdm_NFW.txt`` and ``test
 !!}
 
 program Tests_SIDM_Parametric_Model
+  use :: Cooling_Curves_SIDM                       , only : coolingCurveSIDMNull
   use :: Cosmological_Density_Field                , only : cosmologicalMassVarianceFilteredPower
   use :: Cosmology_Functions                       , only : cosmologyFunctionsMatterLambda
   use :: Cosmology_Parameters                      , only : cosmologyParametersSimple
@@ -79,6 +80,7 @@ program Tests_SIDM_Parametric_Model
   type            (cosmologicalMassVarianceFilteredPower             )                            :: cosmologicalMassVariance_
   type            (darkMatterHaloMassAccretionHistoryCorrea2015      )                            :: darkMatterHaloMassAccretionHistory_
   type            (darkMatterProfileConcentrationFixed               )                            :: darkMatterProfileConcentration_
+  type            (coolingCurveSIDMNull                              )                            :: coolingCurveSIDM_
   ! Tree, nodes, and components.
   type            (mergerTree                                        )                            :: tree
   type            (treeNodeList                                      ), allocatable, dimension(:) :: nodes
@@ -214,7 +216,8 @@ program Tests_SIDM_Parametric_Model
        &                                                                                  cosmologyParameters_                    =cosmologyParameters_               , &
        &                                                                                  darkMatterHaloScale_                    =darkMatterHaloScale_               , &
        &                                                                                  virialDensityContrast_                  =virialDensityContrast_             , &
-       &                                                                                  darkMatterProfileConcentration_         =darkMatterProfileConcentration_      &
+       &                                                                                  darkMatterProfileConcentration_         =darkMatterProfileConcentration_    , &
+       &                                                                                  coolingCurveSIDM_                       =coolingCurveSIDM_                    &
        &                                                                                 )
   ! Read the reference CDM data. The number of data lines is determined from the file (excluding the single header line). Both
   ! files are tabulated from earliest to latest time; we fill our arrays in reverse so that index 1 corresponds to the final
