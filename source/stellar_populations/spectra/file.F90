@@ -38,11 +38,11 @@
      Structure to hold the tabulated stellar population data read from one file. One instance exists per file, shared (read-only)
      by every :galacticus-class:`stellarPopulationSpectraFile` object, and every copy of one, that reads that file.
      !!}
-     type            (varying_string     )                                       :: fileName
-     double precision                     , allocatable, dimension(:    )        :: ages         , metallicities, &
-          &                                                                         wavelengths
-     double precision                     , allocatable, dimension(:,:,:)        :: table
-     type            (spectralTableShared), pointer                              :: next => null()
+     type            (varying_string     )                                :: fileName
+     double precision                     , allocatable, dimension(:    ) :: ages                 , metallicities, &
+          &                                                                  wavelengths
+     double precision                     , allocatable, dimension(:,:,:) :: table
+     type            (spectralTableShared), pointer                       :: next        => null()
   end type spectralTableShared
 
   type spectralTable
@@ -52,13 +52,13 @@
      the same file. The interpolators carry mutable state, so each object holds its own.
      !!}
      ! The spectra tables.
-     integer                                                                :: agesCount             , metallicityCount       , &
-          &                                                                    wavelengthsCount
-     double precision              , pointer    , contiguous, dimension(:    ) :: ages         => null(), metallicities => null(), &
-          &                                                                    wavelengths  => null()
-     double precision              , pointer    , contiguous, dimension(:,:,:) :: table        => null()
-     type            (interpolator), allocatable                            :: interpolatorAge       , interpolatorMetallicity, &
-          &                                                                    interpolatorWavelength
+     integer                                                                   :: agesCount                       , metallicityCount                , &
+          &                                                                       wavelengthsCount
+     double precision              , pointer    , contiguous, dimension(:    ) :: ages                   => null(), metallicities          => null(), &
+          &                                                                       wavelengths            => null()
+     double precision              , pointer    , contiguous, dimension(:,:,:) :: table                  => null()
+     type            (interpolator), allocatable                               :: interpolatorAge                 , interpolatorMetallicity         , &
+          &                                                                       interpolatorWavelength
    contains
      !![
      <methods docformat="rst">
@@ -85,9 +85,12 @@
 
    where the datasets contain the tabulated ages (in Gyr), metallicities (logarithmic, relative to Solar), wavelengths (in Å) and spectra (in :math:`L_\odot` Hz\ :math:`^{-1}`).
 
-   Each file is read once, and its tables are shared, read-only, by all objects of this class (including the copies made for each OpenMP thread) which use that file, so memory use does not grow with the number of threads. Tables remain in memory until the end of the run.
+   Each file is read once, and its tables are shared, read-only, by all objects of this class (including the copies made for each
+   OpenMP thread) which use that file, so memory use does not grow with the number of threads. Tables remain in memory until the
+   end of the run.
 
-   Scripts to convert the data provided by :cite:t:`maraston_evolutionary_2005` and :cite:t:`bruzual_stellar_2003` into Galacticus's format are provided in the ``scripts/ssps`` folder.
+   Scripts to convert the data provided by :cite:t:`maraston_evolutionary_2005` and :cite:t:`bruzual_stellar_2003` into
+   Galacticus's format are provided in the ``scripts/ssps`` folder.
    </description>
    <stateStorable>
     <exclude variables="spectra, forceZeroMetallicity, fileName, fileRead"/>
@@ -363,7 +366,7 @@ contains
        self%spectra%wavelengthsCount =  size(self%spectra%wavelengths  )
        self%spectra%agesCount        =  size(self%spectra%ages         )
        self%spectra%metallicityCount =  size(self%spectra%metallicities)
-       self%fileRead=.true.
+       self%fileRead                 =  .true.
        ! Build interpolators.
        allocate(self%spectra%interpolatorAge        )
        allocate(self%spectra%interpolatorWavelength )
