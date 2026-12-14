@@ -79,7 +79,7 @@ module Abundances_Structure
        <method description="Returns the hydrogen fraction by mass." method="hydrogenMassFraction" />
        <method description="Returns the helium fraction by mass." method="heliumMassFraction" />
        <method description="Returns the helium fraction by number." method="heliumNumberFraction" />
-       <method description="Returns :math:`[\alpha/\mathrm{Fe}]` (in dex) relative to the given ``alphaToIronReference`` pattern, with optional ``fallback`` and ``limit`` values (see ``Abundances_Ratio_Alpha_To_Iron``)." method="ratioAlphaToIron" />
+       <method description="Returns :math:`[\alpha/\mathrm{Fe}]` (in dex) relative to the given ``alphaToIronReference`` pattern, with optional ``fallback`` and ``limit`` values." method="ratioAlphaToIron" />
        <method description="Return true if an abundances object is zero." method="isZero" />
        <method description="Destroy an abundances object." method="destroy" />
        <method description="Reset an abundances object." method="reset" />
@@ -1044,7 +1044,7 @@ contains
        indexAtom=elementsIndices(i)
        if      (indexAtom == reference%ironIndex) then
           trackedIron       =.true.
-          if (allocated(self%elementalValue)) massIron =         max(self%elementalValue(i),0.0d0)
+          if (allocated(self%elementalValue)) massIron =          max(self%elementalValue(i),0.0d0)
        else if (reference%isAlpha(indexAtom)    ) then
           trackedAlpha      =.true.
           massAlphaReference=massAlphaReference+reference%abundance(indexAtom)
@@ -1053,16 +1053,16 @@ contains
     end do
     ! Evaluate the ratio.
     if      (.not.(trackedAlpha .and. trackedIron)) then
-       ! Iron, or all alpha elements, are not tracked - assume the reference ratio.
+       ! Iron, or all α-elements, are not tracked - assume the reference ratio.
        ratio=0.0d0
     else if (massAlpha <= 0.0d0 .and. massIron <= 0.0d0) then
-       ! No alpha elements or iron present - use the fallback value.
+       ! No α-elements or iron present - use the fallback value.
        ratio=fallback_
     else if (                         massIron <= 0.0d0) then
-       ! Alpha elements, but no iron - use the upper limit.
+       ! α-elements, but no iron - use the upper limit.
        ratio=+limit_
     else if (massAlpha <= 0.0d0                       ) then
-       ! Iron, but no alpha elements - use the lower limit.
+       ! Iron, but no α-elements - use the lower limit.
        ratio=-limit_
     else
        ! Both present - compute the ratio relative to the reference, and limit it.
