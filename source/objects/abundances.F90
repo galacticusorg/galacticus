@@ -79,6 +79,7 @@ module Abundances_Structure
        <method description="Returns the hydrogen fraction by mass." method="hydrogenMassFraction" />
        <method description="Returns the helium fraction by mass." method="heliumMassFraction" />
        <method description="Returns the helium fraction by number." method="heliumNumberFraction" />
+       <method description="Returns :math:`[\alpha/\mathrm{Fe}]` (in dex) relative to the given ``alphaToIronReference`` pattern, with optional ``fallback`` and ``limit`` values (see ``Abundances_Ratio_Alpha_To_Iron``)." method="ratioAlphaToIron" />
        <method description="Return true if an abundances object is zero." method="isZero" />
        <method description="Destroy an abundances object." method="destroy" />
        <method description="Reset an abundances object." method="reset" />
@@ -123,6 +124,7 @@ module Abundances_Structure
      procedure         :: hydrogenMassFraction   => Abundances_Hydrogen_Mass_Fraction
      procedure         :: heliumMassFraction     => Abundances_Helium_Mass_Fraction
      procedure         :: heliumNumberFraction   => Abundances_Helium_Number_Fraction
+     procedure         :: ratioAlphaToIron       => Abundances_Ratio_Alpha_To_Iron
      procedure         :: output                 => Abundances_Output
      procedure         :: postOutput             => Abundances_Post_Output
      procedure         :: outputCount            => Abundances_Output_Count
@@ -135,6 +137,26 @@ module Abundances_Structure
      !!}
      module procedure abundancesConstructorZero
   end interface abundances
+
+  type, public :: alphaToIronReference
+     !!{RST
+     The reference abundance pattern which defines the zero point of :math:`[\alpha/\mathrm{Fe}]`, as used by
+     ``abundances%ratioAlphaToIron()``. It holds the set of :math:`\alpha` elements, and the reference mass abundances of
+     those elements and of iron. Elements are indexed by their position in the ``Atomic_Data`` module, so no lookup by name
+     is needed when the ratio is evaluated.
+     !!}
+     private
+     integer                                     :: ironIndex
+     logical         , allocatable, dimension(:) :: isAlpha
+     double precision, allocatable, dimension(:) :: abundance
+  end type alphaToIronReference
+
+  interface alphaToIronReference
+     !!{RST
+     Constructors for the ``alphaToIronReference`` class.
+     !!}
+     module procedure alphaToIronReferenceConstructor
+  end interface alphaToIronReference
 
   ! Count of the number of elements being tracked.
   integer                                                                    :: elementsCount     =0
@@ -264,6 +286,41 @@ contains
     self=zeroAbundances
     return
   end function abundancesConstructorZero
+
+  function alphaToIronReferenceConstructor(alphaElements,abundancesAlpha,abundanceIron) result(self)
+    !!{RST
+    Construct an ``alphaToIronReference`` object from the short labels of the :math:`\alpha` elements, ``alphaElements``,
+    their reference mass abundances, ``abundancesAlpha``, and the reference mass abundance of iron, ``abundanceIron``. Only
+    the ratios of these abundances matter, so any common normalization may be used.
+    !!}
+    use :: Atomic_Data, only : Atom_Lookup, Atomic_Data_Atoms_Count
+    use :: Error      , only : Error_Report
+    implicit none
+    type            (alphaToIronReference)                              :: self
+    character       (len=*               ), intent(in   ), dimension(:) :: alphaElements
+    double precision                      , intent(in   ), dimension(:) :: abundancesAlpha
+    double precision                      , intent(in   )               :: abundanceIron
+    integer                                                             :: i              , indexAtom
+
+    if (size(alphaElements) == 0                    ) call Error_Report('at least one alpha element must be given'                          //{introspection:location})
+    if (size(alphaElements) /= size(abundancesAlpha)) call Error_Report('the number of alpha elements and of their abundances must be equal'//{introspection:location})
+    if (abundanceIron       <= 0.0d0                ) call Error_Report('the reference abundance of iron must be positive'                  //{introspection:location})
+    allocate(self%isAlpha  (Atomic_Data_Atoms_Count()))
+    allocate(self%abundance(Atomic_Data_Atoms_Count()))
+    self%isAlpha                  =.false.
+    self%abundance                =0.0d0
+    self%ironIndex                =Atom_Lookup(shortLabel='Fe')
+    self%abundance(self%ironIndex)=abundanceIron
+    do i=1,size(alphaElements)
+       indexAtom=Atom_Lookup(shortLabel=trim(adjustl(alphaElements(i))))
+       if (indexAtom          == self%ironIndex) call Error_Report('iron can not be an alpha element'                                                                 //{introspection:location})
+       if (self%isAlpha(indexAtom)             ) call Error_Report('alpha element "'//trim(adjustl(alphaElements(i)))//'" is listed more than once'                   //{introspection:location})
+       if (abundancesAlpha(i) <= 0.0d0         ) call Error_Report('the reference abundance of alpha element "'//trim(adjustl(alphaElements(i)))//'" must be positive'//{introspection:location})
+       self%isAlpha  (indexAtom)=.true.
+       self%abundance(indexAtom)=abundancesAlpha(i)
+    end do
+    return
+  end function alphaToIronReferenceConstructor
 
   subroutine Abundances_Destroy(self)
     !!{RST
@@ -939,6 +996,81 @@ contains
     Abundances_Helium_Number_Fraction=numberHelium/(numberHydrogen+numberHelium)
     return
   end function Abundances_Helium_Number_Fraction
+
+  double precision function Abundances_Ratio_Alpha_To_Iron(self,reference,fallback,limit) result(ratio)
+    !!{RST
+    Return the :math:`\alpha`-element to iron ratio of the ``self`` structure, in dex, relative to the ``reference`` pattern:
+
+    .. math::
+
+       [\alpha/\mathrm{Fe}] = \log_{10} \left( \frac{\sum_\alpha M_\alpha}{M_\mathrm{Fe}} \right) - \log_{10} \left( \frac{\sum_\alpha M_\alpha}{M_\mathrm{Fe}} \right)_\mathrm{reference},
+
+    where the masses are elemental masses. Both sums run over those :math:`\alpha` elements of the reference pattern which are
+    being tracked (see ``elementsToTrack``), so untracked elements bias neither term. Negative masses (which can arise from
+    small errors in ODE integration) are treated as zero. The result is:
+
+    * zero, if iron, or every :math:`\alpha` element of the reference pattern, is not tracked (so models which do not track
+      these elements behave as if :math:`[\alpha/\mathrm{Fe}]=0`);
+    * ``fallback`` (default 0), if both are tracked but both masses are zero;
+    * :math:`+`\ ``limit`` (default 1), if the :math:`\alpha`-element mass is positive but the iron mass is zero;
+    * :math:`-`\ ``limit``, if the iron mass is positive but the :math:`\alpha`-element mass is zero;
+    * otherwise, the ratio defined above, limited to the range :math:`\pm`\ ``limit``.
+
+    The result is therefore always finite. ``limit`` must be positive, and is intended to be wider than the range of any
+    table in which the result is used---each such table should clamp to its own range.
+    !!}
+    use :: Error, only : Error_Report
+    implicit none
+    class           (abundances          ), intent(in   )           :: self
+    type            (alphaToIronReference), intent(in   )           :: reference
+    double precision                      , intent(in   ), optional :: fallback          , limit
+    integer                                                         :: i                 , indexAtom
+    logical                                                         :: trackedAlpha      , trackedIron
+    double precision                                                :: massAlpha         , massIron   , &
+         &                                                             massAlphaReference
+    !![
+    <optionalArgument name="fallback" defaultsTo="0.0d0" />
+    <optionalArgument name="limit"    defaultsTo="1.0d0" />
+    !!]
+
+    if (.not.allocated(reference%isAlpha)) call Error_Report('the reference pattern has not been constructed'//{introspection:location})
+    ! Accumulate the masses of the tracked alpha elements and iron, and the reference abundance of the same alpha elements.
+    trackedAlpha      =.false.
+    trackedIron       =.false.
+    massAlpha         =0.0d0
+    massIron          =0.0d0
+    massAlphaReference=0.0d0
+    do i=1,elementsCount
+       indexAtom=elementsIndices(i)
+       if      (indexAtom == reference%ironIndex) then
+          trackedIron       =.true.
+          if (allocated(self%elementalValue)) massIron =         max(self%elementalValue(i),0.0d0)
+       else if (reference%isAlpha(indexAtom)    ) then
+          trackedAlpha      =.true.
+          massAlphaReference=massAlphaReference+reference%abundance(indexAtom)
+          if (allocated(self%elementalValue)) massAlpha=massAlpha+max(self%elementalValue(i),0.0d0)
+       end if
+    end do
+    ! Evaluate the ratio.
+    if      (.not.(trackedAlpha .and. trackedIron)) then
+       ! Iron, or all alpha elements, are not tracked - assume the reference ratio.
+       ratio=0.0d0
+    else if (massAlpha <= 0.0d0 .and. massIron <= 0.0d0) then
+       ! No alpha elements or iron present - use the fallback value.
+       ratio=fallback_
+    else if (                         massIron <= 0.0d0) then
+       ! Alpha elements, but no iron - use the upper limit.
+       ratio=+limit_
+    else if (massAlpha <= 0.0d0                       ) then
+       ! Iron, but no alpha elements - use the lower limit.
+       ratio=-limit_
+    else
+       ! Both present - compute the ratio relative to the reference, and limit it.
+       ratio=log10(massAlpha*reference%abundance(reference%ironIndex)/massIron/massAlphaReference)
+       ratio=max(-limit_,min(+limit_,ratio))
+    end if
+    return
+  end function Abundances_Ratio_Alpha_To_Iron
 
   subroutine Abundances_Output(self,integerProperty,integerBufferCount,integerProperties,doubleProperty,doubleBufferCount,doubleProperties,time,outputInstance)
     !!{RST

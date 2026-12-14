@@ -27,7 +27,8 @@ program Test_Abundances
   !!{RST
   Test abundances objects.
   !!}
-  use :: Abundances_Structure      , only : abundances                  , max                  , Abundances_Index_From_Name
+  use :: Abundances_Structure      , only : abundances                  , max                  , Abundances_Index_From_Name, &
+       &                                   alphaToIronReference        , Abundances_Initialize
   use :: Display                   , only : displayVerbositySet         , verbosityLevelStandard
   use :: Error                     , only : Error_Handler_Register
   use :: Events_Hooks              , only : eventsHooksInitialize
@@ -44,11 +45,13 @@ program Test_Abundances
   type            (varying_string )               :: parameterFile
   type            (abundances     )               :: abundances1    , abundances2, abundances3
   double precision                 , dimension(5) :: abundancesArray
-  type            (inputParameters)               :: parameters
+  type            (inputParameters)               :: parameters     , parametersOxygenOnly
+  type            (alphaToIronReference)          :: reference      , referenceOtherUntracked, referenceUntracked
   type(nodePropertyExtractorMetallicityISM)       :: extractor
   type(nodePropertyExtractorMetallicityStellar)   :: extractorStellar
   double precision                               :: massScale
   integer                                        :: i
+  character       (len=4          ), dimension(3), parameter :: massScaleLabels=['1e-6','1e+0','1e+6']
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -102,8 +105,51 @@ program Test_Abundances
   call checkMetallicity('empty components',.true.,0.0d0,0.0d0,0.0d0)
   call Unit_Tests_End_Group()
 
+  ! Check the alpha-to-iron ratio. Tracked elements are C, N, O and Fe, so the serialized order is (Z, C, N, O, Fe). Of the
+  ! alpha elements in the reference pattern, only O is tracked.
+  call Unit_Tests_Begin_Group("Alpha-to-iron ratio")
+  reference              =alphaToIronReference(['O ','Ne','Mg'],[5.0d-3,1.0d-3,0.7d-3],1.2d-3)
+  referenceOtherUntracked=alphaToIronReference(['O ','Ne','Mg'],[5.0d-3,3.0d-3,2.0d-3],1.2d-3)
+  referenceUntracked     =alphaToIronReference(['Ne','Mg'     ],[       1.0d-3,0.7d-3],1.2d-3)
+  do i=1,3
+     massScale=10.0d0**(-6+6*(i-1))
+     call abundances1%deserialize(massScale*[1.0d-2,1.0d-3,1.0d-3,5.0d-3,1.2d-3])
+     call Assert('reference pattern gives zero (mass scale '//massScaleLabels(i)//')',abundances1%ratioAlphaToIron(reference),0.0d0,absTol=1.0d-12)
+  end do
+  call abundances1%deserialize([1.0d-2,1.0d-3,1.0d-3,1.0d-2,1.2d-3])
+  call Assert('doubled O/Fe'                                     ,abundances1%ratioAlphaToIron(reference                       ),log10(2.0d0),relTol=1.0d-12)
+  call Assert('untracked reference elements do not bias'        ,abundances1%ratioAlphaToIron(referenceOtherUntracked         ),log10(2.0d0),relTol=1.0d-12)
+  call Assert('no tracked alpha elements gives zero'            ,abundances1%ratioAlphaToIron(referenceUntracked,fallback=0.3d0),0.0d0       ,absTol=1.0d-12)
+  call abundances1%deserialize([1.0d-2,1.0d-3,1.0d-3,5.0d+1,1.2d-3])
+  call Assert('ratio is limited (default limit)'                ,abundances1%ratioAlphaToIron(reference                       ),+1.0d0      ,absTol=1.0d-12)
+  call Assert('ratio within a wider limit'                      ,abundances1%ratioAlphaToIron(reference,limit=5.0d0           ),+4.0d0      ,relTol=1.0d-12)
+  call abundances1%deserialize([1.0d-2,1.0d-3,1.0d-3,5.0d-3,0.0d+0])
+  call Assert('no iron gives upper limit'                       ,abundances1%ratioAlphaToIron(reference                       ),+1.0d0      ,absTol=1.0d-12)
+  call Assert('no iron gives upper limit (limit=2.5)'           ,abundances1%ratioAlphaToIron(reference,limit=2.5d0           ),+2.5d0      ,absTol=1.0d-12)
+  call abundances1%deserialize([1.0d-2,1.0d-3,1.0d-3,0.0d+0,1.2d-3])
+  call Assert('no alpha elements gives lower limit'             ,abundances1%ratioAlphaToIron(reference                       ),-1.0d0      ,absTol=1.0d-12)
+  call abundances1%deserialize([1.0d-2,1.0d-3,1.0d-3,-1.0d-12,1.2d-3])
+  call Assert('negative alpha mass treated as zero'             ,abundances1%ratioAlphaToIron(reference                       ),-1.0d0      ,absTol=1.0d-12)
+  call abundances1%deserialize([0.0d+0,0.0d+0,0.0d+0,0.0d+0,0.0d+0])
+  call Assert('no alpha elements or iron gives fallback'        ,abundances1%ratioAlphaToIron(reference                       ),0.0d0       ,absTol=1.0d-12)
+  call Assert('no alpha elements or iron gives fallback (0.3)'  ,abundances1%ratioAlphaToIron(reference,fallback=0.3d0        ),0.3d0       ,absTol=1.0d-12)
+  call abundances1%deserialize([0.0d+0,0.0d+0,0.0d+0,-1.0d-12,-1.0d-12])
+  call Assert('negative alpha and iron masses give fallback'    ,abundances1%ratioAlphaToIron(reference,fallback=0.3d0        ),0.3d0       ,absTol=1.0d-12)
+  abundances2=abundances()
+  call Assert('zero abundances object gives fallback'           ,abundances2%ratioAlphaToIron(reference,fallback=0.3d0        ),0.3d0       ,absTol=1.0d-12)
+  call Unit_Tests_End_Group()
+
   call Node_Components_Thread_Uninitialize()
   call Node_Components_Uninitialize       ()
+
+  ! Check that the alpha-to-iron ratio is zero when iron is not tracked.
+  call Unit_Tests_Begin_Group("Alpha-to-iron ratio without iron")
+  parameterFile='testSuite/parameters/abundances/testAbundancesOxygenOnly.xml'
+  parametersOxygenOnly=inputParameters(parameterFile)
+  call Abundances_Initialize(parametersOxygenOnly)
+  call abundances1%deserialize([1.0d-2,1.0d-2])
+  call Assert('iron not tracked gives zero'                     ,abundances1%ratioAlphaToIron(reference,fallback=0.3d0        ),0.0d0       ,absTol=1.0d-12)
+  call Unit_Tests_End_Group()
 
   ! End unit tests.
   call Unit_Tests_End_Group()
