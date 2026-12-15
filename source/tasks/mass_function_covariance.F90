@@ -654,16 +654,20 @@ contains
     !!}
     implicit none
     double precision, intent(in   ) :: wavenumber
-    integer                         :: iField               , jField               , &
-         &                             l
-    double precision                :: x0i                  , x1i                  , &
-         &                             x0j                  , x1j                  , &
-         &                             powerSpectrumI       , powerSpectrumJ       , &
-         &                             surveyDistanceMinimum, surveyDistanceMaximum, &
-         &                             angularFactor
+    integer                                      :: iField               , jField               , &
+         &                                          l                    , degreeMaximum
+    double precision                             :: x0i                  , x1i                  , &
+         &                                          x0j                  , x1j                  , &
+         &                                          powerSpectrumI       , powerSpectrumJ       , &
+         &                                          surveyDistanceMinimum, surveyDistanceMaximum, &
+         &                                          angularFactor
+    double precision, allocatable, dimension(:) :: radialTermI          , radialTermJ
 
     massFunctionCovarianceAngularPowerIntegrand=0.0d0
     if (wavenumber <= 0.0d0) return
+    degreeMaximum=selfCopy%surveyGeometry_%angularPowerMaximumDegree()
+    allocate(radialTermI(0:degreeMaximum))
+    allocate(radialTermJ(0:degreeMaximum))
     selfCopy%wavenumberGlobal=wavenumber
     surveyDistanceMinimum=selfCopy%cosmologyFunctions_ %distanceComoving          (                         &
          &                selfCopy%cosmologyFunctions_%cosmicTime                  (                        &
@@ -700,6 +704,7 @@ contains
             &         surveyDistanceMaximum                                                                                  , &
             &         selfCopy%surveyGeometry_%distanceMaximum(10.0d0**selfCopy%logMassBinCenter(selfCopy%binI),field=iField)  &
             &        )
+       call massFunctionCovarianceAngularPowerRadialTerm(x0i,x1i,degreeMaximum,radialTermI)
        do jField=1,selfCopy%surveyGeometry_%fieldCount()
           if (selfCopy%timeMinimumJ(jField) >= selfCopy%timeMaximumJ(jField)) cycle
           powerSpectrumJ=+selfCopy                                     %surveyGeometry_%solidAngle                      (jField)   &
@@ -721,16 +726,15 @@ contains
                &         surveyDistanceMaximum                                                                                   , &
                &         selfCopy%surveyGeometry_%distanceMaximum(10.0d0**selfCopy%logMassBinCenter(selfCopy%binJ),field=jField)   &
                &       )
+          call massFunctionCovarianceAngularPowerRadialTerm(x0j,x1j,degreeMaximum,radialTermJ)
           angularFactor=0.0d0
-          !$omp parallel do reduction(+:angularFactor) copyin(selfCopy)
-          do l=0,selfCopy%surveyGeometry_%angularPowerMaximumDegree()
-             angularFactor=+angularFactor                                                                              &
-                  &        +dble(2*l+1)                                                                                &
-                  &        *selfCopy                                    %surveyGeometry_%angularPower(iField,jField,l) &
-                  &        *massFunctionCovarianceAngularPowerRadialTerm                             (x0i   ,x1i   ,l) &
-                  &        *massFunctionCovarianceAngularPowerRadialTerm                             (x0j   ,x1j   ,l)
+          do l=0,degreeMaximum
+             angularFactor=+angularFactor                                                    &
+                  &        +dble(2*l+1)                                                      &
+                  &        *selfCopy   %surveyGeometry_%angularPower(iField,jField,l)        &
+                  &        *radialTermI                             (              l)        &
+                  &        *radialTermJ                             (              l)
           end do
-          !$omp end parallel do
           massFunctionCovarianceAngularPowerIntegrand=massFunctionCovarianceAngularPowerIntegrand+powerSpectrumI*powerSpectrumJ*angularFactor
        end do
     end do
@@ -739,88 +743,25 @@ contains
     return
   end function massFunctionCovarianceAngularPowerIntegrand
 
-  double precision function massFunctionCovarianceAngularPowerRadialTerm(x0,x1,l)
+  subroutine massFunctionCovarianceAngularPowerRadialTerm(x0,x1,degreeMaximum,radialTerm)
     !!{RST
-    Computes the radial term in the expression for large scale structure variance.
+    Computes the radial terms, :math:`\int_{x_0}^{x_1} x^2 j_l(x) \mathrm{d}x`, in the expression for large scale structure
+    variance for all degrees :math:`l=0,\ldots,l_\mathrm{max}`.
     !!}
-    use :: Gamma_Functions         , only : Gamma_Function_Logarithmic
-    use :: Hypergeometric_Functions, only : Hypergeometric_pFq
-    use :: Numerical_Constants_Math, only : Pi                        , ln2
+    use :: Bessel_Functions, only : Bessel_Function_Spherical_j_Integral_Array
     implicit none
-    double precision, intent(in   ) :: x0                , x1
-    integer         , intent(in   ) :: l
-    double precision, parameter     :: xMaximum  = 512.0d0
-    double precision, parameter     :: aMinimum  =-750.0d0
-    integer         , save          :: lPrevious =-1
-    double precision, save          :: x0Previous=-1.0d0 , x1Previous=-1.0d0
-    !$omp threadprivate(lPrevious,x0Previous,x1Previous)
-    double precision, save          :: h0                , h1               , &
-         &                             logGammas
-    !$omp threadprivate(h0,h1,logGammas)
-    double precision                :: a0                , a1
+    double precision, intent(in   )                              :: x0         , x1
+    integer         , intent(in   )                              :: degreeMaximum
+    double precision, intent(  out), dimension(0:degreeMaximum) :: radialTerm
+    double precision               , dimension(0:degreeMaximum) :: integral0
 
-    ! Evaluate combination of logarithms of Gamma functions.
-    if (l /= lPrevious)                                                 &
-         & logGammas=+Gamma_Function_Logarithmic(0.5d0*(3.0d0+dble(l))) &
-         &           -Gamma_Function_Logarithmic(       1.5d0+dble(l) ) &
-         &           -Gamma_Function_Logarithmic(0.5d0*(5.0d0+dble(l)))
-    ! Evaluate hypergeometric terms and power-law terms, catching the x=0 special case.
-    if (l /= lPrevious .or. x0 /= x0Previous) then
-       if (x0 <= 0.0d0 .or. x0 > xMaximum) then
-          h0     =0.0d0
-       else
-          a0=                                                               &
-               &      +logGammas                                            &
-               &      +dble(3+l)                                            &
-               &      *log (x0 )                                            &
-               &      -dble(2+l)                                            &
-               &      *ln2
-          if (a0 > aMinimum) then
-             h0     =                                                          &
-                  & +Hypergeometric_pFq(                                       &
-                  &                     [              0.5d0*(3.0d0+dble(l))], &
-                  &                     [1.5d0+dble(l),0.5d0*(5.0d0+dble(l))], &
-                  &                     -x0**2/4.0d0                           &
-                  &                    )                                       &
-                  & *exp(a0)
-          else
-             h0=0.0d0
-          end if
-       end if
-       x0Previous=x0
+    call Bessel_Function_Spherical_j_Integral_Array(degreeMaximum,x1,radialTerm)
+    if (x0 > 0.0d0) then
+       call Bessel_Function_Spherical_j_Integral_Array(degreeMaximum,x0,integral0)
+       radialTerm=radialTerm-integral0
     end if
-    if (l /= lPrevious .or. x1 /= x1Previous) then
-       if (x1 <= 0.0d0 .or. x1 > xMaximum) then
-          h1     =0.0d0
-       else
-          a1=                                                               &
-               &      +logGammas                                            &
-               &      +dble(3+l)                                            &
-               &      *log (x1 )                                            &
-               &      -dble(2+l)                                            &
-               &      *ln2
-          if (a1 > aMinimum) then
-             h1     =                                                          &
-                  & +Hypergeometric_pFq(                                       &
-                  &                     [              0.5d0*(3.0d0+dble(l))], &
-                  &                     [1.5d0+dble(l),0.5d0*(5.0d0+dble(l))], &
-                  &                     -x1**2/4.0d0                           &
-                  &                    )                                       &
-                  & *exp(a1)
-          else
-             h1=0.0d0
-          end if
-       end if
-       x1Previous=x1
-    end if
-    massFunctionCovarianceAngularPowerRadialTerm=+sqrt(Pi) &
-         &                                       *(        &
-         &                                         +h1     &
-         &                                         -h0     &
-         &                                        )
-    lPrevious=l
     return
-  end function massFunctionCovarianceAngularPowerRadialTerm
+  end subroutine massFunctionCovarianceAngularPowerRadialTerm
 
   double precision function massFunctionCovarianceVolumeIntegrand(time)
     !!{RST
@@ -1186,7 +1127,6 @@ contains
     !!{RST
     Compute variance due to large scale structure by integration over the angular power spectrum.
     !!}
-    !$ use :: OMP_Lib                 , only : OMP_Set_Max_Active_Levels, OMP_Get_Supported_Active_Levels
     use    :: Display                 , only : displayCounter           , displayCounterClear
     use    :: Numerical_Constants_Math, only : Pi
     use    :: Numerical_Integration   , only : integrator
@@ -1206,7 +1146,6 @@ contains
     type            (integrator                )                , allocatable     :: integrator_
 
     countFields=self_%surveyGeometry_%fieldCount()
-    !$ call OMP_Set_Max_Active_Levels(OMP_Get_Supported_Active_Levels())
     taskTotal  =massBinCount*(massBinCount+1)/2
     taskCount  =0
     !$omp parallel private (i,j,wavenumberMinimum,wavenumberMaximum,integrator_)
