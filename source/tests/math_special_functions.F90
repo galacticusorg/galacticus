@@ -29,7 +29,8 @@ program Test_Math_Special_Functions
   !!}
   use :: Bessel_Functions        , only : Bessel_Function_I0               , Bessel_Function_I1                             , Bessel_Function_J0                     , Bessel_Function_J0_Zero       , &
           &                               Bessel_Function_J1               , Bessel_Function_J1_Zero                        , Bessel_Function_Jn                     , Bessel_Function_Jn_Zero       , &
-          &                               Bessel_Function_K0               , Bessel_Function_K1                             , Bessel_Function_In
+          &                               Bessel_Function_K0               , Bessel_Function_K1                             , Bessel_Function_In                     , Bessel_Function_Spherical_j_Integral_Array, &
+          &                               Bessel_Function_Spherical_j_Array
   use :: Binomial_Coefficients   , only : Binomial_Coefficient
   use :: Dilogarithms            , only : Dilogarithm
   use :: Display                 , only : displayVerbositySet              , verbosityLevelStandard
@@ -49,6 +50,7 @@ program Test_Math_Special_Functions
   double precision, dimension(10) :: argument                            =[1.0d0,2.0d0,3.0d0,4.0d0,5.0d0,6.0d0,7.0d0,8.0d0,9.0d0,10.0d0]
   double precision, dimension(10) :: P                                   =[0.1353352832d0,0.4060058496d0,0.6766764160d0,0.8571234602d0,0.9473469824d0,0.9834363913d0,0.9954661943d0,0.9989032808d0,0.9997625524d0,0.9999535016d0]
   double precision, dimension(10) :: Q                                   =[0.8646647168d0,0.5939941504d0,0.3233235840d0,0.1428765398d0,0.0526530176d0,0.0165636087d0,0.0045338057d0,0.0010967192d0,0.0002374473d0,0.0000464981d0]
+  double precision, dimension(0:770) :: integralBesselSpherical
   double precision, dimension(10) :: BesselI0                                                                                                                                                                                    , BesselI1                                   , &
        &                             BesselK0                                                                                                                                                                                    , BesselK1                                   , &
        &                             BesselJ0                                                                                                                                                                                    , BesselJ1                                   , &
@@ -861,6 +863,61 @@ program Test_Math_Special_Functions
        &      [Pi**2/6.0d0         ,Pi**4/90.0d0        ,Pi**6/945.0d0       ,1.2020569031595943d0], &
        &      relTol=1.0d-12                                                                         &
        &      )
+
+  ! Test spherical Bessel functions, jₗ(x), against values computed with mpmath, including x<10⁻⁴ (where a series is used) and
+  ! l=770, x=115 (for which gsl_sf_bessel_jl_steed_array() overflows).
+  call Bessel_Function_Spherical_j_Array(  3,  1.0d-5,integralBesselSpherical(0:  3))
+  call Assert(                                                                                    &
+       &      "jₗ(x), x=10⁻⁵, l=0,3"                                                             , &
+       &      integralBesselSpherical([0,3])                                                    , &
+       &      [9.9999999998333333d-1,9.5238095237566138d-18]                                    , &
+       &      relTol=1.0d-12                                                                      &
+       &     )
+  call Bessel_Function_Spherical_j_Array( 20,  0.5d0,integralBesselSpherical(0: 20))
+  call Assert(                                                                                    &
+       &      "jₗ(x), x=0.5, l=0,1,20"                                                           , &
+       &      integralBesselSpherical([0,1,20])                                                 , &
+       &      [9.58851077208406d-1,1.6253703063606657d-1,7.2515880810153971d-32]               , &
+       &      relTol=1.0d-12                                                                      &
+       &     )
+  call Bessel_Function_Spherical_j_Array(770,115.0d0,integralBesselSpherical(0:770))
+  call Assert(                                                                                    &
+       &      "jₗ(x), x=115, l=0,115,200"                                                        , &
+       &      integralBesselSpherical([0,115,200])                                              , &
+       &      [8.2211768176066982d-3,9.7329629519000286d-3,2.4068327129214404d-32]             , &
+       &      relTol=1.0d-12                                                                      &
+       &     )
+
+  ! Test integrals of spherical Bessel functions, ∫₀ˣ t² jₗ(t) dt, against values computed from the closed form in terms of the
+  ! ₁F₂ hypergeometric function to 50 significant figures with mpmath. The arguments span the regimes x ≪ l, x ≈ l, and x ≫ l.
+  call Bessel_Function_Spherical_j_Integral_Array(  5,  0.5d0,integralBesselSpherical(0:  5))
+  call Assert(                                                                                    &
+       &      "∫₀ˣ t² jₗ(t) dt, x=0.5, l=0,1,5"                                                  , &
+       &      integralBesselSpherical([0,1,5])                                                  , &
+       &      [4.0634257659016642d-2,5.1221069171530676d-3,4.6612626717222514d-8]              , &
+       &      relTol=1.0d-8                                                                       &
+       &     )
+  call Bessel_Function_Spherical_j_Integral_Array( 50, 30.0d0,integralBesselSpherical(0: 50))
+  call Assert(                                                                                    &
+       &      "∫₀ˣ t² jₗ(t) dt, x=30, l=0,5,30,50"                                               , &
+       &      integralBesselSpherical([0,5,30,50])                                              , &
+       &      [-5.6155751207203833d0,3.9780329883334564d+1,4.8690942416611559d+1,1.6567052394153629d-6], &
+       &      relTol=1.0d-8                                                                       &
+       &     )
+  call Bessel_Function_Spherical_j_Integral_Array(720,115.0d0,integralBesselSpherical(0:720))
+  call Assert(                                                                                    &
+       &      "∫₀ˣ t² jₗ(t) dt, x=115, l=0,115,200"                                              , &
+       &      integralBesselSpherical([0,115,200])                                              , &
+       &      [3.8413562934320657d+1,4.2586927973846625d+2,2.1859869053588589d-28]             , &
+       &      relTol=1.0d-8                                                                       &
+       &     )
+  call Bessel_Function_Spherical_j_Integral_Array(720,500.0d0,integralBesselSpherical(0:720))
+  call Assert(                                                                                    &
+       &      "∫₀ˣ t² jₗ(t) dt, x=500, l=0,500,720"                                              , &
+       &      integralBesselSpherical([0,500,720])                                              , &
+       &      [4.414568649104165d+2,4.2083223334691555d+3,4.4760036732076885d-57]              , &
+       &      relTol=1.0d-8                                                                       &
+       &     )
 
   ! End unit tests.
   call Unit_Tests_End_Group()
