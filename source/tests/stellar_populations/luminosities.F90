@@ -44,6 +44,7 @@ program Test_Stellar_Populations_Luminosities
   use :: Stellar_Feedback                          , only : stellarFeedbackStandard
   use :: Stellar_Population_Broad_Band_Luminosities, only : stellarPopulationBroadBandLuminositiesStandard
   use :: Stellar_Population_Spectra                , only : stellarPopulationSpectraFile
+  use :: Stellar_Population_Alpha_To_Iron_Statistics, only : alphaToIronStatisticsCounts
   use :: Stellar_Population_Spectra_Postprocess    , only : stellarPopulationSpectraPostprocessorIdentity , stellarPopulationSpectraPostprocessorList
   use :: Stellar_Populations                       , only : stellarPopulationStandard
   use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionChabrier2001
@@ -51,6 +52,7 @@ program Test_Stellar_Populations_Luminosities
   use :: Supernovae_Type_Ia                        , only : supernovaeTypeIaNagashima2005
   use :: Unit_Tests                                , only : Assert                                        , Unit_Tests_Begin_Group                   , Unit_Tests_End_Group, Unit_Tests_Finish
   use :: Numerical_Constants_Astronomical          , only : metallicitySolar
+  use :: Kind_Numbers                              , only : kind_int8
   implicit none
   type            (inputParameters                               ), target        :: parameters
   type            (stellarPopulationSpectraPostprocessorList     ), dimension( 2) :: stellarPopulationSpectraPostprocessorList_
@@ -261,10 +263,14 @@ contains
     type            (stellarPopulationStandard                     ), save                    :: stellarPopulationAlpha_
     type            (stellarPopulationBroadBandLuminositiesStandard)                          :: broadBandAlpha_         , broadBandAlphaStored_
     type            (inputParameters                               )                          :: parametersAbundances
-    type            (abundances                                    )                          :: abundancesSolar         , abundancesEnhanced
+    type            (abundances                                    )                          :: abundancesSolar         , abundancesEnhanced     , &
+         &                                                                                       abundancesDepleted
     type            (varying_string                                )                          :: fileNameFormat1         , fileNameFormat2        , &
          &                                                                                       pathStoreAlpha
     integer                                                                                   :: alphaToIronCount        , i
+    integer         (kind_int8                                     )                          :: countEvaluation0        , countBelowRange0       , &
+         &                                                                                       countAboveRange0        , countEvaluation1       , &
+         &                                                                                       countBelowRange1        , countAboveRange1
     double precision                                                                          :: base                    , wavelength
 
     call Unit_Tests_Begin_Group("[α/Fe] interpolation")
@@ -282,6 +288,8 @@ contains
     ! Construct abundances at Solar metallicity, with the reference O/Fe ([α/Fe]=0), and with O enhanced by 0.2 dex ([α/Fe]=+0.2).
     call abundancesSolar   %deserialize([metallicitySolar,1.0d-3,1.0d-3,referenceAbundances(1)              ,referenceAbundances(3)])
     call abundancesEnhanced%deserialize([metallicitySolar,1.0d-3,1.0d-3,referenceAbundances(1)*10.0d0**0.2d0,referenceAbundances(3)])
+    ! Construct abundances with O depleted by 0.2 dex ([α/Fe]=-0.2), below the tabulated range.
+    call abundancesDepleted%deserialize([metallicitySolar,1.0d-3,1.0d-3,referenceAbundances(1)/10.0d0**0.2d0,referenceAbundances(3)])
     ! Spectra.
     call Unit_Tests_Begin_Group("spectra")
     call spectraFormat2%tabulationAlphaToIron(alphaToIronCount,alphaToIronTabulated)
@@ -340,6 +348,21 @@ contains
     ! A second object reads the tabulation stored to file by the first.
     luminosityAlpha    =broadBandAlphaStored_%luminosities(luminosityIndexAlpha,filterIndexAlpha,stellarPopulationSpectraPostprocessorList_(1:1),stellarPopulationAlpha_,abundancesSolar,ageAlpha,redshiftAlpha,alphaToIron=0.1d0)
     call Assert('stored tabulation'                          ,luminosityAlpha/luminosityReference,[1.5d0],relTol=1.0d-9)
+    call Unit_Tests_End_Group()
+    ! Statistics of clamping. Evaluations of spectra at [α/Fe] found from abundances, and lookups of broad band luminosities, are
+    ! counted. Evaluations of spectra at explicitly given [α/Fe] are not.
+    call Unit_Tests_Begin_Group("clamping statistics")
+    call alphaToIronStatisticsCounts(countEvaluation0,countBelowRange0,countAboveRange0)
+    call Assert('spectra: clamped from abundances'           ,spectraFormat2%luminosity(abundancesDepleted,agesTable(2),wavelength)                ,1.0d0*base,relTol=1.0d-12)
+    call Assert('spectra: clamped explicitly'                ,spectraFormat2%luminosity(abundancesSolar,agesTable(2),wavelength,alphaToIron=-1.0d0),1.0d0*base,relTol=1.0d-12)
+    luminosityAlpha    =broadBandAlpha_%luminosities(luminosityIndexAlpha,filterIndexAlpha,stellarPopulationSpectraPostprocessorList_(1:1),stellarPopulationAlpha_,abundancesSolar   ,ageAlpha,redshiftAlpha,alphaToIron=9.0d0)
+    luminosityAlpha    =broadBandAlpha_%luminosities(luminosityIndexAlpha,filterIndexAlpha,stellarPopulationSpectraPostprocessorList_(1:1),stellarPopulationAlpha_,abundancesDepleted,ageAlpha,redshiftAlpha                  )
+    call Assert('broad band: clamped from abundances'        ,luminosityAlpha/luminosityReference,[1.0d0],relTol=1.0d-9)
+    luminosityAlpha    =broadBandAlpha_%luminosities(luminosityIndexAlpha,filterIndexAlpha,stellarPopulationSpectraPostprocessorList_(1:1),stellarPopulationAlpha_,abundancesSolar   ,ageAlpha,redshiftAlpha,alphaToIron=0.1d0)
+    call alphaToIronStatisticsCounts(countEvaluation1,countBelowRange1,countAboveRange1)
+    call Assert('evaluations counted'                        ,int(countEvaluation1-countEvaluation0),4)
+    call Assert('evaluations below range counted'            ,int(countBelowRange1-countBelowRange0),2)
+    call Assert('evaluations above range counted'            ,int(countAboveRange1-countAboveRange0),1)
     call Unit_Tests_End_Group()
     call Unit_Tests_End_Group()
     return

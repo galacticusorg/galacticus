@@ -356,11 +356,13 @@ contains
     !!{RST
     Find the interpolating factors in :math:`[\alpha/\mathrm{Fe}]` for a luminosity ``table``. If ``alphaToIron`` is not given, it
     is found from ``abundancesStellar`` by the spectra of ``stellarPopulation_``. Values beyond the tabulated range are clamped
-    to that range. For a table with no :math:`[\alpha/\mathrm{Fe}]` axis, the factors select its single entry.
+    to that range, and recorded in the statistics of clamping (see the ``Stellar_Population_Alpha_To_Iron_Statistics``
+    module). For a table with no :math:`[\alpha/\mathrm{Fe}]` axis, the factors select its single entry.
     !!}
-    use, intrinsic :: ISO_C_Binding             , only : c_size_t
-    use            :: Stellar_Populations       , only : stellarPopulationClass
-    use            :: Stellar_Population_Spectra, only : stellarPopulationSpectraClass
+    use, intrinsic :: ISO_C_Binding                              , only : c_size_t
+    use            :: Stellar_Populations                        , only : stellarPopulationClass
+    use            :: Stellar_Population_Spectra                 , only : stellarPopulationSpectraClass
+    use            :: Stellar_Population_Alpha_To_Iron_Statistics, only : alphaToIronStatisticsRecord
     implicit none
     type            (luminosityTable              ), intent(inout)               :: table
     class           (stellarPopulationClass       ), intent(inout)               :: stellarPopulation_
@@ -382,6 +384,7 @@ contains
        stellarPopulationSpectra_ => stellarPopulation_       %spectra    (                 )
        alphaToIron_              =  stellarPopulationSpectra_%alphaToIron(abundancesStellar)
     end if
+    call alphaToIronStatisticsRecord(alphaToIron_,table%alphaToIron(1),table%alphaToIron(table%alphaToIronCount))
     if      (alphaToIron_ <= table%alphaToIron(                     1)) then
        iAlphaToIron=1
        hAlphaToIron=[1.0d0,0.0d0]

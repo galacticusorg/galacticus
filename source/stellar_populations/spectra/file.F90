@@ -102,8 +102,10 @@
    those elements followed by iron. For a format 2 file, the :math:`[\alpha/\mathrm{Fe}]` of a stellar population is found from
    its abundances relative to this reference (see ``abundances%ratioAlphaToIron()``), using ``alphaToIronFallback`` and
    ``alphaToIronLimit``, unless it is given explicitly. Spectra are interpolated linearly in :math:`[\alpha/\mathrm{Fe}]`, and
-   values beyond the tabulated range are clamped to it. The script ``scripts/ssps/mergeAlphaToIronSSPs.py`` builds a format 2
-   file from format 1 files computed at different :math:`[\alpha/\mathrm{Fe}]`.
+   values beyond the tabulated range are clamped to it. How often that happens is reported at the end of the run, and stored as
+   attributes of the ``metaData`` group of the output file (see the ``Stellar_Population_Alpha_To_Iron_Statistics`` module).
+   The script ``scripts/ssps/mergeAlphaToIronSSPs.py`` builds a format 2 file from format 1 files computed at different
+   :math:`[\alpha/\mathrm{Fe}]`.
 
    Each file is read once, and its tables are shared, read-only, by all objects of this class (including the copies made for each
    OpenMP thread) which use that file, so memory use does not grow with the number of threads. Tables remain in memory until the
@@ -251,10 +253,11 @@ contains
     !!{RST
     Return the luminosity (in units of :math:`L_\odot` Hz\ :math:`^{-1}`) for a stellar population with composition ``abundances``, of the given ``age`` (in Gyr) and the specified ``wavelength`` (in Angstroms). This is found by interpolating in tabulated spectra. For a file with an :math:`[\alpha/\mathrm{Fe}]` axis, ``alphaToIron`` (in dex) is used if given, otherwise :math:`[\alpha/\mathrm{Fe}]` is found from ``abundancesStellar``.
     !!}
-    use            :: Abundances_Structure, only : Abundances_Get_Metallicity           , abundances            , logMetallicityZero, max, &
-          &                                        metallicityTypeLogarithmicByMassSolar
-    use            :: Error               , only : Error_Report                         , errorStatusInputDomain, errorStatusSuccess
-    use, intrinsic :: ISO_C_Binding       , only : c_size_t
+    use            :: Abundances_Structure                       , only : Abundances_Get_Metallicity           , abundances            , logMetallicityZero, max, &
+          &                                                              metallicityTypeLogarithmicByMassSolar
+    use            :: Error                                      , only : Error_Report                         , errorStatusInputDomain, errorStatusSuccess
+    use, intrinsic :: ISO_C_Binding                              , only : c_size_t
+    use            :: Stellar_Population_Alpha_To_Iron_Statistics, only : alphaToIronStatisticsRecord
     implicit none
     class           (stellarPopulationSpectraFile), intent(inout)            :: self
     type            (abundances                  ), intent(in   )            :: abundancesStellar
@@ -356,11 +359,15 @@ contains
           end do
        end do
     else
-       ! Find [α/Fe], and the interpolating factors in it. Values beyond the tabulated range are clamped to that range.
+       ! Find [α/Fe], and the interpolating factors in it. Values beyond the tabulated range are clamped to that range. Values
+       ! found from abundances are recorded in the statistics of clamping. Explicitly given values are not, as these are used
+       ! to tabulate broadband luminosities at the tabulated values (see the "Stellar_Population_Alpha_To_Iron_Statistics"
+       ! module).
        if (present(alphaToIron)) then
           alphaToIron_=alphaToIron
        else
           alphaToIron_=self%alphaToIron(abundancesStellar)
+          call alphaToIronStatisticsRecord(alphaToIron_,self%spectra%alphaToIron(1),self%spectra%alphaToIron(self%spectra%alphaToIronCount))
        end if
        if      (alphaToIron_ <= self%spectra%alphaToIron(                           1)) then
           iAlphaToIron=1
