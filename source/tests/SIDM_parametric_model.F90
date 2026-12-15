@@ -38,7 +38,6 @@ program Tests_SIDM_Parametric_Model
   use :: Error                                     , only : Error_Report
   use :: Events_Hooks                              , only : eventsHooksInitialize
   use :: File_Utilities                            , only : Count_Lines_In_File
-  use :: Functions_Global_Utilities                , only : Functions_Global_Set
   use :: Galacticus_Nodes                          , only : mergerTree                                        , nodeClassHierarchyInitialize           , nodeComponentBasic                 , nodeComponentDarkMatterProfile, &
        &                                                    treeNode                                          , treeNodeList
   use :: Input_Parameters                          , only : inputParameters
@@ -101,7 +100,10 @@ program Tests_SIDM_Parametric_Model
   ! Read the parameter file and initialize the node-component hierarchy.
   parameters=inputParameters('testSuite/parameters/nodes/nodes_SIDM_parametric.xml')
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

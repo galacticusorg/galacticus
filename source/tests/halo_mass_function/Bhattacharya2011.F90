@@ -56,7 +56,6 @@ program Test_Halo_Mass_Function_Bhattacharya2011
   use :: Dark_Matter_Particles               , only : darkMatterParticleCDM
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Halo_Mass_Functions                 , only : haloMassFunctionBhattacharya2011
   use :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
@@ -107,7 +106,10 @@ program Test_Halo_Mass_Function_Bhattacharya2011
 
   call displayVerbositySet(verbosityLevelStandard)
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call Unit_Tests_Begin_Group("Halo mass function: Bhattacharya et al. (2011)")
   allocate(cosmologyParameters_               )
   allocate(cosmologyFunctions_                )

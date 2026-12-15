@@ -44,7 +44,6 @@ program Tests_Radiation_Fields
   use :: Cosmology_Parameters      , only : cosmologyParametersSimple
   use :: Display                   , only : displayVerbositySet           , verbosityLevelStandard
   use :: Events_Hooks              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize  , treeNode
   use :: Input_Parameters          , only : inputParameters
   use :: Node_Components           , only : Node_Components_Initialize    , Node_Components_Thread_Initialize
@@ -82,7 +81,10 @@ program Tests_Radiation_Fields
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   ! Build a node - one must be passed to the radiation field, although a field which depends on time alone can not make any use
   ! of it.
   parameters=inputParameters()

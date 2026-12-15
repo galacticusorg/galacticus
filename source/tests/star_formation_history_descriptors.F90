@@ -33,7 +33,6 @@ program Test_Star_Formation_History_Descriptors
   use            :: Display                   , only : displayVerbositySet         , verbosityLevelStandard
   use            :: Error                     , only : Error_Handler_Register
   use            :: Events_Hooks              , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities, only : Functions_Global_Set
   use            :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize
   use, intrinsic :: ISO_C_Binding             , only : c_size_t
   use            :: Input_Parameters          , only : inputParameters
@@ -53,7 +52,10 @@ program Test_Star_Formation_History_Descriptors
 
   call displayVerbositySet(verbosityLevelStandard)
   call Error_Handler_Register()
-  call Functions_Global_Set  ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Nodes_Operators_Utilities"/>
+  !!]
   parameters=inputParameters(var_str('testSuite/parameters/starFormationHistoryDescriptors.xml'))
   call eventsHooksInitialize       (          )
   call nodeClassHierarchyInitialize(parameters)

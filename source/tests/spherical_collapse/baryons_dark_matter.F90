@@ -29,7 +29,6 @@ program Tests_Spherical_Collapse_Baryons_Dark_Matter
   use :: Dark_Matter_Particles                , only : darkMatterParticleCDM
   use :: Display                              , only : displayVerbositySet                                       , verbosityLevelStandard
   use :: Events_Hooks                         , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities           , only : Functions_Global_Set
   use :: Intergalactic_Medium_Filtering_Masses, only : intergalacticMediumFilteringMassGnedin2000
   use :: Intergalactic_Medium_State           , only : intergalacticMediumStateSimple
   use :: Linear_Growth                        , only : componentDarkMatter                                       , linearGrowthBaryonsDarkMatter                                 , linearGrowthCollisionlessMatter
@@ -84,7 +83,10 @@ program Tests_Spherical_Collapse_Baryons_Dark_Matter
   end if
   ! Initialize event hooks.
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Open output file for z=0 results.
   if (trim(outputFractions) == "yes") then
      open(newUnit=outputFile,file='testSuite/outputs/sphericalCollapseBaryonsDarkMatter.txt',status='unknown',form='formatted')

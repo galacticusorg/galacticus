@@ -34,7 +34,6 @@ program Test_Output_Analyses_IMF_Conversion
   use, intrinsic :: ISO_C_Binding                             , only : c_size_t
   use            :: Display                                   , only : displayVerbositySet                         , verbosityLevelStandard
   use            :: Events_Hooks                              , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities                , only : Functions_Global_Set
   use            :: Input_Parameters                          , only : inputParameters
   use            :: ISO_Varying_String                        , only : var_str
   use            :: Output_Analyses_Options                   , only : enumerationOutputAnalysisPropertyTypeType   , outputAnalysisPropertyTypeLinear         , outputAnalysisPropertyTypeLog10
@@ -63,7 +62,6 @@ program Test_Output_Analyses_IMF_Conversion
 
   call displayVerbositySet  (verbosityLevelStandard)
   call eventsHooksInitialize(                      )
-  call Functions_Global_Set (                      )
   parameters=inputParameters('testSuite/parameters/outputAnalysisIMFConversion.xml')
   call Unit_Tests_Begin_Group("IMF conversion in output analyses")
   ! Build the model (Chabrier 2001) and data (Salpeter 1955) IMFs, and the other objects required.
