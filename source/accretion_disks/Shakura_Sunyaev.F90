@@ -43,7 +43,7 @@
 
   interface accretionDisksShakuraSunyaev
      !!{RST
-     Constructors for the Eddington-limited accretion disk class.
+     Constructors for the Shakura-Sunyaev accretion disk class.
      !!}
      module procedure shakuraSunyaevConstructorParameters
   end interface accretionDisksShakuraSunyaev

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a black hole mass property extractor class.
 !!}
@@ -87,7 +89,7 @@ contains
 
   function massBlackHoleQuantity(self)
     !!{RST
-    Return the class of the stellar luminosity property.
+    Return the class of the black hole mass property.
     !!}
     use :: Output_Analyses_Options, only : outputAnalysisPropertyQuantityMass
     implicit none

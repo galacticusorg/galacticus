@@ -116,7 +116,7 @@ contains
 
   double precision function lagrangianChan2017Value(self,wavenumber,smoothingMass,time)
     !!{RST
-    Smooth-:math:`k` space power spectrum window function proposed in :cite:t:`leo_new_2018`. spectrum.
+    Lagrangian power spectrum window function proposed in :cite:t:`chan_effective_2017`.
     !!}
     use :: Power_Spectrum_Window_Function_Utilities, only : Window_Function_Radius_Lagrangian, Window_Function_Top_Hat
     implicit none
@@ -149,7 +149,8 @@ contains
 
   double precision function lagrangianChan2017WavenumberMaximum(self,smoothingMass)
     !!{RST
-    Maximum wavenumber for a top hat in real space window function Fourier transformed into :math:`k`-space used in computing the variance of the power spectrum.
+    Maximum wavenumber for the Lagrangian window function of :cite:t:`chan_effective_2017` used in computing the variance of the
+    power spectrum.
     !!}
     implicit none
     class           (powerSpectrumWindowFunctionLagrangianChan2017), intent(inout) :: self

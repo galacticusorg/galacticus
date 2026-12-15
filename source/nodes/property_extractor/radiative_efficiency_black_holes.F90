@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   use :: Accretion_Disks           , only : accretionDisksClass
   use :: Black_Hole_Accretion_Rates, only : blackHoleAccretionRateClass
   
@@ -95,7 +97,7 @@ contains
 
   subroutine radiativeEfficiencyBlackHolesDestructor(self)
     !!{RST
-    Destructor for the critical overdensity radiativeEfficiencyBlackHoles set barrier class.
+    Destructor for the radiativeEfficiencyBlackHoles property extractor class.
     !!}
     implicit none
     type(nodePropertyExtractorRadiativeEfficiencyBlackHoles), intent(inout) :: self

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that initializes halo angular momenta using a random walk in angular momentum.
   !!}
@@ -79,7 +81,8 @@ contains
     <inputParameter docformat="rst">
       <name>angularMomentumVarianceSpecific</name>
       <description>
-      The variance in the difference in the angular momentum of a halo per unit mass growth.
+      The variance, :math:`\sigma^2`, in the difference in the angular momentum of a halo per unit increase in
+      :math:`J_\mathrm{v}^2`.
       </description>
       <source>parameters</source>
       <defaultValue>0.0029d0</defaultValue>

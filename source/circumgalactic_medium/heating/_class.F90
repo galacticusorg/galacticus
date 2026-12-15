@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which implements a class for :term:`CGM` heating.
 !!}
@@ -34,12 +36,14 @@ module Circumgalactic_Medium_Heating
    <name>circumgalacticMediumHeating</name>
    <descriptiveName>Circumgalactic Medium Heating</descriptiveName>
    <description>
-   Class providing models of the heating rate (in :math:`\mathrm{M}_\odot` km\ :math:`^2` s\ :math:`^{-1}`) deposited into the :term:`CGM`. This may include contributions from AGN feedback, for example. The :term:`CGM` heating rate directly affects the cooling rate and hence the gas supply available for star formation in the central galaxy.
+   Class providing models of the heating rate (in :math:`\mathrm{M}_\odot` (km/s)\ :math:`^2` Gyr\ :math:`^{-1}`) deposited into
+   the :term:`CGM`. This may include contributions from AGN feedback, for example. The :term:`CGM` heating rate directly affects
+   the cooling rate and hence the gas supply available for star formation in the central galaxy.
    </description>
    <default>zero</default>
    <method name="heatingRate" >
     <description>
-    Compute the heating rate of the CGM [in units of :math:`\mathrm{M}_\odot \mathrm{km}^2\mathrm{s}^{-1}`].
+    Compute the heating rate of the CGM [in units of :math:`\mathrm{M}_\odot \mathrm{km}^2\mathrm{s}^{-2}\mathrm{Gyr}^{-1}`].
     </description>
     <type>double precision</type>
     <pass>yes</pass>

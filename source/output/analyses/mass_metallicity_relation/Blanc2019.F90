@@ -242,7 +242,11 @@ contains
     call dataFile%readDataset("abundanceOxygen16PercentCI",function16Target   )
     call dataFile%readDataset("abundanceOxygen84PercentCI",function84Target   )
     !$ call hdf5Access%unset()
-    ! Construct survey geometry. Use a lower redshift limit than actually used by Blanc et al. to ensure that low mass bins have non-zero weight.
+    ! Construct survey geometry. Blanc et al. (2019) select galaxies with 0.04 < z < 0.25. We use a lower minimum redshift, z = 0.02,
+    ! because the Li & White (2009) depth (r < 17.6) gives a maximum redshift below z = 0.04 for stellar masses below about
+    ! 10^9.85 M☉ (as low as z ≈ 0.023 at 10^8.7 M☉), i.e. for 19 of the 49 bins (10^8.7 to 10^9.6 M☉). With the observed lower
+    ! limit those bins would have no survey volume, so no output time would receive any weight (which is a fatal error). The lower
+    ! limit affects only the weighting of output times, and the mass–metallicity relation evolves negligibly over 0.02 < z < 0.04.
     allocate(surveyGeometry_)
     !![
     <referenceConstruct object="surveyGeometry_" constructor="surveyGeometryLiWhite2009SDSS(redshiftMinimum=0.02d0,redshiftMaximum=0.25d0,cosmologyFunctions_=cosmologyFunctions_)"/>
@@ -251,7 +255,11 @@ contains
     binCount=size(masses,kind=c_size_t)
     allocate(functionCovarianceTarget(binCount,binCount))
     functionCovarianceTarget=0.0d0
-    ! The 16th and 84th percentiles are stored as offsets below and above the mean, so their mean is the root variance.
+    ! The 16th and 84th percentiles are stored as offsets below and above the mean, so their mean is the root variance. Note that
+    ! these are the ±1σ envelope of the summed metallicity PDFs of all galaxies in each bin (Blanc et al. 2019, Table 2), so they
+    ! measure the spread of the population (≈0.1 dex), not the uncertainty in the mean. They are nevertheless used here as the
+    ! uncertainty on the model mean, which is conservative: the uncertainty in the observed mean, from the many galaxies in each
+    ! bin, is much smaller.
     do iBin=1,binCount
        functionCovarianceTarget(iBin,iBin)=(0.5d0*(function84Target(iBin)+function16Target(iBin)))**2
     end do

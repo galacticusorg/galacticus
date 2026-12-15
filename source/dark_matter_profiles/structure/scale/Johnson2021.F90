@@ -108,9 +108,12 @@
 
     .. math::
 
-       E_\mathrm{unres} = u (E_\mathrm{orb} c_\mathrm{orb} f_\mathrm{orb} + E_\mathrm{int} c_\mathrm{int} f_\mathrm{int}) (1+b) \nu^\beta,
+       E_\mathrm{unres} = u M_\mathrm{unres} (\epsilon_\mathrm{orb} c_\mathrm{orb} f_\mathrm{orb} + \epsilon_\mathrm{int} c_\mathrm{int} f_\mathrm{int}) (1+x_\mathrm{unres})^{-\alpha} (1+b) \nu^\beta,
 
-    where :math:`u =`\ ``[unresolvedEnergy]``.
+    where :math:`u =`\ ``[unresolvedEnergy]``, and :math:`\epsilon_\mathrm{orb}` and :math:`\epsilon_\mathrm{int}` are the orbital
+    and internal energies per unit mass of the sampled halo of mass :math:`M_\mathrm{u}`. The factor
+    :math:`(1+x_\mathrm{unres})^{-\alpha}` is the same mass-ratio factor as is applied to resolved progenitors (the correction
+    factors, :math:`c_p`, include the compensating factor :math:`(1+x_\mathrm{unres})^\alpha`).
 
     To estimate the deviation from the mean unresolved energy we again consider the contributions from a spectrum of unresolved halo masses. For simplicity we here ignore the internal energies (which are typically small relative to the orbital energy assuming that the unresolved halo masses are small compared to that of the primary progenitor. With the mass function of unresolved halos normalized such that it contains the unresolved mass, :math:`n(x) = (2+\delta) x^\delta` with :math:`x=M/M_\mathrm{unres}`, the mean energy of unresolved halos is then
 
@@ -253,7 +256,9 @@ contains
       </defaultSource>
       <source>parameters</source>
       <description>
-      A multiplicative boost factor applied to the orbital energy in the :cite:p:`johnson_random_2021` scale radius model, calibrated to match the energy budget of merging halos in N-body simulations.
+      A multiplicative boost factor, :math:`(1+b)`, applied to the energy (internal plus orbital) of each non-primary progenitor,
+      and of unresolved accretion, in the :cite:p:`johnson_random_2021` scale radius model, calibrated to match the energy budget
+      of merging halos in N-body simulations.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -264,7 +269,8 @@ contains
       </defaultSource>
       <source>parameters</source>
       <description>
-      The exponent of mass ratio appearing in the orbital energy term.
+      The exponent, :math:`\alpha`, of the factor :math:`(1+\mu)^{-\alpha}`, where :math:`\mu` is the mass ratio, which multiplies
+      the energy (internal plus orbital) of each non-primary progenitor, and of unresolved accretion.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -272,7 +278,9 @@ contains
       <defaultValue>0.0d0</defaultValue>
       <source>parameters</source>
       <description>
-      The exponent of the peak height :math:`\nu` (a dimensionless measure of halo rarity relative to the mass function) in the orbital energy term of the :cite:p:`johnson_random_2021` scale radius model; controls the dependence of scale radius on halo formation epoch.
+      The exponent of the peak height :math:`\nu` (a dimensionless measure of halo rarity relative to the mass function) in the
+      factor multiplying the energy (internal plus orbital) of each non-primary progenitor, and of unresolved accretion, in the
+      :cite:p:`johnson_random_2021` scale radius model; controls the dependence of scale radius on halo formation epoch.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -283,8 +291,8 @@ contains
       </defaultSource>
       <source>parameters</source>
       <description>
-      Factor multiplying the estimate of the internal energy of unresolved accretion. A value of zero ignores the energy of
-      unresolved accretion.
+      Factor multiplying the estimate of the energy (internal plus orbital) of unresolved accretion. A value of zero ignores the
+      energy of unresolved accretion.
       </description>
       <minimum>0.0</minimum>
     </inputParameter>

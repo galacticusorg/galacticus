@@ -258,7 +258,8 @@ contains
       <source>parameters</source>
       <defaultValue>var_str('thinDisk')</defaultValue>
       <description>
-      Specifies the specific energy of material at the inner edge of an ADAF. ``pureADAF`` makes the specific energy equal to 1 (i.e. all energy is advected with the flow); ``ISCO`` makes the specific energy equal to that for the innermost stable circular orbit.
+      Specifies how the radiative efficiency of an ADAF is determined. ``fixed`` sets it to the value of
+      ``[efficiencyRadiation]``; ``thinDisk`` sets it to the radiative efficiency of a Shakura-Sunyaev thin disk.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
