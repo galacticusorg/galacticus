@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements an output analysis class that computes mass-metallicity relations for Local Group satellite galaxies.
   !!}
@@ -27,6 +29,14 @@
    Computes the stellar mass--stellar metallicity ([Fe/H]) relation for Local Group satellite galaxies, comparing model
    predictions against observed data with stellar mass and metallicity random/systematic error polynomial coefficients, binomial
    covariance parameters, and position-type selection.
+
+   Stellar masses, of both model and observed galaxies, are those inferred from the :math:`V`-band luminosity under a
+   mass-to-light ratio of 1 (in Solar units), the convention under which most of the observed stellar masses in the Local Group
+   database were estimated. Model galaxies, whose old, metal-poor stellar populations have mass-to-light ratios of
+   :math:`\sim 1.5`--:math:`2`, would otherwise have stellar masses systematically larger than those of the observed galaxies with
+   which they are compared. The model masses are found using
+   :galacticus-class:`nodePropertyExtractorMassStellarFromLuminosity`, and the observed masses are estimated from the
+   :math:`V`-band absolute magnitude wherever this is available (the listed stellar mass is used otherwise).
    </description>
   </outputAnalysis>
   !!]
@@ -181,21 +191,23 @@ contains
     !!}
     use :: Atomic_Data                             , only : Atomic_Number
     use :: Abundances_Structure                    , only : Abundances_Index_From_Name
-    use :: Galactic_Filters                        , only : filterList                                            , galacticFilterAll                      , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                    , &
-          &                                                 galacticFilterSurveyGeometry                          , enumerationPositionTypeType
+    use :: Galactic_Filters                        , only : filterList                                             , galacticFilterAll                      , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                    , &
+          &                                                 galacticFilterSurveyGeometry                           , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
-    use :: Interface_Local_Group_DB                , only : comparisonEquals                                      , comparisonLessThan                     , localGroupDB                          , setOperatorIntersection                        , &
-          &                                                 setOperatorRelativeComplement                         , setOperatorUnion                       , attributeUncertainty, attributeLimitUpper, attributeLimitLower
-    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                      , nodePropertyExtractorMetallicityStellar
+    use :: Interface_Local_Group_DB                , only : comparisonEquals                                       , comparisonLessThan                     , localGroupDB                          , setOperatorIntersection                        , &
+         &                                                  setOperatorRelativeComplement                          , setOperatorUnion                       , attributeUncertainty                  , attributeLimitUpper                            , &
+         &                                                  attributeLimitLower
+    use :: Galactic_Structure_Options              , only : componentTypeAll
+    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellarFromLuminosity         , nodePropertyExtractorLuminosityStellar , nodePropertyExtractorMetallicityStellar
     use :: Numerical_Comparison                    , only : Values_Agree
-    use :: Numerical_Constants_Astronomical        , only : massSolar
-    use :: Numerical_Ranges                        , only : Make_Range                                            , rangeTypeLinear
+    use :: Numerical_Constants_Astronomical        , only : massSolar                                              , magnitudeAbsoluteSolarV
+    use :: Numerical_Ranges                        , only : Make_Range                                             , rangeTypeLinear
     use :: Output_Analyses_Options                 , only : outputAnalysisCovarianceModelBinomial
     use :: Output_Analysis_Distribution_Normalizers, only : outputAnalysisDistributionNormalizerIdentity
     use :: Output_Analysis_Distribution_Operators  , only : outputAnalysisDistributionOperatorRandomErrorPolynomial
     use :: Output_Analysis_Target_Data             , only : outputAnalysisTargetDataStandard
-    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10               , outputAnalysisPropertyOperatorLog10    , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
-          &                                                 outputAnalysisPropertyOperatorMetallicitySolarRelative, propertyOperatorList
+    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10                , outputAnalysisPropertyOperatorLog10    , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
+          &                                                 outputAnalysisPropertyOperatorMetallicitySolarRelative , propertyOperatorList
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
     use :: Statistics_Censored_Normal              , only : Censored_Normal_Mean
@@ -208,7 +220,8 @@ contains
          &                                                                                                      metallicitySystematicErrorPolynomialCoefficient
     type            (enumerationPositionTypeType                            ), intent(in   )                 :: positionType
     class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
-    type            (nodePropertyExtractorMassStellar                       )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorMassStellarFromLuminosity         )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorLuminosityStellar                 )               , pointer        :: nodePropertyExtractorLuminosity_
     type            (nodePropertyExtractorMetallicityStellar                )               , pointer        :: outputAnalysisWeightPropertyExtractor_
     type            (outputAnalysisPropertyOperatorMetallicitySolarRelative )               , pointer        :: outputAnalysisWeightPropertyOperatorMetallicity_
     type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_        , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
@@ -262,15 +275,15 @@ contains
     !! Select galaxies within 300 kpc of the Milky Way, excluding the Milky Way itself, then retrieve stellar masses and
     !! metallicities for the selected galaxies.
     localGroupDB_=localGroupDB()
-    call localGroupDB_%selectAll  (                                                                                                                       )
-    call localGroupDB_%select     ('classification'    ,var_str('galaxy'    )           ,comparisonEquals                   ,setOperatorIntersection      )
-    call localGroupDB_%select     ('distanceMilkyWay'  ,         radiusOuter            ,comparisonLessThan                 ,setOperatorIntersection      )
-    call localGroupDB_%select     ('name'              ,var_str('The Galaxy')           ,comparisonEquals                   ,setOperatorRelativeComplement)
-    call localGroupDB_%getProperty('massStellar'       ,massesTarget                    ,isPresentMasses                                                  )
-    call localGroupDB_%getProperty('metallicityStellar',metallicitiesTarget             ,isPresentMetallicities                                           )
-    call localGroupDB_%getProperty('metallicityStellar',metallicitiesUncertaintiesTarget,isPresentMetallicitiesUncertainties,attributeUncertainty         )
-    call localGroupDB_%getProperty('metallicityStellar',metallicitiesLimitsUpperTarget  ,isPresentMetallicitiesLimitsUpper  ,attributeLimitUpper          )
-    call localGroupDB_%getProperty('metallicityStellar',metallicitiesLimitsLowerTarget  ,isPresentMetallicitiesLimitsLower  ,attributeLimitLower          )
+    call localGroupDB_%selectAll        (                                                                                                                       )
+    call localGroupDB_%select           ('classification'    ,var_str('galaxy'    )           ,comparisonEquals                   ,setOperatorIntersection      )
+    call localGroupDB_%select           ('distanceMilkyWay'  ,         radiusOuter            ,comparisonLessThan                 ,setOperatorIntersection      )
+    call localGroupDB_%select           ('name'              ,var_str('The Galaxy')           ,comparisonEquals                   ,setOperatorRelativeComplement)
+    call localGroupDB_%massStellarLightV(massesTarget        ,isPresentMasses                                                                                   )
+    call localGroupDB_%getProperty      ('metallicityStellar',metallicitiesTarget             ,isPresentMetallicities                                           )
+    call localGroupDB_%getProperty      ('metallicityStellar',metallicitiesUncertaintiesTarget,isPresentMetallicitiesUncertainties,attributeUncertainty         )
+    call localGroupDB_%getProperty      ('metallicityStellar',metallicitiesLimitsUpperTarget  ,isPresentMetallicitiesLimitsUpper  ,attributeLimitUpper          )
+    call localGroupDB_%getProperty      ('metallicityStellar',metallicitiesLimitsLowerTarget  ,isPresentMetallicitiesLimitsLower  ,attributeLimitLower          )
     ! Where metallicities have no uncertainty, assign a default one.
     where (isPresentMetallicities .and. .not.isPresentMetallicitiesUncertainties)
        metallicitiesUncertaintiesTarget=metallicityUncertaintyDefault
@@ -336,10 +349,15 @@ contains
        functionValueTargetNonZero     (j  )=functionValueTarget     (i  )
        functionCovarianceTargetNonZero(j,j)=functionCovarianceTarget(i,i)
     end do
-    ! Create a stellar mass property extractor.
-    allocate(nodePropertyExtractor_                                )
+    ! Create a stellar mass property extractor. Model stellar masses are estimated from the V-band luminosity under a
+    ! mass-to-light ratio of 1 (in Solar units), the same convention under which most of the observed stellar masses were estimated.
+    allocate(nodePropertyExtractorLuminosity_)
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                                   constructor="nodePropertyExtractorMassStellar                   (                                                                                   )"/>
+    <referenceConstruct object="nodePropertyExtractorLuminosity_" constructor="nodePropertyExtractorLuminosityStellar        ('Buser_V','rest',componentTypeAll,outputTimes_)"/>
+    !!]
+    allocate(nodePropertyExtractor_          )
+    !![
+    <referenceConstruct object="nodePropertyExtractor_"           constructor="nodePropertyExtractorMassStellarFromLuminosity(massToLightRatio=1.0d0,magnitudeAbsoluteSolar=magnitudeAbsoluteSolarV,nodePropertyExtractor_=nodePropertyExtractorLuminosity_)"/>
     !!]
     ! Create a stellar metallicity weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
@@ -516,22 +534,23 @@ contains
        !!]         
     end select
     !![
-    <objectDestructor name="nodePropertyExtractor_"                                />
-    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                />
+    <objectDestructor name="nodePropertyExtractor_"                                   />
+    <objectDestructor name="nodePropertyExtractorLuminosity_"                         />
+    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                   />
     <objectDestructor name="outputAnalysisWeightPropertyOperatorSystematicPolynomial_"/>
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorMetallicity_"      />
-    <objectDestructor name="outputAnalysisWeightPropertyOperator_"                 />
-    <objectDestructor name="outputAnalysisPropertyOperator_"                       />
-    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                  />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorMetallicity_"         />
+    <objectDestructor name="outputAnalysisWeightPropertyOperator_"                    />
+    <objectDestructor name="outputAnalysisPropertyOperator_"                          />
+    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                     />
     <objectDestructor name="outputAnalysisPropertyOperatorSystematicPolynomial_"      />
-    <objectDestructor name="outputAnalysisPropertyUnoperator_"                     />
-    <objectDestructor name="outputAnalysisWeightOperator_"                         />
-    <objectDestructor name="outputAnalysisDistributionOperator_"                   />
-    <objectDestructor name="galacticFilterHaloNotIsolated_"                        />
-    <objectDestructor name="galacticFilterHostMassRange_"                          />
-    <objectDestructor name="galacticFilterSurveyGeometry_"                         />
-    <objectDestructor name="galacticFilter_"                                       />
-    <objectDestructor name="surveyGeometry_"                                       />
+    <objectDestructor name="outputAnalysisPropertyUnoperator_"                        />
+    <objectDestructor name="outputAnalysisWeightOperator_"                            />
+    <objectDestructor name="outputAnalysisDistributionOperator_"                      />
+    <objectDestructor name="galacticFilterHaloNotIsolated_"                           />
+    <objectDestructor name="galacticFilterHostMassRange_"                             />
+    <objectDestructor name="galacticFilterSurveyGeometry_"                            />
+    <objectDestructor name="galacticFilter_"                                          />
+    <objectDestructor name="surveyGeometry_"                                          />
     !!]
     nullify(filters_                )
     nullify(operators_              )

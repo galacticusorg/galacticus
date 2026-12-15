@@ -29,6 +29,13 @@
    Computes the stellar mass--halo mass relation for Local Group satellite galaxies, comparing model predictions against observed
    data with halo mass random/systematic error polynomial coefficients, a stellar mass systematic error polynomial, binomial
    covariance matrix parameters, and position-type selection.
+
+   The halo mass of each model galaxy is its basic mass (see :galacticus-class:`nodePropertyExtractorMassBasic`): for a
+   satellite this is its mass at the time of infall, defined by the virial density contrast of the model. The target relation of
+   :cite:t:`nadler_milky_2020` is defined instead in terms of :math:`M_\mathrm{peak}`, the peak virial mass (with the virial
+   density contrast of :cite:t:`bryan_statistical_1998`) of each halo over its history. These are usually similar (a satellite
+   halo typically attains its peak mass close to infall), but are not identical, and differ if the model uses a different virial
+   density contrast.
    </description>
   </outputAnalysis>
   !!]
