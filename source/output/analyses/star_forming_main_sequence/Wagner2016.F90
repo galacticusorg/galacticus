@@ -57,6 +57,10 @@
   <outputAnalysis name="outputAnalysisStarFormingMainSequenceWagner2016" docformat="rst">
     <description>
     Computes the star-forming main sequence (mean specific star formation rate vs. stellar mass) for a specified redshift range and galaxy type (quiescent or star-forming) from :cite:t:`wagner_evolution_2016`, with stellar mass and specific SFR random/systematic error polynomial coefficients. Stellar masses and specific star formation rates of model galaxies are first converted from the initial mass function (IMF) of the model to the :cite:t:`chabrier_galactic_2003` IMF assumed by :cite:t:`wagner_evolution_2016` (see :galacticus-class:`outputAnalysisPropertyOperatorIMFConversion`; no conversion is made if the model IMF is the same), and the scatter in the stellar mass conversion is added, in quadrature, to the random error in stellar mass (see :galacticus-class:`outputAnalysisDistributionOperatorRandomErrorIMF`).
+    Only satellites of sufficiently massive hosts which lie within a projected radius of :math:`0.6` Mpc of the center of their
+    host are included, to approximate the Hubble Space Telescope pointings on cluster cores from which the data are drawn. The
+    projected radius cut requires the orbital positions of satellites (i.e. a satellite component that tracks positions); if those
+    are not available, all satellites are included and a warning is issued.
     </description>
   </outputAnalysis>
   !!]
@@ -220,7 +224,8 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`outputAnalysisStarFormingMainSequenceWagner2016` output analysis class.
     !!}
-    use :: Error                                     , only : Error_Report
+    use :: Error                                     , only : Error_Report                                           , Warn
+    use :: Galacticus_Nodes                          , only : defaultSatelliteComponent
     use :: Cosmology_Functions                       , only : cosmologyFunctionsMatterLambda
     use :: Cosmology_Parameters                      , only : cosmologyParametersSimple
     use :: Input_Paths                               , only : inputPath                                              , pathTypeDataStatic
@@ -235,8 +240,8 @@ contains
     use :: Geometry_Surveys                          , only : surveyGeometryFullSky
     use :: Galactic_Filters                          , only : filterList                                             , galacticFilterAll                               , galacticFilterClass                       , galacticFilterHaloNotIsolated  , &
           &                                                   galacticFilterHighPass                                 , galacticFilterNot                               , galacticFilterNull                        , galacticFilterStarFormationRate, &
-          &                                                   galacticFilterStellarMass
-    use :: Node_Property_Extractors                  , only : nodePropertyExtractorHostNode                          , nodePropertyExtractorMassHalo
+          &                                                   galacticFilterStellarMass                              , galacticFilterLowPass                           , galacticFilterAlways
+    use :: Node_Property_Extractors                  , only : nodePropertyExtractorHostNode                          , nodePropertyExtractorMassHalo                    , nodePropertyExtractorRadiusOrbitalProjected
     use :: Virial_Density_Contrast                   , only : fixedDensityTypeCritical                               , virialDensityContrastClass                      , virialDensityContrastFixed
     implicit none
     type            (outputAnalysisStarFormingMainSequenceWagner2016        )                              :: self
@@ -262,7 +267,8 @@ contains
     type            (galacticFilterStellarMass                              )               , pointer      :: galacticFilterStellarMass_
     type            (galacticFilterStarFormationRate                        )               , pointer      :: galacticFilterStarFormationRate_                     , galacticFilterStarFormationRateNonZero_
     type            (galacticFilterAll                                      )               , pointer      :: galacticFilter_
-    class           (galacticFilterClass                                    )               , pointer      :: galacticFilterGalaxyType_
+    class           (galacticFilterClass                                    )               , pointer      :: galacticFilterGalaxyType_                            , galacticFilterRadiusProjected_
+    type            (nodePropertyExtractorRadiusOrbitalProjected            )               , pointer      :: nodePropertyExtractorRadiusProjected_
     type            (virialDensityContrastFixed                             )               , pointer      :: virialDensityContrastDefinition_
     type            (nodePropertyExtractorHostNode                          )               , pointer      :: nodePropertyExtractorHost_
     type            (nodePropertyExtractorMassHalo                          )               , pointer      :: nodePropertyExtractorHostMass_
@@ -281,6 +287,7 @@ contains
     type            (initialMassFunctionChabrier2001                        )               , pointer      :: initialMassFunctionData
     double precision                                                         , parameter                   :: errorPolynomialZeroPoint                      =11.0d0
     double precision                                                         , parameter                   :: errorPolynomialZeroPointWeight                = 0.0d0
+    double precision                                                         , parameter                   :: radiusProjectedMaximum                        = 0.6d0
     double precision                                                                                       :: redshiftMinimum                                      , redshiftMaximum                        , &
          &                                                                                                    massHostThreshold
     type            (varying_string                                         )                              :: fileName                                         , label                                  , &
@@ -383,19 +390,51 @@ contains
     !![
     <referenceConstruct object="galacticFilterHostHaloMass_"      constructor="galacticFilterHighPass         (threshold=massHostThreshold,nodePropertyExtractor_=nodePropertyExtractorHost_                                                                                                       )"/>
     !!]
-    allocate(galacticFilter_                    )
-    allocate(filters_                           )
-    allocate(filters_       %next               )
-    allocate(filters_       %next%next          )
-    allocate(filters_       %next%next%next     )
-    allocate(filters_       %next%next%next%next)
-    filters_                    %filter_ => galacticFilterIsSubhalo_
-    filters_%next               %filter_ => galacticFilterStellarMass_
-    filters_%next%next          %filter_ => galacticFilterStarFormationRateNonZero_
-    filters_%next%next%next     %filter_ => galacticFilterGalaxyType_
-    filters_%next%next%next%next%filter_ => galacticFilterHostHaloMass_
+    ! Build a filter which selects satellites within a projected radius of the center of their host. The data are drawn from HST
+    ! pointings on cluster cores: Wagner et al. (2016) note that the potential members of MACS0416 all lie within R_proj ≲ 0.7
+    ! Mpc, and that excluding galaxies beyond R_proj = 0.5 Mpc would not alter their qualitative results. We therefore cut at
+    ! R_proj = 0.6 Mpc (physical). This requires the orbital positions of satellites. If those are not available, all satellites
+    ! are included, and a warning is issued.
+    if (defaultSatelliteComponent%positionIsGettable()) then
+       allocate(nodePropertyExtractorRadiusProjected_)
+       !![
+       <referenceConstruct object="nodePropertyExtractorRadiusProjected_" constructor="nodePropertyExtractorRadiusOrbitalProjected()"/>
+       !!]
+       allocate(galacticFilterLowPass :: galacticFilterRadiusProjected_)
+       select type (galacticFilterRadiusProjected_)
+       type is (galacticFilterLowPass)
+          !![
+          <referenceConstruct object="galacticFilterRadiusProjected_" constructor="galacticFilterLowPass(threshold=radiusProjectedMaximum,nodePropertyExtractor_=nodePropertyExtractorRadiusProjected_)"/>
+          !!]
+       end select
+       !![
+       <objectDestructor name="nodePropertyExtractorRadiusProjected_"/>
+       !!]
+    else
+       call Warn('Wagner et al. (2016) analysis: satellite orbital positions are not available, so the projected radius cut (R_proj < 0.6 Mpc) is not applied and all satellites are included')
+       allocate(galacticFilterAlways :: galacticFilterRadiusProjected_)
+       select type (galacticFilterRadiusProjected_)
+       type is (galacticFilterAlways)
+          !![
+          <referenceConstruct object="galacticFilterRadiusProjected_" constructor="galacticFilterAlways()"/>
+          !!]
+       end select
+    end if
+    allocate(galacticFilter_                         )
+    allocate(filters_                                )
+    allocate(filters_       %next                    )
+    allocate(filters_       %next%next               )
+    allocate(filters_       %next%next%next          )
+    allocate(filters_       %next%next%next%next     )
+    allocate(filters_       %next%next%next%next%next)
+    filters_                         %filter_ => galacticFilterIsSubhalo_
+    filters_%next                    %filter_ => galacticFilterStellarMass_
+    filters_%next%next               %filter_ => galacticFilterStarFormationRateNonZero_
+    filters_%next%next%next          %filter_ => galacticFilterGalaxyType_
+    filters_%next%next%next%next     %filter_ => galacticFilterHostHaloMass_
+    filters_%next%next%next%next%next%filter_ => galacticFilterRadiusProjected_
     !![
-    <referenceConstruct object="galacticFilter_"                  constructor="galacticFilterAll              (filters_                                                                                                                                                                       )"/>
+    <referenceConstruct object="galacticFilter_" constructor="galacticFilterAll(filters_)"/>
     !!]
     ! Create cosmological model in which data were analyzed.
     allocate(cosmologyParametersData)
@@ -534,6 +573,7 @@ contains
     <objectDestructor name="galacticFilterStarFormationRate_"                 />
     <objectDestructor name="galacticFilterStarFormationRateNonZero_"          />
     <objectDestructor name="galacticFilterGalaxyType_"                        />
+    <objectDestructor name="galacticFilterRadiusProjected_"                   />
     <objectDestructor name="galacticFilter_"                                  />
     <objectDestructor name="cosmologyParametersData"                          />
     <objectDestructor name="cosmologyFunctionsData"                           />
