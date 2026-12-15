@@ -231,7 +231,8 @@ contains
     !![
     <referenceConstruct object="galacticFilter_" constructor="galacticFilterStellarMass(massThreshold=1.0d6)"/>
     !!]
-    ! Create cosmological model in which data were analyzed.
+    ! Create cosmological model in which data were analyzed. Li & White (2009) give masses and mass functions for h=1 (from NYU-VAGC,
+    ! which assumes Ωₘ=0.3, Ω_Λ=0.7); the stored data were converted from h=1 to h=0.702.
     allocate(cosmologyParametersData)
     allocate(cosmologyFunctionsData )
     !![
@@ -240,7 +241,7 @@ contains
       cosmologyParametersSimple(                            &amp;
         &amp;                   OmegaMatter    = 0.30000d0, &amp;
         &amp;                   OmegaDarkEnergy= 0.70000d0, &amp;
-        &amp;                   HubbleConstant =70.00000d0, &amp;
+        &amp;                   HubbleConstant =70.20000d0, &amp;
         &amp;                   temperatureCMB = 2.72548d0, &amp;
         &amp;                   OmegaBaryon    = 0.04550d0  &amp;
         &amp;                  )
