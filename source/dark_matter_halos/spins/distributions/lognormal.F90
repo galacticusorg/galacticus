@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of the dark matter halo spin distribution which assumes a log-normal distribution.
   !!}
@@ -79,7 +81,8 @@ contains
       :cite:p:`bett_spin_2007`
       </defaultSource>
       <description>
-      The median value of the dimensionless Bullock spin parameter :math:`\lambda` in the log-normal distribution, representing the typical angular momentum content of dark matter halos at the present day.
+      The median value of the dimensionless (Peebles) spin parameter :math:`\lambda` in the log-normal distribution, representing
+      the typical angular momentum content of dark matter halos at the present day.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">

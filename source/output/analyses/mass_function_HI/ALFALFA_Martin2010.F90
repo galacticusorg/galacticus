@@ -190,7 +190,8 @@ contains
     !![
     <referenceConstruct object="galacticFilter_" constructor="galacticFilterISMMass(massThreshold=1.0d4)"/>
     !!]
-    ! Create cosmological model in which data were analyzed.
+    ! Create cosmological model in which data were analyzed. Martin et al. (2010) assume H₀=70 km/s/Mpc; the stored data were
+    ! converted from h=0.70 to h=0.697.
     allocate(cosmologyParametersData)
     allocate(cosmologyFunctionsData )
     !![
@@ -199,7 +200,7 @@ contains
     cosmologyParametersSimple     (                            &amp;
         &amp;                      OmegaMatter    = 0.30000d0, &amp;
         &amp;                      OmegaDarkEnergy= 0.70000d0, &amp;
-        &amp;                      HubbleConstant =70.00000d0, &amp;
+        &amp;                      HubbleConstant =69.70000d0, &amp;
         &amp;                      temperatureCMB = 2.72548d0, &amp;
         &amp;                      OmegaBaryon    = 0.04550d0  &amp;
         &amp;                     )

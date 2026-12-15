@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Provides a node merger class implementing a single level hierarchy.
   !!}
@@ -24,13 +26,18 @@
   !![
   <mergerTreeNodeMerger name="mergerTreeNodeMergerSingleLevelHierarchy" docformat="rst">
    <description>
-   A merger tree node merger class which maintains a single level hierarchy of substructure, i.e. it tracks only substructures, not sub-substructures or deeper levels. When a :term:`node` first becomes a satellite it is appended to the list of satellites associated with its host halo. If the :term:`node` contains its own satellites they will be detached from the :term:`node` and appended to the list of satellites of the new host (and assigned new merging times).
+   A merger tree node merger class which maintains a single level hierarchy of substructure, i.e. it tracks only substructures,
+   not sub-substructures or deeper levels. When a :term:`node` first becomes a satellite it is appended to the list of satellites
+   associated with its host halo. If the :term:`node` contains its own satellites they will be detached from the :term:`node` and
+   appended to the list of satellites of the new host. This class does not assign those satellites new merging times; a new
+   merging time is assigned only if a node operator (such as :galacticus-class:`nodeOperatorSatelliteMergingTime`) acts on the
+   change of host.
    </description>
   </mergerTreeNodeMerger>
   !!]
   type, extends(mergerTreeNodeMergerClass) :: mergerTreeNodeMergerSingleLevelHierarchy
      !!{RST
-     Implementation of the standard merger tree evolver.
+     Implementation of the single-level hierarchy node merger class.
      !!}
      private
    contains
@@ -39,7 +46,7 @@
 
   interface mergerTreeNodeMergerSingleLevelHierarchy
      !!{RST
-     Constructors for the :galacticus-class:`mergerTreeNodeMergerSingleLevelHierarchy` merger tree evolver.
+     Constructors for the :galacticus-class:`mergerTreeNodeMergerSingleLevelHierarchy` node merger class.
      !!}
      module procedure singleLevelHierarchyConstructorParameters
   end interface mergerTreeNodeMergerSingleLevelHierarchy

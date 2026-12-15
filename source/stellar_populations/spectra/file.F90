@@ -33,18 +33,32 @@
   </deepCopyActions>
   !!]
 
+  type spectralTableShared
+     !!{RST
+     Structure to hold the tabulated stellar population data read from one file. One instance exists per file, shared (read-only)
+     by every :galacticus-class:`stellarPopulationSpectraFile` object, and every copy of one, that reads that file.
+     !!}
+     type            (varying_string     )                                :: fileName
+     double precision                     , allocatable, dimension(:    ) :: ages                 , metallicities, &
+          &                                                                  wavelengths
+     double precision                     , allocatable, dimension(:,:,:) :: table
+     type            (spectralTableShared), pointer                       :: next        => null()
+  end type spectralTableShared
+
   type spectralTable
      !!{RST
-     Structure to hold tabulated stellar population data.
+     Structure to hold tabulated stellar population data. The tabulated arrays point into a ``spectralTableShared``
+     object, so are shared between all objects (and copies of objects, including those made for each OpenMP thread) which read
+     the same file. The interpolators carry mutable state, so each object holds its own.
      !!}
      ! The spectra tables.
-     integer                                                       :: agesCount             , metallicityCount       , &
-          &                                                           wavelengthsCount
-     double precision              , allocatable, dimension(:    ) :: ages                  , metallicities          , &
-          &                                                           wavelengths
-     double precision              , allocatable, dimension(:,:,:) :: table
-     type            (interpolator), allocatable                   :: interpolatorAge       , interpolatorMetallicity, &
-          &                                                           interpolatorWavelength
+     integer                                                                   :: agesCount                       , metallicityCount                , &
+          &                                                                       wavelengthsCount
+     double precision              , pointer    , contiguous, dimension(:    ) :: ages                   => null(), metallicities          => null(), &
+          &                                                                       wavelengths            => null()
+     double precision              , pointer    , contiguous, dimension(:,:,:) :: table                  => null()
+     type            (interpolator), allocatable                               :: interpolatorAge                 , interpolatorMetallicity         , &
+          &                                                                       interpolatorWavelength
    contains
      !![
      <methods docformat="rst">
@@ -66,12 +80,17 @@
 
        ages                     Dataset {ageCount}
        metallicities            Dataset {metallicityCount}
-       spectra                  Dataset {metallicityCount, ageCount, metallicityCount}
+       spectra                  Dataset {metallicityCount, ageCount, wavelengthCount}
        wavelengths              Dataset {wavelengthCount}
 
    where the datasets contain the tabulated ages (in Gyr), metallicities (logarithmic, relative to Solar), wavelengths (in Å) and spectra (in :math:`L_\odot` Hz\ :math:`^{-1}`).
 
-   Scripts to convert the data provided by :cite:t:`maraston_evolutionary_2005` and :cite:t:`bruzual_stellar_2003` into Galacticus's format are provided in the ``scripts/ssps`` folder.
+   Each file is read once, and its tables are shared, read-only, by all objects of this class (including the copies made for each
+   OpenMP thread) which use that file, so memory use does not grow with the number of threads. Tables remain in memory until the
+   end of the run.
+
+   Scripts to convert the data provided by :cite:t:`maraston_evolutionary_2005` and :cite:t:`bruzual_stellar_2003` into
+   Galacticus's format are provided in the ``scripts/ssps`` folder.
    </description>
    <stateStorable>
     <exclude variables="spectra, forceZeroMetallicity, fileName, fileRead"/>
@@ -111,6 +130,11 @@
 
   ! The current file format version.
   integer, parameter :: fileFormatVersionCurrent=1
+
+  ! The store of tables read from file, one per file, shared by all objects and threads. Entries are added under the
+  ! "stellarPopulationSpectraFileStore" critical section, and are never removed, so pointers to them remain valid for the
+  ! lifetime of the program.
+  type(spectralTableShared), pointer :: spectralTablesShared => null()
 
 contains
 
@@ -297,30 +321,52 @@ contains
     use :: Table_Labels, only : extrapolationTypeExtrapolate, extrapolationTypeZero, extrapolationTypeFix
     implicit none
     class  (stellarPopulationSpectraFile), intent(inout) :: self
+    type   (spectralTableShared         ), pointer       :: tableShared
     integer                                              :: fileFormatVersion
-    type   (hdf5File                    )                :: spectraFile
 
     ! Read file if necessary.
     if (.not.self%fileRead) then
-       !$ call hdf5Access%set()
-       ! Open the HDF5 file.
-       spectraFile=hdf5File(self%fileName,readOnly=.true.)
-       ! Check that this file has the correct format.
-       call spectraFile%readAttribute('fileFormat',fileFormatVersion)
-       if (fileFormatVersion /= fileFormatVersionCurrent) call Error_Report('format of stellar tracks file is out of date'//{introspection:location})
-       ! Read the wavelengths array.
-       call spectraFile%readDataset('wavelengths'                 ,self%spectra%wavelengths  )
-       self%spectra%wavelengthsCount=size(self%spectra%wavelengths  )
-       ! Read the ages array.
-       call spectraFile%readDataset('ages'                        ,self%spectra%ages         )
-       self%spectra%agesCount       =size(self%spectra%ages         )
-       ! Read the metallicity array.
-       call spectraFile%readDataset('metallicities'               ,self%spectra%metallicities)
-       self%spectra%metallicityCount=size(self%spectra%metallicities)
-       ! Read the spectra.
-       call spectraFile%readDataset('spectra'                     ,self%spectra%table        )
-       !$ call hdf5Access%unset()
-       self%fileRead=.true.
+       ! Find the shared table for this file, reading the file if no object has done so yet. Each file is read only once, and
+       ! its tables are shared by all objects, rather than each object (and each per-thread copy of an object) holding its own
+       ! copy, which, for high resolution spectra, can be very large.
+       !$omp critical(stellarPopulationSpectraFileStore)
+       tableShared => spectralTablesShared
+       do while (associated(tableShared))
+          if (tableShared%fileName == self%fileName) exit
+          tableShared => tableShared%next
+       end do
+       if (.not.associated(tableShared)) then
+          allocate(tableShared)
+          tableShared%fileName=self%fileName
+          !$ call hdf5Access%set()
+          block
+            type(hdf5File) :: spectraFile
+            ! Open the HDF5 file.
+            spectraFile=hdf5File(self%fileName,readOnly=.true.)
+            ! Check that this file has the correct format.
+            call spectraFile%readAttribute('fileFormat',fileFormatVersion)
+            if (fileFormatVersion /= fileFormatVersionCurrent) call Error_Report('format of stellar tracks file is out of date'//{introspection:location})
+            ! Read the wavelengths, ages, metallicities, and spectra.
+            call spectraFile%readDataset('wavelengths'  ,tableShared%wavelengths  )
+            call spectraFile%readDataset('ages'         ,tableShared%ages         )
+            call spectraFile%readDataset('metallicities',tableShared%metallicities)
+            call spectraFile%readDataset('spectra'      ,tableShared%table        )
+          end block
+          !$ call hdf5Access%unset()
+          ! Add the table to the store only once it is complete, so that it is never seen partially read.
+          tableShared%next     => spectralTablesShared
+          spectralTablesShared => tableShared
+       end if
+       !$omp end critical(stellarPopulationSpectraFileStore)
+       ! Point to the shared tables.
+       self%spectra%wavelengths      => tableShared%wavelengths
+       self%spectra%ages             => tableShared%ages
+       self%spectra%metallicities    => tableShared%metallicities
+       self%spectra%table            => tableShared%table
+       self%spectra%wavelengthsCount =  size(self%spectra%wavelengths  )
+       self%spectra%agesCount        =  size(self%spectra%ages         )
+       self%spectra%metallicityCount =  size(self%spectra%metallicities)
+       self%fileRead                 =  .true.
        ! Build interpolators.
        allocate(self%spectra%interpolatorAge        )
        allocate(self%spectra%interpolatorWavelength )
@@ -423,38 +469,23 @@ contains
 
   subroutine spectralTableAssignment(self,from)
     !!{RST
-    Perform assignment of spectral tables.
+    Perform assignment of spectral tables. The tabulated arrays are shared, so only the pointers to them are copied. Each
+    object holds its own interpolators, so these are copied.
     !!}
     implicit none
     class(spectralTable), intent(inout) :: self
     class(spectralTable), intent(in   ) :: from
-    
-    self%agesCount      =  from%agesCount
+
+    self%agesCount        =  from%agesCount
     self%metallicityCount =  from%metallicityCount
-    self%wavelengthsCount            = from%wavelengthsCount
-    if (allocated(self%ages                   )) deallocate(self%ages                   )
-    if (allocated(self%metallicities          )) deallocate(self%metallicities          )
-    if (allocated(self%wavelengths            )) deallocate(self%wavelengths            )
-    if (allocated(self%table                  )) deallocate(self%table                  )
+    self%wavelengthsCount =  from%wavelengthsCount
+    self%ages             => from%ages
+    self%metallicities    => from%metallicities
+    self%wavelengths      => from%wavelengths
+    self%table            => from%table
     if (allocated(self%interpolatorAge        )) deallocate(self%interpolatorAge        )
     if (allocated(self%interpolatorMetallicity)) deallocate(self%interpolatorMetallicity)
     if (allocated(self%interpolatorWavelength )) deallocate(self%interpolatorWavelength )
-    if (allocated(from%ages                   )) then
-       allocate(self%ages,mold=from%ages)
-       self%ages=from%ages
-    end if
-    if (allocated(from%metallicities                   )) then
-       allocate(self%metallicities,mold=from%metallicities)
-       self%metallicities=from%metallicities
-    end if
-    if (allocated(from%wavelengths                   )) then
-       allocate(self%wavelengths,mold=from%wavelengths)
-       self%wavelengths=from%wavelengths
-    end if
-    if (allocated(from%table                   )) then
-       allocate(self%table,mold=from%table)
-       self%table=from%table
-    end if
     if (allocated(from%interpolatorAge                   )) then
        allocate(self%interpolatorAge,mold=from%interpolatorAge)
        self%interpolatorAge=from%interpolatorAge

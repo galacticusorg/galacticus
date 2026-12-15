@@ -158,7 +158,6 @@ contains
     use               :: Numerical_Constants_Astronomical, only : heliumByMassPrimordial
     use               :: Numerical_Constants_Prefixes    , only : kilo
     use               :: Numerical_Interpolation         , only : GSL_Interp_cSpline
-    !$ use            :: OMP_Lib                         , only : OMP_Get_Thread_Num
     use               :: Sorting                         , only : sortIndex
     use               :: String_Handling                 , only : operator(//)                , String_C_To_Fortran
     use               :: System_Command                  , only : System_Command_Do           , shellEscape                      , System_Command_Failure_Report
@@ -395,8 +394,6 @@ contains
        workPath     =inputPath(pathTypeDataDynamic)//'largeScaleStructure/'
        parameterFile=File_Name_Temporary('transfer_function_parameters',char(workPath))//'.txt'
        outputRoot   =File_Name_Temporary('axionCAMB'                   ,char(workPath))
-       !$ parameterFile=parameterFile//'_'//OMP_Get_Thread_Num()
-       parameterFile=parameterFile//'.txt'
        call Directory_Make(workPath)
        open(newunit=axionCambParameterFile,file=char(parameterFile),status='unknown',form='formatted')
        write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 'output_root                  ',char(outputRoot)

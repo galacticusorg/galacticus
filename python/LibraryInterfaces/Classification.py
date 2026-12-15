@@ -231,6 +231,11 @@ def classify_arg(arg, registered_classes, *, constructor_overrides=(),
       (INTEGER(4) on Linux GCC vs INTEGER(8) on macOS GCC), no portable
       C-interop kind exists. Optional ones are dropped silently by
       assign_c_types, letting the inner method's default take over.
+    * scalar ``type(varying_string)`` / ``character`` with ``intent(out)``
+      or ``intent(inout)`` — strings cross the boundary inbound only (a
+      ``c_char_p`` converted by ``String_C_to_Fortran()``), so the wrapper
+      would pass an expression where the method needs a variable (a compile
+      error), and could not return the value in any case.
     * ``class(FooClass)`` whose stem isn't registered (generator mode) —
       without registration assign_c_types can't set is_function_class, so
       no ``_ID`` companion or GetPtr reassignment is generated.
@@ -365,6 +370,24 @@ def classify_arg(arg, registered_classes, *, constructor_overrides=(),
                 "integer(omp_lock_kind) non-optional argument — kind is "
                 "platform-dependent (INTEGER(4) on Linux vs INTEGER(8) on "
                 "macOS), no portable C-interop kind exists")
+    # Scalar string outputs: the bind(c) wrapper receives every string as a
+    # c_char_p and hands the method `String_C_to_Fortran(...)`, an
+    # expression, which is not a valid actual argument for an intent(out)
+    # or intent(inout) dummy, so the generated wrapper would not compile
+    # (as happened for stellarPopulationSpectraPostprocessor's
+    # hiiRegionDustCoupling). There is no return path for the string either.
+    # Arrays of strings are handled by the dimension block below.
+    string_attrs = arg.get('attributes', [])
+    if (intrinsic == 'character'
+            or (intrinsic == 'type'
+                and (arg.get('type') or '').strip() == 'varying_string')) \
+            and not any(a.startswith('dimension') for a in string_attrs) \
+            and ('intent(out)' in string_attrs
+                 or 'intent(inout)' in string_attrs):
+        return ('blocked',
+                "scalar string output (intent(out|inout) character or "
+                "varying_string) — strings are passed inbound only, so the "
+                "value cannot be returned")
     if intrinsic == 'class':
         type_spec = (arg.get('type') or '').strip()
         if type_spec == '*':

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 An implementation of the CGM outflow reincorporation class in which reincorporation occurs on a multiple of the halo dynamical
 timescale.
@@ -72,7 +74,7 @@ contains
       <name>multiplier</name>
       <defaultValue>5.0d0</defaultValue>
       <description>
-      Specifies the rate at which reheated mass is returned to the hot phase in units of the inverse halo dynamical timed.
+      Specifies the rate at which reheated mass is returned to the hot phase in units of the inverse halo dynamical time.
       </description>
       <source>parameters</source>
     </inputParameter>

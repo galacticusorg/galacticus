@@ -108,16 +108,24 @@ contains
 
   double precision function eddingtonLimitedEfficiencyRadiative(self,blackHole,accretionRateMass,accretionDiskType) result(efficiencyRadiative)
     !!{RST
-    Return the radiative efficiency of an Eddington-limited accretion disk.
+    Return the radiative efficiency of an Eddington-limited accretion disk. The disk is treated as radiatively efficient (i.e. thin),
+    so the efficiency is zero if only the :term:`ADAF` component is requested.
     !!}
     implicit none
     class           (accretionDisksEddingtonLimited  ), intent(inout)           :: self
     class           (nodeComponentBlackHole          ), intent(inout)           :: blackHole
     double precision                                  , intent(in   )           :: accretionRateMass
     type            (enumerationAccretionDiskTypeType), intent(in   ), optional :: accretionDiskType
-    !$GLC attributes unused :: blackHole, accretionRateMass, accretionDiskType
+    !$GLC attributes unused :: blackHole, accretionRateMass
+    !![
+    <optionalArgument name="accretionDiskType" defaultsTo="accretionDiskTypeAny"/>
+    !!]
 
-    efficiencyRadiative=self%efficiencyRadiation
+    if (accretionDiskType_ == accretionDiskTypeAny .or. accretionDiskType_ == accretionDiskTypeThin) then
+       efficiencyRadiative=self%efficiencyRadiation
+    else
+       efficiencyRadiative=0.0d0
+    end if
     return
   end function eddingtonLimitedEfficiencyRadiative
 

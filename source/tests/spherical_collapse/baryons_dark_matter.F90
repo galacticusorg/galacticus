@@ -291,6 +291,9 @@ program Tests_Spherical_Collapse_Baryons_Dark_Matter
        &                  *stepMassFractional                                                                                                    &
        &                 )
   call Assert('critical overdensity for collapse [z = 3.0]',gradientMass,gradientMassNumerical,relTol=1.0d-6)
+  ! The virial density contrast interpolates between clustered and unclustered baryon solutions using the mass-dependent fraction
+  ! of baryons accreted, so it must report itself as mass dependent (otherwise halo scales tabulate it as a function of time only).
+  call Assert('virial density contrast is mass dependent',virialDensityContrastSphrclCllpsBrynsDrkMttrDrkEnrgy_%isMassDependent(),.true.)
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
 end program Tests_Spherical_Collapse_Baryons_Dark_Matter
