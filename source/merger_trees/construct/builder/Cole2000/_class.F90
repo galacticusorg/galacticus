@@ -391,17 +391,20 @@ contains
     !!{RST
     Build a merger tree.
     !!}
-    use :: Display            , only : displayReset                 , displayMagenta
-    use :: Error              , only : Warn
-    use :: Events_Hooks       , only : eventsHooksFutureThread
-    use :: Galacticus_Nodes   , only : mergerTree                   , nodeComponentBasic, treeNode
-    use :: ISO_Varying_String , only : varying_string
-    use :: Merger_Tree_Walkers, only : mergerTreeWalkerIsolatedNodes
+    use :: Display                       , only : displayReset                   , displayMagenta
+    use :: Error                         , only : Warn
+    use :: Events_Hooks                  , only : eventsHooksFutureThread
+    use :: Galacticus_Nodes              , only : mergerTree                     , nodeComponentBasic, treeNode
+    use :: ISO_Varying_String            , only : varying_string
+    use :: Merger_Tree_Walkers           , only : mergerTreeWalkerIsolatedNodes
+    use :: Merger_Trees_Pruning_Utilities, only : Merger_Tree_Prune_Uniqueify_IDs
     implicit none
     class           (mergerTreeBuilderCole2000    ), intent(inout), target :: self
     type            (mergerTree                   ), intent(inout), target :: tree
     type            (treeNode                     ), pointer               :: node              , nodeChild     , &
-         &                                                                    nodeWork
+         &                                                                    nodeWork          , nodeParent    , &
+         &                                                                    nodeSibling       , nodePrevious
+    logical                                                                :: pruned
     class           (nodeComponentBasic           ), pointer               :: basic             , basicChild
     type            (mergerTreeWalkerIsolatedNodes)                        :: treeWalkerIsolated
     type            (mergerTreeWalkerTreeConstruction)                     :: treeWalker
@@ -496,10 +499,31 @@ contains
        end if
     end if
     ! Check for well-ordering in time.
+    pruned            =.false.
     treeWalkerIsolated=mergerTreeWalkerIsolatedNodes(tree)
     do while (treeWalkerIsolated%next(node))
+       nodeParent  => node%parent
+       nodeSibling => node%sibling
        call self%checkOrderNode(tree,massResolution,node)
+       if (.not.associated(node)) then
+          ! The node was pruned (and destroyed), but the walker still points to it. The walk is depth-first, visiting children
+          ! before their parent, so it can resume from the node that now precedes the pruned node in its parent's list of
+          ! children: either the clone of the parent inserted to replace a pruned primary progenitor, or the previous
+          ! sibling. Its next step is then to the pruned node's sibling (if any) or to the parent.
+          nodePrevious => nodeParent%firstChild
+          do while (associated(nodePrevious%sibling))
+             if (associated(nodeSibling)) then
+                if (associated(nodePrevious%sibling,nodeSibling)) exit
+             end if
+             nodePrevious => nodePrevious%sibling
+          end do
+          call treeWalkerIsolated%setNode(nodePrevious)
+          pruned=.true.
+       end if
     end do
+    ! Pruning a primary progenitor inserts a clone of its parent, which carries the parent's unique ID. Give such clones unique
+    ! IDs of their own.
+    if (pruned) call Merger_Tree_Prune_Uniqueify_IDs(tree)
     ! Clean up.
     !![
     <objectDestructor name="self%workers(numberWorker)%randomNumberGenerator_"/>
@@ -1092,7 +1116,11 @@ contains
                 end if
                 !$omp end critical(mergerTreeBuilderCole2000WellOrderingWarn)
              end if
+             ! In the "cole2000Parallel" builder sibling branches are checked in concurrent tasks, which may edit the same parent's
+             ! list of children, so the unlinking is done in a critical section.
+             !$omp critical(mergerTreeBuilderCole2000PruneUnlink)
              call Merger_Tree_Prune_Unlink_Parent(node,node%parent,parentWillBePruned=.false.,preservePrimaryProgenitor=.true.)
+             !$omp end critical(mergerTreeBuilderCole2000PruneUnlink)
              call node%destroyBranch()
              deallocate(node)
              node => null()

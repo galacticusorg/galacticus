@@ -53,6 +53,7 @@ Implements a stellar population spectra postprocessor class which applies a sequ
      procedure :: isSeparable            => sequenceIsSeparable
      procedure :: multiplierAge          => sequenceMultiplierAge
      procedure :: multiplierRedshift     => sequenceMultiplierRedshift
+     procedure :: hiiRegionDustCoupling  => sequenceHIIRegionDustCoupling
   end type stellarPopulationSpectraPostprocessorSequence
 
   interface stellarPopulationSpectraPostprocessorSequence
@@ -347,3 +348,41 @@ contains
     end do
     return
   end function sequenceAgeWindowIsSharp
+
+  function sequenceHIIRegionDustCoupling(self,timescale,descriptorExtinctionCurve) result(coupling)
+    !!{RST
+    Return how the members of the sequence account for absorption by dust within HII regions: coupled to birth clouds if any
+    member is (with the properties of the first such member), otherwise uncoupled if any member includes such absorption,
+    and otherwise not at all.
+    !!}
+    use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType, hiiRegionDustCouplingNone, hiiRegionDustCouplingUncoupled, &
+         &                                      hiiRegionDustCouplingCoupled
+    use :: ISO_Varying_String          , only : assignment(=)
+    implicit none
+    type            (enumerationHiiRegionDustCouplingType         )                :: coupling
+    class           (stellarPopulationSpectraPostprocessorSequence), intent(inout) :: self
+    double precision                                               , intent(  out) :: timescale
+    type            (varying_string                               ), intent(  out) :: descriptorExtinctionCurve
+    type            (postprocessorList                            ), pointer       :: postprocessor_
+    type            (enumerationHiiRegionDustCouplingType         )                :: couplingMember
+    double precision                                                               :: timescaleMember
+    type            (varying_string                               )                :: descriptorExtinctionCurveMember
+
+    coupling                 =  hiiRegionDustCouplingNone
+    timescale                =  0.0d0
+    descriptorExtinctionCurve=  ''
+    postprocessor_           => self%postprocessors
+    do while (associated(postprocessor_))
+       couplingMember=postprocessor_%postprocessor_%hiiRegionDustCoupling(timescaleMember,descriptorExtinctionCurveMember)
+       if      (couplingMember == hiiRegionDustCouplingCoupled                                              ) then
+          coupling                 =couplingMember
+          timescale                =timescaleMember
+          descriptorExtinctionCurve=descriptorExtinctionCurveMember
+          return
+       else if (couplingMember == hiiRegionDustCouplingUncoupled .and. coupling == hiiRegionDustCouplingNone) then
+          coupling                 =couplingMember
+       end if
+       postprocessor_ => postprocessor_%next
+    end do
+    return
+  end function sequenceHIIRegionDustCoupling

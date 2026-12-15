@@ -52,18 +52,19 @@ module Node_Component_Disk_Standard
    disk under transfer to the spheroid by bar instabilities, and is used when solving for stellar luminosities as inactive
    properties. The density profile is supplied by a dimensionless :galacticus-class:`massDistributionClass` object, which must be
    cylindrically symmetric. If a :galacticus-class:`galacticComponentTruncationClass` which truncates mass distributions is
-   selected the stars of the disk are truncated to retain a fraction :math:`\exp(-x)` of their untruncated mass, where
-   :math:`x` is the ``tidalTruncation`` meta-property of the disk (see :galacticus-class:`nodeOperatorTidalMassLossDisks`), and
-   its gas to retain a fraction :math:`\exp(-x_\mathrm{gas})`, where :math:`x_\mathrm{gas}` is its ``truncationGas``
-   meta-property (which is increased equally by tidal stripping, and also by ram pressure stripping, see
+   selected the stars of the disk are truncated to retain a fraction :math:`\exp(-x)` of their untruncated mass, where :math:`x`
+   is the ``tidalTruncation`` meta-property of the disk (see :galacticus-class:`nodeOperatorTidalMassLossDisks`), and its gas to
+   retain a fraction :math:`\exp(-x_\mathrm{gas})`, where :math:`x_\mathrm{gas}` is its ``truncationGas`` meta-property (which is
+   increased equally by tidal stripping, and also by ram pressure stripping, see
    :galacticus-class:`nodeOperatorRamPressureMassLossDisks`). Gas arriving in the disk (by cooling, inflow, or in a merger) is
    assumed to have the untruncated mass distribution, and so reduces :math:`x_\mathrm{gas}`: the untruncated mass of the gas,
    :math:`M_\mathrm{gas}/f_\mathrm{gas}`, grows by the mass of the arriving gas, such that :math:`\dot{x}_\mathrm{gas} =
    -(\dot{M}_\mathrm{in}/M_\mathrm{gas})(1-f_\mathrm{gas})`. (Gas which arrives in a disk with negligible gas mass, below the
-   larger of ``[toleranceAbsoluteMass]`` and :math:`10^{-6}` of the baryonic mass of the disk and spheroid, is treated as
-   arriving in a disk of that mass, such that the rate remains finite.) Since this is
-   applied to the net rate of change of the gas mass reported by each process, gas returned by stars is treated as arriving gas
-   only when it exceeds the gas consumed by star formation (i.e. when the net rate reported by star formation is positive). And if a
+   larger of ``[toleranceAbsoluteMass]`` and :math:`10^{-6}` of the baryonic mass of the disk and spheroid, is treated as arriving
+   in a disk of that mass, such that the rate remains finite.) Stars arriving in a merger, by contrast, leave :math:`x` unchanged,
+   and so take on the truncation of the existing stars of the disk. Since this is applied to the net rate of change of the gas
+   mass reported by each process, gas returned by stars is treated as arriving gas only when it exceeds the gas consumed by star
+   formation (i.e. when the net rate reported by star formation is positive). And if a
    :galacticus-class:`galacticDiskHeatingClass` which heats disks is selected the disks of satellites are heated (see
    :galacticus-class:`massDistributionExponentialDiskTidal`). Both require that the disk mass distribution is an exponential disk.
 
@@ -157,7 +158,7 @@ module Node_Component_Disk_Standard
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="false" />
-      <output unitsInSI="kilo" unitsDescription="km/s" unitsQuantity="km/s" comment="Circular velocity of the standard disk at scale length."/>
+      <output unitsInSI="kilo" unitsDescription="km/s" unitsQuantity="km/s" comment="Circular velocity of the standard disk at the radius used by the structure solver."/>
     </property>
     <property>
       <name>luminositiesStellar</name>
@@ -202,11 +203,6 @@ module Node_Component_Disk_Standard
        &                                         toleranceRelativeMetallicity             , fractionMassImplausibleNegligible
   logical                                     :: diskNegativeAngularMomentumAllowed       , structureSolverUseCole2000Method    , &
        &                                         inactiveLuminositiesStellar              , postStepZeroNegativeMasses
-
-  ! History of trial radii used to check for oscillations in the solution when solving for the structure of the disk.
-  integer                                     :: radiusSolverIteration
-  double precision, dimension(2)              :: radiusHistory
-  !$omp threadprivate(radiusHistory,radiusSolverIteration)
 
   ! The largest and smallest angular momentum, in units of that of a circular orbit at the virial radius, considered to be
   ! physically plausible for a disk.
@@ -275,7 +271,8 @@ contains
          <name>toleranceAbsoluteMass</name>
          <defaultValue>1.0d-6</defaultValue>
          <description>
-         The mass tolerance used to judge whether the disk is physically plausible.
+         The minimum gas mass used in computing the rate of change of the truncation of the disk gas (see
+         :galacticus-class:`nodeComponentDiskStandard`).
          </description>
          <source>subParameters</source>
        </inputParameter>
@@ -932,12 +929,11 @@ contains
     use :: ISO_Varying_String              , only : operator(//)
     use :: Satellite_Merging_Mass_Movements, only : destinationMergerDisk  , destinationMergerSpheroid, enumerationDestinationMergerType, enumerationDestinationMergerDecode
     use :: Stellar_Luminosities_Structure  , only : zeroStellarLuminosities
-    use :: Kind_NUmbers                    , only : kind_int8
     implicit none
     class           (*                               ), intent(inout) :: self
     type            (treeNode                        ), intent(inout) :: node
     class           (nodeComponentDisk               ), pointer       :: diskHost               , disk
-    class           (nodeComponentSpheroid           ), pointer       :: spheroidHost           , spheroid
+    class           (nodeComponentSpheroid           ), pointer       :: spheroidHost
     type            (treeNode                        ), pointer       :: nodeHost
     type            (history                         )                :: historyHost            , historyNode
     double precision                                                  :: specificAngularMomentum
@@ -950,7 +946,6 @@ contains
     disk => node%disk()
     select type (disk)
     class is (nodeComponentDiskStandard)
-       spheroid => node    %spheroid  (                 )
        ! Find the node to merge with.
        nodeHost => node    %mergesWith(                 )
        diskHost => nodeHost%disk      (autoCreate=.true.)
@@ -1117,11 +1112,6 @@ contains
          &  ==                                                                                                                                                                     &
          &   plausibilityAngularMomentumImplausible                                                                                                                                &
          & ) node%isPhysicallyPlausible=.false.
-
-    ! Reset the record of trial radii - negative values indicate that the entries have not yet been set to physically meaningful
-    ! values.
-    radiusHistory        =-1.0d0
-    radiusSolverIteration= 0
     return
   end subroutine Node_Component_Disk_Standard_Radius_Solver_Plausibility
 
