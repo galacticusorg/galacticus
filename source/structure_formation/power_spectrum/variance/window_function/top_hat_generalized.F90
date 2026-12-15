@@ -32,7 +32,7 @@
 
    .. math::
 
-      W(k) = {3 (\sin(\mu_\mathrm{g} x)-\mu_\mathrm{g} x \cos(\mu_\mathrm{g} x)) \over \mu_\mathrm{g} x^3},
+      W(k) = {3 (\sin(\mu_\mathrm{g} x)-\mu_\mathrm{g} x \cos(\mu_\mathrm{g} x)) \over (\mu_\mathrm{g} x)^3},
 
    where :math:`x = k R` and :math:`R=(3M/4\pi\bar{\rho})^{1/3}` for a smoothing scale :math:`M` and mean matter density :math:`\bar{\rho}`, and :math:`\mu_\mathrm{g}` is a parameter.
    </description>
@@ -40,7 +40,7 @@
   !!]
   type, extends(powerSpectrumWindowFunctionClass) :: powerSpectrumWindowFunctionTopHatGeneralized
      !!{RST
-     A top-hat power spectrum window function class.
+     A generalized top-hat power spectrum window function class.
      !!}
      private
      class           (cosmologyParametersClass), pointer :: cosmologyParameters_ => null()

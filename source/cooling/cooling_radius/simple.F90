@@ -226,9 +226,9 @@ contains
           densityLogSlope         =  massDistribution_      %densityGradientRadial         (coordinates,logarithmic=.true.     )
           temperatureLogSlope     =  kinematicsDistribution_%temperatureGradientLogarithmic(coordinates                        )
           !![
-	  <objectDestructor name="massDistribution_"      />
-	  <objectDestructor name="kinematicsDistribution_"/>
-          !!]          
+          <objectDestructor name="massDistribution_"      />
+          <objectDestructor name="kinematicsDistribution_"/>
+          !!]
           ! Get the time available for cooling in node and its rate of increase.
           coolingTimeAvailable            =self%coolingTimeAvailable_%timeAvailable            (node,time)
           coolingTimeAvailableIncreaseRate=self%coolingTimeAvailable_%timeAvailableIncreaseRate(node,time)
