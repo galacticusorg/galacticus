@@ -397,36 +397,36 @@ contains
     use :: ISO_Varying_String, only : var_str     , varying_string, operator(//)
     implicit none
     class           (darkMatterProfileConcentrationSchneider2015), intent(inout) :: self
-    double precision                                             , intent(in   ) :: mass                   , timeNow, &
+    double precision                                             , intent(in   ) :: mass                 , timeNow                     , &
          &                                                                          timeCollapse
     double precision                                                             :: timeCollapseEarliest
-    character       (len=12                                     )                :: labelMass              , labelRedshift         , &
-         &                                                                          labelRedshiftCollapse  , labelRedshiftEarliest , &
-         &                                                                          labelMassMinimum       , labelMassFormation    , &
-         &                                                                          labelSigma             , labelSigmaReference   , &
-         &                                                                          labelSigmaFormation    , labelSigmaFormationReference
+    character       (len=12                                     )                :: labelMass            , labelRedshift               , &
+         &                                                                          labelRedshiftCollapse, labelRedshiftEarliest       , &
+         &                                                                          labelMassMinimum     , labelMassFormation          , &
+         &                                                                          labelSigma           , labelSigmaReference         , &
+         &                                                                          labelSigmaFormation  , labelSigmaFormationReference
     type            (varying_string                             )                :: message
 
     ! Find the earliest collapse time in the reference model - that of a halo of the minimum allowed mass. The root function is
     ! the difference between the required collapse time and the collapse time of the given reference mass.
     timeCollapseEarliest=timeCollapseReference-schneider2015ReferenceCollapseMassRoot(massReferenceMinimum)
-    write (labelMass            ,'(e12.4)') mass
-    write (labelMassMinimum     ,'(e12.4)') massReferenceMinimum
-    write (labelRedshift        ,'(f12.3)') self%cosmologyFunctions_        %redshiftFromExpansionFactor(self%cosmologyFunctions_        %expansionFactor(time_               ))
-    write (labelRedshiftCollapse,'(f12.3)') self%cosmologyFunctions_        %redshiftFromExpansionFactor(self%cosmologyFunctions_        %expansionFactor(timeCollapse        ))
-    write (labelRedshiftEarliest,'(f12.3)') self%referenceCosmologyFunctions%redshiftFromExpansionFactor(self%referenceCosmologyFunctions%expansionFactor(timeCollapseEarliest))
-    write (labelMassFormation          ,'(e12.4)') mass*self%massFractionFormation
-    write (labelSigma                  ,'(e12.4)') self%cosmologicalMassVariance_        %rootVariance(mass=mass                           ,time=timeNow         )
-    write (labelSigmaReference         ,'(e12.4)') self%referenceCosmologicalMassVariance%rootVariance(mass=mass                           ,time=timeNowReference)
-    write (labelSigmaFormation         ,'(e12.4)') self%cosmologicalMassVariance_        %rootVariance(mass=mass*self%massFractionFormation,time=timeNow         )
-    write (labelSigmaFormationReference,'(e12.4)') self%referenceCosmologicalMassVariance%rootVariance(mass=mass*self%massFractionFormation,time=timeNowReference)
-    message=var_str('failed to determine reference mass: no halo in the reference model collapses as early as this halo')                                                                                                  //char(10)// &
-         &  '   a halo of mass '//trim(adjustl(labelMass))//' Msun at z = '//trim(adjustl(labelRedshift))//' collapses at z = '//trim(adjustl(labelRedshiftCollapse))//' in the target model,'                             //char(10)// &
-         &  '   but even a halo of mass '//trim(adjustl(labelMassMinimum))//' Msun collapses only at z = '//trim(adjustl(labelRedshiftEarliest))//' in the reference model'                                                //char(10)// &
-         &  '   sigma(M,z=0) at M = '//trim(adjustl(labelMass))//' Msun is '//trim(adjustl(labelSigma))//' (target) and '//trim(adjustl(labelSigmaReference))//' (reference)'                                              //char(10)// &
-         &  '   sigma(M,z=0) at the formation mass M = '//trim(adjustl(labelMassFormation))//' Msun is '//trim(adjustl(labelSigmaFormation))//' (target) and '//trim(adjustl(labelSigmaFormationReference))//' (reference)'//char(10)// &
-         &  'This usually means that sigma(M) in the target model grows toward small masses faster than in the reference model, for example because the power'                                                             //char(10)// &
-         &  'spectrum is extrapolated beyond the tabulated range of a transfer function whose high-wavenumber tail is numerical noise. Check sigma(M) at small masses,'                                                    //char(10)// &
+    write (labelMass                   ,'(e12.4)') mass
+    write (labelMassMinimum            ,'(e12.4)') massReferenceMinimum
+    write (labelRedshift               ,'(f12.3)')                      self%cosmologyFunctions_              %redshiftFromExpansionFactor(self%cosmologyFunctions_        %expansionFactor(time_               ))
+    write (labelRedshiftCollapse       ,'(f12.3)')                      self%cosmologyFunctions_              %redshiftFromExpansionFactor(self%cosmologyFunctions_        %expansionFactor(timeCollapse        ))
+    write (labelRedshiftEarliest       ,'(f12.3)')                      self%referenceCosmologyFunctions      %redshiftFromExpansionFactor(self%referenceCosmologyFunctions%expansionFactor(timeCollapseEarliest))
+    write (labelMassFormation          ,'(e12.4)') mass                *self%massFractionFormation
+    write (labelSigma                  ,'(e12.4)')                      self%cosmologicalMassVariance_        %rootVariance(mass=mass                           ,time=timeNow         )
+    write (labelSigmaReference         ,'(e12.4)')                      self%referenceCosmologicalMassVariance%rootVariance(mass=mass                           ,time=timeNowReference)
+    write (labelSigmaFormation         ,'(e12.4)')                      self%cosmologicalMassVariance_        %rootVariance(mass=mass*self%massFractionFormation,time=timeNow         )
+    write (labelSigmaFormationReference,'(e12.4)')                      self%referenceCosmologicalMassVariance%rootVariance(mass=mass*self%massFractionFormation,time=timeNowReference)
+    message=var_str('failed to determine reference mass: no halo in the reference model collapses as early as this halo')                                                                                            //char(10)// &
+         &  '   a halo of mass '//trim(adjustl(labelMass))//' M☉ at z = '//trim(adjustl(labelRedshift))//' collapses at z = '//trim(adjustl(labelRedshiftCollapse))//' in the target model,'                         //char(10)// &
+         &  '   but even a halo of mass '//trim(adjustl(labelMassMinimum))//' M☉ collapses only at z = '//trim(adjustl(labelRedshiftEarliest))//' in the reference model'                                            //char(10)// &
+         &  '   σ(M,z=0) at M = '//trim(adjustl(labelMass))//' M☉ is '//trim(adjustl(labelSigma))//' (target) and '//trim(adjustl(labelSigmaReference))//' (reference)'                                              //char(10)// &
+         &  '   σ(M,z=0) at the formation mass M = '//trim(adjustl(labelMassFormation))//' M☉ is '//trim(adjustl(labelSigmaFormation))//' (target) and '//trim(adjustl(labelSigmaFormationReference))//' (reference)'//char(10)// &
+         &  'This usually means that σ(M) in the target model grows toward small masses faster than in the reference model, for example because the power'                                                           //char(10)// &
+         &  'spectrum is extrapolated beyond the tabulated range of a transfer function whose high-wavenumber tail is numerical noise. Check σ(M) at small masses,'                                                  //char(10)// &
          &  'and look for a warning about the extrapolation of the transfer function earlier in the run.'
     call Error_Report(message//{introspection:location})
     return

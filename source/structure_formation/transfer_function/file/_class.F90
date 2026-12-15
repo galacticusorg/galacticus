@@ -135,13 +135,27 @@
       }
       }
 
-   The tabulated transfer function may have an arbitrary normalization (for example, that output by CAMB or CLASS includes the growth factor at the epoch of the tabulation). It is normalized to unity at the smallest tabulated wavenumber, which is assumed to lie on the large-scale plateau of the transfer function. A warning is issued if the logarithmic slope of the tabulated transfer function there exceeds :math:`10^{-2}` in magnitude, suggesting that the plateau has not been reached.
+   The tabulated transfer function may have an arbitrary normalization (for example, that output by CAMB or CLASS includes the
+   growth factor at the epoch of the tabulation). It is normalized to unity at the smallest tabulated wavenumber, which is assumed
+   to lie on the large-scale plateau of the transfer function. A warning is issued if the logarithmic slope of the tabulated
+   transfer function there exceeds :math:`10^{-2}` in magnitude, suggesting that the plateau has not been reached.
 
-   A warning is also issued if the transfer function, as extrapolated beyond the largest tabulated wavenumber, falls more slowly than :math:`T(k) \propto k^{-3/2}`. For a primordial spectral index :math:`n_\mathrm{s} \approx 1` the power spectrum then falls more slowly than :math:`k^{-2}`, so that :math:`\sigma(M)` grows rapidly toward small masses (as :math:`\sigma^2 \propto M^{-(n_\mathrm{s}+2\alpha+3)/3}` for :math:`T(k) \propto k^\alpha`). This usually indicates that the high-wavenumber tail of the tabulation is dominated by numerical noise (as in the noise floor of some tabulations from Boltzmann codes for strongly suppressed power spectra), and that the tabulation should be truncated before that noise.
+   A warning is also issued if the transfer function, as extrapolated beyond the largest tabulated wavenumber, falls more slowly
+   than :math:`T(k) \propto k^{-3/2}`. For a primordial spectral index :math:`n_\mathrm{s} \approx 1` the power spectrum then
+   falls more slowly than :math:`k^{-2}`, so that :math:`\sigma(M)` grows rapidly toward small masses (as :math:`\sigma^2 \propto
+   M^{-(n_\mathrm{s}+2\alpha+3)/3}` for :math:`T(k) \propto k^\alpha`). This usually indicates that the high-wavenumber tail of
+   the tabulation is dominated by numerical noise (as in the noise floor of some tabulations from Boltzmann codes for strongly
+   suppressed power spectra), and that the tabulation should be truncated before that noise.
 
-   In a universe with non-zero curvature the tabulated transfer function (that is, :math:`\delta(k)/k^2`, as output by CAMB or CLASS) includes a factor :math:`1-3K/k^2` arising from the curvature term in the Poisson equation, where :math:`K=-\Omega_k H_0^2/\mathrm{c}^2` (computed from the cosmological parameters given in the file). This factor diverges on the curvature scale, :math:`k \sim |K|^{1/2}`, so that the tabulation never reaches a plateau. It is therefore divided out of the tabulated transfer function prior to normalization, as is required of all transfer functions.
+   In a universe with non-zero curvature the tabulated transfer function (that is, :math:`\delta(k)/k^2`, as output by CAMB or
+   CLASS) includes a factor :math:`1-3K/k^2` arising from the curvature term in the Poisson equation, where :math:`K=-\Omega_k
+   H_0^2/\mathrm{c}^2` (computed from the cosmological parameters given in the file). This factor diverges on the curvature scale,
+   :math:`k \sim |K|^{1/2}`, so that the tabulation never reaches a plateau. It is therefore divided out of the tabulated transfer
+   function prior to normalization, as is required of all transfer functions.
 
-   If an optional :galacticus-class:`transferFunctionClass` object named ``transferFunctionReference`` is supplied then that transfer function is multiplied by the tabulated transfer function. In this case half and quarter-mode masses relative to ``transferFunctionReference`` are also computed.
+   If an optional :galacticus-class:`transferFunctionClass` object named ``transferFunctionReference`` is supplied then that
+   transfer function is multiplied by the tabulated transfer function. In this case half and quarter-mode masses relative to
+   ``transferFunctionReference`` are also computed.
    </description>
    <runTimeFileDependencies paths="fileName"/>
   </transferFunction>
@@ -348,24 +362,24 @@ contains
     implicit none
     class           (transferFunctionFile            ), intent(inout)               :: self
     character       (len=*                           ), intent(in   )               :: fileName
-    logical                                           , intent(in   ), optional     :: invalidateCache                , lockCache
-    double precision                                  , allocatable  , dimension(:) :: transfer                       , wavenumber                     , &
-         &                                                                             transferLogarithmic            , wavenumberLogarithmic          , &
-         &                                                                             transferDarkMatter             , transferBaryons
+    logical                                           , intent(in   ), optional     :: invalidateCache                  , lockCache
+    double precision                                  , allocatable  , dimension(:) :: transfer                         , wavenumber                     , &
+         &                                                                             transferLogarithmic              , wavenumberLogarithmic          , &
+         &                                                                             transferDarkMatter               , transferBaryons
     character       (len=11                          )                              :: label
     class           (cosmologyParametersClass        ), pointer                     :: cosmologyParametersFile
-    double precision                                  , parameter                   :: toleranceUniformity     =1.0d-6, toleranceSlopeLargeScale=1.0d-2, &
-         &                                                                             slopeExtrapolationMaximum=-1.5d0
-    double precision                                                                :: HubbleConstant                 , OmegaBaryon                    , &
-         &                                                                             OmegaMatter                    , OmegaDarkEnergy                , &
-         &                                                                             temperatureCMB                 , slopeLargeScale                , &
-         &                                                                             curvature                      , slopeExtrapolation
-    type            (enumerationExtrapolationTypeType)                              :: extrapolateWavenumberLow       , extrapolateWavenumberHigh
-    integer                                                                         :: versionNumber                  , i                              , &
-         &                                                                             countLocalMinima               , useCache
+    double precision                                  , parameter                   :: toleranceUniformity      =+1.0d-6, toleranceSlopeLargeScale=1.0d-2, &
+         &                                                                             slopeExtrapolationMaximum=-1.5d+0
+    double precision                                                                :: HubbleConstant                   , OmegaBaryon                    , &
+         &                                                                             OmegaMatter                      , OmegaDarkEnergy                , &
+         &                                                                             temperatureCMB                   , slopeLargeScale                , &
+         &                                                                             curvature                        , slopeExtrapolation
+    type            (enumerationExtrapolationTypeType)                              :: extrapolateWavenumberLow         , extrapolateWavenumberHigh
+    integer                                                                         :: versionNumber                    , i                              , &
+         &                                                                             countLocalMinima                 , useCache
     logical                                                                         :: isNewlyRead
-    character       (len=32                          )                              :: datasetName                    , label
-    type            (varying_string                  )                              :: limitTypeVar                   , hashedDescriptor
+    character       (len=32                          )                              :: datasetName                      , label
+    type            (varying_string                  )                              :: limitTypeVar                     , hashedDescriptor
     type            (lockDescriptor                  )                              :: fileLock
     !$GLC attributes initialized :: wavenumber, transfer
     !![
@@ -587,18 +601,18 @@ contains
           slopeExtrapolation=self%transfer%interpolateGradient(wavenumberLogarithmic(size(wavenumber)))
        end if
        ! If a reference transfer function multiplies the tabulated one, include its slope also.
-       if (associated(self%transferFunctionReference))                                                                &
-            & slopeExtrapolation=+slopeExtrapolation                                                                  &
+       if (associated(self%transferFunctionReference))                                                               &
+            & slopeExtrapolation=+slopeExtrapolation                                                                 &
             &                    +self%transferFunctionReference%logarithmicDerivative(wavenumber(size(wavenumber)))
        if (slopeExtrapolation > slopeExtrapolationMaximum) then
           block
             character(len=11) :: labelSlope, labelWavenumber
             write (labelSlope     ,'(f11.3)') slopeExtrapolation
             write (labelWavenumber,'(e11.4)') wavenumber(size(wavenumber))
-            call displayMessage(                                                                                                                                                                       &
-                 &              displayMagenta()//'WARNING: '//displayReset()//'transfer function in file "'//trim(fileName)//'" is extrapolated beyond the largest tabulated wavenumber'//         &
-                 &              ' (k = '//trim(adjustl(labelWavenumber))//' Mpc^-1) as T(k) ~ k^alpha with alpha = '//trim(adjustl(labelSlope))//'.'//char(10)//                                    &
-                 &              '         The power spectrum then falls more slowly than k^-2, so sigma(M) grows rapidly toward small masses.'//char(10)//                                          &
+            call displayMessage(                                                                                                                                                               &
+                 &              displayMagenta()//'WARNING: '//displayReset()//'transfer function in file "'//trim(fileName)//'" is extrapolated beyond the largest tabulated wavenumber'//    &
+                 &              ' (k = '//trim(adjustl(labelWavenumber))//' Mpc⁻¹) as T(k) ~ k^α with α = '//trim(adjustl(labelSlope))//'.'//char(10)//                                        &
+                 &              '         The power spectrum then falls more slowly than k⁻², so σ(M) grows rapidly toward small masses.'//char(10)//                                          &
                  &              '         This usually means that the high-wavenumber tail of the tabulation is numerical noise: consider truncating the tabulation before that noise begins.' &
                  &             )
           end block
