@@ -28,7 +28,7 @@ jobs:
         with:
           client-id: ${{ secrets.DEPLOY_APP_ID }}
           private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
-      - uses: reviewdog/action-depup@a03fa2103b273193becba8cca43a992b9173f5dc # v1
+      - uses: reviewdog/action-depup@913d79bee393e8781552525257650430a28663e6 # v1
         if: ${{ env.appid != '' }}
         id: depup
         with:
@@ -75,7 +75,7 @@ jobs:
         with:
           client-id: ${{ secrets.DEPLOY_APP_ID }}
           private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
-      - uses: reviewdog/action-depup@a03fa2103b273193becba8cca43a992b9173f5dc # v1
+      - uses: reviewdog/action-depup@913d79bee393e8781552525257650430a28663e6 # v1
         if: ${{ env.appid != '' }}
         id: depup
         with:
@@ -122,7 +122,7 @@ jobs:
         with:
           client-id: ${{ secrets.DEPLOY_APP_ID }}
           private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
-      - uses: reviewdog/action-depup@a03fa2103b273193becba8cca43a992b9173f5dc # v1
+      - uses: reviewdog/action-depup@913d79bee393e8781552525257650430a28663e6 # v1
         if: ${{ env.appid != '' }}
         id: depup
         with:
@@ -170,7 +170,7 @@ jobs:
         with:
           client-id: ${{ secrets.DEPLOY_APP_ID }}
           private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
-      - uses: reviewdog/action-depup@a03fa2103b273193becba8cca43a992b9173f5dc # v1
+      - uses: reviewdog/action-depup@913d79bee393e8781552525257650430a28663e6 # v1
         if: ${{ env.appid != '' }}
         id: depup
         with:
@@ -270,7 +270,7 @@ jobs:
         with:
           client-id: ${{ secrets.DEPLOY_APP_ID }}
           private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
-      - uses: reviewdog/action-depup@a03fa2103b273193becba8cca43a992b9173f5dc # v1
+      - uses: reviewdog/action-depup@913d79bee393e8781552525257650430a28663e6 # v1
         if: ${{ env.appid != '' }}
         id: depup
         with:
@@ -419,7 +419,7 @@ jobs:
         with:
           client-id: ${{ secrets.DEPLOY_APP_ID }}
           private-key: ${{ secrets.DEPLOY_APP_PRIVATE_KEY }}
-      - uses: reviewdog/action-depup@a03fa2103b273193becba8cca43a992b9173f5dc # v1
+      - uses: reviewdog/action-depup@913d79bee393e8781552525257650430a28663e6 # v1
         if: ${{ env.appid != '' }}
         id: depup
         with:
