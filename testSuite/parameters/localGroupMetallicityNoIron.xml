@@ -35,10 +35,6 @@
     </outputAnalysis>
   </change>
 
-  <!-- No luminosities are needed, so none are computed (which would need stellar population spectra to be built). -->
-  <change type="remove" path="luminosityFilter"  />
-  <change type="remove" path="luminosityType"    />
-  <change type="remove" path="luminosityRedshift"/>
 
   <!-- Write node data as well as the analysis, so that the test can confirm that the satellites have no iron. -->
   <change type="replace" path="mergerTreeOutputter">

@@ -355,16 +355,6 @@ contains
        functionValueTargetNonZero     (j  )=functionValueTarget     (i  )
        functionCovarianceTargetNonZero(j,j)=functionCovarianceTarget(i,i)
     end do
-    ! Create a stellar mass property extractor. Model stellar masses are estimated from the V-band luminosity under a
-    ! mass-to-light ratio of 1 (in Solar units), the same convention under which most of the observed stellar masses were estimated.
-    allocate(nodePropertyExtractorLuminosity_)
-    !![
-    <referenceConstruct object="nodePropertyExtractorLuminosity_" constructor="nodePropertyExtractorLuminosityStellar        ('Buser_V','rest',componentTypeAll,outputTimes_)"/>
-    !!]
-    allocate(nodePropertyExtractor_          )
-    !![
-    <referenceConstruct object="nodePropertyExtractor_"           constructor="nodePropertyExtractorMassStellarFromLuminosity(massToLightRatio=1.0d0,magnitudeAbsoluteSolar=magnitudeAbsoluteSolarV,nodePropertyExtractor_=nodePropertyExtractorLuminosity_)"/>
-    !!]
     ! Find the index for the iron abundance.
     indexIron=Abundances_Index_From_Name('Fe')
     if (indexIron < 0)                                                                                                                    &
@@ -375,6 +365,16 @@ contains
          &                   ' in your parameter file'                                                                                 // &
          &                   {introspection:location}                                                                                     &
          &                  )
+    ! Create a stellar mass property extractor. Model stellar masses are estimated from the V-band luminosity under a
+    ! mass-to-light ratio of 1 (in Solar units), the same convention under which most of the observed stellar masses were estimated.
+    allocate(nodePropertyExtractorLuminosity_)
+    !![
+    <referenceConstruct object="nodePropertyExtractorLuminosity_" constructor="nodePropertyExtractorLuminosityStellar        ('Buser_V','rest',componentTypeAll,outputTimes_)"/>
+    !!]
+    allocate(nodePropertyExtractor_          )
+    !![
+    <referenceConstruct object="nodePropertyExtractor_"           constructor="nodePropertyExtractorMassStellarFromLuminosity(massToLightRatio=1.0d0,magnitudeAbsoluteSolar=magnitudeAbsoluteSolarV,nodePropertyExtractor_=nodePropertyExtractorLuminosity_)"/>
+    !!]
     ! Create a stellar metallicity weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
