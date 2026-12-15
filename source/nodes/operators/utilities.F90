@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module of globally-accessible functions supporting the :galacticus-class:`nodeOperatorClass` class.
 !!}
@@ -88,7 +90,7 @@ contains
   !!]
   subroutine nodeOperatorPredeterminedSolveAnalytics(nodeOperator_,node,time)
     !!{RST
-    Evaluate analytic ppre-determined roperties using a ``nodeOperator`` object passed to us as an unlimited polymorphic object.
+    Evaluate analytic pre-determined properties using a ``nodeOperator`` object passed to us as an unlimited polymorphic object.
     !!}
     use :: Error             , only : Error_Report
     use :: Nodes_Operators   , only : nodeOperatorClass
@@ -117,7 +119,7 @@ contains
   !!]
   subroutine nodeOperatorDestruct(nodeOperator_)
     !!{RST
-    Destruct a ``taskEvolveForests`` object passed to us as an unlimited polymorphic object.
+    Destruct a ``nodeOperator`` object passed to us as an unlimited polymorphic object.
     !!}
     use :: Error          , only : Error_Report
     use :: Nodes_Operators, only : nodeOperatorClass
@@ -149,7 +151,7 @@ contains
   !!]
   subroutine nodeOperatorStateRestore(self,stateFile,gslStateFile,stateOperationID)
     !!{RST
-    Perform a deep copy of galactic structure objects.
+    Restore the state of a ``nodeOperator`` object passed to us as an unlimited polymorphic object.
     !!}
     use, intrinsic :: ISO_C_Binding  , only : c_ptr            , c_size_t
     use            :: Error          , only : Error_Report
@@ -182,7 +184,7 @@ contains
   !!]
   subroutine nodeOperatorStateStore(self,stateFile,gslStateFile,stateOperationID)
     !!{RST
-    Perform a deep copy of galactic structure objects.
+    Store the state of a ``nodeOperator`` object passed to us as an unlimited polymorphic object.
     !!}
     use, intrinsic :: ISO_C_Binding  , only : c_ptr            , c_size_t
     use            :: Error          , only : Error_Report
@@ -211,7 +213,7 @@ contains
   !!]
   subroutine nodeOperatorDeepCopyReset(self)
     !!{RST
-    Perform a deep copy of galactic structure objects.
+    Reset deep copy pointers in a ``nodeOperator`` object passed to us as an unlimited polymorphic object.
     !!}
     use :: Error          , only : Error_Report
     use :: Nodes_Operators, only : nodeOperatorClass
@@ -261,7 +263,7 @@ contains
   !!]
   subroutine nodeOperatorDeepCopy(self,destination)
     !!{RST
-    Perform a deep copy of galactic structure objects.
+    Perform a deep copy of a ``nodeOperator`` object passed to us as an unlimited polymorphic object.
     !!}
     use :: Error          , only : Error_Report
     use :: Nodes_Operators, only : nodeOperatorClass

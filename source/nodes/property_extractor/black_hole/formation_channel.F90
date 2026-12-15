@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node property extractor which reports the formation channel for the central black hole of a given node.
   !!}
@@ -24,7 +26,9 @@
   !![
   <nodePropertyExtractor name="nodePropertyExtractorBlackHoleFormationChannel" docformat="rst">
    <description>
-   Extracts the formation channel identifier for black hole seeds in each node, enabling classification of black holes by their seeding mechanism (e.g., direct collapse, stellar remnants) for statistical analysis.
+   Extracts the formation channel identifier of the black hole seed in each node, as an integer value of the
+   ``blackHoleFormationChannel`` enumeration (``undetermined`` or ``starClusterCollapse``). The meaning of each integer value is
+   listed in the description attribute of the output dataset.
    </description>
   </nodePropertyExtractor>
   !!]

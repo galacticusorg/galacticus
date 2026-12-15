@@ -511,9 +511,9 @@
      </modelParameter>
      <!-- Apply to ULTRAVISTA stellar mass function -->
      <modelParameter value="derived">
-       <!-- Shift masses to correct to Kroupa IMF used by Muzzin et al. -->
+       <!-- The shift of masses to the Kroupa IMF used by Muzzin et al. is now applied by the analysis itself. -->
        <name value="outputAnalysis/outputAnalysis[@value='massFunctionStellarULTRAVISTA']/systematicErrorPolynomialCoefficient{1}"/>
-       <definition value="%[ultravistaStellarMassSystematics0]+0.4"/>
+       <definition value="%[ultravistaStellarMassSystematics0]"/>
      </modelParameter>
      <modelParameter value="derived">
        <name value="outputAnalysis/outputAnalysis[@value='massFunctionStellarULTRAVISTA']/systematicErrorPolynomialCoefficient{2}"/>

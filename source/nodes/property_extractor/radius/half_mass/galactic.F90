@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a half-galactic mass radius output analysis property extractor class.
 !!}
@@ -24,7 +26,9 @@ Implements a half-galactic mass radius output analysis property extractor class.
   !![
   <nodePropertyExtractor name="nodePropertyExtractorRadiusHalfMassGalactic" docformat="rst">
    <description>
-   Extracts the half-galactic-mass radius, the 3D radius enclosing half of the total galactic mass (stars plus gas) in both disk and spheroid components, used to characterize the physical extent of galaxies across cosmic time.
+   Extracts the half-galactic-mass radius, the 3D radius enclosing half of the total galactic mass (stars plus gas) summed over
+   all galactic components (e.g. disk, spheroid and nuclear star cluster), used to characterize the physical extent of galaxies
+   across cosmic time.
    </description>
   </nodePropertyExtractor>
   !!]
