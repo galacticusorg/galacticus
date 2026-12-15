@@ -17,13 +17,14 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a class for ram pressure stripping of the CGM based on the methods of :cite:t:`font_colours_2008`.
   !!}
 
   use :: Dark_Matter_Halo_Scales                  , only : darkMatterHaloScaleClass
   use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : circumgalacticMediumRamPressureForce , circumgalacticMediumRamPressureForceClass
-  use :: Kind_Numbers                             , only : kind_int8
   use :: Root_Finder                              , only : rootFinder
   use :: Mass_Distributions                       , only : massDistributionClass
 
@@ -42,6 +43,14 @@
    :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the CGM (computed using the selected CGM ram
    pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`). The parameter
    :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
+
+   The binding force (per unit area) need not decrease monotonically with radius. For a cored CGM density profile it rises from
+   zero at the center (or from a value set by any central black hole) to a peak, and then falls. Where the equation has more than
+   one solution, :math:`r_\mathrm{rp}` is the outermost: gas beyond it is unbound by the ram pressure, while gas just inside it is
+   bound. The solution is found by stepping inward from the virial radius in steps of 0.1 dex to the first radius at which the gas
+   is bound, and then refining the solution between that radius and the previous step. If the ram pressure exceeds the binding
+   force at every radius down to :math:`10^{-6}` times the virial radius, :math:`r_\mathrm{rp}=0`. A region of bound gas narrower
+   than one step that lies entirely between two steps can be missed.
    </description>
   </circumgalacticMediumRamPressureStripping>
   !!]
@@ -54,8 +63,6 @@
      class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_ => null()
      double precision                                                     :: formFactor
      logical                                                              :: solverFailureIsFatal
-     integer         (kind_int8                   )                       :: uniqueIDLast                          =  -1
-     double precision                                                     :: radiusLast                            =  -1.0d0
      type            (rootFinder                  )                       :: finder
    contains
      final     ::                   font2008Destructor
@@ -106,7 +113,8 @@ contains
       <name>solverFailureIsFatal</name>
       <defaultValue>.true.</defaultValue>
       <description>
-      If true, failure to bracket the ram pressure radius is fatal.
+      If true, failure to find the ram pressure radius is fatal. Otherwise, a warning is issued and the geometric mean of the two
+      radii between which the search bracketed the solution (which lie 0.1 dex apart) is used.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -163,28 +171,30 @@ contains
 
   double precision function font2008RadiusStripped(self,node)
     !!{RST
-    Return the ram pressure stripping radius due to the CGM using the model of :cite:t:`font_colours_2008`.
+    Return the ram pressure stripping radius due to the CGM using the model of :cite:t:`font_colours_2008`. This is the outermost
+    radius at which the ram pressure force equals the gravitational binding force (per unit area) of the CGM gas.
     !!}
-    use :: Display                   , only : displayMessage           , verbosityLevelSilent
-    use :: Error                     , only : Error_Report             , errorStatusSuccess           , GSL_Error_Details
-    use :: Root_Finder               , only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
+    use :: Display                   , only : displayMessage , verbosityLevelSilent, verbosityLevelWarn
+    use :: Error                     , only : Error_Report   , errorStatusSuccess  , errorStatusOutOfRange, GSL_Error_Details
     use :: String_Handling           , only : operator(//)
-    use :: Functions_Global          , only : State_Retrieve_          , State_Store_                 , mergerTreeStateStore_        , State_Set_
-    use :: Galactic_Structure_Options, only : componentTypeAll         , massTypeAll                  , componentTypeCGMHot          , massTypeGaseous
-
+    use :: Functions_Global          , only : State_Store_   , mergerTreeStateStore_, State_Set_
+    use :: Galactic_Structure_Options, only : componentTypeAll, massTypeAll         , componentTypeCGMHot, massTypeGaseous
     implicit none
     class           (circumgalacticMediumRamPressureStrippingFont2008), intent(inout), target :: self
     type            (treeNode                                        ), intent(inout), target :: node
     double precision                                                  , parameter             :: radiusSmallestOverRadiusVirial=1.0d-6
-    double precision                                                  , parameter             :: radiusTolerance               =1.0d-1
-    double precision                                                                          :: radiusVirial                         , radiusVirialRoot, &
-         &                                                                                       radiusSmallRoot
-    integer                                                                      ::              status                               , line
-    type            (varying_string                     ), save                  ::              message                              , reason          , &
+    ! Factor by which the radius is reduced at each step of the inward search for the outermost radius at which the CGM gas is
+    ! bound (0.1 dex).
+    double precision                                                  , parameter             :: radiusStepFactor              =10.0d0**(-0.1d0)
+    double precision                                                                          :: radiusVirial                         , radiusSmallest   , &
+         &                                                                                       radiusInner                          , radiusOuter      , &
+         &                                                                                       rootInner                            , rootOuter
+    integer                                                                                   :: status                               , line             , &
+         &                                                                                       attempt
+    type            (varying_string                                  ), save                  :: message                              , reason           , &
          &                                                                                       file
     !$omp threadprivate(message,reason,file)
-    integer                                                                      :: attempt
-    character       (len=16                             )                        :: label
+    character       (len=16                                          )                        :: label
 
     ! Get the virial radius of the satellite.
     radiusVirial=self%darkMatterHaloScale_%radiusVirial(node)
@@ -193,10 +203,10 @@ contains
        ! Set a pointer to the satellite node.
        self_                 => self
        node_                 => node
+       radiusSmallest        =  radiusSmallestOverRadiusVirial*radiusVirial
        ! Make two attempts to find a solution. Very occasionally, something can change during our root seeking (e.g. a
-       ! retabulation may occur), leading to a failure to bracket the root. If this happens, make a second attempt (at which point
-       ! any tabulations should be fully updated). If that also fails, we either give up an accept the best solution we have, or
-       ! report an error.
+       ! retabulation may occur), causing the root finder to fail. If this happens, make a second attempt (at which point any
+       ! tabulations should be fully updated). If that also fails, we either accept an approximate solution, or report an error.
        !
        ! Pinning tabulation ranges to an absolute lattice is what would make this retry unnecessary, since a retabulation would
        ! then leave previously computed values untouched and so could not invalidate a bracket. That is not yet sufficient here:
@@ -211,103 +221,88 @@ contains
           massDistributionGas__ => node%massDistribution(componentTypeCGMHot,massTypeGaseous)
           ! Get the ram pressure force due to the CGM.
           forceRamPressure      =  self%circumgalacticMediumRamPressureForce_%force(node)
-          ! Find the radial range within which the ram pressure radius must lie.
-          radiusVirialRoot=font2008RadiusSolver(radiusVirial)
-          if      (radiusVirialRoot >= 0.0d0) then
+          ! Search inward from the virial radius for the outermost radius at which the CGM gas is bound (i.e. at which the root
+          ! function is positive).
+          !
+          ! The binding force need not decrease monotonically with radius. For a cored CGM density profile it rises from zero at
+          ! the center to a peak and then falls, unless a central black hole is massive enough to make it diverge at small radii.
+          ! The root function can therefore be negative both at the virial radius and at very small radii, while being positive in
+          ! between. Testing only the two ends, and so concluding that the gas is unbound at all radii, would strip the CGM down to
+          ! the smallest allowed radius even though the gas at intermediate radii is bound. Furthermore, once the CGM has been
+          ! stripped, its density is zero beyond its outer radius, so the root function is always negative at the virial radius.
+          radiusOuter=radiusVirial
+          rootOuter  =font2008RadiusSolver(radiusOuter)
+          if (rootOuter >= 0.0d0) then
              ! The ram pressure force is not sufficiently strong to strip even at the satellite virial radius - simply return the
              ! virial radius as the stripping radius in this case.
              font2008RadiusStripped=radiusVirial
              status                =errorStatusSuccess
           else
-             radiusSmallRoot=font2008RadiusSolver(radiusSmallestOverRadiusVirial*radiusVirial)
-             if (radiusSmallRoot <= 0.0d0) then
-                ! The ram pressure force can strip to (essentially) arbitrarily small radii.
+             radiusInner=radiusOuter
+             rootInner  =rootOuter
+             do while (rootInner < 0.0d0 .and. radiusInner > radiusSmallest)
+                radiusOuter=radiusInner
+                rootOuter  =rootInner
+                radiusInner=max(radiusInner*radiusStepFactor,radiusSmallest)
+                rootInner  =font2008RadiusSolver(radiusInner)
+             end do
+             if      (rootInner <  0.0d0) then
+                ! The ram pressure force exceeds the binding force at all radii - the gas can be stripped to (essentially)
+                ! arbitrarily small radii.
                 font2008RadiusStripped=0.0d0
                 status                =errorStatusSuccess
+             else if (rootInner == 0.0d0) then
+                ! The search landed exactly on the root.
+                font2008RadiusStripped=radiusInner
+                status                =errorStatusSuccess
              else
-                ! If we have a previously found radius, and if the node is the same as the previous node for which this function was
-                ! called, then use that previous radius as a guess for the new solution. Note that we do not reset the previous
-                ! radius between ODE steps (i.e. we do not make use of "calculationReset" events to reset the radius) as we
-                ! specifically want to retain knowledge from the previous step.
-                if (self%radiusLast > 0.0d0 .and. node%uniqueID() == self%uniqueIDLast) then
-                   call self%finder%rangeExpand(                                                                                                   &
-                        &                       rangeExpandDownward          =0.9d0                                                              , &
-                        &                       rangeExpandUpward            =1.1d0                                                              , &
-                        &                       rangeExpandType              =rangeExpandMultiplicative                                          , &
-                        &                       rangeDownwardLimit           =radiusSmallestOverRadiusVirial*radiusVirial/(1.0d0+radiusTolerance), &
-                        &                       rangeUpwardLimit             =                               radiusVirial*(1.0d0+radiusTolerance), &
-                        &                       rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive                                      , &
-                        &                       rangeExpandUpwardSignExpect  =rangeExpandSignExpectNegative                                        &
-                        &                      )
-                else
-                   call self%finder%rangeExpand(                                                                                                   &
-                        &                       rangeExpandDownward          =0.5d0                                                              , &
-                        &                       rangeExpandType              =rangeExpandMultiplicative                                          , &
-                        &                       rangeDownwardLimit           =radiusSmallestOverRadiusVirial*radiusVirial/(1.0d0+radiusTolerance), &
-                        &                       rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive                                        &
-                        &                      )
-                   self%radiusLast  =radiusVirial
-                   self%uniqueIDLast=node%uniqueID()
-                end if
-                font2008RadiusStripped=min(self%finder%find(rootGuess=min(self%radiusLast,radiusVirial),status=status),radiusVirial)
+                ! The outermost root is bracketed by the last two radii of the search.
+                font2008RadiusStripped=self%finder%find(rootRange=[radiusInner,radiusOuter],rootRangeValues=[rootInner,rootOuter],status=status)
                 if (status /= errorStatusSuccess .and. attempt == 2) then
                    message='virial radius / root function at virial radius = '
                    write (label,'(e12.6)') radiusVirial
                    message=message//trim(adjustl(label))
-                   write (label,'(e12.6)') radiusVirialRoot
+                   write (label,'(e12.6)') font2008RadiusSolver(radiusVirial)
                    message=message//" / "//trim(adjustl(label))
-                   write (label,'(e12.6)') font2008RadiusSolver(radiusVirial*(1.0d0+radiusTolerance))
-                   message=message//" : "//trim(adjustl(label))
                    call displayMessage(message,verbosityLevelSilent)
-                   message='small radius / root function at small radius = '
-                   write (label,'(e12.6)') radiusSmallestOverRadiusVirial*radiusVirial
+                   message='bracketing radii / root function at bracketing radii = '
+                   write (label,'(e12.6)') radiusInner
                    message=message//trim(adjustl(label))
-                   write (label,'(e12.6)') radiusSmallRoot
+                   write (label,'(e12.6)') radiusOuter
+                   message=message//" : "//trim(adjustl(label))
+                   write (label,'(e12.6)') rootInner
                    message=message//" / "//trim(adjustl(label))
-                   write (label,'(e12.6)') font2008RadiusSolver(radiusSmallestOverRadiusVirial*radiusVirial/(1.0d0+radiusTolerance))
+                   write (label,'(e12.6)') rootOuter
                    message=message//" : "//trim(adjustl(label))
                    call displayMessage(message,verbosityLevelSilent)
                    select case (status)
                    case (errorStatusOutOfRange)
                       call displayMessage('could not bracket the root',verbosityLevelSilent)
-                      call node_%serializeASCII()
-                      if (.not.self%solverFailureIsFatal) then
-                         call displayMessage('root finding failed'//{introspection:location})
-                         ! Take the limit closest to the root.
-                         if     (                                                                        &
-                              &   abs(font2008RadiusSolver(radiusSmallestOverRadiusVirial*radiusVirial)) &
-                              &  <                                                                       &
-                              &   abs(font2008RadiusSolver(                               radiusVirial)) &
-                              & ) then
-                            font2008RadiusStripped=radiusSmallestOverRadiusVirial*radiusVirial
-                         else
-                            font2008RadiusStripped=                               radiusVirial
-                         end if
-                      end if
                    case default
                       call GSL_Error_Details(reason,file,line,status)
                       call displayMessage(var_str('GSL error ')//status//': "'//reason//'" at line '//line//' of file "'//file//'"',verbosityLevelSilent)
                    end select
-                   if     (                                 &
-                        &   self%solverFailureIsFatal       &
-                        &  .or.                             &
-                        &   status /= errorStatusOutOfRange &
-                        & ) then                   
+                   if (self%solverFailureIsFatal) then
+                      call node_%serializeASCII()
                       message="save state due to failure of circumgalacticMediumRamPressureStrippingFont2008 radius solver"
                       call State_Set_           (var_str('debugState'))
                       call State_Store_         (message)
                       call mergerTreeStateStore_(node_%hostTree,'storedTree.dat')
                       call Error_Report         ('root finding failed'//{introspection:location})
+                   else
+                      ! The root lies within the bracketing interval, which spans a single step of the search. Take the
+                      ! geometric mean of its ends, which is within half a step (0.05 dex) of the root.
+                      font2008RadiusStripped=sqrt(radiusInner*radiusOuter)
+                      call displayMessage('root finding failed - using the geometric mean of the bracketing radii'//{introspection:location},verbosityLevelWarn)
                    end if
                 end if
-                if (status == errorStatusSuccess .or. attempt == 2) self%radiusLast=font2008RadiusStripped
              end if
           end if
           !![
-	  <objectDestructor name="massDistribution__"   />
-	  <objectDestructor name="massDistributionGas__"/>
+          <objectDestructor name="massDistribution__"   />
+          <objectDestructor name="massDistributionGas__"/>
           !!]
-          if (status == errorStatusSuccess) exit
+          if (status == errorStatusSuccess .or. attempt == 2) exit
        end do
     else
        ! If node is not a satellite, or is not physically plausible, return a ram pressure stripping radius equal to the virial radius.
