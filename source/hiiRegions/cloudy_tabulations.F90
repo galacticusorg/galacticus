@@ -59,8 +59,8 @@ module HII_Region_Cloudy_Tabulations
   separately.
   !!}
   private
-  public :: hiiRegionCloudyTableLocate, hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes, &
-       &    hiiRegionCloudyTableInterpolate
+  public :: hiiRegionCloudyTableLocate     , hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes, &
+       &    hiiRegionCloudyTableInterpolate, hiiRegionCloudyTransmissionV    , hiiRegionCloudyDepthOpticalV
 
 contains
 
@@ -387,5 +387,95 @@ contains
     end do
     return
   end function hiiRegionCloudyTableInterpolate
+
+  function hiiRegionCloudyTransmissionV(wavelengths,transmission) result(transmissionV)
+    !!{RST
+    Return the averaged transmission, ``transmission`` (as returned by ``hiiRegionCloudyContinuumTabulate``, ordered as (age,
+    metallicity, wavelength), with wavelengths ``wavelengths``), in the :math:`V`-band---that is, at the wavelength to which
+    extinction curves are normalized (see :galacticus-class:`dustExtinctionCurveClass`)---as a function of age and metallicity.
+    It is interpolated linearly in wavelength, and so is exactly the value which interpolation in the full tabulation would
+    give. It is limited to be no greater than unity.
+    !!}
+    use :: Dust_Extinction_Curves, only : wavelengthVBand
+    use :: Error                 , only : Error_Report
+    implicit none
+    double precision, intent(in   ), dimension(:    )                                             :: wavelengths
+    double precision, intent(in   ), dimension(:,:,:)                                             :: transmission
+    double precision               , dimension(size(transmission,dim=1),size(transmission,dim=2)) :: transmissionV
+    integer                                                                                       :: i
+    double precision                                                                              :: factor
+
+    if (wavelengthVBand < wavelengths(1) .or. wavelengthVBand > wavelengths(size(wavelengths))) &
+         & call Error_Report('the tabulation does not span the V-band'//{introspection:location})
+    i=1
+    do while (i < size(wavelengths)-1 .and. wavelengths(i+1) < wavelengthVBand)
+       i=i+1
+    end do
+    factor       =+(wavelengthVBand    -wavelengths(i)) &
+         &        /(wavelengths   (i+1)-wavelengths(i))
+    transmissionV=min(                                       &
+         &            +transmission(:,:,i  )*(1.0d0-factor)  &
+         &            +transmission(:,:,i+1)*       factor , &
+         &            +1.0d0                                 &
+         &           )
+    return
+  end function hiiRegionCloudyTransmissionV
+
+  double precision function hiiRegionCloudyDepthOpticalV(hashAxes,ages,metallicities,transmissionV,age,metallicity) result(depthOptical)
+    !!{RST
+    Return the :math:`V`-band optical depth, :math:`\tau_\mathrm{HII}(\mathrm{V}) = -\ln \langle T(\mathrm{V}) \rangle`, of
+    HII regions around a population of the given ``age`` (in Gyr) and ``metallicity`` (relative to Solar), where
+    :math:`\langle T(\mathrm{V}) \rangle` is interpolated linearly in age and metallicity in ``transmissionV`` (as returned by
+    ``hiiRegionCloudyTransmissionV``, with axes ``ages`` and ``metallicities``, whose hash is ``hashAxes``---see
+    ``hiiRegionCloudyTableHashAxes``). Outside of the tabulated ranges the values at the nearest tabulated point are used.
+
+    Per-thread interpolators are kept, as for ``hiiRegionCloudyTableInterpolate``, but separately from those, so that a caller
+    which alternates between the two does not force them to be rebuilt.
+    !!}
+    use :: Numerical_Interpolation, only : interpolator
+    use :: Table_Labels           , only : extrapolationTypeFix
+    use, intrinsic :: ISO_C_Binding          , only : c_size_t
+    implicit none
+    character       (len=32      ), intent(in   )                 :: hashAxes
+    double precision              , intent(in   ), dimension(:  ) :: ages                    , metallicities
+    double precision              , intent(in   ), dimension(:,:) :: transmissionV
+    double precision              , intent(in   )                 :: age                     , metallicity
+    type            (interpolator), allocatable  , save           :: interpolatorAge         , interpolatorMetallicity
+    character       (len=32      )               , save           :: hashAxesInterpolators=''
+    !$omp threadprivate(interpolatorAge,interpolatorMetallicity,hashAxesInterpolators)
+    integer         (c_size_t    )                                :: indexAge                , indexMetallicity
+    double precision                             , dimension(0:1) :: factorAge               , factorMetallicity
+    double precision                                              :: transmission
+    integer                                                       :: i                       , j
+
+    ! Build interpolators for this thread if necessary.
+    if (hashAxesInterpolators /= hashAxes) then
+       if (allocated(interpolatorAge        )) deallocate(interpolatorAge        )
+       if (allocated(interpolatorMetallicity)) deallocate(interpolatorMetallicity)
+       allocate(interpolatorAge        )
+       allocate(interpolatorMetallicity)
+       interpolatorAge        =interpolator(ages         ,extrapolationType=extrapolationTypeFix)
+       interpolatorMetallicity=interpolator(metallicities,extrapolationType=extrapolationTypeFix)
+       hashAxesInterpolators  =hashAxes
+    end if
+    ! Interpolate the transmission.
+    call interpolatorAge        %linearFactors(age        ,indexAge        ,factorAge        )
+    call interpolatorMetallicity%linearFactors(metallicity,indexMetallicity,factorMetallicity)
+    transmission=0.0d0
+    do i=0,1
+       if    (factorAge        (i) == 0.0d0) cycle
+       do j=0,1
+          if (factorMetallicity(j) == 0.0d0) cycle
+          transmission=+transmission                                     &
+               &       +transmissionV    (indexAge+i,indexMetallicity+j) &
+               &       *factorAge        (         i                   ) &
+               &       *factorMetallicity(                            j)
+       end do
+    end do
+    ! Convert to optical depth. A transmission of zero (which a physical tabulation should not contain) is limited to give a
+    ! large, but finite, optical depth.
+    depthOptical=-log(max(min(transmission,1.0d0),tiny(1.0d0)))
+    return
+  end function hiiRegionCloudyDepthOpticalV
 
 end module HII_Region_Cloudy_Tabulations
