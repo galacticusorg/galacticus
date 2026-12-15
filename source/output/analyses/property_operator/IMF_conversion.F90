@@ -249,14 +249,18 @@ contains
     double precision                                                                                                              :: timeOutput                            , duration                         , &
          &                                                                                                                           meanMass                              , meanStarFormationRate            , &
          &                                                                                                                           spreadMass                            , spreadStarFormationRate
+    logical                                                                                                                       :: initialMassFunctionsIdentical
     !![
     <constructorAssign variables="quantity, filterNameMass, filterNameStarFormationRate, *initialMassFunctionModel, *initialMassFunctionData, *stellarAstrophysics_, *stellarFeedback_, *supernovaeTypeIa_, *outputTimes_"/>
     !!]
 
-    ! If the model and data IMFs are identical no conversion is needed, so the conversion and its spread are set to zero.
+    ! If the model and data IMFs are identical no conversion is needed, so the conversion and its spread are set to zero. (The
+    ! descriptors are compared in an assignment, rather than in the condition of the `if` statement, since gfortran does not free
+    ! the varying_string function results made in such a condition, which are then reported as memory leaks.)
     allocate(self%logRatio      (self%outputTimes_%count()))
     allocate(self%logRatioSpread(self%outputTimes_%count()))
-    if (self%initialMassFunctionModel%hashedDescriptor() == self%initialMassFunctionData%hashedDescriptor()) then
+    initialMassFunctionsIdentical=self%initialMassFunctionModel%hashedDescriptor() == self%initialMassFunctionData%hashedDescriptor()
+    if (initialMassFunctionsIdentical) then
        self%logRatio      =0.0d0
        self%logRatioSpread=0.0d0
        return
