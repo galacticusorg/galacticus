@@ -1544,7 +1544,7 @@ contains
     call File_Lock(char(fileName),fileLock,lockIsShared=.true.)
     !$ call hdf5Access%set()
     file=hdf5File(fileName,readOnly=.true.)
-    call Table_Cache_Lattice_Read(file,'radiusOuter',gridSchemePerDecade,energyTableRadiusOuterPointsPerDecade,latticeRadiusOuter)
+    call Table_Cache_Lattice_Read(file,'radiusOuter'     ,gridSchemePerDecade,energyTableRadiusOuterPointsPerDecade     ,latticeRadiusOuter     )
     call Table_Cache_Lattice_Read(file,'lengthResolution',gridSchemePerDecade,energyTableLengthResolutionPointsPerDecade,latticeLengthResolution)
     isUsable=latticeRadiusOuter%isDefined() .and. latticeLengthResolution%isDefined()
     if (isUsable) call file%readDataset('energy',tableStored)
