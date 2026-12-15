@@ -30,7 +30,8 @@ Implements a stellar mass function output analysis class for the VIPERS survey o
   !![
   <outputAnalysis name="outputAnalysisMassFunctionStellarVIPERS" docformat="rst">
    <description>
-   A VIPERS stellar mass function output analysis class, for :math:`0.5 &lt; z&lt; 1.0` galaxies measured by :cite:t:`davidzon_vimos_2013`.
+   A VIPERS stellar mass function output analysis class, for :math:`0.5 &lt; z&lt; 1.0` galaxies measured by
+   :cite:t:`davidzon_vimos_2013`.
 
    Given a Galacticus model, total stellar masses of model galaxies are adjusted using:
 
@@ -38,13 +39,20 @@ Implements a stellar mass function output analysis class for the VIPERS survey o
 
       M_\star \rightarrow \mathbf{C} \mathbf{L} \mathbf{G} \mathbf{S} \mathbf{I} M_\star,
 
-   where the :math:`\mathbf{I}` operator converts masses from the initial mass function (IMF) of the model to the :cite:t:`chabrier_galactic_2003` IMF assumed by :cite:t:`davidzon_vimos_2013` (see :galacticus-class:`outputAnalysisPropertyOperatorIMFConversion`; no conversion is made if the model IMF is the same), the :math:`\mathbf{S}` operator is a multiplicative factor accounting for systematic errors in stellar mass determination and is equal to :cite:p:`behroozi_comprehensive_2010`
+   where the :math:`\mathbf{I}` operator converts masses from the initial mass function (IMF) of the model to the
+   :cite:t:`chabrier_galactic_2003` IMF assumed by :cite:t:`davidzon_vimos_2013` (see
+   :galacticus-class:`outputAnalysisPropertyOperatorIMFConversion`; no conversion is made if the model IMF is the same), the
+   :math:`\mathbf{S}` operator is a multiplicative factor accounting for systematic errors in stellar mass determination and is
+   equal to :cite:p:`behroozi_comprehensive_2010`
 
    .. math::
 
       \log_\mathrm{10} S = \sum_{i=0}^N s_i \log_\mathrm{10}^i \left({M_\star \over 10^{11.3}\mathrm{M}_\odot}\right),
 
-   where :math:`s=`\ ``[systematicErrorPolynomialCoefficient]``, the  G operator is a multiplicative factor drawn from a log-normal distribution of width :math:`\sigma(M)` dex for each galaxy to mimic the effects of random errors on stellar masses (motivated by the discussion of :cite:t:`behroozi_comprehensive_2010`), the  L operator accounts for gravitational lensing, and the  C operator accounts for the difference between model and observed cosmologies. The random error model is given by:
+   where :math:`s=`\ ``[systematicErrorPolynomialCoefficient]``, the G operator is a multiplicative factor drawn from a log-normal
+   distribution of width :math:`\sigma(M)` dex for each galaxy to mimic the effects of random errors on stellar masses (motivated
+   by the discussion of :cite:t:`behroozi_comprehensive_2010`), the L operator accounts for gravitational lensing, and the C
+   operator accounts for the difference between model and observed cosmologies. The random error model is given by:
 
    .. math::
 
@@ -93,10 +101,10 @@ contains
     class           (cosmologyFunctionsClass                ), pointer                     :: cosmologyFunctions_
     class           (outputTimesClass                       ), pointer                     :: outputTimes_
     class           (gravitationalLensingClass              ), pointer                     :: gravitationalLensing_
-    class           (initialMassFunctionClass                  ), pointer                     :: initialMassFunction_
-    class           (stellarAstrophysicsClass                  ), pointer                     :: stellarAstrophysics_
-    class           (stellarFeedbackClass                      ), pointer                     :: stellarFeedback_
-    class           (supernovaeTypeIaClass                     ), pointer                     :: supernovaeTypeIa_
+    class           (initialMassFunctionClass               ), pointer                     :: initialMassFunction_
+    class           (stellarAstrophysicsClass               ), pointer                     :: stellarAstrophysics_
+    class           (stellarFeedbackClass                   ), pointer                     :: stellarFeedback_
+    class           (supernovaeTypeIaClass                  ), pointer                     :: supernovaeTypeIa_
     double precision                                         , allocatable  , dimension(:) :: randomErrorPolynomialCoefficient , systematicErrorPolynomialCoefficient
     integer                                                                                :: covarianceBinomialBinsPerDecade  , redshiftInterval
     double precision                                                                       :: covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum   , &
@@ -222,37 +230,37 @@ contains
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisMassFunctionStellarVIPERS` output analysis class for internal use.
     !!}
-    use :: Cosmology_Functions                   , only : cosmologyFunctionsClass                        , cosmologyFunctionsMatterLambda
-    use :: Cosmology_Parameters                  , only : cosmologyParametersSimple
-    use :: Galactic_Filters                      , only : galacticFilterStellarMass
-    use :: Error                                 , only : Error_Report
-    use :: Input_Paths                           , only : inputPath                                      , pathTypeDataStatic
-    use :: Geometry_Surveys                      , only : surveyGeometryDavidzon2013VIPERS
-    use :: Gravitational_Lensing                 , only : gravitationalLensingClass
-    use :: ISO_Varying_String                    , only : var_str                                        , varying_string
-    use :: Output_Analysis_Distribution_Operators, only : distributionOperatorList                       , outputAnalysisDistributionOperatorGravitationalLensing, outputAnalysisDistributionOperatorRandomErrorPolynomial, outputAnalysisDistributionOperatorSequence, &
-         &                                                 outputAnalysisDistributionOperatorRandomErrorIMF
-    use :: Output_Analysis_Property_Operators    , only : outputAnalysisPropertyOperatorSystematicPolynomial, outputAnalysisPropertyOperatorIMFConversion, outputAnalysisPropertyOperatorSequence, propertyOperatorList, &
-         &                                                 imfConversionQuantityMass
+    use :: Cosmology_Functions                          , only : cosmologyFunctionsClass                        , cosmologyFunctionsMatterLambda
+    use :: Cosmology_Parameters                         , only : cosmologyParametersSimple
+    use :: Galactic_Filters                             , only : galacticFilterStellarMass
+    use :: Error                                        , only : Error_Report
+    use :: Input_Paths                                  , only : inputPath                                      , pathTypeDataStatic
+    use :: Geometry_Surveys                             , only : surveyGeometryDavidzon2013VIPERS
+    use :: Gravitational_Lensing                        , only : gravitationalLensingClass
+    use :: ISO_Varying_String                        , only : var_str                                           , varying_string
+    use :: Output_Analysis_Distribution_Operators    , only : distributionOperatorList                          , outputAnalysisDistributionOperatorGravitationalLensing, outputAnalysisDistributionOperatorRandomErrorPolynomial, outputAnalysisDistributionOperatorSequence, &
+         &                                                    outputAnalysisDistributionOperatorRandomErrorIMF
+    use :: Output_Analysis_Property_Operators        , only : outputAnalysisPropertyOperatorSystematicPolynomial, outputAnalysisPropertyOperatorIMFConversion           , outputAnalysisPropertyOperatorSequence                 , propertyOperatorList                      , &
+         &                                                    imfConversionQuantityMass
     use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionChabrier2001
-    use :: String_Handling                       , only : operator(//)
+    use :: String_Handling                           , only : operator(//)
     implicit none
-    type            (outputAnalysisMassFunctionStellarVIPERS            )                              :: self
-    class           (cosmologyFunctionsClass                            ), intent(in   ), target       :: cosmologyFunctions_
-    class           (outputTimesClass                                   ), intent(inout), target       :: outputTimes_
-    class           (gravitationalLensingClass                          ), intent(in   ), target       :: gravitationalLensing_
-    class           (initialMassFunctionClass                           ), intent(in   ), target       :: initialMassFunction_
-    class           (stellarAstrophysicsClass                           ), intent(in   ), target       :: stellarAstrophysics_
-    class           (stellarFeedbackClass                               ), intent(in   ), target       :: stellarFeedback_
-    class           (supernovaeTypeIaClass                              ), intent(in   ), target       :: supernovaeTypeIa_
-    integer                                                              , intent(in   )               :: redshiftInterval
-    double precision                                                     , intent(in   )               :: randomErrorMinimum                                         , randomErrorMaximum                  , &
-         &                                                                                                sizeSourceLensing
-    double precision                                                     , intent(in   ), dimension(:) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient
-    integer                                                              , intent(in   )               :: covarianceBinomialBinsPerDecade
-    double precision                                                     , intent(in   )               :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum
-    type            (galacticFilterStellarMass                          )               , pointer      :: galacticFilter_
-    type            (surveyGeometryDavidzon2013VIPERS                   )               , pointer      :: surveyGeometry_
+    type            (outputAnalysisMassFunctionStellarVIPERS                )                              :: self
+    class           (cosmologyFunctionsClass                                ), intent(in   ), target       :: cosmologyFunctions_
+    class           (outputTimesClass                                       ), intent(inout), target       :: outputTimes_
+    class           (gravitationalLensingClass                              ), intent(in   ), target       :: gravitationalLensing_
+    class           (initialMassFunctionClass                               ), intent(in   ), target       :: initialMassFunction_
+    class           (stellarAstrophysicsClass                               ), intent(in   ), target       :: stellarAstrophysics_
+    class           (stellarFeedbackClass                                   ), intent(in   ), target       :: stellarFeedback_
+    class           (supernovaeTypeIaClass                                  ), intent(in   ), target       :: supernovaeTypeIa_
+    integer                                                                  , intent(in   )               :: redshiftInterval
+    double precision                                                         , intent(in   )               :: randomErrorMinimum                                             , randomErrorMaximum                  , &
+         &                                                                                                    sizeSourceLensing
+    double precision                                                         , intent(in   ), dimension(:) :: randomErrorPolynomialCoefficient                               , systematicErrorPolynomialCoefficient
+    integer                                                                  , intent(in   )               :: covarianceBinomialBinsPerDecade
+    double precision                                                         , intent(in   )               :: covarianceBinomialMassHaloMinimum                              , covarianceBinomialMassHaloMaximum
+    type            (galacticFilterStellarMass                              )               , pointer      :: galacticFilter_
+    type            (surveyGeometryDavidzon2013VIPERS                       )               , pointer      :: surveyGeometry_
     type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer      :: outputAnalysisPropertyOperatorSystematicPolynomial_
     type            (outputAnalysisPropertyOperatorIMFConversion            )               , pointer      :: outputAnalysisPropertyOperatorIMFConversion_
     type            (outputAnalysisPropertyOperatorSequence                 )               , pointer      :: outputAnalysisPropertyOperator_
@@ -260,14 +268,14 @@ contains
     type            (outputAnalysisDistributionOperatorRandomErrorIMF       )               , pointer      :: outputAnalysisDistributionOperatorRandomErrorIMF_
     type            (initialMassFunctionChabrier2001                        )               , pointer      :: initialMassFunctionData
     type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer      :: outputAnalysisDistributionOperatorRandomErrorPolynomial_
-    type            (outputAnalysisDistributionOperatorGravitationalLensing      )               , pointer      :: outputAnalysisDistributionOperatorGravitationalLensing_
-    type            (outputAnalysisDistributionOperatorSequence         )               , pointer      :: outputAnalysisDistributionOperator_
-    type            (cosmologyParametersSimple                          )               , pointer      :: cosmologyParametersData
-    type            (cosmologyFunctionsMatterLambda                     )               , pointer      :: cosmologyFunctionsData
-    type            (distributionOperatorList                           )               , pointer      :: distributionOperatorSequence
-    double precision                                                     , parameter                   :: errorPolynomialZeroPoint                            =11.3d+0
-    type            (varying_string                                     )                              :: fileName
-    double precision                                                                                   :: massThreshold
+    type            (outputAnalysisDistributionOperatorGravitationalLensing )               , pointer      :: outputAnalysisDistributionOperatorGravitationalLensing_
+    type            (outputAnalysisDistributionOperatorSequence             )               , pointer      :: outputAnalysisDistributionOperator_
+    type            (cosmologyParametersSimple                              )               , pointer      :: cosmologyParametersData
+    type            (cosmologyFunctionsMatterLambda                         )               , pointer      :: cosmologyFunctionsData
+    type            (distributionOperatorList                               )               , pointer      :: distributionOperatorSequence
+    double precision                                                         , parameter                   :: errorPolynomialZeroPoint                                =11.3d+0
+    type            (varying_string                                         )                              :: fileName
+    double precision                                                                                       :: massThreshold
     !![
     <constructorAssign variables="redshiftInterval, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, randomErrorMinimum, randomErrorMaximum, sizeSourceLensing, *gravitationalLensing_, *initialMassFunction_, *stellarAstrophysics_, *stellarFeedback_, *supernovaeTypeIa_"/>
     !!]
@@ -362,12 +370,12 @@ contains
     !![
     <referenceConstruct object="outputAnalysisDistributionOperatorRandomErrorPolynomial_">
     <constructor>
-    outputAnalysisDistributionOperatorRandomErrorPolynomial (                                  &amp;
-         &amp;                                           randomErrorMinimum              , &amp;
-         &amp;                                           randomErrorMaximum              , &amp;
-         &amp;                                           errorPolynomialZeroPoint        , &amp;
-         &amp;                                           randomErrorPolynomialCoefficient  &amp;
-         &amp;                                          )
+    outputAnalysisDistributionOperatorRandomErrorPolynomial(                                  &amp;
+         &amp;                                              randomErrorMinimum              , &amp;
+         &amp;                                              randomErrorMaximum              , &amp;
+         &amp;                                              errorPolynomialZeroPoint        , &amp;
+         &amp;                                              randomErrorPolynomialCoefficient  &amp;
+         &amp;                                             )
      </constructor>
     </referenceConstruct>
     !!]
@@ -376,11 +384,11 @@ contains
     !![
     <referenceConstruct object="outputAnalysisDistributionOperatorGravitationalLensing_">
     <constructor>
-    outputAnalysisDistributionOperatorGravitationalLensing       (                                  &amp;
-         &amp;                                           gravitationalLensing_           , &amp;
-         &amp;                                           outputTimes_                    , &amp;
-         &amp;                                           sizeSourceLensing                 &amp;
-         &amp;                                          )
+    outputAnalysisDistributionOperatorGravitationalLensing(                                  &amp;
+         &amp;                                             gravitationalLensing_           , &amp;
+         &amp;                                             outputTimes_                    , &amp;
+         &amp;                                             sizeSourceLensing                 &amp;
+         &amp;                                            )
      </constructor>
     </referenceConstruct>
     !!]
@@ -425,17 +433,17 @@ contains
          &                                  )
     ! Clean up.
     !![
-    <objectDestructor name="surveyGeometry_"                                     />
-    <objectDestructor name="galacticFilter_"                                     />
-    <objectDestructor name="cosmologyParametersData"                             />
-    <objectDestructor name="cosmologyFunctionsData"                              />
-    <objectDestructor name="outputAnalysisPropertyOperator_"                     />
-    <objectDestructor name="outputAnalysisPropertyOperatorIMFConversion_"        />
-    <objectDestructor name="outputAnalysisPropertyOperatorSystematicPolynomial_" />
-    <objectDestructor name="initialMassFunctionData"                             />
-    <objectDestructor name="outputAnalysisDistributionOperatorRandomErrorIMF_"   />
-    <objectDestructor name="outputAnalysisDistributionOperator_"                 />
-    <objectDestructor name="outputAnalysisDistributionOperatorGravitationalLensing_"      />
+    <objectDestructor name="surveyGeometry_"                                         />
+    <objectDestructor name="galacticFilter_"                                         />
+    <objectDestructor name="cosmologyParametersData"                                 />
+    <objectDestructor name="cosmologyFunctionsData"                                  />
+    <objectDestructor name="outputAnalysisPropertyOperator_"                         />
+    <objectDestructor name="outputAnalysisPropertyOperatorIMFConversion_"            />
+    <objectDestructor name="outputAnalysisPropertyOperatorSystematicPolynomial_"     />
+    <objectDestructor name="initialMassFunctionData"                                 />
+    <objectDestructor name="outputAnalysisDistributionOperatorRandomErrorIMF_"       />
+    <objectDestructor name="outputAnalysisDistributionOperator_"                     />
+    <objectDestructor name="outputAnalysisDistributionOperatorGravitationalLensing_" />
     <objectDestructor name="outputAnalysisDistributionOperatorRandomErrorPolynomial_"/>
     !!]
     nullify(distributionOperatorSequence)

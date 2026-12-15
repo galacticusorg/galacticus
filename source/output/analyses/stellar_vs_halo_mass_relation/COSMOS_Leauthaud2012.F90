@@ -33,7 +33,12 @@
   !![
   <outputAnalysis name="outputAnalysisStellarVsHaloMassRelationLeauthaud2012" docformat="rst">
    <description>
-   Computes the stellar mass--halo mass relation (mean or scatter) for one of three COSMOS redshift intervals from :cite:t:`leauthaud_new_2011`, with optional single-bin likelihood and likelihood normalization, and systematic error polynomial coefficients for both stellar and halo masses. Stellar masses of model galaxies are first converted from the initial mass function (IMF) of the model to the :cite:t:`chabrier_galactic_2003` IMF assumed by :cite:t:`leauthaud_new_2011` (see :galacticus-class:`outputAnalysisPropertyOperatorIMFConversion`; no conversion is made if the model IMF is the same). The scatter in that conversion is not included in the computed relation or its scatter.
+   Computes the stellar mass--halo mass relation (mean or scatter) for one of three COSMOS redshift intervals from
+   :cite:t:`leauthaud_new_2011`, with optional single-bin likelihood and likelihood normalization, and systematic error polynomial
+   coefficients for both stellar and halo masses. Stellar masses of model galaxies are first converted from the initial mass
+   function (IMF) of the model to the :cite:t:`chabrier_galactic_2003` IMF assumed by :cite:t:`leauthaud_new_2011` (see
+   :galacticus-class:`outputAnalysisPropertyOperatorIMFConversion`; no conversion is made if the model IMF is the same). The
+   scatter in that conversion is not included in the computed relation or its scatter.
    </description>
   </outputAnalysis>
   !!]
@@ -104,9 +109,9 @@ contains
 
     ! Check and read parameters.
     if (parameters%isPresent('systematicErrorPolynomialCoefficient')) then
-       allocate(systematicErrorPolynomialCoefficient(parameters%count('systematicErrorPolynomialCoefficient')))
+       allocate(systematicErrorPolynomialCoefficient        (parameters%count('systematicErrorPolynomialCoefficient'        )))
     else
-       allocate(systematicErrorPolynomialCoefficient(1                                                       ))
+       allocate(systematicErrorPolynomialCoefficient        (1                                                               ))
     end if
     if (parameters%isPresent('systematicErrorMassHaloPolynomialCoefficient')) then
        allocate(systematicErrorMassHaloPolynomialCoefficient(parameters%count('systematicErrorMassHaloPolynomialCoefficient')))
@@ -203,31 +208,30 @@ contains
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisStellarVsHaloMassRelationLeauthaud2012` output analysis class for internal use.
     !!}
-    use :: Cosmology_Functions                   , only : cosmologyFunctionsClass                    , cosmologyFunctionsMatterLambda
-    use :: Cosmology_Parameters                  , only : cosmologyParametersClass                   , cosmologyParametersSimple
-    use :: Galactic_Filters                      , only : filterList                                 , galacticFilterAll                              , galacticFilterHaloIsolated, galacticFilterStellarMass
-    use :: Error                                 , only : Error_Report
-    use :: Input_Paths                           , only : inputPath                                  , pathTypeDataStatic
-    use :: Geometry_Surveys                      , only : surveyGeometryFullSky
-    use :: HDF5_Access                           , only : hdf5Access
-    use :: IO_HDF5                               , only : hdf5File                                   , hdf5Group
-    use :: ISO_Varying_String                    , only : var_str                                    , varying_string
-    use :: Node_Property_Extractors              , only : nodePropertyExtractorMassHalo              , nodePropertyExtractorMassStellar
-    use :: Numerical_Constants_Astronomical      , only : massSolar
-    use :: Numerical_Interpolation               , only : gsl_interp_cspline
-    use :: Numerical_Ranges                      , only : Make_Range                                 , rangeTypeLinear
-    use :: Output_Analyses_Options               , only : outputAnalysisCovarianceModelPoisson
-    use :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorIdentity
-    use :: Output_Analysis_Target_Data           , only : outputAnalysisTargetDataStandard
-    use :: Output_Analysis_Property_Operators    , only : outputAnalysisPropertyOperatorAntiLog10    , outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc, propertyOperatorList      , outputAnalysisPropertyOperatorLog10, &
-          &                                               outputAnalysisPropertyOperatorIMFConversion, imfConversionQuantityMass                      , &
-          &                                               outputAnalysisPropertyOperatorSequence     , outputAnalysisPropertyOperatorSystematicPolynomial, 
-    use :: Output_Analysis_Utilities             , only : Output_Analysis_Output_Weight_Survey_Volume
+    use :: Cosmology_Functions                       , only : cosmologyFunctionsClass                    , cosmologyFunctionsMatterLambda
+    use :: Cosmology_Parameters                      , only : cosmologyParametersClass                   , cosmologyParametersSimple
+    use :: Galactic_Filters                          , only : filterList                                 , galacticFilterAll                              , galacticFilterHaloIsolated            , galacticFilterStellarMass
+    use :: Error                                     , only : Error_Report
+    use :: Input_Paths                               , only : inputPath                                  , pathTypeDataStatic
+    use :: Geometry_Surveys                          , only : surveyGeometryFullSky
+    use :: HDF5_Access                               , only : hdf5Access
+    use :: IO_HDF5                                   , only : hdf5File                                   , hdf5Group
+    use :: ISO_Varying_String                        , only : var_str                                    , varying_string
+    use :: Node_Property_Extractors                  , only : nodePropertyExtractorMassHalo              , nodePropertyExtractorMassStellar
+    use :: Numerical_Constants_Astronomical          , only : massSolar
+    use :: Numerical_Interpolation                   , only : gsl_interp_cspline
+    use :: Numerical_Ranges                          , only : Make_Range                                 , rangeTypeLinear
+    use :: Output_Analyses_Options                   , only : outputAnalysisCovarianceModelPoisson
+    use :: Output_Analysis_Distribution_Operators    , only : outputAnalysisDistributionOperatorIdentity
+    use :: Output_Analysis_Target_Data               , only : outputAnalysisTargetDataStandard
+    use :: Output_Analysis_Property_Operators        , only : outputAnalysisPropertyOperatorAntiLog10    , outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc, propertyOperatorList                  , outputAnalysisPropertyOperatorLog10               , &
+          &                                                   outputAnalysisPropertyOperatorIMFConversion, imfConversionQuantityMass                      , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial
+    use :: Output_Analysis_Utilities                 , only : Output_Analysis_Output_Weight_Survey_Volume
     use :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunctionChabrier2001
-    use :: Output_Analysis_Weight_Operators      , only : outputAnalysisWeightOperatorIdentity
-    use :: String_Handling                       , only : operator(//)
-    use :: Tables                                , only : table                                      , table1DGeneric
-    use :: Virial_Density_Contrast               , only : fixedDensityTypeMean                       , virialDensityContrastClass                     , virialDensityContrastFixed
+    use :: Output_Analysis_Weight_Operators          , only : outputAnalysisWeightOperatorIdentity
+    use :: String_Handling                           , only : operator(//)
+    use :: Tables                                    , only : table                                      , table1DGeneric
+    use :: Virial_Density_Contrast                   , only : fixedDensityTypeMean                       , virialDensityContrastClass                     , virialDensityContrastFixed
     implicit none
     type            (outputAnalysisStellarVsHaloMassRelationLeauthaud2012)                                :: self
     integer                                                               , intent(in   )                 :: redshiftInterval
@@ -264,7 +268,7 @@ contains
     type            (outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc     ), pointer                       :: outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_
     type            (outputAnalysisPropertyOperatorIMFConversion         ), pointer                       :: outputAnalysisWeightPropertyOperatorIMF_
     type            (initialMassFunctionChabrier2001                     ), pointer                       :: initialMassFunctionData
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial     ), pointer                       :: outputAnalysisWeightPropertyOperatorSystematicPolynomial_       , outputAnalysisPropertyOperatorSystematicPolynomial_
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial  ), pointer                       :: outputAnalysisWeightPropertyOperatorSystematicPolynomial_       , outputAnalysisPropertyOperatorSystematicPolynomial_
     type            (nodePropertyExtractorMassHalo                       ), pointer                       :: nodePropertyExtractor_
     type            (nodePropertyExtractorMassStellar                    ), pointer                       :: outputAnalysisWeightPropertyExtractor_
     type            (propertyOperatorList                                ), pointer                       :: propertyOperators_                                           , propertyOperatorsMassHalo_
@@ -442,7 +446,7 @@ contains
     <referenceConstruct object="initialMassFunctionData" constructor="initialMassFunctionChabrier2001(massLower=0.1d0,massTransition=1.0d0,massUpper=125.0d0,exponent=-2.3d0,massCharacteristic=0.08d0,sigma=0.69d0)"/>
     <referenceConstruct object="outputAnalysisWeightPropertyOperatorIMF_">
      <constructor>
-      outputAnalysisPropertyOperatorIMFConversion(                                                      &amp;
+      outputAnalysisPropertyOperatorIMFConversion(                                                       &amp;
         &amp;                                     quantity                   =imfConversionQuantityMass, &amp;
         &amp;                                     filterNameMass             =var_str('2MASS_Ks' )     , &amp;
         &amp;                                     filterNameStarFormationRate=var_str('Galex_FUV')     , &amp;
@@ -637,29 +641,29 @@ contains
     end select
     ! Clean up.
     !![
-    <objectDestructor name="surveyGeometry_"                                              />
-    <objectDestructor name="cosmologyParametersData"                                      />
-    <objectDestructor name="cosmologyFunctionsData"                                       />
-    <objectDestructor name="galacticFilterStellarMass_"                                   />
-    <objectDestructor name="galacticFilterHaloIsolated_"                                  />
-    <objectDestructor name="galacticFilterAll_"                                           />
-    <objectDestructor name="outputAnalysisDistributionOperator_"                          />
-    <objectDestructor name="outputAnalysisWeightOperator_"                                />
-    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                         />
-    <objectDestructor name="outputAnalysisPropertyOperatorSystematicPolynomial_"             />
-    <objectDestructor name="outputAnalysisPropertyOperator_"                              />
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_"       />
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorSystematicPolynomial_"       />
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorLog10_"                   />
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorLog10Second_"             />
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorAntiLog10_"               />
-    <objectDestructor name="outputAnalysisWeightPropertyOperator_"                        />
-    <objectDestructor name="outputAnalysisPropertyUnoperator_"                            />
-    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                       />
-    <objectDestructor name="virialDensityContrastDefinition_"                             />
-    <objectDestructor name="nodePropertyExtractor_"                                       />
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorIMF_"                     />
-    <objectDestructor name="initialMassFunctionData"                                      />
+    <objectDestructor name="surveyGeometry_"                                          />
+    <objectDestructor name="cosmologyParametersData"                                  />
+    <objectDestructor name="cosmologyFunctionsData"                                   />
+    <objectDestructor name="galacticFilterStellarMass_"                               />
+    <objectDestructor name="galacticFilterHaloIsolated_"                              />
+    <objectDestructor name="galacticFilterAll_"                                       />
+    <objectDestructor name="outputAnalysisDistributionOperator_"                      />
+    <objectDestructor name="outputAnalysisWeightOperator_"                            />
+    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                     />
+    <objectDestructor name="outputAnalysisPropertyOperatorSystematicPolynomial_"      />
+    <objectDestructor name="outputAnalysisPropertyOperator_"                          />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorCsmlgyLmnstyDstnc_"   />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorSystematicPolynomial_"/>
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorLog10_"               />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorLog10Second_"         />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorAntiLog10_"           />
+    <objectDestructor name="outputAnalysisWeightPropertyOperator_"                    />
+    <objectDestructor name="outputAnalysisPropertyUnoperator_"                        />
+    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                   />
+    <objectDestructor name="virialDensityContrastDefinition_"                         />
+    <objectDestructor name="nodePropertyExtractor_"                                   />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorIMF_"                 />
+    <objectDestructor name="initialMassFunctionData"                                  />
     !!]
     nullify(propertyOperatorsMassHalo_)
     nullify(propertyOperators_        )

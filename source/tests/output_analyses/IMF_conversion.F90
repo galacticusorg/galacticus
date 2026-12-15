@@ -32,20 +32,19 @@ program Test_Output_Analyses_IMF_Conversion
   :galacticus-class:`outputAnalysisDistributionOperatorRandomErrorIMF` distribution operator.
   !!}
   use, intrinsic :: ISO_C_Binding                             , only : c_size_t
-  use            :: Display                                   , only : displayVerbositySet                         , verbosityLevelStandard
+  use            :: Display                                   , only : displayVerbositySet                        , verbosityLevelStandard
   use            :: Events_Hooks                              , only : eventsHooksInitialize
   use            :: Functions_Global_Utilities                , only : Functions_Global_Set
   use            :: Input_Parameters                          , only : inputParameters
   use            :: ISO_Varying_String                        , only : var_str
-  use            :: Output_Analyses_Options                   , only : enumerationOutputAnalysisPropertyTypeType   , outputAnalysisPropertyTypeLinear         , outputAnalysisPropertyTypeLog10
-  use            :: Output_Analysis_Property_Operators        , only : outputAnalysisPropertyOperatorIMFConversion , imfConversionQuantityMass                , imfConversionQuantityStarFormationRate, imfConversionQuantitySpecificStarFormationRate
-  use            :: Output_Times                              , only : outputTimes                                 , outputTimesClass
-  use            :: Stellar_Astrophysics                      , only : stellarAstrophysics                         , stellarAstrophysicsClass
-  use            :: Stellar_Feedback                          , only : stellarFeedback                             , stellarFeedbackClass
-  use            :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunction                         , initialMassFunctionClass                 , initialMassFunctionSalpeter1955       , &
-       &                                                                initialMassFunctionChabrier2001
-  use            :: Supernovae_Type_Ia                        , only : supernovaeTypeIa                            , supernovaeTypeIaClass
-  use            :: Unit_Tests                                , only : Assert                                      , Unit_Tests_Begin_Group                   , Unit_Tests_End_Group                  , Unit_Tests_Finish
+  use            :: Output_Analyses_Options                   , only : enumerationOutputAnalysisPropertyTypeType  , outputAnalysisPropertyTypeLinear, outputAnalysisPropertyTypeLog10
+  use            :: Output_Analysis_Property_Operators        , only : outputAnalysisPropertyOperatorIMFConversion, imfConversionQuantityMass       , imfConversionQuantityStarFormationRate, imfConversionQuantitySpecificStarFormationRate
+  use            :: Output_Times                              , only : outputTimes                                , outputTimesClass
+  use            :: Stellar_Astrophysics                      , only : stellarAstrophysics                        , stellarAstrophysicsClass
+  use            :: Stellar_Feedback                          , only : stellarFeedback                            , stellarFeedbackClass
+  use            :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunction                        , initialMassFunctionClass        , initialMassFunctionSalpeter1955       , initialMassFunctionChabrier2001
+  use            :: Supernovae_Type_Ia                        , only : supernovaeTypeIa                           , supernovaeTypeIaClass
+  use            :: Unit_Tests                                , only : Assert                                     , Unit_Tests_Begin_Group          , Unit_Tests_End_Group                  , Unit_Tests_Finish
   implicit none
   type            (inputParameters                            )               :: parameters
   class           (outputTimesClass                           ), pointer      :: outputTimes_
@@ -55,14 +54,14 @@ program Test_Output_Analyses_IMF_Conversion
   class           (stellarAstrophysicsClass                   ), pointer      :: stellarAstrophysics_
   class           (stellarFeedbackClass                       ), pointer      :: stellarFeedback_
   class           (supernovaeTypeIaClass                      ), pointer      :: supernovaeTypeIa_
-  type            (outputAnalysisPropertyOperatorIMFConversion)               :: conversionMass          , conversionStarFormationRate, &
-       &                                                                         conversionSpecific      , conversionIdentity         , &
+  type            (outputAnalysisPropertyOperatorIMFConversion)               :: conversionMass             , conversionStarFormationRate, &
+       &                                                                         conversionSpecific         , conversionIdentity         , &
        &                                                                         conversionChabrier
   type            (enumerationOutputAnalysisPropertyTypeType  )               :: propertyType
-  double precision                                             , dimension(2) :: logRatioMass            , logRatioStarFormationRate  , &
-       &                                                                         logRatioSpecific        , logRatioIdentity           , &
-       &                                                                         spreadMass              , spreadIdentity             , &
-       &                                                                         logRatioChabrier        , spreadChabrier
+  double precision                                             , dimension(2) :: logRatioMass               , logRatioStarFormationRate  , &
+       &                                                                         logRatioSpecific           , logRatioIdentity           , &
+       &                                                                         spreadMass                 , spreadIdentity             , &
+       &                                                                         logRatioChabrier           , spreadChabrier
   integer         (c_size_t                                   )               :: i
 
   call displayVerbositySet  (verbosityLevelStandard)
@@ -86,7 +85,7 @@ program Test_Output_Analyses_IMF_Conversion
   ! It must be recognized as identical to the model IMF (built from parameters, with default values).
   allocate(initialMassFunctionChabrier)
   initialMassFunctionChabrier=initialMassFunctionChabrier2001(massLower=0.1d0,massTransition=1.0d0,massUpper=125.0d0,exponent=-2.3d0,massCharacteristic=0.08d0,sigma=0.69d0)
-  conversionChabrier         =outputAnalysisPropertyOperatorIMFConversion(imfConversionQuantityMass                     ,var_str('2MASS_Ks'),var_str('Galex_FUV'),initialMassFunctionModel,initialMassFunctionChabrier,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_,outputTimes_)
+  conversionChabrier         =outputAnalysisPropertyOperatorIMFConversion(imfConversionQuantityMass,var_str('2MASS_Ks'),var_str('Galex_FUV'),initialMassFunctionModel,initialMassFunctionChabrier,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_,outputTimes_)
   ! Find the conversions (in dex) at each output (z=0 and z=4), by applying each operator to log₁₀ of a property.
   do i=1,2
      propertyType=outputAnalysisPropertyTypeLog10
