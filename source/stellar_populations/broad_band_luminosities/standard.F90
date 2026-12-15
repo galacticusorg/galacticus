@@ -32,14 +32,18 @@
      !!{RST
      Structure for holding tables of simple stellar population luminosities.
      !!}
-     integer                                                       :: agesCount           , metallicitiesCount
-     integer         (c_size_t    )                                :: isTabulatedMaximum=0
-     logical                       , allocatable, dimension(:    ) :: isTabulated
-     integer                       , allocatable, dimension(:    ) :: filterIndex
-     double precision              , allocatable, dimension(:    ) :: redshift
-     double precision              , allocatable, dimension(:    ) :: age                 , metallicity
-     double precision              , allocatable, dimension(:,:,:) :: luminosity
-     type            (interpolator)                                :: interpolatorAge     , interpolatorMetallicity
+     integer                                                         :: agesCount           , metallicitiesCount     , &
+          &                                                             alphaToIronCount
+     integer         (c_size_t    )                                  :: isTabulatedMaximum=0
+     logical                       , allocatable, dimension(:      ) :: isTabulated
+     integer                       , allocatable, dimension(:      ) :: filterIndex
+     double precision              , allocatable, dimension(:      ) :: redshift
+     double precision              , allocatable, dimension(:      ) :: age                 , metallicity            , &
+          &                                                             alphaToIron
+     ! Luminosities are tabulated as luminosity(luminosityIndex,age,metallicity,alphaToIron).
+     double precision              , allocatable, dimension(:,:,:,:) :: luminosity
+     type            (interpolator)                                  :: interpolatorAge     , interpolatorMetallicity, &
+          &                                                             interpolatorAlphaToIron
   end type luminosityTable
 
   !![
@@ -85,14 +89,19 @@
   end interface stellarPopulationBroadBandLuminositiesStandard
 
   ! Module scope variables used in integrations.
-  double precision                                                      :: age_                                   , redshift_
+  double precision                                                      :: age_                                   , redshift_, &
+       &                                                                   alphaToIron_
   integer                                                               :: indexFilter_
   integer         (c_size_t                                  )          :: populationID_
   type            (abundances                                )          :: abundances_
   class           (stellarPopulationSpectraPostprocessorClass), pointer :: stellarPopulationSpectraPostprocessor__
   class           (stellarPopulationSpectraClass             ), pointer :: stellarPopulationSpectra__
   type            (interpolator                              ), pointer :: filterResponse_
-  !$omp threadprivate(age_,redshift_,abundances_,indexFilter_,populationID_,stellarPopulationSpectraPostprocessor__,stellarPopulationSpectra__,filterResponse_)
+  !$omp threadprivate(age_,redshift_,alphaToIron_,abundances_,indexFilter_,populationID_,stellarPopulationSpectraPostprocessor__,stellarPopulationSpectra__,filterResponse_)
+
+  ! Version of the format of files to which tabulated luminosities are stored. This must be incremented whenever the content or
+  ! layout of these tabulations changes, so that files written in an earlier format are not used. (Format 2 added the [α/Fe] axis.)
+  integer, parameter :: luminositiesFileFormat=2
 
 contains
 
@@ -176,9 +185,9 @@ contains
     return
   end function standardConstructorInternal
 
-  function standardLuminosities(self,luminosityIndex,filterIndex,stellarPopulationSpectraPostprocessor_,stellarPopulation_,abundancesStellar,age,redshift)
+  function standardLuminosities(self,luminosityIndex,filterIndex,stellarPopulationSpectraPostprocessor_,stellarPopulation_,abundancesStellar,age,redshift,alphaToIron)
     !!{RST
-    Returns the luminosity for a :math:`1 \mathrm{M}_\odot` simple ``stellarPopulation_`` of given ``abundances`` and ``age`` and observed through the filter specified by ``filterIndex``.
+    Returns the luminosity for a :math:`1 \mathrm{M}_\odot` simple ``stellarPopulation_`` of given ``abundances`` and ``age`` and observed through the filter specified by ``filterIndex``. If the spectra of the population have an :math:`[\alpha/\mathrm{Fe}]` axis, ``alphaToIron`` (in dex) is used if given, otherwise :math:`[\alpha/\mathrm{Fe}]` is found from ``abundancesStellar``.
     !!}
     use            :: Abundances_Structure, only : Abundances_Get_Metallicity, logMetallicityZero, metallicityTypeLogarithmicByMassSolar
     use            :: Error               , only : Error_Report
@@ -191,11 +200,14 @@ contains
     type            (abundances                                    )                                  , intent(in   ) :: abundancesStellar
     type            (stellarPopulationSpectraPostprocessorList     ), dimension( :                   ), intent(inout) :: stellarPopulationSpectraPostprocessor_
     class           (stellarPopulationClass                        )                                  , intent(inout) :: stellarPopulation_
+    double precision                                                                                  , intent(in   ), optional :: alphaToIron
     double precision                                                , dimension(size(luminosityIndex))                :: standardLuminosities
-    double precision                                                , dimension(0:1                  )                :: hAge                                  , hMetallicity
+    double precision                                                , dimension(0:1                  )                :: hAge                                  , hMetallicity   , &
+         &                                                                                                               hAlphaToIron
     integer         (c_size_t                                      )                                                  :: iAge                                  , iMetallicity   , &
          &                                                                                                               iLuminosityStart                      , iLuminosityEnd , &
-         &                                                                                                               populationID
+         &                                                                                                               populationID                          , iAlphaToIron
+    integer                                                                                                           :: jAlphaToIron
     double precision                                                                                                  :: metallicity
 
     ! Tabulate the luminosities.
@@ -212,6 +224,8 @@ contains
     else
        call self%luminosityTables(populationID)%interpolatorMetallicity%linearFactors(metallicity,iMetallicity,hMetallicity)
     end if
+    ! Get interpolation in [α/Fe].
+    call standardAlphaToIronFactors(self%luminosityTables(populationID),stellarPopulation_,abundancesStellar,alphaToIron,iAlphaToIron,hAlphaToIron)
     ! Do the interpolations.
     iLuminosityStart=0
     do while (iLuminosityStart < size(luminosityIndex))
@@ -239,11 +253,24 @@ contains
           else
              call self%luminosityTables(populationID)%interpolatorAge%linearFactors(age(iLuminosityStart),iAge,hAge)
           end if
-          standardLuminosities(iLuminosityStart:iLuminosityEnd)=                                                                                                 &
-               & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+0,iMetallicity+0)*hAge(0)*hMetallicity(0) &
-               & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+0,iMetallicity+1)*hAge(0)*hMetallicity(1) &
-               & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+1,iMetallicity+0)*hAge(1)*hMetallicity(0) &
-               & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+1,iMetallicity+1)*hAge(1)*hMetallicity(1)
+          if (self%luminosityTables(populationID)%alphaToIronCount == 1) then
+             ! No [α/Fe] axis.
+             standardLuminosities(iLuminosityStart:iLuminosityEnd)=                                                                                                   &
+                  & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+0,iMetallicity+0,1)*hAge(0)*hMetallicity(0) &
+                  & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+0,iMetallicity+1,1)*hAge(0)*hMetallicity(1) &
+                  & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+1,iMetallicity+0,1)*hAge(1)*hMetallicity(0) &
+                  & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+1,iMetallicity+1,1)*hAge(1)*hMetallicity(1)
+          else
+             standardLuminosities(iLuminosityStart:iLuminosityEnd)=0.0d0
+             do jAlphaToIron=0,1
+                standardLuminosities(iLuminosityStart:iLuminosityEnd)=                                                                                                                                         &
+                     & +standardLuminosities(iLuminosityStart:iLuminosityEnd)                                                                                                                                  &
+                     & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+0,iMetallicity+0,iAlphaToIron+jAlphaToIron)*hAge(0)*hMetallicity(0)*hAlphaToIron(jAlphaToIron) &
+                     & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+0,iMetallicity+1,iAlphaToIron+jAlphaToIron)*hAge(0)*hMetallicity(1)*hAlphaToIron(jAlphaToIron) &
+                     & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+1,iMetallicity+0,iAlphaToIron+jAlphaToIron)*hAge(1)*hMetallicity(0)*hAlphaToIron(jAlphaToIron) &
+                     & +self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosityStart:iLuminosityEnd),iAge+1,iMetallicity+1,iAlphaToIron+jAlphaToIron)*hAge(1)*hMetallicity(1)*hAlphaToIron(jAlphaToIron)
+             end do
+          end if
        end if
        iLuminosityStart=iLuminosityEnd
     end do
@@ -252,9 +279,9 @@ contains
     return
   end function standardLuminosities
 
-  subroutine standardLuminosityTracks(self,luminosityIndex,filterIndex,stellarPopulationSpectraPostprocessor_,stellarPopulation_,abundancesStellar,redshift,ages,luminosities)
+  subroutine standardLuminosityTracks(self,luminosityIndex,filterIndex,stellarPopulationSpectraPostprocessor_,stellarPopulation_,abundancesStellar,redshift,ages,luminosities,alphaToIron)
     !!{RST
-    Returns the luminosity for a :math:`1 \mathrm{M}_\odot` simple stellar population of given ``abundances`` drawn from the given ``stellarPopulation`` and observed through the filter specified by ``filterIndex``, for all available ages.
+    Returns the luminosity for a :math:`1 \mathrm{M}_\odot` simple stellar population of given ``abundances`` drawn from the given ``stellarPopulation`` and observed through the filter specified by ``filterIndex``, for all available ages. If the spectra of the population have an :math:`[\alpha/\mathrm{Fe}]` axis, ``alphaToIron`` (in dex) is used if given, otherwise :math:`[\alpha/\mathrm{Fe}]` is found from ``abundancesStellar``.
     !!}
     use            :: Abundances_Structure, only : Abundances_Get_Metallicity, logMetallicityZero, metallicityTypeLogarithmicByMassSolar
     use, intrinsic :: ISO_C_Binding       , only : c_size_t
@@ -267,9 +294,11 @@ contains
     type            (stellarPopulationSpectraPostprocessorList     ), intent(inout), dimension( :   )              :: stellarPopulationSpectraPostprocessor_
     class           (stellarPopulationClass                        ), intent(inout)                                :: stellarPopulation_
     type            (abundances                                    ), intent(in   )                                :: abundancesStellar
-    double precision                                                               , dimension(0:1  )              :: hMetallicity
+    double precision                                                , intent(in   ), optional                      :: alphaToIron
+    double precision                                                               , dimension(0:1  )              :: hMetallicity                          , hAlphaToIron
     integer         (c_size_t                                      )                                               :: iLuminosity                           , iMetallicity, &
-         &                                                                                                            jMetallicity                          , populationID
+         &                                                                                                            jMetallicity                          , populationID, &
+         &                                                                                                            iAlphaToIron                          , jAlphaToIron
     double precision                                                                                               :: metallicity
 
     ! Tabulate the luminosities.
@@ -286,6 +315,8 @@ contains
     else
        call self%luminosityTables(populationID)%interpolatorMetallicity%linearFactors(metallicity,iMetallicity,hMetallicity)
     end if
+    ! Get interpolation in [α/Fe].
+    call standardAlphaToIronFactors(self%luminosityTables(populationID),stellarPopulation_,abundancesStellar,alphaToIron,iAlphaToIron,hAlphaToIron)
     ! Allocate arrays for ages and luminosities.
     allocate(ages        (self%luminosityTables(populationID)%agesCount                      ))
     allocate(luminosities(self%luminosityTables(populationID)%agesCount,size(luminosityIndex)))
@@ -293,18 +324,75 @@ contains
     ages=self%luminosityTables(populationID)%age
     ! Do the interpolation.
     luminosities(:,:)=0.0d0
-    do iLuminosity=1,size(luminosityIndex)
-       do jMetallicity=0,1
-          luminosities                                          (:,                iLuminosity                             )= &
-               & +luminosities                                  (:,                iLuminosity                             )  &
-               & +self%luminosityTables(populationID)%luminosity(  luminosityIndex(iLuminosity),:,iMetallicity+jMetallicity)  &
-               & *hMetallicity                                  (                                              jMetallicity)
+    if (self%luminosityTables(populationID)%alphaToIronCount == 1) then
+       ! No [α/Fe] axis.
+       do iLuminosity=1,size(luminosityIndex)
+          do jMetallicity=0,1
+             luminosities                                          (:,                iLuminosity                               )= &
+                  & +luminosities                                  (:,                iLuminosity                               )  &
+                  & +self%luminosityTables(populationID)%luminosity(  luminosityIndex(iLuminosity),:,iMetallicity+jMetallicity,1)  &
+                  & *hMetallicity                                  (                                              jMetallicity  )
+          end do
        end do
-    end do
+    else
+       do iLuminosity=1,size(luminosityIndex)
+          do jAlphaToIron=0,1
+             do jMetallicity=0,1
+                luminosities                                          (:,                iLuminosity                                                       )= &
+                     & +luminosities                                  (:,                iLuminosity                                                       )  &
+                     & +self%luminosityTables(populationID)%luminosity(  luminosityIndex(iLuminosity),:,iMetallicity+jMetallicity,iAlphaToIron+jAlphaToIron)  &
+                     & *hMetallicity                                  (                                              jMetallicity                          )  &
+                     & *hAlphaToIron                                  (                                                           jAlphaToIron             )
+             end do
+          end do
+       end do
+    end if
     ! Prevent interpolation from returning negative fluxes.
     luminosities=max(luminosities,0.0d0)
     return
   end subroutine standardLuminosityTracks
+
+  subroutine standardAlphaToIronFactors(table,stellarPopulation_,abundancesStellar,alphaToIron,iAlphaToIron,hAlphaToIron)
+    !!{RST
+    Find the interpolating factors in :math:`[\alpha/\mathrm{Fe}]` for a luminosity ``table``. If ``alphaToIron`` is not given, it
+    is found from ``abundancesStellar`` by the spectra of ``stellarPopulation_``. Values beyond the tabulated range are clamped
+    to that range. For a table with no :math:`[\alpha/\mathrm{Fe}]` axis, the factors select its single entry.
+    !!}
+    use, intrinsic :: ISO_C_Binding             , only : c_size_t
+    use            :: Stellar_Populations       , only : stellarPopulationClass
+    use            :: Stellar_Population_Spectra, only : stellarPopulationSpectraClass
+    implicit none
+    type            (luminosityTable              ), intent(inout)               :: table
+    class           (stellarPopulationClass       ), intent(inout)               :: stellarPopulation_
+    type            (abundances                   ), intent(in   )               :: abundancesStellar
+    double precision                               , intent(in   ), optional     :: alphaToIron
+    integer         (c_size_t                     ), intent(  out)               :: iAlphaToIron
+    double precision                               , intent(  out), dimension(0:1) :: hAlphaToIron
+    class           (stellarPopulationSpectraClass), pointer                     :: stellarPopulationSpectra_
+    double precision                                                             :: alphaToIron_
+
+    if (table%alphaToIronCount == 1) then
+       iAlphaToIron=1
+       hAlphaToIron=[1.0d0,0.0d0]
+       return
+    end if
+    if (present(alphaToIron)) then
+       alphaToIron_=alphaToIron
+    else
+       stellarPopulationSpectra_ => stellarPopulation_       %spectra    (                 )
+       alphaToIron_              =  stellarPopulationSpectra_%alphaToIron(abundancesStellar)
+    end if
+    if      (alphaToIron_ <= table%alphaToIron(                     1)) then
+       iAlphaToIron=1
+       hAlphaToIron=[1.0d0,0.0d0]
+    else if (alphaToIron_ >= table%alphaToIron(table%alphaToIronCount)) then
+       iAlphaToIron=table%alphaToIronCount-1
+       hAlphaToIron=[0.0d0,1.0d0]
+    else
+       call table%interpolatorAlphaToIron%linearFactors(alphaToIron_,iAlphaToIron,hAlphaToIron)
+    end if
+    return
+  end subroutine standardAlphaToIronFactors
 
   subroutine standardTabulate(self,luminosityIndex,filterIndex,stellarPopulationSpectraPostprocessor_,stellarPopulation_,redshift)
     !!{RST
@@ -325,7 +413,7 @@ contains
     use            :: Numerical_Constants_Astronomical, only : metallicitySolar
     use            :: Numerical_Integration           , only : GSL_Integ_Gauss15           , integrator
     use            :: String_Handling                 , only : operator(//)                , stringXMLFormat
-    use            :: Table_Labels                    , only : extrapolationTypeExtrapolate
+    use            :: Table_Labels                    , only : extrapolationTypeExtrapolate, extrapolationTypeFix
     implicit none
     class           (stellarPopulationBroadBandLuminositiesStandard), intent(inout)                   :: self
     integer                                                         , intent(in   ), dimension(:    ) :: filterIndex                                   , luminosityIndex
@@ -333,7 +421,7 @@ contains
     type            (stellarPopulationSpectraPostprocessorList     ), intent(inout), dimension(:    ) :: stellarPopulationSpectraPostprocessor_
     class           (stellarPopulationClass                        ), intent(inout)                   :: stellarPopulation_
     type            (luminosityTable                               ), allocatable  , dimension(:    ) :: luminosityTablesTemporary
-    double precision                                                , allocatable  , dimension(:,:,:) :: luminosityTemporary
+    double precision                                                , allocatable  , dimension(:,:,:,:) :: luminosityTemporary
     logical                                                         , allocatable  , dimension(:    ) :: isTabulatedTemporary
     integer                                                         , allocatable  , dimension(:    ) :: filterIndexTemporary
     double precision                                                , allocatable  , dimension(:    ) :: redshiftTemporary
@@ -348,7 +436,7 @@ contains
     !$omp threadprivate(descriptor)
     integer         (c_size_t                                      )                                  :: iAge                                          , iLuminosity                          , &
          &                                                                                               iMetallicity                                  , jLuminosity                          , &
-         &                                                                                               populationID
+         &                                                                                               populationID                                  , iAlphaToIron
     integer                                                                                           :: loopCountMaximum                              , loopCount                            , &
          &                                                                                               errorStatus                                   , luminosityIndexMaximum
     logical                                                                                           :: computeTable                                  , calculateLuminosity                  , &
@@ -443,7 +531,7 @@ contains
           luminosityIndexMaximum                         =  maxval(luminosityIndex)
           stellarPopulationHashedDescriptorComputed      =  .false.
           stellarPopulationSpectraPostprocessorPrevious_ => null()
-          !$omp parallel private(iAge,iMetallicity,toleranceRelative,errorStatus,copyDone)
+          !$omp parallel private(iAge,iMetallicity,iAlphaToIron,toleranceRelative,errorStatus,copyDone)
           copyDone=.false.
           do iLuminosity=1,size(luminosityIndex)
              !$omp single
@@ -458,12 +546,12 @@ contains
                    allocate       (self%luminosityTables(populationID)%isTabulated(luminosityIndexMaximum                                                                                                     ))
                    allocate       (self%luminosityTables(populationID)%filterIndex(luminosityIndexMaximum                                                                                                     ))
                    allocate       (self%luminosityTables(populationID)%redshift   (luminosityIndexMaximum                                                                                                     ))
-                   allocate       (self%luminosityTables(populationID)%luminosity (luminosityIndexMaximum,self%luminosityTables(populationID)%agesCount,self%luminosityTables(populationID)%metallicitiesCount))
+                   allocate       (self%luminosityTables(populationID)%luminosity (luminosityIndexMaximum,self%luminosityTables(populationID)%agesCount,self%luminosityTables(populationID)%metallicitiesCount,self%luminosityTables(populationID)%alphaToIronCount))
                    self%luminosityTables(populationID)%isTabulated(1:size(isTabulatedTemporary)    )=isTabulatedTemporary
                    self%luminosityTables(populationID)%isTabulated(  size(isTabulatedTemporary)+1:luminosityIndexMaximum)=.false.
                    self%luminosityTables(populationID)%filterIndex(1:size(isTabulatedTemporary)    )=filterIndexTemporary
                    self%luminosityTables(populationID)%redshift   (1:size(isTabulatedTemporary)    )=redshiftTemporary
-                   self%luminosityTables(populationID)%luminosity (1:size(isTabulatedTemporary),:,:)=luminosityTemporary
+                   self%luminosityTables(populationID)%luminosity (1:size(isTabulatedTemporary),:,:,:)=luminosityTemporary
                    deallocate(isTabulatedTemporary)
                    deallocate(filterIndexTemporary)
                    deallocate(redshiftTemporary   )
@@ -483,9 +571,12 @@ contains
                 elsewhere
                    self%luminosityTables(populationID)%metallicity=logMetallicityZero
                 end where
-                allocate(self%luminosityTables(populationID)%luminosity(luminosityIndexMaximum,self%luminosityTables(populationID)%agesCount,self%luminosityTables(populationID)%metallicitiesCount))
+                call stellarPopulationSpectra_%tabulationAlphaToIron(self%luminosityTables(populationID)%alphaToIronCount,self%luminosityTables(populationID)%alphaToIron)
+                allocate(self%luminosityTables(populationID)%luminosity(luminosityIndexMaximum,self%luminosityTables(populationID)%agesCount,self%luminosityTables(populationID)%metallicitiesCount,self%luminosityTables(populationID)%alphaToIronCount))
                 self%luminosityTables(populationID)%interpolatorAge        =interpolator(self%luminosityTables(populationID)%age        ,extrapolationType=extrapolationTypeExtrapolate)
                 self%luminosityTables(populationID)%interpolatorMetallicity=interpolator(self%luminosityTables(populationID)%metallicity,extrapolationType=extrapolationTypeExtrapolate)
+                if (self%luminosityTables(populationID)%alphaToIronCount > 1)                                                                                                    &
+                     & self%luminosityTables(populationID)%interpolatorAlphaToIron=interpolator(self%luminosityTables(populationID)%alphaToIron,extrapolationType=extrapolationTypeFix)
                 computeTable=.true.
              end if
              !$omp end single
@@ -506,7 +597,9 @@ contains
                       stellarPopulationSpectraPostprocessorPrevious_ => stellarPopulationSpectraPostprocessor_(iLuminosity)%stellarPopulationSpectraPostprocessor_
                    end if
                    luminositiesFileName=self%storeDirectory                  // &
-                        &               "/stellarLuminosities::filter:"      // &
+                        &               "/stellarLuminosities::format:"      // &
+                        &               luminositiesFileFormat               // &
+                        &               "::filter:"                          // &
                         &               Filter_Name(filterIndex(iLuminosity))// &
                         &               "::postprocessor:"                   // &
                         &               postprocessorHashedDescriptor        // &
@@ -526,7 +619,7 @@ contains
                         luminositiesFile=hdf5File(luminositiesFileName,readOnly=.true.)
                         if (luminositiesFile%hasDataset(trim(datasetName))) then
                            ! Read the dataset.
-                           call luminositiesFile%readDatasetStatic(trim(datasetName),self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosity),:,:))
+                           call luminositiesFile%readDatasetStatic(trim(datasetName),self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosity),:,:,:))
                            ! We do not need to calculate this luminosity.
                            calculateLuminosity=.false.
                         end if
@@ -559,7 +652,8 @@ contains
                    indexFilter_    =filterIndex (iLuminosity)
                    redshift_       =redshift    (iLuminosity)
                    loopCountMaximum=+self%luminosityTables(populationID)%metallicitiesCount &
-                        &           *self%luminosityTables(populationID)%agesCount
+                        &           *self%luminosityTables(populationID)%agesCount          &
+                        &           *self%luminosityTables(populationID)%alphaToIronCount
                    loopCount       = 0
                    !$omp end single copyprivate(indexFilter_,redshift_,populationID_)
                    if (.not.copyDone) then
@@ -590,56 +684,60 @@ contains
                    do iAge=1,self%luminosityTables(populationID)%agesCount
                       age_=self%luminosityTables(populationID)%age(iAge)
                       do iMetallicity=1,self%luminosityTables(populationID)%metallicitiesCount
-                         ! Update the counter.
-                         !$omp atomic
-                         loopCount=loopCount+1
-                         call displayCounter(int(100.0d0*dble(loopCount)/dble(loopCountMaximum)),.false.,verbosityLevelWorking)
-                         call abundances_%metallicitySet(self%luminosityTables(populationID)%metallicity(iMetallicity) &
-                              &,metallicityType=metallicityTypeLogarithmicByMassSolar)
-                         toleranceRelative=self%integrationToleranceRelative
-                         errorStatus      =errorStatusFail
-                         do while (errorStatus /= errorStatusSuccess)
-                            call integrator_%toleranceSet(toleranceRelative=toleranceRelative)
-                            self%luminosityTables(populationID)%luminosity(                              &
-                                 &                                         luminosityIndex(iLuminosity), &
-                                 &                                         iAge                        , &
-                                 &                                         iMetallicity                  &
-                                 &                                        )                              &
-                                 & =integrator_%integrate(                           &
-                                 &                               wavelengthRange(1), &
-                                 &                               wavelengthRange(2), &
-                                 &                        status=errorStatus         &
-                                 &                       )
-                            if (errorStatus /= errorStatusSuccess) then
-                               if (self%integrationToleranceDegrade.and.toleranceRelative < 1.0d0) then
-                                  toleranceRelative=2.0d0*toleranceRelative
-                                  write (label,'(e9.3)') 2.0d0*self%integrationToleranceRelative
-                                  message=         displayMagenta()//"WARNING:"//displayReset()//" increasing relative tolerance for stellar population luminosities to"    //char(10)
-                                  message=message//trim(adjustl(label))//" and retrying integral"//{introspection:location}
-                                  call Warn(message)
-                               else if (self%integrationToleranceDegrade) then
-                                  message="integration of stellar populations failed"
-                                  call Error_Report(message//{introspection:location})
-                               else
-                                  write (label,'(e9.3)')       self%integrationToleranceRelative
-                                  message=         "integration of stellar populations failed"                                                  //char(10)
-                                  message=message//displayGreen()
-                                  message=message//"HELP: "
-                                  message=message//displayReset()
-                                  message=message//      "consider increasing the integrationtolerance parameter from the current value of "
-                                  message=message//trim(adjustl(label))
-                                  write (label,'(e9.3)') 2.0d0*self%integrationToleranceRelative
-                                  message=message//"      to "
-                                  message=message//trim(adjustl(label))
-                                  message=message//      " if you can accept this lower accuracy."                                               //char(10)//char(10)
-                                  message=message//"      To do this, set the highlited option in your parameter file:"                          //char(10)//char(10)
-                                  message=message//stringXMLFormat('<stellarPopulationBroadBandLuminosities value="standard">**B<integrationToleranceRelative value="'//trim(adjustl(label))//'"/>**C</stellarPopulationBroadBandLuminosities>',indentInitial=6)//char(10)//char(10)
-                                  message=message//"      Alternatively you can allow tolerances to be automatically degraded where"             //char(10)
-                                  message=message//"      needed to ensure convergence by setting the highlighted option in your parameter file:"//char(10)//char(10)
-                                  message=message//stringXMLFormat('<stellarPopulationBroadBandLuminosities value="standard">**B<integrationToleranceDegrade value="true"/>**C</stellarPopulationBroadBandLuminosities>',indentInitial=6)//char(10)
-                                 call Error_Report(message//{introspection:location})
+                         do iAlphaToIron=1,self%luminosityTables(populationID)%alphaToIronCount
+                            ! Update the counter.
+                            !$omp atomic
+                            loopCount=loopCount+1
+                            call displayCounter(int(100.0d0*dble(loopCount)/dble(loopCountMaximum)),.false.,verbosityLevelWorking)
+                            call abundances_%metallicitySet(self%luminosityTables(populationID)%metallicity(iMetallicity) &
+                                 &,metallicityType=metallicityTypeLogarithmicByMassSolar)
+                            alphaToIron_=self%luminosityTables(populationID)%alphaToIron(iAlphaToIron)
+                            toleranceRelative=self%integrationToleranceRelative
+                            errorStatus      =errorStatusFail
+                            do while (errorStatus /= errorStatusSuccess)
+                               call integrator_%toleranceSet(toleranceRelative=toleranceRelative)
+                               self%luminosityTables(populationID)%luminosity(                              &
+                                    &                                         luminosityIndex(iLuminosity), &
+                                    &                                         iAge                        , &
+                                    &                                         iMetallicity                , &
+                                    &                                         iAlphaToIron                  &
+                                    &                                        )                              &
+                                    & =integrator_%integrate(                           &
+                                    &                               wavelengthRange(1), &
+                                    &                               wavelengthRange(2), &
+                                    &                        status=errorStatus         &
+                                    &                       )
+                               if (errorStatus /= errorStatusSuccess) then
+                                  if (self%integrationToleranceDegrade.and.toleranceRelative < 1.0d0) then
+                                     toleranceRelative=2.0d0*toleranceRelative
+                                     write (label,'(e9.3)') 2.0d0*self%integrationToleranceRelative
+                                     message=         displayMagenta()//"WARNING:"//displayReset()//" increasing relative tolerance for stellar population luminosities to"    //char(10)
+                                     message=message//trim(adjustl(label))//" and retrying integral"//{introspection:location}
+                                     call Warn(message)
+                                  else if (self%integrationToleranceDegrade) then
+                                     message="integration of stellar populations failed"
+                                     call Error_Report(message//{introspection:location})
+                                  else
+                                     write (label,'(e9.3)')       self%integrationToleranceRelative
+                                     message=         "integration of stellar populations failed"                                                  //char(10)
+                                     message=message//displayGreen()
+                                     message=message//"HELP: "
+                                     message=message//displayReset()
+                                     message=message//      "consider increasing the integrationtolerance parameter from the current value of "
+                                     message=message//trim(adjustl(label))
+                                     write (label,'(e9.3)') 2.0d0*self%integrationToleranceRelative
+                                     message=message//"      to "
+                                     message=message//trim(adjustl(label))
+                                     message=message//      " if you can accept this lower accuracy."                                               //char(10)//char(10)
+                                     message=message//"      To do this, set the highlited option in your parameter file:"                          //char(10)//char(10)
+                                     message=message//stringXMLFormat('<stellarPopulationBroadBandLuminosities value="standard">**B<integrationToleranceRelative value="'//trim(adjustl(label))//'"/>**C</stellarPopulationBroadBandLuminosities>',indentInitial=6)//char(10)//char(10)
+                                     message=message//"      Alternatively you can allow tolerances to be automatically degraded where"             //char(10)
+                                     message=message//"      needed to ensure convergence by setting the highlighted option in your parameter file:"//char(10)//char(10)
+                                     message=message//stringXMLFormat('<stellarPopulationBroadBandLuminosities value="standard">**B<integrationToleranceDegrade value="true"/>**C</stellarPopulationBroadBandLuminosities>',indentInitial=6)//char(10)
+                                    call Error_Report(message//{introspection:location})
+                                  end if
                                end if
-                            end if
+                            end do
                          end do
                       end do
                    end do
@@ -658,8 +756,8 @@ contains
                    end if
                    normalization=integratorAB_%integrate(wavelengthRange(1),wavelengthRange(2))
                    ! Normalize the luminosity.
-                   self         %luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosity),:,:) &
-                        & =+self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosity),:,:) &
+                   self         %luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosity),:,:,:) &
+                        & =+self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosity),:,:,:) &
                         &  /normalization
                    ! Store the luminosities to file.
                    if (self%storeToFile) then
@@ -681,7 +779,7 @@ contains
                         if (.not.luminositiesFile%hasAttribute('parameters')) call luminositiesFile%writeAttribute(char(descriptorString),'parameters')
                         ! Write the dataset.
                         if (.not.luminositiesFile%hasDataset(trim(datasetName))) &
-                             & call luminositiesFile%writeDataset(self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosity),:,:),datasetName=trim(datasetName),comment="Tabulated luminosities at redshift z="//adjustl(trim(redshiftLabel)))
+                             & call luminositiesFile%writeDataset(self%luminosityTables(populationID)%luminosity(luminosityIndex(iLuminosity),:,:,:),datasetName=trim(datasetName),comment="Tabulated luminosities at redshift z="//adjustl(trim(redshiftLabel)))
                         !$ call hdf5Access%unset()
                       end block
                       call File_Unlock(lockFileDescriptor)
@@ -768,9 +866,9 @@ contains
       ! be 1 for a photon-counting detector such as a CCD, or proportional to the photon energy for a bolometer/calorimeter type
       ! detector).
       wavelengthRedshifted=wavelength/(1.0d0+redshift_)
-      integrandFilteredLuminosity=+filterResponse_                        %interpolate(wavelength                                                   ) &
-           &                      *stellarPopulationSpectra__             %luminosity (abundances_         ,age_,wavelengthRedshifted               ) &
-           &                      *stellarPopulationSpectraPostprocessor__%multiplier (wavelengthRedshifted,age_,abundances_%metallicity(),redshift_) &
+      integrandFilteredLuminosity=+filterResponse_                        %interpolate(wavelength                                                         ) &
+           &                      *stellarPopulationSpectra__             %luminosity (abundances_         ,age_,wavelengthRedshifted,alphaToIron=alphaToIron_) &
+           &                      *stellarPopulationSpectraPostprocessor__%multiplier (wavelengthRedshifted,age_,abundances_%metallicity(),redshift_            ) &
            &                      /                                                    wavelength
       return
     end function integrandFilteredLuminosity
