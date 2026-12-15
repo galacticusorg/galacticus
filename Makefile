@@ -346,6 +346,16 @@ FCFLAGS_NOOPT += -g
 F77FLAGS      += -g
 CFLAGS        += -g
 CPPFLAGS      += -g
+# Compress the debugging information (zlib), which is about 70% of the size of an executable. This roughly halves the
+# size of objects and executables, while backtraces, gdb, perf, and valgrind read the compressed sections
+# transparently. Not used on macOS, where the linker does not support compressed debugging sections.
+ifneq ($(UNAME_S),Darwin)
+FCFLAGS       += -gz=zlib
+FCFLAGS_NOOPT += -gz=zlib
+F77FLAGS      += -gz=zlib
+CFLAGS        += -gz=zlib
+CPPFLAGS      += -gz=zlib
+endif
 
 # Detect GProf compile.
 ifeq '$(PROFILER)' 'gprof'
