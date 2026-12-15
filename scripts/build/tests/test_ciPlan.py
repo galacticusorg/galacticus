@@ -466,6 +466,15 @@ def test_changed_test_of_another_build_brings_that_build(workflow):
     assert "Build-Executable-Linux" not in jobs_of(outputs)
 
 
+def test_built_unit_test_executable_is_not_a_test_file(tmp_path):
+    """A unit test executable built in the checkout is never read as a test file, as CI's checkout has none."""
+    (tmp_path / "testSuite").mkdir()
+    (tmp_path / "testSuite" / "test-foo.py").write_text("parameters/foo.xml")
+    (tmp_path / "tests.foo.exe").write_bytes(b"\0parameters/bar.xml\0")
+    assert ciPlan.entry_path("test-foo.py"  , tmp_path) == "testSuite/test-foo.py"
+    assert ciPlan.entry_path("tests.foo.exe", tmp_path) is None
+
+
 def test_unidentifiable_test_suite_change_runs_every_model_test(workflow):
     outputs = pull_request(workflow, ["testSuite/aFileWhichNoTestMentions.dat"])
     assert set(ciPlan.PR_GROUPS["model"]) <= set(jobs_of(outputs))

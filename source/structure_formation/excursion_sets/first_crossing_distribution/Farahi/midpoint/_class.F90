@@ -695,7 +695,7 @@ contains
           else
              if (varianceProgenitor > self%varianceMaximumRate*(1.0d0+varianceTolerance)) reasonRemake=reasonRemake//' progenitor variance exceeds previous maximum; '
              if (time               < self%timeMinimumRate                              ) reasonRemake=reasonRemake//' time exceeds previous minimum; '
-             if (time               > self%timeMaximumRate                              ) reasonRemake=reasonRemake//' time exceeds previous minimum; '
+             if (time               > self%timeMaximumRate                              ) reasonRemake=reasonRemake//' time exceeds previous maximum; '
              if (                     self%retabulateRateNonCrossing                    ) reasonRemake=reasonRemake//' non-crossing rates need to be retabulated;'
           end if
           ! Construct or expand the range of times to tabulate.

@@ -17,8 +17,11 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
-An implementation of the CGM outflow reincorporation class in which implements the model of :cite:t:`henriques_simulations_2013`.
+An implementation of the CGM outflow reincorporation class which implements the reincorporation model of eq. 6 of
+:cite:t:`henriques_simulations_2013`.
 !!}
 
   use :: Cosmology_Functions    , only : cosmologyFunctions , cosmologyFunctionsClass
@@ -27,18 +30,26 @@ An implementation of the CGM outflow reincorporation class in which implements t
   !![
   <circumgalacticMediumOutflowReincorporation name="circumgalacticMediumOutflowReincorporationHenriques2013" docformat="rst">
    <description>
-   An implementation of the CGM outflow reincorporation class which implements the model of
-   :cite:t:`henriques_simulations_2013`. Specifically, outflowed gas is returned at a rate:
+   An implementation of the CGM outflow reincorporation class which implements the reincorporation model of eq. 6 of
+   :cite:t:`henriques_simulations_2013`. (Their adopted model, eq. 7, in which the reincorporation time scales inversely with
+   halo mass, is not implemented here.) Specifically, outflowed gas is returned at a rate:
 
    .. math::
 
-      \dot{M}_\mathrm{return} = \gamma (1+z)^{-\delta_1} \left({V_\mathrm{vir}\over 200\hbox{km/s}}\right)^{\delta_2} {M_\mathrm{outflowed} \over \tau_\mathrm{dyn}}
+      \dot{M}_\mathrm{return} = \gamma (1+z)^{-\delta_1} \left({V_\mathrm{vir}\over 200\hbox{km/s}}\right)^{\delta_2} {M_\mathrm{outflowed} \over \tau_\mathrm{dyn}},
+
+   where :math:`\gamma=`\ ``[gamma]``, :math:`\delta_1=`\ ``[delta1]``, :math:`\delta_2=`\ ``[delta2]``, :math:`V_\mathrm{vir}` is
+   the virial velocity of the halo, and :math:`\tau_\mathrm{dyn}=r_\mathrm{vir}/V_\mathrm{vir}` is the dynamical time of the halo
+   (both from the :galacticus-class:`darkMatterHaloScaleClass`, and so dependent on the adopted virial density contrast). These
+   choices differ from those of :cite:t:`henriques_simulations_2013`, who use :math:`\tau_\mathrm{dyn}=0.1/H(z)` (equal to
+   :math:`r_\mathrm{vir}/V_\mathrm{vir}` only for a density contrast of 200 relative to the critical density) and do not state a
+   velocity normalization for eq. 6. Any such differences are absorbed into :math:`\gamma`.
    </description>
   </circumgalacticMediumOutflowReincorporation>
   !!]
   type, extends(circumgalacticMediumOutflowReincorporationClass) :: circumgalacticMediumOutflowReincorporationHenriques2013
      !!{RST
-     An implementation of the CGM outflow reincorporation class which implements the model of
+     An implementation of the CGM outflow reincorporation class which implements the reincorporation model of eq. 6 of
      :cite:t:`henriques_simulations_2013`.
      !!}
      private
@@ -81,7 +92,9 @@ contains
       <name>gamma</name>
       <defaultValue>5.0d0</defaultValue>
       <description>
-      The dimensionless parameter :math:`\gamma` which multiplier the rate at which reheated mass is returned to the hot phase.
+      The dimensionless parameter :math:`\gamma` which multiplies the rate at which reheated mass is returned to the hot phase.
+      This is a free parameter: :cite:t:`henriques_simulations_2013` give no value for it for their eq. 6, and the default is
+      not taken from their work.
       </description>
       <source>parameters</source>
     </inputParameter>

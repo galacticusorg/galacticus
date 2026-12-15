@@ -31,15 +31,19 @@ program Test_HII_Region_Absorption
   spoiling the sharpness of that window. Then, using a synthetic tabulation of the transmission written by this test, that
   longward of the Lyman limit it applies the escape fraction plus the transmitted fraction of the remaining light, with the
   transmission averaged over HII regions weighted by their incident light, and interpolated in age, metallicity, and
-  wavelength.
+  wavelength; and that, when coupled to birth clouds, the transmitted fraction of populations younger than the lifetime of
+  birth clouds is multiplied by :math:`\exp[\tau_\mathrm{HII}(\mathrm{V}) k(\lambda)/k(\mathrm{V})]`, and that it reports
+  its treatment of dust within HII regions correctly.
   !!}
   use :: Display                               , only : displayVerbositySet                      , verbosityLevelStandard
+  use :: Dust_Attenuation_Descriptors          , only : enumerationHiiRegionDustCouplingType     , hiiRegionDustCouplingNone                                , hiiRegionDustCouplingUncoupled             , hiiRegionDustCouplingCoupled
+  use :: Dust_Extinction_Curves                , only : dustExtinctionCurvePowerLaw              , wavelengthVBand
   use :: HII_Region_Density_Distributions      , only : hiiRegionDensityDistributionDeltaFunction
   use :: HII_Region_Escape_Fraction            , only : hiiRegionEscapeFractionFixed
   use :: HII_Region_Luminosity_Functions       , only : hiiRegionLuminosityFunctionPowerLaw
   use :: HII_Region_Mass_Functions             , only : hiiRegionMassFunctionRosolowsky2021
   use :: IO_HDF5                               , only : hdf5File                                 , hdf5Dataset                                              , hdf5Group
-  use :: ISO_Varying_String                    , only : var_str
+  use :: ISO_Varying_String                    , only : var_str                                  , varying_string                                           , char
   use :: Numerical_Constants_Astronomical      , only : metallicitySolar
   use :: Numerical_Constants_Atomic            , only : lymanSeriesLimitWavelengthHydrogen_atomic
   use :: Stellar_Population_Spectra_Postprocess, only : postprocessorList                        , stellarPopulationSpectraPostprocessorHIIRegionAbsorption, stellarPopulationSpectraPostprocessorRecent, stellarPopulationSpectraPostprocessorSequence
@@ -64,12 +68,19 @@ program Test_HII_Region_Absorption
   double precision                                                          , parameter :: deltaMass               =10.0d0
   double precision                                          , dimension(2)  , parameter :: ages                    =[1.0d-3,1.0d-2], metallicities=[0.1d0,1.0d0], &
        &                                                                                   masses                  =[1.0d4 ,1.0d5 ], densities    =[1.0d1,1.0d2], &
-       &                                                                                   wavelengths             =[1.0d3 ,5.0d3 ]
+       &                                                                                   wavelengths             =[1.0d3 ,6.0d3 ]
   ! Dependence of the transmission on the HII region mass and density. Regions of the first density are absent from the
   ! population (the density distribution is a delta function at the second density), so should receive no weight.
   double precision                                          , dimension(2,2), parameter :: factorRegion            =reshape([0.0d0,0.0d0,0.5d0,1.0d0],[2,2])
   double precision                                          , dimension(2,2,2,2,2)      :: transmission
-  type            (stellarPopulationSpectraPostprocessorHIIRegionAbsorption), pointer   :: absorptionTabulated_
+  type            (stellarPopulationSpectraPostprocessorHIIRegionAbsorption), pointer   :: absorptionTabulated_           , absorptionCoupled_
+  type            (dustExtinctionCurvePowerLaw                             ), pointer   :: dustExtinctionCurve_
+  ! Lifetime of birth clouds (shorter than the age limit of the escape fraction, so that the coupling can be seen to switch off
+  ! at this age).
+  double precision                                                          , parameter :: timescaleBirthCloud     =3.0d-3, ageEmbedded=2.0d-3
+  type            (enumerationHiiRegionDustCouplingType                    )            :: coupling
+  type            (varying_string                                          )            :: descriptorExtinctionCurve
+  double precision                                                                      :: timescale                      , depthOpticalV
   double precision                                          , dimension(2)              :: fractionMass
   double precision                                                                      :: factorRegionMean               , factorLinear
   integer                                                                               :: i                              , j            , &
@@ -169,14 +180,57 @@ program Test_HII_Region_Absorption
   factorRegionMean=sum(fractionMass*masses*factorRegion(:,2))/sum(fractionMass*masses)
   factorLinear    =transmissionLinear(5.0d-3,0.5d0,3.0d3)
   call Assert("is metallicity dependent"                                     ,absorptionTabulated_%isMetallicityDependent(),.true.)
-  call Assert("the escape fraction plus the transmitted fraction of the rest",absorptionTabulated_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0),escapeFraction+(1.0d0-escapeFraction)*factorLinear*factorRegionMean                          ,relTol=1.0d-9)
-  call Assert("the transmission at the longest wavelength is used beyond it" ,absorptionTabulated_%multiplier(2.0d4,5.0d-3,0.5d0*metallicitySolar,0.0d0),escapeFraction+(1.0d0-escapeFraction)*transmissionLinear(5.0d-3,0.5d0,5.0d3)*factorRegionMean,relTol=1.0d-9)
+  call Assert("the escape fraction plus the transmitted fraction of the rest",absorptionTabulated_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0),escapeFraction+(1.0d0-escapeFraction)*factorLinear*factorRegionMean                          ,relTol=1.0d-09)
+  call Assert("the transmission at the longest wavelength is used beyond it" ,absorptionTabulated_%multiplier(2.0d4,5.0d-3,0.5d0*metallicitySolar,0.0d0),escapeFraction+(1.0d0-escapeFraction)*transmissionLinear(5.0d-3,0.5d0,6.0d3)*factorRegionMean,relTol=1.0d-09)
   call Assert("ionizing light is reduced to the escape fraction"             ,absorptionTabulated_%multiplier(5.0d2,5.0d-3,0.5d0*metallicitySolar,0.0d0),escapeFraction                                                                               ,relTol=1.0d-12)
   call Assert("all light from an old population escapes"                     ,absorptionTabulated_%multiplier(3.0d3,2.0d-2,0.5d0*metallicitySolar,0.0d0),1.0d0                                                                                        ,relTol=1.0d-12)
+  coupling=absorption_         %hiiRegionDustCoupling(timescale,descriptorExtinctionCurve)
+  call Assert("with no tabulation, no dust within HII regions is reported"   ,coupling == hiiRegionDustCouplingNone     ,.true.)
+  coupling=absorptionTabulated_%hiiRegionDustCoupling(timescale,descriptorExtinctionCurve)
+  call Assert("without coupling, dust within HII regions is uncoupled"       ,coupling == hiiRegionDustCouplingUncoupled,.true.)
+  call Unit_Tests_End_Group()
+
+  call Unit_Tests_Begin_Group("Coupled to birth clouds")
+  ! A power-law extinction curve normalized in the V-band, so that its value is known analytically.
+  allocate(dustExtinctionCurve_)
+  allocate(absorptionCoupled_  )
+  !![
+  <referenceConstruct object="dustExtinctionCurve_" constructor="dustExtinctionCurvePowerLaw(0.7d0,wavelengthVBand)"/>
+  <referenceConstruct object="absorptionCoupled_"   constructor="stellarPopulationSpectraPostprocessorHIIRegionAbsorption(var_str(fileNameTable),var_str('none'),hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_,timescaleBirthCloud,dustExtinctionCurve_)"/>
+  !!]
+  ! The V-band optical depth of the HII regions follows from the transmission in the V-band, which is exactly linear in
+  ! wavelength between the tabulated wavelengths.
+  depthOpticalV=-log(transmissionLinear(ageEmbedded,0.5d0,wavelengthVBand)*factorRegionMean)
+  factorLinear =     transmissionLinear(ageEmbedded,0.5d0,3.0d3          )
+  call Assert(                                                                                                                          &
+       &      "the transmitted fraction of embedded populations is multiplied by exp[tau_HII(V) k(lambda)/k(V)]"                      , &
+       &      absorptionCoupled_%multiplier(3.0d3,ageEmbedded,0.5d0*metallicitySolar,0.0d0)                                           , &
+       &      escapeFraction+(1.0d0-escapeFraction)*factorLinear*factorRegionMean*exp(depthOpticalV*(3.0d3/wavelengthVBand)**(-0.7d0)), &
+       &      relTol=1.0d-9                                                                                                             &
+       &     )
+  call Assert(                                                                                                                          &
+       &      "in the V-band the transmission through the HII regions is exactly cancelled"                                           , &
+       &      absorptionCoupled_%multiplier(wavelengthVBand,ageEmbedded,0.5d0*metallicitySolar,0.0d0)                                 , &
+       &      1.0d0                                                                                                                   , &
+       &      relTol=1.0d-9                                                                                                             &
+       &     )
+  call Assert(                                                                                                                          &
+       &      "populations older than the lifetime of birth clouds are not coupled"                                                   , &
+       &      absorptionCoupled_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0)                                                , &
+       &      absorptionTabulated_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0)                                              , &
+       &      relTol=1.0d-12                                                                                                            &
+       &     )
+  call Assert("ionizing light is reduced to the escape fraction"             ,absorptionCoupled_%multiplier(5.0d2,ageEmbedded,0.5d0*metallicitySolar,0.0d0),escapeFraction,relTol=1.0d-12)
+  coupling=absorptionCoupled_%hiiRegionDustCoupling(timescale,descriptorExtinctionCurve)
+  call Assert("coupling is reported"                                         ,coupling == hiiRegionDustCouplingCoupled                                      ,.true.                                       )
+  call Assert("the lifetime of birth clouds is reported"                     ,timescale                                                                     ,timescaleBirthCloud,relTol=1.0d-12           )
+  call Assert("the extinction curve is reported"                             ,char(descriptorExtinctionCurve)                                               ,char(dustExtinctionCurve_%hashedDescriptor()))
   call Unit_Tests_End_Group()
 
   call Unit_Tests_End_Group()
   !![
+  <objectDestructor name="absorptionCoupled_"           />
+  <objectDestructor name="dustExtinctionCurve_"         />
   <objectDestructor name="absorptionTabulated_"         />
   <objectDestructor name="sequence_"                    />
   <objectDestructor name="recent_"                      />

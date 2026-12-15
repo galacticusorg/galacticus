@@ -4241,6 +4241,7 @@
           <xs:enumeration value="localGroupSDSS"/>
           <xs:enumeration value="mangle"/>
           <xs:enumeration value="martin2010ALFALFA"/>
+          <xs:enumeration value="moffett2016GAMAII"/>
           <xs:enumeration value="monteroDorta2009SDSS"/>
           <xs:enumeration value="moustakas2013PRIMUS"/>
           <xs:enumeration value="muzzin2013ULTRAVISTA"/>

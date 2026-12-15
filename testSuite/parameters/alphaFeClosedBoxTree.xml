@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Isolated galaxy for the [O/Fe]-[Fe/H] closed-box test: a disk of 10^10 Msun of primordial gas at t=0.5 Gyr, with no further accretion. -->
+<!-- 10-December-2026                                                                                                                        -->
+<tree>
+  <node>
+    <index>1</index>
+    <parent>2</parent>
+    <firstChild>-1</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>0.5</time>
+      <mass>1.0e12</mass>
+    </basic>
+    <spin>
+      <angularMomentum>1.635e12</angularMomentum>
+    </spin>
+    <disk>
+      <massStellar>0.0</massStellar>
+      <massGas>1.0e10</massGas>
+      <radius>8.0e-3</radius>
+      <velocity>200.0</velocity>
+      <angularMomentum>1.6e9</angularMomentum>
+    </disk>
+  </node>
+  <node>
+    <index>2</index>
+    <parent>-1</parent>
+    <firstChild>1</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>13.8</time>
+      <mass>1.0e12</mass>
+    </basic>
+    <spin>
+      <angularMomentum>1.635e12</angularMomentum>
+    </spin>
+ </node>
+</tree>

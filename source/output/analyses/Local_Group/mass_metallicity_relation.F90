@@ -191,8 +191,10 @@ contains
     !!}
     use :: Atomic_Data                             , only : Atomic_Number
     use :: Abundances_Structure                    , only : Abundances_Index_From_Name
+    use :: Display                                 , only : displayGreen                                           , displayReset
+    use :: Error                                   , only : Error_Report
     use :: Galactic_Filters                        , only : filterList                                             , galacticFilterAll                      , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                    , &
-          &                                                 galacticFilterSurveyGeometry                           , enumerationPositionTypeType
+          &                                                 galacticFilterSurveyGeometry                           , galacticFilterHighPass                 , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
     use :: Interface_Local_Group_DB                , only : comparisonEquals                                       , comparisonLessThan                     , localGroupDB                          , setOperatorIntersection                        , &
          &                                                  setOperatorRelativeComplement                          , setOperatorUnion                       , attributeUncertainty                  , attributeLimitUpper                            , &
@@ -211,6 +213,7 @@ contains
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
     use :: Statistics_Censored_Normal              , only : Censored_Normal_Mean
+    use :: String_Handling                         , only : stringXMLFormat
     implicit none
     type            (outputAnalysisLocalGroupMassMetallicityRelation        )                                :: self
     integer                                                                  , intent(in   )                 :: covarianceBinomialBinsPerDecade
@@ -234,6 +237,7 @@ contains
     type            (galacticFilterHaloNotIsolated                          )               , pointer        :: galacticFilterHaloNotIsolated_
     type            (galacticFilterHostMassRange                            )               , pointer        :: galacticFilterHostMassRange_
     type            (galacticFilterSurveyGeometry                           )               , pointer        :: galacticFilterSurveyGeometry_
+    type            (galacticFilterHighPass                                 )               , pointer        :: galacticFilterHighPass_
     type            (galacticFilterAll                                      )               , pointer        :: galacticFilter_
     type            (filterList                                             )               , pointer        :: filters_
     type            (propertyOperatorList                                   )               , pointer        :: operators_                                                  , weightPropertyOperators_
@@ -255,12 +259,14 @@ contains
          &                                                                                                      metallicityErrorPolynomialZeroPoint             =+0.0d+0
     integer         (c_size_t                                               ), parameter                     :: binCount                                        = 7_c_size_t, bufferCountMinimum                                   = 5_c_size_t
     double precision                                                         , parameter                     :: massMinimum                                     =+1.0d+3    , massMaximum                                          = 1.00d9    , &
-         &                                                                                                      radiusOuter                                     =+3.0d-1    , metallicityUncertaintyDefault                        = 0.25d0
+         &                                                                                                      radiusOuter                                     =+3.0d-1    , metallicityUncertaintyDefault                        = 0.25d0    , &
+         &                                                                                                      metallicityMinimum                              =tiny(0.0d0)
     logical                                                                  , parameter                     :: likelihoodNormalize                             =.false.
     integer         (c_size_t                                               )                                :: i                                                           , j                                                                , &
          &                                                                                                      bufferCount                                                 , binCountNonZero
     type            (localGroupDB                                           )                                :: localGroupDB_
     double precision                                                                                         :: massesWidthBin
+    integer                                                                                                  :: indexIron
     type            (outputAnalysisTargetDataStandard                       )                                :: outputAnalysisTargetData_
     !![
     <constructorAssign variables="*outputTimes_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, metallicitySystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType"/>
@@ -359,10 +365,20 @@ contains
     !![
     <referenceConstruct object="nodePropertyExtractor_"           constructor="nodePropertyExtractorMassStellarFromLuminosity(massToLightRatio=1.0d0,magnitudeAbsoluteSolar=magnitudeAbsoluteSolarV,nodePropertyExtractor_=nodePropertyExtractorLuminosity_)"/>
     !!]
+    ! Find the index for the iron abundance.
+    indexIron=Abundances_Index_From_Name('Fe')
+    if (indexIron < 0)                                                                                                                    &
+         & call Error_Report(                                                                                                             &
+         &                   'iron abundance is required for this analysis'                                        //char(10)//           &
+         &                   displayGreen()//'HELP:'//displayReset()//' you can track iron abundance by including:'//char(10)//char(10)// &
+         &                   stringXMLFormat('<elementsToTrack value="Fe"/>',indentInitial=6)                      //char(10)//char(10)// &
+         &                   ' in your parameter file'                                                                                 // &
+         &                   {introspection:location}                                                                                     &
+         &                  )
     ! Create a stellar metallicity weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                   constructor="nodePropertyExtractorMetallicityStellar            (Abundances_Index_From_Name('Fe')                                                   )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                   constructor="nodePropertyExtractorMetallicityStellar            (indexIron                                                                          )"/>
     !!]
     ! Build a metallicity weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
@@ -455,12 +471,27 @@ contains
      </constructor>
     </referenceConstruct>
     !!]
-    allocate(filters_          )
-    allocate(filters_%next     )
-    allocate(filters_%next%next)
-    filters_          %filter_ => galacticFilterHaloNotIsolated_ 
-    filters_%next     %filter_ => galacticFilterHostMassRange_
-    filters_%next%next%filter_ => galacticFilterSurveyGeometry_
+    ! Build a filter which excludes galaxies with no stellar iron. Their [Fe/H] is undefined: the solar-relative metallicity
+    ! operator would give -huge(), whose contribution to the mean and its covariance overflows.
+    allocate(galacticFilterHighPass_       )
+    !![
+    <referenceConstruct object="galacticFilterHighPass_"     >
+     <constructor>
+      galacticFilterHighPass     (                                                               &amp;
+        &amp;                     threshold             =metallicityMinimum                    , &amp;
+        &amp;                     nodePropertyExtractor_=outputAnalysisWeightPropertyExtractor_  &amp;
+        &amp;                    )
+     </constructor>
+    </referenceConstruct>
+    !!]
+    allocate(filters_               )
+    allocate(filters_%next          )
+    allocate(filters_%next%next     )
+    allocate(filters_%next%next%next)
+    filters_               %filter_ => galacticFilterHaloNotIsolated_ 
+    filters_%next          %filter_ => galacticFilterHostMassRange_
+    filters_%next%next     %filter_ => galacticFilterSurveyGeometry_
+    filters_%next%next%next%filter_ => galacticFilterHighPass_
     allocate(galacticFilter_)
     !![
     <referenceConstruct object="galacticFilter_" constructor="galacticFilterAll(filters_)"/>
@@ -548,6 +579,7 @@ contains
     <objectDestructor name="outputAnalysisDistributionOperator_"                      />
     <objectDestructor name="galacticFilterHaloNotIsolated_"                           />
     <objectDestructor name="galacticFilterHostMassRange_"                             />
+    <objectDestructor name="galacticFilterHighPass_"                                  />
     <objectDestructor name="galacticFilterSurveyGeometry_"                            />
     <objectDestructor name="galacticFilter_"                                          />
     <objectDestructor name="surveyGeometry_"                                          />
