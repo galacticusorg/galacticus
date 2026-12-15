@@ -349,7 +349,9 @@ contains
     selfCopy => self
     ! Open the mass function file.
     !$ call hdf5Access%set()
-    massFunctionFile=hdf5File(self%massFunctionFileName,overWrite=.true.)
+    ! Open the file without truncating it, so that any observed data it contains can be read, and allow objects in it to be
+    ! overwritten.
+    massFunctionFile=hdf5File(self%massFunctionFileName,overWrite=.false.,objectsOverwritable=.true.)
     ! Read the observed mass function if available.
     self%completenessErrorObserved=0.0d0
     if (massFunctionFile%hasDataset  ("massFunctionObserved")) call massFunctionFile%readDataset  ("massFunctionObserved",     massFunctionObserved     )
