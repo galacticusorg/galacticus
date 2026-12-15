@@ -246,32 +246,32 @@ contains
     interpolation in :math:`[\alpha/\mathrm{Fe}]` is exact.
     !!}
     implicit none
-    double precision                                                , dimension(3), parameter :: alphaToIronTable        =[0.0d0,0.2d0,0.4d0]
-    double precision                                                , dimension(3), parameter :: agesTable               =[1.0d-3,1.0d0,1.4d1]
-    double precision                                                , dimension(2), parameter :: metallicitiesTable      =[-1.0d0,0.0d0]
+    double precision                                                , dimension( 3  ), parameter   :: alphaToIronTable    =[0.0d0,0.2d0,0.4d0]
+    double precision                                                , dimension( 3  ), parameter   :: agesTable           =[1.0d-3,1.0d0,1.4d1]
+    double precision                                                , dimension( 2  ), parameter   :: metallicitiesTable  =[-1.0d0,0.0d0]
     ! Reference mass abundances (O, Ne, Fe) defining [α/Fe]=0 in the synthetic file.
-    double precision                                                , dimension(3), parameter :: referenceAbundances     =[5.0d-3,1.0d-3,1.2d-3]
-    double precision                                                , dimension(1)            :: luminosityAlpha         , luminosityReference    , &
-         &                                                                                       ageAlpha                , redshiftAlpha
-    double precision                                                , allocatable , dimension(:  ) :: alphaToIronTabulated, agesTracks
-    double precision                                                , allocatable , dimension(:,:) :: tracksAlpha         , tracksReference
-    integer                                                         , dimension(1)            :: luminosityIndexAlpha    , filterIndexAlpha
-    double precision                                                , dimension(19)           :: wavelengthsTable
-    type            (stellarPopulationSpectraFile                  )                          :: spectraFormat1          , spectraFormat2
+    double precision                                                , dimension( 3  ), parameter   :: referenceAbundances =[5.0d-3,1.0d-3,1.2d-3]
+    double precision                                                , dimension( 1  )              :: luminosityAlpha                            , luminosityReference  , &
+         &                                                                                            ageAlpha                                   , redshiftAlpha
+    double precision                                                , dimension(:   ), allocatable :: alphaToIronTabulated                       , agesTracks
+    double precision                                                , dimension(: ,:), allocatable :: tracksAlpha                                , tracksReference
+    integer                                                         , dimension( 1  )              :: luminosityIndexAlpha                       , filterIndexAlpha
+    double precision                                                , dimension(19  )              :: wavelengthsTable
+    type            (stellarPopulationSpectraFile                  )                               :: spectraFormat1                             , spectraFormat2
     ! The stellar population is saved so that it is not finalized on return: its destructor would deallocate the (non-pointer)
     ! spectra object which it references.
-    type            (stellarPopulationStandard                     ), save                    :: stellarPopulationAlpha_
-    type            (stellarPopulationBroadBandLuminositiesStandard)                          :: broadBandAlpha_         , broadBandAlphaStored_
-    type            (inputParameters                               )                          :: parametersAbundances
-    type            (abundances                                    )                          :: abundancesSolar         , abundancesEnhanced     , &
-         &                                                                                       abundancesDepleted
-    type            (varying_string                                )                          :: fileNameFormat1         , fileNameFormat2        , &
-         &                                                                                       pathStoreAlpha
-    integer                                                                                   :: alphaToIronCount        , i
-    integer         (kind_int8                                     )                          :: countEvaluation0        , countBelowRange0       , &
-         &                                                                                       countAboveRange0        , countEvaluation1       , &
-         &                                                                                       countBelowRange1        , countAboveRange1
-    double precision                                                                          :: base                    , wavelength
+    type            (stellarPopulationStandard                     ), save                         :: stellarPopulationAlpha_
+    type            (stellarPopulationBroadBandLuminositiesStandard)                               :: broadBandAlpha_                            , broadBandAlphaStored_
+    type            (inputParameters                               )                               :: parametersAbundances
+    type            (abundances                                    )                               :: abundancesSolar                            , abundancesEnhanced   , &
+         &                                                                                            abundancesDepleted
+    type            (varying_string                                )                               :: fileNameFormat1                            , fileNameFormat2      , &
+         &                                                                                            pathStoreAlpha
+    integer                                                                                        :: alphaToIronCount                           , i
+    integer         (kind_int8                                     )                               :: countEvaluation0                           , countBelowRange0     , &
+         &                                                                                            countAboveRange0                           , countEvaluation1     , &
+         &                                                                                            countBelowRange1                           , countAboveRange1
+    double precision                                                                               :: base                                       , wavelength
 
     call Unit_Tests_Begin_Group("[α/Fe] interpolation")
     ! Track C, N, O, and Fe, so that [α/Fe] can be found from abundances.
@@ -293,37 +293,37 @@ contains
     ! Spectra.
     call Unit_Tests_Begin_Group("spectra")
     call spectraFormat2%tabulationAlphaToIron(alphaToIronCount,alphaToIronTabulated)
-    call Assert('format 2: [α/Fe] tabulation size'           ,alphaToIronCount                                                    ,3                         )
-    call Assert('format 2: [α/Fe] tabulation'                ,alphaToIronTabulated                                                ,alphaToIronTable          )
-    call Assert('format 2: [α/Fe] from abundances (reference)',spectraFormat2%alphaToIron(abundancesSolar   )                     ,0.0d0     ,absTol=1.0d-12 )
-    call Assert('format 2: [α/Fe] from abundances (enhanced)' ,spectraFormat2%alphaToIron(abundancesEnhanced)                     ,0.2d0     ,relTol=1.0d-12 )
+    call Assert('format 2: [α/Fe] tabulation size'           ,alphaToIronCount                               ,3                              )
+    call Assert('format 2: [α/Fe] tabulation'                ,alphaToIronTabulated                           ,alphaToIronTable               )
+    call Assert('format 2: [α/Fe] from abundances (reference)',spectraFormat2%alphaToIron(abundancesSolar   ),0.0d0           ,absTol=1.0d-12)
+    call Assert('format 2: [α/Fe] from abundances (enhanced)' ,spectraFormat2%alphaToIron(abundancesEnhanced),0.2d0           ,relTol=1.0d-12)
     wavelength=wavelengthsTable(7)
     base      =baseLuminosity(7,2,2)
-    call Assert('format 2: node'                             ,spectraFormat2%luminosity(abundancesSolar,agesTable(2),wavelength,alphaToIron=+0.4d0),3.0d0*base,relTol=1.0d-12)
-    call Assert('format 2: interpolated'                     ,spectraFormat2%luminosity(abundancesSolar,agesTable(2),wavelength,alphaToIron=+0.1d0),1.5d0*base,relTol=1.0d-12)
-    call Assert('format 2: clamped below'                    ,spectraFormat2%luminosity(abundancesSolar,agesTable(2),wavelength,alphaToIron=-1.0d0),1.0d0*base,relTol=1.0d-12)
-    call Assert('format 2: clamped above'                    ,spectraFormat2%luminosity(abundancesSolar,agesTable(2),wavelength,alphaToIron=+1.0d0),3.0d0*base,relTol=1.0d-12)
-    call Assert('format 2: from abundances (reference)'      ,spectraFormat2%luminosity(abundancesSolar   ,agesTable(2),wavelength)                ,1.0d0*base,relTol=1.0d-12)
-    call Assert('format 2: from abundances (enhanced)'       ,spectraFormat2%luminosity(abundancesEnhanced,agesTable(2),wavelength)                ,2.0d0*base,relTol=1.0d-12)
+    call Assert('format 2: node'                       ,spectraFormat2%luminosity (abundancesSolar   ,agesTable(2),wavelength,alphaToIron=+0.4d0),3.0d0*base,relTol=1.0d-12)
+    call Assert('format 2: interpolated'               ,spectraFormat2%luminosity (abundancesSolar   ,agesTable(2),wavelength,alphaToIron=+0.1d0),1.5d0*base,relTol=1.0d-12)
+    call Assert('format 2: clamped below'              ,spectraFormat2%luminosity (abundancesSolar   ,agesTable(2),wavelength,alphaToIron=-1.0d0),1.0d0*base,relTol=1.0d-12)
+    call Assert('format 2: clamped above'              ,spectraFormat2%luminosity (abundancesSolar   ,agesTable(2),wavelength,alphaToIron=+1.0d0),3.0d0*base,relTol=1.0d-12)
+    call Assert('format 2: from abundances (reference)',spectraFormat2%luminosity (abundancesSolar   ,agesTable(2),wavelength                   ),1.0d0*base,relTol=1.0d-12)
+    call Assert('format 2: from abundances (enhanced)' ,spectraFormat2%luminosity (abundancesEnhanced,agesTable(2),wavelength                   ),2.0d0*base,relTol=1.0d-12)
     call spectraFormat1%tabulationAlphaToIron(alphaToIronCount,alphaToIronTabulated)
-    call Assert('format 1: [α/Fe] tabulation size'           ,alphaToIronCount                                                    ,1                         )
-    call Assert('format 1: [α/Fe] tabulation'                ,alphaToIronTabulated                                                ,[0.0d0]                   )
-    call Assert('format 1: [α/Fe] from abundances'           ,spectraFormat1%alphaToIron(abundancesEnhanced)                      ,0.0d0     ,absTol=1.0d-12 )
-    call Assert('format 1: [α/Fe] ignored'                   ,spectraFormat1%luminosity(abundancesEnhanced,agesTable(2),wavelength,alphaToIron=+0.4d0),1.0d0*base,relTol=1.0d-12)
+    call Assert('format 1: [α/Fe] tabulation size'     ,alphaToIronCount                                                                         ,1                        )
+    call Assert('format 1: [α/Fe] tabulation'          ,alphaToIronTabulated                                                                     ,[0.0d0]                  )
+    call Assert('format 1: [α/Fe] from abundances'     ,spectraFormat1%alphaToIron(abundancesEnhanced                                           ),0.0d0     ,absTol=1.0d-12)
+    call Assert('format 1: [α/Fe] ignored'             ,spectraFormat1%luminosity (abundancesEnhanced,agesTable(2),wavelength,alphaToIron=+0.4d0),1.0d0*base,relTol=1.0d-12)
     call Unit_Tests_End_Group()
     ! Broad band luminosities.
     call Unit_Tests_Begin_Group("broad band luminosities")
-    stellarPopulationAlpha_=stellarPopulationStandard(                                                                  &
-         &                                            instantaneousRecyclingApproximation  =.false.                   , &
-         &                                            instantaneousYieldApproximation      =.false.                   , &
-         &                                            instantaneousEnergyInputApproximation=.false.                   , &
-         &                                            massLongLived                        =1.0d0                     , &
-         &                                            ageEffective                         =1.0d1                     , &
-         &                                            initialMassFunction_                 =initialMassFunction_      , &
-         &                                            stellarAstrophysics_                 =stellarAstrophysics_      , &
-         &                                            stellarFeedback_                     =stellarFeedback_          , &
-         &                                            supernovaeTypeIa_                    =supernovaeTypeIa_         , &
-         &                                            stellarPopulationSpectra_            =spectraFormat2              &
+    stellarPopulationAlpha_=stellarPopulationStandard(                                                            &
+         &                                            instantaneousRecyclingApproximation  =.false.             , &
+         &                                            instantaneousYieldApproximation      =.false.             , &
+         &                                            instantaneousEnergyInputApproximation=.false.             , &
+         &                                            massLongLived                        =1.0d0               , &
+         &                                            ageEffective                         =1.0d1               , &
+         &                                            initialMassFunction_                 =initialMassFunction_, &
+         &                                            stellarAstrophysics_                 =stellarAstrophysics_, &
+         &                                            stellarFeedback_                     =stellarFeedback_    , &
+         &                                            supernovaeTypeIa_                    =supernovaeTypeIa_   , &
+         &                                            stellarPopulationSpectra_            =spectraFormat2        &
          &                                           )
     pathStoreAlpha=inputPath(pathTypeDataDynamic)//'stellarPopulations/testsAlphaToIron'
     call Directory_Make(pathStoreAlpha)
@@ -408,18 +408,18 @@ contains
        end do
     end do
     file=hdf5File(char(fileName),overWrite=.true.,readOnly=.false.)
-    call file%writeAttribute(fileFormat                          ,'fileFormat'   )
-    call file%writeDataset  ([(1.0d3+5.0d2*dble(iWavelength-1),iWavelength=1,19)],'wavelengths'  )
-    call file%writeDataset  ([1.0d-3,1.0d0,1.4d1]                ,'ages'         )
-    call file%writeDataset  ([-1.0d0,0.0d0]                      ,'metallicities')
+    call file%writeAttribute(fileFormat                  ,'fileFormat'                                 )
+    call file%writeDataset  ([(1.0d3+5.0d2*dble(iWavelength-1),iWavelength=1,19)],'wavelengths')
+    call file%writeDataset  ([1.0d-3,1.0d0,1.4d1]        ,'ages'                                       )
+    call file%writeDataset  ([-1.0d0,0.0d0]              ,'metallicities'                              )
     if (fileFormat == 1) then
-       call file   %writeDataset  (spectra                       ,'spectra'      )
+       call file   %writeDataset  (spectra               ,'spectra'                                    )
     else
-       call file   %writeDataset  (spectraAlphaToIron            ,'spectra'      )
-       call file   %writeDataset  (alphaToIronValues             ,'alphaToIron'        ,datasetReturned=dataset)
-       call dataset%writeAttribute(['O ','Ne']                   ,'alphaElements'      )
-       call dataset%writeAttribute(['O ','Ne','Fe']              ,'referenceElements'  )
-       call dataset%writeAttribute([5.0d-3,1.0d-3,1.2d-3]        ,'referenceAbundances')
+       call file   %writeDataset  (spectraAlphaToIron    ,'spectra'                                    )
+       call file   %writeDataset  (alphaToIronValues     ,'alphaToIron'        ,datasetReturned=dataset)
+       call dataset%writeAttribute(['O ','Ne']           ,'alphaElements'      )
+       call dataset%writeAttribute(['O ','Ne','Fe']      ,'referenceElements'  )
+       call dataset%writeAttribute([5.0d-3,1.0d-3,1.2d-3],'referenceAbundances')
     end if
     return
   end subroutine writeSpectra

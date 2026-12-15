@@ -40,12 +40,12 @@
      by every :galacticus-class:`stellarPopulationSpectraFile` object, and every copy of one, that reads that file.
      !!}
      type            (varying_string      )                                  :: fileName
-     double precision                      , allocatable, dimension(:      ) :: ages                 , metallicities, &
-          &                                                                     wavelengths          , alphaToIron
+     double precision                      , allocatable, dimension(:      ) :: ages                      , metallicities, &
+          &                                                                     wavelengths               , alphaToIron
      double precision                      , allocatable, dimension(:,:,:  ) :: table
      double precision                      , allocatable, dimension(:,:,:,:) :: tableAlphaToIron
      type            (alphaToIronReference)                                  :: reference
-     type            (spectralTableShared ), pointer                         :: next        => null()
+     type            (spectralTableShared ), pointer                         :: next             => null()
   end type spectralTableShared
 
   type spectralTable
@@ -88,7 +88,8 @@
        spectra                  Dataset {metallicityCount, ageCount, wavelengthCount}
        wavelengths              Dataset {wavelengthCount}
 
-   where the datasets contain the tabulated ages (in Gyr), metallicities (logarithmic, relative to Solar), wavelengths (in Å) and spectra (in :math:`L_\odot` Hz\ :math:`^{-1}`). This is format 1 (the ``fileFormat`` attribute of the file).
+   where the datasets contain the tabulated ages (in Gyr), metallicities (logarithmic, relative to Solar), wavelengths (in Å) and
+   spectra (in :math:`L_\odot` Hz\ :math:`^{-1}`). This is format 1 (the ``fileFormat`` attribute of the file).
 
    Format 2 files add an :math:`[\alpha/\mathrm{Fe}]` axis:
 
@@ -197,7 +198,8 @@ contains
       <defaultValue>0.0d0</defaultValue>
       <source>parameters</source>
       <description>
-      For files with an :math:`[\alpha/\mathrm{Fe}]` axis, the :math:`[\alpha/\mathrm{Fe}]` (in dex) assumed for a stellar population in which both iron and the :math:`\alpha` elements are tracked, but both have zero mass.
+      For files with an :math:`[\alpha/\mathrm{Fe}]` axis, the :math:`[\alpha/\mathrm{Fe}]` (in dex) assumed for a stellar
+      population in which both iron and the :math:`\alpha` elements are tracked, but both have zero mass.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -205,7 +207,9 @@ contains
       <defaultValue>1.0d0</defaultValue>
       <source>parameters</source>
       <description>
-      For files with an :math:`[\alpha/\mathrm{Fe}]` axis, the largest magnitude of :math:`[\alpha/\mathrm{Fe}]` (in dex) found from the abundances of a stellar population (this value is used when only one of iron and the :math:`\alpha` elements has non-zero mass). Values beyond the tabulated range are, in any case, clamped to that range.
+      For files with an :math:`[\alpha/\mathrm{Fe}]` axis, the largest magnitude of :math:`[\alpha/\mathrm{Fe}]` (in dex) found
+      from the abundances of a stellar population (this value is used when only one of iron and the :math:`\alpha` elements has
+      non-zero mass). Values beyond the tabulated range are, in any case, clamped to that range.
       </description>
     </inputParameter>
     !!]
@@ -251,10 +255,13 @@ contains
 
   double precision function fileLuminosity(self,abundancesStellar,age,wavelength,status,alphaToIron)
     !!{RST
-    Return the luminosity (in units of :math:`L_\odot` Hz\ :math:`^{-1}`) for a stellar population with composition ``abundances``, of the given ``age`` (in Gyr) and the specified ``wavelength`` (in Angstroms). This is found by interpolating in tabulated spectra. For a file with an :math:`[\alpha/\mathrm{Fe}]` axis, ``alphaToIron`` (in dex) is used if given, otherwise :math:`[\alpha/\mathrm{Fe}]` is found from ``abundancesStellar``.
+    Return the luminosity (in units of :math:`L_\odot` Hz\ :math:`^{-1}`) for a stellar population with composition
+    ``abundances``, of the given ``age`` (in Gyr) and the specified ``wavelength`` (in Angstroms). This is found by interpolating
+    in tabulated spectra. For a file with an :math:`[\alpha/\mathrm{Fe}]` axis, ``alphaToIron`` (in dex) is used if given,
+    otherwise :math:`[\alpha/\mathrm{Fe}]` is found from ``abundancesStellar``.
     !!}
     use            :: Abundances_Structure                       , only : Abundances_Get_Metallicity           , abundances            , logMetallicityZero, max, &
-          &                                                              metallicityTypeLogarithmicByMassSolar
+          &                                                               metallicityTypeLogarithmicByMassSolar
     use            :: Error                                      , only : Error_Report                         , errorStatusInputDomain, errorStatusSuccess
     use, intrinsic :: ISO_C_Binding                              , only : c_size_t
     use            :: Stellar_Population_Alpha_To_Iron_Statistics, only : alphaToIronStatisticsRecord
@@ -369,7 +376,7 @@ contains
           alphaToIron_=self%alphaToIron(abundancesStellar)
           call alphaToIronStatisticsRecord(alphaToIron_,self%spectra%alphaToIron(1),self%spectra%alphaToIron(self%spectra%alphaToIronCount))
        end if
-       if      (alphaToIron_ <= self%spectra%alphaToIron(                           1)) then
+       if      (alphaToIron_ <= self%spectra%alphaToIron(                            1)) then
           iAlphaToIron=1
           hAlphaToIron=[1.0d0,0.0d0]
        else if (alphaToIron_ >= self%spectra%alphaToIron(self%spectra%alphaToIronCount)) then
@@ -451,25 +458,25 @@ contains
                  &   fileFormatVersion /= fileFormatVersionAlphaToIron   &
                  & ) call Error_Report('format of stellar population spectra file is not supported'//{introspection:location})
             ! Read the wavelengths, ages, metallicities, and spectra.
-            call spectraFile%readDataset('wavelengths'  ,tableShared%wavelengths  )
-            call spectraFile%readDataset('ages'         ,tableShared%ages         )
-            call spectraFile%readDataset('metallicities',tableShared%metallicities)
+            call    spectraFile%readDataset('wavelengths'  ,tableShared%wavelengths     )
+            call    spectraFile%readDataset('ages'         ,tableShared%ages            )
+            call    spectraFile%readDataset('metallicities',tableShared%metallicities   )
             if (fileFormatVersion == fileFormatVersionAlphaToIron) then
                ! Read the [α/Fe] tabulation, and the reference abundances which define it.
-               call spectraFile%readDataset('alphaToIron',tableShared%alphaToIron     )
-               call spectraFile%readDataset('spectra'    ,tableShared%tableAlphaToIron)
+               call spectraFile%readDataset('alphaToIron'  ,tableShared%alphaToIron     )
+               call spectraFile%readDataset('spectra'      ,tableShared%tableAlphaToIron)
                alphaToIronDataset=spectraFile%openDataset('alphaToIron')
                call alphaToIronDataset%readAttribute('alphaElements'      ,alphaElements      )
                call alphaToIronDataset%readAttribute('referenceElements'  ,referenceElements  )
                call alphaToIronDataset%readAttribute('referenceAbundances',referenceAbundances)
-               if (size(tableShared%alphaToIron) < 2) call Error_Report('at least two [alpha/Fe] values must be tabulated'//{introspection:location})
-               if     (                                                                    &
-                    &   size(referenceElements  ) /= size(alphaElements)+1                 &
-                    &  .or.                                                                &
-                    &   size(referenceAbundances) /= size(alphaElements)+1                 &
+               if (size(tableShared%alphaToIron) < 2) call Error_Report('at least two [α/Fe] values must be tabulated'//{introspection:location})
+               if     (                                                    &
+                    &   size(referenceElements  ) /= size(alphaElements)+1 &
+                    &  .or.                                                &
+                    &   size(referenceAbundances) /= size(alphaElements)+1 &
                     & ) call Error_Report('reference abundances must be given for each alpha element, followed by iron'//{introspection:location})
                do i=1,size(alphaElements)
-                  if (referenceElements(i) /= alphaElements(i)) call Error_Report('reference elements must list the alpha elements, in order, followed by iron'//{introspection:location})
+                  if (referenceElements(i) /= alphaElements(i)) call Error_Report('reference elements must list the α-elements, in order, followed by iron'//{introspection:location})
                end do
                if (referenceElements(size(referenceElements)) /= 'Fe') call Error_Report('the final reference element must be iron'//{introspection:location})
                block
@@ -505,11 +512,11 @@ contains
           self%spectra%table     => tableShared%tableAlphaToIron
           self%spectra%reference =  tableShared%reference
        else
-          self%spectra%table(                                    &
-               &             1:self%spectra%wavelengthsCount   , &
-               &             1:self%spectra%agesCount          , &
-               &             1:self%spectra%metallicityCount   , &
-               &             1:1                                 &
+          self%spectra%table(                                 &
+               &             1:self%spectra%wavelengthsCount, &
+               &             1:self%spectra%agesCount       , &
+               &             1:self%spectra%metallicityCount, &
+               &             1:1                              &
                &            )    => tableShared%table
        end if
        self%fileRead                 =  .true.

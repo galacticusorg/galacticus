@@ -61,10 +61,10 @@ module Stellar_Population_Alpha_To_Iron_Statistics
 
   ! Counts of evaluations, and of those below and above the tabulated range. Deliberately not threadprivate: they accumulate
   ! across all threads, and are updated atomically.
-  integer         (kind_int8) :: countEvaluation   =0_kind_int8      , countBelowRange   =0_kind_int8, &
+  integer         (kind_int8) :: countEvaluation   =0_kind_int8, countBelowRange   =0_kind_int8, &
        &                         countAboveRange   =0_kind_int8
   ! The most extreme values seen beyond the tabulated range.
-  double precision            :: alphaToIronLowest =+huge(0.0d0)     , alphaToIronHighest=-huge(0.0d0)
+  double precision            :: alphaToIronLowest =+huge(0.0d0), alphaToIronHighest=-huge(0.0d0)
 
 contains
 
@@ -128,7 +128,7 @@ contains
     type     (hdf5Group     ) :: metaDataGroup
     character(len=8         ) :: label
 
-    ! No spectra with an [alpha/Fe] axis were evaluated - nothing to report.
+    ! No spectra with an [α/Fe] axis were evaluated - nothing to report.
     if (countEvaluation <= 0_kind_int8) return
     ! Store the counts in the output file.
     !$ call hdf5Access%set  ()
@@ -141,7 +141,7 @@ contains
     !$ call hdf5Access%unset()
     ! Report.
     if (countBelowRange+countAboveRange > 0_kind_int8) then
-       message=displayMagenta()//'WARNING: '//displayReset()//'[alpha/Fe] was beyond the tabulated range of the stellar population spectra, and so was clamped to that range, for '
+       message=displayMagenta()//'WARNING: '//displayReset()//'[α/Fe] was beyond the tabulated range of the stellar population spectra, and so was clamped to that range, for '
        message=message//(countBelowRange+countAboveRange)//' of '//countEvaluation//' evaluations ('
        message=message//countBelowRange//' below'
        if (countBelowRange > 0_kind_int8) then
@@ -155,7 +155,7 @@ contains
        end if
        message=message//').'
     else
-       message='[alpha/Fe] was within the tabulated range of the stellar population spectra for all '
+       message='[α/Fe] was within the tabulated range of the stellar population spectra for all '
        message=message//countEvaluation//' evaluations.'
     end if
     call displayMessage(message,verbosityLevelStandard)

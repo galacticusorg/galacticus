@@ -37,12 +37,18 @@ module Stellar_Population_Broad_Band_Luminosities
    <name>stellarPopulationBroadBandLuminosities</name>
    <descriptiveName>Stellar Population Broad Band Luminosities</descriptiveName>
    <description>
-   Class providing broad band luminosities of stellar populations---the flux (in :math:`L_\odot`) of a :math:`1\,\mathrm{M}_\odot` simple stellar population of given metallicity and age when convolved with a photometric filter transmission curve. These luminosities are the basic building blocks for computing galaxy apparent and absolute magnitudes in any broad-band filter system. Methods return luminosities for a specified set of filter indices at given ages and redshifts, and can also return the full luminosity track as a function of age for efficient integration over the star formation history.
+   Class providing broad band luminosities of stellar populations---the flux (in :math:`L_\odot`) of a :math:`1\,\mathrm{M}_\odot`
+   simple stellar population of given metallicity and age when convolved with a photometric filter transmission curve. These
+   luminosities are the basic building blocks for computing galaxy apparent and absolute magnitudes in any broad-band filter
+   system. Methods return luminosities for a specified set of filter indices at given ages and redshifts, and can also return the
+   full luminosity track as a function of age for efficient integration over the star formation history.
    </description>
    <default>standard</default>
    <method name="luminosities" >
     <description>
-    Returns the luminosity for a :math:`1 \mathrm{M}_\odot` simple ``stellarPopulation_`` of given ``abundances`` and ``age`` and observed through the filter specified by ``filterIndex``. If ``alphaToIron`` (:math:`[\alpha/\mathrm{Fe}]`, in dex) is given it is used in place of the value derived from ``abundancesStellar``.
+    Returns the luminosity for a :math:`1 \mathrm{M}_\odot` simple ``stellarPopulation_`` of given ``abundances`` and ``age`` and
+    observed through the filter specified by ``filterIndex``. If ``alphaToIron`` (:math:`[\alpha/\mathrm{Fe}]`, in dex) is given
+    it is used in place of the value derived from ``abundancesStellar``.
     </description>
     <type>double precision, dimension(size(luminosityIndex))</type>
     <pass>yes</pass>
@@ -55,7 +61,9 @@ module Stellar_Population_Broad_Band_Luminosities
    </method>
    <method name="luminosityTracks" >
     <description>
-    Returns the luminosity for a :math:`1 \mathrm{M}_\odot` simple stellar population of given ``abundances`` drawn from the given ``stellarPopulation`` and observed through the filter specified by ``filterIndex``, for all available ages. If ``alphaToIron`` (:math:`[\alpha/\mathrm{Fe}]`, in dex) is given it is used in place of the value derived from ``abundancesStellar``.
+    Returns the luminosity for a :math:`1 \mathrm{M}_\odot` simple stellar population of given ``abundances`` drawn from the given
+    ``stellarPopulation`` and observed through the filter specified by ``filterIndex``, for all available ages. If ``alphaToIron``
+    (:math:`[\alpha/\mathrm{Fe}]`, in dex) is given it is used in place of the value derived from ``abundancesStellar``.
     </description>
     <type>void</type>
     <pass>yes</pass>
