@@ -128,12 +128,12 @@ contains
     use :: Error                      , only : Error_Report
     implicit none
     class           (surveyGeometryMoffett2016GAMAII), intent(inout)           :: self
-    double precision                                 , intent(in   ), optional :: mass                     , magnitudeAbsolute, &
-         &                                                                        luminosity               , starFormationRate
+    double precision                                 , intent(in   ), optional :: mass              , magnitudeAbsolute, &
+         &                                                                        luminosity        , starFormationRate
     integer                                          , intent(in   ), optional :: field
-    integer                                          , parameter               :: iterationCount   =60
-    double precision                                                           :: logarithmicMass          , redshiftLower    , &
-         &                                                                        redshiftUpper            , redshift
+    integer                                          , parameter               :: iterationCount =60
+    double precision                                                           :: logarithmicMass   , redshiftLower    , &
+         &                                                                        redshiftUpper     , redshift
     integer                                                                    :: i
 
     ! Validate field.
@@ -178,7 +178,7 @@ contains
     implicit none
     double precision, intent(in   ) :: redshift
 
-    moffett2016GAMAIIMassLimit=+    4.45d0            &
+    moffett2016GAMAIIMassLimit=+    4.45d0             &
          &                     +  207.20d0*redshift    &
          &                     - 3339.00d0*redshift**2 &
          &                     +18981.00d0*redshift**3

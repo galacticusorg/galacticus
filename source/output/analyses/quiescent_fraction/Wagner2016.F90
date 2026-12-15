@@ -42,7 +42,12 @@
   !![
   <outputAnalysis name="outputAnalysisQuiescentFractionWagner2016" docformat="rst">
     <description>
-    Computes the quiescent galaxy fraction as a function of stellar mass for a low or high redshift interval from :cite:t:`wagner_evolution_2016`, with stellar mass and specific star formation rate random/systematic error polynomial coefficients and redshift range selection. Only satellites of sufficiently massive hosts which lie within a projected radius of :math:`0.6` Mpc of the center of their host are included, to approximate the Hubble Space Telescope pointings on cluster cores from which the data are drawn. The projected radius cut requires the orbital positions of satellites (i.e. a satellite component that tracks positions); if those are not available, all satellites are included and a warning is issued.
+    Computes the quiescent galaxy fraction as a function of stellar mass for a low or high redshift interval from
+    :cite:t:`wagner_evolution_2016`, with stellar mass and specific star formation rate random/systematic error polynomial
+    coefficients and redshift range selection. Only satellites of sufficiently massive hosts which lie within a projected radius
+    of :math:`0.6` Mpc of the center of their host are included, to approximate the Hubble Space Telescope pointings on cluster
+    cores from which the data are drawn. The projected radius cut requires the orbital positions of satellites (i.e. a satellite
+    component that tracks positions); if those are not available, all satellites are included and a warning is issued.
     </description>
   </outputAnalysis>
   !!]
@@ -192,61 +197,61 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`outputAnalysisQuiescentFractionWagner2016` output analysis class.
     !!}
-    use :: Error                                 , only : Error_Report                                       , Warn
+    use :: Error                                 , only : Error_Report                                           , Warn
     use :: Galacticus_Nodes                      , only : defaultSatelliteComponent
     use :: Cosmology_Functions                   , only : cosmologyFunctionsMatterLambda
     use :: Cosmology_Parameters                  , only : cosmologyParametersSimple
-    use :: Input_Paths                           , only : inputPath                                          , pathTypeDataStatic
+    use :: Input_Paths                           , only : inputPath                                              , pathTypeDataStatic
     use :: Output_Times                          , only : outputTimesClass
     use :: Statistics_NBody_Halo_Mass_Errors     , only : nbodyHaloMassErrorClass
     use :: String_Handling                       , only : operator(//)
     use :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorRandomErrorPolynomial
     use :: Output_Analysis_Property_Operators    , only : outputAnalysisPropertyOperatorSystematicPolynomial
     use :: Geometry_Surveys                      , only : surveyGeometryFullSky
-    use :: Galactic_Filters                      , only : filterList                                         , galacticFilterAll            , galacticFilterHaloNotIsolated, galacticFilterHighPass, &
-          &                                               galacticFilterStarFormationRate                    , galacticFilterStellarMass    , galacticFilterLowPass        , galacticFilterAlways  , &
+    use :: Galactic_Filters                      , only : filterList                                             , galacticFilterAll            , galacticFilterHaloNotIsolated              , galacticFilterHighPass, &
+          &                                               galacticFilterStarFormationRate                        , galacticFilterStellarMass    , galacticFilterLowPass                      , galacticFilterAlways  , &
           &                                               galacticFilterClass
-    use :: Node_Property_Extractors              , only : nodePropertyExtractorHostNode                      , nodePropertyExtractorMassHalo, nodePropertyExtractorRadiusOrbitalProjected
-    use :: Virial_Density_Contrast               , only : fixedDensityTypeCritical                           , virialDensityContrastClass   , virialDensityContrastFixed
+    use :: Node_Property_Extractors              , only : nodePropertyExtractorHostNode                          , nodePropertyExtractorMassHalo, nodePropertyExtractorRadiusOrbitalProjected
+    use :: Virial_Density_Contrast               , only : fixedDensityTypeCritical                               , virialDensityContrastClass   , virialDensityContrastFixed
     implicit none
-    type            (outputAnalysisQuiescentFractionWagner2016          )                              :: self
-    type            (enumerationWagner2016QuiescentRedshiftRangeType    ), intent(in   )               :: redshiftRange
-    double precision                                                     , intent(in   )               :: randomErrorMinimum                                    , randomErrorMaximum
-    double precision                                                     , intent(in   ), dimension(:) :: randomErrorPolynomialCoefficient                      , systematicErrorPolynomialCoefficient, &
-         &                                                                                                weightSystematicErrorPolynomialCoefficient
-    class           (cosmologyParametersClass                           ), intent(inout), target       :: cosmologyParameters_
-    class           (cosmologyFunctionsClass                            ), intent(inout), target       :: cosmologyFunctions_
-    class           (outputTimesClass                                   ), intent(inout), target       :: outputTimes_
-    class           (starFormationRateDisksClass                        ), intent(in   ), target       :: starFormationRateDisks_
-    class           (starFormationRateSpheroidsClass                    ), intent(in   ), target       :: starFormationRateSpheroids_
-    class           (starFormationRateNuclearStarClustersClass          ), intent(in   ), target       :: starFormationRateNuclearStarClusters_
-    class           (virialDensityContrastClass                         ), intent(in   ), target       :: virialDensityContrast_
-    class           (darkMatterProfileDMOClass                          ), intent(inout), target       :: darkMatterProfileDMO_
-    type            (galacticFilterHaloNotIsolated                      )               , pointer      :: galacticFilterIsSubhalo_
-    type            (galacticFilterHighPass                             )               , pointer      :: galacticFilterHostHaloMass_
-    type            (galacticFilterStellarMass                          )               , pointer      :: galacticFilterStellarMass_
-    type            (galacticFilterStarFormationRate                    )               , pointer      :: galacticFilterStarFormationRate_
-    type            (galacticFilterAll                                  )               , pointer      :: galacticFilter_
-    class           (galacticFilterClass                                )               , pointer      :: galacticFilterRadiusProjected_
-    type            (nodePropertyExtractorRadiusOrbitalProjected        )               , pointer      :: nodePropertyExtractorRadiusProjected_
-    type            (virialDensityContrastFixed                         )               , pointer      :: virialDensityContrastDefinition_
-    type            (nodePropertyExtractorHostNode                      )               , pointer      :: nodePropertyExtractorHost_
-    type            (nodePropertyExtractorMassHalo                      )               , pointer      :: nodePropertyExtractorHostMass_
-    type            (filterList                                         )               , pointer      :: filters_
-    type            (surveyGeometryFullSky                              )               , pointer      :: surveyGeometry_
-    type            (cosmologyParametersSimple                          )               , pointer      :: cosmologyParametersData
-    type            (cosmologyFunctionsMatterLambda                     )               , pointer      :: cosmologyFunctionsData
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial    )               , pointer      :: outputAnalysisPropertyOperator_                       , outputAnalysisWeightPropertyOperator_
+    type            (outputAnalysisQuiescentFractionWagner2016              )                              :: self
+    type            (enumerationWagner2016QuiescentRedshiftRangeType        ), intent(in   )               :: redshiftRange
+    double precision                                                         , intent(in   )               :: randomErrorMinimum                                    , randomErrorMaximum
+    double precision                                                         , intent(in   ), dimension(:) :: randomErrorPolynomialCoefficient                      , systematicErrorPolynomialCoefficient, &
+         &                                                                                                    weightSystematicErrorPolynomialCoefficient
+    class           (cosmologyParametersClass                               ), intent(inout), target       :: cosmologyParameters_
+    class           (cosmologyFunctionsClass                                ), intent(inout), target       :: cosmologyFunctions_
+    class           (outputTimesClass                                       ), intent(inout), target       :: outputTimes_
+    class           (starFormationRateDisksClass                            ), intent(in   ), target       :: starFormationRateDisks_
+    class           (starFormationRateSpheroidsClass                        ), intent(in   ), target       :: starFormationRateSpheroids_
+    class           (starFormationRateNuclearStarClustersClass              ), intent(in   ), target       :: starFormationRateNuclearStarClusters_
+    class           (virialDensityContrastClass                             ), intent(in   ), target       :: virialDensityContrast_
+    class           (darkMatterProfileDMOClass                              ), intent(inout), target       :: darkMatterProfileDMO_
+    type            (galacticFilterHaloNotIsolated                          )               , pointer      :: galacticFilterIsSubhalo_
+    type            (galacticFilterHighPass                                 )               , pointer      :: galacticFilterHostHaloMass_
+    type            (galacticFilterStellarMass                              )               , pointer      :: galacticFilterStellarMass_
+    type            (galacticFilterStarFormationRate                        )               , pointer      :: galacticFilterStarFormationRate_
+    type            (galacticFilterAll                                      )               , pointer      :: galacticFilter_
+    class           (galacticFilterClass                                    )               , pointer      :: galacticFilterRadiusProjected_
+    type            (nodePropertyExtractorRadiusOrbitalProjected            )               , pointer      :: nodePropertyExtractorRadiusProjected_
+    type            (virialDensityContrastFixed                             )               , pointer      :: virialDensityContrastDefinition_
+    type            (nodePropertyExtractorHostNode                          )               , pointer      :: nodePropertyExtractorHost_
+    type            (nodePropertyExtractorMassHalo                          )               , pointer      :: nodePropertyExtractorHostMass_
+    type            (filterList                                             )               , pointer      :: filters_
+    type            (surveyGeometryFullSky                                  )               , pointer      :: surveyGeometry_
+    type            (cosmologyParametersSimple                              )               , pointer      :: cosmologyParametersData
+    type            (cosmologyFunctionsMatterLambda                         )               , pointer      :: cosmologyFunctionsData
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer      :: outputAnalysisPropertyOperator_                       , outputAnalysisWeightPropertyOperator_
     type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer      :: outputAnalysisDistributionOperator_
-    double precision                                                     , parameter                   :: errorPolynomialZeroPoint                     =+11.00d0
-    double precision                                                     , parameter                   :: errorPolynomialZeroPointWeight               = +0.00d0
-    double precision                                                     , parameter                   :: starFormationRateSpecificQuiescentLogarithmic= -1.00d0
-    double precision                                                     , parameter                   :: starFormationRateSpecificLogarithmicError    = +0.15d0
-    double precision                                                     , parameter                   :: radiusProjectedMaximum                       = +0.60d0
-    double precision                                                                                   :: redshiftMinimum                                       , redshiftMaximum                      , &
-         &                                                                                                massHostThreshold
-    type            (varying_string                                     )                              :: fileName                                              , label                                , &
-         &                                                                                                description
+    double precision                                                         , parameter                   :: errorPolynomialZeroPoint                     =+11.00d0
+    double precision                                                         , parameter                   :: errorPolynomialZeroPointWeight               = +0.00d0
+    double precision                                                         , parameter                   :: starFormationRateSpecificQuiescentLogarithmic= -1.00d0
+    double precision                                                         , parameter                   :: starFormationRateSpecificLogarithmicError    = +0.15d0
+    double precision                                                         , parameter                   :: radiusProjectedMaximum                       = +0.60d0
+    double precision                                                                                       :: redshiftMinimum                                       , redshiftMaximum                      , &
+         &                                                                                                    massHostThreshold
+    type            (varying_string                                         )                              :: fileName                                              , label                                , &
+         &                                                                                                    description
     !![
     <constructorAssign variables="redshiftRange, randomErrorMinimum, randomErrorMaximum, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, *cosmologyParameters_, *darkMatterProfileDMO_, *virialDensityContrast_"/>
     !!]
@@ -352,7 +357,7 @@ contains
     filters_%next%next     %filter_ => galacticFilterHostHaloMass_
     filters_%next%next%next%filter_ => galacticFilterRadiusProjected_
     !![
-    <referenceConstruct object="galacticFilter_"                  constructor="galacticFilterAll              (filters_                                                                                                                                                                       )"/>
+    <referenceConstruct object="galacticFilter_" constructor="galacticFilterAll(filters_)"/>
     !!]
     ! Create cosmological model in which data were analyzed.
     allocate(cosmologyParametersData)

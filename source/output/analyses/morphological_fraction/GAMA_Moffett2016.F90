@@ -26,7 +26,12 @@
   !![
   <outputAnalysis name="outputAnalysisMorphologicalFractionGAMAMoffett2016" docformat="rst">
    <description>
-   Computes the early-type morphological fraction as a function of stellar mass for comparison with the :term:`GAMA` survey measurements of :cite:t:`moffett_galaxy_2016_1`: the fraction, by number, of galaxies which are spheroid-dominated (visually classified as ``E`` or ``S0-Sa``; their Fig. 5). Model galaxies are classified as early-type if their spheroid-to-total stellar mass ratio exceeds ``[ratioEarlyType]`` (smoothed by ``[ratioEarlyTypeError]``), with systematic and random errors in stellar mass described by polynomial coefficients. Output times are weighted using the geometry of the :term:`GAMA`-II sample of :cite:t:`moffett_galaxy_2016_1` (:galacticus-class:`surveyGeometryMoffett2016GAMAII`).
+   Computes the early-type morphological fraction as a function of stellar mass for comparison with the :term:`GAMA` survey
+   measurements of :cite:t:`moffett_galaxy_2016_1`: the fraction, by number, of galaxies which are spheroid-dominated (visually
+   classified as ``E`` or ``S0-Sa``; their Fig. 5). Model galaxies are classified as early-type if their spheroid-to-total stellar
+   mass ratio exceeds ``[ratioEarlyType]`` (smoothed by ``[ratioEarlyTypeError]``), with systematic and random errors in stellar
+   mass described by polynomial coefficients. Output times are weighted using the geometry of the :term:`GAMA`-II sample of
+   :cite:t:`moffett_galaxy_2016_1` (:galacticus-class:`surveyGeometryMoffett2016GAMAII`).
    </description>
   </outputAnalysis>
   !!]
