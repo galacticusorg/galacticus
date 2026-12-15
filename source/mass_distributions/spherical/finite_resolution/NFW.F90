@@ -1547,7 +1547,7 @@ contains
     call Table_Cache_Lattice_Read(file,'radiusOuter',gridSchemePerDecade,energyTableRadiusOuterPointsPerDecade,latticeRadiusOuter)
     call Table_Cache_Lattice_Read(file,'lengthResolution',gridSchemePerDecade,energyTableLengthResolutionPointsPerDecade,latticeLengthResolution)
     isUsable=latticeRadiusOuter%isDefined() .and. latticeLengthResolution%isDefined()
-    if (isUsable) call file%readDataset('radius',tableStored)
+    if (isUsable) call file%readDataset('energy',tableStored)
     !$ call hdf5Access%unset()
     call File_Unlock(fileLock)
     if (isUsable)                                                                  &
