@@ -32,7 +32,11 @@ Implements the geometry of the VIPERS survey used by :cite:t:`davidzon_vimos_201
 
    For the angular mask, we make use of ``mangle`` polygon files provided by I. Davidzon (private communication) corresponding to the VIPERS fields. The solid angle of each mask is computed using the ``mangle`` ``harmonize`` command.
 
-   The redshift bins are those of Table 1 of :cite:t:`davidzon_vimos_2013`: :math:`0.5&lt;z&lt;0.6`, :math:`0.6&lt;z&lt;0.7`, :math:`0.7&lt;z&lt;0.8`, :math:`0.8&lt;z&lt;0.9`, and :math:`0.9&lt;z&lt;1.1` (``redshiftBin`` 0 to 4 respectively). The mass functions in that table were found using the :math:`1/V_\mathrm{max}` estimator, which corrects for incompleteness above the mass completeness limit, :math:`\mathcal{M}_\mathrm{lim}`, of each bin. Only data above that limit are used, so the depth of the sample is taken to be the full redshift bin at all stellar masses.
+   The redshift bins are those of Table 1 of :cite:t:`davidzon_vimos_2013`: :math:`0.5&lt;z&lt;0.6`, :math:`0.6&lt;z&lt;0.7`,
+   :math:`0.7&lt;z&lt;0.8`, :math:`0.8&lt;z&lt;0.9`, and :math:`0.9&lt;z&lt;1.1` (``redshiftBin`` 0 to 4 respectively). The mass
+   functions in that table were found using the :math:`1/V_\mathrm{max}` estimator, which corrects for incompleteness above the
+   mass completeness limit, :math:`\mathcal{M}_\mathrm{lim}`, of each bin. Only data above that limit are used, so the depth of
+   the sample is taken to be the full redshift bin at all stellar masses.
    </description>
   </surveyGeometry>
   !!]
@@ -200,8 +204,8 @@ contains
     use :: Error, only : Error_Report
     implicit none
     class           (surveyGeometryDavidzon2013VIPERS), intent(inout)           :: self
-    double precision                                  , intent(in   ), optional :: mass           , magnitudeAbsolute, &
-         &                                                                         luminosity     , starFormationRate
+    double precision                                  , intent(in   ), optional :: mass      , magnitudeAbsolute, &
+         &                                                                         luminosity, starFormationRate
     integer                                           , intent(in   ), optional :: field
     !$GLC attributes unused :: mass, field
 

@@ -33,8 +33,8 @@ module Bessel_Functions
   use, intrinsic :: ISO_C_Binding, only : c_double, c_int
   implicit none
   private
-  public :: Bessel_Function_J0, Bessel_Function_J1     , Bessel_Function_K0     , Bessel_Function_K1     , &
-       &    Bessel_Function_I0, Bessel_Function_I1     , Bessel_Function_J0_Zero, Bessel_Function_J1_Zero, &
+  public :: Bessel_Function_J0, Bessel_Function_J1     , Bessel_Function_K0     , Bessel_Function_K1               , &
+       &    Bessel_Function_I0, Bessel_Function_I1     , Bessel_Function_J0_Zero, Bessel_Function_J1_Zero          , &
        &    Bessel_Function_Jn, Bessel_Function_Jn_Zero, Bessel_Function_In     , Bessel_Function_Spherical_j_Array, &
        &    Bessel_Function_Spherical_j_Integral_Array
 
@@ -305,19 +305,19 @@ contains
     used as it overflows for some arguments, for example :math:`l_\mathrm{max}=770`, :math:`x=115`.)
     !!}
     implicit none
-    integer         , intent(in   )                              :: degreeMaximum
-    double precision, intent(in   )                              :: argument
+    integer         , intent(in   )                             :: degreeMaximum
+    double precision, intent(in   )                             :: argument
     double precision, intent(  out), dimension(0:degreeMaximum) :: values
     ! Number of degrees by which the recurrence is started above the larger of the maximum degree and the end of the transition
     ! region around l=x, and the width of that region in units of x^{1/3}.
-    integer         , parameter                                  :: degreeBuffer   =50
-    double precision, parameter                                  :: widthTransition=10.0d0
+    integer         , parameter                                 :: degreeBuffer   =50
+    double precision, parameter                                 :: widthTransition=10.0d0
     ! Threshold above which the recurrence is rescaled to avoid overflow, and the argument below which the series expansion is used.
-    double precision, parameter                                  :: valueLarge     =1.0d250, argumentSmall=1.0d-4
-    double precision, allocatable  , dimension(:               ) :: valuesAll
-    integer                                                      :: degreeStart             , l
-    double precision                                             :: j0                      , j1, &
-         &                                                          term
+    double precision, parameter                                 :: valueLarge     =1.0d250, argumentSmall=1.0d-4
+    double precision, allocatable  , dimension(:              ) :: valuesAll
+    integer                                                     :: degreeStart            , l
+    double precision                                            :: j0                     , j1, &
+         &                                                         term
 
     if (argument <= 0.0d0) then
        values   =0.0d0
@@ -337,9 +337,9 @@ contains
     valuesAll(degreeStart+1)=0.0d0
     valuesAll(degreeStart  )=1.0d0/valueLarge
     do l=degreeStart,1,-1
-       valuesAll(l-1)=+dble(2*l+1)              &
-            &         *valuesAll(l  )           &
-            &         /argument                 &
+       valuesAll(l-1)=+dble(2*l+1)    &
+            &         *valuesAll(l  ) &
+            &         /argument       &
             &         -valuesAll(l+1)
        if (abs(valuesAll(l-1)) > valueLarge) valuesAll(l-1:degreeStart)=valuesAll(l-1:degreeStart)/valueLarge
     end do
@@ -377,15 +377,15 @@ contains
     x^{1/3})+50`.
     !!}
     implicit none
-    integer         , intent(in   )                              :: degreeMaximum
-    double precision, intent(in   )                              :: argument
+    integer         , intent(in   )                             :: degreeMaximum
+    double precision, intent(in   )                             :: argument
     double precision, intent(  out), dimension(0:degreeMaximum) :: integrals
     ! Number of degrees by which the recurrence is started above the larger of the maximum degree and the end of the transition
     ! region, and the width of that region in units of x^{1/3}.
-    integer         , parameter                                  :: degreeBuffer =50
-    double precision, parameter                                  :: widthTransition=10.0d0
-    double precision, allocatable  , dimension(:               ) :: besselJ          , integralsAll
-    integer                                                      :: degreeStart      , l
+    integer         , parameter                                 :: degreeBuffer   =50
+    double precision, parameter                                 :: widthTransition=10.0d0
+    double precision, allocatable  , dimension(:              ) :: besselJ               , integralsAll
+    integer                                                     :: degreeStart           , l
 
     if (argument <= 0.0d0) then
        integrals=0.0d0
@@ -397,10 +397,10 @@ contains
     call Bessel_Function_Spherical_j_Array(degreeStart,argument,besselJ)
     integralsAll(degreeStart:degreeStart+1)=0.0d0
     do l=degreeStart,1,-1
-       integralsAll(l-1)=+(                                    &
-            &              +dble(  l-1)*             integralsAll(l+1) &
+       integralsAll(l-1)=+(                                           &
+            &              +dble(  l-1)*            integralsAll(l+1) &
             &              +dble(2*l+1)*argument**2*besselJ     (l  ) &
-            &             )                                    &
+            &             )                                           &
             &            /  dble(  l+2)
     end do
     integrals=integralsAll(0:degreeMaximum)

@@ -27,7 +27,11 @@ Implements a stellar mass function output analysis class for the VIPERS survey o
   !![
   <outputAnalysis name="outputAnalysisMassFunctionStellarVIPERS" docformat="rst">
    <description>
-   A VIPERS stellar mass function output analysis class, for :math:`0.5 &lt; z&lt; 1.1` galaxies measured by :cite:t:`davidzon_vimos_2013`. The data are the :math:`1/V_\mathrm{max}` mass functions of their Table 1, in the redshift intervals :math:`0.5&lt;z&lt;0.6`, :math:`0.6&lt;z&lt;0.7`, :math:`0.7&lt;z&lt;0.8`, :math:`0.8&lt;z&lt;0.9`, and :math:`0.9&lt;z&lt;1.1` (``[redshiftInterval]`` 0 to 4 respectively), restricted to bins at or above the mass completeness limit of each interval.
+   A VIPERS stellar mass function output analysis class, for :math:`0.5 &lt; z&lt; 1.1` galaxies measured by
+   :cite:t:`davidzon_vimos_2013`. The data are the :math:`1/V_\mathrm{max}` mass functions of their Table 1, in the redshift
+   intervals :math:`0.5&lt;z&lt;0.6`, :math:`0.6&lt;z&lt;0.7`, :math:`0.7&lt;z&lt;0.8`, :math:`0.8&lt;z&lt;0.9`, and
+   :math:`0.9&lt;z&lt;1.1` (``[redshiftInterval]`` 0 to 4 respectively), restricted to bins at or above the mass completeness
+   limit of each interval.
 
    Given a Galacticus model, total stellar masses of model galaxies are adjusted using:
 
@@ -35,7 +39,8 @@ Implements a stellar mass function output analysis class for the VIPERS survey o
 
       M_\star \rightarrow \mathbf{C} \mathbf{L} \mathbf{G} \mathbf{S} M_\star,
 
-   where the :math:`\mathbf{S}` operator is a multiplicative factor accounting for systematic errors in stellar mass determination and is equal to :cite:p:`behroozi_comprehensive_2010`
+   where the :math:`\mathbf{S}` operator is a multiplicative factor accounting for systematic errors in stellar mass determination
+   and is equal to :cite:p:`behroozi_comprehensive_2010`
 
    .. math::
 

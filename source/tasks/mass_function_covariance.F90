@@ -653,7 +653,7 @@ contains
     Integrand for large scale structure variance computed using survey mask angular power spectrum.
     !!}
     implicit none
-    double precision, intent(in   ) :: wavenumber
+    double precision, intent(in   )              :: wavenumber
     integer                                      :: iField               , jField               , &
          &                                          l                    , degreeMaximum
     double precision                             :: x0i                  , x1i                  , &
@@ -729,10 +729,10 @@ contains
           call massFunctionCovarianceAngularPowerRadialTerm(x0j,x1j,degreeMaximum,radialTermJ)
           angularFactor=0.0d0
           do l=0,degreeMaximum
-             angularFactor=+angularFactor                                                    &
-                  &        +dble(2*l+1)                                                      &
-                  &        *selfCopy   %surveyGeometry_%angularPower(iField,jField,l)        &
-                  &        *radialTermI                             (              l)        &
+             angularFactor=+angularFactor                                             &
+                  &        +dble(2*l+1)                                               &
+                  &        *selfCopy   %surveyGeometry_%angularPower(iField,jField,l) &
+                  &        *radialTermI                             (              l) &
                   &        *radialTermJ                             (              l)
           end do
           massFunctionCovarianceAngularPowerIntegrand=massFunctionCovarianceAngularPowerIntegrand+powerSpectrumI*powerSpectrumJ*angularFactor
@@ -750,8 +750,8 @@ contains
     !!}
     use :: Bessel_Functions, only : Bessel_Function_Spherical_j_Integral_Array
     implicit none
-    double precision, intent(in   )                              :: x0         , x1
-    integer         , intent(in   )                              :: degreeMaximum
+    double precision, intent(in   )                             :: x0           , x1
+    integer         , intent(in   )                             :: degreeMaximum
     double precision, intent(  out), dimension(0:degreeMaximum) :: radialTerm
     double precision               , dimension(0:degreeMaximum) :: integral0
 
@@ -1127,7 +1127,7 @@ contains
     !!{RST
     Compute variance due to large scale structure by integration over the angular power spectrum.
     !!}
-    use    :: Display                 , only : displayCounter           , displayCounterClear
+    use    :: Display                 , only : displayCounter, displayCounterClear
     use    :: Numerical_Constants_Math, only : Pi
     use    :: Numerical_Integration   , only : integrator
     implicit none
