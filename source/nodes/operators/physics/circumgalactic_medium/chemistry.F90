@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that solves for chemical evolution in the :term:`CGM`.
   !!}
@@ -48,13 +50,13 @@
 
        \tau_\mathrm{H} = \mathrm{min}\left(\tau_\alpha,\tau_\beta,\tau_\Gamma\right),
 
-    where :math:`\tau_\alpha=1/\alpha n`, :math:`\tau_\beta=1/\beta n`,\ :math:`\tau_\Gamma=1/\Gamma`, :math:`n` is the number density of hydrogen, and :math:`\alpha`, :math:`\beta`, and :math:`\Gamma` are the collisional ionization, radiative recombination, and photoionization rate coefficients for hydrogen respectively.
+    where :math:`\tau_\alpha=1/\alpha n C`, :math:`\tau_\beta=1/\beta n C`,\ :math:`\tau_\Gamma=1/\Gamma`, :math:`n` is the number density of hydrogen, :math:`\alpha`, :math:`\beta`, and :math:`\Gamma` are the collisional ionization, radiative recombination, and photoionization rate coefficients for hydrogen respectively, and :math:`C=\langle\rho^2\rangle/\langle\rho\rangle^2` is the clumping factor of the :term:`CGM` density profile. The clumping factor is the same as that applied to two-body reaction rates when the chemical network is solved, so that the equilibrium state is the steady state of that network.
 
     If the system is judged to be in equilibrium then the neutral fraction of hydrogen is computed as:
 
     .. math::
 
-       x_\mathrm{H} = \frac{ \tau_\Gamma^{-1} + \tau_\alpha^{-1} +2 \tau_\beta^{-1} - \sqrt{ \tau_\Gamma^{-2} +2 \tau_\alpha^{-1} \tau_\Gamma^{-1}  + \tau_\alpha^{-2}  + 4 \tau_\beta^{-1} \tau_\Gamma^{-1} } }{ 2 \tau_\alpha^{-1} + \tau_\beta^{-1} }.
+       x_\mathrm{H} = \frac{ \tau_\Gamma^{-1} + \tau_\alpha^{-1} +2 \tau_\beta^{-1} - \sqrt{ \tau_\Gamma^{-2} +2 \tau_\alpha^{-1} \tau_\Gamma^{-1}  + \tau_\alpha^{-2}  + 4 \tau_\beta^{-1} \tau_\Gamma^{-1} } }{ 2 \left( \tau_\alpha^{-1} + \tau_\beta^{-1} \right) }.
 
     The abundances of H, H\ :math:`^+`, and e\ :math:`^-` are then fixed according to this fraction, and reaction rates for them are set to zero.
     </description>
@@ -82,6 +84,7 @@
      <methods docformat="rst">
        <method method="atomicEquilibrium" description="Determine if equilibrium should be assumed for atomic abundances."/>
        <method method="computeState"      description="Compute the state of the chemical system."                        />
+       <method method="clumpingFactor"    description="Compute the clumping factor of the CGM density profile."          />
      </methods>
      !!]
      final     ::                                        cgmChemistryDestructor
@@ -90,6 +93,7 @@
      procedure :: differentialEvolution               => cgmChemistryDifferentialEvolution
      procedure :: atomicEquilibrium                   => cgmChemistryAtomicEquilibrium
      procedure :: computeState                        => cgmChemistryComputeState
+     procedure :: clumpingFactor                      => cgmChemistryClumpingFactor
   end type nodeOperatorCGMChemistry
 
   interface nodeOperatorCGMChemistry
@@ -116,6 +120,9 @@
   
   ! Minimum hydrogen number density for which we perform calculations.
   double precision                              , parameter :: numberDensityHydrogenMinimum       =  1.0d-20
+
+  ! Minimum hot CGM mass for which the density profile is used to compute the column length and clumping factor.
+  double precision                              , parameter :: massCGMHotTiny                     =  1.0d-6
   
 contains
 
@@ -332,7 +339,6 @@ contains
     integer                                   , intent(in   )            :: propertyType
     class           (nodeComponentCGM        )               , pointer   :: CGM
     class           (massDistributionClass   )               , pointer   :: massDistribution_
-    double precision                                         , parameter :: massCGMHotTiny         =1.0d-6
     type            (chemicalAbundances      ), save                     :: chemicalDensitiesRates        , chemicalMassesRates, &
          &                                                                  chemicalDensities
     !$omp threadprivate(chemicalDensities,chemicalDensitiesRates,chemicalMassesRates)
@@ -363,12 +369,7 @@ contains
        lengthColumn      =  +radiusOuter                                                &
             &               *megaParsec                                                 &
             &               /centi
-       factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
-            &               *4.0d0                                                      &
-            &               /3.0d0                                                      &
-            &               *Pi                                                         &
-            &               *radiusOuter**3                                             &
-            &               /massCGMHot**2
+       factorClumping    =  +clumpingFactor_(massDistribution_,radiusOuter,massCGMHot)
        !![
        <objectDestructor name="massDistribution_"/>
        !!]          
@@ -465,7 +466,7 @@ contains
     type            (chemicalAbundances      ), save                  :: chemicalDensities
     double precision                                                  :: temperature                          , rateCoefficientCollisionalIonization, &
          &                                                               rateCoefficientRadiativeRecombination, rateCoefficientPhotoionization      , &
-         &                                                               numberDensityHydrogen
+         &                                                               numberDensityHydrogen                , factorClumping
     !$omp threadprivate(chemicalDensities)
 
     call self%computeState(node,temperature,chemicalDensities)
@@ -476,13 +477,16 @@ contains
     numberDensityHydrogen                 =  +chemicalDensities                                  %abundance                (self%atomicHydrogenIndex      ) &
          &                                   +chemicalDensities                                  %abundance                (self%atomicHydrogenCationIndex)
     if (numberDensityHydrogen > numberDensityHydrogenMinimum) then
+       ! Two-body (collisional ionization and radiative recombination) rates are boosted by the clumping factor of the CGM, as in
+       ! the chemical reaction network, so that the equilibrium solution is the steady state of that network.
+       factorClumping=self%clumpingFactor(node)
        if (rateCoefficientCollisionalIonization  > 0.0d0) then
-          timescaleCollisionalIonization =+1.0d0/rateCoefficientCollisionalIonization /numberDensityHydrogen/gigaYear
+          timescaleCollisionalIonization =+1.0d0/rateCoefficientCollisionalIonization /numberDensityHydrogen/factorClumping/gigaYear
        else
           timescaleCollisionalIonization =+huge(0.0d0)
        end if
        if (rateCoefficientRadiativeRecombination > 0.0d0) then
-          timescaleRadiativeRecombination=+1.0d0/rateCoefficientRadiativeRecombination/numberDensityHydrogen/gigaYear
+          timescaleRadiativeRecombination=+1.0d0/rateCoefficientRadiativeRecombination/numberDensityHydrogen/factorClumping/gigaYear
        else
           timescaleRadiativeRecombination=+huge(0.0d0)
        end if
@@ -498,6 +502,55 @@ contains
     end if
     return
   end subroutine cgmChemistryAtomicEquilibrium
+
+  double precision function cgmChemistryClumpingFactor(self,node) result(factorClumping)
+    !!{RST
+    Compute the clumping factor, :math:`C=\langle\rho^2\rangle/\langle\rho\rangle^2`, of the :term:`CGM` density profile.
+    !!}
+    use :: Galacticus_Nodes          , only : nodeComponentCGM
+    use :: Mass_Distributions        , only : massDistributionClass
+    use :: Galactic_Structure_Options, only : componentTypeCGMHot  , massTypeGaseous
+    implicit none
+    class           (nodeOperatorCGMChemistry), intent(inout) :: self
+    type            (treeNode                ), intent(inout) :: node
+    class           (nodeComponentCGM        ), pointer       :: CGM
+    class           (massDistributionClass   ), pointer       :: massDistribution_
+    double precision                                          :: massCGMHot
+    !$GLC attributes unused :: self
+
+    CGM        => node%CGM ()
+    massCGMHot =  CGM %mass()
+    if (massCGMHot > massCGMHotTiny) then
+       massDistribution_ => node%massDistribution(componentTypeCGMHot,massTypeGaseous)
+       factorClumping    =  clumpingFactor_(massDistribution_,CGM%outerRadius(),massCGMHot)
+       !![
+       <objectDestructor name="massDistribution_"/>
+       !!]
+    else
+       factorClumping    =  1.0d0
+    end if
+    return
+  end function cgmChemistryClumpingFactor
+
+  double precision function clumpingFactor_(massDistribution_,radiusOuter,massCGMHot)
+    !!{RST
+    Compute the clumping factor, :math:`C=\langle\rho^2\rangle/\langle\rho\rangle^2`, of a :term:`CGM` mass distribution within
+    its outer radius.
+    !!}
+    use :: Mass_Distributions      , only : massDistributionClass
+    use :: Numerical_Constants_Math, only : Pi
+    implicit none
+    class           (massDistributionClass), intent(inout) :: massDistribution_
+    double precision                       , intent(in   ) :: radiusOuter      , massCGMHot
+
+    clumpingFactor_=+massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
+         &          *4.0d0                                                      &
+         &          /3.0d0                                                      &
+         &          *Pi                                                         &
+         &          *radiusOuter**3                                             &
+         &          /massCGMHot **2
+    return
+  end function clumpingFactor_
 
   double precision function crossSectionPhotoionization(wavelength)
     !!{RST
