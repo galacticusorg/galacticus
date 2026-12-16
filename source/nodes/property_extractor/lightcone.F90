@@ -70,7 +70,11 @@
    ``angularWeight``
       The mean number density of this galaxy per unit area on the sky (in degrees\ :math:`^{-2}`).
 
-   The observed position is the true position rescaled along the line of sight to the comoving distance, :math:`\chi(z_\mathrm{o}) = c \int_0^{z_\mathrm{o}} \mathrm{d}z^\prime/H(z^\prime)`, corresponding to the observed redshift, :math:`z_\mathrm{o}`. For a nearby galaxy whose peculiar velocity towards the observer exceeds the Hubble flow, :math:`z_\mathrm{o} &lt; 0` and so :math:`\chi(z_\mathrm{o}) &lt; 0`: the galaxy is reflected through the observer along its line of sight, consistent with the redshift-space mapping :math:`\mathbf{s} = \mathbf{r} + v_\mathrm{los} \hat{\mathbf{r}}/(aH)`.
+   The observed position is the true position rescaled along the line of sight to the comoving distance, :math:`\chi(z_\mathrm{o})
+   = c \int_0^{z_\mathrm{o}} \mathrm{d}z^\prime/H(z^\prime)`, corresponding to the observed redshift, :math:`z_\mathrm{o}`. For a
+   nearby galaxy whose peculiar velocity towards the observer exceeds the Hubble flow, :math:`z_\mathrm{o} &lt; 0` and so
+   :math:`\chi(z_\mathrm{o}) &lt; 0`: the galaxy is reflected through the observer along its line of sight, consistent with the
+   redshift-space mapping :math:`\mathbf{s} = \mathbf{r} + v_\mathrm{los} \hat{\mathbf{r}}/(aH)`.
 
    In order to allow this output a lightcone geometry (see :galacticus-class:`geometryLightcone`) must be specified.
 
@@ -325,14 +329,14 @@ contains
     implicit none
     double precision                                , dimension(:) , allocatable :: lightconeExtract
     integer                                         , parameter                  :: countQuadratureNegativeRedshift=4
-    double precision                                , dimension(:) , allocatable :: abscissae       , weights
+    double precision                                , dimension(:) , allocatable :: abscissae                        , weights
     integer                                                                      :: i
     class           (nodePropertyExtractorLightcone), intent(inout), target      :: self
     type            (treeNode                      ), intent(inout), target      :: node
     double precision                                , intent(in   )              :: time
     type            (multiCounter                  ), intent(inout), optional    :: instance
-    double precision                                                             :: velocityBeta    , redshiftObserved      , &
-         &                                                                          distanceRadial  , distanceRadialObserved
+    double precision                                                             :: velocityBeta                     , redshiftObserved      , &
+         &                                                                          distanceRadial                   , distanceRadialObserved
     !$GLC attributes unused :: time
 
     if (.not.present(instance).and..not.self%atCrossing) call Error_Report('instance is required'//{introspection:location})
@@ -405,7 +409,7 @@ contains
           distanceRadialObserved=0.0d0
           do i=1,countQuadratureNegativeRedshift
              distanceRadialObserved=+distanceRadialObserved                                                                                       &
-                  &                 +weights(i)                                                                                                    &
+                  &                 +weights(i)                                                                                                   &
                   &                 /self%cosmologyFunctions_%hubbleParameterEpochal(expansionFactor=1.0d0/(1.0d0+abscissae(i)*redshiftObserved))
           end do
           distanceRadialObserved=+distanceRadialObserved &
