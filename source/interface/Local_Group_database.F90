@@ -123,16 +123,18 @@ module Interface_Local_Group_DB
    contains
      !![
      <methods docformat="rst">
-       <method method="getProperty" description="Return an array of values of the named property for the current selection."                />
-       <method method="select"      description="Select all galaxies in the current selection where the named property has the given value."/>
-       <method method="selectAll"   description="Select all galaxies in the database."                                                      />
-       <method method="update"      description="Update the database."                                                                      />
+       <method method="getProperty" description="Return an array of values of the named property for the current selection."                                                                                                                                                    />
+       <method method="massStellarLightV" description="Return stellar masses for the current selection, estimated from the V-band absolute magnitude under a mass-to-light ratio of 1 (in Solar units) where that magnitude is available, or the listed stellar mass otherwise."/>
+       <method method="select"      description="Select all galaxies in the current selection where the named property has the given value."                                                                                                                                    />
+       <method method="selectAll"   description="Select all galaxies in the database."                                                                                                                                                                                          />
+       <method method="update"      description="Update the database."                                                                                                                                                                                                          />
      </methods>
      !!]
      procedure :: getProperty{Type¦label} => localGroupDBGetProperty{Type¦label}
      generic   :: getProperty             => getProperty{Type¦label}
      procedure :: select{Type¦label}      => localGroupDBSelect{Type¦label}
      generic   :: select                  => select{Type¦label}
+     procedure :: massStellarLightV       => localGroupDBMassStellarLightV
      procedure :: selectAll               => localGroupDBSelectAll
      procedure :: update                  => localGroupDBUpdate
   end type localGroupDB
@@ -336,6 +338,31 @@ contains
     end do
     return
   end subroutine localGroupDBGetProperty{Type¦label}
+
+  subroutine localGroupDBMassStellarLightV(self,massesStellar,isPresent)
+    !!{RST
+    Return stellar masses for the current selection, estimated from the :math:`V`-band absolute magnitude, :math:`M_V`, under a
+    mass-to-light ratio of 1 (in Solar units), :math:`M_\star = 10^{-0.4(M_V-M_{\odot,V})}\,\mathrm{M}_\odot`. Most stellar masses
+    listed in the database were estimated in this way, but some were estimated under other assumptions (a different mass-to-light
+    ratio, or synthetic photometry). Estimating all masses from :math:`M_V` places them on a single, consistent convention. Where
+    no :math:`V`-band absolute magnitude is available the listed stellar mass is returned.
+    !!}
+    use :: Numerical_Constants_Astronomical, only : magnitudeAbsoluteSolarV
+    implicit none
+    class           (localGroupDB), intent(inout)                            :: self
+    double precision              , intent(inout), dimension(:), allocatable :: massesStellar
+    logical                       , intent(inout), dimension(:), allocatable :: isPresent
+    double precision                             , dimension(:), allocatable :: magnitudesAbsoluteV
+    logical                                      , dimension(:), allocatable :: isPresentMagnitudes
+
+    call self%getProperty('massStellar'       ,massesStellar      ,isPresent          )
+    call self%getProperty('magnitudeAbsoluteV',magnitudesAbsoluteV,isPresentMagnitudes)
+    where (isPresentMagnitudes)
+       massesStellar=10.0d0**(-0.4d0*(magnitudesAbsoluteV-magnitudeAbsoluteSolarV))
+       isPresent    =.true.
+    end where
+    return
+  end subroutine localGroupDBMassStellarLightV
 
   function localGroupDBLimitElement(propertyElement,limitType) result(limitElement)
     !!{RST

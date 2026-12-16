@@ -28,10 +28,6 @@ import numpy as np
 # well above that, but far below any plausible error in the interpolation.
 toleranceFractional = 1.0e-6
 
-# The ratio of projected half-light radius to three-dimensional stellar half-mass radius. Must match
-# the default of the `localGroupDetection` weight operator.
-radiusHalfLightRatio = 0.75
-
 # The outer radius which defines the sample. Must match that used by the analysis.
 radiusOuter = 0.3
 
@@ -105,7 +101,8 @@ with h5py.File(fileNameModel, "r") as model, h5py.File(fileNameTable, "r") as ta
     nodes = model["Outputs/Output1/nodeData"]
     isIsolated = nodes["nodeIsIsolated"][:]
     radius = nodes["radiusOrbitalCurrent"][:]
-    radiusHalfMass = nodes["radiusHalfMassStellar"][:]
+    # The projected (face-on) stellar half-mass radius, which the weight operator takes as the half-light radius.
+    radiusHalfLight = nodes["radiusEffectiveStellar"][:]
     weightTree = nodes["mergerTreeWeight"][:]
     # The total stellar luminosity -- not the per-component luminosities, which are also present.
     luminosity = nodes["luminosityStellar:Buser_V:rest"][:]
@@ -117,7 +114,7 @@ with h5py.File(fileNameModel, "r") as model, h5py.File(fileNameTable, "r") as ta
         magnitude = np.where(
             luminosity > 0.0, -2.5 * np.log10(np.maximum(luminosity, np.finfo(float).tiny)), np.inf
         )
-    probability = detectionProbability(table, radius, magnitude, radiusHalfLightRatio * radiusHalfMass)
+    probability = detectionProbability(table, radius, magnitude, radiusHalfLight)
     probability = np.where(radius <= radiusOuter, probability, 0.0)
 
     isSatellite = isIsolated == 0

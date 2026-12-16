@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module of useful astronomical constants.
 !!}
@@ -38,6 +40,7 @@ module Numerical_Constants_Astronomical
   <constant variable="massSolar" group="astrophysical" gslSymbol="GSL_CONST_MKSA_SOLAR_MASS" gslHeader="gsl_const_mksa" symbol="\mathrm{M}_\odot" description="Solar mass." units="kg" unitsInSI="1.0" reference="Gnu Scientific Library" referenceURL="https://www.gnu.org/software/gsl/doc/html/const.html#c.GSL_CONST_MKSA_SOLAR_MASS"/>
   <constant variable="radiusSolar" group="astrophysical" value="6.95508d8" symbol="\mathrm{R}_\odot" description="Solar radius." units="m" unitsInSI="1.0" reference="Allen's Astrophysical Quantities, page 340" referenceURL="https://link.springer.com/book/10.1007/978-1-4612-1186-0"/>
   <constant variable="luminositySolar" group="astrophysical" value="3.845d26" symbol="\mathrm{L}_\odot" description="Solar luminosity." units="W" unitsInSI="1.0" reference="Allen's Astrophysical Quantities, page 340" referenceURL="https://link.springer.com/book/10.1007/978-1-4612-1186-0"/>
+  <constant variable="magnitudeAbsoluteSolarV" group="astrophysical" value="4.83d0" symbol="M_{\odot,V}" description="Absolute magnitude of the Sun in the V-band (Vega system)." units="dimensionless" unitsInSI="1.0" reference="Binney &amp; Merrifield, Galactic Astronomy (1998), Table 2.1" referenceURL="https://press.princeton.edu/books/paperback/9780691025650/galactic-astronomy"/>
   !!]
 
   ! Solar composition.

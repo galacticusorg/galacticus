@@ -612,6 +612,21 @@
     </translation>
   </migration>
 
+  <migration commit="bedd397f045b39e45f7b4ed52f5fae8babdfaa0d">
+    <!-- The `radiusHalfLightRatio` parameter was removed: the Local Group detection weight operator now uses the projected,       -->
+    <!-- azimuthally averaged effective radius of the stellar distribution in place of a fixed ratio applied to the 3D half-mass   -->
+    <!-- radius, and the Local Group luminosity function and stellar mass function analyses no longer take the parameter.          -->
+    <translation xpath="//outputAnalysis[@value='localGroupLuminosityFunction']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//outputAnalysis[@value='localGroupStellarMassFunction']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//outputAnalysisWeightOperator[@value='localGroupDetection']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+  </migration>
+
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
   <default parameter="componentDisk"                  value="standard"        />
