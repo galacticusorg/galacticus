@@ -41,7 +41,12 @@
   !![
   <chemicalReactionRate name="chemicalReactionRateHydrogenNetwork" docformat="rst">
    <description>
-   A chemical reaction rate class that computes rates using the network of reactions and fitting functions from :cite:t:`abel_modeling_1997` and :cite:t:`tegmark_small_1997`. The parameter ``[fast]`` controls the approximations made. If set ``true`` then H\ :math:`^-` and H\ :math:`_2^+` are assumed to be at their equilibrium abundances, so need not be tracked, and reactions which are negligible or slow are ignored (see :cite:author:`abel_modeling_1997` :cite:year:`abel_modeling_1997`). The reactions which form or destroy H\ :math:`^-` and H\ :math:`_2^+` change all other species as usual, so that charge and hydrogen nuclei are conserved exactly.
+   A chemical reaction rate class that computes rates using the network of reactions and fitting functions from
+   :cite:t:`abel_modeling_1997` and :cite:t:`tegmark_small_1997`. The parameter ``[fast]`` controls the approximations made. If
+   set ``true`` then H\ :math:`^-` and H\ :math:`_2^+` are assumed to be at their equilibrium abundances, so need not be tracked,
+   and reactions which are negligible or slow are ignored (see :cite:author:`abel_modeling_1997`
+   :cite:year:`abel_modeling_1997`). The reactions which form or destroy H\ :math:`^-` and H\ :math:`_2^+` change all other
+   species as usual, so that charge and hydrogen nuclei are conserved exactly.
    </description>
   </chemicalReactionRate>
   !!]
@@ -53,12 +58,12 @@
      class           (atomicIonizationRateCollisionalClass  ), pointer :: atomicIonizationRateCollisional_   => null()
      class           (atomicRecombinationRateRadiativeClass ), pointer :: atomicRecombinationRateRadiative_  => null()
      class           (atomicCrossSectionIonizationPhotoClass), pointer :: atomicCrossSectionIonizationPhoto_ => null()
-     logical                                                           :: fast                                        , includeSelfShielding
-     integer                                                           :: atomicHydrogenAnionIndex                    , atomicHydrogenCationIndex  , &
-          &                                                               atomicHydrogenIndex                         , electronIndex              , &
-          &                                                               chemicalHydrogenIndex                       , chemicalHydrogenCationIndex
-     double precision                                                  :: densityAtomicHydrogenAnion                  , densityChemicalHydrogenCation         , &
-          &                                                               rateCoefficientHminus_Gamma_to_H_Electron   , rateCoefficientH2plus_Gamma_to_H_Hplus, &
+     logical                                                           :: fast                                          , includeSelfShielding
+     integer                                                           :: atomicHydrogenAnionIndex                      , atomicHydrogenCationIndex             , &
+          &                                                               atomicHydrogenIndex                           , electronIndex                         , &
+          &                                                               chemicalHydrogenIndex                         , chemicalHydrogenCationIndex
+     double precision                                                  :: densityAtomicHydrogenAnion                    , densityChemicalHydrogenCation         , &
+          &                                                               rateCoefficientHminus_Gamma_to_H_Electron     , rateCoefficientH2plus_Gamma_to_H_Hplus, &
           &                                                               rateCoefficientH2plus_Gamma_to_2Hplus_Electron
    contains
      !![
@@ -156,7 +161,9 @@ contains
       <name>fast</name>
       <defaultValue>.true.</defaultValue>
       <description>
-      Specifies whether or not to use simplifying assumptions to speed the hydrogen network calculation. If true, H\ :math:`^-` and H\ :math:`_2^+` are assumed to be at their equilibrium abundances (and so need not be tracked), and reactions which are negligible or slow are ignored (see :cite:author:`abel_modeling_1997` :cite:year:`abel_modeling_1997`).
+      Specifies whether or not to use simplifying assumptions to speed the hydrogen network calculation. If true, H\ :math:`^-`
+      and H\ :math:`_2^+` are assumed to be at their equilibrium abundances (and so need not be tracked), and reactions which are
+      negligible or slow are ignored (see :cite:author:`abel_modeling_1997` :cite:year:`abel_modeling_1997`).
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -201,13 +208,13 @@ contains
     if (self%fast) then
        ! Get indices needed for equilibrium calculations of H⁻ and H₂⁺. Molecular hydrogen is optional - without it, H₂⁺ can
        ! only form by radiative association.
-       self%atomicHydrogenIndex        =Chemicals_Index("AtomicHydrogen"      )
-       self%atomicHydrogenCationIndex  =Chemicals_Index("AtomicHydrogenCation")
-       self%electronIndex              =Chemicals_Index("Electron"            )
-       self%chemicalHydrogenIndex      =Chemicals_Index("MolecularHydrogen"   ,status)
+       self%atomicHydrogenIndex        =Chemicals_Index("AtomicHydrogen"                )
+       self%atomicHydrogenCationIndex  =Chemicals_Index("AtomicHydrogenCation"          )
+       self%electronIndex              =Chemicals_Index("Electron"                      )
+       self%chemicalHydrogenIndex      =Chemicals_Index("MolecularHydrogen"      ,status)
     else
        ! Get actual hydrogen anion and molecular hydrogen cation indices.
-       self%atomicHydrogenAnionIndex   =Chemicals_Index("AtomicHydrogenAnion"    )
+       self%atomicHydrogenAnionIndex   =Chemicals_Index("AtomicHydrogenAnion"           )
        self%chemicalHydrogenCationIndex=Chemicals_Index("MolecularHydrogenCation",status)
     end if
     return
@@ -237,12 +244,12 @@ contains
     implicit none
     class           (chemicalReactionRateHydrogenNetwork), intent(inout), target :: self
     type            (chemicalAbundances                 ), intent(in   )         :: chemicalDensity
-    double precision                                     , intent(in   )         :: temperature    , lengthColumn   , &
+    double precision                                     , intent(in   )         :: temperature            , lengthColumn   , &
          &                                                                          factorClumping
     class           (radiationFieldClass                ), intent(inout)         :: radiation
     type            (chemicalAbundances                 ), intent(inout)         :: chemicalRates
     type            (treeNode                           ), intent(inout)         :: node
-    double precision                                                             :: creationTerm   , destructionTerm, &
+    double precision                                                             :: creationTerm           , destructionTerm, &
          &                                                                          densityChemicalHydrogen
     logical                                                                      :: chemicalHydrogenTracked
 
@@ -277,16 +284,16 @@ contains
        ! must be included in each equilibrium for it to balance those rates.
        !
        ! Equilibrium of H⁻: H + e⁻ → H⁻ + γ, balanced by H + H⁻ → H₂ + e⁻, H⁻ + H⁺ → 2H, H⁻ + e⁻ → H + 2e⁻, and H⁻ + γ → H + e⁻.
-       creationTerm   =+hydrogenNetworkH_Electron_to_Hminus_Photon_RateCoefficient   (temperature)*chemicalDensity%abundance(self%atomicHydrogenIndex      ) &
-            &                                                                                     *chemicalDensity%abundance(self%electronIndex            ) &
-            &                                                                                     *factorClumping
-       destructionTerm=+(                                                                                                                                         &
+       creationTerm   =+hydrogenNetworkH_Electron_to_Hminus_Photon_RateCoefficient     (temperature)*chemicalDensity%abundance(self%atomicHydrogenIndex      ) &
+            &                                                                                       *chemicalDensity%abundance(self%electronIndex            ) &
+            &                                                                                       *factorClumping
+       destructionTerm=+(                                                                                                                                      &
             &            +hydrogenNetworkH_Hminus_to_H2_Electron_RateCoefficient       (temperature)*chemicalDensity%abundance(self%atomicHydrogenIndex      ) &
-            &            *merge(1.0d0,0.0d0,chemicalHydrogenTracked)                                                                                                  &
+            &            *merge(1.0d0,0.0d0,chemicalHydrogenTracked)                                                                                           &
             &            +hydrogenNetworkHminus_Hplus_to_2H_RateCoefficient            (temperature)*chemicalDensity%abundance(self%atomicHydrogenCationIndex) &
             &            +hydrogenNetworkHminus_Electron_to_H_2Electron_RateCoefficient(temperature)*chemicalDensity%abundance(self%electronIndex            ) &
-            &           )                                                                                                                                         &
-            &          *factorClumping                                                                                                                            &
+            &           )                                                                                                                                      &
+            &          *factorClumping                                                                                                                         &
             &          +self%rateCoefficientHminus_Gamma_to_H_Electron
        if (destructionTerm /= 0.0d0) then
           self%densityAtomicHydrogenAnion=creationTerm/destructionTerm
@@ -296,19 +303,19 @@ contains
        end if
        ! Equilibrium of H₂⁺: H + H⁺ → H₂⁺ + γ and H₂ + H⁺ → H₂⁺ + H, balanced by H₂⁺ + H → H₂ + H⁺, H₂⁺ + e⁻ → 2H,
        ! H₂⁺ + γ → H + H⁺, and H₂⁺ + γ → 2H⁺ + e⁻.
-       creationTerm   =+(                                                                                                                       &
+       creationTerm   =+(                                                                                                                          &
             &            +hydrogenNetworkH_Hplus_to_H2plus_Photon_RateCoefficient(temperature)*chemicalDensity%abundance(self%atomicHydrogenIndex) &
             &            +hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient    (temperature)*densityChemicalHydrogen                             &
-            &           )                                                                                                                       &
-            &          *chemicalDensity%abundance(self%atomicHydrogenCationIndex)                                                               &
+            &           )                                                                                                                          &
+            &          *chemicalDensity%abundance(self%atomicHydrogenCationIndex)                                                                  &
             &          *factorClumping
-       destructionTerm=+(                                                                                                                       &
-            &            +hydrogenNetworkH2plus_H_to_H2_Hplus_RateCoefficient                    *chemicalDensity%abundance(self%atomicHydrogenIndex) &
-            &            *merge(1.0d0,0.0d0,chemicalHydrogenTracked)                                                                                &
+       destructionTerm=+(                                                                                                                          &
+            &            +hydrogenNetworkH2plus_H_to_H2_Hplus_RateCoefficient                 *chemicalDensity%abundance(self%atomicHydrogenIndex) &
+            &            *merge(1.0d0,0.0d0,chemicalHydrogenTracked)                                                                               &
             &            +hydrogenNetworkH2plus_Electron_to_2H_RateCoefficient   (temperature)*chemicalDensity%abundance(self%electronIndex      ) &
-            &           )                                                                                                                       &
-            &          *factorClumping                                                                                                          &
-            &          +self%rateCoefficientH2plus_Gamma_to_H_Hplus                                                                             &
+            &           )                                                                                                                          &
+            &          *factorClumping                                                                                                             &
+            &          +self%rateCoefficientH2plus_Gamma_to_H_Hplus                                                                                &
             &          +self%rateCoefficientH2plus_Gamma_to_2Hplus_Electron
        if (destructionTerm /= 0.0d0) then
           self%densityChemicalHydrogenCation=creationTerm/destructionTerm
@@ -332,28 +339,28 @@ contains
     end if
     ! Compute rates. References after each call refer to the rate coefficient in Tegmark et al. (1997) and the equation number in
     ! Abel et al. (1997) respectively.
-    call self%rateH_Electron_to_Hplus_2Electron  (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ;  1
-    call self%rateHplus_Electron_to_H_Photon     (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k_1;  2
-    call self%rateH_Electron_to_Hminus_Photon    (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k_2;  7
-    call self%rateH_Hminus_to_H2_Electron        (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k_3;  8
-    call self%rateH_Hplus_to_H2plus_Photon       (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k_5;  9
-    call self%rateH2plus_H_to_H2_Hplus           (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k_6; 10
-    call self%rateH2_Hplus_to_H2plus_H           (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 11
-    call self%rateH2_Electron_to_2H_Electron     (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 12
-    call self%rateH2_H_to_3H                     (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 13
-    call self%rateHminus_Electron_to_H_2Electron (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 14
-    call self%rateHminus_H_to_2H_Electron        (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 15
-    call self%rateHminus_Hplus_to_2H             (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 16
-    call self%rateHminus_Hplus_to_H2plus_Electron(             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 17
-    call self%rateH2plus_Electron_to_2H          (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 18
-    call self%rateH2plus_Hminus_to_H2_H          (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !    ; 19
-    call self%rateH_Gamma_to_Hplus_Electron      (             temperature,radiation,chemicalDensity               ,chemicalRates,node) !    ; 20
-    call self%rateHminus_Gamma_to_H_Electron     (             temperature,radiation,chemicalDensity               ,chemicalRates,node) ! k_4; 23
-    call self%rateH2_Gamma_to_H2plus_Electron    (             temperature,radiation,chemicalDensity               ,chemicalRates,node) !    ; 24
-    call self%rateH2plus_Gamma_to_H_Hplus        (             temperature,radiation,chemicalDensity               ,chemicalRates,node) ! k_7; 25
-    call self%rateH2plus_Gamma_to_2Hplus_Electron(             temperature,radiation,chemicalDensity               ,chemicalRates,node) !    ; 26
-    call self%rateH2_Gamma_to_H2star_to_2H       (lengthColumn,temperature,radiation,chemicalDensity               ,chemicalRates,node) !    ; 27
-    call self%rateH2_Gamma_to_2H                 (             temperature,radiation,chemicalDensity               ,chemicalRates,node) !    ; 28
+    call self%rateH_Electron_to_Hplus_2Electron  (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ;  1
+    call self%rateHplus_Electron_to_H_Photon     (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k₁;  2
+    call self%rateH_Electron_to_Hminus_Photon    (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k₂;  7
+    call self%rateH_Hminus_to_H2_Electron        (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k₃;  8
+    call self%rateH_Hplus_to_H2plus_Photon       (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k₅;  9
+    call self%rateH2plus_H_to_H2_Hplus           (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) ! k₆; 10
+    call self%rateH2_Hplus_to_H2plus_H           (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 11
+    call self%rateH2_Electron_to_2H_Electron     (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 12
+    call self%rateH2_H_to_3H                     (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 13
+    call self%rateHminus_Electron_to_H_2Electron (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 14
+    call self%rateHminus_H_to_2H_Electron        (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 15
+    call self%rateHminus_Hplus_to_2H             (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 16
+    call self%rateHminus_Hplus_to_H2plus_Electron(             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 17
+    call self%rateH2plus_Electron_to_2H          (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 18
+    call self%rateH2plus_Hminus_to_H2_H          (             temperature,radiation,chemicalDensity,factorClumping,chemicalRates     ) !   ; 19
+    call self%rateH_Gamma_to_Hplus_Electron      (             temperature,radiation,chemicalDensity               ,chemicalRates,node) !   ; 20
+    call self%rateHminus_Gamma_to_H_Electron     (             temperature,radiation,chemicalDensity               ,chemicalRates,node) ! k₄; 23
+    call self%rateH2_Gamma_to_H2plus_Electron    (             temperature,radiation,chemicalDensity               ,chemicalRates,node) !   ; 24
+    call self%rateH2plus_Gamma_to_H_Hplus        (             temperature,radiation,chemicalDensity               ,chemicalRates,node) ! k₇; 25
+    call self%rateH2plus_Gamma_to_2Hplus_Electron(             temperature,radiation,chemicalDensity               ,chemicalRates,node) !   ; 26
+    call self%rateH2_Gamma_to_H2star_to_2H       (lengthColumn,temperature,radiation,chemicalDensity               ,chemicalRates,node) !   ; 27
+    call self%rateH2_Gamma_to_2H                 (             temperature,radiation,chemicalDensity               ,chemicalRates,node) !   ; 28
     return
   end subroutine hydrogenNetworkRates
 
@@ -482,7 +489,7 @@ contains
     type            (chemicalAbundances                 ), intent(in   ) :: chemicalDensity
     type            (chemicalAbundances                 ), intent(inout) :: chemicalRates
     logical                                              , save          :: reactionActive                  =.false., reactionInitialized        =.false.
-    logical                                              , save          :: reactionInitializedThread        =.false.
+    logical                                              , save          :: reactionInitializedThread       =.false.
     !$omp threadprivate(reactionInitializedThread)
     integer                                              , save          :: atomicHydrogenAnionChemicalIndex        , atomicHydrogenChemicalIndex        , &
          &                                                                  electronChemicalIndex
@@ -518,12 +525,12 @@ contains
             & call  chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
             &       chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
             &      +rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
-            & -rate                     )
-       call   chemicalRates%abundanceSet(electronChemicalIndex           , &
-            & chemicalRates%abundance   (electronChemicalIndex           ) &
-            & -rate                     )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
+            &       -rate                     )
+       call         chemicalRates%abundanceSet(electronChemicalIndex           , &
+            &       chemicalRates%abundance   (electronChemicalIndex           ) &
+            &       -rate                     )
     end if
     return
   end subroutine hydrogenNetworkRateH_Electron_to_Hminus_Photon
@@ -610,15 +617,15 @@ contains
             & call  chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
             &       chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
             &      -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
-            & -rate                     )
-       call   chemicalRates%abundanceSet(chemicalHydrogenChemicalIndex   , &
-            & chemicalRates%abundance   (chemicalHydrogenChemicalIndex   ) &
-            & +rate                     )
-       call   chemicalRates%abundanceSet(electronChemicalIndex           , &
-            & chemicalRates%abundance   (electronChemicalIndex           ) &
-            & +rate                     )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
+            &      -rate                     )
+       call         chemicalRates%abundanceSet(chemicalHydrogenChemicalIndex   , &
+            &       chemicalRates%abundance   (chemicalHydrogenChemicalIndex   ) &
+            &      +rate                     )
+       call         chemicalRates%abundanceSet(electronChemicalIndex           , &
+            &       chemicalRates%abundance   (electronChemicalIndex           ) &
+            &      +rate                     )
     end if
     return
   end subroutine hydrogenNetworkRateH_Hminus_to_H2_Electron
@@ -701,12 +708,12 @@ contains
        ! Compute the rate.
        rate=rateCoefficient*chemicalDensity%abundance(atomicHydrogenChemicalIndex)*chemicalDensity%abundance(atomicHydrogenCationChemicalIndex)*factorClumping
        ! Record rate.
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
-            & -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
-            & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
-            & -rate                     )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
+            &      -rate                     )
+       call         chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
+            &       chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
+            &      -rate                     )
        if (.not.self%fast) &
             & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
             &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
@@ -784,16 +791,16 @@ contains
        if (.not.self%fast) &
             & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
             &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            &      -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
-            & -rate                     )
-       call   chemicalRates%abundanceSet(chemicalHydrogenChemicalIndex      , &
-            & chemicalRates%abundance   (chemicalHydrogenChemicalIndex      ) &
-            & +rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
-            & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
-            & +rate                     )
+            &      -rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
+            &      -rate                      )
+       call         chemicalRates%abundanceSet(chemicalHydrogenChemicalIndex      , &
+            &       chemicalRates%abundance   (chemicalHydrogenChemicalIndex      ) &
+            &      +rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
+            &       chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
+            &      +rate                      )
     end if
     return
   end subroutine hydrogenNetworkRateH2plus_H_to_H2_Hplus
@@ -845,19 +852,19 @@ contains
        ! Compute rate.
        rate=rateCoefficient*chemicalDensity%abundance(chemicalHydrogenChemicalIndex)*chemicalDensity%abundance(atomicHydrogenCationChemicalIndex)*factorClumping
        ! Record rate.
-       call   chemicalRates%abundanceSet(chemicalHydrogenChemicalIndex      , &
-            & chemicalRates%abundance   (chemicalHydrogenChemicalIndex      ) &
-            & -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
-            & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
-            & -rate                     )
+       call         chemicalRates%abundanceSet(chemicalHydrogenChemicalIndex      , &
+            &       chemicalRates%abundance   (chemicalHydrogenChemicalIndex      ) &
+            &      -rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
+            &       chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
+            &      -rate                      )
        if (.not.self%fast) &
             & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
             &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            &      +rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
-            & +rate                     )
+            &      +rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
+            &      +rate                      )
     end if
     return
   end subroutine hydrogenNetworkRateH2_Hplus_to_H2plus_H
@@ -877,17 +884,17 @@ contains
     else
        ! Compute the logarithm of the temperature in electron volts.
        logNaturalTemperatureElectronVolts=log(boltzmannsConstant*temperature/electronVolt)
-       hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient=exp(          &
-            & -24.24914687d0                                          &
-            & +3.400824440d0 * logNaturalTemperatureElectronVolts     &
-            & -3.898003960d0 *(logNaturalTemperatureElectronVolts**2) &
-            & +2.045558782d0 *(logNaturalTemperatureElectronVolts**3) &
-            & -0.541618285d0 *(logNaturalTemperatureElectronVolts**4) &
-            & +8.410775030d-2*(logNaturalTemperatureElectronVolts**5) &
-            & -7.879026150d-3*(logNaturalTemperatureElectronVolts**6) &
-            & +4.138398420d-4*(logNaturalTemperatureElectronVolts**7) &
-            & -9.363458880d-6*(logNaturalTemperatureElectronVolts**8) &
-            &                                                    )
+       hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient=exp(                                                        &
+            &                                                  -24.24914687d0                                          &
+            &                                                  +3.400824440d0 * logNaturalTemperatureElectronVolts     &
+            &                                                  -3.898003960d0 *(logNaturalTemperatureElectronVolts**2) &
+            &                                                  +2.045558782d0 *(logNaturalTemperatureElectronVolts**3) &
+            &                                                  -0.541618285d0 *(logNaturalTemperatureElectronVolts**4) &
+            &                                                  +8.410775030d-2*(logNaturalTemperatureElectronVolts**5) &
+            &                                                  -7.879026150d-3*(logNaturalTemperatureElectronVolts**6) &
+            &                                                  +4.138398420d-4*(logNaturalTemperatureElectronVolts**7) &
+            &                                                  -9.363458880d-6*(logNaturalTemperatureElectronVolts**8) &
+            &                                                 )
     end if
     return
   end function hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient
@@ -1061,13 +1068,13 @@ contains
        if (.not.self%fast) &
             & call  chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
             &       chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
-            &      -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
-            & +rate                     )
-       call   chemicalRates%abundanceSet(electronChemicalIndex           , &
-            & chemicalRates%abundance   (electronChemicalIndex           ) &
-            & +rate                     )
+            &      -rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
+            &      +rate                      )
+       call         chemicalRates%abundanceSet(electronChemicalIndex           , &
+            &       chemicalRates%abundance   (electronChemicalIndex           ) &
+            &      +rate                      )
     end if
     return
   end subroutine hydrogenNetworkRateHminus_Electron_to_H_2Electron
@@ -1086,18 +1093,18 @@ contains
     temperatureElectronVolts=boltzmannsConstant*temperature/electronVolt
     logNaturalTemperatureElectronVolts=log(temperatureElectronVolts)
     ! Compute rate coefficient.
-    hydrogenNetworkHminus_Electron_to_H_2Electron_RateCoefficient=exp( &
-         &                                      -18.01849334d0  &
-         & +logNaturalTemperatureElectronVolts*(+ 2.36085220d0  &
-         & +logNaturalTemperatureElectronVolts*(- 0.28274430d0  &
-         & +logNaturalTemperatureElectronVolts*(+ 1.62331664d-2 &
-         & +logNaturalTemperatureElectronVolts*(- 3.36501203d-2 &
-         & +logNaturalTemperatureElectronVolts*(+ 1.17832978d-2 &
-         & +logNaturalTemperatureElectronVolts*(- 1.65619470d-3 &
-         & +logNaturalTemperatureElectronVolts*(+ 1.06827520d-4 &
-         & +logNaturalTemperatureElectronVolts*(- 2.63128581d-6 &
-         &                                     ))))))))         &
-         &                                              )
+    hydrogenNetworkHminus_Electron_to_H_2Electron_RateCoefficient=exp(                                                     &
+         &                                                                                                 -18.01849334d0  &
+         &                                                            +logNaturalTemperatureElectronVolts*(+ 2.36085220d0  &
+         &                                                            +logNaturalTemperatureElectronVolts*(- 0.28274430d0  &
+         &                                                            +logNaturalTemperatureElectronVolts*(+ 1.62331664d-2 &
+         &                                                            +logNaturalTemperatureElectronVolts*(- 3.36501203d-2 &
+         &                                                            +logNaturalTemperatureElectronVolts*(+ 1.17832978d-2 &
+         &                                                            +logNaturalTemperatureElectronVolts*(- 1.65619470d-3 &
+         &                                                            +logNaturalTemperatureElectronVolts*(+ 1.06827520d-4 &
+         &                                                            +logNaturalTemperatureElectronVolts*(- 2.63128581d-6 &
+         &                                                                                                ))))))))         &
+         &                                                           )
     return
   end function hydrogenNetworkHminus_Electron_to_H_2Electron_RateCoefficient
 
@@ -1228,13 +1235,13 @@ contains
        if (.not.self%fast) &
             & call  chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex , &
             &       chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex ) &
-            &      -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex, &
-            & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex) &
-            & -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex      , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex      ) &
-            & +rate*2.0d0               )
+            &      -rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex, &
+            &       chemicalRates%abundance   (atomicHydrogenCationChemicalIndex) &
+            &      -rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex      , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex      ) &
+            &      +rate*2.0d0                )
     end if
     return
   end subroutine hydrogenNetworkRateHminus_Hplus_to_2H
@@ -1376,13 +1383,13 @@ contains
        if (.not.self%fast) &
             & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
             &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            &      -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
-            & +rate*2.0d0               )
-       call   chemicalRates%abundanceSet(electronChemicalIndex              , &
-            & chemicalRates%abundance   (electronChemicalIndex              ) &
-            & -rate                     )
+            &      -rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
+            &      +rate*2.0d0                )
+       call         chemicalRates%abundanceSet(electronChemicalIndex              , &
+            &       chemicalRates%abundance   (electronChemicalIndex              ) &
+            &      -rate                      )
     end if
     return
   end subroutine hydrogenNetworkRateH2plus_Electron_to_2H
@@ -1517,15 +1524,15 @@ contains
        ! Compute rate.
        rate=rateCoefficient*self%densityAtomicHydrogenAnion
        ! Record rate.
-       if (.not.self%fast) call   chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
-            &                     chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
-            &                     -rate                     )
-       call                       chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
-            &                     chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
-            &                     +rate                     )
-       call                       chemicalRates%abundanceSet(electronChemicalIndex           , &
-            &                     chemicalRates%abundance   (electronChemicalIndex           ) &
-            &                     +rate                     )
+       if (.not.self%fast) call chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
+            &                   chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
+            &                   -rate                     )
+       call                     chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
+            &                   chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
+            &                   +rate                     )
+       call                     chemicalRates%abundanceSet(electronChemicalIndex           , &
+            &                   chemicalRates%abundance   (electronChemicalIndex           ) &
+            &                   +rate                     )
     end if
     return
   end subroutine hydrogenNetworkRateHminus_Gamma_to_H_Electron
@@ -1614,12 +1621,12 @@ contains
     type            (chemicalAbundances                 ), intent(in   ) :: chemicalDensity
     type            (chemicalAbundances                 ), intent(inout) :: chemicalRates
     type            (treeNode                           ), intent(inout) :: node
-    logical                                              , save          :: reactionActive                     =.false.                                                                         , reactionInitialized        =.false.
+    logical                                              , save          :: reactionActive                     =.false., reactionInitialized        =.false.
     logical                                              , save          :: reactionInitializedThread          =.false.
     !$omp threadprivate(reactionInitializedThread)
-    integer                                              , save          :: atomicHydrogenCationChemicalIndex                                                                                   , atomicHydrogenChemicalIndex        , &
+    integer                                              , save          :: atomicHydrogenCationChemicalIndex          , atomicHydrogenChemicalIndex        , &
          &                                                                  chemicalHydrogenCationChemicalIndex
-    double precision                                                     :: rate                                                                                                                , rateCoefficient
+    double precision                                                     :: rate                                       , rateCoefficient
     integer                                                              :: status
     !$GLC attributes unused :: temperature, chemicalDensity
 
@@ -1654,13 +1661,13 @@ contains
        if (.not.self%fast) &
             & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
             &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            &      -rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
-            & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
-            & +rate                     )
-       call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
-            & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
-            & +rate                     )
+            &      -rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
+            &       chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
+            &      +rate                      )
+       call         chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
+            &       chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
+            &      +rate                      )
     end if
     return
   end subroutine hydrogenNetworkRateH2plus_Gamma_to_H_Hplus
@@ -1962,12 +1969,12 @@ contains
     type            (chemicalAbundances                 ), intent(in   ) :: chemicalDensity
     type            (chemicalAbundances                 ), intent(inout) :: chemicalRates
     type            (treeNode                           ), intent(inout) :: node
-    logical                                              , save          :: reactionActive                   =.false.                                                                         , reactionInitialized                =.false.
+    logical                                              , save          :: reactionActive                   =.false., reactionInitialized                =.false.
     logical                                              , save          :: reactionInitializedThread        =.false.
     !$omp threadprivate(reactionInitializedThread)
-    integer                                              , save          :: atomicHydrogenCationChemicalIndex                                                                                 , chemicalHydrogenCationChemicalIndex        , &
+    integer                                              , save          :: atomicHydrogenCationChemicalIndex        , chemicalHydrogenCationChemicalIndex        , &
          &                                                                  electronChemicalIndex
-    double precision                                                     :: rate                                                                                                              , rateCoefficient
+    double precision                                                     :: rate                                     , rateCoefficient
     integer                                                              :: status
     !$GLC attributes unused :: temperature, chemicalDensity
 
@@ -1981,9 +1988,9 @@ contains
           electronChemicalIndex              =Chemicals_Index("Electron"               )
           ! This reaction is active if all species were found. For the fast network the molecular hydrogen cation is held at
           ! its equilibrium density, and need not be tracked.
-          reactionActive=       atomicHydrogenCationChemicalIndex   > 0                 &
+          reactionActive=       atomicHydrogenCationChemicalIndex    > 0                 &
                &          .and. (chemicalHydrogenCationChemicalIndex > 0 .or. self%fast) &
-               &          .and. electronChemicalIndex               > 0
+               &          .and. electronChemicalIndex                > 0
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -2004,13 +2011,13 @@ contains
        if (.not.self%fast) &
             & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
             &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            &      -      rate               )
-       call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
-            & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
-            & +2.0d0*rate               )
-       call   chemicalRates%abundanceSet(electronChemicalIndex              , &
-            & chemicalRates%abundance   (electronChemicalIndex              ) &
-            & +     rate                )
+            &      -      rate                )
+       call         chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
+            &       chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
+            &      +2.0d0*rate                )
+       call         chemicalRates%abundanceSet(electronChemicalIndex              , &
+            &       chemicalRates%abundance   (electronChemicalIndex              ) &
+            &      +     rate                 )
     end if
     return
   end subroutine hydrogenNetworkRateH2plus_Gamma_to_2Hplus_Electron

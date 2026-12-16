@@ -49,7 +49,7 @@ program Test_Chemical_Reaction_Rates_Hydrogen_Network
   H\ :math:`_2`) to zero, to within rounding of the largest of those rates. Each is checked for several states of the gas,
   including clumping, in black-body radiation fields of several temperatures.
   !!}
-  use :: Chemical_Abundances_Structure, only : Chemicals_Index                                              , chemicalAbundances                                    , zeroChemicalAbundances
+  use :: Chemical_Abundances_Structure, only : Chemicals_Index                                              , chemicalAbundances                                        , zeroChemicalAbundances
   use :: Chemical_Reaction_Rates      , only : chemicalReactionRateHydrogenNetwork                          , hydrogenNetworkH_Electron_to_Hminus_Photon_RateCoefficient, hydrogenNetworkH_Hminus_to_H2_Electron_RateCoefficient, &
        &                                       hydrogenNetworkHminus_Electron_to_H_2Electron_RateCoefficient, hydrogenNetworkHminus_Hplus_to_2H_RateCoefficient
   use :: Display                      , only : displayVerbositySet                                          , verbosityLevelStandard
@@ -141,7 +141,7 @@ program Test_Chemical_Reaction_Rates_Hydrogen_Network
      call chemicalDensity%abundanceSet(indexChemicalHydrogen    ,densityChemicalHydrogen    (i))
      call chemicalDensity%abundanceSet(indexElectron            ,densityElectron            (i))
      call chemicalReactionRate_%rates(0.0d0,temperatureGas(i),chemicalDensity,factorClumping(i),radiation,chemicalRates,node)
-     rateLargest=maxval(abs([                                                  &
+     rateLargest=maxval(abs([                                                    &
           &                  chemicalRates%abundance(indexAtomicHydrogen      ), &
           &                  chemicalRates%abundance(indexAtomicHydrogenCation), &
           &                  chemicalRates%abundance(indexChemicalHydrogen    ), &
@@ -153,7 +153,7 @@ program Test_Chemical_Reaction_Rates_Hydrogen_Network
           &      +      chemicalRates%abundance(indexAtomicHydrogenCation) &
           &      +2.0d0*chemicalRates%abundance(indexChemicalHydrogen    )
      write (label,'(a,f7.0,a,f6.0,a)') 'T = ',temperatureGas(i),' K, T_rad = ',temperatureRadiation(i),' K: '
-     call Assert(trim(label)//' H₂ changes'        ,chemicalRates%abundance(indexChemicalHydrogen) /= 0.0d0,.true.                              )
+     call Assert(trim(label)//' H₂ changes'        ,chemicalRates%abundance(indexChemicalHydrogen) /= 0.0d0,.true.                            )
      call Assert(trim(label)//' charge conserved'  ,rateCharge/rateLargest                                 ,0.0d0,absTol=toleranceConservation)
      call Assert(trim(label)//' H nuclei conserved',rateNuclei/rateLargest                                 ,0.0d0,absTol=toleranceConservation)
   end do
