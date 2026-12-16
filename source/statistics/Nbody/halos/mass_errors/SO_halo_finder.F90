@@ -29,9 +29,19 @@ Implements an N-body dark matter halo mass error class which implements a model 
   !![
   <nbodyHaloMassError name="nbodyHaloMassErrorSOHaloFinder" docformat="rst">
    <description>
-   An N-body dark matter halo mass error class that models the statistical errors in halo masses measured by spherical overdensity halo finders, accounting for shot noise due to the finite particle mass of the simulation. The simulation particle mass is set by the ``[massParticle]`` parameter.
+   An N-body dark matter halo mass error class that models the statistical errors in halo masses measured by spherical overdensity
+   halo finders, accounting for shot noise due to the finite particle mass of the simulation. The simulation particle mass is set
+   by the ``[massParticle]`` parameter.
 
-   A halo of mass :math:`M` contains :math:`N = M/m_\mathrm{p}` particles, where :math:`m_\mathrm{p}` is the particle mass, so the Poisson fractional error in the mass within a sphere of fixed radius is :math:`\sigma_\mathrm{fixed} = N^{-1/2}`. A Poisson excess in the mass within that sphere also changes the radius at which the spherical overdensity criterion is met, and so changes the measured mass by a further amount. To first order the measured mass changes by :math:`r/(r-1)` times the excess, where :math:`r = \bar{\rho}/\rho(R)` is the ratio of the mean density within the halo outer radius, :math:`R`, to the density at that radius. These two contributions arise from the same fluctuation, so add linearly. A residual fractional error, :math:`\sigma_\mathrm{residual}`, set by the ``[errorFractionalResidual]`` parameter, represents errors arising from features not accounted for in this simple model (e.g. the non-spherical shapes of halos, and their substructure), and is assumed to be independent. The fractional error in the halo mass is then
+   A halo of mass :math:`M` contains :math:`N = M/m_\mathrm{p}` particles, where :math:`m_\mathrm{p}` is the particle mass, so the
+   Poisson fractional error in the mass within a sphere of fixed radius is :math:`\sigma_\mathrm{fixed} = N^{-1/2}`. A Poisson
+   excess in the mass within that sphere also changes the radius at which the spherical overdensity criterion is met, and so
+   changes the measured mass by a further amount. To first order the measured mass changes by :math:`r/(r-1)` times the excess,
+   where :math:`r = \bar{\rho}/\rho(R)` is the ratio of the mean density within the halo outer radius, :math:`R`, to the density
+   at that radius. These two contributions arise from the same fluctuation, so add linearly. A residual fractional error,
+   :math:`\sigma_\mathrm{residual}`, set by the ``[errorFractionalResidual]`` parameter, represents errors arising from features
+   not accounted for in this simple model (e.g. the non-spherical shapes of halos, and their substructure), and is assumed to be
+   independent. The fractional error in the halo mass is then
 
    .. math::
 
@@ -44,7 +54,7 @@ Implements an N-body dark matter halo mass error class which implements a model 
      An N-body halo mass error class which implements a model for errors in spherical overdensity halo finders.
      !!}
      private
-     double precision                                     :: massParticle                    , errorFractionalResidual
+     double precision                                     :: massParticle                   , errorFractionalResidual
      class           (darkMatterHaloScaleClass ), pointer :: darkMatterHaloScale_  => null()
      class           (darkMatterProfileDMOClass), pointer :: darkMatterProfileDMO_ => null()
    contains
@@ -89,7 +99,9 @@ contains
       <source>parameters</source>
       <defaultValue>0.014d0</defaultValue>
       <description>
-      The residual fractional error in halo mass, :math:`\sigma_\mathrm{residual}`, added in quadrature to the particle shot noise error. It represents errors arising from features not accounted for in the simple spherical overdensity halo finder model (e.g. the non-spherical shapes of halos, and their substructure).
+      The residual fractional error in halo mass, :math:`\sigma_\mathrm{residual}`, added in quadrature to the particle shot noise
+      error. It represents errors arising from features not accounted for in the simple spherical overdensity halo finder model
+      (e.g. the non-spherical shapes of halos, and their substructure).
       </description>
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale"  name="darkMatterHaloScale_"  source="parameters"/>
@@ -152,8 +164,8 @@ contains
     class           (massDistributionClass         ), pointer                 :: massDistribution_
     !$GLC attributes unused :: nodeReference
     type            (coordinateSpherical           )                          :: coordinates
-    double precision                                                          :: radiusHalo                           , densityOuterRadius, &
-         &                                                                       densityRatioInternalToSurface        , particleCount     , &
+    double precision                                                          :: radiusHalo                   , densityOuterRadius, &
+         &                                                                       densityRatioInternalToSurface, particleCount     , &
          &                                                                       errorFractionalFixedSphere
 
     ! Get the basic component of the node.

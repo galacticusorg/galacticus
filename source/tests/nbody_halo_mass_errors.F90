@@ -56,16 +56,16 @@ program Test_NBody_Halo_Mass_Errors
   type            (virialDensityContrastFixed                        ), pointer   :: virialDensityContrast_
   type            (darkMatterHaloScaleVirialDensityContrastDefinition), pointer   :: darkMatterHaloScale_
   type            (darkMatterProfileDMOIsothermal                    ), pointer   :: darkMatterProfileDMO_
-  type            (nbodyHaloMassErrorTrenti2010                      ), pointer   :: nbodyHaloMassErrorTrenti2010A_, nbodyHaloMassErrorTrenti2010B_
+  type            (nbodyHaloMassErrorTrenti2010                      ), pointer   :: nbodyHaloMassErrorTrenti2010A_        , nbodyHaloMassErrorTrenti2010B_
   type            (nbodyHaloMassErrorSOHaloFinder                    ), pointer   :: nbodyHaloMassErrorSOHaloFinder_
-  type            (inputParameters                                   )            :: parameters                    , descriptor                    , &
+  type            (inputParameters                                   )            :: parameters                            , descriptor                             , &
        &                                                                             descriptorMassError
-  type            (varying_string                                    )            :: parameterFile                 , hashA                         , &
+  type            (varying_string                                    )            :: parameterFile                         , hashA                                  , &
        &                                                                             hashB
-  double precision                                                    , parameter :: massParticleTarget     =1.234d8 , massHalo               =1.0d12, &
-       &                                                                             massParticle           =1.000d8 , errorFractionalResidual=0.020d0
-  double precision                                                                :: massParticleDescriptor          , particleCount                 , &
-       &                                                                             densityRatio                    , errorExpected
+  double precision                                                    , parameter :: massParticleTarget            =1.234d8, massHalo                      =1.000d12, &
+       &                                                                             massParticle                  =1.000d8, errorFractionalResidual       =0.020d00
+  double precision                                                                :: massParticleDescriptor                , particleCount                          , &
+       &                                                                             densityRatio                          , errorExpected
 
   call displayVerbositySet(verbosityLevelStandard)
   call Unit_Tests_Begin_Group('N-body halo mass errors')
