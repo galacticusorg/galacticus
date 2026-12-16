@@ -79,15 +79,15 @@ program Tests_Spherical_Collapse_NonLinear
   ! Linear overdensities beyond the tabulated range (-5 to +2) must map to the values at the ends of that range (rather than
   ! aborting). At the upper end this is the nonlinear overdensity of a just-collapsed region, as for all linear overdensities
   ! between the collapse threshold and +2.
-  call Assert(                                                                                                                       &
-       &      'Linear → nonlinear mapping above tabulated range'                                                                    , &
-       &      linearToNonLinear%interpolate(+3.0d0,cosmologyFunctions_%cosmicTime(1.0d0))                                           , &
-       &      linearToNonLinear%interpolate(+2.0d0,cosmologyFunctions_%cosmicTime(1.0d0))                                             &
+  call Assert(                                                                             &
+       &      'Linear → nonlinear mapping above tabulated range'                        , &
+       &      linearToNonLinear%interpolate(+3.0d0,cosmologyFunctions_%cosmicTime(1.0d0)), &
+       &      linearToNonLinear%interpolate(+2.0d0,cosmologyFunctions_%cosmicTime(1.0d0))  &
        &     )
-  call Assert(                                                                                                                       &
-       &      'Linear → nonlinear mapping below tabulated range'                                                                    , &
-       &      linearToNonLinear%interpolate(-6.0d0,cosmologyFunctions_%cosmicTime(1.0d0))                                           , &
-       &      linearToNonLinear%interpolate(-5.0d0,cosmologyFunctions_%cosmicTime(1.0d0))                                             &
+  call Assert(                                                                             &
+       &      'Linear → nonlinear mapping below tabulated range'                        , &
+       &      linearToNonLinear%interpolate(-6.0d0,cosmologyFunctions_%cosmicTime(1.0d0)), &
+       &      linearToNonLinear%interpolate(-5.0d0,cosmologyFunctions_%cosmicTime(1.0d0))  &
        &     )
   ! End unit tests.
   call Unit_Tests_End_Group()
