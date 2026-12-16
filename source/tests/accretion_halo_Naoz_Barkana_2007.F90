@@ -36,7 +36,6 @@ program Tests_Accretion_Halo_Naoz_Barkana_2007
   use :: Cosmology_Functions       , only : cosmologyFunctionsClass
   use :: Display                   , only : displayVerbositySet         , verbosityLevelStandard
   use :: Events_Hooks              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize, nodeComponentBasic               , nodeComponentCGM                   , treeNode                   , &
        &                                    nodeClassHierarchyFinalize
   use :: Input_Paths               , only : inputPath                   , pathTypeExec
@@ -62,7 +61,10 @@ program Tests_Accretion_Halo_Naoz_Barkana_2007
   parameters   =inputParameters(parameterFile)
   call displayVerbositySet              (verbosityLevelStandard)
   call eventsHooksInitialize            (                      )
-  call Functions_Global_Set             (                      )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters            )
   call Node_Components_Initialize       (parameters            )
   call Node_Components_Thread_Initialize(parameters            )

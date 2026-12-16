@@ -30,7 +30,6 @@ program Test_Hearin2021_Stochastic_MAH
   use            :: Display                                  , only : displayVerbositySet                                   , verbosityLevelStandard
   use            :: Events_Hooks                             , only : eventsHooksInitialize
   use            :: File_Utilities                           , only : Count_Lines_in_File
-  use            :: Functions_Global_Utilities               , only : Functions_Global_Set
   use            :: Input_Paths                              , only : inputPath                                             , pathTypeExec
   use            :: Galacticus_Nodes                         , only : nodeClassHierarchyInitialize                          , nodeComponentBasic               , treeNode , mergerTree
   use            :: Input_Parameters                         , only : inputParameters
@@ -85,7 +84,10 @@ program Test_Hearin2021_Stochastic_MAH
   ! Test Correa et al. 2015 algorithm.
   parameters=inputParameters()
   call eventsHooksInitialize()
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

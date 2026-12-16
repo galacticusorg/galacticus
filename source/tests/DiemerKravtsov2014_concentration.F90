@@ -38,7 +38,6 @@ program Test_DiemerKravtsov2014_Concentration
   use :: Display                             , only : displayVerbositySet                             , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
   use :: File_Utilities                      , only : File_Exists
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Error                               , only : Error_Report
   use :: Galacticus_Nodes                    , only : nodeClassHierarchyInitialize                    , nodeComponentBasic                                          , treeNode
   use :: Input_Paths                         , only : inputPath                                       , pathTypeExec
@@ -88,7 +87,10 @@ program Test_DiemerKravtsov2014_Concentration
   parameterFile='testSuite/parameters/DiemerKravtsov2014HaloConcentration/testParameters.xml'
   parameters=inputParameters(parameterFile)
   call eventsHooksInitialize()
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

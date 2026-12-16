@@ -58,6 +58,9 @@ with open(fileNameChanges, "w") as fileChanges:
   <change type="update" path="componentSatellite" value="orbiting"/>
   <change type="replaceOrAppend" path="elementsToTrack"><elementsToTrack value="Fe"/></change>
   <change type="replaceOrAppend" path="mergerTreeOutputter"><mergerTreeOutputter value="analyzer"/></change>
+  <change type="replaceOrAppend" path="luminosityFilter"><luminosityFilter value="Buser_V"/></change>
+  <change type="replaceOrAppend" path="luminosityType"><luminosityType value="rest"/></change>
+  <change type="replaceOrAppend" path="luminosityRedshift"><luminosityRedshift value="0.0"/></change>
   <change type="replaceOrAppend" path="outputAnalysis">
     <outputAnalysis value="multi">
       <outputAnalysis value="localGroupMassSizeRelation"              ><positionType value="orbital"/></outputAnalysis>
@@ -194,7 +197,11 @@ with h5py.File(fileNameModel, "r") as fileModel:
         limitsLower   = [[] for center in massLogarithmicCenters]
         transform     = (lambda x: math.log10(x)) if isLogarithmic else (lambda x: x)
         for galaxy in galaxies:
-            mass = propertyValue(galaxy, "massStellar")
+            # Stellar masses are estimated from the V-band absolute magnitude under a mass-to-light ratio of 1 (with an absolute
+            # magnitude of the Sun of 4.83) where that magnitude is available, as the analyses do, or taken from the listed stellar
+            # mass otherwise.
+            magnitude = propertyValue(galaxy, "magnitudeAbsoluteV")
+            mass      = 10.0**(-0.4*(magnitude-4.83)) if magnitude is not None else propertyValue(galaxy, "massStellar")
             if mass is None:
                 continue
             massLogarithmic = math.log10(mass)

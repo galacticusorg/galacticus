@@ -2847,6 +2847,7 @@
           <xs:enumeration value="massProfile"/>
           <xs:enumeration value="massProgenitorMaximum"/>
           <xs:enumeration value="massStellar"/>
+          <xs:enumeration value="massStellarFromLuminosity"/>
           <xs:enumeration value="massStellarMorphology"/>
           <xs:enumeration value="massStellarSpheroid"/>
           <xs:enumeration value="mergedSubhaloProperties"/>

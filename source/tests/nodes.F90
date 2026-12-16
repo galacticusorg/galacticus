@@ -27,7 +27,6 @@ program Test_Nodes
   !!}
   use :: Array_Utilities           , only : Array_Reverse
   use :: Display                   , only : displayVerbositySet       , verbosityLevelStandard
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Error                     , only : Error_Report
   use :: Galacticus_Nodes          , only : nodeClassHierarchyFinalize, nodeClassHierarchyInitialize, nodeComponent       , nodeComponentBasic, &
           &                                 nodeComponentPosition     , propertyTypeAll             , treeNode
@@ -57,7 +56,10 @@ program Test_Nodes
   call Unit_Tests_Begin_Group("Nodes")
 
   ! Initialize the Galacticus nodes objects module.
-  call Functions_Global_Set        (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize(parameters)
   call Node_Components_Initialize  (parameters)
   
