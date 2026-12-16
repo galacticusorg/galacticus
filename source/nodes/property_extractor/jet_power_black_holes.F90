@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   use :: Accretion_Disks           , only : accretionDisksClass
   use :: Black_Hole_Accretion_Rates, only : blackHoleAccretionRateClass
 
@@ -95,7 +97,7 @@ contains
 
   subroutine jetPowerBlackHolesDestructor(self)
     !!{RST
-    Destructor for the critical overdensity jetPowerBlackHoles set barrier class.
+    Destructor for the jetPowerBlackHoles property extractor class.
     !!}
     implicit none
     type(nodePropertyExtractorJetPowerBlackHoles), intent(inout) :: self
@@ -118,13 +120,13 @@ contains
     return
   end function jetPowerBlackHolesElementCount
 
-  function jetPowerBlackHolesExtract(self,node,instance) result(radiativeEfficiency)
+  function jetPowerBlackHolesExtract(self,node,instance) result(powerJet)
     !!{RST
-    Implement an output extractor for the radiative efficiencies of all supermassive black holes.
+    Implement an output extractor for the jet powers of all supermassive black holes.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentBlackHole
     implicit none
-    double precision                                         , dimension(:,:), allocatable :: radiativeEfficiency
+    double precision                                         , dimension(:,:), allocatable :: powerJet
     class           (nodePropertyExtractorJetPowerBlackHoles), intent(inout)               :: self
     type            (treeNode                               ), intent(inout)               :: node
     type            (multiCounter                           ), intent(inout) , optional    :: instance
@@ -135,11 +137,11 @@ contains
     !$GLC attributes unused :: instance
 
     countBlackHoles=node%blackHoleCount()
-    allocate(radiativeEfficiency(countBlackHoles,1))
+    allocate(powerJet(countBlackHoles,1))
     do i=1,countBlackHoles
-       blackHole                => node     %blackHole(instance=i)
-       call  self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
-       radiativeEfficiency(i,1) =  self%accretionDisks_%powerJet(blackHole,rateMassAccretionSpheroid+rateMassAccretionCGM+rateMassAccretionNuclearStarCluster)
+       blackHole => node%blackHole(instance=i)
+       call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
+       powerJet(i,1)=self%accretionDisks_%powerJet(blackHole,rateMassAccretionSpheroid+rateMassAccretionCGM+rateMassAccretionNuclearStarCluster)
     end do
     return
   end function jetPowerBlackHolesExtract
@@ -204,7 +206,7 @@ contains
     siValues=self%unitsInSI()
     allocate(units(size(siValues)))
     do i=1,size(siValues)
-       units(i)=unitType(siValues(i),description='M☉ km²s⁻¹ Gyr⁻¹',quantity='solMass km^2 s^-2 / Gyr')
+       units(i)=unitType(siValues(i),description='M☉ km² s⁻² Gyr⁻¹',quantity='solMass km^2 s^-2 / Gyr')
     end do
     return
   end function jetPowerBlackHolesUnits

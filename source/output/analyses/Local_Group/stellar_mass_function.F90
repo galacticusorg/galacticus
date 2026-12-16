@@ -27,6 +27,14 @@
   <outputAnalysis name="outputAnalysisLocalGroupStellarMassFunction" docformat="rst">
    <description>
    Computes the stellar mass function of Local Group satellite galaxies for comparison with observational data, with random/systematic error polynomial coefficients, fractional scatter, binomial covariance matrix parameters, position-type selection, and zero-point log-likelihood control.
+
+   Stellar masses, of both model and observed galaxies, are those inferred from the :math:`V`-band luminosity under a
+   mass-to-light ratio of 1 (in Solar units), the convention under which most of the observed stellar masses in the Local Group
+   database were estimated. Model galaxies, whose old, metal-poor stellar populations have mass-to-light ratios of
+   :math:`\sim 1.5`--:math:`2`, would otherwise have stellar masses systematically larger than those of the observed galaxies with
+   which they are compared. The model masses are found using
+   :galacticus-class:`nodePropertyExtractorMassStellarFromLuminosity`, and the observed masses are estimated from the
+   :math:`V`-band absolute magnitude wherever this is available (the listed stellar mass is used otherwise).
    </description>
    <deepCopy>
     <functionClass variables="volumeFunctionSatellites, volumeFunctionCentrals"/>
@@ -52,7 +60,7 @@
      double precision                                                              :: covarianceBinomialMassHaloMinimum          , covarianceBinomialMassHaloMaximum             , &
           &                                                                           randomErrorMinimum                         , randomErrorMaximum                            , &
           &                                                                           negativeBinomialScatterFractional          , logLikelihoodZero                             , &
-          &                                                                           countFailures                              , radiusHalfLightRatio
+          &                                                                           countFailures                              
      type            (enumerationPositionTypeType   )                              :: positionType
    contains
      !![
@@ -95,7 +103,6 @@ contains
     double precision                                                                           :: covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum   , &
          &                                                                                        randomErrorMinimum               , randomErrorMaximum                  , &
          &                                                                                        negativeBinomialScatterFractional, logLikelihoodZero
-    double precision                                                                           :: radiusHalfLightRatio
     type            (varying_string                             )                              :: positionType
 
     ! Check and read parameters.
@@ -185,19 +192,6 @@ contains
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
-      <name>radiusHalfLightRatio</name>
-      <source>parameters</source>
-      <defaultValue>0.75d0</defaultValue>
-      <defaultSource>
-      Appropriate for a Plummer profile, for which the projected half-light radius is :math:`0.766` times the three-dimensional
-      half-mass radius.
-      </defaultSource>
-      <description>
-      The ratio of the projected, azimuthally-averaged half-light radius to the three-dimensional stellar half-mass radius, used
-      when evaluating the observational selection function.
-      </description>
-    </inputParameter>
-    <inputParameter docformat="rst">
       <name>positionType</name>
       <source>parameters</source>
       <defaultValue>var_str('orbital')</defaultValue>
@@ -215,7 +209,7 @@ contains
     </inputParameter>
     <objectBuilder class="outputTimes" name="outputTimes_" source="parameters"/>
     !!]
-    self=outputAnalysisLocalGroupStellarMassFunction(outputTimes_,enumerationPositionTypeEncode(positionType,includesPrefix=.false.),radiusHalfLightRatio,negativeBinomialScatterFractional,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,logLikelihoodZero)
+    self=outputAnalysisLocalGroupStellarMassFunction(outputTimes_,enumerationPositionTypeEncode(positionType,includesPrefix=.false.),negativeBinomialScatterFractional,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,logLikelihoodZero)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="outputTimes_"/>
@@ -223,69 +217,70 @@ contains
     return
   end function localGroupStellarMassFunctionConstructorParameters
 
-  function localGroupStellarMassFunctionConstructorInternal(outputTimes_,positionType,radiusHalfLightRatio,negativeBinomialScatterFractional,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,logLikelihoodZero) result (self)
+  function localGroupStellarMassFunctionConstructorInternal(outputTimes_,positionType,negativeBinomialScatterFractional,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,logLikelihoodZero) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisLocalGroupStellarMassFunction` output analysis class for internal use.
     !!}
-    use :: Display                                 , only : displayMessage                                     , verbosityLevelStandard
-    use :: Galactic_Filters                        , only : filterList                                         , galacticFilterAll                  , galacticFilterHaloIsolated            , galacticFilterHaloNotIsolated                  , &
-          &                                                 galacticFilterHostMassRange                        , enumerationPositionTypeType
-    use :: Input_Paths                             , only : inputPath                                          , pathTypeDataStatic
-    use :: Interface_Local_Group_DB                , only : comparisonEquals                                   , comparisonLessThan                 , localGroupDB                          , setOperatorIntersection                        , &
-          &                                                 setOperatorRelativeComplement                      , setOperatorUnion
-    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar
+    use :: Display                                 , only : displayMessage                                         , verbosityLevelStandard
+    use :: Galactic_Filters                        , only : filterList                                             , galacticFilterAll                              , galacticFilterHaloIsolated            , galacticFilterHaloNotIsolated                     , &
+          &                                                 galacticFilterHostMassRange                            , enumerationPositionTypeType
+    use :: Input_Paths                             , only : inputPath                                              , pathTypeDataStatic
+    use :: Interface_Local_Group_DB                , only : comparisonEquals                                       , comparisonLessThan                             , localGroupDB                          , setOperatorIntersection                           , &
+          &                                                 setOperatorRelativeComplement                          , setOperatorUnion
+    use :: Galactic_Structure_Options              , only : componentTypeAll
+    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellarFromLuminosity         , nodePropertyExtractorLuminosityStellar
     use :: Numerical_Comparison                    , only : Values_Agree
-    use :: Numerical_Constants_Astronomical        , only : massSolar
-    use :: Numerical_Ranges                        , only : Make_Range                                         , rangeTypeLinear
+    use :: Numerical_Constants_Astronomical        , only : massSolar, magnitudeAbsoluteSolarV
+    use :: Numerical_Ranges                        , only : Make_Range                                             , rangeTypeLinear
     use :: Output_Analyses_Options                 , only : outputAnalysisCovarianceModelBinomial
     use :: Output_Analysis_Distribution_Normalizers, only : outputAnalysisDistributionNormalizerIdentity
     use :: Output_Analysis_Distribution_Operators  , only : outputAnalysisDistributionOperatorRandomErrorPolynomial
-    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10            , outputAnalysisPropertyOperatorLog10, outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
+    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10                , outputAnalysisPropertyOperatorLog10            , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
           &                                                 propertyOperatorList
-    use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling            , outputAnalysisWeightOperatorLocalGroupDetection, outputAnalysisWeightOperatorSequence   , weightOperatorList
+    use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling                , outputAnalysisWeightOperatorLocalGroupDetection, outputAnalysisWeightOperatorSequence  , weightOperatorList
     use :: Output_Times                            , only : outputTimesClass
     implicit none
-    type            (outputAnalysisLocalGroupStellarMassFunction        )                                :: self
-    integer                                                              , intent(in   )                 :: covarianceBinomialBinsPerDecade
-    double precision                                                     , intent(in   )                 :: covarianceBinomialMassHaloMinimum                         , covarianceBinomialMassHaloMaximum              , &
-         &                                                                                                  negativeBinomialScatterFractional                         , logLikelihoodZero
-    double precision                                                     , intent(in   )                 :: randomErrorMinimum                                        , randomErrorMaximum
-    double precision                                                     , intent(in   )                 :: radiusHalfLightRatio
-    double precision                                                     , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                          , systematicErrorPolynomialCoefficient
-    type            (enumerationPositionTypeType                        ), intent(in   )                 :: positionType
-    class           (outputTimesClass                                   ), intent(inout), target         :: outputTimes_
-    type            (nodePropertyExtractorMassStellar                   )               , pointer        :: nodePropertyExtractor_
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial    )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_
-    type            (outputAnalysisPropertyOperatorLog10                )               , pointer        :: outputAnalysisPropertyOperatorLog10_
-    type            (outputAnalysisPropertyOperatorSequence             )               , pointer        :: outputAnalysisPropertyOperator_
-    type            (outputAnalysisPropertyOperatorAntiLog10            )               , pointer        :: outputAnalysisPropertyUnoperator_
-    type            (outputAnalysisWeightOperatorSubsampling            )               , pointer        :: outputAnalysisWeightOperatorSubsampling_
-    type            (outputAnalysisWeightOperatorLocalGroupDetection    )               , pointer        :: outputAnalysisWeightOperatorDetection_
-    type            (outputAnalysisWeightOperatorSequence               )               , pointer        :: outputAnalysisWeightOperatorSatellites_
-    type            (weightOperatorList                                 )               , pointer        :: weightOperators_
-    type            (outputAnalysisDistributionNormalizerIdentity       )               , pointer        :: outputAnalysisDistributionNormalizerCentrals_             , outputAnalysisDistributionNormalizerSatellites_
+    type            (outputAnalysisLocalGroupStellarMassFunction            )                                :: self
+    integer                                                                  , intent(in   )                 :: covarianceBinomialBinsPerDecade
+    double precision                                                         , intent(in   )                 :: covarianceBinomialMassHaloMinimum                         , covarianceBinomialMassHaloMaximum              , &
+         &                                                                                                      negativeBinomialScatterFractional                         , logLikelihoodZero
+    double precision                                                         , intent(in   )                 :: randomErrorMinimum                                        , randomErrorMaximum
+    double precision                                                         , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                          , systematicErrorPolynomialCoefficient
+    type            (enumerationPositionTypeType                            ), intent(in   )                 :: positionType
+    class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
+    type            (nodePropertyExtractorMassStellarFromLuminosity         )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorLuminosityStellar                 )               , pointer        :: nodePropertyExtractorLuminosity_
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_
+    type            (outputAnalysisPropertyOperatorLog10                    )               , pointer        :: outputAnalysisPropertyOperatorLog10_
+    type            (outputAnalysisPropertyOperatorSequence                 )               , pointer        :: outputAnalysisPropertyOperator_
+    type            (outputAnalysisPropertyOperatorAntiLog10                )               , pointer        :: outputAnalysisPropertyUnoperator_
+    type            (outputAnalysisWeightOperatorSubsampling                )               , pointer        :: outputAnalysisWeightOperatorSubsampling_
+    type            (outputAnalysisWeightOperatorLocalGroupDetection        )               , pointer        :: outputAnalysisWeightOperatorDetection_
+    type            (outputAnalysisWeightOperatorSequence                   )               , pointer        :: outputAnalysisWeightOperatorSatellites_
+    type            (weightOperatorList                                     )               , pointer        :: weightOperators_
+    type            (outputAnalysisDistributionNormalizerIdentity           )               , pointer        :: outputAnalysisDistributionNormalizerCentrals_             , outputAnalysisDistributionNormalizerSatellites_
     type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer        :: outputAnalysisDistributionOperator_
-    type            (galacticFilterHaloIsolated                         )               , pointer        :: galacticFilterHaloIsolated_
-    type            (galacticFilterHaloNotIsolated                      )               , pointer        :: galacticFilterHaloNotIsolated_
-    type            (galacticFilterHostMassRange                        )               , pointer        :: galacticFilterHostMassRange_
-    type            (galacticFilterAll                                  )               , pointer        :: galacticFilterSatellites_                                 , galacticFilterCentrals_
-    type            (filterList                                         )               , pointer        :: filtersSatellites_                                        , filtersCentrals_
-    type            (propertyOperatorList                               )               , pointer        :: operators_
-    double precision                                                     , allocatable  , dimension(:  ) :: massesSatellites                                          , massesCentrals                                             , &
-         &                                                                                                  massesTarget
-    logical                                                              , allocatable  , dimension(:  ) :: isPresentTarget
-    double precision                                                     , allocatable  , dimension(:,:) :: outputWeightSatellites                                    , outputWeightCentrals
-    double precision                                                     , parameter                     :: bufferWidthLogarithmic                         =3.0d+0    , errorZeroPoint                                  =10.0d0
-    integer         (c_size_t                                           ), parameter                     :: binCountSatellites                             =9_c_size_t, binCountCentrals                                =2_c_size_t, &
-         &                                                                                                  bufferCountMinimum                             =5_c_size_t, bufferCountCentrals                             =0_c_size_t
-    double precision                                                     , parameter                     :: massSatelliteMinimum                           =1.0d+2    , massSatelliteMaximum                            =1.0d10    , &
-         &                                                                                                  massCentralMinimum                             =1.0d+0    , massCentralMaximum                              =1.0d20    , &
-         &                                                                                                  radiusOuter                                    =3.0d-1
-    integer         (c_size_t                                           )                                :: i                                                         , j                                                          , &
-         &                                                                                                  bufferCountSatellites
-    type            (localGroupDB                                       )                                :: localGroupDB_
+    type            (galacticFilterHaloIsolated                             )               , pointer        :: galacticFilterHaloIsolated_
+    type            (galacticFilterHaloNotIsolated                          )               , pointer        :: galacticFilterHaloNotIsolated_
+    type            (galacticFilterHostMassRange                            )               , pointer        :: galacticFilterHostMassRange_
+    type            (galacticFilterAll                                      )               , pointer        :: galacticFilterSatellites_                                 , galacticFilterCentrals_
+    type            (filterList                                             )               , pointer        :: filtersSatellites_                                        , filtersCentrals_
+    type            (propertyOperatorList                                   )               , pointer        :: operators_
+    double precision                                                         , allocatable  , dimension(:  ) :: massesSatellites                                          , massesCentrals                                             , &
+         &                                                                                                      massesTarget
+    logical                                                                  , allocatable  , dimension(:  ) :: isPresentTarget
+    double precision                                                         , allocatable  , dimension(:,:) :: outputWeightSatellites                                    , outputWeightCentrals
+    double precision                                                         , parameter                     :: bufferWidthLogarithmic                         =3.0d+0    , errorZeroPoint                                  =10.0d0
+    integer         (c_size_t                                               ), parameter                     :: binCountSatellites                             =9_c_size_t, binCountCentrals                                =2_c_size_t, &
+         &                                                                                                      bufferCountMinimum                             =5_c_size_t, bufferCountCentrals                             =0_c_size_t
+    double precision                                                         , parameter                     :: massSatelliteMinimum                           =1.0d+2    , massSatelliteMaximum                            =1.0d10    , &
+         &                                                                                                      massCentralMinimum                             =1.0d+0    , massCentralMaximum                              =1.0d20    , &
+         &                                                                                                      radiusOuter                                    =3.0d-1
+    integer         (c_size_t                                               )                                :: i                                                         , j                                                          , &
+         &                                                                                                      bufferCountSatellites
+    type            (localGroupDB                                           )                                :: localGroupDB_
     !![
-    <constructorAssign variables="*outputTimes_, positionType, radiusHalfLightRatio, negativeBinomialScatterFractional, randomErrorMinimum, randomErrorMaximum, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, logLikelihoodZero"/>
+    <constructorAssign variables="*outputTimes_, positionType, negativeBinomialScatterFractional, randomErrorMinimum, randomErrorMaximum, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, logLikelihoodZero"/>
     !!]
 
     ! Initialize.
@@ -308,11 +303,11 @@ contains
     !! clusters or tidal streams---since the model predicts galaxies, this database's classification is taken to be
     !! authoritative.
     localGroupDB_=localGroupDB()
-    call localGroupDB_%select     ('census'          ,var_str('DELVE-MW-I'),comparisonEquals  ,setOperatorUnion             ,propertyRequired=.false.)
-    call localGroupDB_%select     ('classification'  ,var_str('galaxy'    ),comparisonEquals  ,setOperatorIntersection                               )
-    call localGroupDB_%select     ('distanceMilkyWay',         radiusOuter ,comparisonLessThan,setOperatorIntersection                               )
-    call localGroupDB_%select     ('name'            ,var_str('The Galaxy'),comparisonEquals  ,setOperatorRelativeComplement                         )
-    call localGroupDB_%getProperty('massStellar'     ,massesTarget                            ,isPresentTarget                                       )
+    call localGroupDB_%select           ('census'          ,var_str('DELVE-MW-I'),comparisonEquals  ,setOperatorUnion             ,propertyRequired=.false.)
+    call localGroupDB_%select           ('classification'  ,var_str('galaxy'    ),comparisonEquals  ,setOperatorIntersection                               )
+    call localGroupDB_%select           ('distanceMilkyWay',         radiusOuter ,comparisonLessThan,setOperatorIntersection                               )
+    call localGroupDB_%select           ('name'            ,var_str('The Galaxy'),comparisonEquals  ,setOperatorRelativeComplement                         )
+    call localGroupDB_%massStellarLightV(massesTarget                            ,isPresentTarget                                                          )
     allocate(self%massFunctionTarget(binCountSatellites))
     self%massFunctionTarget=0.0d0
     do i=1,size(massesTarget)
@@ -327,10 +322,15 @@ contains
        j=floor((massesTarget(i)-log10(massSatelliteMinimum))/(massesSatellites(2)-massesSatellites(1))+0.5d0,kind=c_size_t)+1_c_size_t
        if (j > 0 .and. j <= binCountSatellites) self%massFunctionTarget(j)=self%massFunctionTarget(j)+1.0d0
     end do
-    ! Create a stellar mass property extractor.
-    allocate(nodePropertyExtractor_                )
+    ! Create a stellar mass property extractor. Model stellar masses are estimated from the V-band luminosity under a
+    ! mass-to-light ratio of 1 (in Solar units), the same convention under which most of the observed stellar masses were estimated.
+    allocate(nodePropertyExtractorLuminosity_)
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                           constructor="nodePropertyExtractorMassStellar               (                                                   )"/>
+    <referenceConstruct object="nodePropertyExtractorLuminosity_" constructor="nodePropertyExtractorLuminosityStellar        ('Buser_V','rest',componentTypeAll,outputTimes_)"/>
+    !!]
+    allocate(nodePropertyExtractor_          )
+    !![
+    <referenceConstruct object="nodePropertyExtractor_"           constructor="nodePropertyExtractorMassStellarFromLuminosity(massToLightRatio=1.0d0,magnitudeAbsoluteSolar=magnitudeAbsoluteSolarV,nodePropertyExtractor_=nodePropertyExtractorLuminosity_)"/>
     !!]
     ! Create property operators and unoperators to perform conversion to/from logarithmic mass.
     allocate(outputAnalysisPropertyOperatorLog10_            )
@@ -368,7 +368,6 @@ contains
        &amp;                                          var_str('Buser_V')                                                                            , &amp;
        &amp;                                          var_str('rest'   )                                                                            , &amp;
        &amp;                                          0.0d0                                                                                         , &amp;
-       &amp;                                          radiusHalfLightRatio                                                                          , &amp;
        &amp;                                          radiusOuter                                                                                   , &amp;
        &amp;                                          positionType                                                                                    &amp;
        &amp;                                         )
@@ -534,22 +533,23 @@ contains
        &amp;                        )
      </constructor>
     </referenceConstruct>
-    <objectDestructor name="nodePropertyExtractor_"                          />
-    <objectDestructor name="outputAnalysisPropertyOperator_"                 />
-    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"            />
+    <objectDestructor name="nodePropertyExtractor_"                             />
+    <objectDestructor name="nodePropertyExtractorLuminosity_"                   />
+    <objectDestructor name="outputAnalysisPropertyOperator_"                    />
+    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"               />
     <objectDestructor name="outputAnalysisPropertyOperatorSystematicPolynomial_"/>
-    <objectDestructor name="outputAnalysisPropertyUnoperator_"               />
-    <objectDestructor name="outputAnalysisWeightOperatorSatellites_"         />
-    <objectDestructor name="outputAnalysisWeightOperatorSubsampling_"        />
-    <objectDestructor name="outputAnalysisWeightOperatorDetection_"          />
-    <objectDestructor name="outputAnalysisDistributionOperator_"             />
-    <objectDestructor name="galacticFilterHaloIsolated_"                     />
-    <objectDestructor name="galacticFilterHaloNotIsolated_"                  />
-    <objectDestructor name="galacticFilterHostMassRange_"                    />
-    <objectDestructor name="galacticFilterCentrals_"                         />
-    <objectDestructor name="galacticFilterSatellites_"                       />
-    <objectDestructor name="outputAnalysisDistributionNormalizerSatellites_" />
-    <objectDestructor name="outputAnalysisDistributionNormalizerCentrals_"   />
+    <objectDestructor name="outputAnalysisPropertyUnoperator_"                  />
+    <objectDestructor name="outputAnalysisWeightOperatorSatellites_"            />
+    <objectDestructor name="outputAnalysisWeightOperatorSubsampling_"           />
+    <objectDestructor name="outputAnalysisWeightOperatorDetection_"             />
+    <objectDestructor name="outputAnalysisDistributionOperator_"                />
+    <objectDestructor name="galacticFilterHaloIsolated_"                        />
+    <objectDestructor name="galacticFilterHaloNotIsolated_"                     />
+    <objectDestructor name="galacticFilterHostMassRange_"                       />
+    <objectDestructor name="galacticFilterCentrals_"                            />
+    <objectDestructor name="galacticFilterSatellites_"                          />
+    <objectDestructor name="outputAnalysisDistributionNormalizerSatellites_"    />
+    <objectDestructor name="outputAnalysisDistributionNormalizerCentrals_"      />
     !!]
     nullify(weightOperators_  )
     nullify(filtersSatellites_)

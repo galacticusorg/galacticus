@@ -4,10 +4,12 @@ import subprocess
 import sys
 import h5py
 import numpy as np
+from scipy.stats import chi2
 
 # Run Galacticus models with and without parallelism in tree building, and check that the parallel builder assigns a unique
 # index to every node.
-# Andrew Benson (ported to Python); node-index check added by Claude (5-December-2026)
+# Andrew Benson (ported to Python); node-index check added by Claude (5-December-2026); conditional mass function comparison
+# changed to a chi-squared test by Claude (11-December-2026)
 
 # Ensure output directory exists.
 subprocess.run("mkdir -p outputs", shell=True)
@@ -41,14 +43,22 @@ for modelName in ("parallelTreeBuildSerial", "parallelTreeBuildParallel"):
             "conditionalMassFunctionError": analysis["conditionalMassFunctionError"][:],
         }
 
-# Compare results.
+# Compare results. The parallel build is not reproducible from run to run, so each run compares a new sample with the serial
+# build, and the comparison must allow for chance differences. A chi-squared test over all bins is used, rather than a limit on
+# the worst bin: it is sensitive to a systematic difference across the bins, the kind a fault in the parallel builder would cause,
+# and is far less likely to fail by chance. (A limit of 4 sigma on the worst of the 57 bins failed in 5 of 29 runs of correct
+# code.) The difference is normalized by the uncertainty in the serial build alone: both builds use the same random number seed, so
+# they are correlated, and in 29 runs chi-squared had a mean of 44, and a maximum of 57, for 57 bins. The test fails if
+# chi-squared exceeds the value that a chi-squared distribution with one degree of freedom per bin exceeds with probability 1e-3.
 serialFlat   = data["parallelTreeBuildSerial"]["conditionalMassFunction"].flat[:]
 parallelFlat = data["parallelTreeBuildParallel"]["conditionalMassFunction"].flat[:]
 errorFlat    = data["parallelTreeBuildSerial"]["conditionalMassFunctionError"].flat[:]
 selection    = np.where(serialFlat > 0.0)[0]
-errorNormalized = np.abs(parallelFlat[selection] - serialFlat[selection]) / errorFlat[selection]
-status_str   = "FAILED" if np.any(errorNormalized > 4.0) else "SUCCESS"
-print(f"{status_str}: parallel tree build")
+errorNormalized  = (parallelFlat[selection] - serialFlat[selection]) / errorFlat[selection]
+chiSquared       = np.sum(errorNormalized**2)
+chiSquaredLimit  = chi2.isf(1.0e-3, len(selection))
+status_str   = "FAILED" if chiSquared > chiSquaredLimit else "SUCCESS"
+print(f"{status_str}: parallel tree build (chi-squared {chiSquared:.1f} for {len(selection)} bins; limit {chiSquaredLimit:.1f})")
 if status_str == "FAILED":
     print("Conditional mass function:")
     print(f"\t  Serial build: {serialFlat[selection]}")

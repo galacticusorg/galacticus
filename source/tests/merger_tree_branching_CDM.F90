@@ -41,7 +41,6 @@ program Tests_Merger_Tree_Branching_CDM
   use            :: Display                             , only : displayVerbositySet                            , verbosityLevelWorking
   use            :: Error                               , only : Error_Handler_Register
   use            :: Events_Hooks                        , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities          , only : Functions_Global_Set
   use            :: Galacticus_Nodes                    , only : treeNode
   use            :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
   use            :: Merger_Tree_Branching               , only : mergerTreeBranchingProbabilityParkinsonColeHelly, mergerTreeBranchingBoundLower                              , mergerTreeBranchingBoundUpper
@@ -124,7 +123,10 @@ program Tests_Merger_Tree_Branching_CDM
   call Error_Handler_Register()
   ! Initialize event hooks.
   call eventsHooksInitialize()
-  call Functions_Global_Set()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Build a ΛCDM cosmology with an Eisenstein-Hu transfer function and a top-hat filter, so that α = dlnσ/dlnM varies with mass as
   ! it does in any real model.
   darkMatterParticleCDM_                                       =darkMatterParticleCDM                                        (                                                                                          &

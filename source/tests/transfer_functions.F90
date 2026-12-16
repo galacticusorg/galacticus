@@ -33,7 +33,6 @@ program Tests_Transfer_Functions
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard
   use :: Transfer_Functions                  , only : transferFunctionEisensteinHu1999        , transferFunctionEisensteinHu1998, transferFunctionCAMB, transferFunctionTypeTotal
   use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Power_Spectrum_Normalizers          , only : powerSpectrumNormalizerIdentity
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
   use :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
@@ -101,7 +100,10 @@ program Tests_Transfer_Functions
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
-  call Functions_Global_Set()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Begin unit tests.
   call Unit_Tests_Begin_Group("Transfer functions")
   ! Construct required objects.

@@ -80,6 +80,10 @@ mass function of the model to that assumed in the analysis of observational data
    histories differ between galaxies, that spread is a scatter in the conversion between galaxies, which may be included in the
    random errors of an analysis using the :galacticus-class:`outputAnalysisDistributionOperatorRandomErrorIMF` distribution
    operator. Linear and :math:`\log_{10}` properties are supported.
+
+   If the model and data IMFs are identical (i.e. they have the same descriptor), no conversion is needed: the conversion and
+   its spread are then zero, and no stellar populations are computed. Analyses can therefore always include this operator, with
+   the IMF of their data, and the conversion is applied only when the model IMF differs from it.
    </description>
   </outputAnalysisPropertyOperator>
   !!]
@@ -212,6 +216,7 @@ contains
     use            :: Input_Paths                               , only : inputPath                                     , pathTypeDataDynamic
     use            :: Instruments_Filters                       , only : Filter_Get_Index
     use, intrinsic :: ISO_C_Binding                             , only : c_size_t
+    use            :: ISO_Varying_String                        , only : operator(==)
     use            :: Numerical_Interpolation                   , only : interpolator
     use            :: Stellar_Population_Broad_Band_Luminosities, only : stellarPopulationBroadBandLuminositiesStandard
     use            :: Stellar_Population_Spectra                , only : stellarPopulationSpectraFSPS
@@ -244,10 +249,22 @@ contains
     double precision                                                                                                              :: timeOutput                            , duration                         , &
          &                                                                                                                           meanMass                              , meanStarFormationRate            , &
          &                                                                                                                           spreadMass                            , spreadStarFormationRate
+    logical                                                                                                                       :: initialMassFunctionsIdentical
     !![
     <constructorAssign variables="quantity, filterNameMass, filterNameStarFormationRate, *initialMassFunctionModel, *initialMassFunctionData, *stellarAstrophysics_, *stellarFeedback_, *supernovaeTypeIa_, *outputTimes_"/>
     !!]
 
+    ! If the model and data IMFs are identical no conversion is needed, so the conversion and its spread are set to zero. (The
+    ! descriptors are compared in an assignment, rather than in the condition of the `if` statement, since gfortran does not free
+    ! the varying_string function results made in such a condition, which are then reported as memory leaks.)
+    allocate(self%logRatio      (self%outputTimes_%count()))
+    allocate(self%logRatioSpread(self%outputTimes_%count()))
+    initialMassFunctionsIdentical=self%initialMassFunctionModel%hashedDescriptor() == self%initialMassFunctionData%hashedDescriptor()
+    if (initialMassFunctionsIdentical) then
+       self%logRatio      =0.0d0
+       self%logRatioSpread=0.0d0
+       return
+    end if
     ! Build stellar populations, with spectra from FSPS, for the model and data IMFs.
     allocate(stellarPopulationSpectraModel          )
     allocate(stellarPopulationSpectraData           )
@@ -317,8 +334,6 @@ contains
     interpolatorStarFormationRateModel=interpolator(log(agesModel),luminositiesModel(:,2),extrapolationType=extrapolationTypeFix)
     interpolatorStarFormationRateData =interpolator(log(agesData ),luminositiesData (:,2),extrapolationType=extrapolationTypeFix)
     ! Compute the conversion at each output.
-    allocate(self%logRatio      (self%outputTimes_%count()))
-    allocate(self%logRatioSpread(self%outputTimes_%count()))
     do indexOutput=1,self%outputTimes_%count()
        timeOutput=self%outputTimes_%time(indexOutput)
        ! Stellar mass: log₁₀ of the ratio of the mass-to-light ratios for the data and model IMFs.
