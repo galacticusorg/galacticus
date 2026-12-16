@@ -63,7 +63,7 @@ program Test_NBody_Halo_Mass_Errors
   type            (varying_string                                    )            :: parameterFile                 , hashA                         , &
        &                                                                             hashB
   double precision                                                    , parameter :: massParticleTarget     =1.234d8 , massHalo               =1.0d12, &
-       &                                                                             massParticle           =1.000d8 , errorConstant          =0.014d0
+       &                                                                             massParticle           =1.000d8 , errorFractionalResidual=0.020d0
   double precision                                                                :: massParticleDescriptor          , particleCount                 , &
        &                                                                             densityRatio                    , errorExpected
 
@@ -157,7 +157,8 @@ program Test_NBody_Halo_Mass_Errors
     nbodyHaloMassErrorSOHaloFinder                    (                                                     &amp;
      &amp;                                             darkMatterHaloScale_       =darkMatterHaloScale_   , &amp;
      &amp;                                             darkMatterProfileDMO_      =darkMatterProfileDMO_  , &amp;
-     &amp;                                             massParticle               =massParticle             &amp;
+     &amp;                                             massParticle               =massParticle           , &amp;
+     &amp;                                             errorFractionalResidual    =errorFractionalResidual  &amp;
      &amp;                                            )
    </constructor>
   </referenceConstruct>
@@ -181,10 +182,11 @@ program Test_NBody_Halo_Mass_Errors
   ! For a singular isothermal sphere the mean density inside the halo radius is exactly three times the density at that
   ! radius. A Poisson excess, δ, in the mass inside the fixed sphere moves the spherical overdensity radius such that the
   ! measured mass changes by δ r/(r-1), where r=3 is the ratio of mean interior to surface density. The two contributions
-  ! add linearly, not in quadrature.
+  ! add linearly, not in quadrature. The residual error (set to a value other than its default, to check that it is used) is
+  ! added in quadrature.
   particleCount=massHalo/massParticle
   densityRatio =3.0d0
-  errorExpected=sqrt((densityRatio/(densityRatio-1.0d0)/sqrt(particleCount))**2+errorConstant**2)
+  errorExpected=sqrt((densityRatio/(densityRatio-1.0d0)/sqrt(particleCount))**2+errorFractionalResidual**2)
   call Assert('SO halo finder: singular isothermal sphere',nbodyHaloMassErrorSOHaloFinder_%errorFractional(node),errorExpected,relTol=1.0d-6)
   call node%destroy()
   deallocate(node)
