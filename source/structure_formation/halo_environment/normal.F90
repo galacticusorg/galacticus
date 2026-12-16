@@ -334,8 +334,10 @@ contains
                   &                                                                 )
           else
              ! The variance on the mass scale of the tree is less than that of the background. Given that the base halo of the tree
-             ! collapsed into a halo of mass Mₜ>Mₑ, the distribution of overdensities on the scale of Mₑ is just a Gaussian, with
-             ! mean of δ_c, and variance equal to the difference in variance between the two scales.
+             ! collapsed into a halo of mass Mₜ>Mₑ at the time, tₜ, of that base halo, the distribution of overdensities on the scale
+             ! of Mₑ is just a Gaussian, with mean equal to the overdensity on the scale of Mₜ, and variance equal to the difference
+             ! in variance between the two scales. All overdensities and variances here are linear theory values at the time of the
+             ! environment, tₑ, so the mean is δ_c(tₜ,Mₜ) D(tₑ)/D(tₜ).
              self%overdensityPrevious=+self%distributionOverdensityMassive%sample   (                                                             &
                   &                                                                  randomNumberGenerator_=node%hostTree%randomNumberGenerator_  &
                   &                                                                 )                                                             &
@@ -343,7 +345,9 @@ contains
                   &                         +self                          %variance                                                              &
                   &                         -                               variance                                                              &
                   &                        )                                                                                                      &
-                  &                   +      self%criticalOverdensity_      %value  (time=self%time,mass=self%massEnvironment)
+                  &                   +      self%criticalOverdensity_      %value  (time=basic%time(),mass=basic%mass())                         &
+                  &                   *      self%linearGrowth_             %value  (time=self %time                    )                         &
+                  &                   /      self%linearGrowth_             %value  (time=basic%time()                  )
           end if
           call node%hostTree%properties%set(self%propertyName,self%overdensityPrevious)
        end if
