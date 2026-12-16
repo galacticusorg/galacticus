@@ -26,7 +26,12 @@ Implements a dark matter halo mass function class which modifies another mass fu
   !![
   <haloMassFunction name="haloMassFunctionErrorConvolved" docformat="rst">
    <description>
-   The halo mass function is computed by convolving another halo mass function with a mass dependent error. Specifically, the observed mass function is :math:`n_\mathrm{obs}(M) = \int n(M^\prime) P(M|M^\prime) \mathrm{d}M^\prime`, where :math:`n(M^\prime)` is the other mass function, and :math:`P(M|M^\prime)` is a Gaussian distribution in the observed mass, :math:`M`, with mean equal to the true mass, :math:`M^\prime`, and width :math:`\sigma(M^\prime) = f(M^\prime) M^\prime`, where the fractional error, :math:`f(M^\prime)`, is computed using the given ``nbodyHaloMassError`` object (and limited to ``[errorFractionalMaximum]``).
+   The halo mass function is computed by convolving another halo mass function with a mass dependent error. Specifically, the
+   observed mass function is :math:`n_\mathrm{obs}(M) = \int n(M^\prime) P(M|M^\prime) \mathrm{d}M^\prime`, where
+   :math:`n(M^\prime)` is the other mass function, and :math:`P(M|M^\prime)` is a Gaussian distribution in the observed mass,
+   :math:`M`, with mean equal to the true mass, :math:`M^\prime`, and width :math:`\sigma(M^\prime) = f(M^\prime) M^\prime`, where
+   the fractional error, :math:`f(M^\prime)`, is computed using the given ``nbodyHaloMassError`` object (and limited to
+   ``[errorFractionalMaximum]``).
    </description>
    <forwards object="massFunctionIntrinsic"/>
   </haloMassFunction>
@@ -157,13 +162,13 @@ contains
     use :: Error                , only : Error_Report
     implicit none
     class           (haloMassFunctionErrorConvolved), intent(inout), target   :: self
-    double precision                                , intent(in   )           :: time                          , mass
+    double precision                                , intent(in   )           :: time                     , mass
     type            (treeNode                      ), intent(inout), optional :: node
-    double precision                                , parameter               :: rangeIntegralSigma            =5.0d0, factorMassLow        =1.0d-3, &
-         &                                                                       factorMassHigh                =1.0d+2, errorFractionalStepMinimum=1.0d-3
+    double precision                                , parameter               :: rangeIntegralSigma=5.0d+0, factorMassLow             =1.0d-3, &
+         &                                                                       factorMassHigh    =1.0d+2, errorFractionalStepMinimum=1.0d-3
     type            (treeNode                      ), pointer                 :: nodeWork
     class           (nodeComponentBasic            ), pointer                 :: basic
-    double precision                                                          :: massLow                        , massHigh                  , &
+    double precision                                                          :: massLow                  , massHigh                         , &
          &                                                                       errorFractional_
     type            (integrator                    )                          :: integrator_
     integer                                                                   :: status
@@ -204,18 +209,18 @@ contains
        massHigh=min(massHigh*(1.0d0+max(errorFractional_,errorFractionalStepMinimum)),factorMassHigh*mass)
     end do
     ! Perform the convolution integral.
-    massFunctionIntrinsic => self%massFunctionIntrinsic
-    time_                  =  time
-    mass_                  =  mass
-    integrator_                =  integrator           (                                               &
-         &                                                                errorConvolvedConvolution  , &
-         &                                              toleranceAbsolute=1.0d-100                   , &
-         &                                              toleranceRelative=self%toleranceRelative       &
+    massFunctionIntrinsic      => self%massFunctionIntrinsic
+    time_                      =  time
+    mass_                      =  mass
+    integrator_                =  integrator           (                                             &
+         &                                                                errorConvolvedConvolution, &
+         &                                              toleranceAbsolute=1.0d-100                 , &
+         &                                              toleranceRelative=self%toleranceRelative     &
          &                                             )
-    errorConvolvedDifferential =  integrator_%integrate(                                               &
-         &                                              massLow                                      , &
-         &                                              massHigh                                     , &
-         &                                              status                                         &
+    errorConvolvedDifferential =  integrator_%integrate(                                             &
+         &                                              massLow                                    , &
+         &                                              massHigh                                   , &
+         &                                              status                                       &
          &                                             )
     if (status /= errorStatusSuccess .and. .not.self%tolerateIntegrationFailure) &
          & call Error_Report('integration failed'//{introspection:location})
