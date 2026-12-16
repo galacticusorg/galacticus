@@ -44,7 +44,6 @@ program Tests_Critical_Overdensity_Time_Of_Collapse_Determinism
   use :: Dark_Matter_Particles               , only : darkMatterParticleCDM                   , darkMatterParticleWDMThermal
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
   use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple
@@ -91,7 +90,10 @@ program Tests_Critical_Overdensity_Time_Of_Collapse_Determinism
   call displayVerbositySet(verbosityLevelStandard)
   ! Initialize event hooks.
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Begin unit tests.
   call Unit_Tests_Begin_Group("Critical overdensity: determinism of collapse times")
   ! Construct the objects needed.
