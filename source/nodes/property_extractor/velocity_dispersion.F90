@@ -546,41 +546,56 @@ contains
 
   double precision function velocityDispersionVelocitySurfaceDensityIntegrand(radius)
     !!{RST
-    Integrand function used for integrating line-of-sight velocity dispersion over surface density.
+    Integrand function used for integrating the line-of-sight velocity dispersion over the surface density inside a cylinder of
+    radius :math:`R`\ =\ ``radiusImpact_``. We wish to evaluate
+
+    .. math::
+
+       \int_0^{r_\mathrm{o}} \Omega(r) r^2 \rho(r) \sigma^2(r) \mathrm{d}r,
+
+    where :math:`\Omega(r)` is the solid angle of a spherical shell of radius :math:`r` lying inside the cylinder,
+    :math:`\rho(r)` is the spherically-averaged density of the (weighted) tracer, and :math:`\rho(r) \sigma^2(r)` is given by
+    the spherical, isotropic Jeans equation (eqn. :eq:`eq-sphericalIsotropicJeans`), with :math:`\rho(r_\mathrm{o})
+    \sigma^2(r_\mathrm{o})=0`. Integrating by parts, with :math:`V(r)=\int_0^r \Omega(r^\prime) r^{\prime 2}
+    \mathrm{d}r^\prime` the volume of the sphere of radius :math:`r` lying inside the cylinder, this becomes
+
+    .. math::
+
+       \int_0^{r_\mathrm{o}} V(r) {\mathrm{G} M(<r) \over r^2} \rho(r) \mathrm{d}r,
+
+    where :math:`M(<r)` is the total mass enclosed within radius :math:`r`. This is the same approximation as is used for the
+    line-of-sight velocity dispersion at a point, and uses the density of the weighted tracer in the Jeans equation.
     !!}
-    use :: Coordinates, only : coordinateSpherical, assignment(=)
+    use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
     implicit none
-    double precision                     , intent(in   ) :: radius
-    type            (coordinateSpherical)                :: coordinates
-    
+    double precision, intent(in   ) :: radius
+
     if (radius <= 0.0d0) then
-       velocityDispersionVelocitySurfaceDensityIntegrand=0.0d0
+       velocityDispersionVelocitySurfaceDensityIntegrand=+0.0d0
     else
-       coordinates                                      =[radius,0.0d0,0.0d0]
-       velocityDispersionVelocitySurfaceDensityIntegrand=+                          velocityDispersionSolidAngleInCylinder(radius                                              )    &
-            &                                            *                                                                 radius                                               **2 &
-            &                                            *massDistributionWeighted_%density                               (coordinates                                         )    &
-            &                                            *kinematicsDistribution_  %velocityDispersion1D                  (coordinates,massDistribution_,massDistributionTotal_)**2
+       velocityDispersionVelocitySurfaceDensityIntegrand=+velocityDispersionVolumeInCylinder           (radius)    &
+            &                                            *gravitationalConstant_internal                           &
+            &                                            *massDistributionTotal_   %massEnclosedBySphere   (radius)    &
+            &                                            *massDistributionWeighted_%densitySphericalAverage(radius)    &
+            &                                            /                                                  radius **2
     end if
    return
   end function velocityDispersionVelocitySurfaceDensityIntegrand
 
   double precision function velocityDispersionSurfaceDensityIntegrand(radius)
     !!{RST
-    Integrand function used for integrating line-of-sight surface density dispersion over area.
+    Integrand function used for integrating the surface density of the (weighted) tracer over the area inside a cylinder of
+    radius ``radiusImpact_``, using the spherically-averaged density.
     !!}
-    use :: Coordinates, only : coordinateSpherical, assignment(=)
     implicit none
-    double precision                     , intent(in   ) :: radius
-    type            (coordinateSpherical)                :: coordinates
+    double precision, intent(in   ) :: radius
 
     if (radius <= 0.0d0) then
        velocityDispersionSurfaceDensityIntegrand=+0.0d0
     else
-       coordinates                              =[radius,0.0d0,0.0d0]
-       velocityDispersionSurfaceDensityIntegrand=+                          velocityDispersionSolidAngleInCylinder(radius     )    &
-            &                                    *                                                                 radius      **2 &
-            &                                    *massDistributionWeighted_%density                               (coordinates)
+       velocityDispersionSurfaceDensityIntegrand=+velocityDispersionSolidAngleInCylinder           (radius)    &
+            &                                    *                                                  radius **2 &
+            &                                    *massDistributionWeighted_%densitySphericalAverage(radius)
     end if
     return
   end function velocityDispersionSurfaceDensityIntegrand
@@ -592,17 +607,63 @@ contains
     use :: Numerical_Constants_Math, only : Pi
     implicit none
     double precision, intent(in   ) :: radius
+    double precision                :: heightHalf
 
     ! Test size of sphere relative to cylinder.
     if (radius <= radiusImpact_) then
        ! Sphere is entirely within the cylinder.
        velocityDispersionSolidAngleInCylinder=+4.0d0*Pi
     else
-       ! Some of sphere lies outside of cylinder.
-       velocityDispersionSolidAngleInCylinder=+4.0d0*Pi*(1.0d0-cos(asin(radiusImpact_/radius)))
+       ! Some of sphere lies outside of cylinder. The solid angle is 4π(1-h/r), where h=√(r²-R²) is the half-height of the
+       ! part of the sphere outside the cylinder. This is written in a form which avoids cancellation when R ≪ r.
+       heightHalf                            =+sqrt(radius**2-radiusImpact_**2)
+       velocityDispersionSolidAngleInCylinder=+4.0d0                &
+            &                                 *Pi                   &
+            &                                 *radiusImpact_    **2 &
+            &                                 /radius               &
+            &                                 /(                    &
+            &                                   +radius             &
+            &                                   +heightHalf         &
+            &                                  )
     end if
     return
   end function velocityDispersionSolidAngleInCylinder
+
+  double precision function velocityDispersionVolumeInCylinder(radius)
+    !!{RST
+    Computes the volume of a sphere of given ``radius`` that lies within a cylinder of radius :math:`R`\ =\ ``radiusImpact``
+    passing through its center. For :math:`r > R` this is :math:`(4\pi/3) [r^3-h^3]`, where :math:`h=\sqrt{r^2-R^2}`.
+    !!}
+    use :: Numerical_Constants_Math, only : Pi
+    implicit none
+    double precision, intent(in   ) :: radius
+    double precision                :: heightHalf
+
+    if (radius <= radiusImpact_) then
+       ! Sphere is entirely within the cylinder.
+       velocityDispersionVolumeInCylinder=+4.0d0      &
+            &                             *Pi         &
+            &                             *radius **3 &
+            &                             /3.0d0
+    else
+       ! Some of sphere lies outside of cylinder. Use r³-h³=(r-h)(r²+rh+h²), with r-h=R²/(r+h), to avoid cancellation when R ≪ r.
+       heightHalf                        =+sqrt(radius**2-radiusImpact_**2)
+       velocityDispersionVolumeInCylinder=+4.0d0                   &
+            &                             *Pi                      &
+            &                             *radiusImpact_       **2 &
+            &                             /(                       &
+            &                               +radius                &
+            &                               +heightHalf            &
+            &                              )                       &
+            &                             *(                       &
+            &                               +radius            **2 &
+            &                               +radius*heightHalf     &
+            &                               +       heightHalf **2 &
+            &                              )                       &
+            &                             /3.0d0
+    end if
+    return
+  end function velocityDispersionVolumeInCylinder
 
   double precision function velocityDispersionLineOfSightVelocityDispersionIntegrand(radius)
     !!{RST
