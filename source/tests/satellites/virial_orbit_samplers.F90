@@ -71,17 +71,17 @@ program Test_Satellite_Virial_Orbit_Samplers
   use            :: Error                             , only : Error_Handler_Register
   use            :: Events_Hooks                      , only : eventsHooksInitialize
   use            :: Functions_Global_Utilities        , only : Functions_Global_Set
-  use            :: Galacticus_Nodes                  , only : mergerTree                                       , nodeClassHierarchyFinalize       , nodeClassHierarchyInitialize      , nodeComponentBasic          , &
+  use            :: Galacticus_Nodes                  , only : mergerTree                                       , nodeClassHierarchyFinalize       , nodeClassHierarchyInitialize                                  , nodeComponentBasic          , &
        &                                                       nodeComponentDarkMatterProfile                   , treeNode
   use            :: IO_HDF5                           , only : ioHDF5AccessInitialize
   use            :: Input_Parameters                  , only : inputParameters
-  use            :: Kepler_Orbits                     , only : keplerOrbit                                      , keplerOrbitMasses                , keplerOrbitPhi                    , keplerOrbitRadius           , &
+  use            :: Kepler_Orbits                     , only : keplerOrbit                                      , keplerOrbitMasses                , keplerOrbitPhi                                                , keplerOrbitRadius           , &
        &                                                       keplerOrbitTheta                                 , keplerOrbitVelocityRadial        , keplerOrbitVelocityTangential
-  use            :: Node_Components                   , only : Node_Components_Initialize                       , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
+  use            :: Node_Components                   , only : Node_Components_Initialize                       , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize                           , Node_Components_Uninitialize
   use            :: Numerical_Random_Numbers          , only : randomNumberGeneratorGSL
-  use            :: Unit_Tests                        , only : Assert                                           , Unit_Tests_Begin_Group           , Unit_Tests_End_Group              , Unit_Tests_Finish
+  use            :: Unit_Tests                        , only : Assert                                           , Unit_Tests_Begin_Group           , Unit_Tests_End_Group                                          , Unit_Tests_Finish
   use            :: Virial_Density_Contrast           , only : virialDensityContrastFixed                       , fixedDensityTypeCritical         , virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt
-  use            :: Virial_Orbits                     , only : virialOrbitBenson2005                            , virialOrbitJiang2014             , virialOrbitLi2020                 , virialOrbitClass
+  use            :: Virial_Orbits                     , only : virialOrbitBenson2005                            , virialOrbitJiang2014             , virialOrbitLi2020                                             , virialOrbitClass
   implicit none
   type            (inputParameters                                               )            :: parameters
   type            (cosmologyParametersSimple                                     ), pointer   :: cosmologyParameters_
@@ -157,7 +157,7 @@ program Test_Satellite_Virial_Orbit_Samplers
        &                                                                               virialDensityContrast_=contrastBenson_     , &
        &                                                                               darkMatterProfileDMO_ =darkMatterProfileDMO_ &
        &                                                                              )
-  jiang2014_           =virialOrbitJiang2014                                          (                                                                          &
+  jiang2014_           =virialOrbitJiang2014                                          (                                                     &
        &                                                                               bRatioLow             =[+0.049d0,+0.548d0,+1.229d0], &
        &                                                                               bRatioIntermediate    =[+1.044d0,+1.535d0,+3.396d0], &
        &                                                                               bRatioHigh            =[+2.878d0,+3.946d0,+2.982d0], &
@@ -191,13 +191,13 @@ program Test_Satellite_Virial_Orbit_Samplers
   ! Test each sampler in turn.
   call Unit_Tests_Begin_Group("Benson (2005)"             )
   virialOrbit_ => benson2005_
-  call sampleOrbits(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
-  call assertSample(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call sampleOrbits(satellite       ,host       ,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call assertSample(satellite       ,host       ,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
   call Unit_Tests_End_Group()
   call Unit_Tests_Begin_Group("Jiang et al. (2015)"       )
   virialOrbit_ => jiang2014_
-  call sampleOrbits(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
-  call assertSample(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call sampleOrbits(satellite       ,host       ,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call assertSample(satellite       ,host       ,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
   call Unit_Tests_End_Group()
   call Unit_Tests_Begin_Group("Jiang et al. (2015), γ < 0")
   call sampleOrbits(satelliteMassive,hostMassive,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
@@ -254,24 +254,24 @@ program Test_Satellite_Virial_Orbit_Samplers
   ! under spherical collapse.
   call Unit_Tests_Begin_Group("Jiang et al. (2015) propagated to spherical collapse")
   allocate(jiang2014Propagated_)
-  jiang2014Propagated_=virialOrbitJiang2014(                                                          &
-       &                                    bRatioLow             =[+0.049d0,+0.548d0,+1.229d0]     , &
-       &                                    bRatioIntermediate    =[+1.044d0,+1.535d0,+3.396d0]     , &
-       &                                    bRatioHigh            =[+2.878d0,+3.946d0,+2.982d0]     , &
-       &                                    gammaRatioLow         =[+0.109d0,+0.114d0,+0.110d0]     , &
-       &                                    gammaRatioIntermediate=[+0.098d0,+0.087d0,+0.050d0]     , &
-       &                                    gammaRatioHigh        =[+0.071d0,+0.030d0,-0.012d0]     , &
-       &                                    sigmaRatioLow         =[+0.077d0,+0.094d0,+0.072d0]     , &
-       &                                    sigmaRatioIntermediate=[+0.073d0,+0.083d0,+0.118d0]     , &
-       &                                    sigmaRatioHigh        =[+0.091d0,+0.139d0,+0.187d0]     , &
-       &                                    muRatioLow            =[+1.220d0,+1.231d0,+1.254d0]     , &
-       &                                    muRatioIntermediate   =[+1.181d0,+1.201d0,+1.236d0]     , &
-       &                                    muRatioHigh           =[+1.100d0,+1.100d0,+1.084d0]     , &
-       &                                    darkMatterHaloScale_  =scaleBenson_                     , &
-       &                                    cosmologyParameters_  =cosmologyParameters_             , &
-       &                                    cosmologyFunctions_   =cosmologyFunctions_              , &
-       &                                    virialDensityContrast_=contrastBenson_                  , &
-       &                                    darkMatterProfileDMO_ =darkMatterProfileDMO_              &
+  jiang2014Propagated_=virialOrbitJiang2014(                                                     &
+       &                                    bRatioLow             =[+0.049d0,+0.548d0,+1.229d0], &
+       &                                    bRatioIntermediate    =[+1.044d0,+1.535d0,+3.396d0], &
+       &                                    bRatioHigh            =[+2.878d0,+3.946d0,+2.982d0], &
+       &                                    gammaRatioLow         =[+0.109d0,+0.114d0,+0.110d0], &
+       &                                    gammaRatioIntermediate=[+0.098d0,+0.087d0,+0.050d0], &
+       &                                    gammaRatioHigh        =[+0.071d0,+0.030d0,-0.012d0], &
+       &                                    sigmaRatioLow         =[+0.077d0,+0.094d0,+0.072d0], &
+       &                                    sigmaRatioIntermediate=[+0.073d0,+0.083d0,+0.118d0], &
+       &                                    sigmaRatioHigh        =[+0.091d0,+0.139d0,+0.187d0], &
+       &                                    muRatioLow            =[+1.220d0,+1.231d0,+1.254d0], &
+       &                                    muRatioIntermediate   =[+1.181d0,+1.201d0,+1.236d0], &
+       &                                    muRatioHigh           =[+1.100d0,+1.100d0,+1.084d0], &
+       &                                    darkMatterHaloScale_  =scaleBenson_                , &
+       &                                    cosmologyParameters_  =cosmologyParameters_        , &
+       &                                    cosmologyFunctions_   =cosmologyFunctions_         , &
+       &                                    virialDensityContrast_=contrastBenson_             , &
+       &                                    darkMatterProfileDMO_ =darkMatterProfileDMO_         &
        &                                   )
   radiusVirialPropagated=scaleBenson_%radiusVirial(host)
   countRadiusWrong      =0
