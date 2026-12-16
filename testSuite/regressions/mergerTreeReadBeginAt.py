@@ -8,7 +8,7 @@ import numpy as np
 # Check that reading merger trees from a given forest ([beginAt]) processes each forest from that one onward exactly once when
 # running with several OpenMP threads (each of which works with its own copy of the tree constructor), and that a [beginAt]
 # forest which does not exist is reported as an error rather than silently skipping every forest.
-# Andrew Benson (12-December-2026)
+# Andrew Benson, Claude (12-December-2026)
 
 fileTrees      = "testSuite/data/mergerTrees/millenniumTestTreesGLC.hdf5"
 fileParameters = "testSuite/regressions/mergerTreeReadBeginAt.xml"
