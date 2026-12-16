@@ -28,7 +28,9 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupMassVelocityDispersionRelation" docformat="rst">
    <description>
-   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against observed data with stellar mass and velocity dispersion random/systematic error polynomial coefficients, binomial covariance parameters, and position-type selection.
+   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against
+   observed data with stellar mass and velocity dispersion random/systematic error polynomial coefficients, binomial covariance
+   parameters, and position-type selection.
 
    Stellar masses, of both model and observed galaxies, are those inferred from the :math:`V`-band luminosity under a
    mass-to-light ratio of 1 (in Solar units), the convention under which most of the observed stellar masses in the Local Group

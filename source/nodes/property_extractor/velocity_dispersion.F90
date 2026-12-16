@@ -37,10 +37,11 @@
    at the end indicating the direction in which the velocity dispersion should be computed. This direction should be one of
    ``radial`` (computes the radial component of velocity dispersion), ``lineOfSight{&lt;luminosity&gt;}`` (computes the
    line-of-sight velocity dispersion), ``lineOfSightInteriorAverage{&lt;luminosity&gt;}`` (computes the line-of-sight velocity
-   dispersion averaged, weighted by surface density, over the projected aperture within the given radius), or ``lambdaR{&lt;luminosity&gt;}`` (computes the :math:`\lambda_\mathrm{R}`
-   statistic of :cite:author:`cappellari_sauron_2007` :cite:year:`cappellari_sauron_2007`)---in the latter three cases
-   ``{&lt;luminosity&gt;}`` specifies which band should be used to weight the velocity dispersion, alternatively setting
-   ``{&lt;luminosity&gt;}``\ :math:`=`\ ``mass`` (or just leaving off this specifier entirely) will use mass weighting instead.
+   dispersion averaged, weighted by surface density, over the projected aperture within the given radius), or
+   ``lambdaR{&lt;luminosity&gt;}`` (computes the :math:`\lambda_\mathrm{R}` statistic of :cite:author:`cappellari_sauron_2007`
+   :cite:year:`cappellari_sauron_2007`)---in the latter three cases ``{&lt;luminosity&gt;}`` specifies which band should be used
+   to weight the velocity dispersion, alternatively setting ``{&lt;luminosity&gt;}``\ :math:`=`\ ``mass`` (or just leaving off
+   this specifier entirely) will use mass weighting instead.
    </description>
    <stateStorable>
     <!-- Not stored: radii - radius definitions, set by the constructor and never changed afterwards. -->
@@ -258,8 +259,8 @@ contains
 
     integratorApertureVelocityDensity=integrator(velocityDispersionApertureVelocityDensityIntegrand,toleranceRelative=1.0d-3)
     integratorApertureDensity        =integrator(velocityDispersionApertureDensityIntegrand        ,toleranceRelative=1.0d-3)
-    integratorLambdaR1              =integrator(velocityDispersionLambdaRIntegrand1              ,toleranceRelative=1.0d-2)
-    integratorLambdaR2              =integrator(velocityDispersionLambdaRIntegrand2              ,toleranceRelative=1.0d-2)
+    integratorLambdaR1               =integrator(velocityDispersionLambdaRIntegrand1               ,toleranceRelative=1.0d-2)
+    integratorLambdaR2               =integrator(velocityDispersionLambdaRIntegrand2               ,toleranceRelative=1.0d-2)
     allocate(velocityDispersionExtract(self%radiiCount,self%elementCount_))
     resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter)
     do i=1,self%radiiCount
@@ -581,8 +582,8 @@ contains
        else
           ! Use r³-s³ = (r-s)(r²+rs+s²), with r-s = R_a²/(r+s), to avoid cancellation at r ≫ R_a.
           radiusCylinder=sqrt(radius**2-radiusImpact_**2)
-          kernel        =+radiusImpact_**2                                 &
-               &         /(radius   +radiusCylinder                      ) &
+          kernel        =+radiusImpact_**2                                    &
+               &         /(radius   +radiusCylinder                         ) &
                &         *(radius**2+radiusCylinder*radius+radiusCylinder**2)
        end if
        velocityDispersionApertureVelocityDensityIntegrand=+gravitationalConstant_internal                            &
@@ -618,8 +619,8 @@ contains
           kernel=+radius**2
        else
           ! Use r-s = R_a²/(r+s) to avoid cancellation at r ≫ R_a.
-          kernel=+radius                                       &
-               & *radiusImpact_**2                             &
+          kernel=+radius                                    &
+               & *radiusImpact_**2                          &
                & /(radius+sqrt(radius**2-radiusImpact_**2))
        end if
        velocityDispersionApertureDensityIntegrand=+massDistributionWeighted_%densitySphericalAverage(radius) &
