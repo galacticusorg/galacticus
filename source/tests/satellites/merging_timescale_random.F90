@@ -35,7 +35,6 @@ program Test_Satellite_Merging_Timescale_Random
   use            :: Display                     , only : displayVerbositySet             , verbosityLevelStandard
   use            :: Error                       , only : Error_Handler_Register
   use            :: Events_Hooks                , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities  , only : Functions_Global_Set
   use            :: Galacticus_Nodes            , only : mergerTree                      , nodeClassHierarchyFinalize       , nodeClassHierarchyInitialize      , nodeComponentBasic          , &
        &                                                 treeNode
   use            :: Input_Parameters            , only : inputParameters
@@ -60,7 +59,10 @@ program Test_Satellite_Merging_Timescale_Random
   call Error_Handler_Register           (                      )
   parameters=inputParameters(var_str('testSuite/parameters/satelliteOrbitRates.xml'))
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

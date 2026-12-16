@@ -38,7 +38,6 @@ program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   use :: Display                   , only : displayVerbositySet                , verbosityLevelStandard
   use :: Error                     , only : Error_Handler_Register
   use :: Events_Hooks              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Galactic_Structure_Options, only : componentTypeCGMCold              , componentTypeCGMHot          , &
        &                                    massTypeGaseous
   use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize       , nodeComponentBasic               , &
@@ -81,7 +80,10 @@ program Test_Circumgalactic_Medium_Cold_Mode_Mass_Distribution
   parameterFile='testSuite/parameters/circumgalacticMediumColdModeMassDistribution.xml'
   parameters=inputParameters(parameterFile)
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

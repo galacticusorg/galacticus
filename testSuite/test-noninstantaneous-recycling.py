@@ -45,8 +45,16 @@ if "Metals" not in yields or "Fe" not in yields:
     print("FAILED: could not read yield tables")
     sys.exit(0)
 
-haveMetals   = np.where(yields["Metals"].flat[:] > 0.0)[0]
-ratioMaximum = np.max(yields["Fe"].flat[haveMetals] / yields["Metals"].flat[haveMetals])
+# The largest Fe/Z ratio of the cumulative yield of any stellar population is not a strict upper limit on the Fe/Z
+# ratio of a galaxy. A galaxy's metals are a weighted sum of the yield *increments* of its populations. Star formation
+# and outflows act for longer on older ejecta, so the early, iron-poor ejecta of core-collapse supernovae are removed
+# more than the later, iron-rich ejecta of Type Ia supernovae. The mixture can therefore exceed the Fe/Z ratio of every
+# cumulative yield (by up to 1% in this model). The strict limit, the largest Fe/Z ratio of the increments, is too
+# loose to be useful (it exceeds 0.5), so allow a 5% tolerance on the cumulative limit. That still catches gross errors
+# such as iron counted twice.
+haveMetals         = np.where(yields["Metals"].flat[:] > 0.0)[0]
+toleranceRelative  = 0.05
+ratioMaximum       = np.max(yields["Fe"].flat[haveMetals] / yields["Metals"].flat[haveMetals])*(1.0+toleranceRelative)
 
 # Read the model data and check for consistency.
 with h5py.File("outputs/noninstantaneous_recycling.hdf5", "r") as model:

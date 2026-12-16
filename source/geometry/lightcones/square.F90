@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of the lightcone geometry class which assumes a square field of view.
   !!}
@@ -159,6 +161,7 @@
      procedure :: deepCopy                   => squareDeepCopy
      procedure :: deepCopyReset              => squareDeepCopyReset
      procedure :: deepCopyFinalize           => squareDeepCopyFinalize
+     procedure :: descriptor                 => squareDescriptor
   end type geometryLightconeSquare
 
   interface geometryLightconeSquare
@@ -509,6 +512,85 @@ contains
     end function inverseCosineIntegral
 
   end function squareConstructorInternal
+
+  subroutine squareDescriptor(self,descriptor,includeClass,includeFileModificationTimes,parameterName)
+    !!{RST
+    Return an input parameter list descriptor which could be used to recreate this object. The origin, replication length, and
+    angular size are stored in internal units (Mpc and radians), so are converted back to the units in which they are given as
+    parameters. Any node operator is not described.
+    !!}
+    use :: Cosmology_Parameters            , only : hubbleUnitsLittleH
+    use :: Input_Parameters                , only : inputParameters   , descriptorParameterName
+    use :: ISO_Varying_String              , only : varying_string    , assignment(=)          , char, operator(//)
+    use :: Numerical_Constants_Astronomical, only : degreesToRadians  , megaParsec
+    implicit none
+    class           (geometryLightconeSquare), intent(inout)           :: self
+    type            (inputParameters        ), intent(inout)           :: descriptor
+    logical                                  , intent(in   ), optional :: includeClass        , includeFileModificationTimes
+    character       (len=*                  ), intent(in   ), optional :: parameterName
+    character       (len=18                 )                          :: parameterLabel
+    type            (inputParameters        )                          :: parameters
+    type            (varying_string         )                          :: parameterValues
+    double precision                                                   :: unitConversionLength
+    integer                                                            :: i
+
+    if (.not.present(includeClass).or.includeClass) call descriptor%addParameter(descriptorParameterName('geometryLightcone',parameterName),'square')
+    parameters=descriptor%subparameters(descriptorParameterName('geometryLightcone',parameterName))
+    unitConversionLength=+self%lengthUnitsInSI                                                                    &
+         &               *self%cosmologyParameters_%HubbleConstant(hubbleUnitsLittleH)**self%lengthHubbleExponent &
+         &               /megaParsec
+    call parameters%addParameter('origin'     ,char(vectorLabel(self%origin         /unitConversionLength)))
+    call parameters%addParameter('unitVector1',char(vectorLabel(self%unitVector(:,1)                     )))
+    call parameters%addParameter('unitVector2',char(vectorLabel(self%unitVector(:,2)                     )))
+    call parameters%addParameter('unitVector3',char(vectorLabel(self%unitVector(:,3)                     )))
+    write (parameterLabel,'(e17.10)') self%lengthReplication/unitConversionLength
+    call parameters%addParameter('lengthReplication'   ,trim(adjustl(parameterLabel)))
+    write (parameterLabel,'(e17.10)') self%lengthUnitsInSI
+    call parameters%addParameter('lengthUnitsInSI'     ,trim(adjustl(parameterLabel)))
+    write (parameterLabel,'(i17)'   ) self%lengthHubbleExponent
+    call parameters%addParameter('lengthHubbleExponent',trim(adjustl(parameterLabel)))
+    write (parameterLabel,'(e17.10)') self%angularSize/degreesToRadians
+    call parameters%addParameter('angularSize'         ,trim(adjustl(parameterLabel)))
+    if (self%timeEvolvesAlongLightcone) then
+       call parameters%addParameter('timeEvolvesAlongLightcone','true' )
+    else
+       call parameters%addParameter('timeEvolvesAlongLightcone','false')
+    end if
+    if (size(self%nodeIndicesReport) > 0) then
+       parameterValues=''
+       do i=1,size(self%nodeIndicesReport)
+          write (parameterLabel,'(i17)') self%nodeIndicesReport(i)
+          parameterValues=parameterValues//' '//trim(adjustl(parameterLabel))
+       end do
+       call parameters%addParameter('nodeIndicesReport',trim(adjustl(char(parameterValues))))
+    end if
+    call self%cosmologyFunctions_ %descriptor(parameters,includeClass=.true.,includeFileModificationTimes=includeFileModificationTimes)
+    call self%cosmologyParameters_%descriptor(parameters,includeClass=.true.,includeFileModificationTimes=includeFileModificationTimes)
+    call self%outputTimes_        %descriptor(parameters,includeClass=.true.,includeFileModificationTimes=includeFileModificationTimes)
+    return
+
+  contains
+
+    function vectorLabel(vector)
+      !!{RST
+      Return a label giving the (space-separated) components of a vector.
+      !!}
+      implicit none
+      type            (varying_string)                              :: vectorLabel
+      double precision                , intent(in   ), dimension(:) :: vector
+      character       (len=18        )                              :: label
+      integer                                                       :: j
+
+      vectorLabel=''
+      do j=1,size(vector)
+         write (label,'(e17.10)') vector(j)
+         vectorLabel=vectorLabel//' '//trim(adjustl(label))
+      end do
+      vectorLabel=trim(adjustl(char(vectorLabel)))
+      return
+    end function vectorLabel
+
+  end subroutine squareDescriptor
 
   subroutine squareDestructor(self)
     !!{RST

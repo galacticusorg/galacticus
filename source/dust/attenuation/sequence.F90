@@ -67,6 +67,7 @@
      procedure :: transmissionPhases     => sequenceTransmissionPhases
      procedure :: isOrientationDependent => sequenceIsOrientationDependent
      procedure :: includesTorus          => sequenceIncludesTorus
+     procedure :: birthCloudProperties   => sequenceBirthCloudProperties
   end type dustAttenuationSequence
 
   interface dustAttenuationSequence
@@ -368,3 +369,27 @@ contains
     end do
     return
   end function sequenceIncludesTorus
+
+  logical function sequenceBirthCloudProperties(self,timescale,descriptorExtinctionCurve) result(hasBirthClouds)
+    !!{RST
+    Return true if any member of the sequence includes birth clouds, along with the properties of the first such member.
+    !!}
+    implicit none
+    class           (dustAttenuationSequence), intent(inout) :: self
+    double precision                         , intent(  out) :: timescale
+    type            (varying_string         ), intent(  out) :: descriptorExtinctionCurve
+    type            (dustAttenuationList    ), pointer       :: dustAttenuation_
+
+    hasBirthClouds           =  .false.
+    timescale                =  0.0d0
+    descriptorExtinctionCurve=  ''
+    dustAttenuation_         => self%dustAttenuations
+    do while (associated(dustAttenuation_))
+       if (dustAttenuation_%dustAttenuation_%birthCloudProperties(timescale,descriptorExtinctionCurve)) then
+          hasBirthClouds=.true.
+          return
+       end if
+       dustAttenuation_ => dustAttenuation_%next
+    end do
+    return
+  end function sequenceBirthCloudProperties

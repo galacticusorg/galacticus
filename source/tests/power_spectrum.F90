@@ -35,7 +35,6 @@ program Tests_Power_Spectrum
   use :: Power_Spectra                       , only : powerSpectrum                           , powerSpectrumClass
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
   use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Power_Spectrum_Normalizers          , only : powerSpectrumNormalizerSigma8           , powerSpectrumNormalizerIdentity
   use :: Power_Spectrum_Window_Functions     , only : powerSpectrumWindowFunctionTopHat
   use :: Power_Spectra                       , only : powerSpectrumStandard
@@ -80,7 +79,10 @@ program Tests_Power_Spectrum
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
-  call Functions_Global_Set()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Begin unit tests.
   call Unit_Tests_Begin_Group("Power spectra")
   ! Build primordial power spectrum, transfer function, and transferred power spectrum.

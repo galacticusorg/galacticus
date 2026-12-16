@@ -4,6 +4,14 @@ procedure-pointer declarations + `_Null` default implementations
 (`type="establish"`) that wire named global functions into the pointer
 table.
 
+An `establish` directive may be restricted to the global functions provided by
+a set of modules, by listing them in its `modules` attribute (separated by
+commas or spaces). Since establishing a global function links in the module
+that provides it (and everything that module depends on), and the providers of
+global functions are, by design, high in the dependency tree, a program which
+needs only some global functions (a unit test, for example) can be made much
+smaller by establishing only those that it needs.
+
 Andrew Benson (ported to Python 2026)
 """
 
@@ -108,42 +116,84 @@ def _render_null_definitions(function_globals):
         elif fg.get('type') and re.search(r',\s*pointer', fg['type']):
             out += f"  {fg['unitName']}_Null => null()\n"
         out += (
-            "  call Error_Report('global functions have not been "
-            "initialized'//{introspection:location})\n"
+            f"  call Error_Report('global function [{fg['unitName']}] has not "
+            "been established - call Functions_Global_Set(), or establish "
+            "the global functions of the module that provides it'"
+            "//{introspection:location})\n"
         )
         out += f" end {opener} {fg['unitName']}_Null\n"
     return out
 
 
+def _providers(fg, class_module_map):
+    """Return the names of the modules which provide a functionGlobal.
+
+    These are the modules at file-scope in the file containing it, and the
+    module providing any functionClass whose implementation is declared there
+    (as recorded in stateStorables.xml).
+    """
+    providers = []
+    tree  = parse_file(fg['file'])
+    child = tree.get('firstChild')
+    while child is not None:
+        if child.get('type') == 'module':
+            name = child.get('name')
+            if name:
+                providers.append(name)
+        # functionClass instances declared as sibling types pull in the
+        # module that provides the class itself.
+        class_key = (child.get('type') or '') + 'Class'
+        if class_key in class_module_map:
+            provider = class_module_map[class_key]
+            if provider:
+                providers.append(provider)
+        child = child.get('sibling')
+    return providers
+
+
+def _select_function_globals(function_globals, modules, class_module_map):
+    """Return the functionGlobals provided by any of the named modules.
+
+    `modules` is the value of an `establish` directive's `modules` attribute:
+    module names separated by commas or spaces, matched case-insensitively. It
+    is an error to name a module which provides no global functions, so that a
+    misspelled name cannot silently establish nothing.
+    """
+    requested = {name.lower(): name
+                 for name in re.split(r'[\s,]+', modules.strip()) if name}
+    if not requested:
+        raise RuntimeError(
+            "process_functions_global: `modules` attribute names no modules")
+    selected = []
+    matched  = set()
+    for fg in function_globals:
+        found = {p.lower() for p in _providers(fg, class_module_map)} & requested.keys()
+        if found:
+            selected.append(fg)
+            matched |= found
+    unmatched = sorted(requested[name] for name in requested.keys() - matched)
+    if unmatched:
+        raise RuntimeError(
+            "process_functions_global: no global functions are provided by "
+            "module(s) " + ", ".join(unmatched))
+    return selected
+
+
 def _collect_module_uses_for_establish(function_globals, class_module_map):
     """Build the `moduleUse` dict required by the `establish` path.
 
-    For each functionGlobal, parse the
-    containing file, and for every module at file-scope (or every
-    functionClass whose class module is recorded in stateStorables.xml)
-    add a `use <module>, only : <unitName>` entry.
+    For each functionGlobal, add a `use <module>, only : <unitName>` entry for
+    every module which provides it (see `_providers()`), and a `use
+    Functions_Global, only : <unitName>_` entry for the pointer to it, so that
+    the directive can be used in any program unit.
     """
     module_uses = {}
     for fg in function_globals:
-        tree = parse_file(fg['file'])
-        child = tree.get('firstChild')
-        while child is not None:
-            if child.get('type') == 'module':
-                name = child.get('name')
-                if name:
-                    entry = module_uses.setdefault(
-                        name, {'intrinsic': False})
-                    entry.setdefault('only', {})[fg['unitName']] = True
-            # functionClass instances declared as sibling types pull in the
-            # module that provides the class itself.
-            class_key = (child.get('type') or '') + 'Class'
-            if class_key in class_module_map:
-                provider = class_module_map[class_key]
-                if provider:
-                    entry = module_uses.setdefault(
-                        provider, {'intrinsic': False})
-                    entry.setdefault('only', {})[fg['unitName']] = True
-            child = child.get('sibling')
+        entry = module_uses.setdefault('Functions_Global', {'intrinsic': False})
+        entry.setdefault('only', {})[fg['unitName'] + '_'] = True
+        for provider in _providers(fg, class_module_map):
+            entry = module_uses.setdefault(provider, {'intrinsic': False})
+            entry.setdefault('only', {})[fg['unitName']] = True
     return module_uses
 
 
@@ -195,6 +245,11 @@ def process_functions_global(tree, options):
             insert_post_contains(node['parent'], [sub_tree])
 
         elif kind == 'establish':
+            # Optionally restrict to the global functions provided by the
+            # named modules.
+            if directive.get('modules') is not None:
+                function_globals = _select_function_globals(
+                    function_globals, directive['modules'], class_module_map)
             # Pointer assignments at the directive site, plus module-use
             # injection so every callee in the assignments is visible.
             assignments = "\n".join(

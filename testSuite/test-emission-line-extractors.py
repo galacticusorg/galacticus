@@ -20,8 +20,11 @@ emission line extractors. The two runs differ in two ways, neither of which shou
   required permutation, which is correct only for permutations which are their own inverse, such as that of the bundled
   table.)
 
-The first run also checks that hosts with no gas have no AGN narrow line emission, and that some such hosts have
-accreting black holes, so that this check is sensitive.
+A third run, identical to the first except that cooling is switched off, checks that hosts with no gas have no AGN narrow
+line emission. With no cooling no galaxy acquires any gas, but the black hole seeds of halos which have a CGM still accrete
+from it, so this run has many gas-free hosts with accreting black holes, and the check is sensitive. (Before December 2026
+this check used the first run, in which hosts with no gas but an accreting black hole are rare---only those whose gas
+happens to have been exhausted at the output time---so a small change in galaxy evolution could leave none.)
 
 Each run uses its own, initially empty, dynamic data directory. This prevents the second run from reading the emission line
 luminosity templates tabulated by the first, and ensures that both runs evolve exactly the same galaxies (a run which reads
@@ -108,7 +111,7 @@ permuteTable(
     ("densityHydrogen", "ionizationParameter", "metallicity", "spectralIndex")
 )
 
-def run(label, massMinimum, fileNameTableHII, fileNameTableAGN):
+def run(label, massMinimum, fileNameTableHII, fileNameTableAGN, cooling=True):
     """Run the model, returning its node data."""
     parameters = etree.parse(parameterFileBase)
     root       = parameters.getroot()
@@ -132,6 +135,12 @@ def run(label, massMinimum, fileNameTableHII, fileNameTableAGN):
     # Set the minimum mass of the HII region mass function.
     massFunction = root.find("hiiRegionMassFunction")
     massFunction.find("massMinimum").set("value", f"{massMinimum:.1e}")
+    # Optionally switch off cooling, so that no galaxy acquires any gas.
+    if not cooling:
+        coolingRate = root.find("coolingRate")
+        for child in list(coolingRate):
+            coolingRate.remove(child)
+        coolingRate.set("value", "zero")
     # Add the emission line extractors, and those of the node indices and black hole accretion rates. (Galaxy gas masses are
     # output by the components themselves.)
     extractors = etree.SubElement(root, "nodePropertyExtractor", value="multi")
@@ -213,16 +222,18 @@ compare("HII", linesHII)
 # AGN line luminosities must not depend on the order of dimensions in the table.
 compare("AGN", linesAGN)
 
-# Hosts with no gas must have no AGN narrow line emission.
-gasFree      = modelA["diskMassGas"] + modelA["spheroidMassGas"] <= massGasMinimum
-gasFreeAGN   = gasFree & (modelA["rateAccretionBlackHole"] > 0.0)
+# Hosts with no gas must have no AGN narrow line emission. This is checked in a run with no cooling, in which all hosts are
+# gas-free.
+modelC       = run("modelC", 1.0e3, "%DATASTATICPATH%/hiiRegions/" + tableHIIName, "%DATASTATICPATH%/hiiRegions/" + tableAGNName, cooling=False)
+gasFree      = modelC["diskMassGas"] + modelC["spheroidMassGas"] <= massGasMinimum
+gasFreeAGN   = gasFree & (modelC["rateAccretionBlackHole"] > 0.0)
 countGasFree = int(np.count_nonzero(gasFreeAGN))
-if countGasFree == 0:
-    print("FAILED: no gas-free host has an accreting black hole, so the check of AGN emission from gas-free hosts is not sensitive")
+if countGasFree < countMinimum:
+    print(f"FAILED: only {countGasFree} gas-free hosts have accreting black holes, too few for the check of AGN emission from gas-free hosts to be sensitive")
 else:
     emittingGasFree = np.zeros(gasFree.size, dtype=bool)
     for line in linesAGN.split():
-        emittingGasFree |= gasFree & (modelA["AGN:" + line] > 0.0)
+        emittingGasFree |= gasFree & (modelC["AGN:" + line] > 0.0)
     countEmitting = int(np.count_nonzero(emittingGasFree))
     if countEmitting > 0:
         print(f"FAILED: {countEmitting} gas-free hosts have AGN narrow line emission ({countGasFree} gas-free hosts have accreting black holes)")
