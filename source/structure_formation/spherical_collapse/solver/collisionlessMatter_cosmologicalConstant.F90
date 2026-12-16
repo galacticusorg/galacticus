@@ -656,6 +656,12 @@ contains
   subroutine cllsnlssMttCsmlgclCnstntLinearNonlinearMap(self,time,linearNonlinearMap_)
     !!{RST
     Tabulate the mapping between linear and nonlinear overdensity for the spherical collapse model.
+
+    Linear overdensities exceeding that of a region which has just collapsed at a given time are mapped to the nonlinear
+    overdensity of that just-collapsed region, and linear overdensities below the lowest computed are mapped to the lowest
+    nonlinear overdensity computed. The map is held fixed at these same values for linear overdensities outside of the tabulated
+    range. Such overdensities arise, for example, for environments of mass less than that of the tree which they contain (see
+    :galacticus-class:`haloEnvironmentNormal`).
     !!}
     use :: Array_Utilities      , only : Array_Reverse
     use :: Arrays_Search        , only : searchArray
@@ -668,6 +674,7 @@ contains
     use :: Numerical_Integration, only : integrator
     use :: Numerical_Ranges     , only : Make_Range               , rangeTypeLinear              , rangeTypeLogarithmic
     use :: Root_Finder          , only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive, rootFinder
+    use :: Table_Labels         , only : extrapolationTypeFix
     implicit none
     class           (sphericalCollapseSolverCllsnlssMttrCsmlgclCnstnt), intent(inout)               :: self
     double precision                                                  , intent(in   )               :: time
@@ -950,7 +957,10 @@ contains
        !$omp end critical(sphrclCllpsCllsnlssMttrCsmlgclCnstntNonLinCache)
     end if
     ! Populate the table.
-    call linearNonlinearMap_%create  (overdensitiesLinear ,times)
+    ! Linear overdensities beyond the tabulated range are held fixed at the nearest tabulated value. At the upper end this is the
+    ! nonlinear overdensity of a just-collapsed region, consistent with the values tabulated for all linear overdensities above
+    ! the collapse threshold. Extrapolation in time is not permitted.
+    call linearNonlinearMap_%create  (overdensitiesLinear ,times,extrapolationTypeX=extrapolationTypeFix)
     call linearNonlinearMap_%populate(linearNonlinearMap__      )
     return
   end subroutine cllsnlssMttCsmlgclCnstntLinearNonlinearMap
