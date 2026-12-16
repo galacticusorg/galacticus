@@ -1702,6 +1702,7 @@ jobs:
         tests.cooling_chain.exe
         tests.cooling_radius_simple_instances.exe
         tests.cooling_energy_radiated_cap.exe
+        tests.cooling_Benson_Bower_2010_chemicals.exe
         tests.circumgalactic_medium_outflow_stripping.exe
         tests.circumgalactic_medium_cold_mode_mass_distribution.exe
         tests.bett2007_spin_distribution.exe
