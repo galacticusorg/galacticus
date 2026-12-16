@@ -632,7 +632,7 @@ contains
     type     (varying_string)                              :: message
     character(len=4         ), dimension(2) , parameter    :: argumentsName     =['one ','two ']
     character(len=32        ), dimension(2) , parameter    :: argumentsSyntax   =['`{<fraction>}`              ', &
-         &                                                                         '`{<fraction>}{<luminosity>}`']
+         &                                                                        '`{<fraction>}{<luminosity>}`']
     integer                                                :: countWords
 
     if (index(radiusDefinition,'}',back=.true.) /= len(radiusDefinition)) then
