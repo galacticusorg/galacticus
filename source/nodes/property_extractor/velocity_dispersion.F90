@@ -486,10 +486,10 @@ contains
        radiusImpact_                 = radius
        coordinates                   =[radius,0.0d0,0.0d0]
        integratorDensity             =integrator                                 (velocityDispersionDensityIntegrand,toleranceRelative=self_%toleranceRelativeLambdaR                     )
-       densitySpheroid               =integratorDensity           %integrate     (radius                            ,radiusOuter_                ,status=statusDensity)
+       densitySpheroid               =integratorDensity           %integrate     (radius                            ,radiusOuter_                                    ,status=statusDensity)
        call velocityDispersionIntegrationStatusCheck(statusDensity,errorStatusSuccess,'lambdaR')
-       densityDisk                   =massDistributionStellarDisk_%surfaceDensity(coordinates                                                )
-       velocityDisk                  =massDistributionTotal_      %rotationCurve (radius                                                     )
+       densityDisk                   =massDistributionStellarDisk_%surfaceDensity(coordinates                                                                                             )
+       velocityDisk                  =massDistributionTotal_      %rotationCurve (radius                                                                                                  )
        ! Test if the spheroid density is significant....
        if (densitySpheroid < fractionSmall*densityDisk) then
           ! ...it is not, so we can avoid computing the spheroid velocity dispersion.
@@ -501,7 +501,7 @@ contains
        else
           ! ...it is, so we must do the full calculation.
           integratorVelocityDensity             =integrator                         (velocityDispersionVelocityDensityIntegrand,toleranceRelative=self_%toleranceRelativeLambdaR                             )
-          sigmaLineOfSightSquaredSpheroidDensity=integratorVelocityDensity%integrate(radius                                    ,radiusOuter_                ,status=statusVelocityDensity)
+          sigmaLineOfSightSquaredSpheroidDensity=integratorVelocityDensity%integrate(radius                                    ,radiusOuter_                                    ,status=statusVelocityDensity)
           call velocityDispersionIntegrationStatusCheck(statusVelocityDensity,errorStatusSuccess,'lambdaR')
           velocityMean                       =+densityDisk                              &
                &                              *velocityDisk                             &
