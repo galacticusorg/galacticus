@@ -50,7 +50,12 @@
 
        \tau_\mathrm{H} = \mathrm{min}\left(\tau_\alpha,\tau_\beta,\tau_\Gamma\right),
 
-    where :math:`\tau_\alpha=1/\alpha n C`, :math:`\tau_\beta=1/\beta n C`,\ :math:`\tau_\Gamma=1/\Gamma`, :math:`n` is the number density of hydrogen, :math:`\alpha`, :math:`\beta`, and :math:`\Gamma` are the collisional ionization, radiative recombination, and photoionization rate coefficients for hydrogen respectively, and :math:`C=\langle\rho^2\rangle/\langle\rho\rangle^2` is the clumping factor of the :term:`CGM` density profile. The clumping factor is the same as that applied to two-body reaction rates when the chemical network is solved, so that the equilibrium state is the steady state of that network.
+    where :math:`\tau_\alpha=1/\alpha n C`, :math:`\tau_\beta=1/\beta n C`,\ :math:`\tau_\Gamma=1/\Gamma`, :math:`n` is the number
+    density of hydrogen, :math:`\alpha`, :math:`\beta`, and :math:`\Gamma` are the collisional ionization, radiative
+    recombination, and photoionization rate coefficients for hydrogen respectively, and
+    :math:`C=\langle\rho^2\rangle/\langle\rho\rangle^2` is the clumping factor of the :term:`CGM` density profile. The clumping
+    factor is the same as that applied to two-body reaction rates when the chemical network is solved, so that the equilibrium
+    state is the steady state of that network.
 
     If the system is judged to be in equilibrium then the neutral fraction of hydrogen is computed as:
 
@@ -271,7 +276,7 @@ contains
     !!}
     use :: Galacticus_Nodes             , only : nodeComponentCGM
     use :: Chemical_Abundances_Structure, only : chemicalAbundances 
-    use :: Numerical_Constants_Atomic   , only : atomicMassUnit, atomicMassHydrogen
+    use :: Numerical_Constants_Atomic   , only : atomicMassUnit    , atomicMassHydrogen
     use :: Numerical_Constants_Physical , only : electronMass
     implicit none
     class           (nodeOperatorCGMChemistry), intent(inout) :: self
@@ -314,10 +319,10 @@ contains
             &                         +chemicalMasses%abundance(self%atomicHydrogenCationIndex)
        ! Set the masses of H, H⁺, and e⁻. The number of electrons equals the number of H⁺ ions, which is their mass divided by the
        ! mass of the H⁺ ion (in atomic mass units), as defined in the chemicals database.
-       call chemicalMasses%abundanceSet(self%atomicHydrogenIndex      ,        +fractionAtomicHydrogen *massHydrogen                                                  )
-       call chemicalMasses%abundanceSet(self%atomicHydrogenCationIndex,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen                                                  )
-       call chemicalMasses%abundanceSet(self%electronIndex            ,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen/atomicMassHydrogen*electronMass/atomicMassUnit)
-       call CGM           %chemicalsSet(                                                                chemicalMasses                            )
+       call chemicalMasses%abundanceSet(self%atomicHydrogenIndex      ,        +fractionAtomicHydrogen *massHydrogen                                                 )
+       call chemicalMasses%abundanceSet(self%atomicHydrogenCationIndex,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen                                                 )
+       call chemicalMasses%abundanceSet(self%electronIndex            ,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen  /atomicMassHydrogen*electronMass/atomicMassUnit)
+       call CGM           %chemicalsSet(                                                                chemicalMasses                                               )
     end if
     return
   end subroutine cgmChemistryDifferentialEvolutionSolveAnalytics
@@ -341,12 +346,12 @@ contains
     integer                                   , intent(in   )            :: propertyType
     class           (nodeComponentCGM        )               , pointer   :: CGM
     class           (massDistributionClass   )               , pointer   :: massDistribution_
-    type            (chemicalAbundances      ), save                     :: chemicalDensitiesRates        , chemicalMassesRates, &
+    type            (chemicalAbundances      ), save                     :: chemicalDensitiesRates , chemicalMassesRates, &
          &                                                                  chemicalDensities
     !$omp threadprivate(chemicalDensities,chemicalDensitiesRates,chemicalMassesRates)
-    double precision                                                     :: temperature                   , lengthColumn       , &
-         &                                                                  massToDensityConversion       , radiusOuter        , &
-         &                                                                  factorBoostColumn             , massCGMHot         , &
+    double precision                                                     :: temperature            , lengthColumn       , &
+         &                                                                  massToDensityConversion, radiusOuter        , &
+         &                                                                  factorBoostColumn      , massCGMHot         , &
          &                                                                  factorClumping
 
     ! Return instantly if no chemicals are tracked.
