@@ -1704,6 +1704,7 @@ jobs:
         tests.cooling_energy_radiated_cap.exe
         tests.circumgalactic_medium_outflow_stripping.exe
         tests.circumgalactic_medium_cold_mode_mass_distribution.exe
+        tests.circumgalactic_medium_chemistry.exe
         tests.bett2007_spin_distribution.exe
         tests.bug745815.exe
         tests.gaunt_factors.exe
