@@ -40,7 +40,6 @@ program Test_Stellar_Feedback_Outflows_Creasey2013
   !!}
   use :: Display                                  , only : displayVerbositySet                      , verbosityLevelStandard
   use :: Events_Hooks                             , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities               , only : Functions_Global_Set
   use :: Galacticus_Nodes                         , only : nodeClassHierarchyInitialize             , nodeComponentBasic                , nodeComponentDisk                  , treeNode
   use :: ISO_Varying_String                       , only : assignment(=)                            , varying_string
   use :: Input_Parameters                         , only : inputParameters
@@ -66,7 +65,10 @@ program Test_Stellar_Feedback_Outflows_Creasey2013
   parameterFile='testSuite/parameters/stellarFeedbackOutflowsCreasey2013.xml'
   parameters=inputParameters(parameterFile)
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

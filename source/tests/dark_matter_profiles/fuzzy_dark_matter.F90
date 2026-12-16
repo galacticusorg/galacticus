@@ -41,7 +41,6 @@ program Test_Dark_Matter_Profiles_Fuzzy_Dark_Matter
   use            :: Display                   , only : displayMessage                                                , displayVerbositySet              , &
     &                                                  verbosityLevelStandard
   use            :: Events_Hooks              , only : eventsHooksInitialize, openMPThreadBindingAllLevels
-  use            :: Functions_Global_Utilities, only : Functions_Global_Set
   use            :: Galacticus_Nodes          , only : nodeClassHierarchyFinalize                                    , nodeClassHierarchyInitialize     , &
     &                                                  nodeComponentBasic                                            , nodeComponentDarkMatterProfile   , &
     &                                                  treeNode                                                      , mergerTree
@@ -99,7 +98,10 @@ program Test_Dark_Matter_Profiles_Fuzzy_Dark_Matter
   call Unit_Tests_Begin_Group("Chowdhury2021 dark matter profiles")
   parameters=inputParameters('testSuite/parameters/darkMatterProfilesChowdhury2021.xml')
   call eventsHooksInitialize()
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

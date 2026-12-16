@@ -49,7 +49,6 @@ program Test_Dust_Attenuation_AGN_Torus
   use :: Dust_Extinction_Curves             , only : dustExtinctionCurvePowerLaw
   use :: Error                              , only : Error_Handler_Register
   use :: Events_Hooks                       , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities         , only : Functions_Global_Set
   use :: Galactic_Inclinations              , only : galacticInclinationFixed
   use :: Galactic_Structure_Options         , only : componentTypeBlackHole             , componentTypeDisk
   use :: Galacticus_Nodes                   , only : nodeClassHierarchyInitialize       , treeNode
@@ -104,7 +103,10 @@ program Test_Dust_Attenuation_AGN_Torus
   call Error_Handler_Register()
   parameters=inputParameters('testSuite/parameters/dustAttenuationAGNTorus.xml')
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

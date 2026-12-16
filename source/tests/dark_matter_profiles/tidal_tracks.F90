@@ -34,7 +34,6 @@ program Test_Dark_Matter_Profiles_Tidal_Tracks
   use :: Dark_Matter_Profiles_DMO  , only : darkMatterProfileDMOPenarrubia2010                            , darkMatterProfileDMONFW
   use :: Display                   , only : displayMessage                                                , displayVerbositySet              , verbosityLevelStandard
   use :: Events_Hooks              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Galacticus_Nodes          , only : nodeClassHierarchyFinalize                                    , nodeClassHierarchyInitialize     , nodeComponentBasic                 , nodeComponentDarkMatterProfile, &
           &                                 treeNode                                                      , nodeComponentSatellite
   use :: Input_Parameters          , only : inputParameters
@@ -68,7 +67,10 @@ program Test_Dark_Matter_Profiles_Tidal_Tracks
   call Unit_Tests_Begin_Group("Tidal track dark matter profiles")
   parameters=inputParameters('testSuite/parameters/darkMatterProfilesTidalTracks.xml')
   call eventsHooksInitialize()
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

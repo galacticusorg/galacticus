@@ -59,7 +59,6 @@ program Test_Cooling_Energy_Radiated_Cap
   use :: Display                      , only : displayVerbositySet                    , verbosityLevelStandard
   use :: Error                        , only : Error_Handler_Register
   use :: Events_Hooks                 , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities   , only : Functions_Global_Set
   use :: Galactic_Structure_Options   , only : componentTypeCGMHot                    , massTypeGaseous
   use :: Galacticus_Nodes             , only : nodeClassHierarchyInitialize           , nodeComponentBasic               , &
        &                                       nodeComponentCGM                       , treeNode
@@ -126,7 +125,10 @@ program Test_Cooling_Energy_Radiated_Cap
   parameterFile='testSuite/parameters/coolingEnergyRadiatedCap.xml'
   parameters=inputParameters(parameterFile)
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

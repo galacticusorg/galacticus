@@ -25,7 +25,6 @@ program Tests_Merger_Tree_Census
   !!}
   use            :: Display                   , only : displayVerbositySet       , verbosityLevelStandard
   use            :: Events_Hooks              , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities, only : Functions_Global_Set
   use            :: Galacticus_Nodes          , only : nodeClassHierarchyFinalize, nodeClassHierarchyInitialize
   use            :: Input_Parameters          , only : inputParameters
   use            :: ISO_Varying_String        , only : var_str
@@ -47,7 +46,10 @@ program Tests_Merger_Tree_Census
   ! Read in controlling parameters and initialize.
   parameters=inputParameters(var_str('testSuite/parameters/mergerTreeCensus.xml'))
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)
