@@ -52,6 +52,12 @@
    surrounded by birth clouds, and is also left unattenuated. Combine this class with a
    :galacticus-class:`dustAttenuationScreenClass` through :galacticus-class:`dustAttenuationSequence` to obtain the
    full two-component model.
+
+   The dust of a birth cloud includes that of the HII region embedded within it. Emission which already includes absorption
+   by that dust---stellar light postprocessed by :galacticus-class:`stellarPopulationSpectraPostprocessorHIIRegionAbsorption`
+   with a tabulated transmission, for example---must therefore count it as part of the optical depth of the birth cloud
+   (by setting ``couplingBirthCloud``), with the same lifetime and extinction curve as given here, or the same dust is
+   counted twice. :galacticus-class:`nodePropertyExtractorDustAttenuation` checks this.
    </description>
   </dustAttenuation>
   !!]
@@ -64,9 +70,10 @@
      class           (dustPropertiesClass     ), pointer :: dustProperties_      => null()
      double precision                                    :: densitySurfaceGas             , timescale
    contains
-     final     ::                 birthCloudDestructor
-     procedure :: transmission => birthCloudTransmission
-     procedure :: request      => birthCloudRequest
+     final     ::                         birthCloudDestructor
+     procedure :: transmission         => birthCloudTransmission
+     procedure :: request              => birthCloudRequest
+     procedure :: birthCloudProperties => birthCloudBirthCloudProperties
   end type dustAttenuationBirthCloud
 
   interface dustAttenuationBirthCloud
@@ -225,3 +232,18 @@ contains
     request%resolveComponents=.true.
     return
   end function birthCloudRequest
+
+  logical function birthCloudBirthCloudProperties(self,timescale,descriptorExtinctionCurve) result(hasBirthClouds)
+    !!{RST
+    Return true, and the lifetime and the hashed descriptor of the extinction curve of the birth clouds.
+    !!}
+    implicit none
+    class           (dustAttenuationBirthCloud), intent(inout) :: self
+    double precision                           , intent(  out) :: timescale
+    type            (varying_string           ), intent(  out) :: descriptorExtinctionCurve
+
+    timescale                =self                     %timescale
+    descriptorExtinctionCurve=self%dustExtinctionCurve_%hashedDescriptor()
+    hasBirthClouds           =.true.
+    return
+  end function birthCloudBirthCloudProperties

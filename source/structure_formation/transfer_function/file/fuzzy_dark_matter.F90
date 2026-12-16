@@ -230,8 +230,9 @@ contains
     <constructorAssign variables="fileName, transferFunctionType, redshift, acceptNegativeValues, factorWavenumberSmoothExtrapolation, *cosmologyParameters_, *cosmologyFunctions_, *darkMatterParticle_"/>
     !!]
 
-    ! Transfer functions are created on the fly, so locking must be used.
-    self%useLock                           =.true.
+    ! The transfer function is read from a file supplied by the user, so no locking is needed (and the file's directory may
+    ! not be writable, as locking would require). Subclasses which create the file on the fly must set useLock themselves.
+    self%useLock                           =.false.
     ! No reference transfer function is used.
     self%transferFunctionReferenceAvailable=.false.
     ! Negative values can be accepted through a parameter.
@@ -271,8 +272,8 @@ contains
     double precision                                                               :: fuzzyDMMass    , fuzzyDMDensityFraction
     type            (lockDescriptor                     )                          :: fileLock
     
-    ! Open and read the HDF5 data file. The file is only read here, so a shared lock suffices.
-    call File_Lock(self%fileName,fileLock,lockIsShared=.true.)
+    ! Open and read the HDF5 data file. The file is only read here, so a shared lock suffices (if locking is used).
+    if (self%useLock) call File_Lock(fileName,fileLock,lockIsShared=.true.)
     !$ call hdf5Access%set()
     hdf5ReadScope: block
       type(hdf5File ) :: fileObject
@@ -293,7 +294,7 @@ contains
       end select
     end block hdf5ReadScope
     !$ call hdf5Access%unset()
-    call File_Unlock(fileLock)
+    if (self%useLock) call File_Unlock(fileLock)
     ! Read the data file, passing on the cache options.
     call self%transferFunctionFile%readFile(fileName,invalidateCache,lockCache)
     return

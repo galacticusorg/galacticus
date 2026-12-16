@@ -403,7 +403,14 @@ def added_entries(base, workflow):
 
 
 def entry_path(entry, repository=REPOSITORY):
-    """Return the path of a test file in the repository. Files are named relative to the root, or to `testSuite/`."""
+    """Return the path of a test file in the repository. Files are named relative to the root, or to `testSuite/`.
+
+    A unit test executable (`tests.*.exe`) is built, not part of the repository, so it has no path, even in a checkout in which it
+    has been built: otherwise `select_affected()` would read each such executable (some 300 MB) as text, and plan differently from
+    CI, whose checkout has none.
+    """
+    if entry.endswith(".exe"):
+        return None
     for candidate in (entry, "testSuite/" + entry):
         if (Path(repository) / candidate).is_file():
             return candidate

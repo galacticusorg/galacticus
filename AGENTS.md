@@ -240,7 +240,16 @@ export GALACTICUS_EXEC_PATH=`pwd`
 python3 scripts/aux/docBlockAudit.py --check     # unknown :cite: keys, doc blocks
 python3 scripts/aux/auditRevisions.py --check    # lastModified stamps are real ancestors
 git diff --name-only --diff-filter=AM origin/master -- '*.xml' | xargs -r grep -nP '[^\x00-\x7F]'  # non-ASCII in XML
+python3 scripts/build/parameterCatalog.py `pwd` parameters.catalog.json && \
+  python3 scripts/build/parameterValidate.py --catalog parameters.catalog.json \
+  --exceptions testSuite/parameterValidationExceptions.json testSuite/parameters parameters parameters.xml
 ```
+
+- The **parameter-file validator** (last command) rejects unknown or misplaced
+  parameters in every bundled parameter file. After renaming or removing a
+  parameter, it also flags the old name in the deliberately outdated test
+  fixtures, which need an exception (see
+  [`docs/agents/committing.md`](docs/agents/committing.md)).
 
 - For a **new source file**, copy it into an empty `source/` directory somewhere
   temporary and run `python3 scripts/doc/convertDocstringsToRST.py --check` on

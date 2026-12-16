@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An accelerator class for dark matter halo profiles.
   !!}
@@ -24,7 +26,15 @@
   !![
   <darkMatterProfileDMO name="darkMatterProfileDMOAccelerator" docformat="rst">
    <description>
-   An accelerator wrapper for dark-matter-only profile classes that caches recently computed profile quantities (enclosed mass, density, potential, etc.) and returns interpolated estimates when the requested radius is close to a cached value, significantly speeding up calculations that repeatedly query the profile at nearby radii.
+   An accelerator wrapper for dark-matter-only profile classes. The mass distribution of the wrapped profile is decorated by
+   a :galacticus-class:`massDistributionSphericalAccelerator`, which caches the enclosed mass at each radius at which it is
+   computed. A request for the enclosed mass at a new radius is answered by interpolating the logarithm of the cached masses
+   in the logarithm of radius, provided that the bracketing cached radii lie within a factor
+   :math:`\sqrt{F}` (where :math:`F` is ``[factorRadiusMaximum]``) of the requested radius, and that the interpolations
+   from the two nearest pairs of bracketing radii agree to within ``[toleranceRelative]``. Otherwise the enclosed mass is
+   computed from the wrapped profile, and added to the cache. The density is taken directly from the wrapped profile, while
+   other quantities (e.g. the potential) are computed numerically. This speeds up calculations which repeatedly query the
+   enclosed mass at nearby radii.
    </description>
   </darkMatterProfileDMO>
   !!]
@@ -66,7 +76,8 @@ contains
       <defaultValue>1.0d-2</defaultValue>
       <source>parameters</source>
       <description>
-      The relative tolerance within which a cached (accelerated) profile estimate is accepted; if the requested radius differs from the cached value by more than this fractional amount, the full profile calculation is recomputed.
+      The relative tolerance in mass with which to accept accelerated estimates (two interpolations of the logarithm of the
+      enclosed mass, from neighboring pairs of cached radii, must agree to within this tolerance).
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -74,7 +85,9 @@ contains
       <defaultValue>3.0d0</defaultValue>
       <source>parameters</source>
       <description>
-      The maximum radial extrapolation factor allowed when using cached profile values for the dark-matter-only profile; if the requested radius exceeds the cached radius by more than this factor, the full calculation is recomputed.
+      The maximum factor in radius over which to interpolate: each of the cached radii bracketing the requested radius must lie
+      within a factor :math:`\sqrt{F}`, where :math:`F` is this parameter, of the requested radius. There is no extrapolation
+      beyond the cached radii.
       </description>
     </inputParameter>
     <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" parameterName="darkMatterProfileDMO" source="parameters"/>
