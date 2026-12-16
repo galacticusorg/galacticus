@@ -50,6 +50,11 @@ for (outputName, output) in outputs.items():
     coolingFunctionMolecular               = nodes                   ['cgmMolecularCoolingFunction'      ][:]
     massesHydrogenMolecular  [outputIndex] = massHydrogenMolecular                                        [0]
     coolingFunctionsMolecular[outputIndex] = coolingFunctionMolecular                                     [0][0]
+    # Retain the atomic hydrogen, H⁺, and electron masses at z=6 (the final output), where the CGM is in ionization equilibrium.
+    if outputIndex == 3:
+        massHydrogenAtomicFinal        = nodes['CGMChemicalsAtomicHydrogen'      ][0]
+        massHydrogenCationFinal        = nodes['CGMChemicalsAtomicHydrogenCation'][0]
+        massElectronFinal              = nodes['CGMChemicalsElectron'            ][0]
 
 # Target values. Outputs are ordered by increasing cosmic time, so these correspond to z = 12, 10, 8, and 6 respectively.
 #
@@ -97,3 +102,22 @@ else:
             print("     z = {0:2d}: H₂ mass          = {1:18.8f}, expected {2:18.8f} ({3:+7.2f}%)".format(redshifts[i],massesHydrogenMolecular[i],massesHydrogenMolecularTarget[i],100.0*(massesHydrogenMolecular[i]/massesHydrogenMolecularTarget[i]-1.0) if massesHydrogenMolecularTarget[i] != 0.0 else np.nan))
         if not coolingAgree[i]:
             print("     z = {0:2d}: cooling function = {1:18.8e}, expected {2:18.8e} ({3:+7.2f}%)".format(redshifts[i],coolingFunctionsMolecular[i],coolingFunctionsMolecularTarget[i],100.0*(coolingFunctionsMolecular[i]/coolingFunctionsMolecularTarget[i]-1.0) if coolingFunctionsMolecularTarget[i] != 0.0 else np.nan))
+
+# Check the ionization equilibrium at z=6. In equilibrium the neutral fraction is computed analytically, and must include the
+# clumping factor of the CGM in the collisional ionization and recombination rates, as the reaction network does. Omitting the
+# clumping factor (as was previously the case) reduces the atomic hydrogen mass here by 31%.
+massHydrogenAtomicTarget = 233812.52519156
+if np.isclose(massHydrogenAtomicFinal,massHydrogenAtomicTarget,rtol=1.0e-2):
+    print("   SUCCESS: z = 6 atomic hydrogen mass in ionization equilibrium")
+else:
+    print("   FAILED: z = 6 atomic hydrogen mass in ionization equilibrium = {0:18.8f}, expected {1:18.8f} ({2:+7.2f}%)".format(massHydrogenAtomicFinal,massHydrogenAtomicTarget,100.0*(massHydrogenAtomicFinal/massHydrogenAtomicTarget-1.0)))
+
+# Check that, in equilibrium, the number of electrons equals the number of H⁺ ions. Masses of chemicals are in units of the
+# atomic mass unit times the number of particles, with H⁺ having the mass of the ¹H atom.
+massElectron       = 5.48579909065e-4 # Electron mass in atomic mass units (CODATA 2018).
+massHydrogenAtomic = 1.0078250322     # Mass of the ¹H atom in atomic mass units.
+ratioElectronCation = (massElectronFinal/massElectron)/(massHydrogenCationFinal/massHydrogenAtomic)
+if np.isclose(ratioElectronCation,1.0,rtol=1.0e-6):
+    print("   SUCCESS: z = 6 electron number equals H⁺ number in ionization equilibrium")
+else:
+    print("   FAILED: z = 6 electron number differs from H⁺ number in ionization equilibrium by {0:+9.5f}%".format(100.0*(ratioElectronCation-1.0)))

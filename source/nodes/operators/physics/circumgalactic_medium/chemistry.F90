@@ -271,7 +271,7 @@ contains
     !!}
     use :: Galacticus_Nodes             , only : nodeComponentCGM
     use :: Chemical_Abundances_Structure, only : chemicalAbundances 
-    use :: Numerical_Constants_Atomic   , only : atomicMassUnit
+    use :: Numerical_Constants_Atomic   , only : atomicMassUnit, atomicMassHydrogen
     use :: Numerical_Constants_Physical , only : electronMass
     implicit none
     class           (nodeOperatorCGMChemistry), intent(inout) :: self
@@ -312,9 +312,11 @@ contains
        chemicalMasses             =    CGM           %chemicals(                              )
        massHydrogen               =   +chemicalMasses%abundance(self%atomicHydrogenIndex      ) &
             &                         +chemicalMasses%abundance(self%atomicHydrogenCationIndex)
-       call chemicalMasses%abundanceSet(self%atomicHydrogenIndex      ,        +fractionAtomicHydrogen *massHydrogen                              )
-       call chemicalMasses%abundanceSet(self%atomicHydrogenCationIndex,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen                              )
-       call chemicalMasses%abundanceSet(self%electronIndex            ,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen  *electronMass/atomicMassUnit)
+       ! Set the masses of H, H⁺, and e⁻. The number of electrons equals the number of H⁺ ions, which is their mass divided by the
+       ! mass of the H⁺ ion (in atomic mass units), as defined in the chemicals database.
+       call chemicalMasses%abundanceSet(self%atomicHydrogenIndex      ,        +fractionAtomicHydrogen *massHydrogen                                                  )
+       call chemicalMasses%abundanceSet(self%atomicHydrogenCationIndex,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen                                                  )
+       call chemicalMasses%abundanceSet(self%electronIndex            ,+(+1.0d0-fractionAtomicHydrogen)*massHydrogen/atomicMassHydrogen*electronMass/atomicMassUnit)
        call CGM           %chemicalsSet(                                                                chemicalMasses                            )
     end if
     return
