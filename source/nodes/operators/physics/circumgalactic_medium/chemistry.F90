@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that solves for chemical evolution in the :term:`CGM`.
   !!}
@@ -73,7 +75,6 @@
      class           (darkMatterHaloScaleClass               ), pointer                   :: darkMatterHaloScale_               => null()
      class           (cosmologyFunctionsClass                ), pointer                   :: cosmologyFunctions_                => null()
      class           (radiationFieldClass                    ), pointer                   :: radiation_                         => null()
-     logical                                                  , allocatable, dimension(:) :: maskAnalytic
      integer                                                                              :: atomicHydrogenIndex                         , atomicHydrogenCationIndex, &
           &                                                                                  electronIndex
      double precision                                                                     :: fractionTimescaleEquilibrium
@@ -203,16 +204,10 @@ contains
     ! Determine if chemicals are being solved for.
     self%chemicalsPresent=Chemicals_Property_Count() > 0
     if (.not.self%chemicalsPresent) return
-    ! Get indices of chemicals needed for equilibrium hydrogen anion calculation.
+    ! Get indices of the chemicals (H, H⁺, and e⁻) whose abundances are set by the equilibrium hydrogen ionization calculation.
     self%atomicHydrogenIndex      =Chemicals_Index("AtomicHydrogen"      )
     self%atomicHydrogenCationIndex=Chemicals_Index("AtomicHydrogenCation")
     self%electronIndex            =Chemicals_Index("Electron"            )
-    ! Create a mask for properties that may be solved for analytically.
-    allocate(self%maskAnalytic(Chemicals_Property_Count()))
-    self%maskAnalytic                                =.false.
-    self%maskAnalytic(self%atomicHydrogenIndex      )=.true.
-    self%maskAnalytic(self%atomicHydrogenCationIndex)=.true.
-    self%maskAnalytic(self%electronIndex            )=.true.
     return
   end function cgmChemistryConstructorInternal
   
@@ -237,7 +232,8 @@ contains
 
   subroutine cgmChemistryDifferentialEvolutionAnalytics(self,node)
     !!{RST
-    Mark analytically-solvable properties.
+    Determine whether the ionization state of atomic hydrogen (the abundances of H, H\ :math:`^+`, and e\ :math:`^-`) can be
+    solved for analytically, by assuming ionization equilibrium.
     !!}
     use :: Chemical_Abundances_Structure, only : chemicalAbundances 
     implicit none
@@ -279,8 +275,8 @@ contains
          &                                                       ratePhotoionization           , massHydrogen
 
     if (self%chemicalsPresent.and.self%assumeEquilibrium) then
-       ! Compute densities of H, H⁺, and e⁻ from photoionization equilibrium by solving the quadratic equation for the equilibrium
-       ! neutral hydrogen fraction.
+       ! Compute densities of H, H⁺, and e⁻ from ionization equilibrium (including collisional ionization, radiative recombination,
+       ! and photoionization) by solving the quadratic equation for the equilibrium neutral hydrogen fraction.
        call self%atomicEquilibrium(node,timescaleCollisionalIonization,timescaleRadiativeRecombination,timescalePhotoionization)
        rateCollisionalIonization  =  +1.0d0/timescaleCollisionalIonization
        rateRadiativeRecombination =  +1.0d0/timescaleRadiativeRecombination
@@ -416,7 +412,7 @@ contains
     class           (nodeComponentCGM      )  , pointer                 :: CGM
     type            (chemicalAbundances    )  , save                    :: chemicalMasses
     double precision                                                    :: massToDensityConversion_, massChemicals, &
-         &          radiusOuter
+         &                                                                 radiusOuter             , massCGM
     !$omp threadprivate(chemicalMasses)
 
     ! Get required components.
@@ -431,16 +427,10 @@ contains
     ! Truncate masses to zero to avoid unphysical behavior.
     call chemicalMasses%enforcePositive()
     massChemicals=chemicalMasses%sumOver()
-    if     (                                                                    &
-         &             massChemicals >         0.0d0                            &
-         &  .and.                                                               &
-         &             massChemicals >         CGM%mass()                       &
-         &  .and.                                                               &
-         &   -exponent(massChemicals)+exponent(CGM%mass()) < maxExponent(0.0d0) &
-         & ) call chemicalMasses%scale(                                         &
-         &                             +CGM%mass          ()                    &
-         &                             /    massChemicals                       &
-         &                            )
+    ! Limit the total mass of chemicals to the mass of the CGM. If the CGM mass is negative (which can occur if negative CGM masses
+    ! are allowed), treat it as zero, such that all chemical densities are zero.
+    massCGM=max(CGM%mass(),0.0d0)
+    if (massChemicals > massCGM) call chemicalMasses%scale(massCGM/massChemicals)
     ! Scale all chemical masses by their mass in atomic mass units to get a number density.
     call chemicalMasses%massToNumber(chemicalDensities)
     ! Compute factor converting mass of chemicals in (M☉/mᵤ) to number density in cm⁻³.
@@ -505,7 +495,9 @@ contains
 
   double precision function crossSectionPhotoionization(wavelength)
     !!{RST
-    Compute the cross-section (in units of cm\ :math:`^{2}`) for the reaction :math:`\hbox{H}_2 + \gamma \rightarrow 2\hbox{H}` as given by :cite:t:`abel_modeling_1997`.
+    Compute the cross-section (in units of cm\ :math:`^{2}`) for photoionization of atomic hydrogen,
+    :math:`\hbox{H} + \gamma \rightarrow \hbox{H}^+ + \hbox{e}^-`, as given by the
+    :galacticus-class:`atomicCrossSectionIonizationPhotoClass` object.
     !!}
     use :: Numerical_Constants_Atomic, only : lymanSeriesLimitWavelengthHydrogen_atomic
     use :: Tables                    , only : table1DLogarithmicLinear
