@@ -553,11 +553,11 @@ contains
 
        \int_0^{r_\mathrm{o}} \Omega(r) r^2 \rho(r) \sigma^2(r) \mathrm{d}r,
 
-    where :math:`\Omega(r)` is the solid angle of a spherical shell of radius :math:`r` lying inside the cylinder,
-    :math:`\rho(r)` is the spherically-averaged density of the (weighted) tracer, and :math:`\rho(r) \sigma^2(r)` is given by
-    the spherical, isotropic Jeans equation (eqn. :eq:`eq-sphericalIsotropicJeans`), with :math:`\rho(r_\mathrm{o})
-    \sigma^2(r_\mathrm{o})=0`. Integrating by parts, with :math:`V(r)=\int_0^r \Omega(r^\prime) r^{\prime 2}
-    \mathrm{d}r^\prime` the volume of the sphere of radius :math:`r` lying inside the cylinder, this becomes
+    where :math:`\Omega(r)` is the solid angle of a spherical shell of radius :math:`r` lying inside the cylinder, :math:`\rho(r)`
+    is the spherically-averaged density of the (weighted) tracer, and :math:`\rho(r) \sigma^2(r)` is given by the spherical,
+    isotropic Jeans equation (eqn. :eq:`eq-sphericalIsotropicJeans`), with :math:`\rho(r_\mathrm{o})
+    \sigma^2(r_\mathrm{o})=0`. Integrating by parts, with :math:`V(r)=\int_0^r \Omega(r^\prime) r^{\prime 2} \mathrm{d}r^\prime`
+    the volume of the sphere of radius :math:`r` lying inside the cylinder, this becomes
 
     .. math::
 
@@ -573,8 +573,8 @@ contains
     if (radius <= 0.0d0) then
        velocityDispersionVelocitySurfaceDensityIntegrand=+0.0d0
     else
-       velocityDispersionVelocitySurfaceDensityIntegrand=+velocityDispersionVolumeInCylinder           (radius)    &
-            &                                            *gravitationalConstant_internal                           &
+       velocityDispersionVelocitySurfaceDensityIntegrand=+velocityDispersionVolumeInCylinder               (radius)    &
+            &                                            *gravitationalConstant_internal                               &
             &                                            *massDistributionTotal_   %massEnclosedBySphere   (radius)    &
             &                                            *massDistributionWeighted_%densitySphericalAverage(radius)    &
             &                                            /                                                  radius **2
@@ -617,13 +617,13 @@ contains
        ! Some of sphere lies outside of cylinder. The solid angle is 4π(1-h/r), where h=√(r²-R²) is the half-height of the
        ! part of the sphere outside the cylinder. This is written in a form which avoids cancellation when R ≪ r.
        heightHalf                            =+sqrt(radius**2-radiusImpact_**2)
-       velocityDispersionSolidAngleInCylinder=+4.0d0                &
-            &                                 *Pi                   &
-            &                                 *radiusImpact_    **2 &
-            &                                 /radius               &
-            &                                 /(                    &
-            &                                   +radius             &
-            &                                   +heightHalf         &
+       velocityDispersionSolidAngleInCylinder=+4.0d0            &
+            &                                 *Pi               &
+            &                                 *radiusImpact_**2 &
+            &                                 /radius           &
+            &                                 /(                &
+            &                                   +radius         &
+            &                                   +heightHalf     &
             &                                  )
     end if
     return
@@ -648,18 +648,18 @@ contains
     else
        ! Some of sphere lies outside of cylinder. Use r³-h³=(r-h)(r²+rh+h²), with r-h=R²/(r+h), to avoid cancellation when R ≪ r.
        heightHalf                        =+sqrt(radius**2-radiusImpact_**2)
-       velocityDispersionVolumeInCylinder=+4.0d0                   &
-            &                             *Pi                      &
-            &                             *radiusImpact_       **2 &
-            &                             /(                       &
-            &                               +radius                &
-            &                               +heightHalf            &
-            &                              )                       &
-            &                             *(                       &
-            &                               +radius            **2 &
-            &                               +radius*heightHalf     &
-            &                               +       heightHalf **2 &
-            &                              )                       &
+       velocityDispersionVolumeInCylinder=+4.0d0                  &
+            &                             *Pi                     &
+            &                             *radiusImpact_      **2 &
+            &                             /(                      &
+            &                               +radius               &
+            &                               +heightHalf           &
+            &                              )                      &
+            &                             *(                      &
+            &                               +radius           **2 &
+            &                               +radius*heightHalf    &
+            &                               +       heightHalf**2 &
+            &                              )                      &
             &                             /3.0d0
     end if
     return
