@@ -34,16 +34,18 @@ Implements a normally-distributed halo environment.
   !![
   <haloEnvironment name="haloEnvironmentNormal" docformat="rst">
    <description>
-   Implements a halo environment in which the large-scale overdensity follows a Gaussian (normal) probability distribution, modeling the statistical distribution of cosmic large-scale density fields around dark matter halos. The filtering scale and redshift at which the environment is defined are set by ``[massEnvironment]`` or ``[radiusEnvironment]`` and ``[redshift]``.
+   Implements a halo environment in which the large-scale overdensity follows a Gaussian (normal) probability distribution,
+   modeling the statistical distribution of cosmic large-scale density fields around dark matter halos. The filtering scale and
+   redshift at which the environment is defined are set by ``[massEnvironment]`` or ``[radiusEnvironment]`` and ``[redshift]``.
 
-   The overdensity of each tree is drawn conditioned on the mass of its base halo. For a tree less massive than the environment
-   it is drawn from the distribution of overdensities on the scale of the environment for trajectories which have not crossed the
-   collapse threshold on any larger scale (eqn. 9 of :cite:t:`mo_analytic_1996`), weighted by the probability that the
-   trajectory first crosses the threshold for collapse of the base halo at the variance of that halo. Overdensities are therefore
+   The overdensity of each tree is drawn conditioned on the mass of its base halo. For a tree less massive than the environment it
+   is drawn from the distribution of overdensities on the scale of the environment for trajectories which have not crossed the
+   collapse threshold on any larger scale (eqn. 9 of :cite:t:`mo_analytic_1996`), weighted by the probability that the trajectory
+   first crosses the threshold for collapse of the base halo at the variance of that halo. Overdensities are therefore
    halo-weighted: trees of mass above :math:`M_\star` preferentially occupy overdense environments. For a tree more massive than
    the environment the overdensity is drawn from a normal distribution about the collapse threshold, with variance equal to the
-   difference in variance between the two scales. The :term:`PDF` and :term:`CDF` methods return the volume-weighted
-   distribution, :math:`p_\mathrm{nc}(\delta_\mathrm{e})`.
+   difference in variance between the two scales. The :term:`PDF` and :term:`CDF` methods return the volume-weighted distribution,
+   :math:`p_\mathrm{nc}(\delta_\mathrm{e})`.
    </description>
    <deepCopy>
     <functionClass variables="sphericalCollapseSolver_, distributionOverdensity, distributionOverdensityMassive"/>
@@ -388,7 +390,7 @@ contains
     use :: Error, only : Error_Report
     implicit none
     class           (haloEnvironmentNormal), intent(inout)         :: self
-    double precision                       , intent(in   )         :: massTree                 , timeTree           , &
+    double precision                       , intent(in   )         :: massTree                 , timeTree          , &
          &                                                            varianceTree             , uniformDeviate
     integer                                , parameter             :: countTable        =1000
     ! Range (in units of the root-variance of the environment) below zero spanned by the tabulation, matching that of the
@@ -396,23 +398,23 @@ contains
     double precision                       , parameter             :: rangeTable        =7.0d0
     ! Range (in units of the width of the first crossing factor) spanned by the tabulation below the maximum overdensity.
     double precision                       , parameter             :: rangeCrossing     =40.0d0
-    double precision                       , dimension(countTable) :: overdensityTable         , densityLogarithmic , &
+    double precision                       , dimension(countTable) :: overdensityTable         , densityLogarithmic, &
          &                                                            density                  , cumulative
     logical                                , dimension(countTable) :: isPositive
-    double precision                                               :: threshold                , varianceDifference , &
-         &                                                            overdensityMinimum       , overdensityMaximum , &
-         &                                                            separation               , widthCrossing      , &
-         &                                                            densityNoCrossing        , cumulativeTarget   , &
+    double precision                                               :: threshold                , varianceDifference, &
+         &                                                            overdensityMinimum       , overdensityMaximum, &
+         &                                                            separation               , widthCrossing     , &
+         &                                                            densityNoCrossing        , cumulativeTarget  , &
          &                                                            fraction
     integer                                                        :: i
 
     ! Find the threshold for collapse of the base halo of the tree. The ratio of this threshold to that for collapse on the
     ! scale of the environment is independent of the normalization of the linear density field, so the threshold is expressed
     ! relative to that of the environment.
-    threshold         =+self%environmentalOverdensityMaximum                                    &
+    threshold         =+self%environmentalOverdensityMaximum                                      &
          &             *self%criticalOverdensity_%value(time=timeTree ,mass=massTree            ) &
          &             /self%criticalOverdensity_%value(time=self%time,mass=self%massEnvironment)
-    varianceDifference=+varianceTree                                                            &
+    varianceDifference=+     varianceTree                                                         &
          &             -self%variance
     ! Find the range of overdensities to tabulate. The first crossing factor confines the distribution to within a width of
     ! order √(Sₜ-Sₑ) below the threshold or, if the threshold lies above the maximum environmental overdensity by an amount Δ,
@@ -421,23 +423,23 @@ contains
     separation        =threshold-overdensityMaximum
     widthCrossing     =sqrt(varianceDifference)
     if (separation > widthCrossing) widthCrossing=varianceDifference/separation
-    overdensityMinimum=max(                                                     &
-         &                 -rangeTable   *sqrt(self%variance)                 , &
-         &                 +overdensityMaximum-rangeCrossing*widthCrossing      &
+    overdensityMinimum=max(                                                 &
+         &                 -rangeTable*sqrt(self%variance)                , &
+         &                 +overdensityMaximum-rangeCrossing*widthCrossing  &
          &                )
     ! Tabulate the logarithm of the (unnormalized) density.
     do i=1,countTable
-       overdensityTable(i)=+overdensityMinimum                        &
-            &              +(overdensityMaximum-overdensityMinimum)   &
-            &              *dble(i-1)                                 &
+       overdensityTable(i)=+overdensityMinimum                      &
+            &              +(overdensityMaximum-overdensityMinimum) &
+            &              *dble(i         -1)                      &
             &              /dble(countTable-1)
        densityNoCrossing  =self%distributionOverdensity%density(overdensityTable(i))
        isPositive      (i)=densityNoCrossing > 0.0d0 .and. threshold > overdensityTable(i)
        if (isPositive(i)) then
-          densityLogarithmic(i)=+log(densityNoCrossing             ) &
-               &                +log(threshold-overdensityTable(i)) &
+          densityLogarithmic(i)=+log(densityNoCrossing            )    &
+               &                +log(threshold-overdensityTable(i))    &
                &                -   (threshold-overdensityTable(i))**2 &
-               &                /2.0d0                               &
+               &                /2.0d0                                 &
                &                /varianceDifference
        else
           densityLogarithmic(i)=0.0d0
@@ -453,8 +455,8 @@ contains
     end where
     cumulative(1)=0.0d0
     do i=2,countTable
-       cumulative(i)=+cumulative(i-1)                                 &
-            &        +0.5d0                                           &
+       cumulative(i)=+                     cumulative      (i-1)  &
+            &        +0.5d0                                       &
             &        *(density         (i)+density         (i-1)) &
             &        *(overdensityTable(i)-overdensityTable(i-1))
     end do
@@ -465,11 +467,12 @@ contains
     end do
     i=min(i,countTable)
     if (cumulative(i) > cumulative(i-1)) then
-       fraction=(cumulativeTarget-cumulative(i-1))/(cumulative(i)-cumulative(i-1))
+       fraction=+(cumulativeTarget   -cumulative(i-1)) &
+            &   /(cumulative      (i)-cumulative(i-1))
     else
-       fraction=0.0d0
+       fraction=+0.0d0
     end if
-    overdensity=+overdensityTable(i-1)                                &
+    overdensity=+                     overdensityTable(i-1)           &
          &      +(overdensityTable(i)-overdensityTable(i-1))*fraction
     return
   end function normalOverdensityConditionalSample
