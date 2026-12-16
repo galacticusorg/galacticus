@@ -37,7 +37,7 @@
    at the end indicating the direction in which the velocity dispersion should be computed. This direction should be one of
    ``radial`` (computes the radial component of velocity dispersion), ``lineOfSight{&lt;luminosity&gt;}`` (computes the
    line-of-sight velocity dispersion), ``lineOfSightInteriorAverage{&lt;luminosity&gt;}`` (computes the line-of-sight velocity
-   dispersion averaged interior to the given radius), or ``lambdaR{&lt;luminosity&gt;}`` (computes the :math:`\lambda_\mathrm{R}`
+   dispersion averaged, weighted by surface density, over the projected aperture within the given radius), or ``lambdaR{&lt;luminosity&gt;}`` (computes the :math:`\lambda_\mathrm{R}`
    statistic of :cite:author:`cappellari_sauron_2007` :cite:year:`cappellari_sauron_2007`)---in the latter three cases
    ``{&lt;luminosity&gt;}`` specifies which band should be used to weight the velocity dispersion, alternatively setting
    ``{&lt;luminosity&gt;}``\ :math:`=`\ ``mass`` (or just leaving off this specifier entirely) will use mass weighting instead.
@@ -251,13 +251,13 @@ contains
          &                                                                                    massSpheroid
     logical                                                                                :: rangeIsDegenerate
     type            (radiusResolver                         )                              :: resolver
-    type            (integrator                             )                              :: integratorVelocitySurfaceDensity       , integratorSurfaceDensity, &
+    type            (integrator                             )                              :: integratorApertureVelocityDensity      , integratorApertureDensity, &
          &                                                                                    integratorLambdaR2                     , integratorLambdaR1
     type            (coordinateSpherical                    )                              :: coordinates
     !$GLC attributes unused :: time, instance
 
-    integratorVelocitySurfaceDensity=integrator(velocityDispersionVelocitySurfaceDensityIntegrand,toleranceRelative=1.0d-3)
-    integratorSurfaceDensity        =integrator(velocityDispersionSurfaceDensityIntegrand        ,toleranceRelative=1.0d-3)
+    integratorApertureVelocityDensity=integrator(velocityDispersionApertureVelocityDensityIntegrand,toleranceRelative=1.0d-3)
+    integratorApertureDensity        =integrator(velocityDispersionApertureDensityIntegrand        ,toleranceRelative=1.0d-3)
     integratorLambdaR1              =integrator(velocityDispersionLambdaRIntegrand1              ,toleranceRelative=1.0d-2)
     integratorLambdaR2              =integrator(velocityDispersionLambdaRIntegrand2              ,toleranceRelative=1.0d-2)
     allocate(velocityDispersionExtract(self%radiiCount,self%elementCount_))
@@ -298,15 +298,18 @@ contains
              radiusImpact_       =  radius
              velocityDispersionExtract      (i,1) =  velocityDispersionLineOfSightVelocityDispersionIntegrand(radius)
           case (directionLineOfSightInteriorAverage%ID)
-             ! Average over the line-of-sight velocity dispersion within the radius.
+             ! Average of the line-of-sight velocity dispersion over the projected aperture within the radius.
              self_          => self
              weightBy_      =  self%radii%specifiers(i)%integralWeightBy
              weightIndex_   =  self%radii%specifiers(i)%integralWeightByIndex
-             radiusZero                      =  0.0d0
+             radiusZero     =  0.0d0
              radiusImpact_  =  radius
-             velocityDensityIntegrand        =integratorVelocitySurfaceDensity%integrate(radiusZero,radiusOuter_)
-             densityIntegrand                =integratorSurfaceDensity        %integrate(radiusZero,radiusOuter_)
-             if (velocityDensityIntegrand <= 0.0d0) then
+             ! The integrands change form at the aperture radius, so integrate inside and outside of it separately.
+             velocityDensityIntegrand        =+integratorApertureVelocityDensity%integrate(radiusZero,radius      ) &
+                  &                           +integratorApertureVelocityDensity%integrate(radius    ,radiusOuter_)
+             densityIntegrand                =+integratorApertureDensity        %integrate(radiusZero,radius      ) &
+                  &                           +integratorApertureDensity        %integrate(radius    ,radiusOuter_)
+             if (velocityDensityIntegrand <= 0.0d0 .or. densityIntegrand <= 0.0d0) then
                 velocityDispersionExtract(i,1)=0.0d0
              else
                 velocityDispersionExtract(i,1)=sqrt(velocityDensityIntegrand/densityIntegrand)
@@ -544,65 +547,86 @@ contains
     return
   end function velocityDispersionLambdaRIntegrand2
 
-  double precision function velocityDispersionVelocitySurfaceDensityIntegrand(radius)
+  double precision function velocityDispersionApertureVelocityDensityIntegrand(radius)
     !!{RST
-    Integrand function used for integrating line-of-sight velocity dispersion over surface density.
-    !!}
-    use :: Coordinates, only : coordinateSpherical, assignment(=)
-    implicit none
-    double precision                     , intent(in   ) :: radius
-    type            (coordinateSpherical)                :: coordinates
-    
-    if (radius <= 0.0d0) then
-       velocityDispersionVelocitySurfaceDensityIntegrand=0.0d0
-    else
-       coordinates                                      =[radius,0.0d0,0.0d0]
-       velocityDispersionVelocitySurfaceDensityIntegrand=+                          velocityDispersionSolidAngleInCylinder(radius                                              )    &
-            &                                            *                                                                 radius                                               **2 &
-            &                                            *massDistributionWeighted_%density                               (coordinates                                         )    &
-            &                                            *kinematicsDistribution_  %velocityDispersion1D                  (coordinates,massDistribution_,massDistributionTotal_)**2
-    end if
-   return
-  end function velocityDispersionVelocitySurfaceDensityIntegrand
+    Integrand function used for averaging the line-of-sight velocity dispersion over a projected aperture of radius
+    :math:`R_\mathrm{a}`. The aperture average is
 
-  double precision function velocityDispersionSurfaceDensityIntegrand(radius)
-    !!{RST
-    Integrand function used for integrating line-of-sight surface density dispersion over area.
-    !!}
-    use :: Coordinates, only : coordinateSpherical, assignment(=)
-    implicit none
-    double precision                     , intent(in   ) :: radius
-    type            (coordinateSpherical)                :: coordinates
+    .. math::
 
-    if (radius <= 0.0d0) then
-       velocityDispersionSurfaceDensityIntegrand=+0.0d0
-    else
-       coordinates                              =[radius,0.0d0,0.0d0]
-       velocityDispersionSurfaceDensityIntegrand=+                          velocityDispersionSolidAngleInCylinder(radius     )    &
-            &                                    *                                                                 radius      **2 &
-            &                                    *massDistributionWeighted_%density                               (coordinates)
-    end if
-    return
-  end function velocityDispersionSurfaceDensityIntegrand
+       \langle \sigma_\mathrm{los}^2 \rangle = {\int_0^{R_\mathrm{a}} R \Sigma(R) \sigma_\mathrm{los}^2(R) \mathrm{d}R \over \int_0^{R_\mathrm{a}} R \Sigma(R) \mathrm{d}R},
 
-  double precision function velocityDispersionSolidAngleInCylinder(radius)
-    !!{RST
-    Computes the solid angle of a spherical shell of given ``radius`` that lies within a cylinder of radius ``radiusImpact``.
+    where, as for the line-of-sight velocity dispersion (see equation :eq:`eq-velocityDispersionDensityIntegral`), the
+    spherically-averaged tracer density, :math:`\rho(r)`, and the spherical, isotropic Jeans equation give
+    :math:`\Sigma(R) \sigma_\mathrm{los}^2(R) = 2 \int_R^{r_\mathrm{o}} \mathrm{G} M(<r) \rho(r) \sqrt{r^2-R^2} \mathrm{d}r / r^2`
+    and :math:`\Sigma(R) = 2 \int_R^{r_\mathrm{o}} \rho(r) r \mathrm{d}r / \sqrt{r^2-R^2}`. Exchanging the order of
+    integration, the integral over :math:`R` can be done analytically, giving for the numerator
+
+    .. math::
+
+       \int_0^{r_\mathrm{o}} {\mathrm{G} M(<r) \rho(r) \over r^2} {r^3 - (r^2-c^2)^{3/2} \over 3} \mathrm{d}r,
+
+    with :math:`c = \mathrm{min}(r,R_\mathrm{a})`, which is the integrand returned here (dropping a common factor of 2).
     !!}
-    use :: Numerical_Constants_Math, only : Pi
+    use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal
     implicit none
     double precision, intent(in   ) :: radius
+    double precision                :: kernel, radiusCylinder
 
-    ! Test size of sphere relative to cylinder.
-    if (radius <= radiusImpact_) then
-       ! Sphere is entirely within the cylinder.
-       velocityDispersionSolidAngleInCylinder=+4.0d0*Pi
+    if (radius <= 0.0d0) then
+       velocityDispersionApertureVelocityDensityIntegrand=+0.0d0
     else
-       ! Some of sphere lies outside of cylinder.
-       velocityDispersionSolidAngleInCylinder=+4.0d0*Pi*(1.0d0-cos(asin(radiusImpact_/radius)))
+       if (radius <= radiusImpact_) then
+          kernel=+radius**3
+       else
+          ! Use r³-s³ = (r-s)(r²+rs+s²), with r-s = R_a²/(r+s), to avoid cancellation at r ≫ R_a.
+          radiusCylinder=sqrt(radius**2-radiusImpact_**2)
+          kernel        =+radiusImpact_**2                                 &
+               &         /(radius   +radiusCylinder                      ) &
+               &         *(radius**2+radiusCylinder*radius+radiusCylinder**2)
+       end if
+       velocityDispersionApertureVelocityDensityIntegrand=+gravitationalConstant_internal                            &
+            &                                             *massDistributionWeighted_%densitySphericalAverage(radius) &
+            &                                             *massDistributionTotal_   %massEnclosedBySphere   (radius) &
+            &                                             /radius**2                                                 &
+            &                                             *kernel                                                    &
+            &                                             /3.0d0
     end if
     return
-  end function velocityDispersionSolidAngleInCylinder
+  end function velocityDispersionApertureVelocityDensityIntegrand
+
+  double precision function velocityDispersionApertureDensityIntegrand(radius)
+    !!{RST
+    Integrand function used for averaging the line-of-sight velocity dispersion over a projected aperture of radius
+    :math:`R_\mathrm{a}`. Exchanging the order of integration as for the numerator (see
+    ``velocityDispersionApertureVelocityDensityIntegrand``), the denominator becomes
+
+    .. math::
+
+       \int_0^{r_\mathrm{o}} \rho(r) r \left[ r - \sqrt{r^2-c^2} \right] \mathrm{d}r,
+
+    with :math:`c = \mathrm{min}(r,R_\mathrm{a})`, which is the integrand returned here.
+    !!}
+    implicit none
+    double precision, intent(in   ) :: radius
+    double precision                :: kernel
+
+    if (radius <= 0.0d0) then
+       velocityDispersionApertureDensityIntegrand=+0.0d0
+    else
+       if (radius <= radiusImpact_) then
+          kernel=+radius**2
+       else
+          ! Use r-s = R_a²/(r+s) to avoid cancellation at r ≫ R_a.
+          kernel=+radius                                       &
+               & *radiusImpact_**2                             &
+               & /(radius+sqrt(radius**2-radiusImpact_**2))
+       end if
+       velocityDispersionApertureDensityIntegrand=+massDistributionWeighted_%densitySphericalAverage(radius) &
+            &                                     *kernel
+    end if
+    return
+  end function velocityDispersionApertureDensityIntegrand
 
   double precision function velocityDispersionLineOfSightVelocityDispersionIntegrand(radius)
     !!{RST

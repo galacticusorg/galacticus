@@ -89,7 +89,7 @@ module Galactic_Structure_Radii_Definitions
    <visibility>public</visibility>
    <entry label="radial"                     description="The radial velocity dispersion is computed"                                                                  />
    <entry label="lineOfSight"                description="The line-of-sight velocity dispersion (mass- or light-weighted) is computed"                                 />
-   <entry label="lineOfSightInteriorAverage" description="The line-of-sight velocity dispersion, averaged over all interior radii (mass- or light-weighted)"           />
+   <entry label="lineOfSightInteriorAverage" description="The line-of-sight velocity dispersion, averaged over the projected aperture within the radius (mass- or light-weighted)"/>
    <entry label="lambdaR"                    description="The λᵣ parameter of Ensellem et al. (2007; https://ui.adsabs.harvard.edu/abs/2007MNRAS.379..401E) is computed"/>
   </enumeration>
   !!]
