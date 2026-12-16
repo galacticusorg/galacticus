@@ -151,7 +151,7 @@ contains
     if (x <= 1.0d0/sqrt(fixedEnergyLossExponentMaximum)) then
        fixedEnergyLossFunctionShape=0.0d0
     else
-       xInverseSquared=1.0d0/x**2
+       xInverseSquared             =1.0d0/x**2
        fixedEnergyLossFunctionShape=xInverseSquared*(1.0d0+xInverseSquared)*exp(-xInverseSquared)
     end if
     return

@@ -20,26 +20,33 @@
 !+    Contributions to this file made by: Claude.
 
 !!{RST
-Tests of the parametric self-interacting dark matter model fitting functions of :cite:t:`yang_parametric_2024` (the ``SIDM_Parametric_Model`` module): the :math:`V_\mathrm{max}`/:math:`R_\mathrm{max}` maps between SIDM and CDM (NFW) halos and their :math:`\tau`-derivatives, the characteristic-density/scale-radius/core-radius profile fits, the NFW scale relations, and the gravothermal evolution timescale, and the ratio of dissipative to elastic core collapse times of :cite:t:`roy_cooling_2026`. Reference values are evaluated directly from the published polynomial coefficients; the gravothermal timescale (whose absolute value depends on several physical-unit conversions) is checked via its scalings. Reference values of the collapse time ratio were computed independently by adaptive quadrature (``scipy.integrate.quad``) of eqn. (35) of :cite:t:`roy_cooling_2026` in its original form, with eqns. (34) and (36) and the calibrated parameters of their Table II.
+Tests of the parametric self-interacting dark matter model fitting functions of :cite:t:`yang_parametric_2024` (the
+``SIDM_Parametric_Model`` module): the :math:`V_\mathrm{max}`/:math:`R_\mathrm{max}` maps between SIDM and CDM (NFW) halos and
+their :math:`\tau`-derivatives, the characteristic-density/scale-radius/core-radius profile fits, the NFW scale relations, and the
+gravothermal evolution timescale, and the ratio of dissipative to elastic core collapse times of
+:cite:t:`roy_cooling_2026`. Reference values are evaluated directly from the published polynomial coefficients; the gravothermal
+timescale (whose absolute value depends on several physical-unit conversions) is checked via its scalings. Reference values of the
+collapse time ratio were computed independently by adaptive quadrature (``scipy.integrate.quad``) of eqn. (35) of
+:cite:t:`roy_cooling_2026` in its original form, with eqns. (34) and (36) and the calibrated parameters of their Table II.
 !!}
 
 program Tests_SIDM_Parametric_Maps
   use :: Cooling_Curves_SIDM  , only : coolingCurveSIDMNull , coolingCurveSIDMFixedEnergyLoss        , coolingCurveSIDMDarkFermion
   use :: Dark_Matter_Particles, only : darkMatterParticleCDM, darkMatterParticleSIDMVelocityDependent
   use :: Display              , only : displayVerbositySet  , verbosityLevelStandard
-  use :: SIDM_Parametric_Model, only : velocityMaximumNFW   , radiusMaximumNFW                       , velocityMaximumRateTau, radiusMaximumRateTau, &
-       &                               densityScale         , radiusScale                            , radiusCore            , radiusScaleNFW      , &
+  use :: SIDM_Parametric_Model, only : velocityMaximumNFW   , radiusMaximumNFW                       , velocityMaximumRateTau           , radiusMaximumRateTau, &
+       &                               densityScale         , radiusScale                            , radiusCore                       , radiusScaleNFW      , &
        &                               densityScaleNFW      , timescaleCollapse                      , timescaleCollapseRatioDissipative
-  use :: Unit_Tests           , only : Assert               , Unit_Tests_Begin_Group                 , Unit_Tests_End_Group  , Unit_Tests_Finish
+  use :: Unit_Tests           , only : Assert               , Unit_Tests_Begin_Group                 , Unit_Tests_End_Group             , Unit_Tests_Finish
   implicit none
   type            (darkMatterParticleCDM                  ) :: darkMatterParticleCDM_
   type            (darkMatterParticleSIDMVelocityDependent) :: particle
   type            (coolingCurveSIDMNull                   ) :: coolingCurveNull
   type            (coolingCurveSIDMFixedEnergyLoss        ) :: coolingCurveFixedEnergyLoss
   type            (coolingCurveSIDMDarkFermion            ) :: coolingCurveDarkFermion
-  double precision                                          :: timescaleC1           , timescaleC2           , &
-       &                                                       densityV1             , densityV2             , &
-       &                                                       densityR2             , timescaleDissipative
+  double precision                                          :: timescaleC1                , timescaleC2         , &
+       &                                                       densityV1                  , densityV2           , &
+       &                                                       densityR2                  , timescaleDissipative
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)

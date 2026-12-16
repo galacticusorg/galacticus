@@ -82,7 +82,8 @@ contains
       <name>crossSectionDissipative</name>
       <source>parameters</source>
       <description>
-      The effective dissipative cross section per unit mass, :math:`\sigma_{m,\mathrm{diss}}`, in units of cm\ :math:`^2` g\ :math:`^{-1}`.
+      The effective dissipative cross section per unit mass, :math:`\sigma_{m,\mathrm{diss}}`, in units of cm\ :math:`^2` g\
+      :math:`^{-1}`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -152,7 +153,7 @@ contains
     if (x <= 1.0d0/sqrt(darkFermionExponentMaximum)) then
        darkFermionFunctionShape=0.0d0
     else
-       xInverseSquared=1.0d0/x**2
+       xInverseSquared         =1.0d0/x**2
        darkFermionFunctionShape=exp(-xInverseSquared)
     end if
     return

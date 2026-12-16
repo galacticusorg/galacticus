@@ -29,8 +29,8 @@ module SIDM_Parametric_Model
   !!}
   implicit none
   private
-  public :: timescaleCollapse      , velocityMaximumRateTau, radiusMaximumRateTau, radiusMaximumNFW, velocityMaximumNFW, &
-       &    radiusScaleNFW         , densityScaleNFW       , densityScale        , radiusScale     , radiusCore        , &
+  public :: timescaleCollapse      , velocityMaximumRateTau, radiusMaximumRateTau , radiusMaximumNFW                 , velocityMaximumNFW, &
+       &    radiusScaleNFW         , densityScaleNFW       , densityScale         , radiusScale                      , radiusCore        , &
        &    radiusMaximumToScaleNFW                        , densityScaleFactorNFW, timescaleCollapseRatioDissipative
 
   ! Constants related to NFW profiles.
@@ -46,7 +46,12 @@ contains
 
   double precision function timescaleCollapse(darkMatterParticle_,C,velocityMaximum,radiusVelocityMaximum,velocityMaximumSIDM,coolingCurveSIDM_)
     !!{RST
-    Evaluate the gravothermal evolution timescale :math:`t_\mathrm{c}` following eqn. (2.2) of :cite:t:`yang_parametric_2024`, given the self-interacting dark matter particle ``darkMatterParticle_``, the dimensionless model parameter ``C``, the maximum circular velocity ``velocityMaximum`` and its radius ``radiusVelocityMaximum``, and the SIDM maximum circular velocity ``velocityMaximumSIDM``. If the cooling curve ``coolingCurveSIDM_`` of dissipative self-interactions is given, the timescale is multiplied by the ratio, :math:`\xi`, of dissipative to purely elastic collapse times (see ``timescaleCollapseRatioDissipative``).
+    Evaluate the gravothermal evolution timescale :math:`t_\mathrm{c}` following eqn. (2.2) of :cite:t:`yang_parametric_2024`,
+    given the self-interacting dark matter particle ``darkMatterParticle_``, the dimensionless model parameter ``C``, the maximum
+    circular velocity ``velocityMaximum`` and its radius ``radiusVelocityMaximum``, and the SIDM maximum circular velocity
+    ``velocityMaximumSIDM``. If the cooling curve ``coolingCurveSIDM_`` of dissipative self-interactions is given, the timescale
+    is multiplied by the ratio, :math:`\xi`, of dissipative to purely elastic collapse times (see
+    ``timescaleCollapseRatioDissipative``).
     !!}
     use :: Numerical_Constants_Math        , only : Pi
     use :: Numerical_Constants_Astronomical, only : gravitationalConstant_internal, megaParsec                                 , massSolar, MpcPerKmPerSToGyr
@@ -56,19 +61,19 @@ contains
     use :: Cooling_Curves_SIDM             , only : coolingCurveSIDMClass
     implicit none
     class           (darkMatterParticleClass), intent(inout)           :: darkMatterParticle_
-    double precision                         , intent(in   )           :: C                             , velocityMaximum    , &
+    double precision                         , intent(in   )           :: C                             , velocityMaximum         , &
          &                                                                radiusVelocityMaximum         , velocityMaximumSIDM
     class           (coolingCurveSIDMClass  ), intent(inout), optional :: coolingCurveSIDM_
     ! Numerical coefficient in the gravothermal timescale (Yang et al. 2024; JCAP; 2; 32; eqn. 2.2).
     double precision                         , parameter               :: timescaleNormalization=150.0d0
-    double precision                                                   :: crossSectionEffective_        , radiusEffective    , &
+    double precision                                                   :: crossSectionEffective_        , radiusEffective         , &
          &                                                                densityEffective              , crossSectionEffectiveCGS
 
     select type (darkMatterParticle_)
     class is (darkMatterParticleSelfInteractingDarkMatter)
        ! Get the effective cross section (in units of cm²/g) and convert to units of Mpc²/M☉.
        crossSectionEffectiveCGS=+darkMatterParticle_%crossSectionEffective(velocityMaximumSIDM)
-       crossSectionEffective_  =+crossSectionEffectiveCGS   &
+       crossSectionEffective_  =+crossSectionEffectiveCGS  &
             &                   *(centi     **2/milli    ) &
             &                   /(megaParsec**2/massSolar)
     class default
@@ -92,8 +97,8 @@ contains
          &                  )                                &
          &            *MpcPerKmPerSToGyr
     ! Apply the acceleration of collapse due to dissipative self-interactions.
-    if (present(coolingCurveSIDM_))                                                                      &
-         & timescaleCollapse=+timescaleCollapse                                                          &
+    if (present(coolingCurveSIDM_))                                                                                           &
+         & timescaleCollapse=+timescaleCollapse                                                                               &
          &                   *timescaleCollapseRatioDissipative(coolingCurveSIDM_,C,crossSectionEffectiveCGS,velocityMaximum)
     return
   end function timescaleCollapse
@@ -137,7 +142,7 @@ contains
     use :: Numerical_Quadrature_Gauss_Legendre, only : gaussLegendreRule
     implicit none
     class           (coolingCurveSIDMClass), intent(inout)               :: coolingCurveSIDM_
-    double precision                       , intent(in   )               :: beta                             , crossSectionElastic            , &
+    double precision                       , intent(in   )               :: beta                             , crossSectionElastic             , &
          &                                                                  velocityMaximum
     ! Calibrated parameters of the effective model (Roy & Nadler 2026; arXiv:2612.15647; Table II and Section IV).
     double precision                       , parameter                   :: indexSelfSimilar        =2.200d+0, normalizationLuminosity =2.32d-3, &
@@ -146,9 +151,9 @@ contains
     ! Order of the Gauss-Legendre quadrature (accurate to about 10⁻⁷ relative over the weakly dissipative regime).
     integer                                , parameter                   :: orderQuadrature         =16
     double precision                       , allocatable  , dimension(:) :: abscissae                        , weights
-    double precision                                                     :: crossSectionDissipative          , velocityCoreInitial            , &
-         &                                                                  normalizationEta                 , exponentVelocity               , &
-         &                                                                  velocityLoss                     , velocityCoreScaled             , &
+    double precision                                                     :: crossSectionDissipative          , velocityCoreInitial             , &
+         &                                                                  normalizationEta                 , exponentVelocity                , &
+         &                                                                  velocityLoss                     , velocityCoreScaled              , &
          &                                                                  integral
     integer                                                              :: i
 
@@ -169,33 +174,33 @@ contains
          &              /beta                    &
          &              /crossSectionElastic
     velocityLoss       =+coolingCurveSIDM_%velocityLoss()
-    velocityCoreInitial=+ratioVelocityCoreInitial        &
+    velocityCoreInitial=+ratioVelocityCoreInitial &
          &              *velocityMaximum
     ! Exponent such that the core velocity, in units of its initial value, is t^exponentVelocity.
-    exponentVelocity   =-3.0d0                           &
+    exponentVelocity   =-3.0d0                          &
          &              *(      indexSelfSimilar-2.0d0) &
          &              /(3.0d0*indexSelfSimilar-2.0d0)
     call gaussLegendreRule(orderQuadrature,abscissae,weights)
     integral=0.0d0
     do i=1,orderQuadrature
-       velocityCoreScaled=+abscissae(i)**exponentVelocity                                &
-            &             *velocityCoreInitial                                           &
+       velocityCoreScaled=+abscissae(i)**exponentVelocity                        &
+            &             *velocityCoreInitial                                   &
             &             /velocityLoss
-       integral          =+integral                                                      &
-            &             +weights  (i)                                                  &
-            &             *3.0d0                                                         &
-            &             *abscissae(i)**2                                               &
-            &             /(                                                             &
-            &               +1.0d0                                                       &
-            &               +normalizationEta                                            &
-            &               *coolingCurveSIDM_%functionShape(velocityCoreScaled)         &
+       integral          =+integral                                              &
+            &             +weights  (i)                                          &
+            &             *3.0d0                                                 &
+            &             *abscissae(i)**2                                       &
+            &             /(                                                     &
+            &               +1.0d0                                               &
+            &               +normalizationEta                                    &
+            &               *coolingCurveSIDM_%functionShape(velocityCoreScaled) &
             &              )
     end do
-    ratio=+integral                                                                      &
-         & /(                                                                            &
-         &   +1.0d0                                                                      &
-         &   +normalizationEta                                                           &
-         &   *coolingCurveSIDM_%functionShape(velocityCoreInitial/velocityLoss)          &
+    ratio=+integral                                                              &
+         & /(                                                                    &
+         &   +1.0d0                                                              &
+         &   +normalizationEta                                                   &
+         &   *coolingCurveSIDM_%functionShape(velocityCoreInitial/velocityLoss)  &
          &  )**exponentScattering
     return
   end function timescaleCollapseRatioDissipative
