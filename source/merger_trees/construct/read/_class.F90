@@ -2547,8 +2547,17 @@ contains
              satelliteNode => nodeList(iIsolatedNode)%node
              if (associated(satelliteNode%parent) .and. (.not.satelliteNode%isPrimaryProgenitor() .or. (self%alwaysPromoteMostMassive .and. .not.nodeIsMostMassive))) then
                 ! Find the orbital partner.
-                hostNode => satelliteNode%parent%firstChild
-                ! If the parent node has no progenitors, then we are forced to use the parent node itself as the orbital partner.
+                if (satelliteNode%isSatellite()) then
+                   ! An initial satellite is attached to its host at the time at which it first appears, so its parent is the
+                   ! host at that same time.
+                   hostNode => null()
+                else
+                   ! Otherwise, the node is the last isolated node prior to infall, so the host at that time is the parent's
+                   ! primary progenitor.
+                   hostNode => satelliteNode%parent%firstChild
+                end if
+                ! If the parent node has no progenitors (or the node is an initial satellite), then we are forced to use the
+                ! parent node itself as the orbital partner.
                 if (associated(hostNode)) then
                    orbitalPartner => hostNode     %parent
                 else
