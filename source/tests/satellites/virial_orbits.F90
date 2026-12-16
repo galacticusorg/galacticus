@@ -65,7 +65,6 @@ program Test_Satellite_Virial_Orbits
   use            :: Dark_Matter_Profiles_DMO            , only : darkMatterProfileDMONFW
   use            :: Display                             , only : displayVerbositySet                               , verbosityLevelStandard
   use            :: Events_Hooks                        , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities          , only : Functions_Global_Set
   use            :: Galacticus_Nodes                    , only : mergerTree                                        , nodeClassHierarchyFinalize       , nodeClassHierarchyInitialize      , nodeComponentBasic          , &
        &                                                         nodeComponentDarkMatterProfile                    , treeNode
   use            :: Error                               , only : Error_Handler_Register
@@ -153,7 +152,10 @@ program Test_Satellite_Virial_Orbits
   call Unit_Tests_Begin_Group("Virial orbits")
   parameters=inputParameters('testSuite/parameters/satellites/virialOrbits.xml')
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

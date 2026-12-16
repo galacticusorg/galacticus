@@ -47,7 +47,6 @@ program Test_Cooling_Function_CIE_File
   use :: Cooling_Functions            , only : coolingFunctionCIEFile
   use :: Display                      , only : displayVerbositySet         , verbosityLevelStandard
   use :: Events_Hooks                 , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities   , only : Functions_Global_Set
   use :: Galacticus_Nodes             , only : nodeClassHierarchyInitialize, nodeComponentBasic               , treeNode                           , nodeClassHierarchyFinalize
   use :: Input_Parameters             , only : inputParameters
   use :: ISO_Varying_String           , only : var_str
@@ -100,7 +99,10 @@ program Test_Cooling_Function_CIE_File
   parameters=inputParameters()
   call displayVerbositySet              (verbosityLevelStandard)
   call eventsHooksInitialize            (                      )
-  call Functions_Global_Set             (                      )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters            )
   call Node_Components_Initialize       (parameters            )
   call Node_Components_Thread_Initialize(parameters            )

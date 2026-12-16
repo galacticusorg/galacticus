@@ -152,3 +152,81 @@ for label, radiusMinimum in (("Minimum", 0.1), ("MinimumLarge", 0.3)):
         print(f"SUCCESS: CGM mass remaining is that within the outer radius (fraction {fractionRemaining:.4e} vs. {fractionRemainingTarget:.4e} expected)")
     else:
         print(f"FAILED: CGM mass remaining is not that within the outer radius (fraction {fractionRemaining:.4e} vs. {fractionRemainingTarget:.4e} expected)")
+
+# Test that the ram pressure stripping radius is the outermost radius at which the ram pressure force equals the binding force of
+# the satellite's CGM. For a cored (beta-profile) CGM the binding force per unit area, alpha G M(r) rho(r) / r, rises from zero at
+# the center to a peak (at about 0.1 virial radii here), and then falls. Here the host CGM mass is reduced so that the ram pressure
+# force lies between the binding force at the satellite's virial radius and its peak. The binding force is then smaller than the
+# ram pressure force both at the virial radius and at very small radii, and larger in between. Previously, finding the binding
+# force smaller at both the virial radius and 1e-6 virial radii, the stripping radius was taken to be zero, and the CGM was stripped
+# down to the minimum outer radius (0.1 virial radii), even though the gas inside the outermost root is bound.
+#
+# The expected stripping radius is found here independently: the satellite's mass is that of an NFW dark matter halo (holding a
+# fraction 1-Omega_b/Omega_m of its mass, as in the darkMatterOnly dark matter profile) plus that of its CGM, and its CGM density is
+# a beta-profile (beta=2/3, core radius 0.3 virial radii) normalized to the CGM mass within the initial outer radius. The ram
+# pressure force is taken from the model output.
+gravitationalConstant = 4.30091727e-9   # Mpc (km/s)^2 / M_sun.
+formFactor            = 2.0             # Default formFactor of the font2008 ram pressure stripping class.
+fractionDarkMatter    = 1.0-0.04930/0.31530 # 1 - OmegaBaryon / OmegaMatter, from cgmRamPressureOuterRadius.xml.
+radiusScale           = 0.0057          # Satellite NFW scale radius (Mpc), from cgmRamPressureOuterRadiusTree.xml.
+radiusOuterMinimum    = 0.1             # Default minimum CGM outer radius (in units of the virial radius).
+
+def massNFW(radius):
+    x = radius/radiusScale
+    return np.log(1.0+x)-x/(1.0+x)
+
+# Make a copy of the merger tree (with the satellite's CGM outer radius initially just inside the virial radius, as above) in which
+# the host CGM mass is reduced by a factor of 20, and so is the ram pressure force.
+massCGMHostOriginal = "<mass>1.0e11</mass>"
+with open("outputs/cgmRamPressureOuterRadiusMinimumTree.xml") as treeFile:
+    tree = treeFile.read()
+if tree.count(massCGMHostOriginal) != 2:
+    print("FAILED: could not find the host CGM masses in the merger tree file")
+    sys.exit(0)
+with open("outputs/cgmRamPressureOuterRadiusIntermediateTree.xml", "w") as treeFile:
+    treeFile.write(tree.replace(massCGMHostOriginal, "<mass>5.0e9</mass>"))
+
+status = subprocess.run("cd ..; ./Galacticus.exe testSuite/parameters/cgmRamPressureOuterRadius.xml testSuite/parameters/cgmRamPressureOuterRadiusIntermediate.xml", shell=True)
+if status.returncode != 0:
+    print("FAILED: model run (Intermediate)")
+    sys.exit(0)
+with h5py.File("outputs/cgmRamPressureOuterRadiusIntermediate.hdf5", "r") as model:
+    properties = {}
+    for output in (1, 2):
+        nodeData    = model[f"Outputs/Output{output}/nodeData"]
+        isSatellite = nodeData["nodeIsIsolated"][:] == 0
+        if isSatellite.sum() != 1:
+            print(f"FAILED: expected exactly 1 satellite in output {output} (Intermediate), found {isSatellite.sum()}")
+            sys.exit(0)
+        properties[output] = {name: nodeData[name][:][isSatellite][0] for name in ("CGMMass", "CGMOuterRadius", "darkMatterOnlyRadiusVirial", "basicMass", "satelliteRamPressure")}
+radiusVirial        = properties[1]["darkMatterOnlyRadiusVirial"]
+radiusCore          = 0.3*radiusVirial
+radiusOuterInitial  = properties[1]["CGMOuterRadius"]
+massCGMInitial      = properties[1]["CGMMass"]
+forceRamPressure    = properties[2]["satelliteRamPressure"]
+radiusOuterFinal    = properties[2]["CGMOuterRadius"]/radiusVirial
+def massCGM(radius):
+    x = np.minimum(radius,radiusOuterInitial)/radiusCore
+    return massCGMInitial*(x-np.arctan(x))/massEnclosed(radiusOuterInitial/radiusVirial)
+densityCGMCentral   = massCGMInitial/(4.0*np.pi*radiusCore**3*massEnclosed(radiusOuterInitial/radiusVirial))
+radii               = np.logspace(-6.0, 0.0, 6001)*radiusOuterInitial
+forceBinding        = +formFactor*gravitationalConstant                                                                   \
+                      *(fractionDarkMatter*properties[1]["basicMass"]*massNFW(radii)/massNFW(radiusVirial)+massCGM(radii)) \
+                      *densityCGMCentral/(1.0+(radii/radiusCore)**2)                                                      \
+                      /radii
+isBound             = forceBinding > forceRamPressure
+# Verify the test's own preconditions: the binding force must be smaller than the ram pressure force at the initial outer radius
+# and at the smallest radius, and larger somewhere in between, with the outermost root well above the minimum outer radius.
+if isBound[0] or isBound[-1] or not isBound.any():
+    print(f"FAILED: test precondition not met -- the ram pressure force ({forceRamPressure:.4e}) does not lie between the binding force at the outer radius ({forceBinding[-1]:.4e}) and its peak ({forceBinding.max():.4e})")
+    sys.exit(0)
+radiusRoot = radii[isBound].max()/radiusVirial
+if radiusRoot < 3.0*radiusOuterMinimum:
+    print(f"FAILED: test precondition not met -- the outermost root ({radiusRoot:.4f} virial radii) is not well above the minimum outer radius")
+    sys.exit(0)
+print(f"SUCCESS: test preconditions met (binding force / ram pressure force is {forceBinding[-1]/forceRamPressure:.3f} at the outer radius, peaks at {forceBinding.max()/forceRamPressure:.3f}; outermost root at {radiusRoot:.4f} virial radii)")
+# The actual regression check: the outer radius should approach the outermost root, not the minimum outer radius.
+if abs(radiusOuterFinal-radiusRoot) < 0.05*radiusRoot:
+    print(f"SUCCESS: CGM outer radius approaches the outermost ram pressure stripping radius ({radiusOuterFinal:.4f} vs. {radiusRoot:.4f} virial radii)")
+else:
+    print(f"FAILED: CGM outer radius does not approach the outermost ram pressure stripping radius ({radiusOuterFinal:.4f} vs. {radiusRoot:.4f} virial radii; minimum outer radius is {radiusOuterMinimum:.4f})")

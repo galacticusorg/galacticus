@@ -38,7 +38,6 @@ program Test_Dark_Matter_Profiles
   use :: Dark_Matter_Profiles            , only : darkMatterProfileSIDMIsothermal                               , darkMatterProfileAdiabaticGnedin2004
   use :: Virial_Density_Contrast         , only : virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt, virialDensityContrastFixed          , fixedDensityTypeCritical
   use :: Events_Hooks                    , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities      , only : Functions_Global_Set
   use :: Display                         , only : displayVerbositySet                                           , verbosityLevelStandard
   use :: Mass_Distributions              , only : massDistributionClass                                         , massDistributionSpherical           , kinematicsDistributionClass          , nonAnalyticSolversNumerical   , &
        &                                          massDistributionSphericalSIDM
@@ -139,7 +138,10 @@ program Test_Dark_Matter_Profiles
   call displayVerbositySet(verbosityLevelStandard)
   ! Initialize event hooks and global functions.
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   ! Initialize node components.
   parameters=inputParameters('testSuite/parameters/darkMatterProfiles.xml')
   call nodeClassHierarchyInitialize     (parameters)

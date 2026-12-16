@@ -33,7 +33,6 @@ program Test_Biases
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
   use :: File_Utilities                      , only : Count_Lines_in_File
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Calculations_Resets                 , only : Calculations_Reset
   use :: Galacticus_Nodes                    , only : nodeClassHierarchyInitialize            , nodeComponentBasic                                          , treeNode                           , nodeClassHierarchyFinalize
   use :: Input_Paths                         , only : inputPath                               , pathTypeExec
@@ -87,7 +86,10 @@ program Test_Biases
   ! Initialize.
   call displayVerbositySet(verbosityLevelStandard)
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Specify all models to run.
   modelName           (1)='Press-Schechter'
   modelLabel          (1)='cole89_NA'

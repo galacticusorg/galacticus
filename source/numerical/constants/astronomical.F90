@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module of useful astronomical constants.
 !!}
@@ -38,6 +40,7 @@ module Numerical_Constants_Astronomical
   <constant variable="massSolar" group="astrophysical" gslSymbol="GSL_CONST_MKSA_SOLAR_MASS" gslHeader="gsl_const_mksa" symbol="\mathrm{M}_\odot" description="Solar mass." units="kg" unitsInSI="1.0" reference="Gnu Scientific Library" referenceURL="https://www.gnu.org/software/gsl/doc/html/const.html#c.GSL_CONST_MKSA_SOLAR_MASS"/>
   <constant variable="radiusSolar" group="astrophysical" value="6.95508d8" symbol="\mathrm{R}_\odot" description="Solar radius." units="m" unitsInSI="1.0" reference="Allen's Astrophysical Quantities, page 340" referenceURL="https://link.springer.com/book/10.1007/978-1-4612-1186-0"/>
   <constant variable="luminositySolar" group="astrophysical" value="3.845d26" symbol="\mathrm{L}_\odot" description="Solar luminosity." units="W" unitsInSI="1.0" reference="Allen's Astrophysical Quantities, page 340" referenceURL="https://link.springer.com/book/10.1007/978-1-4612-1186-0"/>
+  <constant variable="magnitudeAbsoluteSolarV" group="astrophysical" value="4.83d0" symbol="M_{\odot,V}" description="Absolute magnitude of the Sun in the V-band (Vega system)." units="dimensionless" unitsInSI="1.0" reference="Binney &amp; Merrifield, Galactic Astronomy (1998), Table 2.1" referenceURL="https://press.princeton.edu/books/paperback/9780691025650/galactic-astronomy"/>
   !!]
 
   ! Solar composition.
@@ -84,7 +87,7 @@ module Numerical_Constants_Astronomical
 
   ! AB magnitude system.
   !![
-  <constant variable="offsetAB" value="48.57d0" group="astrophysical" description="The zero point offset in the AB magnitude system: $m = -2.5\log_{10}(F_\nu/\mathrm{[ergs/s/cm}^2\mathrm{/Hz]})-48.57$. This zero point is chosen such that AB and Vega magnitude systems agree in the V-band. The original definition of the AB system zero point used a value of $48.60$ \citep{oke_secondary_1983} to achieve this. However, more \href{http://simbad.u-strasbg.fr/simbad/sim-id?Ident=Vega}{recent measurements} give Vega a magnitude of $+0.03$ in the Vega magnitude system, which is why the AB magnitude zero point is now also shifted by $0.03$ relative to the original definition." externalDescription="https://en.wikipedia.org/wiki/AB_magnitude" units="dimensionless" unitsInSI="1.0" reference="\cite{oke_secondary_1983}"/>
+  <constant variable="offsetAB" value="48.57d0" group="astrophysical" description="The zero point offset in the AB magnitude system: $m = -2.5\log_{10}(F_\nu/\mathrm{[ergs/s/cm}^2\mathrm{/Hz]})-48.57$. This zero point is chosen such that AB and Vega magnitude systems agree in the V-band. The original definition of the AB system zero point used a value of $48.60$ \citep{oke_secondary_1983} to achieve this. However, more \href{https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=Vega}{recent measurements} give Vega a magnitude of $+0.03$ in the Vega magnitude system, which is why the AB magnitude zero point is now also shifted by $0.03$ relative to the original definition." externalDescription="https://en.wikipedia.org/wiki/AB_magnitude" units="dimensionless" unitsInSI="1.0" reference="\cite{oke_secondary_1983}"/>
   <constant variable="luminosityZeroPointAB" value="(10.0d0**(-offsetAB/2.5d0))*4.0d0*Pi*((10.0d0*parsec*hecto)**2)*ergs" group="astrophysical" description="The luminosity zero point offset in the AB magnitude system, found by computing the flux of a zeroth magnitude source at 10pc." externalDescription="https://en.wikipedia.org/wiki/AB_magnitude" units="W/Hz" unitsInSI="1.0" reference="\cite{oke_secondary_1983}"/>
   !!]
 
