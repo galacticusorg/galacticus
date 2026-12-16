@@ -1684,6 +1684,7 @@ jobs:
         tests.concentration.Correa2015.exe
         tests.concentration.Gao2008.exe
         tests.concentrations.exe
+        tests.concentration_Diemer_Joyce_2019_branch.exe
         tests.biases.exe
         tests.kepler_orbits.exe
         tests.abundances.exe
