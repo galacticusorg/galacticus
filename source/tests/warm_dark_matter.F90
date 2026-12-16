@@ -31,7 +31,6 @@ program Tests_Warm_Dark_Matter
   use :: Dark_Matter_Particles               , only : darkMatterParticleCDM                                  , darkMatterParticleWDMThermal
   use :: Display                             , only : displayVerbositySet                                    , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
   use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple
@@ -67,7 +66,10 @@ program Tests_Warm_Dark_Matter
   call displayVerbositySet(verbosityLevelStandard)
   ! Initialize event hooks.
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Begin unit tests.
   call Unit_Tests_Begin_Group("Critical overdensity for collapse: warm dark matter")
   ! Test critical overdensity for collapse in warm dark matter model.

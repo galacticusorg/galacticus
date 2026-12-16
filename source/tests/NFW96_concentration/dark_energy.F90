@@ -34,7 +34,6 @@ program Test_NFW96_Concentration_Dark_Energy
   use :: Dark_Matter_Profiles_Concentration  , only : darkMatterProfileConcentrationNFW1996
   use :: Display                             , only : displayVerbositySet                                         , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Galacticus_Nodes                    , only : nodeClassHierarchyInitialize                                , nodeComponentBasic                   , treeNode
   use :: ISO_Varying_String                  , only : assignment(=)                                               , char                                 , operator(//)                       , varying_string              , &
        &                                              var_str
@@ -89,7 +88,10 @@ program Test_NFW96_Concentration_Dark_Energy
   parameterFile='testSuite/parameters/NFW96HaloConcentration/darkEnergy.xml'
   parameters=inputParameters(parameterFile)
   call eventsHooksInitialize()
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

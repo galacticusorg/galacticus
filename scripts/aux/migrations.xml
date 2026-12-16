@@ -601,6 +601,32 @@
     <translation function="circumgalactic_medium_hot_component_type"/>
   </migration>
 
+  <migration commit="f02b87d21aa5e53a49b0b8febe44bfcf284c9059">
+    <!-- The unused `toleranceAbsoluteMass` parameter of the `standard` spheroid and nuclear star cluster components was       -->
+    <!-- removed.                                                                                                              -->
+    <translation xpath="//componentSpheroid[@value='standard']/toleranceAbsoluteMass[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//componentNSC[@value='standard']/toleranceAbsoluteMass[@value]">
+      <remove/>
+    </translation>
+  </migration>
+
+  <migration commit="bedd397f045b39e45f7b4ed52f5fae8babdfaa0d">
+    <!-- The `radiusHalfLightRatio` parameter was removed: the Local Group detection weight operator now uses the projected,       -->
+    <!-- azimuthally averaged effective radius of the stellar distribution in place of a fixed ratio applied to the 3D half-mass   -->
+    <!-- radius, and the Local Group luminosity function and stellar mass function analyses no longer take the parameter.          -->
+    <translation xpath="//outputAnalysis[@value='localGroupLuminosityFunction']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//outputAnalysis[@value='localGroupStellarMassFunction']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//outputAnalysisWeightOperator[@value='localGroupDetection']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+  </migration>
+
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
   <default parameter="componentDisk"                  value="standard"        />

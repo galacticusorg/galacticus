@@ -349,19 +349,23 @@ contains
     if (massToDensityConversion <= 0.0d0) return
     ! Get the CGM component.
     CGM => node%CGM()
-    ! Compute the column length through the halo (in cm).
+    ! Compute the column length through the halo (in cm). This is the length which, multiplied by the mean density, gives the
+    ! column density from the center to the outer radius. For a uniform density it would be just the outer radius. To account
+    ! for the density profile, the outer radius is boosted by the ratio of the central-sightline column, ∫₀ᴿ ρ(r) dr, to the
+    ! mean-density column, ρ̄ R.
     massCGMHot=CGM%mass()
     if (massCGMHot > massCGMHotTiny) then
-       massDistribution_ =>  node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
-       radiusOuter       =  +CGM              %outerRadius     (                                   )
-       factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,radiusOuter) &
-            &               *4.0d0                                                      &
-            &               *Pi                                                         &
-            &               *radiusOuter  **2                                           &
-            &               /3.0d0                                                      &
+       massDistribution_ =>  node             %massDistribution   (componentTypeCGMHot,massTypeGaseous)
+       radiusOuter       =  +CGM              %outerRadius        (                                   )
+       factorBoostColumn =  +massDistribution_%densityRadialMoment(0.0d0,0.0d0,radiusOuter) &
+            &               *4.0d0                                                          &
+            &               *Pi                                                             &
+            &               *radiusOuter  **2                                               &
+            &               /3.0d0                                                          &
             &               /massCGMHot
-       lengthColumn      =  +radiusOuter                                                &
-            &               *megaParsec                                                 &
+       lengthColumn      =  +radiusOuter       &
+            &               *factorBoostColumn &
+            &               *megaParsec        &
             &               /centi
        factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
             &               *4.0d0                                                      &

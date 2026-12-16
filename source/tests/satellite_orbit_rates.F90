@@ -52,7 +52,6 @@ program Test_Satellite_Orbit_Rates
   use :: Display                             , only : displayMessage                    , displayVerbositySet              , verbosityLevelStandard
   use :: Error                               , only : Error_Handler_Register
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScaleClass
   use :: Galacticus_Nodes                    , only : nodeClassHierarchyFinalize               , nodeClassHierarchyInitialize            , nodeComponentBasic                 , nodeComponentDarkMatterProfile, &
        &                                              nodeComponentSatellite                   , treeNode
@@ -126,7 +125,10 @@ program Test_Satellite_Orbit_Rates
   call Error_Handler_Register           (                      )
   parameters=inputParameters(var_str('testSuite/parameters/satelliteOrbitRates.xml'))
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)
