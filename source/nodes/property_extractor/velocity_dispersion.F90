@@ -282,7 +282,7 @@ contains
           velocityDispersionExtract(i,1)=0.0d0
        else
           massDistribution_         => node             %      massDistribution(componentType=self%radii%specifiers(i)%component       ,massType=self%radii%specifiers(i)%mass                                                                                                    )
-          massDistributionWeighted_ => node             %      massDistribution(componentType=self%radii%specifiers(i)%component       ,massType=self%radii%specifiers(i)%mass      ,weightBy=self%radii%specifiers(i)%weightBy,weightIndex=self%radii%specifiers(i)%weightByIndex)
+          massDistributionWeighted_ => node             %      massDistribution(componentType=self%radii%specifiers(i)%component       ,massType=self%radii%specifiers(i)%mass      ,weightBy=self%radii%specifiers(i)%integralWeightBy,weightIndex=self%radii%specifiers(i)%integralWeightByIndex)
           massDistributionTotal_    => node             %      massDistribution(componentType=                         componentTypeAll,massType=                        massTypeAll                                                                         )
           kinematicsDistribution_   => massDistribution_%kinematicsDistribution(                                                                                                                                                                                                  ) 
           select case (self%radii%specifiers(i)%direction%ID)
