@@ -1791,6 +1791,16 @@ Here, ``myFunction`` is the name of the function to make global, while the ``typ
 
 The supporting code is synthesized by the ``functionsGlobal`` directive, which appears exactly twice: ``<functionsGlobal type="pointers"/>`` (in the ``Functions_Global`` module) expands to the procedure pointer declarations for every ``functionGlobal`` directive in the source, while ``<functionsGlobal type="establish"/>`` (in ``Functions_Global_Utilities``) expands to the code which associates each pointer with its target function. This is internal build infrastructure---to make a function globally callable only the ``functionGlobal`` directive above is needed.
 
+Establishing a global function links in the module that provides it, together with everything that module depends on. Since global functions exist to break circular dependencies, their providers sit high in the dependency tree, and establishing all of them links almost all of Galacticus. A program which needs only some global functions (a unit test, for example) can instead establish just those provided by named modules:
+
+.. code-block:: fortran
+
+   !![
+   <functionsGlobal type="establish" modules="State"/>
+   !!]
+
+The ``modules`` attribute lists module names separated by commas or spaces; naming a module which provides no global functions is an error. A global function which is called before it has been established reports an error naming it.
+
 Galacticus Metadata
 -------------------
 

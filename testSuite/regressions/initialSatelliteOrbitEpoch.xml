@@ -1,0 +1,114 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Reads a constructed tree (written by initialSatelliteOrbitEpoch.py) in  -->
+<!-- which a subhalo first appears as a satellite. Its preset orbit must be  -->
+<!-- computed relative to its host at the same epoch: relative to the host's -->
+<!-- progenitor the orbit is unbound, and, since all orbits must be set, the -->
+<!-- run would abort.                                                        -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+
+  <cosmologyParameters value="simple">
+    <HubbleConstant value="73.0"/>
+    <OmegaMatter value="0.25"/>
+    <OmegaDarkEnergy value="0.75"/>
+    <OmegaBaryon value="0.045"/>
+    <temperatureCMB value="2.72548"/>
+  </cosmologyParameters>
+  
+  <cosmologicalMassVariance value="filteredPower"/>
+  
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8 value="0.9"/>
+  </powerSpectrumNormalizer>
+
+  <mergerTreeConstructor value="read">
+    <fileNames value="testSuite/outputs/regressions/initialSatelliteOrbitEpoch.hdf5"/>
+    <presetSubhaloIndices value="false"/>
+    <presetMergerTimes value="false"/>
+    <presetMergerNodes value="false"/>
+    <presetSubhaloMasses value="false"/>
+    <presetPositions value="true"/>
+    <presetOrbits value="true"/>
+    <presetOrbitsSetAll value="false"/>
+    <presetOrbitsAssertAllSet value="true"/>
+    <presetOrbitsBoundOnly value="true"/>
+    <presetScaleRadii value="false"/>
+    <presetAngularMomenta value="false"/>
+  </mergerTreeConstructor>
+  <componentSatellite value="preset"/>
+  <componentPosition  value="cartesian"/>
+
+  <mergerTreeEvolver value="standard">
+    <fractionTimestepSatelliteMinimum value="0.75"/>
+    <allTreesExistAtFinalTime value="false"/>
+  </mergerTreeEvolver>
+
+  <!-- Halo scale radii and concentrations -->
+  <darkMatterProfileScaleRadius value="concentrationLimiter">
+    <concentrationMinimum value="  4.0"/>
+    <concentrationMaximum value="100.0"/>
+    <darkMatterProfileScaleRadius value="concentration"/>
+  </darkMatterProfileScaleRadius>
+
+  <nodeOperator value="multi">
+    <!-- Cosmological epoch -->
+    <nodeOperator value="cosmicTime"/>
+    <!-- DMO evolution -->
+    <nodeOperator value="DMOInterpolate"/>
+    <!-- Halo concentrations -->
+    <nodeOperator value="darkMatterProfileScaleSet"        />
+    <nodeOperator value="darkMatterProfileScaleInterpolate"/>
+    <!-- Halo spins -->
+    <nodeOperator value="haloAngularMomentumRandom">
+      <factorReset value="2.0"/>
+    </nodeOperator>
+    <nodeOperator value="haloAngularMomentumInterpolate"/>
+    <!-- Star formation -->
+    <nodeOperator value="starFormationDisks"/>
+    <nodeOperator value="starFormationSpheroids"/>
+    <!--Stellar feedback outflows-->
+    <nodeOperator value="stellarFeedbackDisks">
+      <stellarFeedbackOutflows value="rateLimit">
+        <timescaleOutflowFractionalMinimum value="0.001"/>
+        <stellarFeedbackOutflows value="powerLaw">
+          <velocityCharacteristic value="250.0"/>
+          <exponent value="3.5"/>
+        </stellarFeedbackOutflows>
+      </stellarFeedbackOutflows>
+    </nodeOperator>
+    <nodeOperator value="stellarFeedbackSpheroids">
+      <stellarFeedbackOutflows value="rateLimit">
+        <timescaleOutflowFractionalMinimum value="0.001"/>
+        <stellarFeedbackOutflows value="powerLaw">
+          <velocityCharacteristic value="100.0"/>
+          <exponent value="3.5"/>
+        </stellarFeedbackOutflows>
+      </stellarFeedbackOutflows>
+    </nodeOperator>
+    <!-- Bar instability in galactic disks -->
+    <nodeOperator value="barInstability">
+      <galacticDynamicsBarInstability value="efstathiou1982">
+	<stabilityThresholdGaseous value="0.7"/>
+	<stabilityThresholdStellar value="1.1"/>
+      </galacticDynamicsBarInstability>
+    </nodeOperator>
+    <!-- CGM physics -->
+    <nodeOperator value="CGMAccretion">
+      <allowNegativeCGMMass value="true"/>
+      <angularMomentumAlwaysGrows value="false"/>
+    </nodeOperator>
+    <nodeOperator value="CGMOutflowReincorporation">
+      <includeSatellites value="true"/>
+    </nodeOperator>
+    <nodeOperator value="CGMCoolingHeating">
+      <component value="disk"/>
+      <coolingFrom value="currentNode"/>
+      <excessHeatDrivesOutflow value="true"/>
+      <rateMaximumExpulsion value="1.0"/>
+    </nodeOperator>
+    <nodeOperator value="CGMOuterRadiusRamPressureStripping"/>
+  </nodeOperator>
+  <componentCGM value="standard"/>
+  <outputFileName value="testSuite/outputs/regressions/initialSatelliteOrbitEpochModel.hdf5"/>
+</parameters>

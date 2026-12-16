@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that cleans any remaining stubs of the merger tree left in place by subsampling.
   !!}
@@ -24,7 +26,12 @@
   !![
   <nodeOperator name="nodeOperatorCleanSubsampleStubs" docformat="rst">
    <description>
-   A node operator class that removes stub branches left in merger trees by the subsampling algorithm, which retains only a statistical subset of minor-progenitor branches. ``factorMassGrowthConsolidate`` sets the maximum allowed mass growth factor between adjacent stub nodes for consolidation (non-positive values disable consolidation). This operator should be applied before any physics operators that depend on correct tree topology.
+   A node operator class that removes stub branches left in merger trees by the subsampling algorithm, which retains only a
+   statistical subset of minor-progenitor branches. ``factorMassGrowthConsolidate`` sets the maximum allowed mass growth factor
+   between adjacent stub nodes for consolidation (non-positive values disable consolidation). The operator acts only when called
+   for the root node of the tree. Since the ``nodeTreeInitialize`` walk visits the root node last, every other operator will
+   already have initialized every node of the tree, with the stubs still present, whatever the position of this operator in the
+   list of operators.
    </description>
   </nodeOperator>
   !!]
@@ -107,7 +114,7 @@ contains
     integer(c_size_t                       )                         :: countNodes
     logical                                                          :: nodesRemain
 
-    ! Only operator once the root node is reached so that we can be sure that none of the stubs are needed.
+    ! Only operate once the root node is reached so that we can be sure that none of the stubs are needed.
     if (associated(node%parent)) return
     treeWalker=mergerTreeWalkerIsolatedNodes(node%hostTree,spanForest=.false.)
     nodesRemain  =treeWalker%next(nodeWork)

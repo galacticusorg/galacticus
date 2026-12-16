@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a merger tree halo mass function sampling class in which the sampling rate is given by a power-law in halo mass.
   !!}
@@ -76,7 +78,8 @@ contains
       <name>exponent</name>
       <defaultValue>1.0d0</defaultValue>
       <description>
-      Halo masses will be (pseudo-)uniformly distributed in :math:`[\log(M)]^{1/(1+\alpha)}` where :math:`\alpha=`\ ``exponent``.
+      Halo masses will be (pseudo-)uniformly distributed in :math:`[\log(M/M_\mathrm{min})]^{1/(1+\alpha)}` where :math:`\alpha=`\
+      ``exponent``.
       </description>
       <source>parameters</source>
     </inputParameter>

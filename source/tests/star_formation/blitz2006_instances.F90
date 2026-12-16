@@ -35,7 +35,6 @@ program Test_Star_Formation_Blitz2006_Instances
   use :: Abundances_Structure                     , only : abundances
   use :: Display                                  , only : displayVerbositySet                          , verbosityLevelStandard
   use :: Events_Hooks                             , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities               , only : Functions_Global_Set
   use :: Galacticus_Nodes                         , only : mergerTree                                   , nodeClassHierarchyFinalize       , nodeClassHierarchyInitialize       , nodeComponentBasic          , &
        &                                                   nodeComponentDisk                            , treeNode
   use :: Input_Parameters                         , only : inputParameters
@@ -56,7 +55,10 @@ program Test_Star_Formation_Blitz2006_Instances
   call Unit_Tests_Begin_Group("Blitz & Rosolowsky (2006): independent instances")
   parameters=inputParameters('testSuite/parameters/starFormation/blitz2006Instances.xml')
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)
