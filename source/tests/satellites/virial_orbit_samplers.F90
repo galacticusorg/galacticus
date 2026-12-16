@@ -78,6 +78,7 @@ program Test_Satellite_Virial_Orbit_Samplers
   use            :: Kepler_Orbits                     , only : keplerOrbit                                      , keplerOrbitMasses                , keplerOrbitPhi                                                , keplerOrbitRadius           , &
        &                                                       keplerOrbitTheta                                 , keplerOrbitVelocityRadial        , keplerOrbitVelocityTangential
   use            :: Node_Components                   , only : Node_Components_Initialize                       , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize                           , Node_Components_Uninitialize
+  use            :: Numerical_Comparison              , only : Values_Agree
   use            :: Numerical_Random_Numbers          , only : randomNumberGeneratorGSL
   use            :: Unit_Tests                        , only : Assert                                           , Unit_Tests_Begin_Group           , Unit_Tests_End_Group                                          , Unit_Tests_Finish
   use            :: Virial_Density_Contrast           , only : virialDensityContrastFixed                       , fixedDensityTypeCritical         , virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt
@@ -325,25 +326,14 @@ contains
          &                           keplerOrbitVelocityTangential  &
          &                          ]                               &
          &                    )
-    derivedConsistent=     agree(orbit%energy          (),orbitRecomputed%energy          ()) &
-         &            .and.agree(orbit%angularMomentum (),orbitRecomputed%angularMomentum ()) &
-         &            .and.agree(orbit%eccentricity    (),orbitRecomputed%eccentricity    ()) &
-         &            .and.agree(orbit%semiMajorAxis   (),orbitRecomputed%semiMajorAxis   ()) &
-         &            .and.agree(orbit%radiusPericenter(),orbitRecomputed%radiusPericenter()) &
-         &            .and.agree(orbit%radiusApocenter (),orbitRecomputed%radiusApocenter ())
+    derivedConsistent=     Values_Agree(orbit%energy          (),orbitRecomputed%energy          (),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%angularMomentum (),orbitRecomputed%angularMomentum (),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%eccentricity    (),orbitRecomputed%eccentricity    (),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%semiMajorAxis   (),orbitRecomputed%semiMajorAxis   (),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%radiusPericenter(),orbitRecomputed%radiusPericenter(),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%radiusApocenter (),orbitRecomputed%radiusApocenter (),relTol=toleranceDerived)
     return
   end function derivedConsistent
-
-  logical function agree(value1,value2)
-    !!{RST
-    Return true if the two values agree to within the tolerance for derived quantities.
-    !!}
-    implicit none
-    double precision, intent(in   ) :: value1, value2
-
-    agree=abs(value1-value2) <= toleranceDerived*max(abs(value1),abs(value2))
-    return
-  end function agree
 
   subroutine sampleOrbits(satellite_,host_,velocityTangentialMean_,errorVelocityTangential_,velocityTotalRootMeanSquared_,errorVelocityTotalRootMeanSquared_)
     !!{RST
