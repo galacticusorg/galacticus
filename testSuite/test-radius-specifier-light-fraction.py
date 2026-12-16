@@ -13,6 +13,9 @@ import numpy as np
 #   L(<r) = (L_d/M_d) M_d(<r) + (L_s/M_s) M_s(<r),
 # where the stellar masses of the disk and spheroid enclosed by that radius are also output by the massProfile extractor. This
 # must be half of the total light.
+#
+# Also check that specifiers with the wrong number of brace-enclosed arguments for their type (a stray luminosity on a mass
+# fraction, a light fraction with no luminosity, or too many arguments) are rejected with a message which says so.
 # Andrew Benson, Claude (12-December-2026)
 
 subprocess.run("mkdir -p outputs",shell=True)
@@ -79,4 +82,25 @@ if np.all(difference < 1.0e-3):
     print(f"SUCCESS: half-light radii enclose half of the light for all {np.count_nonzero(both)} disk+spheroid galaxies (maximum fractional difference {np.max(difference):.3e})")
 else:
     print(f"FAILED: half-light radii do not enclose half of the light for {np.count_nonzero(difference >= 1.0e-3)} of {np.count_nonzero(both)} disk+spheroid galaxies (maximum fractional difference {np.max(difference):.3e})")
+
+# Malformed specifiers, each with the message expected on rejecting it.
+malformed = [
+    ("stellarMassFraction{0.5}{"       +luminosity+"}:all:stellar:1.0"           , "`stellarMassFraction` takes one argument, `{<fraction>}`, but 2 were given"                ),
+    ("galacticMassFraction{0.5}{"      +luminosity+"}:all:stellar:1.0"           , "`galacticMassFraction` takes one argument, `{<fraction>}`, but 2 were given"               ),
+    ("satelliteBoundMassFraction{0.5}{"+luminosity+"}:all:stellar:1.0"           , "`satelliteBoundMassFraction` takes one argument, `{<fraction>}`, but 2 were given"         ),
+    ("galacticLightFraction{0.5}:all:stellar:1.0"                                , "`galacticLightFraction` takes two arguments, `{<fraction>}{<luminosity>}`, but 1 was given"),
+    ("galacticLightFraction{0.5}{"     +luminosity+"}{"+luminosity+"}:all:stellar:1.0", "`galacticLightFraction` takes two arguments, `{<fraction>}{<luminosity>}`, but 3 were given")
+]
+for i, (specifier, expected) in enumerate(malformed):
+    for extractor in parameters.iter("nodePropertyExtractor"):
+        if extractor.get("value") == "massProfile":
+            extractor.find("radiusSpecifiers").set("value",specifier)
+    parameters.find("outputFileName").set("value",f"testSuite/outputs/radiusSpecifierMalformed{i}.hdf5")
+    tree.write(f"outputs/radiusSpecifierMalformed{i}.xml")
+    status = subprocess.run(f"cd ..; ./Galacticus.exe testSuite/outputs/radiusSpecifierMalformed{i}.xml",stdout=subprocess.PIPE,stderr=subprocess.STDOUT,shell=True,text=True)
+    if status.returncode != 0 and "Failed to parse radius specifier" in status.stdout and expected in status.stdout:
+        print(f"SUCCESS: malformed specifier '{specifier}' rejected as expected")
+    else:
+        print(f"FAILED: malformed specifier '{specifier}' was not rejected with the expected message ('{expected}'); exit status {status.returncode}, output ends:")
+        print("\n".join(status.stdout.splitlines()[-20:]))
 sys.exit(0)
