@@ -105,7 +105,7 @@ This block specifies various options related to large scale structure growth. Th
        <intergalacticMediumState value="recFast"/>
      </intergalacticMediumState>
 
-Here we select a simple model of the evolution of the IGM. The thermal history of the IGM is needed to solve for the growth of large wavenumber modes where baryon pressure delays the growth of structure. This IGM model assumes instant reionization at :math:`z`\ =8, heating to a temperature of 15,000K, and cooling to 1,000K by the present day. Prior to reionization the IGM state is computed using the `RecFast <https://www.astro.ubc.ca/people/scott/recfast.html>`_ code.
+Here we select a simple model of the evolution of the IGM. The thermal history of the IGM is needed to solve for the growth of large wavenumber modes where baryon pressure delays the growth of structure. This IGM model assumes instant reionization at :math:`z`\ =8, heating to a temperature of 15,000K, and cooling to 1,000K by the present day. Prior to reionization the IGM state is computed using the `RecFast <https://web.archive.org/web/20260725015812/https://www.astro.ubc.ca/people/scott/recfast.html>`_ code.
 
 .. code-block:: xml
 
