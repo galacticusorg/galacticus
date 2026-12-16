@@ -3498,11 +3498,11 @@ contains
              ! Construct temporary nodes.
              satelliteNode                => treeNode()
              hostNode                     => treeNode()
-             call    nodeList(lastSeenNode     %isolatedNodeIndex)%node                  %copyNodeTo(satelliteNode,skipEvent=.true.)
+             call    nodeList(lastSeenNode     %isolatedNodeIndex)%node                 %copyNodeTo(satelliteNode,skipEvent=.true.)
              if (parentIsCloned) then
-                call nodeTarget                                          %firstChild%copyNodeTo(hostNode     ,skipEvent=.true.)
+                call                                               nodeTarget%firstChild%copyNodeTo(hostNode     ,skipEvent=.true.)
              else
-                call nodeList(primaryProgenitor%isolatedNodeIndex)%node                  %copyNodeTo(hostNode     ,skipEvent=.true.)
+                call nodeList(primaryProgenitor%isolatedNodeIndex)%node                 %copyNodeTo(hostNode     ,skipEvent=.true.)
              end if
              satelliteNode%parent         => hostNode
              hostNode     %firstSatellite => satelliteNode
