@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of calculations of chemical reaction rates for hydrogen using the fits from :cite:t:`abel_modeling_1997` and :cite:t:`tegmark_small_1997`.
   !!}
@@ -39,7 +41,7 @@
   !![
   <chemicalReactionRate name="chemicalReactionRateHydrogenNetwork" docformat="rst">
    <description>
-   A chemical reaction rate class that computes rates using the network of reactions and fitting functions from :cite:t:`abel_modeling_1997` and :cite:t:`tegmark_small_1997`. The parameter ``[fast]`` controls the approximations made. If set ``true`` then H\ :math:`^-` is assumed to be at equilibrium abundance, H\ :math:`_2^+` reactions are ignored and other slow reactions are ignored (see :cite:author:`abel_modeling_1997` :cite:year:`abel_modeling_1997`).
+   A chemical reaction rate class that computes rates using the network of reactions and fitting functions from :cite:t:`abel_modeling_1997` and :cite:t:`tegmark_small_1997`. The parameter ``[fast]`` controls the approximations made. If set ``true`` then H\ :math:`^-` and H\ :math:`_2^+` are assumed to be at their equilibrium abundances, so need not be tracked, and reactions which are negligible or slow are ignored (see :cite:author:`abel_modeling_1997` :cite:year:`abel_modeling_1997`). The reactions which form or destroy H\ :math:`^-` and H\ :math:`_2^+` change all other species as usual, so that charge and hydrogen nuclei are conserved exactly.
    </description>
   </chemicalReactionRate>
   !!]
@@ -53,8 +55,11 @@
      class           (atomicCrossSectionIonizationPhotoClass), pointer :: atomicCrossSectionIonizationPhoto_ => null()
      logical                                                           :: fast                                        , includeSelfShielding
      integer                                                           :: atomicHydrogenAnionIndex                    , atomicHydrogenCationIndex  , &
-          &                                                               atomicHydrogenIndex                         , electronIndex
-     double precision                                                  :: densityAtomicHydrogenAnion
+          &                                                               atomicHydrogenIndex                         , electronIndex              , &
+          &                                                               chemicalHydrogenIndex                       , chemicalHydrogenCationIndex
+     double precision                                                  :: densityAtomicHydrogenAnion                  , densityChemicalHydrogenCation         , &
+          &                                                               rateCoefficientHminus_Gamma_to_H_Electron   , rateCoefficientH2plus_Gamma_to_H_Hplus, &
+          &                                                               rateCoefficientH2plus_Gamma_to_2Hplus_Electron
    contains
      !![
      <methods docformat="rst">
@@ -127,6 +132,9 @@
   procedure(crossSectionFunctionTemplate   ), pointer   :: crossSection_H2_Gamma_to_H2plus_Electron_     => crossSection_H2_Gamma_to_H2plus_Electron
   procedure(crossSectionFunctionTemplate   ), pointer   :: crossSection_H2plus_Gamma_to_H_Hplus_         => crossSection_H2plus_Gamma_to_H_Hplus
   procedure(crossSectionFunctionTemplate   ), pointer   :: crossSection_Hminus_Gamma_to_H_Electron_      => crossSection_Hminus_Gamma_to_H_Electron
+
+  ! Rate coefficient (in units of cm³ s⁻¹) for the reaction H₂⁺ + H → H₂ + H⁺.
+  double precision                          , parameter :: hydrogenNetworkH2plus_H_to_H2_Hplus_RateCoefficient=6.4d-10
   
 contains
 
@@ -148,7 +156,7 @@ contains
       <name>fast</name>
       <defaultValue>.true.</defaultValue>
       <description>
-      Specifies whether or not to use simplifying assumptions to speed the hydrogen network calculation. If true, H\ :math:`^-` is assumed to be at equilibrium abundance, H\ :math:`_2^+` reactions are ignored and other slow reactions are ignored (see :cite:author:`abel_modeling_1997` :cite:year:`abel_modeling_1997`).
+      Specifies whether or not to use simplifying assumptions to speed the hydrogen network calculation. If true, H\ :math:`^-` and H\ :math:`_2^+` are assumed to be at their equilibrium abundances (and so need not be tracked), and reactions which are negligible or slow are ignored (see :cite:author:`abel_modeling_1997` :cite:year:`abel_modeling_1997`).
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -185,18 +193,22 @@ contains
     class  (atomicIonizationRateCollisionalClass  ), intent(in   ), target :: atomicIonizationRateCollisional_
     class  (atomicRecombinationRateRadiativeClass ), intent(in   ), target :: atomicRecombinationRateRadiative_
     class  (atomicCrossSectionIonizationPhotoClass), intent(in   ), target :: atomicCrossSectionIonizationPhoto_
+    integer                                                                :: status
     !![
     <constructorAssign variables="fast, includeSelfShielding, *atomicIonizationRateCollisional_, *atomicRecombinationRateRadiative_, *atomicCrossSectionIonizationPhoto_"/>
     !!]
 
     if (self%fast) then
-       ! Get indices needed for equilibrium calculation of H⁻.
-       self%atomicHydrogenIndex      =Chemicals_Index("AtomicHydrogen"      )
-       self%atomicHydrogenCationIndex=Chemicals_Index("AtomicHydrogenCation")
-       self%electronIndex            =Chemicals_Index("Electron"            )
+       ! Get indices needed for equilibrium calculations of H⁻ and H₂⁺. Molecular hydrogen is optional - without it, H₂⁺ can
+       ! only form by radiative association.
+       self%atomicHydrogenIndex        =Chemicals_Index("AtomicHydrogen"      )
+       self%atomicHydrogenCationIndex  =Chemicals_Index("AtomicHydrogenCation")
+       self%electronIndex              =Chemicals_Index("Electron"            )
+       self%chemicalHydrogenIndex      =Chemicals_Index("MolecularHydrogen"   ,status)
     else
-       ! Get actual hydrogen anion index.
-       self%atomicHydrogenAnionIndex=Chemicals_Index("AtomicHydrogenAnion"  )
+       ! Get actual hydrogen anion and molecular hydrogen cation indices.
+       self%atomicHydrogenAnionIndex   =Chemicals_Index("AtomicHydrogenAnion"    )
+       self%chemicalHydrogenCationIndex=Chemicals_Index("MolecularHydrogenCation",status)
     end if
     return
   end function hydrogenNetworkConstructorInternal
@@ -230,31 +242,93 @@ contains
     class           (radiationFieldClass                ), intent(inout)         :: radiation
     type            (chemicalAbundances                 ), intent(inout)         :: chemicalRates
     type            (treeNode                           ), intent(inout)         :: node
-    double precision                                                             :: creationTerm   , destructionTerm
+    double precision                                                             :: creationTerm   , destructionTerm, &
+         &                                                                          densityChemicalHydrogen
+    logical                                                                      :: chemicalHydrogenTracked
 
     ! Reset rates to zero initially.
     call chemicalRates%reset()
-    ! Determine the atomic hydrogen anion density to use.
+    ! Determine the atomic hydrogen anion and molecular hydrogen cation densities to use.
     if (self%fast) then
-       ! For the fast network, assume the hydrogen anion is always at equilibrium density. (Following eqn. 24 of Abel et
-       ! al. 1997.) No need to account for clumping factors here as all processes are proportional to density squared.
+       ! For the fast network, H⁻ and H₂⁺ are assumed to be always at their equilibrium densities (following the minimal model
+       ! of Abel et al. 1997, but see below for differences). Neither species is tracked: the reactions which form or destroy
+       ! them change all other species as usual, but make no change to H⁻ or H₂⁺. As each equilibrium balances, term by term,
+       ! the rates computed by those reactions, charge and hydrogen nuclei are then conserved exactly. Doing so requires that
+       ! every active reaction which changes the H⁻ or H₂⁺ density is included in its equilibrium, and that no other reaction
+       ! is. Reactions which produce H₂ are active only if H₂ is tracked, so are included only then. Abel et al.'s
+       ! minimal model instead removes the H⁻ and H₂ reactions from the evolution of H, H⁺, and e⁻ - which does not conserve
+       ! hydrogen nuclei - includes no photodetachment of H⁻, and uses H₂ + H⁺ → H₂⁺ + H only as a sink of H₂. Here the H⁻
+       ! equilibrium includes photodetachment, and the H₂⁺ formed is held in equilibrium too, so that the H₂⁺ + H → H₂ + H⁺
+       ! which returns most of it to H₂ below about 8000 K (Abel et al. 1997) is accounted for. Reactions H⁻ + H → 2H + e⁻,
+       ! H⁻ + H⁺ → H₂⁺ + e⁻, H₂⁺ + H⁻ → H₂ + H, and H₂ + γ → H₂⁺ + e⁻ are ignored, the first three being negligible (Abel et
+       ! al. 1997).
+       !
+       ! The photo-reaction rate coefficients needed are computed once here, and stored for use by those reactions.
+       chemicalHydrogenTracked=self%chemicalHydrogenIndex > 0
+       if (chemicalHydrogenTracked) then
+          densityChemicalHydrogen=chemicalDensity%abundance(self%chemicalHydrogenIndex)
+       else
+          densityChemicalHydrogen=0.0d0
+       end if
+       self%rateCoefficientHminus_Gamma_to_H_Electron     =hydrogenNetworkHminus_Gamma_to_H_Electron_RateCoefficient     (radiation,node)
+       self%rateCoefficientH2plus_Gamma_to_H_Hplus        =hydrogenNetworkH2plus_Gamma_to_H_Hplus_RateCoefficient        (radiation,node)
+       self%rateCoefficientH2plus_Gamma_to_2Hplus_Electron=hydrogenNetworkH2plus_Gamma_to_2Hplus_Electron_RateCoefficient(radiation,node)
+       ! Two-body reaction rates are multiplied by the clumping factor while photo-reaction rates are not, so the clumping factor
+       ! must be included in each equilibrium for it to balance those rates.
+       !
+       ! Equilibrium of H⁻: H + e⁻ → H⁻ + γ, balanced by H + H⁻ → H₂ + e⁻, H⁻ + H⁺ → 2H, H⁻ + e⁻ → H + 2e⁻, and H⁻ + γ → H + e⁻.
        creationTerm   =+hydrogenNetworkH_Electron_to_Hminus_Photon_RateCoefficient   (temperature)*chemicalDensity%abundance(self%atomicHydrogenIndex      ) &
-            &                                                                                     *chemicalDensity%abundance(self%electronIndex            )
-       destructionTerm=+hydrogenNetworkH_Hminus_to_H2_Electron_RateCoefficient       (temperature)*chemicalDensity%abundance(self%atomicHydrogenIndex      ) &
-            &          +hydrogenNetworkHminus_Hplus_to_2H_RateCoefficient            (temperature)*chemicalDensity%abundance(self%atomicHydrogenCationIndex) &
-            &          +hydrogenNetworkHminus_Electron_to_H_2Electron_RateCoefficient(temperature)*chemicalDensity%abundance(self%electronIndex            )
+            &                                                                                     *chemicalDensity%abundance(self%electronIndex            ) &
+            &                                                                                     *factorClumping
+       destructionTerm=+(                                                                                                                                         &
+            &            +hydrogenNetworkH_Hminus_to_H2_Electron_RateCoefficient       (temperature)*chemicalDensity%abundance(self%atomicHydrogenIndex      ) &
+            &            *merge(1.0d0,0.0d0,chemicalHydrogenTracked)                                                                                                  &
+            &            +hydrogenNetworkHminus_Hplus_to_2H_RateCoefficient            (temperature)*chemicalDensity%abundance(self%atomicHydrogenCationIndex) &
+            &            +hydrogenNetworkHminus_Electron_to_H_2Electron_RateCoefficient(temperature)*chemicalDensity%abundance(self%electronIndex            ) &
+            &           )                                                                                                                                         &
+            &          *factorClumping                                                                                                                            &
+            &          +self%rateCoefficientHminus_Gamma_to_H_Electron
        if (destructionTerm /= 0.0d0) then
           self%densityAtomicHydrogenAnion=creationTerm/destructionTerm
        else
           if (creationTerm > 0.0d0) call Error_Report('hydrogen anion equilibrium density is infinite'//{introspection:location})
           self%densityAtomicHydrogenAnion=0.0d0
        end if
-    else if (self%atomicHydrogenAnionIndex > 0) then
-       ! For the slow network, if we have the hydrogen anion then use its density directly.
-       self%densityAtomicHydrogenAnion=chemicalDensity%abundance(self%atomicHydrogenAnionIndex)
+       ! Equilibrium of H₂⁺: H + H⁺ → H₂⁺ + γ and H₂ + H⁺ → H₂⁺ + H, balanced by H₂⁺ + H → H₂ + H⁺, H₂⁺ + e⁻ → 2H,
+       ! H₂⁺ + γ → H + H⁺, and H₂⁺ + γ → 2H⁺ + e⁻.
+       creationTerm   =+(                                                                                                                       &
+            &            +hydrogenNetworkH_Hplus_to_H2plus_Photon_RateCoefficient(temperature)*chemicalDensity%abundance(self%atomicHydrogenIndex) &
+            &            +hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient    (temperature)*densityChemicalHydrogen                             &
+            &           )                                                                                                                       &
+            &          *chemicalDensity%abundance(self%atomicHydrogenCationIndex)                                                               &
+            &          *factorClumping
+       destructionTerm=+(                                                                                                                       &
+            &            +hydrogenNetworkH2plus_H_to_H2_Hplus_RateCoefficient                    *chemicalDensity%abundance(self%atomicHydrogenIndex) &
+            &            *merge(1.0d0,0.0d0,chemicalHydrogenTracked)                                                                                &
+            &            +hydrogenNetworkH2plus_Electron_to_2H_RateCoefficient   (temperature)*chemicalDensity%abundance(self%electronIndex      ) &
+            &           )                                                                                                                       &
+            &          *factorClumping                                                                                                          &
+            &          +self%rateCoefficientH2plus_Gamma_to_H_Hplus                                                                             &
+            &          +self%rateCoefficientH2plus_Gamma_to_2Hplus_Electron
+       if (destructionTerm /= 0.0d0) then
+          self%densityChemicalHydrogenCation=creationTerm/destructionTerm
+       else
+          if (creationTerm > 0.0d0) call Error_Report('molecular hydrogen cation equilibrium density is infinite'//{introspection:location})
+          self%densityChemicalHydrogenCation=0.0d0
+       end if
     else
-       ! Otherwise, we have no way to compute the hydrogen anion density, so set it to zero.
-       self%densityAtomicHydrogenAnion=0.0d0
+       ! For the slow network, use the densities of the hydrogen anion and molecular hydrogen cation directly if they are
+       ! tracked. Otherwise, there is no way to compute their densities, so set them to zero.
+       if (self%atomicHydrogenAnionIndex    > 0) then
+          self%densityAtomicHydrogenAnion   =chemicalDensity%abundance(self%atomicHydrogenAnionIndex   )
+       else
+          self%densityAtomicHydrogenAnion   =0.0d0
+       end if
+       if (self%chemicalHydrogenCationIndex > 0) then
+          self%densityChemicalHydrogenCation=chemicalDensity%abundance(self%chemicalHydrogenCationIndex)
+       else
+          self%densityChemicalHydrogenCation=0.0d0
+       end if
     end if
     ! Compute rates. References after each call refer to the rate coefficient in Tegmark et al. (1997) and the equation number in
     ! Abel et al. (1997) respectively.
@@ -413,20 +487,20 @@ contains
     integer                                              , save          :: atomicHydrogenAnionChemicalIndex        , atomicHydrogenChemicalIndex        , &
          &                                                                  electronChemicalIndex
     double precision                                                     :: rate                                    , rateCoefficient
+    integer                                                              :: status
     !$GLC attributes unused :: radiation
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateH_Electron_to_Hminus_Photon_Init)
        if (.not.reactionInitialized) then
           ! Find the chemicals in this reaction.
           atomicHydrogenChemicalIndex     =Chemicals_Index("AtomicHydrogen"     )
-          atomicHydrogenAnionChemicalIndex=Chemicals_Index("AtomicHydrogenAnion")
+          atomicHydrogenAnionChemicalIndex=Chemicals_Index("AtomicHydrogenAnion",status)
           electronChemicalIndex           =Chemicals_Index("Electron"           )
-          ! This reaction is active if all species were found.
-          reactionActive=atomicHydrogenChemicalIndex > 0 .and. atomicHydrogenAnionChemicalIndex > 0 .and. electronChemicalIndex > 0
+          ! This reaction is active if all species were found. For the fast network the hydrogen anion is held at its
+          ! equilibrium density, and need not be tracked.
+          reactionActive=atomicHydrogenChemicalIndex > 0 .and. (atomicHydrogenAnionChemicalIndex > 0 .or. self%fast) .and. electronChemicalIndex > 0
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -440,9 +514,10 @@ contains
        ! Compute the rate.
        rate=rateCoefficient*chemicalDensity%abundance(electronChemicalIndex)*chemicalDensity%abundance(atomicHydrogenChemicalIndex)*factorClumping
        ! Record rate.
-       call   chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
-            & chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
-            & +rate                     )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
+            &       chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
+            &      +rate                     )
        call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
             & chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
             & -rate                     )
@@ -586,8 +661,6 @@ contains
     Computes the rate (in units of cm\ :math:`^{-3}` s\ :math:`^{-1}`) for the reaction :math:`\hbox{H} + \hbox{H}^+ \rightarrow \hbox{H}_2^+ + \gamma`.
     !!}
     use :: Chemical_Abundances_Structure, only : Chemicals_Index
-    use :: Numerical_Constants_Physical , only : boltzmannsConstant
-    use :: Numerical_Constants_Units    , only : electronVolt
     use :: Radiation_Fields             , only : radiationFieldClass
     implicit none
     class           (chemicalReactionRateHydrogenNetwork), intent(inout) :: self
@@ -600,12 +673,10 @@ contains
     !$omp threadprivate(reactionInitializedThread)
     integer                                              , save          :: atomicHydrogenCationChemicalIndex          , atomicHydrogenChemicalIndex        , &
          &                                                                  chemicalHydrogenCationChemicalIndex
-    double precision                                                     :: rate                                       , rateCoefficient                    , &
-         &                                                                  temperatureElectronVolts
+    double precision                                                     :: rate                                       , rateCoefficient
+    integer                                                              :: status
     !$GLC attributes unused :: radiation
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateH_Hplus_to_H2plus_Photon_Init)
@@ -613,9 +684,10 @@ contains
           ! Find the chemicals in this reaction.
           atomicHydrogenChemicalIndex        =Chemicals_Index("AtomicHydrogen"         )
           atomicHydrogenCationChemicalIndex  =Chemicals_Index("AtomicHydrogenCation"   )
-          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation")
-          ! This reaction is active if all species were found.
-          reactionActive=atomicHydrogenChemicalIndex > 0 .and. atomicHydrogenCationChemicalIndex > 0 .and. chemicalHydrogenCationChemicalIndex > 0
+          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation",status)
+          ! This reaction is active if all species were found. For the fast network the molecular hydrogen cation is held at
+          ! its equilibrium density, and need not be tracked.
+          reactionActive=atomicHydrogenChemicalIndex > 0 .and. atomicHydrogenCationChemicalIndex > 0 .and. (chemicalHydrogenCationChemicalIndex > 0 .or. self%fast)
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -624,14 +696,8 @@ contains
     end if
     ! Do calculation if this reaction is active.
     if (reactionActive) then
-       ! Compute the temperature in electron volts.
-       temperatureElectronVolts=boltzmannsConstant*temperature/electronVolt
        ! Compute the rate coefficient.
-       if (temperatureElectronVolts < 0.577d0) then
-          rateCoefficient=3.833d-16*(temperatureElectronVolts**1.8d0)
-       else
-          rateCoefficient=5.810d-16*((0.20651d0*temperatureElectronVolts)**(-0.2891d0*log(0.20651d0*temperatureElectronVolts)))
-       end if
+       rateCoefficient=hydrogenNetworkH_Hplus_to_H2plus_Photon_RateCoefficient(temperature)
        ! Compute the rate.
        rate=rateCoefficient*chemicalDensity%abundance(atomicHydrogenChemicalIndex)*chemicalDensity%abundance(atomicHydrogenCationChemicalIndex)*factorClumping
        ! Record rate.
@@ -641,12 +707,34 @@ contains
        call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
             & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
             & -rate                     )
-       call   chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
-            & chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            & +rate                     )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
+            &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
+            &      +rate                     )
     end if
     return
   end subroutine hydrogenNetworkRateH_Hplus_to_H2plus_Photon
+
+  double precision function hydrogenNetworkH_Hplus_to_H2plus_Photon_RateCoefficient(temperature)
+    !!{RST
+    Computes the rate coefficient (in units of cm\ :math:`^3` s\ :math:`^{-1}`) for the reaction :math:`\hbox{H} + \hbox{H}^+ \rightarrow \hbox{H}_2^+ + \gamma`.
+    !!}
+    use :: Numerical_Constants_Physical, only : boltzmannsConstant
+    use :: Numerical_Constants_Units   , only : electronVolt
+    implicit none
+    double precision, intent(in   ) :: temperature
+    double precision                :: temperatureElectronVolts
+
+    ! Compute the temperature in electron volts.
+    temperatureElectronVolts=boltzmannsConstant*temperature/electronVolt
+    ! Compute the rate coefficient.
+    if (temperatureElectronVolts < 0.577d0) then
+       hydrogenNetworkH_Hplus_to_H2plus_Photon_RateCoefficient=3.833d-16*(temperatureElectronVolts**1.8d0)
+    else
+       hydrogenNetworkH_Hplus_to_H2plus_Photon_RateCoefficient=5.810d-16*((0.20651d0*temperatureElectronVolts)**(-0.2891d0*log(0.20651d0*temperatureElectronVolts)))
+    end if
+    return
+  end function hydrogenNetworkH_Hplus_to_H2plus_Photon_RateCoefficient
 
   subroutine hydrogenNetworkRateH2plus_H_to_H2_Hplus(self,temperature,radiation,chemicalDensity,factorClumping,chemicalRates)
     !!{RST
@@ -665,12 +753,10 @@ contains
     !$omp threadprivate(reactionInitializedThread)
     integer                                              , save          :: atomicHydrogenCationChemicalIndex          , atomicHydrogenChemicalIndex          , &
          &                                                                  chemicalHydrogenCationChemicalIndex        , chemicalHydrogenChemicalIndex
-    double precision                                     , parameter     :: rateCoefficient                    =6.4d-10
     double precision                                                     :: rate
+    integer                                                              :: status
     !$GLC attributes unused :: radiation, temperature
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateH2plus_H_to_H2_Hplus_Init)
@@ -679,10 +765,11 @@ contains
           atomicHydrogenChemicalIndex        =Chemicals_Index("AtomicHydrogen"         )
           atomicHydrogenCationChemicalIndex  =Chemicals_Index("AtomicHydrogenCation"   )
           chemicalHydrogenChemicalIndex      =Chemicals_Index("MolecularHydrogen"      )
-          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation")
-          ! This reaction is active if both species were found.
-          reactionActive=atomicHydrogenChemicalIndex   > 0 .and. atomicHydrogenCationChemicalIndex   > 0 .and. &
-               &         chemicalHydrogenChemicalIndex > 0 .and. chemicalHydrogenCationChemicalIndex > 0
+          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation",status)
+          ! This reaction is active if all species were found. For the fast network the molecular hydrogen cation is held at
+          ! its equilibrium density, and need not be tracked.
+          reactionActive=atomicHydrogenChemicalIndex   > 0 .and.  atomicHydrogenCationChemicalIndex   > 0                .and. &
+               &         chemicalHydrogenChemicalIndex > 0 .and. (chemicalHydrogenCationChemicalIndex > 0 .or. self%fast)
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -692,11 +779,12 @@ contains
     ! Do calculation if this reaction is active.
     if (reactionActive) then
        ! Compute the rate.
-       rate=rateCoefficient*chemicalDensity%abundance(chemicalHydrogenCationChemicalIndex)*chemicalDensity%abundance(atomicHydrogenChemicalIndex)*factorClumping
+       rate=hydrogenNetworkH2plus_H_to_H2_Hplus_RateCoefficient*self%densityChemicalHydrogenCation*chemicalDensity%abundance(atomicHydrogenChemicalIndex)*factorClumping
        ! Record rate.
-       call   chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
-            & chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            & -rate                     )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
+            &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
+            &      -rate                     )
        call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
             & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
             & -rate                     )
@@ -715,8 +803,6 @@ contains
     Computes the rate (in units of cm\ :math:`^{-3}` s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}_2 + \hbox{H}^+ \rightarrow \hbox{H}_2^+ + \hbox{H}`.
     !!}
     use :: Chemical_Abundances_Structure, only : Chemicals_Index
-    use :: Numerical_Constants_Physical , only : boltzmannsConstant
-    use :: Numerical_Constants_Units    , only : electronVolt
     use :: Radiation_Fields             , only : radiationFieldClass
     implicit none
     class           (chemicalReactionRateHydrogenNetwork), intent(inout) :: self
@@ -729,12 +815,10 @@ contains
     !$omp threadprivate(reactionInitializedThread)
     integer                                              , save          :: atomicHydrogenCationChemicalIndex          , atomicHydrogenChemicalIndex          , &
          &                                                                  chemicalHydrogenCationChemicalIndex        , chemicalHydrogenChemicalIndex
-    double precision                                                     :: logNaturalTemperatureElectronVolts         , rate                                 , &
-         &                                                                  rateCoefficient                            , temperatureElectronVolts
-    !$GLC attributes unused :: self, radiation
+    double precision                                                     :: rate                                       , rateCoefficient
+    integer                                                              :: status
+    !$GLC attributes unused :: radiation
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateH2_Hplus_to_H2plus_H_Init)
@@ -743,10 +827,11 @@ contains
           atomicHydrogenChemicalIndex        =Chemicals_Index("AtomicHydrogen"         )
           atomicHydrogenCationChemicalIndex  =Chemicals_Index("AtomicHydrogenCation"   )
           chemicalHydrogenChemicalIndex      =Chemicals_Index("MolecularHydrogen"      )
-          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation")
-          ! This reaction is active if all species were found.
-          reactionActive=atomicHydrogenChemicalIndex   > 0 .and. atomicHydrogenCationChemicalIndex   > 0 .and. &
-               &         chemicalHydrogenChemicalIndex > 0 .and. chemicalHydrogenCationChemicalIndex > 0
+          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation",status)
+          ! This reaction is active if all species were found. For the fast network the molecular hydrogen cation is held at
+          ! its equilibrium density, and need not be tracked.
+          reactionActive=atomicHydrogenChemicalIndex   > 0 .and.  atomicHydrogenCationChemicalIndex   > 0                .and. &
+               &         chemicalHydrogenChemicalIndex > 0 .and. (chemicalHydrogenCationChemicalIndex > 0 .or. self%fast)
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -755,25 +840,8 @@ contains
     end if
     ! Do calculation if this reaction is active.
     if (reactionActive) then
-       ! Compute the temperature in electron volts.
-       temperatureElectronVolts=boltzmannsConstant*temperature/electronVolt
-       logNaturalTemperatureElectronVolts=log(temperatureElectronVolts)
        ! Compute rate coefficient.
-       if (temperature < 1000.0d0) then
-          rateCoefficient=0.0d0
-       else
-          rateCoefficient=exp(                                           &
-               & -24.24914687d0                                          &
-               & +3.400824440d0 * logNaturalTemperatureElectronVolts     &
-               & -3.898003960d0 *(logNaturalTemperatureElectronVolts**2) &
-               & +2.045558782d0 *(logNaturalTemperatureElectronVolts**3) &
-               & -0.541618285d0 *(logNaturalTemperatureElectronVolts**4) &
-               & +8.410775030d-2*(logNaturalTemperatureElectronVolts**5) &
-               & -7.879026150d-3*(logNaturalTemperatureElectronVolts**6) &
-               & +4.138398420d-4*(logNaturalTemperatureElectronVolts**7) &
-               & -9.363458880d-6*(logNaturalTemperatureElectronVolts**8) &
-               &                     )
-       end if
+       rateCoefficient=hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient(temperature)
        ! Compute rate.
        rate=rateCoefficient*chemicalDensity%abundance(chemicalHydrogenChemicalIndex)*chemicalDensity%abundance(atomicHydrogenCationChemicalIndex)*factorClumping
        ! Record rate.
@@ -783,15 +851,46 @@ contains
        call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
             & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
             & -rate                     )
-       call   chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
-            & chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            & +rate                     )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
+            &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
+            &      +rate                     )
        call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
             & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
             & +rate                     )
     end if
     return
   end subroutine hydrogenNetworkRateH2_Hplus_to_H2plus_H
+
+  double precision function hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient(temperature)
+    !!{RST
+    Computes the rate coefficient (in units of cm\ :math:`^3` s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}_2 + \hbox{H}^+ \rightarrow \hbox{H}_2^+ + \hbox{H}`.
+    !!}
+    use :: Numerical_Constants_Physical, only : boltzmannsConstant
+    use :: Numerical_Constants_Units   , only : electronVolt
+    implicit none
+    double precision, intent(in   ) :: temperature
+    double precision                :: logNaturalTemperatureElectronVolts
+
+    if (temperature < 1000.0d0) then
+       hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient=0.0d0
+    else
+       ! Compute the logarithm of the temperature in electron volts.
+       logNaturalTemperatureElectronVolts=log(boltzmannsConstant*temperature/electronVolt)
+       hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient=exp(          &
+            & -24.24914687d0                                          &
+            & +3.400824440d0 * logNaturalTemperatureElectronVolts     &
+            & -3.898003960d0 *(logNaturalTemperatureElectronVolts**2) &
+            & +2.045558782d0 *(logNaturalTemperatureElectronVolts**3) &
+            & -0.541618285d0 *(logNaturalTemperatureElectronVolts**4) &
+            & +8.410775030d-2*(logNaturalTemperatureElectronVolts**5) &
+            & -7.879026150d-3*(logNaturalTemperatureElectronVolts**6) &
+            & +4.138398420d-4*(logNaturalTemperatureElectronVolts**7) &
+            & -9.363458880d-6*(logNaturalTemperatureElectronVolts**8) &
+            &                                                    )
+    end if
+    return
+  end function hydrogenNetworkH2_Hplus_to_H2plus_H_RateCoefficient
 
   subroutine hydrogenNetworkRateH2_Electron_to_2H_Electron(self,temperature,radiation,chemicalDensity,factorClumping,chemicalRates)
     !!{RST
@@ -932,20 +1031,20 @@ contains
     integer                                              , save          :: atomicHydrogenAnionChemicalIndex        , atomicHydrogenChemicalIndex        , &
          &                                                                  electronChemicalIndex
     double precision                                                     :: rate                                    , rateCoefficient
+    integer                                                              :: status
     !$GLC attributes unused :: radiation
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateHminus_Electron_to_H_2Electron_Init)
        if (.not.reactionInitialized) then
           ! Find the chemicals in this reaction.
           atomicHydrogenChemicalIndex     =Chemicals_Index("AtomicHydrogen"     )
-          atomicHydrogenAnionChemicalIndex=Chemicals_Index("AtomicHydrogenAnion")
+          atomicHydrogenAnionChemicalIndex=Chemicals_Index("AtomicHydrogenAnion",status)
           electronChemicalIndex           =Chemicals_Index("Electron"           )
-          ! This reaction is active if all species were found.
-          reactionActive=atomicHydrogenChemicalIndex > 0 .and. atomicHydrogenAnionChemicalIndex > 0 .and. electronChemicalIndex > 0
+          ! This reaction is active if all species were found. For the fast network the hydrogen anion is held at its
+          ! equilibrium density, and need not be tracked.
+          reactionActive=atomicHydrogenChemicalIndex > 0 .and. (atomicHydrogenAnionChemicalIndex > 0 .or. self%fast) .and. electronChemicalIndex > 0
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -957,11 +1056,12 @@ contains
        ! Get rate coefficient.
        rateCoefficient=hydrogenNetworkHminus_Electron_to_H_2Electron_RateCoefficient(temperature)
        ! Compute rate.
-       rate=rateCoefficient*chemicalDensity%abundance(atomicHydrogenAnionChemicalIndex)*chemicalDensity%abundance(electronChemicalIndex)*factorClumping
+       rate=rateCoefficient*self%densityAtomicHydrogenAnion*chemicalDensity%abundance(electronChemicalIndex)*factorClumping
        ! Record rate.
-       call   chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
-            & chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
-            & -rate                     )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex, &
+            &       chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex) &
+            &      -rate                     )
        call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex     , &
             & chemicalRates%abundance   (atomicHydrogenChemicalIndex     ) &
             & +rate                     )
@@ -1098,20 +1198,20 @@ contains
     integer                                              , save          :: atomicHydrogenAnionChemicalIndex        , atomicHydrogenCationChemicalIndex        , &
          &                                                                  atomicHydrogenChemicalIndex
     double precision                                                     :: rate                                    , rateCoefficient
+    integer                                                              :: status
     !$GLC attributes unused :: radiation
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateHminus_Hplus_to_2H_Init)
        if (.not.reactionInitialized) then
           ! Find the chemicals in this reaction.
           atomicHydrogenCationChemicalIndex=Chemicals_Index("AtomicHydrogenCation")
-          atomicHydrogenAnionChemicalIndex =Chemicals_Index("AtomicHydrogenAnion" )
+          atomicHydrogenAnionChemicalIndex =Chemicals_Index("AtomicHydrogenAnion" ,status)
           atomicHydrogenChemicalIndex      =Chemicals_Index("AtomicHydrogen"      )
-          ! This reaction is active if all species were found.
-          reactionActive=atomicHydrogenChemicalIndex > 0 .and. atomicHydrogenAnionChemicalIndex > 0 .and. atomicHydrogenCationChemicalIndex > 0
+          ! This reaction is active if all species were found. For the fast network the hydrogen anion is held at its
+          ! equilibrium density, and need not be tracked.
+          reactionActive=atomicHydrogenChemicalIndex > 0 .and. (atomicHydrogenAnionChemicalIndex > 0 .or. self%fast) .and. atomicHydrogenCationChemicalIndex > 0
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -1123,11 +1223,12 @@ contains
        ! Get the rate coefficient.
        rateCoefficient=hydrogenNetworkHminus_Hplus_to_2H_RateCoefficient(temperature)
        ! Compute rate.
-       rate=rateCoefficient*chemicalDensity%abundance(atomicHydrogenCationChemicalIndex)*chemicalDensity%abundance(atomicHydrogenAnionChemicalIndex)*factorClumping
+       rate=rateCoefficient*chemicalDensity%abundance(atomicHydrogenCationChemicalIndex)*self%densityAtomicHydrogenAnion*factorClumping
        ! Record rate.
-       call   chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex , &
-            & chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex ) &
-            & -rate                     )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(atomicHydrogenAnionChemicalIndex , &
+            &       chemicalRates%abundance   (atomicHydrogenAnionChemicalIndex ) &
+            &      -rate                     )
        call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex, &
             & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex) &
             & -rate                     )
@@ -1246,21 +1347,21 @@ contains
     !$omp threadprivate(reactionInitializedThread)
     integer                                              , save          :: atomicHydrogenChemicalIndex        , chemicalHydrogenCationChemicalIndex        , &
          &                                                                  electronChemicalIndex
-    double precision                                                     :: rate                               , rateCoefficient
+    double precision                                                     :: rate
+    integer                                                              :: status
     !$GLC attributes unused :: radiation
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateH2plus_Electron_to_2H_Init)
        if (.not.reactionInitialized) then
           ! Find the chemicals in this reaction.
           atomicHydrogenChemicalIndex        =Chemicals_Index("AtomicHydrogen"         )
-          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation")
+          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation",status)
           electronChemicalIndex              =Chemicals_Index("Electron"               )
-          ! This reaction is active if all species were found.
-          reactionActive=atomicHydrogenChemicalIndex > 0 .and. chemicalHydrogenCationChemicalIndex > 0 .and. electronChemicalIndex > 0
+          ! This reaction is active if all species were found. For the fast network the molecular hydrogen cation is held at
+          ! its equilibrium density, and need not be tracked.
+          reactionActive=atomicHydrogenChemicalIndex > 0 .and. (chemicalHydrogenCationChemicalIndex > 0 .or. self%fast) .and. electronChemicalIndex > 0
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -1269,17 +1370,13 @@ contains
     end if
     ! Do calculation if this reaction is active.
     if (reactionActive) then
-       if (temperature < 617.0d0) then
-          rateCoefficient=1.0d-8
-       else
-          rateCoefficient=1.32d-6/(temperature**0.76d0)
-       end if
        ! Compute rate.
-       rate=rateCoefficient*chemicalDensity%abundance(chemicalHydrogenCationChemicalIndex)*chemicalDensity%abundance(electronChemicalIndex)*factorClumping
+       rate=hydrogenNetworkH2plus_Electron_to_2H_RateCoefficient(temperature)*self%densityChemicalHydrogenCation*chemicalDensity%abundance(electronChemicalIndex)*factorClumping
        ! Record rate.
-       call   chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
-            & chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            & -rate                     )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
+            &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
+            &      -rate                     )
        call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
             & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
             & +rate*2.0d0               )
@@ -1289,6 +1386,21 @@ contains
     end if
     return
   end subroutine hydrogenNetworkRateH2plus_Electron_to_2H
+
+  double precision function hydrogenNetworkH2plus_Electron_to_2H_RateCoefficient(temperature)
+    !!{RST
+    Computes the rate coefficient (in units of cm\ :math:`^3` s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}_2^+ + \hbox{e}^- \rightarrow 2\hbox{H}`.
+    !!}
+    implicit none
+    double precision, intent(in   ) :: temperature
+
+    if (temperature < 617.0d0) then
+       hydrogenNetworkH2plus_Electron_to_2H_RateCoefficient=1.0d-8
+    else
+       hydrogenNetworkH2plus_Electron_to_2H_RateCoefficient=1.32d-6/(temperature**0.76d0)
+    end if
+    return
+  end function hydrogenNetworkH2plus_Electron_to_2H_RateCoefficient
 
   subroutine hydrogenNetworkRateH2plus_Hminus_to_H2_H(self,temperature,radiation,chemicalDensity,factorClumping,chemicalRates)
     !!{RST
@@ -1361,9 +1473,7 @@ contains
     Computes the rate (in units of cm\ :math:`^{-3}` s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}^- + \gamma \rightarrow \hbox{H} + \hbox{e}^-`.
     !!}
     use :: Chemical_Abundances_Structure, only : Chemicals_Index
-    use :: Numerical_Constants_Physical , only : plancksConstant    , speedLight
-    use :: Numerical_Constants_Units    , only : metersToAngstroms  , electronVolt
-    use :: Radiation_Fields             , only : radiationFieldClass, radiationFieldCosmicMicrowaveBackground
+    use :: Radiation_Fields             , only : radiationFieldClass
     implicit none
     class           (chemicalReactionRateHydrogenNetwork), intent(inout) :: self
     double precision                                     , intent(in   ) :: temperature
@@ -1371,10 +1481,6 @@ contains
     type            (chemicalAbundances                 ), intent(in   ) :: chemicalDensity
     type            (chemicalAbundances                 ), intent(inout) :: chemicalRates
     type            (treeNode                           ), intent(inout) :: node
-    ! Energy range for the cross-section.
-    double precision                                     , parameter     :: crossSectionEnergyLow           =0.755d0
-    ! Wavelength range for the cross-section.
-    double precision                                     , parameter     :: crossSectionWavelengthHigh      =plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyLow
     logical                                              , save          :: reactionActive                  =.false.                                                                        , reactionInitialized        =.false.
     logical                                              , save          :: reactionInitializedThread       =.false.
     !$omp threadprivate(reactionInitializedThread)
@@ -1382,7 +1488,7 @@ contains
          &                                                                  electronChemicalIndex
     double precision                                                     :: rate                                                                                                            , rateCoefficient
     integer                                                              :: status
-    !$GLC attributes unused :: self, temperature
+    !$GLC attributes unused :: temperature, chemicalDensity
 
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
@@ -1402,13 +1508,12 @@ contains
     end if
     ! Do calculation if this reaction is active.
     if (reactionActive) then
-       ! Compute rate coefficient.
-       select type (radiation)
-       class is (radiationFieldCosmicMicrowaveBackground)
-          rateCoefficient=0.144d0*(radiation%temperature()**2.13d0)*exp(-8650.0d0/radiation%temperature())
-       class default
-          rateCoefficient=radiation%integrateOverCrossSection([0.0d0,crossSectionWavelengthHigh],crossSection_Hminus_Gamma_to_H_Electron_,node)
-       end select
+       ! Get the rate coefficient - for the fast network this was already computed for the equilibrium density.
+       if (self%fast) then
+          rateCoefficient=self%rateCoefficientHminus_Gamma_to_H_Electron
+       else
+          rateCoefficient=hydrogenNetworkHminus_Gamma_to_H_Electron_RateCoefficient(radiation,node)
+       end if
        ! Compute rate.
        rate=rateCoefficient*self%densityAtomicHydrogenAnion
        ! Record rate.
@@ -1424,6 +1529,30 @@ contains
     end if
     return
   end subroutine hydrogenNetworkRateHminus_Gamma_to_H_Electron
+
+  double precision function hydrogenNetworkHminus_Gamma_to_H_Electron_RateCoefficient(radiation,node)
+    !!{RST
+    Computes the rate coefficient (in units of s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}^- + \gamma \rightarrow \hbox{H} + \hbox{e}^-`.
+    !!}
+    use :: Numerical_Constants_Physical, only : plancksConstant    , speedLight
+    use :: Numerical_Constants_Units   , only : metersToAngstroms  , electronVolt
+    use :: Radiation_Fields            , only : radiationFieldClass, radiationFieldCosmicMicrowaveBackground
+    implicit none
+    class           (radiationFieldClass), intent(inout) :: radiation
+    type            (treeNode           ), intent(inout) :: node
+    ! Energy range for the cross-section.
+    double precision                     , parameter     :: crossSectionEnergyLow     =0.755d0
+    ! Wavelength range for the cross-section.
+    double precision                     , parameter     :: crossSectionWavelengthHigh=plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyLow
+
+    select type (radiation)
+    class is (radiationFieldCosmicMicrowaveBackground)
+       hydrogenNetworkHminus_Gamma_to_H_Electron_RateCoefficient=0.144d0*(radiation%temperature()**2.13d0)*exp(-8650.0d0/radiation%temperature())
+    class default
+       hydrogenNetworkHminus_Gamma_to_H_Electron_RateCoefficient=radiation%integrateOverCrossSection([0.0d0,crossSectionWavelengthHigh],crossSection_Hminus_Gamma_to_H_Electron_,node)
+    end select
+    return
+  end function hydrogenNetworkHminus_Gamma_to_H_Electron_RateCoefficient
 
   double precision function crossSection_Hminus_Gamma_to_H_Electron(wavelength)
     !!{RST
@@ -1477,9 +1606,7 @@ contains
     Computes the rate (in units of cm\ :math:`^{-3}` s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}_2^+ + \gamma \rightarrow \hbox{H} + \hbox{H}^+`.
     !!}
     use :: Chemical_Abundances_Structure, only : Chemicals_Index
-    use :: Numerical_Constants_Physical , only : plancksConstant    , speedLight
-    use :: Numerical_Constants_Units    , only : metersToAngstroms  , electronVolt
-    use :: Radiation_Fields             , only : radiationFieldClass, radiationFieldCosmicMicrowaveBackground
+    use :: Radiation_Fields             , only : radiationFieldClass
     implicit none
     class           (chemicalReactionRateHydrogenNetwork), intent(inout) :: self
     double precision                                     , intent(in   ) :: temperature
@@ -1487,32 +1614,26 @@ contains
     type            (chemicalAbundances                 ), intent(in   ) :: chemicalDensity
     type            (chemicalAbundances                 ), intent(inout) :: chemicalRates
     type            (treeNode                           ), intent(inout) :: node
-    ! Energy range for the cross-section.
-    double precision                                     , parameter     :: crossSectionEnergyLow              =2.65d0
-    double precision                                     , parameter     :: crossSectionEnergyHigh             =21.00d0
-    ! Wavelength range for the cross-section.
-    double precision                                     , parameter     :: crossSectionWavelengthLow          =plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyHigh
-    double precision                                     , parameter     :: crossSectionWavelengthHigh         =plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyLow
     logical                                              , save          :: reactionActive                     =.false.                                                                         , reactionInitialized        =.false.
     logical                                              , save          :: reactionInitializedThread          =.false.
     !$omp threadprivate(reactionInitializedThread)
     integer                                              , save          :: atomicHydrogenCationChemicalIndex                                                                                   , atomicHydrogenChemicalIndex        , &
          &                                                                  chemicalHydrogenCationChemicalIndex
     double precision                                                     :: rate                                                                                                                , rateCoefficient
-    !$GLC attributes unused :: self, temperature
+    integer                                                              :: status
+    !$GLC attributes unused :: temperature, chemicalDensity
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateH2plus_Gamma_to_H_Hplus_Init)
        if (.not.reactionInitialized) then
           ! Find the chemicals in this reaction.
-          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation")
+          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation",status)
           atomicHydrogenChemicalIndex        =Chemicals_Index("AtomicHydrogen"         )
           atomicHydrogenCationChemicalIndex  =Chemicals_Index("AtomicHydrogenCation"   )
-          ! This reaction is active if all species were found.
-          reactionActive=chemicalHydrogenCationChemicalIndex > 0 .and. atomicHydrogenChemicalIndex > 0 .and. atomicHydrogenCationChemicalIndex > 0
+          ! This reaction is active if all species were found. For the fast network the molecular hydrogen cation is held at
+          ! its equilibrium density, and need not be tracked.
+          reactionActive=(chemicalHydrogenCationChemicalIndex > 0 .or. self%fast) .and. atomicHydrogenChemicalIndex > 0 .and. atomicHydrogenCationChemicalIndex > 0
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
        end if
@@ -1521,19 +1642,19 @@ contains
     end if
     ! Do calculation if this reaction is active.
     if (reactionActive) then
-       ! Compute rate coefficient.
-       select type (radiation)
-       class is (radiationFieldCosmicMicrowaveBackground)
-          rateCoefficient=6.36d5*exp(-71600.0d0/radiation%temperature())
-       class default
-          rateCoefficient=radiation%integrateOverCrossSection([crossSectionWavelengthLow,crossSectionWavelengthHigh],crossSection_H2plus_Gamma_to_H_Hplus_,node)
-       end select
+       ! Get the rate coefficient - for the fast network this was already computed for the equilibrium density.
+       if (self%fast) then
+          rateCoefficient=self%rateCoefficientH2plus_Gamma_to_H_Hplus
+       else
+          rateCoefficient=hydrogenNetworkH2plus_Gamma_to_H_Hplus_RateCoefficient(radiation,node)
+       end if
        ! Compute rate.
-       rate=rateCoefficient*chemicalDensity%abundance(chemicalHydrogenCationChemicalIndex)
+       rate=rateCoefficient*self%densityChemicalHydrogenCation
        ! Record rate.
-       call   chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
-            & chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            & -rate                     )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
+            &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
+            &      -rate                     )
        call   chemicalRates%abundanceSet(atomicHydrogenChemicalIndex        , &
             & chemicalRates%abundance   (atomicHydrogenChemicalIndex        ) &
             & +rate                     )
@@ -1543,6 +1664,32 @@ contains
     end if
     return
   end subroutine hydrogenNetworkRateH2plus_Gamma_to_H_Hplus
+
+  double precision function hydrogenNetworkH2plus_Gamma_to_H_Hplus_RateCoefficient(radiation,node)
+    !!{RST
+    Computes the rate coefficient (in units of s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}_2^+ + \gamma \rightarrow \hbox{H} + \hbox{H}^+`.
+    !!}
+    use :: Numerical_Constants_Physical, only : plancksConstant    , speedLight
+    use :: Numerical_Constants_Units   , only : metersToAngstroms  , electronVolt
+    use :: Radiation_Fields            , only : radiationFieldClass, radiationFieldCosmicMicrowaveBackground
+    implicit none
+    class           (radiationFieldClass), intent(inout) :: radiation
+    type            (treeNode           ), intent(inout) :: node
+    ! Energy range for the cross-section.
+    double precision                     , parameter     :: crossSectionEnergyLow     = 2.65d0
+    double precision                     , parameter     :: crossSectionEnergyHigh    =21.00d0
+    ! Wavelength range for the cross-section.
+    double precision                     , parameter     :: crossSectionWavelengthLow =plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyHigh
+    double precision                     , parameter     :: crossSectionWavelengthHigh=plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyLow
+
+    select type (radiation)
+    class is (radiationFieldCosmicMicrowaveBackground)
+       hydrogenNetworkH2plus_Gamma_to_H_Hplus_RateCoefficient=6.36d5*exp(-71600.0d0/radiation%temperature())
+    class default
+       hydrogenNetworkH2plus_Gamma_to_H_Hplus_RateCoefficient=radiation%integrateOverCrossSection([crossSectionWavelengthLow,crossSectionWavelengthHigh],crossSection_H2plus_Gamma_to_H_Hplus_,node)
+    end select
+    return
+  end function hydrogenNetworkH2plus_Gamma_to_H_Hplus_RateCoefficient
 
   double precision function crossSection_H2plus_Gamma_to_H_Hplus(wavelength)
     !!{RST
@@ -1807,8 +1954,6 @@ contains
     Computes the rate (in units of cm\ :math:`^{-3}` s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}_2^+ + \gamma \rightarrow 2\hbox{H}^+ + \hbox{e}^-`.
     !!}
     use :: Chemical_Abundances_Structure, only : Chemicals_Index
-    use :: Numerical_Constants_Physical , only : plancksConstant    , speedLight
-    use :: Numerical_Constants_Units    , only : metersToAngstroms  , electronVolt
     use :: Radiation_Fields             , only : radiationFieldClass
     implicit none
     class           (chemicalReactionRateHydrogenNetwork), intent(inout) :: self
@@ -1820,30 +1965,24 @@ contains
     logical                                              , save          :: reactionActive                   =.false.                                                                         , reactionInitialized                =.false.
     logical                                              , save          :: reactionInitializedThread        =.false.
     !$omp threadprivate(reactionInitializedThread)
-    ! Energy range for the cross-section.
-    double precision                                     , parameter     :: crossSectionEnergyLow            =30.0d0
-    double precision                                     , parameter     :: crossSectionEnergyHigh           =90.0d0
-    ! Wavelength range for the cross-section.
-    double precision                                     , parameter     :: crossSectionWavelengthLow        =plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyHigh
-    double precision                                     , parameter     :: crossSectionWavelengthHigh       =plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyLow
     integer                                              , save          :: atomicHydrogenCationChemicalIndex                                                                                 , chemicalHydrogenCationChemicalIndex        , &
          &                                                                  electronChemicalIndex
     double precision                                                     :: rate                                                                                                              , rateCoefficient
-    !$GLC attributes unused :: self, temperature
+    integer                                                              :: status
+    !$GLC attributes unused :: temperature, chemicalDensity
 
-    ! If using the fast network, this reaction is ignored so simply return in such cases.
-    if (self%fast) return
     ! Check if this reaction needs initializing.
     if (.not.reactionInitializedThread) then
        !$omp critical(hydrogenNetworkRateH2plus_Gamma_to_2Hplus_Electron_Init)
        if (.not.reactionInitialized) then
           ! Find the chemicals in this reaction.
           atomicHydrogenCationChemicalIndex  =Chemicals_Index("AtomicHydrogenCation"   )
-          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation")
+          chemicalHydrogenCationChemicalIndex=Chemicals_Index("MolecularHydrogenCation",status)
           electronChemicalIndex              =Chemicals_Index("Electron"               )
-          ! This reaction is active if all species were found.
-          reactionActive=       atomicHydrogenCationChemicalIndex   > 0 &
-               &          .and. chemicalHydrogenCationChemicalIndex > 0 &
+          ! This reaction is active if all species were found. For the fast network the molecular hydrogen cation is held at
+          ! its equilibrium density, and need not be tracked.
+          reactionActive=       atomicHydrogenCationChemicalIndex   > 0                 &
+               &          .and. (chemicalHydrogenCationChemicalIndex > 0 .or. self%fast) &
                &          .and. electronChemicalIndex               > 0
           ! Flag that the reaction is now initialized.
           reactionInitialized=.true.
@@ -1853,14 +1992,19 @@ contains
     end if
     ! Do calculation if this reaction is active.
     if (reactionActive) then
-       ! Compute rate coefficient.
-       rateCoefficient=radiation%integrateOverCrossSection([crossSectionWavelengthLow,crossSectionWavelengthHigh],crossSection_H2plus_Gamma_to_2Hplus_Electron_,node)
+       ! Get the rate coefficient - for the fast network this was already computed for the equilibrium density.
+       if (self%fast) then
+          rateCoefficient=self%rateCoefficientH2plus_Gamma_to_2Hplus_Electron
+       else
+          rateCoefficient=hydrogenNetworkH2plus_Gamma_to_2Hplus_Electron_RateCoefficient(radiation,node)
+       end if
        ! Compute rate.
-       rate=rateCoefficient*chemicalDensity%abundance(chemicalHydrogenCationChemicalIndex)
+       rate=rateCoefficient*self%densityChemicalHydrogenCation
        ! Record rate.
-       call   chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
-            & chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
-            & -      rate               )
+       if (.not.self%fast) &
+            & call  chemicalRates%abundanceSet(chemicalHydrogenCationChemicalIndex, &
+            &       chemicalRates%abundance   (chemicalHydrogenCationChemicalIndex) &
+            &      -      rate               )
        call   chemicalRates%abundanceSet(atomicHydrogenCationChemicalIndex  , &
             & chemicalRates%abundance   (atomicHydrogenCationChemicalIndex  ) &
             & +2.0d0*rate               )
@@ -1870,6 +2014,27 @@ contains
     end if
     return
   end subroutine hydrogenNetworkRateH2plus_Gamma_to_2Hplus_Electron
+
+  double precision function hydrogenNetworkH2plus_Gamma_to_2Hplus_Electron_RateCoefficient(radiation,node)
+    !!{RST
+    Computes the rate coefficient (in units of s\ :math:`^{-1}`) for the reaction :math:`\hbox{H}_2^+ + \gamma \rightarrow 2\hbox{H}^+ + \hbox{e}^-`.
+    !!}
+    use :: Numerical_Constants_Physical, only : plancksConstant  , speedLight
+    use :: Numerical_Constants_Units   , only : metersToAngstroms, electronVolt
+    use :: Radiation_Fields            , only : radiationFieldClass
+    implicit none
+    class           (radiationFieldClass), intent(inout) :: radiation
+    type            (treeNode           ), intent(inout) :: node
+    ! Energy range for the cross-section.
+    double precision                     , parameter     :: crossSectionEnergyLow     =30.0d0
+    double precision                     , parameter     :: crossSectionEnergyHigh    =90.0d0
+    ! Wavelength range for the cross-section.
+    double precision                     , parameter     :: crossSectionWavelengthLow =plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyHigh
+    double precision                     , parameter     :: crossSectionWavelengthHigh=plancksConstant*speedLight*metersToAngstroms/electronVolt/crossSectionEnergyLow
+
+    hydrogenNetworkH2plus_Gamma_to_2Hplus_Electron_RateCoefficient=radiation%integrateOverCrossSection([crossSectionWavelengthLow,crossSectionWavelengthHigh],crossSection_H2plus_Gamma_to_2Hplus_Electron_,node)
+    return
+  end function hydrogenNetworkH2plus_Gamma_to_2Hplus_Electron_RateCoefficient
 
   double precision function crossSection_H2plus_Gamma_to_2Hplus_Electron(wavelength)
     !!{RST

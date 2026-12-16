@@ -79,8 +79,8 @@ for (outputName, output) in outputs.items():
 # 0.39% at z = 12, 10 and 8, and the cooling functions by 0.02%, 0.13% and 0.12%.
 #
 # Repeated builds of the same source give these to about one part in 10^5, so the 1% tolerance below is not tight.
-massesHydrogenMolecularTarget   = np.array([94540.86340945, 225237.12345925, 344518.22364204, 0.            ])
-coolingFunctionsMolecularTarget = np.array([2.75959645e-24, 5.40674288e-24 , 2.38717373e-24 , 0.00000000e+00])
+massesHydrogenMolecularTarget   = np.array([45333.42269690, 60972.07953852 , 823.56149690   , 0.            ])
+coolingFunctionsMolecularTarget = np.array([1.14507783e-24, 1.33211619e-24 , 5.16323025e-27 , 0.00000000e+00])
 
 # Report on status.
 massesAgree  = np.isclose(massesHydrogenMolecular  ,massesHydrogenMolecularTarget  ,rtol=1.0e-2,atol=1.0e3 )
