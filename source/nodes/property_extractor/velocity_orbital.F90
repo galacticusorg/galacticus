@@ -184,7 +184,6 @@ contains
     double precision                                      , intent(in   )             :: time
     double precision                                      , dimension(:), allocatable :: siValues
     integer                                                                           :: i
-    !$GLC attributes unused :: self
 
     siValues=self%unitsInSI(time)
     allocate(units(size(siValues)))

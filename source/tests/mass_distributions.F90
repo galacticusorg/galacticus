@@ -251,6 +251,26 @@ program Test_Mass_Distributions
      ! numerical solution of the Jeans equation.
      position=[1.0d-3*0.720d-3,0.0d0,0.0d0]
      call Assert("Velocity dispersion in the core",kinematicsDistribution_%velocityDispersion1D(position,massDistribution_,massDistribution_),kinematicsDistribution_%velocityDispersion1DNumerical(position,massDistribution_,massDistribution_),relTol=1.0d-2)
+     ! Test radial density moments extending to infinity from a minimum radius outside of the soliton radius. Only the NFW
+     ! envelope contributes, for which ∫ᵣ^∞ ρ(r') r' dr' = ρ₀ rₛ² / (1 + r/rₛ).
+     block
+       double precision            , parameter                          :: radiusMinimum=2.0d0*1.944d-3, momentExpected=5.5d14*1.0d-2**2/(1.0d0+radiusMinimum/1.0d-2)
+       double precision                                                 :: moment
+       double precision            , dimension(solitonHeatedTableCount) :: radiusMass
+       logical                                                          :: isInfinite
+       call Assert("Radial moment (m=1, r=[2rₛₒₗ,∞))",massDistribution_%densityRadialMoment(1.0d0,radiusMinimum=radiusMinimum),momentExpected,relTol=1.0d-6)
+       ! A moment of order 2 to infinity diverges. Any subsequent finite moment must not be reported as infinite.
+       moment=massDistribution_%densityRadialMoment(2.0d0,isInfinite=isInfinite)
+       call Assert("Radial moment (m=2, r=[0,∞)) is infinite",isInfinite,.true. )
+       call Assert("Radial moment (m=1, r=[2rₛₒₗ,∞)) after an infinite moment",massDistribution_%densityRadialMoment(1.0d0,radiusMinimum=radiusMinimum,isInfinite=isInfinite),momentExpected,relTol=1.0d-6)
+       call Assert("Radial moment (m=1, r=[2rₛₒₗ,∞)) after an infinite moment is finite",isInfinite,.false.)
+       ! Test that the radius enclosing a mass recovers the radius at which that mass was computed, both inside and outside of
+       ! the soliton radius.
+       do i=1,solitonHeatedTableCount
+          radiusMass(i)=massDistribution_%radiusEnclosingMass(mass=massDistribution_%massEnclosedBySphere(solitonHeatedTableRadius(i)))
+       end do
+       call Assert("Radius enclosing mass",radiusMass,solitonHeatedTableRadius,relTol=1.0d-6)
+     end block
   end select
   nullify   (kinematicsDistribution_         )
   nullify   (massDistributionSolitonEnvelope_)

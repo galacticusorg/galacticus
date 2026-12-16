@@ -166,16 +166,16 @@ contains
     class           (blackHoleTorusCoveringFractionRecedingTorus), intent(inout) :: self
     type            (treeNode                                   ), intent(inout) :: node
     class           (nodeComponentBlackHole                     ), pointer       :: blackHole
-    double precision                                                             :: rateAccretionSpheroid, rateAccretionHotHalo           , &
+    double precision                                                             :: rateAccretionSpheroid, rateAccretionCGM               , &
          &                                                                          rateAccretion        , rateAccretionNuclearStarCluster, &
          &                                                                          luminosityBolometric
 
     coveringFraction=1.0d0
     if (node%blackHoleCount() < 1) return
     blackHole => node%blackHole()
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionHotHalo,rateAccretionNuclearStarCluster)
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
     rateAccretion=+rateAccretionSpheroid           &
-         &        +rateAccretionHotHalo            &
+         &        +rateAccretionCGM                &
          &        +rateAccretionNuclearStarCluster
     if (rateAccretion <= 0.0d0) return
     luminosityBolometric=+self%accretionDisks_%efficiencyRadiative(blackHole,rateAccretion) &

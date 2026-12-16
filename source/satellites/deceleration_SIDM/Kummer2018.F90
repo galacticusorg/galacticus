@@ -358,7 +358,7 @@ contains
     double precision                                             , allocatable  , dimension(:  ) :: x                         , velocity 
     integer                                                      , parameter                     :: countPerUnit           =10, countPerDex    =10
     type            (integrator                                 )                                :: integrator_
-    double precision                                                                             :: thetaCritical
+    double precision                                                                             :: thetaCritical             , crossSection
     integer                                                                                      :: i                         , j                 , &
          &                                                                                          countX                    , countVelocity
 
@@ -400,19 +400,22 @@ contains
        x           =self%latticeX       %values()
        velocity    =self%latticeVelocity%values()
        darkMatterParticleSIDM_ => darkMatterParticle_
-       integrator_             =  integrator(integrandDecelerationFactor,toleranceAbsolute=1.0d-6,toleranceRelative=1.0d-3)
+       ! The integrand is normalized by the total cross section, σ(v), so that it (and so the tolerances) is dimensionless. With a
+       ! tolerance on dσ/dθ itself (in cm² g⁻¹) the accuracy of χ_d would degrade as σ(v) decreases, which matters since χ_d
+       ! results from a near-cancellation at small x.
+       integrator_=integrator(integrandDecelerationFactor,toleranceAbsolute=1.0d-6,toleranceRelative=1.0d-3)
        do i=1,countX
           thetaCritical=+acos(                  & ! Equation (2) from Kummer et al. (2018).
                &              +(+x(i)**2-1.0d0) &
                &              /(+x(i)**2+1.0d0) &
                &             )
-          do j=1,countVelocity             
-             ! Equation (chid) of Kummer et al. (2018) - the integrand includes both dσ/dθ(θ) and dσ/dθ(π-θ), so the prefactor is
-             ! 1/√2σ (the prefactor √2/σ applies only to their simplified form for symmetric cross sections, which includes a
-             ! single term).
-             decelerationFactor_(i,j)=+1.0d0                                                                &
-               &                      -integrator_        %integrate                  (0.0d0,thetaCritical) &
-               &                      /darkMatterParticle_%crossSectionSelfInteraction(velocity(j)        ) &
+          do j=1,countVelocity
+             ! Equation (9) of Kummer et al. (2018) - the integrand includes both dσ/dθ(θ) and dσ/dθ(π-θ), so the prefactor is
+             ! 1/√2σ (the prefactor √2/σ applies only to their simplified form for symmetric cross sections, their equation (10),
+             ! which includes a single term). The 1/σ is applied within the integrand.
+             crossSection            =+darkMatterParticle_%crossSectionSelfInteraction(velocity(j))
+             decelerationFactor_(i,j)=+1.0d0                                          &
+               &                      -integrator_%integrate(0.0d0,thetaCritical)     &
                &                      /sqrt(2.0d0)
           end do
        end do
@@ -432,12 +435,13 @@ contains
       implicit none
       double precision, intent(in   ) :: theta
 
-      integrandDecelerationFactor=+                                   cos(0.5d0*theta)                              &
-           &                      *sqrt(1.0d0-x(i)**2+(1.0d0+x(i)**2)*cos(      theta))                             &
-           &                      *(                                                                                &
+      integrandDecelerationFactor=+                                   cos(0.5d0*theta)                                     &
+           &                      *sqrt(1.0d0-x(i)**2+(1.0d0+x(i)**2)*cos(      theta))                                    &
+           &                      *(                                                                                       &
            &                        +darkMatterParticleSIDM_%crossSectionSelfInteractionDifferential(  +theta,velocity(j)) &
            &                        +darkMatterParticleSIDM_%crossSectionSelfInteractionDifferential(Pi-theta,velocity(j)) &
-           &                       )
+           &                       )                                                                                       &
+           &                      /crossSection
       return
     end function integrandDecelerationFactor
 
@@ -449,13 +453,17 @@ contains
     !!}
     use :: Dark_Matter_Particles, only : darkMatterParticleSIDMVelocityDependent, darkMatterParticleSelfInteractingDarkMatterConstant
     use :: Error                , only : Error_Report
+    use :: Numerical_Integration, only : integrator
     implicit none
-    class           (satelliteDecelerationSIDMKummer2018), intent(inout) :: self
-    double precision                                     , intent(in   ) :: x
-    double precision                                     , intent(in   ) :: velocityRelative
-    double precision                                     , parameter     :: xCritical       =100.0d0
-    double precision                                                     :: q                       , velocityCharacteristic, &
-         &                                                                  coefficientA            , coefficientB
+    class           (satelliteDecelerationSIDMKummer2018    ), intent(inout) :: self
+    double precision                                         , intent(in   ) :: x
+    double precision                                         , intent(in   ) :: velocityRelative
+    double precision                                         , parameter     :: xCritical              =100.0d0, ratioSeriesMaximum    =0.1d0
+    type            (darkMatterParticleSIDMVelocityDependent), pointer       :: darkMatterParticleSIDM_
+    type            (integrator                             )                :: integrator_
+    double precision                                                         :: q                              , velocityCharacteristic      , &
+         &                                                                      coefficientA                   , coefficientB                , &
+         &                                                                      thetaCritical
 
     if (x < xCritical) then
        if     (                                                                    &
@@ -472,24 +480,39 @@ contains
             &                   )
        kummer2018DecelerationFactor=self%decelerationFactor_%interpolate(x,velocityRelative)
     else
-       ! Large-x (x > xCritical) regime: use the analytic asymptotic form of the deceleration factor. The form is
-       ! cross-section-model specific, so dispatch on the dark matter particle class.
+       ! Large-x (x > xCritical) regime: use the analytic asymptotic form of the deceleration factor where it is valid. The form
+       ! is cross-section-model specific, so dispatch on the dark matter particle class.
        select type (darkMatterParticle_ => self%darkMatterParticle_)
        type is (darkMatterParticleSIDMVelocityDependent)
           ! Velocity-dependent cross section: read the characteristic velocity scale, v_c, from the particle.
           velocityCharacteristic      = darkMatterParticle_%velocityCharacteristic()
           q                           =+velocityRelative       &
                &                       /velocityCharacteristic
-          ! Series expansion of equation (chid) of Kummer et al. (2018) in s_c=1/(1+x²), including both the forward and backward
-          ! scattering terms of the (asymmetric) t-channel cross section.
-          coefficientA                =+1.0d0+1.0d0/(1.0d0+q**2)**2
-          coefficientB                =-0.5d0*coefficientA-2.0d0*q**2+2.0d0*q**2/(1.0d0+q**2)**3
-          kummer2018DecelerationFactor=+1.0d0                                       &
-               &                       -(1.0d0+q**2)                                &
-               &                       *(                                           &
-               &                         +2.0d0/ 3.0d0*coefficientA/(1.0d0+x**2)    &
-               &                         +4.0d0/15.0d0*coefficientB/(1.0d0+x**2)**2 &
-               &                        )
+          if (q <= ratioSeriesMaximum*x) then
+             ! Series expansion of equation (9) of Kummer et al. (2018) in s_c=1/(1+x²), including both the forward and
+             ! backward scattering terms of the (asymmetric) t-channel cross section. The coefficients grow as q², so the
+             ! expansion is valid only for q ≪ x. At q/x=0.1 it differs from equation (9) by 5×10⁻⁷ (relative), at q/x=0.3 by
+             ! 3×10⁻⁴, and for q ≳ x it is meaningless (giving χ_d ≫ 1), so larger q/x are handled by direct integration below.
+             coefficientA                =+1.0d0+1.0d0/(1.0d0+q**2)**2
+             coefficientB                =-0.5d0*coefficientA-2.0d0*q**2+2.0d0*q**2/(1.0d0+q**2)**3
+             kummer2018DecelerationFactor=+1.0d0                                       &
+                  &                       -(1.0d0+q**2)                                &
+                  &                       *(                                           &
+                  &                         +2.0d0/ 3.0d0*coefficientA/(1.0d0+x**2)    &
+                  &                         +4.0d0/15.0d0*coefficientB/(1.0d0+x**2)**2 &
+                  &                        )
+          else
+             ! Integrate equation (9) of Kummer et al. (2018) directly, as in the tabulation. Here θ_c≈2/x is small, so
+             ! equation (2) is evaluated as θ_c=2 arctan(1/x), and the integrand is written in a form which avoids the
+             ! cancellation between the two O(x²) terms in its square root - see the integrand function below.
+             darkMatterParticleSIDM_      => darkMatterParticle_
+             thetaCritical                =  +2.0d0*atan(1.0d0/x)
+             integrator_                  =   integrator(integrandDecelerationFactor,toleranceRelative=1.0d-6)
+             kummer2018DecelerationFactor =  +1.0d0                                                                &
+                  &                          -integrator_        %integrate                  (0.0d0,thetaCritical) &
+                  &                          /darkMatterParticle_%crossSectionSelfInteraction(velocityRelative   ) &
+                  &                          /sqrt(2.0d0)
+          end if
        type is (darkMatterParticleSelfInteractingDarkMatterConstant)
           ! Constant cross section.
           kummer2018DecelerationFactor=+1.0d0            &
@@ -501,5 +524,28 @@ contains
        end select
     end if
     return
+
+  contains
+
+    double precision function integrandDecelerationFactor(theta)
+      !!{RST
+      The integrand used to evaluate :math:`\chi_\mathrm{d}` from :cite:t:`kummer_effective_2018` at large :math:`x`. This is the
+      integrand used in the tabulation, with :math:`1-x^2+(1+x^2)\cos\theta` rewritten as
+      :math:`2[1-(1+x^2)\sin^2(\theta/2)]`, which is free of cancellation, and clamped at zero against rounding at
+      :math:`\theta=\theta_\mathrm{c}`.
+      !!}
+      use :: Numerical_Constants_Math, only : Pi
+      implicit none
+      double precision, intent(in   ) :: theta
+
+      integrandDecelerationFactor=+cos(0.5d0*theta)                                                                             &
+           &                      *sqrt(2.0d0*max(0.0d0,1.0d0-(1.0d0+x**2)*sin(0.5d0*theta)**2))                                &
+           &                      *(                                                                                            &
+           &                        +darkMatterParticleSIDM_%crossSectionSelfInteractionDifferential(  +theta,velocityRelative) &
+           &                        +darkMatterParticleSIDM_%crossSectionSelfInteractionDifferential(Pi-theta,velocityRelative) &
+           &                       )
+      return
+    end function integrandDecelerationFactor
+
   end function kummer2018DecelerationFactor
 

@@ -28,7 +28,7 @@
   !![
   <intergalacticMediumState name="intergalacticMediumStateRecFast" docformat="rst">
    <description>
-   An :term:`IGM` state class which computes the state of the intergalactic medium using the `RecFast &lt;https://www.astro.ubc.ca/people/scott/recfast.html&gt;`_ code :cite:t:`seager_how_2000,wong_how_2008`. The  RecFast code will be downloaded and run to compute the intergalactic medium state as needed, which will then be stored for future use.
+   An :term:`IGM` state class which computes the state of the intergalactic medium using the `RecFast &lt;https://web.archive.org/web/20260725015812/https://www.astro.ubc.ca/people/scott/recfast.html&gt;`_ code :cite:t:`seager_how_2000,wong_how_2008`. The  RecFast code will be downloaded and run to compute the intergalactic medium state as needed, which will then be stored for future use.
    </description>
   </intergalacticMediumState>
   !!]

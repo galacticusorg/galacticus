@@ -158,7 +158,7 @@ contains
     </inputParameter>
     <inputParameter docformat="rst">
       <name>dimensionless</name>
-      <defaultValue>.true.</defaultValue>
+      <defaultValue>.false.</defaultValue>
       <description>
       If true the Einasto profile is considered to be dimensionless.
       </description>
@@ -215,6 +215,8 @@ contains
     <constructorAssign variables="shapeParameter, componentType, massType"/>
     !!]
 
+    ! Validate the shape parameter.
+    if (shapeParameter <= 0.0d0) call Error_Report('the shape parameter must be positive'//{introspection:location})
     ! Determine scale length
     if      (                            &
          &   present(scaleLength  )      &

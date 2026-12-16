@@ -18,22 +18,25 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module which provides a class that implements stripping of outflowed mass in the hot halo.
+Contains a module which provides a class that implements stripping of outflowed mass in the CGM.
 !!}
 
 module Circumgalactic_Medium_Outflows_Stripping
   !!{RST
-  Provides a class that implements stripping of outflowed mass in the hot halo.
+  Provides a class that implements stripping of outflowed mass in the CGM.
   !!}
   use :: Galacticus_Nodes, only : treeNode
   private
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloOutflowStripping</name>
-   <descriptiveName>Hot Halo Outflow Stripping</descriptiveName>
+   <name>circumgalacticMediumOutflowStripping</name>
+   <descriptiveName>Circumgalactic Medium Outflow Stripping</descriptiveName>
    <description>
-   Class providing models of the stripping of outflowed (ejected) gas from the hot halo of a satellite galaxy as it orbits within its host halo. When a galaxy becomes a satellite the ejected gas reservoir associated with it may be stripped by tidal or ram pressure forces from the host halo. The fraction of outflowed gas stripped (returned to the host halo's hot gas) depends on the orbital position and the relative pressures, affecting the satellite's subsequent star formation and stellar mass.
+   Class providing models of the stripping  of outflowed (ejected) gas from the CGM of a satellite  galaxy as it orbits within its
+   host halo.  When a galaxy becomes  a satellite the  ejected gas reservoir associated  with it may  be stripped by tidal  or ram
+   pressure forces from the host halo. The fraction of outflowed gas stripped (returned to the host halo's hot gas) depends on the
+   orbital position and the relative pressures, affecting the satellite's subsequent star formation and stellar mass.
    </description>
    <default>zero</default>
    <method name="neverStripped" >

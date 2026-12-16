@@ -7,7 +7,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="f02b87d21aa5e53a49b0b8febe44bfcf284c9059" time="2026-12-11T17:59:55"/>
 
 
   <!-- Task and work control -->
@@ -28,15 +28,14 @@
       <dimensionless value="true"/>
     </massDistributionDisk>
   </componentDisk>
-  <componentHotHalo value="standard">
+  <componentCGM value="standard">
     <starveSatellites value="true"/>
-  </componentHotHalo>
+  </componentCGM>
   <componentPosition value="cartesian"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="standard">
     <ratioAngularMomentumScaleRadius value="0.0308857293856248"/>
     <efficiencyEnergeticOutflow value="1.0e-2"/>
-    <toleranceAbsoluteMass value="1.0e-6"/>
     <inactiveLuminositiesStellar value="true"/>
     <massDistributionSpheroid value="hernquist">
       <dimensionless value="true"/>
@@ -129,19 +128,19 @@
   </accretionHalo>
 
   <!-- CGM gas cooling model options -->
-  <hotHaloMassDistribution value="betaProfile"/>
-  <hotHaloTemperatureProfile value="virial"/>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.259511229019685"/>
-  </hotHaloMassDistributionCoreRadius>
+  </circumgalacticMediumCoreRadius>
   <coolingSpecificAngularMomentum value="constantRotation">
     <sourceAngularMomentumSpecificMean value="hotGas"/>
     <sourceNormalizationRotation value="hotGas"/>
   </coolingSpecificAngularMomentum>
-  <hotHaloOutflowReincorporation value="haloDynamicalTime">
+  <circumgalacticMediumOutflowReincorporation value="haloDynamicalTime">
     <multiplier value="8.24493150309934"/>
-  </hotHaloOutflowReincorporation>
-  <hotHaloOutflowStripping value="zero"/>
+  </circumgalacticMediumOutflowReincorporation>
+  <circumgalacticMediumOutflowStripping value="zero"/>
   <coolingInfallTorque value="fixed">
     <fractionLossAngularMomentum value="0.95"/>
   </coolingInfallTorque>
@@ -160,7 +159,7 @@
     <ageFactor value="0.835280449340279"/>
   </coolingTimeAvailable>
   <!-- Hot halo ram pressure stripping options -->
-  <hotHaloRamPressureStripping value="virialRadius"/>
+  <circumgalacticMediumRamPressureStripping value="virialRadius"/>
   <!-- Galactic structure options -->
   <galacticStructureSolver value="simple"/>
   <darkMatterProfile value="darkMatterOnly"/>
@@ -370,7 +369,7 @@
       <randomErrorMinimum value="0.20"/>
       <randomErrorMaximum value="0.20"/>
       <randomErrorPolynomialCoefficient value="0.20"/>
-      <systematicErrorPolynomialCoefficient value="0.148573728936574 -0.0124830824977516"/> <!-- Systematic shift to match shift applied to Muzzin et al. to correct to a Kroupa IMF -->
+      <systematicErrorPolynomialCoefficient value="0.109073052236484 -0.0124830824977516"/> <!-- The analysis now applies the 0.04 dex shift to the Kroupa IMF used by Muzzin et al. itself, so the constant term is reduced by 0.04(1+s_1) dex to leave the total shift unchanged -->
       <sizeSourceLensing value="2.0e-3"/>
     </outputAnalysis>
 
@@ -486,13 +485,12 @@
   </outputAnalysis>
 
   <!-- Systematics nuisance parameters. These are only a record of the fitted values: no class reads them. The values are
-       applied through the systematicErrorPolynomialCoefficient parameters of the analyses above (with a fixed offset in some
-       cases, such as the IMF shift applied to ULTRAVISTA). -->
+       applied through the systematicErrorPolynomialCoefficient parameters of the analyses above. -->
   <sdssStellarMassSystematics0 value="0.0582454381888318" ignoreWarnings="true"/>
   <sdssStellarMassSystematics1 value="-0.058115287792454" ignoreWarnings="true"/>
   <gamaStellarMassSystematics0 value="-0.155872721559837" ignoreWarnings="true"/>
   <gamaStellarMassSystematics1 value="0.0077688225143428" ignoreWarnings="true"/>
-  <ultravistaStellarMassSystematics0 value="-0.251426271063426" ignoreWarnings="true"/>
+  <ultravistaStellarMassSystematics0 value="0.109073052236484" ignoreWarnings="true"/>
   <ultravistaStellarMassSystematics1 value="-0.0124830824977516" ignoreWarnings="true"/>
   <alfalfaMassSystematics0 value="-0.126745570595433" ignoreWarnings="true"/>
   <alfalfaMassSystematics1 value="0.00149220388187935" ignoreWarnings="true"/>

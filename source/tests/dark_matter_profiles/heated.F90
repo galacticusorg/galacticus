@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a program which tests heated dark matter profile implementations.
 !!}
@@ -398,6 +400,14 @@ program Test_Dark_Matter_Profiles_Heated
              & call Assert('r='//trim(radiusLabel)//'rᵥ; potential difference',potentialDifference,potentialAnalytic         ,relTol=toleranceRelativePotentialDifference     )
         call        Assert('r='//trim(radiusLabel)//'rᵥ; velocity dispersion' ,velocityDispersion ,velocityDispersionAnalytic,relTol=toleranceRelativeVelocityDispersionAssert)
      end do
+     ! Below the smallest radius at which the monotonic perturbation solution is tabulated (10⁻⁶rᵥ in initial radius) the
+     ! enclosed mass is extrapolated assuming constant density, so the density there must be consistent with it:
+     ! M(r)=(4π/3)ρr³.
+     if (profileType == 2) then
+        radius     =+1.0d-9*radiusVirial
+        coordinates=[radius,0.0d0,0.0d0]
+        call Assert('r=10⁻⁹rᵥ; density consistent with enclosed mass',4.0d0*Pi*radius**3*massDistributionSphericalHeated_%density(coordinates)/3.0d0,massDistributionSphericalHeated_%massEnclosedBySphere(radius),relTol=1.0d-6)
+     end if
      call Unit_Tests_End_Group()
      !![
      <objectDestructor name="massDistributionSphericalHeated_"/>

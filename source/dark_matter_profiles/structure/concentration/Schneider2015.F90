@@ -155,7 +155,7 @@ contains
     Internal constructor for the :galacticus-class:`darkMatterProfileConcentrationSchneider2015` dark matter halo profile concentration class.
     !!}
     use :: Numerical_Comparison, only : Values_Differ
-    use :: Root_Finder         , only : rangeExpandMultiplicative
+    use :: Root_Finder         , only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
     implicit none
     type            (darkMatterProfileConcentrationSchneider2015)                          :: self
     class           (darkMatterProfileConcentrationClass        ), intent(in   ), target   :: referenceConcentration
@@ -191,15 +191,20 @@ contains
             &                )                                                                                          &
             & ) self%backgroundCosmologyMatches=.false.
     end do
-    self%finder=rootFinder(                                                            &
-         &                 rootFunction       =schneider2015ReferenceCollapseMassRoot, &
-         &                 toleranceAbsolute  =toleranceAbsolute                     , &
-         &                 toleranceRelative  =toleranceRelative                     , &
-         &                 rangeExpandUpward  =2.000d0                               , &
-         &                 rangeExpandDownward=0.999d0                               , &
-         &                 rangeExpandType    =rangeExpandMultiplicative             , &
-         &                 rangeUpwardLimit   =massReferenceMaximum                  , &
-         &                 rangeDownwardLimit =massReferenceMinimum                    &
+    ! The root function decreases with reference mass (more massive halos collapse later in a hierarchical reference model), so
+    ! it is positive below the root and negative above it. Declaring these signs lets the finder expand only the end of the range
+    ! that has not yet bracketed the root.
+    self%finder=rootFinder(                                                                      &
+         &                 rootFunction                 =schneider2015ReferenceCollapseMassRoot, &
+         &                 toleranceAbsolute            =toleranceAbsolute                     , &
+         &                 toleranceRelative            =toleranceRelative                     , &
+         &                 rangeExpandUpward            =2.0d0                                 , &
+         &                 rangeExpandDownward          =0.5d0                                 , &
+         &                 rangeExpandType              =rangeExpandMultiplicative             , &
+         &                 rangeExpandUpwardSignExpect  =rangeExpandSignExpectNegative         , &
+         &                 rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive         , &
+         &                 rangeUpwardLimit             =massReferenceMaximum                  , &
+         &                 rangeDownwardLimit           =massReferenceMinimum                    &
          &                )
     return
   end function schneider2015ConstructorInternal
@@ -313,6 +318,11 @@ contains
           ! No solution can be found even at the maximum allowed mass. Simply set the reference mass to the maximum allowed mass -
           ! the choice should not matter too much as the abundances of such halos should be hugely suppressed.
           massReference        =massReferenceMaximum
+       else if (schneider2015ReferenceCollapseMassRoot(massReferenceMinimum) < 0.0d0) then
+          ! No solution can be found even at the minimum allowed mass - this halo collapsed earlier than any halo in the reference
+          ! model. This should not happen for a power spectrum suppressed relative to that of the reference model, so report an
+          ! error describing the problem.
+          call schneider2015ReportNoReferenceMass(self,mass,timeNow,timeCollapse)
        else
           massReference        =self%finder%find(rootGuess=mass,status=status)
           if (status /= errorStatusSuccess) call Error_Report('failed to determine reference mass'//{introspection:location})
@@ -377,6 +387,50 @@ contains
     schneider2015ReferenceCollapseMassRoot=referenceCollapseMassRootPrevious    
     return
   end function schneider2015ReferenceCollapseMassRoot
+
+  subroutine schneider2015ReportNoReferenceMass(self,mass,timeNow,timeCollapse)
+    !!{RST
+    Report that no halo in the reference model collapses as early as a halo in the target model, in the dark matter halo
+    concentration algorithm of :cite:t:`schneider_structure_2015`.
+    !!}
+    use :: Error             , only : Error_Report
+    use :: ISO_Varying_String, only : var_str     , varying_string, operator(//)
+    implicit none
+    class           (darkMatterProfileConcentrationSchneider2015), intent(inout) :: self
+    double precision                                             , intent(in   ) :: mass                 , timeNow                     , &
+         &                                                                          timeCollapse
+    double precision                                                             :: timeCollapseEarliest
+    character       (len=12                                     )                :: labelMass            , labelRedshift               , &
+         &                                                                          labelRedshiftCollapse, labelRedshiftEarliest       , &
+         &                                                                          labelMassMinimum     , labelMassFormation          , &
+         &                                                                          labelSigma           , labelSigmaReference         , &
+         &                                                                          labelSigmaFormation  , labelSigmaFormationReference
+    type            (varying_string                             )                :: message
+
+    ! Find the earliest collapse time in the reference model - that of a halo of the minimum allowed mass. The root function is
+    ! the difference between the required collapse time and the collapse time of the given reference mass.
+    timeCollapseEarliest=timeCollapseReference-schneider2015ReferenceCollapseMassRoot(massReferenceMinimum)
+    write (labelMass                   ,'(e12.4)') mass
+    write (labelMassMinimum            ,'(e12.4)') massReferenceMinimum
+    write (labelRedshift               ,'(f12.3)')                      self%cosmologyFunctions_              %redshiftFromExpansionFactor(self%cosmologyFunctions_        %expansionFactor(time_               ))
+    write (labelRedshiftCollapse       ,'(f12.3)')                      self%cosmologyFunctions_              %redshiftFromExpansionFactor(self%cosmologyFunctions_        %expansionFactor(timeCollapse        ))
+    write (labelRedshiftEarliest       ,'(f12.3)')                      self%referenceCosmologyFunctions      %redshiftFromExpansionFactor(self%referenceCosmologyFunctions%expansionFactor(timeCollapseEarliest))
+    write (labelMassFormation          ,'(e12.4)') mass                *self%massFractionFormation
+    write (labelSigma                  ,'(e12.4)')                      self%cosmologicalMassVariance_        %rootVariance(mass=mass                           ,time=timeNow         )
+    write (labelSigmaReference         ,'(e12.4)')                      self%referenceCosmologicalMassVariance%rootVariance(mass=mass                           ,time=timeNowReference)
+    write (labelSigmaFormation         ,'(e12.4)')                      self%cosmologicalMassVariance_        %rootVariance(mass=mass*self%massFractionFormation,time=timeNow         )
+    write (labelSigmaFormationReference,'(e12.4)')                      self%referenceCosmologicalMassVariance%rootVariance(mass=mass*self%massFractionFormation,time=timeNowReference)
+    message=var_str('failed to determine reference mass: no halo in the reference model collapses as early as this halo')                                                                                            //char(10)// &
+         &  '   a halo of mass '//trim(adjustl(labelMass))//' M☉ at z = '//trim(adjustl(labelRedshift))//' collapses at z = '//trim(adjustl(labelRedshiftCollapse))//' in the target model,'                         //char(10)// &
+         &  '   but even a halo of mass '//trim(adjustl(labelMassMinimum))//' M☉ collapses only at z = '//trim(adjustl(labelRedshiftEarliest))//' in the reference model'                                            //char(10)// &
+         &  '   σ(M,z=0) at M = '//trim(adjustl(labelMass))//' M☉ is '//trim(adjustl(labelSigma))//' (target) and '//trim(adjustl(labelSigmaReference))//' (reference)'                                              //char(10)// &
+         &  '   σ(M,z=0) at the formation mass M = '//trim(adjustl(labelMassFormation))//' M☉ is '//trim(adjustl(labelSigmaFormation))//' (target) and '//trim(adjustl(labelSigmaFormationReference))//' (reference)'//char(10)// &
+         &  'This usually means that σ(M) in the target model grows toward small masses faster than in the reference model, for example because the power'                                                           //char(10)// &
+         &  'spectrum is extrapolated beyond the tabulated range of a transfer function whose high-wavenumber tail is numerical noise. Check σ(M) at small masses,'                                                  //char(10)// &
+         &  'and look for a warning about the extrapolation of the transfer function earlier in the run.'
+    call Error_Report(message//{introspection:location})
+    return
+  end subroutine schneider2015ReportNoReferenceMass
 
   function schneider2015DensityContrastDefinition(self)
     !!{RST

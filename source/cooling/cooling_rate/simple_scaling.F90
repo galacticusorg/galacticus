@@ -158,8 +158,8 @@ contains
     if (widthCutOff == 0.0d0) call Error_Report('[widthCutOff] must be non-zero'//{introspection:location})
     ! Check that the properties we need are gettable.
     !![
-    <componentPropertyAssert class="hotHalo" properties="mass"      require="gettable"/>
-    <componentPropertyAssert class="basic"   properties="mass time" require="gettable"/>
+    <componentPropertyAssert class="CGM"   properties="mass"      require="gettable"/>
+    <componentPropertyAssert class="basic" properties="mass time" require="gettable"/>
     !!]
     ! Initialize stored solutions.
     self%expansionFactorPrevious=-1.0d0
@@ -185,19 +185,19 @@ contains
     !!{RST
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere for a model in which this rate scales with the mass of the halo.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentCGM, treeNode
     implicit none
     class           (coolingRateSimpleScaling), intent(inout) :: self
     type            (treeNode                ), intent(inout) :: node
     double precision                          , parameter     :: expArgumentMaximum=100.0d0
-    class           (nodeComponentBasic      ), pointer       :: basic
-    class           (nodeComponentHotHalo    ), pointer       :: hotHalo
+    class           (nodeComponentBasic    )  , pointer       :: basic
+    class           (nodeComponentCGM      )  , pointer       :: CGM
     double precision                                          :: expFactor                 , expansionFactor, &
          &                                                       expArgument
 
     ! Compute expansion factor.
     basic               => node                    %basic          (            )
-    hotHalo             => node                    %hotHalo        (            )
+    CGM                 => node                    %CGM            (            )
     expansionFactor     =  self%cosmologyFunctions_%expansionFactor(basic%time())
     if (expansionFactor /= self%expansionFactorPrevious .or. basic%mass() /= self%massBasicPrevious) then
        expArgument=+log10(                 &
@@ -216,6 +216,6 @@ contains
        self%expansionFactorPrevious= expansionFactor
        self%massBasicPrevious      = basic          %mass()
     end if
-    simpleScalingRate=hotHalo%mass()*self%coolingRateStored
+    simpleScalingRate=CGM%mass()*self%coolingRateStored
     return
   end function simpleScalingRate

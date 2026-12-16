@@ -110,7 +110,7 @@ A merger tree is made up of a collection of "nodes" - you can think of a node as
    <componentBlackHole         value="null"    />
    <componentDarkMatterProfile value="scale"   />
    <componentDisk              value="null"    />
-   <componentHotHalo           value="null"    />
+   <componentCGM               value="null"    />
    <componentSatellite         value="standard"/>
    <componentSpheroid          value="null"    />
    <componentSpin              value="null"    />
@@ -209,7 +209,7 @@ Since we want to run a dark matter-only calculation we need to switch off some b
 .. code-block:: xml
 
    <!-- Switch off baryonic physics -->
-   <hotHaloMassDistribution value="null"/>
+   <circumgalacticMediumMassDistribution value="null"/>
 
 We've chosen how to build our merger trees, next we need to choose how to evolve them. We're just going to choose the standard evolvers for trees and nodes, and choose some reasonable values for the numerical precision parameters:
 

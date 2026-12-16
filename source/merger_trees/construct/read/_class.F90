@@ -2547,8 +2547,17 @@ contains
              satelliteNode => nodeList(iIsolatedNode)%node
              if (associated(satelliteNode%parent) .and. (.not.satelliteNode%isPrimaryProgenitor() .or. (self%alwaysPromoteMostMassive .and. .not.nodeIsMostMassive))) then
                 ! Find the orbital partner.
-                hostNode => satelliteNode%parent%firstChild
-                ! If the parent node has no progenitors, then we are forced to use the parent node itself as the orbital partner.
+                if (satelliteNode%isSatellite()) then
+                   ! An initial satellite is attached to its host at the time at which it first appears, so its parent is the
+                   ! host at that same time.
+                   hostNode => null()
+                else
+                   ! Otherwise, the node is the last isolated node prior to infall, so the host at that time is the parent's
+                   ! primary progenitor.
+                   hostNode => satelliteNode%parent%firstChild
+                end if
+                ! If the parent node has no progenitors (or the node is an initial satellite), then we are forced to use the
+                ! parent node itself as the orbital partner.
                 if (associated(hostNode)) then
                    orbitalPartner => hostNode     %parent
                 else
@@ -3416,7 +3425,8 @@ contains
          &                                                                               node
     class           (nodeComponentBasic       ), pointer                              :: basic
     class           (nodeComponentPosition    ), pointer                              :: position
-    type            (treeNode                 ), pointer                              :: hostNode             , satelliteNode
+    type            (treeNode                 ), pointer                              :: hostNode             , satelliteNode   , &
+         &                                                                               nodeTarget
     double precision                                    , dimension(3)                :: relativePosition     , relativeVelocity
     type            (keplerOrbit              )                                       :: orbit
     double precision                                                                  :: primaryProgenitorMass, timeUntilMerging
@@ -3428,26 +3438,30 @@ contains
     ! Find the nodes that descend into our target node's descendant.
     call progenitors%descendantSet(self,lastSeenNode%descendant,nodes)
     if (progenitors%exist()) then
-       ! Determine if the parent node has a clone primary progenitor.
-       !! First check if the parent has a child halo.
-       if (associated(nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild)) then
-          ! Parent does have a child halo - check if it is a clone.
-          parentIsCloned=(nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%uniqueID() == nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild%uniqueID())
-       else
-          ! Parent does not have a child halo - this means our current halo must be a subhalo in a childless host. Therefore, the
-          ! parent can not have a clone.
-          parentIsCloned=.false.
+       ! Determine if the node with which the merger occurs (the descendant of the last seen node) has a clone primary
+       ! progenitor. Note that this must be determined for the descendant of the last seen node, not for the parent of the
+       ! isolated node from which the subhalo branch began - for a branch which spans multiple snapshots that parent is the host
+       ! at the time of infall, which may be several snapshots earlier than the merger.
+       parentIsCloned=.false.
+       nodeTarget    => null()
+       if (.not.lastSeenNode%descendant%isSubhalo) then
+          ! The merge target is an isolated node - check if its first child (if it has one) is a clone. If it has no child it
+          ! can not have a clone.
+          nodeTarget => lastSeenNode%descendant%node
+          if (associated(nodeTarget%firstChild)) parentIsCloned=nodeTarget%uniqueID() == nodeTarget%firstChild%uniqueID()
        end if
+       ! (If the merge target is a subhalo it can not have a clone, as clones are inserted only as progenitors of isolated
+       ! nodes. Its primary progenitor is found from its progenitors below.)
        ! If parent is cloned, we need to make a temporary progenitor node.
        if (parentIsCloned) then
           allocate(primaryProgenitor)
-          basic                          => nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild%basic   ()
-          position                       => nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild%position()
-          primaryProgenitor%nodeIndex    =  nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild%index   ()
-          primaryProgenitor%nodeMass     =  basic                                                          %mass    ()
+          basic                          => nodeTarget%firstChild%basic   ()
+          position                       => nodeTarget%firstChild%position()
+          primaryProgenitor%nodeIndex    =  nodeTarget%firstChild%index   ()
+          primaryProgenitor%nodeMass     =  basic                %mass    ()
           if (self%presetPositions) then
-             primaryProgenitor%position  =  position                                                       %position()
-             primaryProgenitor%velocity  =  position                                                       %velocity()
+             primaryProgenitor%position  =  position             %position()
+             primaryProgenitor%velocity  =  position             %velocity()
           end if
        else
           primaryProgenitor     => null()
@@ -3493,11 +3507,11 @@ contains
              ! Construct temporary nodes.
              satelliteNode                => treeNode()
              hostNode                     => treeNode()
-             call    nodeList(lastSeenNode     %isolatedNodeIndex)%node                  %copyNodeTo(satelliteNode,skipEvent=.true.)
+             call    nodeList(lastSeenNode     %isolatedNodeIndex)%node                 %copyNodeTo(satelliteNode,skipEvent=.true.)
              if (parentIsCloned) then
-                call nodeList(lastSeenNode     %isolatedNodeIndex)%node%parent%firstChild%copyNodeTo(hostNode     ,skipEvent=.true.)
+                call                                               nodeTarget%firstChild%copyNodeTo(hostNode     ,skipEvent=.true.)
              else
-                call nodeList(primaryProgenitor%isolatedNodeIndex)%node                  %copyNodeTo(hostNode     ,skipEvent=.true.)
+                call nodeList(primaryProgenitor%isolatedNodeIndex)%node                 %copyNodeTo(hostNode     ,skipEvent=.true.)
              end if
              satelliteNode%parent         => hostNode
              hostNode     %firstSatellite => satelliteNode

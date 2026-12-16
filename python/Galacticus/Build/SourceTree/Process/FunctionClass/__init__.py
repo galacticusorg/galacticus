@@ -976,6 +976,37 @@ def _descriptor_discover_class(non_abstract_class, directive, classes,
             extension_of, failure_message, supported)
 
 
+def _descriptor_array_code(parameter, rank, element_code):
+    """Return Fortran code which adds an array parameter to a descriptor.
+
+    ``element_code`` must append one element, preceded by a space, to
+    ``parameterValues``, using the loop indices ``i1``, ``i2``, .... The
+    elements are written space-separated, in array element order (first
+    index varying fastest), which is the form in which the input parameter
+    reader reads arrays (of any rank), so that a descriptor can be read
+    back. An empty array is omitted from the descriptor, as the reader
+    rejects an empty value (so an empty array can only have come from the
+    parameter's default).
+    """
+    name = parameter['name']
+    code = ""
+    for i in range(rank, 0, -1):
+        code += (
+            f"do i{i}=lbound(self%{name},dim={i}),"
+            f"ubound(self%{name},dim={i})\n"
+        )
+    code += element_code
+    code += "end do\n" * rank
+    return (
+        "parameterValues=''\n"
+        + code
+        + f"if (size(self%{name}) > 0) "
+        f"call {parameter['source']}%addParameter("
+        f"'{parameter['inputName']}',"
+        f"trim(adjustl(char(parameterValues))))\n"
+    )
+
+
 def _build_descriptor_methods(directive, non_abstract_classes, classes,
                               methods, tree, state_storables):
     """Populate `methods['descriptor']` (and in step 5c `hashedDescriptor`)
@@ -1084,74 +1115,33 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                             if rank > 0:
                                 if rank > rank_maximum:
                                     rank_maximum = rank
-                                descriptor_code += "parameterValues=''\n"
-                                for i in range(1, rank + 1):
-                                    descriptor_code += (
-                                        " parameterValues=parameterValues"
-                                        "//'['\n"
-                                    )
-                                    descriptor_code += (
-                                        f"do i{i}=lbound(self%"
-                                        f"{parameter['name']},dim={i}),"
-                                        f"ubound(self%{parameter['name']},"
-                                        f"dim={i})\n"
-                                    )
                                 idx = ",".join(
                                     f"i{i}" for i in range(1, rank + 1))
                                 if function:
-                                    descriptor_code += (
-                                        f" parameterValues="
-                                        f"parameterValues//{function}"
-                                        f"(self%{parameter['name']}"
-                                        f"({idx}))\n"
+                                    element_code = (
+                                        f" parameterValues=parameterValues//' '//{function}"
+                                        f"(self%{parameter['name']}({idx}))\n"
                                     )
                                 else:
                                     if is_logical:
-                                        descriptor_code += (
-                                            f"if (self%{parameter['name']}"
-                                            f"({idx})) then\n"
+                                        element_code = (
+                                            f"if (self%{parameter['name']}({idx})) then\n"
+                                            "  parameterLabel='true'\n"
+                                            "else\n"
+                                            "  parameterLabel='false'\n"
+                                            "end if\n"
                                         )
-                                        descriptor_code += (
-                                            "  parameterLabel='true'\n")
-                                        descriptor_code += "else\n"
-                                        descriptor_code += (
-                                            "  parameterLabel='false'\n")
-                                        descriptor_code += "end if\n"
                                     else:
-                                        descriptor_code += (
-                                            f"write (parameterLabel,"
-                                            f"'({fmt})') self%"
-                                            f"{parameter['name']}({idx})\n"
+                                        element_code = (
+                                            f"write (parameterLabel,'({fmt})') "
+                                            f"self%{parameter['name']}({idx})\n"
                                         )
-                                    descriptor_code += (
-                                        " parameterValues=parameterValues"
+                                    element_code += (
+                                        " parameterValues=parameterValues//' '"
                                         "//trim(adjustl(parameterLabel))\n"
                                     )
-                                descriptor_code += (
-                                    f" if (i{rank} /= size(self%"
-                                    f"{parameter['name']},dim={rank})) "
-                                    f"parameterValues=parameterValues//','\n"
-                                )
-                                for i in range(1, rank + 1):
-                                    descriptor_code += "end do\n"
-                                    descriptor_code += (
-                                        " parameterValues=parameterValues"
-                                        "//']'\n"
-                                    )
-                                    if i != 1:
-                                        descriptor_code += (
-                                            f" if (i{i - 1} /= size(self%"
-                                            f"{parameter['name']},"
-                                            f"dim={i - 1})) "
-                                            f"parameterValues="
-                                            f"parameterValues//','\n"
-                                        )
-                                descriptor_code += (
-                                    f"call {parameter['source']}"
-                                    f"%addParameter('"
-                                    f"{parameter['inputName']}',"
-                                    f"char(parameterValues))\n"
-                                )
+                                descriptor_code += _descriptor_array_code(
+                                    parameter, rank, element_code)
                             else:
                                 if function:
                                     descriptor_code += (
@@ -1199,53 +1189,16 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                             if rank > 0:
                                 if rank > rank_maximum:
                                     rank_maximum = rank
-                                descriptor_code += "parameterValues=''\n"
-                                for i in range(1, rank + 1):
-                                    descriptor_code += (
-                                        " parameterValues=parameterValues"
-                                        "//'['\n"
-                                    )
-                                    descriptor_code += (
-                                        f"do i{i}=lbound(self%"
-                                        f"{parameter['name']},dim={i}),"
-                                        f"ubound(self%{parameter['name']},"
-                                        f"dim={i})\n"
-                                    )
                                 idx = ",".join(
                                     f"i{i}" for i in range(1, rank + 1))
-                                descriptor_code += (
+                                element_code = (
                                     f"write (parameterLabel,'({fmt})') "
                                     f"self%{parameter['name']}({idx})%ID\n"
-                                )
-                                descriptor_code += (
-                                    " parameterValues=parameterValues"
+                                    " parameterValues=parameterValues//' '"
                                     "//trim(adjustl(parameterLabel))\n"
                                 )
-                                descriptor_code += (
-                                    f" if (i{rank} /= size(self%"
-                                    f"{parameter['name']},dim={rank})) "
-                                    f"parameterValues=parameterValues//','\n"
-                                )
-                                for i in range(1, rank + 1):
-                                    descriptor_code += "end do\n"
-                                    descriptor_code += (
-                                        " parameterValues=parameterValues"
-                                        "//']'\n"
-                                    )
-                                    if i != 1:
-                                        descriptor_code += (
-                                            f" if (i{i - 1} /= size(self%"
-                                            f"{parameter['name']},"
-                                            f"dim={i - 1})) "
-                                            f"parameterValues="
-                                            f"parameterValues//','\n"
-                                        )
-                                descriptor_code += (
-                                    f"call {parameter['source']}"
-                                    f"%addParameter('"
-                                    f"{parameter['inputName']}',"
-                                    f"char(parameterValues))\n"
-                                )
+                                descriptor_code += _descriptor_array_code(
+                                    parameter, rank, element_code)
                             else:
                                 descriptor_code += (
                                     f"write (parameterLabel,'({fmt})') "
@@ -1281,75 +1234,33 @@ def _build_descriptor_methods(directive, non_abstract_classes, classes,
                             if rank > 0:
                                 if rank > rank_maximum:
                                     rank_maximum = rank
-                                descriptor_code += "parameterValues=''\n"
-                                for i in range(1, rank + 1):
-                                    descriptor_code += (
-                                        " parameterValues=parameterValues"
-                                        "//'['\n"
-                                    )
-                                    descriptor_code += (
-                                        f"do i{i}=lbound(self%"
-                                        f"{parameter['name']},dim={i}),"
-                                        f"ubound(self%{parameter['name']},"
-                                        f"dim={i})\n"
-                                    )
                                 idx = ",".join(
                                     f"i{i}" for i in range(1, rank + 1))
-                                descriptor_code += (
-                                    f"if (self%{parameter['name']}"
-                                    f"({idx})%isSet) then\n"
+                                element_code = (
+                                    f"if (self%{parameter['name']}({idx})%isSet) then\n"
                                 )
                                 if is_logical:
-                                    descriptor_code += (
-                                        f"if (self%{parameter['name']}"
-                                        f"({idx})%value) then\n"
+                                    element_code += (
+                                        f"if (self%{parameter['name']}({idx})%value) then\n"
+                                        "  parameterLabel='true'\n"
+                                        "else\n"
+                                        "  parameterLabel='false'\n"
+                                        "end if\n"
                                     )
-                                    descriptor_code += (
-                                        "  parameterLabel='true'\n")
-                                    descriptor_code += "else\n"
-                                    descriptor_code += (
-                                        "  parameterLabel='false'\n")
-                                    descriptor_code += "end if\n"
                                 else:
-                                    descriptor_code += (
-                                        f"write (parameterLabel,"
-                                        f"'({fmt})') self%"
-                                        f"{parameter['name']}({idx})"
-                                        f"%value\n"
+                                    element_code += (
+                                        f"write (parameterLabel,'({fmt})') "
+                                        f"self%{parameter['name']}({idx})%value\n"
                                     )
-                                descriptor_code += " else\n"
-                                descriptor_code += (
-                                    "  parameterLabel='?'\n")
-                                descriptor_code += " end if\n"
-                                descriptor_code += (
-                                    " parameterValues=parameterValues//"
-                                    "trim(adjustl(parameterLabel))\n"
+                                element_code += (
+                                    " else\n"
+                                    "  parameterLabel='?'\n"
+                                    " end if\n"
+                                    " parameterValues=parameterValues//' '"
+                                    "//trim(adjustl(parameterLabel))\n"
                                 )
-                                descriptor_code += (
-                                    f" if (i{rank} /= size(self%"
-                                    f"{parameter['name']},dim={rank})) "
-                                    f"parameterValues=parameterValues//','\n"
-                                )
-                                for i in range(1, rank + 1):
-                                    descriptor_code += "end do\n"
-                                    descriptor_code += (
-                                        " parameterValues=parameterValues"
-                                        "//']'\n"
-                                    )
-                                    if i != 1:
-                                        descriptor_code += (
-                                            f" if (i{i - 1} /= size(self%"
-                                            f"{parameter['name']},"
-                                            f"dim={i - 1})) "
-                                            f"parameterValues="
-                                            f"parameterValues//','\n"
-                                        )
-                                descriptor_code += (
-                                    f"call {parameter['source']}"
-                                    f"%addParameter('"
-                                    f"{parameter['inputName']}',"
-                                    f"char(parameterValues))\n"
-                                )
+                                descriptor_code += _descriptor_array_code(
+                                    parameter, rank, element_code)
                             else:
                                 descriptor_code += (
                                     f"if (self%{parameter['name']}%isSet) "
@@ -3355,6 +3266,46 @@ def _generate_constructor(directive, classes_ordered, non_abstract_classes,
     )
 
 
+def _submodule_file_name(class_file, build_path):
+    """Return the path of the `.p.F90` file for the submodule of `class_file`.
+
+    The source file's `.F90` is swapped for `.p.F90`, and the file is placed
+    under `build_path` at its path *relative to* `$GALACTICUS_EXEC_PATH/source`,
+    mirroring the hierarchical source tree (e.g.
+    `source/cosmology/parameters/simple.F90` ->
+    `$BUILDPATH/cosmology/parameters/simple.p.F90`), which is where the
+    Makefile's `%.p.F90` rule writes it and where the compile rule reads it.
+
+    A class file that is not under `$GALACTICUS_EXEC_PATH/source` (most often
+    because the variable names a different checkout from the one being built,
+    since `directiveLocations.xml` lists absolute paths in the checkout that
+    `make` runs in) is an error. Falling back to the basename, as was once done,
+    wrote the submodule to `$BUILDPATH/<basename>.p.F90`, where nothing reads it
+    (and where same-named members, e.g. two `_class.F90`, overwrite each other),
+    so `make` went on to compile the stale `.p.F90` with no error.
+    """
+    exec_path = os.environ.get('GALACTICUS_EXEC_PATH')
+    if not exec_path:
+        raise RuntimeError(
+            "process_function_class: GALACTICUS_EXEC_PATH is not set, so the "
+            f"submodule for '{class_file}' cannot be placed in the build tree; "
+            "export GALACTICUS_EXEC_PATH as the root of the checkout being built"
+        )
+    # Compare resolved paths, so a checkout reached through a symbolic link (by
+    # `pwd`, which wrote directiveLocations.xml, or by the variable) still matches.
+    source_root = os.path.realpath(os.path.join(exec_path, 'source'))
+    abs_class   = os.path.realpath(class_file)
+    if not abs_class.startswith(source_root + os.sep):
+        raise RuntimeError(
+            f"process_function_class: class file '{class_file}' is not under "
+            f"'{source_root}'; GALACTICUS_EXEC_PATH ('{exec_path}') must be the "
+            "root of the checkout being built (export GALACTICUS_EXEC_PATH=`pwd` "
+            "in the same command as make)"
+        )
+    rel = re.sub(r'\.F90$', '.p.F90', os.path.relpath(abs_class, source_root))
+    return os.path.join(build_path, rel) if build_path else rel
+
+
 def _generate_class_submodules(directive, classes_ordered, non_abstract_classes,
                                pre, code_content, node):
     """Populate `code_content['submodule'][<class>]` and append module-level
@@ -3376,25 +3327,7 @@ def _generate_class_submodules(directive, classes_ordered, non_abstract_classes,
     for class_record in classes_ordered:
         set_visibility(parent, class_record['type'], 'public')
 
-        # Submodule output path: swap the source file's `.F90` for `.p.F90`
-        # and place it under BUILDPATH, preserving the file's path *relative
-        # to the source tree* so the hierarchical layout is mirrored (e.g.
-        # `source/cosmology/parameters/simple.F90` ->
-        # `$BUILDPATH/cosmology/parameters/simple.p.F90`).  Using only the
-        # basename would flatten every implementation into `$BUILDPATH/` and
-        # collide / mis-locate them once the source tree is hierarchical.
-        class_file = class_record.get('file') or ''
-        exec_path  = os.environ.get('GALACTICUS_EXEC_PATH')
-        rel = None
-        if exec_path:
-            source_root = os.path.abspath(os.path.join(exec_path, 'source'))
-            abs_class   = os.path.abspath(class_file)
-            if abs_class.startswith(source_root + os.sep):
-                rel = os.path.relpath(abs_class, source_root)
-        if rel is None:
-            rel = os.path.basename(class_file)
-        rel = re.sub(r'\.F90$', '.p.F90', rel)
-        fn  = os.path.join(build_path, rel) if build_path else rel
+        fn = _submodule_file_name(class_record.get('file') or '', build_path)
         if build_path:
             os.makedirs(os.path.dirname(fn), exist_ok=True)
 

@@ -1,4 +1,4 @@
-"""Tests for checks 5 and 6 of scripts/aux/staticAnalyzer.py.
+"""Tests for checks 5 to 10 of scripts/aux/staticAnalyzer.py.
 
 Check 5 requires that an `Error_Report` call whose message is built from a
 string literal appends `{introspection:location}`, so that a fatal error says
@@ -295,3 +295,203 @@ contains
 """)
     assert status == 1
     assert "'testConstructorInternal'" in output
+
+
+# Checks 7 to 10 catch traps which otherwise surface only as a failed build, a
+# CI-only warning, or a wrong answer at run time (audit finding F-0198).
+
+def _function_class(method):
+    """Return a functionClass definition file with the given method directive."""
+    return """
+module testClassModule
+  !![
+  <functionClass>
+   <name>testClassWithAVeryLongNameIndeed</name>
+   <descriptiveName>Test class</descriptiveName>
+   <description>A test class.</description>
+   <default>simple</default>
+%s
+  </functionClass>
+  !!]
+end module testClassModule
+""" % method
+
+
+def test_overlong_generated_method_name_is_reported(tmp_path):
+    """The class name (32 characters) plus the method name (30) plus the `__`
+    suffix of a method with no `<code>` is 64 characters."""
+    status, output = _analyze(tmp_path, _function_class("""
+   <method name="abcdefghijklmnopqrstuvwxyzabcd" >
+    <description>A method.</description>
+    <type>double precision</type>
+    <pass>yes</pass>
+   </method>
+"""))
+    assert status == 1
+    assert 'testClassWithAVeryLongNameIndeedAbcdefghijklmnopqrstuvwxyzabcd__' in output
+    assert '64 characters' in output
+
+
+def test_generated_method_name_at_the_limit_is_accepted(tmp_path):
+    """With `<code>` there is no `__` suffix, so the same method is 62
+    characters; a method given an explicit `function` is not generated at all."""
+    status, output = _analyze(tmp_path, _function_class("""
+   <method name="abcdefghijklmnopqrstuvwxyzabcd" >
+    <description>A method.</description>
+    <type>double precision</type>
+    <pass>yes</pass>
+    <code>
+      testClassWithAVeryLongNameIndeedAbcdefghijklmnopqrstuvwxyzabcd=0.0d0
+    </code>
+   </method>
+   <method name="abcdefghijklmnopqrstuvwxyzabcdefgh" function="shortName" >
+    <description>A method.</description>
+    <type>double precision</type>
+    <pass>yes</pass>
+   </method>
+"""))
+    assert status == 0, output
+    assert output == ''
+
+
+def test_overlong_declared_procedure_name_is_reported(tmp_path):
+    name = 'a' * 64
+    status, output = _analyze(tmp_path, """
+  double precision function %s(x)
+    implicit none
+    double precision, intent(in   ) :: x
+    %s=x
+    return
+  end function %s
+""" % (name, name, name))
+    assert status == 1
+    assert "'%s'" % name in output
+    status, output = _analyze(tmp_path, """
+  subroutine %s()
+    implicit none
+    return
+  end subroutine %s
+""" % ('a' * 63, 'a' * 63))
+    assert status == 0, output
+
+
+def test_continued_method_argument_is_reported(tmp_path):
+    status, output = _analyze(tmp_path, _function_class("""
+   <method name="value" >
+    <description>A method.</description>
+    <type>double precision</type>
+    <pass>yes</pass>
+    <argument>double precision, intent(in   ) :: x, &amp;
+      &amp;                                y</argument>
+   </method>
+"""))
+    assert status == 1
+    assert 'continued onto a further line' in output
+
+
+def test_single_line_method_arguments_are_accepted(tmp_path):
+    status, output = _analyze(tmp_path, _function_class("""
+   <method name="value" >
+    <description>A method.</description>
+    <type>double precision</type>
+    <pass>yes</pass>
+    <argument>double precision, intent(in   ) :: x, y</argument>
+    <argument>integer         , intent(in   ) :: i   </argument>
+   </method>
+"""))
+    assert status == 0, output
+    assert output == ''
+
+
+def test_consecutive_public_statements_are_reported(tmp_path):
+    """A run of visibility statements is one node in the build, and only the
+    names of its last `public ::` statement survive; an intervening `private`
+    statement does not break the run."""
+    for separator in ('', '  private :: c\n'):
+        status, output = _analyze(tmp_path, """
+module testModule
+  private
+  public :: a
+%s  public :: b
+contains
+end module testModule
+""" % separator)
+        assert status == 1, separator
+        assert 'follows the one at line 4' in output, separator
+
+
+def test_separated_public_statements_are_accepted(tmp_path):
+    """Any other line, including a blank line or a comment, starts a new
+    visibility node, and a single statement may be continued."""
+    for separator in ('\n', '  ! A comment.\n', '  integer :: i\n'):
+        status, output = _analyze(tmp_path, """
+module testModule
+  private
+  public :: a
+%s  public :: b, &
+       &    c
+contains
+end module testModule
+""" % separator)
+        assert status == 0, (separator, output)
+        assert output == ''
+
+
+_IMPLEMENTATION = """
+  !![
+  <testClass name="testClassSimple">
+   <description>A test implementation.</description>
+  </testClass>
+  !!]
+  type, extends(testClassClass) :: testClassSimple
+     private
+     double precision :: value
+  end type testClassSimple
+
+%s
+contains
+
+  double precision function simpleValue(self)
+    implicit none
+    class(testClassSimple), intent(inout) :: self
+
+    simpleValue=self%%value
+    return
+  end function simpleValue
+"""
+
+
+def test_public_module_variable_in_implementation_is_reported(tmp_path):
+    status, output = _analyze(tmp_path, _IMPLEMENTATION % """
+  double precision, parameter :: valueDefault=1.0d0
+  public :: valueDefault
+""")
+    assert status == 1
+    assert "'valueDefault'" in output
+    assert 'uninitialized variable' in output
+
+
+def test_exported_module_variables_in_implementation_are_accepted(tmp_path):
+    """A declaration with the `public` attribute, or one listed in a `<scoping>`
+    directive, is placed in the class module and exported correctly. Public
+    procedures, and any `public ::` statement in a plain module, are fine."""
+    status, output = _analyze(tmp_path, _IMPLEMENTATION % """
+  !![
+  <scoping>
+   <module variables="valueScoped"/>
+  </scoping>
+  !!]
+  double precision, parameter, public :: valueDefault=1.0d0
+  double precision, parameter         :: valueScoped =2.0d0
+  public :: valueScoped, simpleValue
+""")
+    assert status == 0, output
+    assert output == ''
+    status, output = _analyze(tmp_path, """
+module testModule
+  private
+  double precision, parameter :: valueDefault=1.0d0
+  public :: valueDefault
+end module testModule
+""")
+    assert status == 0, output

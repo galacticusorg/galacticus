@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a merger tree build controller class which applies multiple other controllers.
 !!}
@@ -50,6 +52,7 @@ Implements a merger tree build controller class which applies multiple other con
      procedure :: controlTimeMaximum         => multiControlTimeMaximum
      procedure :: branchingProbabilityObject => multiBranchingProbabilityObject
      procedure :: nodesInserted              => multiNodesInserted
+     procedure :: concurrentBuildSupported   => multiConcurrentBuildSupported
   end type mergerTreeBuildControllerMulti
 
   interface mergerTreeBuildControllerMulti
@@ -156,6 +159,24 @@ contains
     end do
     return
   end function multiControl
+
+  logical function multiConcurrentBuildSupported(self) result(supported)
+    !!{RST
+    Return true if all of the controllers applied support concurrent building of branches of the same tree.
+    !!}
+    implicit none
+    class(mergerTreeBuildControllerMulti), intent(inout) :: self
+    type (controllerList                ), pointer       :: controller_
+
+    supported   =  .true.
+    controller_ => self%controllers
+    do while (associated(controller_))
+       supported   =  controller_%controller_%concurrentBuildSupported()
+       controller_ => controller_%next
+       if (.not.supported) return
+    end do
+    return
+  end function multiConcurrentBuildSupported
 
   double precision function multiTimeMinimum(self,node,massBranch,criticalOverdensityBranch) result(timeMinimum)
     !!{RST

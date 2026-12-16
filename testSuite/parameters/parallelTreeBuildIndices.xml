@@ -1,0 +1,99 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<parameters formatVersion="2" version="0.9.4">
+  <formatVersion>2</formatVersion>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+
+  <componentBasic value="standard" />
+  <componentBlackHole value="null" />
+  <componentDarkMatterProfile value="scale" />
+  <componentDisk value="null" />
+  <componentCGM value="null"/>
+  <componentSatellite value="standard" />
+  <componentSpheroid value="null" />
+  <componentSpin value="null" />
+  <cosmologicalMassVariance value="filteredPower"/>
+  <cosmologyFunctions value="matterLambda" />
+  <cosmologyParameters value="simple">
+    <HubbleConstant value="73.00000" />
+    <OmegaBaryon value=" 0.00000" />
+    <OmegaDarkEnergy value=" 0.75000" />
+    <OmegaMatter value=" 0.25000" />
+    <temperatureCMB value=" 2.72548" />
+  </cosmologyParameters>
+  <criticalOverdensity value="sphericalCollapseClsnlssMttrCsmlgclCnstnt" />
+  <darkMatterProfileScaleRadius value="concentrationLimiter">
+    <concentrationMaximum value="100.0" />
+    <concentrationMinimum value="  4.0" />
+    <darkMatterProfileScaleRadius value="concentration" />
+  </darkMatterProfileScaleRadius>
+  <evolveForestsWorkShare value="cyclic" />
+  <haloMassFunction value="shethTormen">
+    <a value="0.791" />
+    <normalization value="0.302" />
+    <p value="0.218" />
+  </haloMassFunction>
+  <circumgalacticMediumMassDistribution value="null"/>
+  <linearGrowth value="collisionlessMatter" />
+  <mergerRemnantSize value="null" />
+  <mergerTreeBranchingProbability value="parkinsonColeHelly">
+    <G0 value="0.591" />
+    <accuracyFirstOrder value="0.100" />
+    <cdmAssumptions value="true" />
+    <gamma1 value="0.253" />
+    <gamma2 value="0.124" />
+    <hypergeometricTabulate value="true" />
+    <precisionHypergeometric value="1.0e-6" />
+  </mergerTreeBranchingProbability>
+  <mergerTreeBuildMasses value="fixedMass">
+    <massTree value="1.00e12" />
+    <treeCount value="10"   />
+  </mergerTreeBuildMasses>
+  <mergerTreeBuilder value="cole2000Parallel">
+    <accretionLimit value="0.1" />
+    <branchIntervalStep value="true" />
+    <mergeProbability value="0.1" />
+  </mergerTreeBuilder>
+  <mergerTreeConstructor value="build">
+    <redshiftBase value="0.0" />
+  </mergerTreeConstructor>
+  <mergerTreeEvolver value="nonEvolving" />
+  <mergerTreeMassResolution value="fixed">
+    <massResolution value="1.0e+8" />
+  </mergerTreeMassResolution>
+  <mergerTreeNodeMerger value="singleLevelHierarchy" />
+  <!-- Export the trees so that the uniqueness of node indices can be checked. -->
+  <mergerTreeOperator value="export">
+    <exportFormat   value="galacticus"/>
+    <outputFileName value="testSuite/outputs/parallelTreeBuildIndicesExported.hdf5"/>
+  </mergerTreeOperator>
+  <mergerTreeOutputter value="null" />
+  <outputFileName value="testSuite/outputs/parallelTreeBuildIndices.hdf5"/>
+  <powerSpectrumPrimordial value="powerLaw">
+    <index value="1.000" />
+    <running value="0.000" />
+    <wavenumberReference value="1.000" />
+  </powerSpectrumPrimordial>
+  <powerSpectrumPrimordialTransferred value="simple" />
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8 value="0.9"/>
+  </powerSpectrumNormalizer>
+  <randomNumberGenerator value="GSL">
+    <seed value="220"/>
+  </randomNumberGenerator>
+  <task value="evolveForests" >
+    <evolveForestsInParallel value="false"/>
+  </task>
+  <transferFunction value="eisensteinHu1999">
+    <cosmologyParameters value="simple">
+      <HubbleConstant value="73.00000" />
+      <OmegaBaryon value=" 0.04500" />
+      <OmegaDarkEnergy value=" 0.75000" />
+      <OmegaMatter value=" 0.25000" />
+      <temperatureCMB value=" 2.72548" />
+    </cosmologyParameters>
+    <neutrinoMassSummed value="0.000" />
+    <neutrinoNumberEffective value="3.046" />
+  </transferFunction>
+  <verbosityLevel value="standard" />
+  <virialDensityContrast value="sphericalCollapseClsnlssMttrCsmlgclCnstnt" />
+</parameters>

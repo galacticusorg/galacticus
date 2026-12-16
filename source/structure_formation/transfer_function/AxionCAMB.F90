@@ -46,7 +46,7 @@
      double precision :: wavenumberMaximum       , equationOfState0, &
           &              equationOfStateA
      logical          :: wavenumberMaximumReached
-     integer          :: countPerDecade
+     integer          :: countPerLogInterval
    contains
      !![
      <methods docformat="rst">
@@ -85,7 +85,7 @@ contains
     class           (cosmologyFunctionsClass  ), pointer       :: cosmologyFunctions_
     class           (darkMatterParticleClass  ), pointer       :: darkMatterParticle_
     double precision                                           :: redshift
-    integer                                                    :: countPerDecade
+    integer                                                    :: countPerLogInterval
 
     !![
     <inputParameter docformat="rst">
@@ -97,18 +97,20 @@ contains
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
-      <name>countPerDecade</name>
+      <name>countPerLogInterval</name>
       <source>parameters</source>
       <defaultValue>0</defaultValue>
       <description>
-      The number of points per decade of wavenumber to compute in the AxionCAMB transfer function. A value of 0 allows AxionCAMB to choose what it considers to be optimal spacing of wavenumbers.
+      The number of points per unit interval in the natural logarithm of wavenumber (i.e. per e-fold, so about 2.3 times the
+      number per decade) to compute in the AxionCAMB transfer function. This is passed to AxionCAMB as
+      ``transfer_k_per_logint``. A value of 0 allows AxionCAMB to choose what it considers to be optimal spacing of wavenumbers.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     <objectBuilder class="cosmologyFunctions"  name="cosmologyFunctions_"  source="parameters"/>
     <objectBuilder class="darkMatterParticle"  name="darkMatterParticle_"  source="parameters"/>
     !!]
-    self=transferFunctionAxionCAMB(darkMatterParticle_,cosmologyParameters_,cosmologyFunctions_,redshift,countPerDecade)
+    self=transferFunctionAxionCAMB(darkMatterParticle_,cosmologyParameters_,cosmologyFunctions_,redshift,countPerLogInterval)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyParameters_"/>
@@ -118,7 +120,7 @@ contains
     return
   end function axionCambConstructorParameters
 
-  function axionCambConstructorInternal(darkMatterParticle_,cosmologyParameters_,cosmologyFunctions_,redshift,countPerDecade) result(self)
+  function axionCambConstructorInternal(darkMatterParticle_,cosmologyParameters_,cosmologyFunctions_,redshift,countPerLogInterval) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`transferFunctionAxionCAMB` transfer function class.
     !!}
@@ -132,9 +134,9 @@ contains
     class           (cosmologyParametersClass ), intent(in   ), target   :: cosmologyParameters_
     class           (cosmologyFunctionsClass  ), intent(in   ), target   :: cosmologyFunctions_
     double precision                           , intent(in   )           :: redshift
-    integer                                    , intent(in   )           :: countPerDecade
+    integer                                    , intent(in   )           :: countPerLogInterval
     !![
-    <constructorAssign variables="countPerDecade, redshift, *darkMatterParticle_, *cosmologyParameters_, *cosmologyFunctions_"/>
+    <constructorAssign variables="countPerLogInterval, redshift, *darkMatterParticle_, *cosmologyParameters_, *cosmologyFunctions_"/>
     !!]
 
     ! Require that the dark matter be fuzzy dark matter.
@@ -217,7 +219,7 @@ contains
     ! `cosmologicalMassVarianceFilteredPower`) may reach the maximum wavenumber anyway. The wavenumber required is set
     ! marginally below the maximum, by the same tolerance used to judge whether that maximum has been reached, so that a
     ! tabulation which ends a fraction short of it is accepted rather than recomputed on every run.
-    call Interface_AxionCAMB_Transfer_Function(self%cosmologyParameters_,self%darkMatterParticle_,[self%redshift],self%wavenumberMaximum*exp(-0.01d0),self%wavenumberMaximum,self%countPerDecade,self%fileName,self%wavenumberMaximumReached,equationOfState0=self%equationOfState0,equationOfStateA=self%equationOfStateA)
+    call Interface_AxionCAMB_Transfer_Function(self%cosmologyParameters_,self%darkMatterParticle_,[self%redshift],self%wavenumberMaximum*exp(-0.01d0),self%wavenumberMaximum,self%countPerLogInterval,self%fileName,self%wavenumberMaximumReached,equationOfState0=self%equationOfState0,equationOfStateA=self%equationOfStateA)
     ! Read the newly created file. Any cached copy of the transfer function is invalidated, as it may have been read from this
     ! file before it was extended to larger wavenumbers.
     call self%readFile(char(self%fileName),invalidateCache=.true.)

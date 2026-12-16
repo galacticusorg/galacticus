@@ -36,7 +36,12 @@
 
    where :math:`M(r)` is the mass enclosed within a radius :math:`r`, and :math:`\epsilon(r)` represents the specific heating in the shell initially at radius :math:`r`. Primes indicate values after heating, while unprimed variables indicate quantities prior to heating. With the assumption of no shell crossing, :math:`M^\prime(r^\prime)=M(r)` and this equation can be solved for :math:`r` given :math:`r^\prime` and :math:`\epsilon(r)`.
 
-   Not all methods have analytic solutions for this profile. If ``[nonAnalyticSolver]``\ :math:`=`\ ``fallThrough`` then attempts to call these methods in heated profiles will simply return the result from the unheated profile, otherwise a numerical calculation is performed.
+   If no shell initially inside :math:`r^\prime` remains bound inside it (as can happen in the center of a strongly heated cored
+   profile), the profile is treated as destroyed within :math:`r^\prime`: the enclosed mass and density there are zero.
+
+   Not all methods have analytic solutions for this profile. If ``[nonAnalyticSolver]``\ :math:`=`\ ``fallThrough`` then attempts
+   to call these methods in heated profiles will simply return the result from the unheated profile, otherwise a numerical
+   calculation is performed.
    </description>
   </massDistribution>
   !!]
@@ -90,15 +95,13 @@ contains
     !!{RST
     Constructor for the :galacticus-class:`massDistributionSphericalHeated` mass distribution class which builds the object from a parameter set.
     !!}
-    use :: Input_Parameters          , only : inputParameters
-    use :: Galactic_Structure_Options, only : enumerationComponentTypeEncode, enumerationMassTypeEncode
+    use :: Input_Parameters, only : inputParameters
     implicit none
     type (massDistributionSphericalHeated)                :: self
     type (inputParameters                ), intent(inout) :: parameters
     class(massDistributionClass          ), pointer       :: massDistribution_
     class(massDistributionHeatingClass   ), pointer       :: massDistributionHeating_
-    type (varying_string                 )                :: nonAnalyticSolver                     , componentType                            , &
-         &                                                   massType
+    type (varying_string                 )                :: nonAnalyticSolver
     logical                                               :: tolerateVelocityMaximumFailure        , toleratePotentialIntegrationFailure      , &
          &                                                   tolerateEnclosedMassIntegrationFailure, chandrasekharIntegralSuppressExtendedMass
     double precision                                      :: fractionRadiusFinalSmall              , toleranceRelativePotential
@@ -111,22 +114,6 @@ contains
       <description>
       Selects how solutions are computed when no analytic solution is available. If set to "``fallThrough``" then the solution ignoring heating is used, while if set to "``numerical``" then numerical solvers are used to find solutions.
       </description>
-    </inputParameter>
-    <inputParameter docformat="rst">
-      <name>componentType</name>
-      <defaultValue>var_str('unknown')</defaultValue>
-      <description>
-      The component type that this mass distribution represents.
-      </description>
-      <source>parameters</source>
-    </inputParameter>
-    <inputParameter docformat="rst">
-      <name>massType</name>
-      <defaultValue>var_str('unknown')</defaultValue>
-      <description>
-      The mass type that this mass distribution represents.
-      </description>
-      <source>parameters</source>
     </inputParameter>
     <inputParameter docformat="rst">
       <name>tolerateVelocityMaximumFailure</name>
@@ -181,7 +168,7 @@ contains
     !!]
     select type (massDistribution_)
     class is (massDistributionSpherical)
-       self=massDistributionSphericalHeated(enumerationNonAnalyticSolversEncode(char(nonAnalyticSolver),includesPrefix=.false.),tolerateVelocityMaximumFailure,tolerateEnclosedMassIntegrationFailure,toleratePotentialIntegrationFailure,fractionRadiusFinalSmall,toleranceRelativePotential,massDistribution_,massDistributionHeating_,enumerationComponentTypeEncode(componentType,includesPrefix=.false.),enumerationMassTypeEncode(massType,includesPrefix=.false.),chandrasekharIntegralSuppressExtendedMass)
+       self=massDistributionSphericalHeated(enumerationNonAnalyticSolversEncode(char(nonAnalyticSolver),includesPrefix=.false.),tolerateVelocityMaximumFailure,tolerateEnclosedMassIntegrationFailure,toleratePotentialIntegrationFailure,fractionRadiusFinalSmall,toleranceRelativePotential,massDistribution_,massDistributionHeating_,chandrasekharIntegralSuppressExtendedMass)
     class default
        call Error_Report('a spherically-symmetric mass distribution is required'//{introspection:location})
     end select
@@ -193,9 +180,10 @@ contains
     return
   end function sphericalHeatedConstructorParameters
   
-  function sphericalHeatedConstructorInternal(nonAnalyticSolver,tolerateVelocityMaximumFailure,tolerateEnclosedMassIntegrationFailure,toleratePotentialIntegrationFailure,fractionRadiusFinalSmall,toleranceRelativePotential,massDistribution_,massDistributionHeating_,componentType,massType,chandrasekharIntegralSuppressExtendedMass) result(self)
+  function sphericalHeatedConstructorInternal(nonAnalyticSolver,tolerateVelocityMaximumFailure,tolerateEnclosedMassIntegrationFailure,toleratePotentialIntegrationFailure,fractionRadiusFinalSmall,toleranceRelativePotential,massDistribution_,massDistributionHeating_,chandrasekharIntegralSuppressExtendedMass) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`massDistributionSphericalHeated` mass distribution class.
+    Constructor for the :galacticus-class:`massDistributionSphericalHeated` mass distribution class. The component and mass
+    types are those of the decorated distribution.
     !!}
     implicit none
     type            (massDistributionSphericalHeated  )                          :: self
@@ -204,18 +192,18 @@ contains
     type            (enumerationNonAnalyticSolversType), intent(in   )           :: nonAnalyticSolver
     logical                                            , intent(in   )           :: toleratePotentialIntegrationFailure            , tolerateEnclosedMassIntegrationFailure        , &
          &                                                                          tolerateVelocityMaximumFailure
-    type            (enumerationComponentTypeType     ), intent(in   ), optional :: componentType
-    type            (enumerationMassTypeType          ), intent(in   ), optional :: massType
     logical                                            , intent(in   ), optional :: chandrasekharIntegralSuppressExtendedMass
     double precision                                   , intent(in   )           :: fractionRadiusFinalSmall                       , toleranceRelativePotential
     double precision                                   , parameter               :: toleranceAbsolute                        =0.0d0, toleranceRelative                     =1.0d-6
     !![
-    <constructorAssign variables="nonAnalyticSolver, tolerateVelocityMaximumFailure, toleratePotentialIntegrationFailure, tolerateEnclosedMassIntegrationFailure, chandrasekharIntegralSuppressExtendedMass, fractionRadiusFinalSmall, toleranceRelativePotential, *massDistribution_, *massDistributionHeating_, componentType, massType"/>
+    <constructorAssign variables="nonAnalyticSolver, tolerateVelocityMaximumFailure, toleratePotentialIntegrationFailure, tolerateEnclosedMassIntegrationFailure, chandrasekharIntegralSuppressExtendedMass, fractionRadiusFinalSmall, toleranceRelativePotential, *massDistribution_, *massDistributionHeating_"/>
     !!]
  
-    self%      componentType=self%massDistribution_%componentType
-    self%           massType=self%massDistribution_%     massType
-    self%radiusFinalPrevious=-huge(0.0d0)
+    ! The component and mass types are those of the decorated distribution.
+    self%        componentType=self%massDistribution_%componentType
+    self%             massType=self%massDistribution_%     massType
+    self%radiusFinalPrevious  =-huge(0.0d0)
+    self%radiusInitialPrevious=-huge(0.0d0)
     self%finder             =rootFinder(                                     &
          &                              rootFunction     =radiusInitialRoot, &
          &                              toleranceAbsolute=toleranceAbsolute, &
@@ -268,7 +256,8 @@ contains
     ! Clear stale memoized state for the new halo: the heated profile's own radius cache, the
     ! inherited enclosed-mass/potential tabulations, and the attached kinematics distribution's
     ! memoized velocity dispersion.
-    self%radiusFinalPrevious=-huge(0.0d0)
+    self%radiusFinalPrevious  =-huge(0.0d0)
+    self%radiusInitialPrevious=-huge(0.0d0)
     call self%tabulationReset()
     if (associated(self%kinematicsDistribution_)) call self%kinematicsDistribution_%reset()
     return
@@ -356,6 +345,7 @@ contains
     !!{RST
     Find the initial radius corresponding to the given ``radiusFinal`` in the heated mass distribution.
     !!}
+    use :: Error      , only : errorStatusOutOfRange    , errorStatusSuccess
     use :: Root_Finder, only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
     implicit none
     class           (massDistributionSphericalHeated), intent(inout), target  :: self
@@ -415,7 +405,29 @@ contains
           self%radiusInitialPrevious=self%finder%find(rootGuess=self%radiusInitialPrevious,status=status)
        end if       
        self%radiusFinalPrevious=radiusFinal
-       ! If no solution was found, assume a destroyed profile and set the initial radius to the final radius.
+       if (status == errorStatusOutOfRange) then
+          ! The root function has the wrong sign at the smallest initial radius considered, so the innermost shells are unbound
+          ! (as happens, for example, in a cored profile whose center is strongly heated). Shells at larger initial radii (but
+          ! still inside the final radius) may nevertheless be bound, so search again, without that test, expanding the range
+          ! downward from the final radius until a bound shell is found.
+          call self%finder%rangeExpand(                                                             &
+               &                       rangeExpandUpward            =1.01d0                       , &
+               &                       rangeExpandDownward          =0.50d0                       , &
+               &                       rangeExpandDownwardSignExpect=rangeExpandSignExpectNegative, &
+               &                       rangeExpandUpwardSignExpect  =rangeExpandSignExpectPositive, &
+               &                       rangeExpandType              =rangeExpandMultiplicative    , &
+               &                       rangeDownwardLimit           =radiusTiny                   , &
+               &                       testLimits                   =.false.                        &
+               &                      )
+          self%radiusInitialPrevious=self%finder%find(rootGuess=radiusFinal,status=status)
+          ! If no bound shell exists inside the final radius then no mass remains within it - the profile has been destroyed
+          ! there. An initial radius of zero signals this.
+          if (status == errorStatusOutOfRange) then
+             self%radiusInitialPrevious=0.0d0
+             status                    =errorStatusSuccess
+          end if
+       end if
+       ! If no solution was found for any other reason, fall back to the initial radius being equal to the final radius.
        if (status /= errorStatusSuccess) self%radiusInitialPrevious=radiusFinal
     end if
     radiusInitial=self%radiusInitialPrevious
@@ -601,6 +613,14 @@ contains
          &                                                              density       , jacobian
     type            (coordinateSpherical            )                :: coordinates
 
+    ! An initial radius of zero corresponds to a final radius within which the profile is destroyed (see radiusInitial()). No mass
+    ! remains there, so there is no contribution to the potential (which is constant within that region). Both limits of the
+    ! integral over initial radius are zero for an interval lying wholly within that region, and the heating, and the radius
+    ! transformation below, can not be evaluated at zero radius.
+    if (radius <= 0.0d0) then
+       integrand=0.0d0
+       return
+    end if
     massEnclosed          =+self%massDistribution_       %massEnclosedBySphere  (radius                       )
     energySpecific        =+self%massDistributionHeating_%specificEnergy        (radius,self%massDistribution_)
     energySpecificGradient=+self%massDistributionHeating_%specificEnergyGradient(radius,self%massDistribution_)
