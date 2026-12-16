@@ -355,17 +355,17 @@ contains
     ! mean-density column, ρ̄ R.
     massCGMHot=CGM%mass()
     if (massCGMHot > massCGMHotTiny) then
-       massDistribution_ =>  node             %massDistribution(componentTypeCGMHot,massTypeGaseous)
-       radiusOuter       =  +CGM              %outerRadius     (                                   )
-       factorBoostColumn =  +massDistribution_%densityRadialMoment  (0.0d0,0.0d0,radiusOuter) &
-            &               *4.0d0                                                            &
-            &               *Pi                                                               &
-            &               *radiusOuter  **2                                                 &
-            &               /3.0d0                                                            &
+       massDistribution_ =>  node             %massDistribution   (componentTypeCGMHot,massTypeGaseous)
+       radiusOuter       =  +CGM              %outerRadius        (                                   )
+       factorBoostColumn =  +massDistribution_%densityRadialMoment(0.0d0,0.0d0,radiusOuter) &
+            &               *4.0d0                                                          &
+            &               *Pi                                                             &
+            &               *radiusOuter  **2                                               &
+            &               /3.0d0                                                          &
             &               /massCGMHot
-       lengthColumn      =  +radiusOuter                                                      &
-            &               *factorBoostColumn                                                &
-            &               *megaParsec                                                       &
+       lengthColumn      =  +radiusOuter       &
+            &               *factorBoostColumn &
+            &               *megaParsec        &
             &               /centi
        factorClumping    =  +massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
             &               *4.0d0                                                      &
