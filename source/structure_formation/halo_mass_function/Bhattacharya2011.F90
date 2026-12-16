@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a :cite:t:`bhattacharya_mass_2011` dark matter halo mass function class.
   !!}
@@ -27,7 +29,13 @@
   !![
   <haloMassFunction name="haloMassFunctionBhattacharya2011" docformat="rst">
    <description>
-   The dark matter halo mass function is computed using the redshift-dependent fitting function of :cite:t:`bhattacharya_mass_2011`, calibrated against N-body simulations. The shape parameters :math:`\bar{a}`, :math:`\bar{p}`, :math:`\bar{q}`, and normalization :math:`\bar{A}` of the fit can each be specified via input parameters.
+   The dark matter halo mass function is computed using the redshift-dependent fitting function of :cite:t:`bhattacharya_mass_2011`, calibrated against N-body simulations, generalized to allow the shape of its exponential cut-off to vary:
+
+   .. math::
+
+      \frac{\mathrm{d}n}{\mathrm{d}M} = \frac{\bar{\rho}_\mathrm{m}}{M^2} \left| \frac{\mathrm{d}\ln\sigma}{\mathrm{d}\ln M} \right| \bar{A} \sqrt{\frac{2}{\pi}} \left( 1 + \nu^{\prime -\bar{p}} \right) \nu^{\prime \bar{q}/2} \exp\left( -\frac{\bar{c}}{2} \nu^{\prime \bar{b}} \right),
+
+   where :math:`\nu^\prime = \bar{a} (\delta_\mathrm{c}/\sigma)^2`, :math:`\delta_\mathrm{c}` is the critical overdensity for collapse, :math:`\sigma` is the root-variance of the mass field on mass scale :math:`M`, and :math:`\bar{\rho}_\mathrm{m}` is the mean density of matter. The shape parameters :math:`\bar{a}`, :math:`\bar{b}`, :math:`\bar{c}`, :math:`\bar{p}`, :math:`\bar{q}`, and normalization :math:`\bar{A}` of the fit can each be specified via input parameters. The parameters :math:`\bar{b}` and :math:`\bar{c}` are a generalization made in Galacticus - the fit of :cite:t:`bhattacharya_mass_2011` corresponds to :math:`\bar{b}=\bar{c}=1`, their default values.
 
    Two of those parameters evolve with redshift in :cite:t:`bhattacharya_mass_2011`:
 
@@ -56,8 +64,8 @@
      !![
      <methods docformat="rst">
        <method description="Return the parameter :math:`\bar{a}` in the :cite:t:`bhattacharya_mass_2011` halo mass function fit." method="a"            />
-       <method description="Return the parameter :math:`\bar{b}` in the :cite:t:`bhattacharya_mass_2011` halo mass function fit." method="c"            />
-       <method description="Return the parameter :math:`\bar{c}` in the :cite:t:`bhattacharya_mass_2011` halo mass function fit." method="b"            />
+       <method description="Return the exponent :math:`\bar{b}` of the exponential cut-off in the generalized :cite:t:`bhattacharya_mass_2011` halo mass function fit." method="b"            />
+       <method description="Return the coefficient :math:`\bar{c}` of the exponential cut-off in the generalized :cite:t:`bhattacharya_mass_2011` halo mass function fit." method="c"            />
        <method description="Return the parameter :math:`\bar{p}` in the :cite:t:`bhattacharya_mass_2011` halo mass function fit." method="p"            />
        <method description="Return the parameter :math:`\bar{q}` in the :cite:t:`bhattacharya_mass_2011` halo mass function fit." method="q"            />
        <method description="Return the parameter :math:`\bar{A}` in the :cite:t:`bhattacharya_mass_2011` halo mass function fit." method="normalization"/>
@@ -123,7 +131,7 @@ contains
       <source>parameters</source>
       <defaultValue>1.000d0</defaultValue>
       <description>
-      The parameter :math:`\bar{b}` in the :cite:t:`bhattacharya_mass_2011` halo mass function fit.
+      The exponent :math:`\bar{b}` of :math:`\nu^\prime` in the exponential cut-off, :math:`\exp(-\bar{c}\nu^{\prime \bar{b}}/2)`, of the generalized :cite:t:`bhattacharya_mass_2011` halo mass function fit. This parameter is not part of the :cite:t:`bhattacharya_mass_2011` fit, which corresponds to :math:`\bar{b}=1`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -131,7 +139,7 @@ contains
       <source>parameters</source>
       <defaultValue>1.000d0</defaultValue>
       <description>
-      The parameter :math:`\bar{c}` in the :cite:t:`bhattacharya_mass_2011` halo mass function fit.
+      The coefficient :math:`\bar{c}` in the exponential cut-off, :math:`\exp(-\bar{c}\nu^{\prime \bar{b}}/2)`, of the generalized :cite:t:`bhattacharya_mass_2011` halo mass function fit. This parameter is not part of the :cite:t:`bhattacharya_mass_2011` fit, which corresponds to :math:`\bar{c}=1`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -256,9 +264,11 @@ contains
     double precision                                  , intent(in   )           :: time                                    , mass
     type            (treeNode                        ), intent(inout), optional :: node
     double precision                                  , parameter               :: rootVarianceTiny               =1.0d-100
+    double precision                                  , parameter               :: exponentArgumentMaximum        =750.0d0
     double precision                                                            :: alpha                                   , nu          , &
          &                                                                         nuPrime                                 , rootVariance, &
-         &                                                                         rootVarianceLogarithmicGradient
+         &                                                                         rootVarianceLogarithmicGradient         , b           , &
+         &                                                                         c
 
     ! Set a default value.
     bhattacharya2011Differential=0.0d0
@@ -273,7 +283,14 @@ contains
     if (nu           <=    0.0d0) return
     nuPrime                =+self%a(time,mass)                                                &
          &                  *nu
-    if (nuPrime      >  1500.0d0) return ! Exponential term will be zero beyond this point.
+    ! The exponential cut-off, exp(-½ c̄ ν′ᵇ̄), is zero to double precision if its argument exceeds `exponentArgumentMaximum`, in
+    ! which case the mass function is zero. The test is made on the logarithm of the argument so that ν′ᵇ̄ can not overflow. (If
+    ! c̄ ≤ 0 there is no cut-off.) For the b̄=c̄=1 of Bhattacharya et al. (2011) this returns zero for ν′ > 1500.
+    b                      =+self%b(time,mass)
+    c                      =+self%c(time,mass)
+    if (c > 0.0d0) then
+       if (log(0.5d0*c)+b*log(nuPrime) > log(exponentArgumentMaximum)) return
+    end if
     alpha                  =+abs(rootVarianceLogarithmicGradient)
     bhattacharya2011Differential=+self%cosmologyParameters_%OmegaMatter    () &
          &                       *self%cosmologyParameters_%densityCritical() &
@@ -292,8 +309,8 @@ contains
          &                       )                                            &
          &                       *exp(                                        &
          &                            -0.5d0                                  &
-         &                            *self%c(time,mass)                      &
-         &                            *nuPrime**self%b(time,mass)             &
+         &                            *c                                      &
+         &                            *nuPrime**b                             &
          &                       )
     return
   end function bhattacharya2011Differential
@@ -327,7 +344,7 @@ contains
 
   double precision function bhattacharya2011B(self,time,mass)
     !!{RST
-    Return the parameter :math:`\bar{b}` in the ``bhattacharya2011`` halo mass function at the given time and mass.
+    Return the exponent :math:`\bar{b}` of the exponential cut-off in the ``bhattacharya2011`` halo mass function at the given time and mass.
     !!}
     implicit none
     class           (haloMassFunctionBhattacharya2011), intent(inout) :: self
@@ -340,7 +357,7 @@ contains
 
   double precision function bhattacharya2011C(self,time,mass)
     !!{RST
-    Return the parameter :math:`\bar{c}` in the ``bhattacharya2011`` halo mass function at the given time and mass.
+    Return the coefficient :math:`\bar{c}` of the exponential cut-off in the ``bhattacharya2011`` halo mass function at the given time and mass.
     !!}
     implicit none
     class           (haloMassFunctionBhattacharya2011), intent(inout) :: self
