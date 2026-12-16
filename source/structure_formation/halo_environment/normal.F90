@@ -387,7 +387,8 @@ contains
     :math:`S_\mathrm{e}` is the variance on the scale of the environment. This distribution is tabulated and sampled by
     inversion of its cumulative distribution, using the given ``uniformDeviate``.
     !!}
-    use :: Error, only : Error_Report
+    use :: Error                          , only : Error_Report
+    use :: Numerical_Integration_Tabulated, only : integrateTrapezoidal
     implicit none
     class           (haloEnvironmentNormal), intent(inout)         :: self
     double precision                       , intent(in   )         :: massTree                 , timeTree          , &
@@ -455,10 +456,8 @@ contains
     end where
     cumulative(1)=0.0d0
     do i=2,countTable
-       cumulative(i)=+                     cumulative      (i-1)  &
-            &        +0.5d0                                       &
-            &        *(density         (i)+density         (i-1)) &
-            &        *(overdensityTable(i)-overdensityTable(i-1))
+       cumulative(i)=+cumulative(i-1)                                              &
+            &        +integrateTrapezoidal(overdensityTable(i-1:i),density(i-1:i))
     end do
     ! Invert the cumulative distribution.
     cumulativeTarget=uniformDeviate*cumulative(countTable)
