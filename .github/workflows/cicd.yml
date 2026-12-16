@@ -2130,6 +2130,7 @@ jobs:
                 test-parameter-fuzzing-regressions.py,
                 test-library-interfaces.py,
                 test-merger-tree-read-ties.py,
+                test-assembly-history-heuristics.py,
                 test-merger-tree-read-subresolution-host.py,
                 test-node-trajectory.py,
                 test-virial-orbit-loss-cone.py,
