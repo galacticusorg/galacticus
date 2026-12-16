@@ -58,7 +58,7 @@
      double precision                                             :: fractionDarkMatter
      integer                                                      :: radiiCount                    , elementCount_
      logical                                                      :: includeRadii                  , integrationFailureIsFatal
-     double precision                                             :: toleranceRelative
+     double precision                                             :: toleranceRelative             , toleranceRelativeLambdaR
      type   (varying_string          ), allocatable, dimension(:) :: radiusSpecifiers
      type   (radiusDefinitions       )                            :: radii
    contains
@@ -105,7 +105,7 @@ contains
     type            (varying_string                         ), allocatable  , dimension(:) :: radiusSpecifiers
     class           (darkMatterHaloScaleClass               ), pointer                     :: darkMatterHaloScale_
     class           (cosmologyParametersClass               ), pointer                     :: cosmologyParameters_
-    double precision                                                                       :: toleranceRelative
+    double precision                                                                       :: toleranceRelative   , toleranceRelativeLambdaR
     logical                                                                                :: includeRadii        , integrationFailureIsFatal
 
     allocate(radiusSpecifiers(parameters%count('radiusSpecifiers')))
@@ -129,7 +129,8 @@ contains
       <name>integrationFailureIsFatal</name>
       <defaultValue>.true.</defaultValue>
       <description>
-      If true, failure of line-of-sight integrals is fatal. Otherwise, such errors are tolerated.
+      If true, failure of any of the integrals used to compute the ``lineOfSight``, ``lineOfSightInteriorAverage``, and ``lambdaR``
+      directions is fatal. Otherwise, such errors are tolerated, and the (possibly inaccurate) result of the integral is used.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -137,14 +138,24 @@ contains
       <name>toleranceRelative</name>
       <defaultValue>1.0d-3</defaultValue>
       <description>
-      The relative tolerance to use in integrals.
+      The relative tolerance to use in the integrals used to compute the ``lineOfSight`` and ``lineOfSightInteriorAverage``
+      directions.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
+    <inputParameter docformat="rst">
+      <name>toleranceRelativeLambdaR</name>
+      <defaultValue>1.0d-2</defaultValue>
+      <description>
+      The relative tolerance to use in the integrals used to compute the ``lambdaR`` direction. These include integrals nested
+      inside the integrand of another integral, so a looser tolerance than ``toleranceRelative`` is used by default.
       </description>
       <source>parameters</source>
     </inputParameter>
     <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>
     !!]
-    self=nodePropertyExtractorVelocityDispersion(radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_)
+    self=nodePropertyExtractorVelocityDispersion(radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,toleranceRelativeLambdaR,darkMatterHaloScale_,cosmologyParameters_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterHaloScale_"/>
@@ -153,7 +164,7 @@ contains
     return
   end function velocityDispersionConstructorParameters
 
-  function velocityDispersionConstructorInternal(radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_) result(self)
+  function velocityDispersionConstructorInternal(radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,toleranceRelativeLambdaR,darkMatterHaloScale_,cosmologyParameters_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorVelocityDispersion` property extractor class.
     !!}
@@ -163,9 +174,9 @@ contains
     class           (darkMatterHaloScaleClass               ), intent(in   ), target       :: darkMatterHaloScale_
     class           (cosmologyParametersClass               ), intent(in   ), target       :: cosmologyParameters_
     logical                                                  , intent(in   )               :: includeRadii        , integrationFailureIsFatal
-    double precision                                         , intent(in   )               :: toleranceRelative
+    double precision                                         , intent(in   )               :: toleranceRelative   , toleranceRelativeLambdaR
     !![
-    <constructorAssign variables="radiusSpecifiers, includeRadii, integrationFailureIsFatal, toleranceRelative, *darkMatterHaloScale_, *cosmologyParameters_"/>
+    <constructorAssign variables="radiusSpecifiers, includeRadii, integrationFailureIsFatal, toleranceRelative, toleranceRelativeLambdaR, *darkMatterHaloScale_, *cosmologyParameters_"/>
     !!]
 
     if (includeRadii) then
@@ -249,6 +260,8 @@ contains
          &                                                                                    radiusZero                             , numerator               , &
          &                                                                                    denominator                            , massDisk                , &
          &                                                                                    massSpheroid
+    integer                                                                                :: statusVelocityDensity                  , statusDensity           , &
+         &                                                                                    statusNumerator                        , statusDenominator
     logical                                                                                :: rangeIsDegenerate
     type            (radiusResolver                         )                              :: resolver
     type            (integrator                             )                              :: integratorVelocitySurfaceDensity       , integratorSurfaceDensity, &
@@ -256,10 +269,10 @@ contains
     type            (coordinateSpherical                    )                              :: coordinates
     !$GLC attributes unused :: time, instance
 
-    integratorVelocitySurfaceDensity=integrator(velocityDispersionVelocitySurfaceDensityIntegrand,toleranceRelative=1.0d-3)
-    integratorSurfaceDensity        =integrator(velocityDispersionSurfaceDensityIntegrand        ,toleranceRelative=1.0d-3)
-    integratorLambdaR1              =integrator(velocityDispersionLambdaRIntegrand1              ,toleranceRelative=1.0d-2)
-    integratorLambdaR2              =integrator(velocityDispersionLambdaRIntegrand2              ,toleranceRelative=1.0d-2)
+    integratorVelocitySurfaceDensity=integrator(velocityDispersionVelocitySurfaceDensityIntegrand,toleranceRelative=self%toleranceRelative       )
+    integratorSurfaceDensity        =integrator(velocityDispersionSurfaceDensityIntegrand        ,toleranceRelative=self%toleranceRelative       )
+    integratorLambdaR1              =integrator(velocityDispersionLambdaRIntegrand1              ,toleranceRelative=self%toleranceRelativeLambdaR)
+    integratorLambdaR2              =integrator(velocityDispersionLambdaRIntegrand2              ,toleranceRelative=self%toleranceRelativeLambdaR)
     allocate(velocityDispersionExtract(self%radiiCount,self%elementCount_))
     resolver=radiusResolver(self%radii,node,self%darkMatterHaloScale_,fractionDarkMatter=self%fractionDarkMatter)
     do i=1,self%radiiCount
@@ -304,8 +317,9 @@ contains
              weightIndex_   =  self%radii%specifiers(i)%integralWeightByIndex
              radiusZero                      =  0.0d0
              radiusImpact_  =  radius
-             velocityDensityIntegrand        =integratorVelocitySurfaceDensity%integrate(radiusZero,radiusOuter_)
-             densityIntegrand                =integratorSurfaceDensity        %integrate(radiusZero,radiusOuter_)
+             velocityDensityIntegrand        =integratorVelocitySurfaceDensity%integrate(radiusZero,radiusOuter_,status=statusVelocityDensity)
+             densityIntegrand                =integratorSurfaceDensity        %integrate(radiusZero,radiusOuter_,status=statusDensity        )
+             call velocityDispersionIntegrationStatusCheck(statusVelocityDensity,statusDensity,'line-of-sight interior average')
              if (velocityDensityIntegrand <= 0.0d0) then
                 velocityDispersionExtract(i,1)=0.0d0
              else
@@ -329,8 +343,9 @@ contains
              else
                 ! Full calculation is required.
                 radiusZero             =  0.0d0
-                numerator              =  integratorLambdaR2%integrate(radiusZero,radius)
-                denominator            =  integratorLambdaR1%integrate(radiusZero,radius)
+                numerator              =  integratorLambdaR2%integrate(radiusZero,radius,status=statusNumerator  )
+                denominator            =  integratorLambdaR1%integrate(radiusZero,radius,status=statusDenominator)
+                call velocityDispersionIntegrationStatusCheck(statusNumerator,statusDenominator,'lambdaR')
                 if (denominator <= 0.0d0) then
                    velocityDispersionExtract(i,1)=0.0d0
                 else
@@ -451,6 +466,7 @@ contains
 
        \sigma^2(r) = \left. \int_{-\infty}^{+\infty} P(V) [V-V(r)]^2 \mathrm{d}V \right/ \int_{-\infty}^{+\infty} P(V) \mathrm{d}V = {  \Sigma_\mathrm{s}(r) [\sigma_\mathrm{s}^2(r)] + \Sigma_\mathrm{d}(r) [V_\mathrm{d}(r)-V(r)]^2  \over [\Sigma_\mathrm{d}(r)+\Sigma_\mathrm{s}(r)]}.
     !!}
+    use :: Error                   , only : errorStatusSuccess
     use :: Numerical_Constants_Math, only : Pi
     use :: Numerical_Integration   , only : integrator
     use :: Coordinates             , only : coordinateCylindrical, assignment(=)
@@ -462,14 +478,16 @@ contains
          &                                                    densityDisk                                  , velocityDisk             , &
          &                                                    velocityMean                                 , sigmaLineOfSightSquared
     type            (coordinateCylindrical)                :: coordinates
+    integer                                                :: statusDensity                                , statusVelocityDensity
 
     if (radius <= 0.0d0) then
        velocityDispersionLambdaRIntegrand1=0.0d0
     else
        radiusImpact_                 = radius
        coordinates                   =[radius,0.0d0,0.0d0]
-       integratorDensity             =integrator                                 (velocityDispersionDensityIntegrand,toleranceRelative=1.0d-2)
-       densitySpheroid               =integratorDensity           %integrate     (radius                            ,radiusOuter_            )
+       integratorDensity             =integrator                                 (velocityDispersionDensityIntegrand,toleranceRelative=self_%toleranceRelativeLambdaR                     )
+       densitySpheroid               =integratorDensity           %integrate     (radius                            ,radiusOuter_                ,status=statusDensity)
+       call velocityDispersionIntegrationStatusCheck(statusDensity,errorStatusSuccess,'lambdaR')
        densityDisk                   =massDistributionStellarDisk_%surfaceDensity(coordinates                                                )
        velocityDisk                  =massDistributionTotal_      %rotationCurve (radius                                                     )
        ! Test if the spheroid density is significant....
@@ -482,8 +500,9 @@ contains
                &                               *velocityDisk
        else
           ! ...it is, so we must do the full calculation.
-          integratorVelocityDensity             =integrator                         (velocityDispersionVelocityDensityIntegrand,toleranceRelative=1.0d-2)
-          sigmaLineOfSightSquaredSpheroidDensity=integratorVelocityDensity%integrate(radius                                    ,radiusOuter_            )
+          integratorVelocityDensity             =integrator                         (velocityDispersionVelocityDensityIntegrand,toleranceRelative=self_%toleranceRelativeLambdaR                             )
+          sigmaLineOfSightSquaredSpheroidDensity=integratorVelocityDensity%integrate(radius                                    ,radiusOuter_                ,status=statusVelocityDensity)
+          call velocityDispersionIntegrationStatusCheck(statusVelocityDensity,errorStatusSuccess,'lambdaR')
           velocityMean                       =+densityDisk                              &
                &                              *velocityDisk                             &
                &                              /(densityDisk+densitySpheroid)
@@ -608,7 +627,6 @@ contains
     !!{RST
     Compute the line-of-sight velocity dispersion at the given ``radius``.
     !!}
-    use :: Error                , only : Error_Report, errorStatusSuccess
     use :: Numerical_Integration, only : integrator
     implicit none
     double precision            , intent(in   ) :: radius
@@ -620,15 +638,7 @@ contains
     integratorDensity        =integrator                         (velocityDispersionDensityIntegrand        ,toleranceRelative=self_%toleranceRelative                             )
     velocityDensityIntegral  =integratorVelocityDensity%integrate(radius                                    ,radiusOuter_                             ,status=statusVelocityDensity)
     densityIntegral          =integratorDensity        %integrate(radius                                    ,radiusOuter_                             ,status=statusDensity        )
-    if     (                                                                                                   &
-         &   (                                                                                                 &
-         &     statusVelocityDensity /= errorStatusSuccess                                                     &
-         &    .or.                                                                                             &
-         &     statusDensity         /= errorStatusSuccess                                                     &
-         &   )                                                                                                 &
-         &  .and.                                                                                              &
-         &   self_%integrationFailureIsFatal                                                                   &
-         & ) call Error_Report('line-of-sight velocity dispersion integral failure'//{introspection:location})
+    call velocityDispersionIntegrationStatusCheck(statusVelocityDensity,statusDensity,'line-of-sight')
     if (velocityDensityIntegral <= 0.0d0) then
        velocityDispersionLineOfSightVelocityDispersionIntegrand=0.0d0
     else
@@ -636,6 +646,27 @@ contains
     end if
     return
   end function velocityDispersionLineOfSightVelocityDispersionIntegrand
+
+  subroutine velocityDispersionIntegrationStatusCheck(status1,status2,direction)
+    !!{RST
+    Check the status of a pair of integrations, reporting an error if either failed and integration failure is fatal.
+    !!}
+    use :: Error, only : Error_Report, errorStatusSuccess
+    implicit none
+    integer          , intent(in   ) :: status1  , status2
+    character(len=*) , intent(in   ) :: direction
+
+    if     (                                    &
+         &   (                                  &
+         &     status1 /= errorStatusSuccess    &
+         &    .or.                              &
+         &     status2 /= errorStatusSuccess    &
+         &   )                                  &
+         &  .and.                               &
+         &   self_%integrationFailureIsFatal    &
+         & ) call Error_Report(direction//' velocity dispersion integral failure'//{introspection:location})
+    return
+  end subroutine velocityDispersionIntegrationStatusCheck
 
   double precision function velocityDispersionDensityIntegrand(radius)
     !!{RST
