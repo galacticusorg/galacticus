@@ -63,7 +63,7 @@
      class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_ => null()
      double precision                                                     :: formFactor
      logical                                                              :: solverFailureIsFatal
-     type            (rootFinder                  )                       :: finder
+     type            (rootFinder                               )          :: finder
    contains
      final     ::                   font2008Destructor
      procedure :: radiusStripped => font2008RadiusStripped
@@ -174,11 +174,11 @@ contains
     Return the ram pressure stripping radius due to the CGM using the model of :cite:t:`font_colours_2008`. This is the outermost
     radius at which the ram pressure force equals the gravitational binding force (per unit area) of the CGM gas.
     !!}
-    use :: Display                   , only : displayMessage , verbosityLevelSilent, verbosityLevelWarn
-    use :: Error                     , only : Error_Report   , errorStatusSuccess  , errorStatusOutOfRange, GSL_Error_Details
+    use :: Display                   , only : displayMessage  , verbosityLevelSilent , verbosityLevelWarn
+    use :: Error                     , only : Error_Report    , errorStatusSuccess   , errorStatusOutOfRange, GSL_Error_Details
     use :: String_Handling           , only : operator(//)
-    use :: Functions_Global          , only : State_Store_   , mergerTreeStateStore_, State_Set_
-    use :: Galactic_Structure_Options, only : componentTypeAll, massTypeAll         , componentTypeCGMHot, massTypeGaseous
+    use :: Functions_Global          , only : State_Store_    , mergerTreeStateStore_, State_Set_
+    use :: Galactic_Structure_Options, only : componentTypeAll, massTypeAll          , componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (circumgalacticMediumRamPressureStrippingFont2008), intent(inout), target :: self
     type            (treeNode                                        ), intent(inout), target :: node
@@ -186,12 +186,12 @@ contains
     ! Factor by which the radius is reduced at each step of the inward search for the outermost radius at which the CGM gas is
     ! bound (0.1 dex).
     double precision                                                  , parameter             :: radiusStepFactor              =10.0d0**(-0.1d0)
-    double precision                                                                          :: radiusVirial                         , radiusSmallest   , &
-         &                                                                                       radiusInner                          , radiusOuter      , &
-         &                                                                                       rootInner                            , rootOuter
-    integer                                                                                   :: status                               , line             , &
+    double precision                                                                          :: radiusVirial                                   , radiusSmallest, &
+         &                                                                                       radiusInner                                    , radiusOuter   , &
+         &                                                                                       rootInner                                      , rootOuter
+    integer                                                                                   :: status                                         , line          , &
          &                                                                                       attempt
-    type            (varying_string                                  ), save                  :: message                              , reason           , &
+    type            (varying_string                                  ), save                  :: message                                        , reason        , &
          &                                                                                       file
     !$omp threadprivate(message,reason,file)
     character       (len=16                                          )                        :: label
