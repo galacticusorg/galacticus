@@ -40,7 +40,8 @@ program Test_Output_Analyses_Attenuation_Scatter
   use, intrinsic :: ISO_C_Binding                        , only : c_size_t
   use            :: Node_Components                      , only : Node_Components_Initialize                           , Node_Components_Thread_Initialize
   use            :: Output_Analyses_Options              , only : outputAnalysisPropertyTypeLog10
-  use            :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorAttenuationScatter, outputAnalysisDistributionOperatorRandomErrorFixed
+  use            :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorAttenuationScatter, outputAnalysisDistributionOperatorRandomErrorFixed, &
+       &                                                          outputAnalysisDistributionOperatorRandomErrorPolynomial
   use            :: Unit_Tests                           , only : Assert                                               , Unit_Tests_Begin_Group                           , Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
   integer                                                               , parameter            :: countBins             =120     , countQuantiles     =200000, &
@@ -52,7 +53,9 @@ program Test_Output_Analyses_Attenuation_Scatter
   class           (dustAttenuationClass                                ), pointer              :: dustAttenuation_
   class           (cosmologyFunctionsClass                             ), pointer              :: cosmologyFunctions_
   type            (outputAnalysisDistributionOperatorAttenuationScatter)                       :: scatter                        , scatterNone
-  type            (outputAnalysisDistributionOperatorRandomErrorFixed  )                       :: randomError                    , randomErrorNarrow
+  type            (outputAnalysisDistributionOperatorRandomErrorFixed  )                       :: randomError                    , randomErrorNarrow        , &
+       &                                                                                          randomErrorEquivalent
+  type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)                    :: randomErrorPolynomial
   type            (mergerTree                                          ), target               :: tree
   type            (treeNode                                            ), pointer              :: node
   double precision                                                      , dimension(countBins) :: propertyValueMinimum           , propertyValueMaximum     , &
@@ -183,6 +186,22 @@ program Test_Output_Analyses_Attenuation_Scatter
   randomErrorNarrow     =outputAnalysisDistributionOperatorRandomErrorFixed(rootVarianceErrorNarrow)
   distribution          =randomErrorNarrow%operateDistribution(distributionSource,outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
   call Assert('narrow error: no bin has negative weight',minval(distribution) >= 0.0d0,.true.)
+  call Unit_Tests_End_Group()
+
+  ! Random error with a second-order polynomial root variance, applied to undefined (±huge) values, which must contribute to no
+  ! bin. Previously the root variance was evaluated before testing for these values, and overflowed.
+  call Unit_Tests_Begin_Group("Random error with polynomial root variance applied to undefined values")
+  randomErrorPolynomial=outputAnalysisDistributionOperatorRandomErrorPolynomial(0.1d0,1.0d0,42.0d0,[0.2d0,0.0d0,0.01d0])
+  distribution         =randomErrorPolynomial%operateScalar(+huge(0.0d0),outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
+  call Assert('+huge contributes to no bin',maxval(abs(distribution)),0.0d0)
+  distribution         =randomErrorPolynomial%operateScalar(-huge(0.0d0),outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
+  call Assert('-huge contributes to no bin',maxval(abs(distribution)),0.0d0)
+  ! For a defined value the result must match that for a fixed root variance of σ(42.5) = 0.2+0.01×0.5² = 0.2025.
+  randomErrorEquivalent=outputAnalysisDistributionOperatorRandomErrorFixed(0.2025d0)
+  distribution         =randomErrorPolynomial%operateScalar(42.5d0      ,outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
+  distributionExpected =randomErrorEquivalent%operateScalar(42.5d0      ,outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
+  call Assert('defined value: probability is conserved'           ,sum(distribution),1.0d0               ,absTol=1.0d-9 )
+  call Assert('defined value: matches the equivalent fixed error' ,    distribution ,distributionExpected,relTol=1.0d-12)
   call Unit_Tests_End_Group()
 
   !![
