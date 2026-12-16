@@ -546,20 +546,26 @@ contains
   double precision function clumpingFactor_(massDistribution_,radiusOuter,massCGMHot)
     !!{RST
     Compute the clumping factor, :math:`C=\langle\rho^2\rangle/\langle\rho\rangle^2`, of a :term:`CGM` mass distribution within
-    its outer radius.
+    its outer radius. If no mass distribution exists for the :term:`CGM` (most likely because it is in an unphysical state) a
+    clumping factor of 1 is returned.
     !!}
-    use :: Mass_Distributions      , only : massDistributionClass
+    use :: Mass_Distributions      , only : massDistributionClass, massDistributionZero
     use :: Numerical_Constants_Math, only : Pi
     implicit none
     class           (massDistributionClass), intent(inout) :: massDistribution_
     double precision                       , intent(in   ) :: radiusOuter      , massCGMHot
 
-    clumpingFactor_=+massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
-         &          *4.0d0                                                      &
-         &          /3.0d0                                                      &
-         &          *Pi                                                         &
-         &          *radiusOuter**3                                             &
-         &          /massCGMHot **2
+    select type (massDistribution_)
+    type is (massDistributionZero)
+       clumpingFactor_=+1.0d0
+    class default
+       clumpingFactor_=+massDistribution_%densitySquareIntegral(0.0d0,radiusOuter) &
+            &          *4.0d0                                                      &
+            &          /3.0d0                                                      &
+            &          *Pi                                                         &
+            &          *radiusOuter**3                                             &
+            &          /massCGMHot **2
+    end select
     return
   end function clumpingFactor_
 
