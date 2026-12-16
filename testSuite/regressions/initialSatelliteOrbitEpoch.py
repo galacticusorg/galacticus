@@ -8,7 +8,7 @@ import numpy as np
 # Check that the preset orbit of an initial satellite (a subhalo with no progenitor, present in the first snapshot in which it
 # appears in the tree) is computed relative to its host at the same epoch, not relative to the host's progenitor at the earlier
 # snapshot.
-# Andrew Benson (12-December-2026)
+# Andrew Benson, Claude (12-December-2026)
 #
 # A tree is constructed with a host halo at two snapshots (a=0.5 and a=1.0) that moves by 5 Mpc between them, and a subhalo
 # that first appears at a=1.0, 100 kpc from the host and on a bound orbit which crosses the host's virial radius. Relative to
