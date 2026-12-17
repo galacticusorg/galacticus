@@ -332,7 +332,8 @@ contains
     <inputParameter docformat="rst">
       <name>binWidthLogarithmic</name>
       <description>
-      The logarithmic width of bins in the stellar mass function to be assumed when computing the optimal sampling density function for tree masses.
+      The logarithmic width of bins in the stellar mass function to be assumed when computing the optimal sampling density
+      function for tree masses.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -408,14 +409,14 @@ contains
     use :: Numerical_Integration, only : integrator
     implicit none
     class           (mergerTreeBuildMassDistributionStellarMassFunction), intent(inout) :: self
-    double precision                                              , intent(in   ) :: mass                               , massMaximum                 , &
-         &                                                                           massMinimum                        , time
-    double precision                                              , parameter     :: toleranceAbsolute           =1.0d-3, toleranceRelative    =1.0d-2
-    double precision                                                              :: haloMassFunctionDifferential       , logStellarMassMaximum       , &
-         &                                                                           logStellarMassMinimum              , treeComputeTime             , &
-         &                                                                           xi                                 , xiIntegral                  , &
-         &                                                                           massHalo
-    type            (integrator                                  )                :: integrator_
+    double precision                                                    , intent(in   ) :: mass                               , massMaximum                 , &
+         &                                                                                 massMinimum                        , time
+    double precision                                                    , parameter     :: toleranceAbsolute           =1.0d-3, toleranceRelative    =1.0d-2
+    double precision                                                                    :: haloMassFunctionDifferential       , logStellarMassMaximum       , &
+         &                                                                                 logStellarMassMinimum              , treeComputeTime             , &
+         &                                                                                 xi                                 , xiIntegral                  , &
+         &                                                                                 massHalo
+    type            (integrator                                        )                :: integrator_
     !$GLC attributes unused :: massMinimum, massMaximum
 
     ! Get the halo mass function, defined per logarithmic interval in halo mass.
