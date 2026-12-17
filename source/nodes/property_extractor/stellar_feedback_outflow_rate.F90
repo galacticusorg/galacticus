@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a stellar feedback mass outflow rate property extractor class.
   !!}
@@ -151,7 +153,7 @@ contains
 
   double precision function stellarFeedbackOutflowRateExtract(self,node,instance)
     !!{RST
-    Implement an emission line output analysis property extractor.
+    Implement a stellar feedback outflow rate property extractor.
     !!}
     use :: Abundances_Structure          , only : abundances
     use :: Galacticus_Nodes              , only : nodeComponentDisk  , nodeComponentSpheroid
@@ -163,12 +165,14 @@ contains
     type            (multiCounter                                   ), intent(inout), optional :: instance
     class           (nodeComponentDisk                              ), pointer                 :: disk
     class           (nodeComponentSpheroid                          ), pointer                 :: spheroid
-    double precision                                                                           :: rateStarFormation          , rateEnergyInput             , &
-         &                                                                                        rateOutflowEjectiveDisk    , rateOutflowExpulsiveDisk    , &
-         &                                                                                        rateOutflowEjectiveSpheroid, rateOutflowExpulsiveSpheroid, &
-         &                                                                                        rateMassStellar            , rateMassFuel                , &
+    double precision                                                 , parameter               :: radiusMinimum              =1.0d-12, massMinimum                 =1.0d-06, &
+         &                                                                                        angularMomentumMinimum     =1.0d-20
+    double precision                                                                           :: rateStarFormation                  , rateEnergyInput                     , &
+         &                                                                                        rateOutflowEjectiveDisk            , rateOutflowExpulsiveDisk            , &
+         &                                                                                        rateOutflowEjectiveSpheroid        , rateOutflowExpulsiveSpheroid        , &
+         &                                                                                        rateMassStellar                    , rateMassFuel                        , &
          &                                                                                        massGas
-    type            (abundances                                      )                         :: abundancesGas              , rateAbundancesFuels         , &
+    type            (abundances                                      )                         :: abundancesGas                      , rateAbundancesFuels                 , &
          &                                                                                        rateAbundancesStellar
     type            (history                                         )                         :: ratePropertiesStellar
     type            (stellarLuminosities                             )                         :: rateLuminositiesStellar    
@@ -212,9 +216,18 @@ contains
     end if
     if (self%component == galacticComponentSpheroid .or. self%component == galacticComponentTotal) then
        spheroid => node%spheroid()
-       if     (      spheroid%angularMomentum() >= 0.0d0 &
-            &  .and. spheroid%radius         () >= 0.0d0 &
-            &  .and. spheroid%massGas        () >= 0.0d0 &
+       ! Use the same tests for a physically plausible spheroid as the "stellarFeedbackSpheroids" node operator, so that only
+       ! outflows which are actually applied are reported. These thresholds must be kept in step with that operator. The angular
+       ! momentum is tested only if the spheroid component has that property - otherwise the class default (zero) would be
+       ! returned.
+       if     (                                                                       &
+            &   (                                                                     &
+            &     .not.spheroid%angularMomentumIsGettable()                           &
+            &    .or.                                                                 &
+            &          spheroid%angularMomentum          () >= angularMomentumMinimum &
+            &   )                                                                     &
+            &  .and.   spheroid%radius                   () >=          radiusMinimum &
+            &  .and.   spheroid%massGas                  () >=            massMinimum &
             & ) then
           ! Get the star formation rate.
           rateStarFormation=self%starFormationRateSpheroids_%rate(node)   
