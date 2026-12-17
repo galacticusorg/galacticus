@@ -53,13 +53,13 @@ for code in ("CAMB","AxionCAMB"):
         parameters.find("task/pointsPerDecade").set("value","10")
         transferFunction = parameters.find("transferFunction")
         for child in list(transferFunction):
-            if child.tag in ("redshift","cambCountPerDecade","countPerDecade"):
+            if child.tag in ("redshift","cambCountPerLogInterval","countPerLogInterval"):
                 transferFunction.remove(child)
         ET.SubElement(transferFunction,"redshift",{"value": redshift})
         if code == "CAMB":
-            ET.SubElement(transferFunction,"cambCountPerDecade",{"value": "5"})
+            ET.SubElement(transferFunction,"cambCountPerLogInterval",{"value": "5"})
         else:
-            ET.SubElement(transferFunction,"countPerDecade"    ,{"value": "5"})
+            ET.SubElement(transferFunction,"countPerLogInterval"    ,{"value": "5"})
         name = f"transferFunction{code}Redshifts_z{redshift}"
         parameters.find("outputFileName").set("value",f"testSuite/outputs/{name}.hdf5")
         tree.write(f"outputs/{name}.xml")
