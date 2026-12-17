@@ -2103,6 +2103,7 @@ jobs:
                 test-decayingDM-shell-crossing-capture.py,
                 test-enforceNonNegativity.py,
                 test-pruneLightcone.py,
+                test-lightcone-negative-observed-redshift.py,
                 test-position-interpolated-branch-jump.py,
                 test-position-interpolated-orphan-decay.py,
                 test-orphan-velocity-dispersion.py,
