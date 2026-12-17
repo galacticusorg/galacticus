@@ -213,11 +213,11 @@ module Star_Formation_Histories
     <type>void</type>
     <pass>yes</pass>
     <modules>Error</modules>
-    <argument>type            (treeNode), intent(inout), target         :: node                </argument>
-    <argument>type            (history ), intent(inout)                 :: historyStarFormation</argument>
-    <argument>double precision          , intent(in   ), dimension(:  ) :: times               </argument>
-    <argument>double precision          , intent(in   ), dimension(:,:) :: masses              </argument>
-    <argument>double precision          , intent(in   ), dimension(:,:), optional :: massesAlphaToIron</argument>
+    <argument>type            (treeNode), intent(inout), target                   :: node                </argument>
+    <argument>type            (history ), intent(inout)                           :: historyStarFormation</argument>
+    <argument>double precision          , intent(in   ), dimension(:  )           :: times               </argument>
+    <argument>double precision          , intent(in   ), dimension(:,:)           :: masses              </argument>
+    <argument>double precision          , intent(in   ), dimension(:,:), optional :: massesAlphaToIron   </argument>
     <code>
      !$GLC attributes unused :: self, node, historyStarFormation, times, masses, massesAlphaToIron
      call Error_Report('reconstruction of star formation histories from output is not supported by this class'//{introspection:location})

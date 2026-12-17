@@ -122,45 +122,45 @@ Implements a property extractor class for broadband stellar luminosities compute
      A stellar luminosity property extractor class which works directly from the star formation history.
      !!}
      private
-     type            (varying_string                             ), allocatable, dimension(:)       :: filterNames
-     integer                                                      , allocatable, dimension(:)       :: filterIndex                                      , &
-          &                                                                                            luminosityIndex
-     double precision                                             , allocatable, dimension(:)       :: redshiftGrid                                     , &
-          &                                                                                            redshiftTabulation                               , &
-          &                                                                                            metallicityBoundaries
-     type            (stellarPopulationSpectraPostprocessorList  ), allocatable, dimension(:)       :: postprocessor
+     type            (varying_string                             ), allocatable, dimension(:        ) :: filterNames
+     integer                                                      , allocatable, dimension(:        ) :: filterIndex                                       , &
+          &                                                                                              luminosityIndex
+     double precision                                             , allocatable, dimension(:        ) :: redshiftGrid                                      , &
+          &                                                                                              redshiftTabulation                                , &
+          &                                                                                              metallicityBoundaries
+     type            (stellarPopulationSpectraPostprocessorList  ), allocatable, dimension(:        ) :: postprocessor
      double precision                                             , allocatable, dimension(:,:,:,:,:) :: template
-     double precision                                             , allocatable, dimension(:)       :: alphaToIron_
-     integer                                                                                        :: alphaToIronCount                                 =1
-     logical                                                                                        :: warnedAlphaToIron                                =.false.
-     type            (interpolator                               ), allocatable                     :: interpolatorRedshift
-     class           (starFormationHistoryClass                  ), pointer                         :: starFormationHistory_                   => null()
-     class           (stellarPopulationClass                     ), pointer                         :: stellarPopulation_                      => null()
-     class           (stellarPopulationBroadBandLuminositiesClass), pointer                         :: stellarPopulationBroadBandLuminosities_ => null()
-     class           (stellarPopulationSpectraPostprocessorClass ), pointer                         :: stellarPopulationSpectraPostprocessor_  => null()
-     class           (cosmologyFunctionsClass                    ), pointer                         :: cosmologyFunctions_                     => null()
-     type            (enumerationComponentTypeType               )                                  :: component
-     type            (enumerationFrameType                       )                                  :: frame
-     double precision                                                                               :: redshiftMinimum                                  , &
-          &                                                                                            redshiftMaximum                                  , &
-          &                                                                                            redshiftSpacingLogarithmic
-     integer                                                                                        :: countRedshifts
-     logical                                                                                        :: templateBuilt
+     double precision                                             , allocatable, dimension(:        ) :: alphaToIron_
+     integer                                                                                          :: alphaToIronCount                        =  1
+     logical                                                                                          :: warnedAlphaToIron                       =  .false.
+     type            (interpolator                               ), allocatable                       :: interpolatorRedshift
+     class           (starFormationHistoryClass                  ), pointer                           :: starFormationHistory_                   => null()
+     class           (stellarPopulationClass                     ), pointer                           :: stellarPopulation_                      => null()
+     class           (stellarPopulationBroadBandLuminositiesClass), pointer                           :: stellarPopulationBroadBandLuminosities_ => null()
+     class           (stellarPopulationSpectraPostprocessorClass ), pointer                           :: stellarPopulationSpectraPostprocessor_  => null()
+     class           (cosmologyFunctionsClass                    ), pointer                           :: cosmologyFunctions_                     => null()
+     type            (enumerationComponentTypeType               )                                    :: component
+     type            (enumerationFrameType                       )                                    :: frame
+     double precision                                                                                 :: redshiftMinimum                                   , &
+          &                                                                                              redshiftMaximum                                   , &
+          &                                                                                              redshiftSpacingLogarithmic
+     integer                                                                                          :: countRedshifts
+     logical                                                                                          :: templateBuilt
    contains
      !![
      <methods docformat="rst">
-       <method description="Build the template of mean filter-convolved luminosities per unit mass over each bin of age and metallicity of the star formation history, for each filter and each grid redshift." method="templateBuild"/>
-       <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]." method="massesAlphaToIron"/>
+       <method description="Build the template of mean filter-convolved luminosities per unit mass over each bin of age and metallicity of the star formation history, for each filter and each grid redshift." method="templateBuild"    />
+       <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]."                                                                method="massesAlphaToIron"/>
      </methods>
      !!]
-     final              ::                  luminosityStellarFromSFHDestructor
-     procedure          :: elementCount  => luminosityStellarFromSFHElementCount
-     procedure          :: extract       => luminosityStellarFromSFHExtract
-     procedure          :: quantity      => luminosityStellarFromSFHQuantity
-     procedure          :: names         => luminosityStellarFromSFHNames
-     procedure          :: descriptions  => luminosityStellarFromSFHDescriptions
-     procedure          :: unitsInSI     => luminosityStellarFromSFHUnitsInSI
-     procedure          :: units         => luminosityStellarFromSFHUnits
+     final              ::                      luminosityStellarFromSFHDestructor
+     procedure          :: elementCount      => luminosityStellarFromSFHElementCount
+     procedure          :: extract           => luminosityStellarFromSFHExtract
+     procedure          :: quantity          => luminosityStellarFromSFHQuantity
+     procedure          :: names             => luminosityStellarFromSFHNames
+     procedure          :: descriptions      => luminosityStellarFromSFHDescriptions
+     procedure          :: unitsInSI         => luminosityStellarFromSFHUnitsInSI
+     procedure          :: units             => luminosityStellarFromSFHUnits
      procedure, private :: templateBuild     => luminosityStellarFromSFHTemplateBuild
      procedure, private :: massesAlphaToIron => luminosityStellarFromSFHMassesAlphaToIron
   end type nodePropertyExtractorLuminosityStellarFromStarFormationHistory
@@ -515,36 +515,36 @@ contains
     use :: Stellar_Population_Spectra      , only : stellarPopulationSpectraClass
     use :: Table_Labels                    , only : extrapolationTypeAbort
     implicit none
-    class           (nodePropertyExtractorLuminosityStellarFromStarFormationHistory), intent(inout)                   :: self
-    type            (treeNode                                                      ), intent(inout)                   :: node
-    type            (history                                                       ), intent(in   )                   :: starFormationHistory
-    double precision                                                                , intent(in   )                   :: time
-    integer                                                                         , intent(in   )                   :: countAgeBins             , &
-         &                                                                                                               countMetallicityBins
-    double precision                                                                , allocatable  , dimension(:)     :: times                    , &
-         &                                                                                                               ages                     , &
-         &                                                                                                               ageTable                 , &
-         &                                                                                                               metallicityTable         , &
-         &                                                                                                               metallicityTableLog
-    double precision                                                                , allocatable  , dimension(:,:)   :: luminositiesNode
+    class           (nodePropertyExtractorLuminosityStellarFromStarFormationHistory), intent(inout)                     :: self
+    type            (treeNode                                                      ), intent(inout)                     :: node
+    type            (history                                                       ), intent(in   )                     :: starFormationHistory
+    double precision                                                                , intent(in   )                     :: time
+    integer                                                                         , intent(in   )                     :: countAgeBins             , &
+         &                                                                                                                 countMetallicityBins
+    double precision                                                                , allocatable  , dimension(:      ) :: times                    , &
+         &                                                                                                                 ages                     , &
+         &                                                                                                                 ageTable                 , &
+         &                                                                                                                 metallicityTable         , &
+         &                                                                                                                 metallicityTableLog
+    double precision                                                                , allocatable  , dimension(:,:    ) :: luminositiesNode
     double precision                                                                , allocatable  , dimension(:,:,:,:) :: tableLuminosity
-    type            (abundances                                                    )                                  :: abundancesStellar
-    integer                                                                                                           :: countAgesTable           , &
-         &                                                                                                               countMetallicitiesTable  , &
-         &                                                                                                               iAgeBin                  , &
-         &                                                                                                               iMetallicityBin          , &
-         &                                                                                                               iFilter                  , &
-         &                                                                                                               iRedshift                , &
-         &                                                                                                               iTable                   , &
-         &                                                                                                               iIndex                   , &
-         &                                                                                                               iAlphaToIron
-    double precision                                                                                                  :: timeStart                , &
-         &                                                                                                               ageLow                   , &
-         &                                                                                                               ageHigh                  , &
-         &                                                                                                               metallicityLow           , &
-         &                                                                                                               metallicityHigh          , &
-         &                                                                                                               metallicityPopulationLow , &
-         &                                                                                                               metallicityPopulationHigh
+    type            (abundances                                                    )                                    :: abundancesStellar
+    integer                                                                                                             :: countAgesTable           , &
+         &                                                                                                                 countMetallicitiesTable  , &
+         &                                                                                                                 iAgeBin                  , &
+         &                                                                                                                 iMetallicityBin          , &
+         &                                                                                                                 iFilter                  , &
+         &                                                                                                                 iRedshift                , &
+         &                                                                                                                 iTable                   , &
+         &                                                                                                                 iIndex                   , &
+         &                                                                                                                 iAlphaToIron
+    double precision                                                                                                    :: timeStart                , &
+         &                                                                                                                 ageLow                   , &
+         &                                                                                                                 ageHigh                  , &
+         &                                                                                                                 metallicityLow           , &
+         &                                                                                                                 metallicityHigh          , &
+         &                                                                                                                 metallicityPopulationLow , &
+         &                                                                                                                 metallicityPopulationHigh
 
     ! Allocate the luminosity indices, now that the stellar luminosities registry is initialized and the block it reserves is
     ! therefore known.
@@ -577,8 +577,8 @@ contains
       class(stellarPopulationSpectraClass), pointer :: stellarPopulationSpectra_
 
       stellarPopulationSpectra_ => self%stellarPopulation_%spectra()
-      call stellarPopulationSpectra_%tabulation           (countAgesTable       ,countMetallicitiesTable,ageTable,metallicityTable)
-      call stellarPopulationSpectra_%tabulationAlphaToIron(self%alphaToIronCount,self%alphaToIron_                                )
+      call stellarPopulationSpectra_%tabulation           (     countAgesTable  ,countMetallicitiesTable,     ageTable    ,metallicityTable)
+      call stellarPopulationSpectra_%tabulationAlphaToIron(self%alphaToIronCount                        ,self%alphaToIron_                 )
     end block
     allocate(metallicityTableLog(countMetallicitiesTable))
     ! The tabulation is interpolated linearly in the logarithm of metallicity, so a tabulated metallicity of zero---which
@@ -600,27 +600,27 @@ contains
        do iTable=1,countMetallicitiesTable
           call abundancesStellar%metallicitySet(metallicityTable(iTable)/metallicitySolar,metallicityType=metallicityTypeLinearByMassSolar)
           if (self%alphaToIronCount > 1) then
-             call self%stellarPopulationBroadBandLuminosities_%luminosityTracks(                                        &
-                  &                                                             self%luminosityIndex                  , &
-                  &                                                             self%filterIndex                      , &
-                  &                                                             self%postprocessor                    , &
-                  &                                                             self%stellarPopulation_               , &
-                  &                                                             abundancesStellar                     , &
-                  &                                                             self%redshiftTabulation               , &
-                  &                                                             ages                                  , &
-                  &                                                             luminositiesNode                      , &
-                  &                                                             alphaToIron=self%alphaToIron_(iAlphaToIron) &
+             call self%stellarPopulationBroadBandLuminosities_%luminosityTracks(                                                    &
+                  &                                                                         self%luminosityIndex                  , &
+                  &                                                                         self%filterIndex                      , &
+                  &                                                                         self%postprocessor                    , &
+                  &                                                                         self%stellarPopulation_               , &
+                  &                                                                              abundancesStellar                , &
+                  &                                                                         self%redshiftTabulation               , &
+                  &                                                                              ages                             , &
+                  &                                                                              luminositiesNode                 , &
+                  &                                                             alphaToIron=self%alphaToIron_       (iAlphaToIron)  &
                   &                                                            )
           else
-             call self%stellarPopulationBroadBandLuminosities_%luminosityTracks(                                        &
-                  &                                                             self%luminosityIndex                  , &
-                  &                                                             self%filterIndex                      , &
-                  &                                                             self%postprocessor                    , &
-                  &                                                             self%stellarPopulation_               , &
-                  &                                                             abundancesStellar                     , &
-                  &                                                             self%redshiftTabulation               , &
-                  &                                                             ages                                  , &
-                  &                                                             luminositiesNode                        &
+             call self%stellarPopulationBroadBandLuminosities_%luminosityTracks(                                                    &
+                  &                                                                         self%luminosityIndex                  , &
+                  &                                                                         self%filterIndex                      , &
+                  &                                                                         self%postprocessor                    , &
+                  &                                                                         self%stellarPopulation_               , &
+                  &                                                                              abundancesStellar                , &
+                  &                                                                         self%redshiftTabulation               , &
+                  &                                                                              ages                             , &
+                  &                                                                              luminositiesNode                   &
                   &                                                            )
           end if
           if (size(ages) /= countAgesTable) call Error_Report('the luminosity tabulation is not on the spectra tabulation grid'//{introspection:location})
@@ -632,7 +632,7 @@ contains
     ! Form the bin means.
     allocate(self%template(size(self%filterNames),countAgeBins,countMetallicityBins,self%alphaToIronCount,self%countRedshifts))
     self%template=0.0d0
-    do iAlphaToIron=1,self%alphaToIronCount
+     do iAlphaToIron=1,self%alphaToIronCount
        do iRedshift=1,self%countRedshifts
           do iFilter=1,size(self%filterNames)
              iIndex=(iRedshift-1)*size(self%filterNames)+iFilter
@@ -658,16 +658,16 @@ contains
                    ! A bin which lies wholly outside the tabulated range of metallicity clamps to zero width. Its mass is not
                    ! discarded: the luminosity is taken at the edge of the tabulation, which is what `nodePropertyExtractorSED`
                    ! does for such a bin, and is the same treatment of metallicity which the tabulation's own lookup applies.
-                   self%template(iFilter,iAgeBin,iMetallicityBin,iAlphaToIron,iRedshift)=                    &
-                        & +luminosityStellarFromSFHBinMean(                                                  &
-                        &                                  tableLuminosity    (iIndex,:,:,iAlphaToIron)    , &
-                        &                                  ageTable                                        , &
-                        &                                  metallicityTable               /metallicitySolar, &
-                        &                                  metallicityTableLog                             , &
-                        &                                  ageLow                                          , &
-                        &                                  ageHigh                                         , &
-                        &                                  metallicityLow                                  , &
-                        &                                  metallicityHigh                                   &
+                   self%template(iFilter,iAgeBin,iMetallicityBin,iAlphaToIron,iRedshift)=                                 &
+                        & +luminosityStellarFromSFHBinMean(                                                               &
+                        &                                  tableLuminosity    (iIndex,:,:,iAlphaToIron)                 , &
+                        &                                  ageTable                                                     , &
+                        &                                  metallicityTable                            /metallicitySolar, &
+                        &                                  metallicityTableLog                                          , &
+                        &                                  ageLow                                                       , &
+                        &                                  ageHigh                                                      , &
+                        &                                  metallicityLow                                               , &
+                        &                                  metallicityHigh                                                &
                         &                                 )
                 end do
              end do
@@ -694,12 +694,12 @@ contains
     use :: Histories                                  , only : history
     use :: Stellar_Population_Alpha_To_Iron_Statistics, only : alphaToIronMassesDivide
     implicit none
-    double precision                                                                , dimension(:,:,:), allocatable :: masses
-    class           (nodePropertyExtractorLuminosityStellarFromStarFormationHistory), intent(inout)                 :: self
-    type            (treeNode                                                      ), intent(inout)                 :: node
-    type            (history                                                       ), intent(in   )                 :: starFormationHistory
+    double precision                                                                , dimension(:,:,:), allocatable   :: masses
+    class           (nodePropertyExtractorLuminosityStellarFromStarFormationHistory)                  , intent(inout) :: self
+    type            (treeNode                                                      )                  , intent(inout) :: node
+    type            (history                                                       ),                   intent(in   ) :: starFormationHistory
     double precision                                                                , dimension(:,:  ), intent(in   ) :: massesTotal
-    double precision                                                                , dimension(:,:  ), allocatable :: massesAlphaToIron
+    double precision                                                                , dimension(:,:  ), allocatable   :: massesAlphaToIron
 
     if (self%alphaToIronCount == 1) then
        allocate(masses(size(massesTotal,dim=1),size(massesTotal,dim=2),1))
@@ -714,7 +714,7 @@ contains
        massesAlphaToIron=0.0d0
        if (.not.self%warnedAlphaToIron) then
           self%warnedAlphaToIron=.true.
-          call displayMessage('WARNING: the stellar population spectra are tabulated in [α/Fe], but the star formation history does not track [α/Fe]---[α/Fe]=0 is assumed for all stars; set [trackAlphaToIron]=true for the star formation history to use the [α/Fe] of each population',verbosityLevelWarn)
+          call displayMessage('WARNING: the stellar population spectra are tabulated in [α/Fe], but the star formation history does not track [α/Fe] — [α/Fe]=0 is assumed for all stars; set [trackAlphaToIron]=true for the star formation history to use the [α/Fe] of each population',verbosityLevelWarn)
        end if
     end if
     masses=alphaToIronMassesDivide(massesTotal,massesAlphaToIron,self%alphaToIron_)
@@ -970,27 +970,27 @@ contains
     use            :: Stellar_Luminosities_Structure, only : frameObserved
     use            :: String_Handling               , only : operator(//)
     implicit none
-    double precision                                                                , allocatable   , dimension(:)   :: luminosities
-    class           (nodePropertyExtractorLuminosityStellarFromStarFormationHistory), intent(inout) , target         :: self
-    type            (treeNode                                                      ), intent(inout) , target         :: node
-    double precision                                                                , intent(in   )                  :: time
-    type            (multiCounter                                                  ), intent(inout) , optional       :: instance
-    class           (nodeComponentDisk                                             ), pointer                        :: disk
-    class           (nodeComponentSpheroid                                         ), pointer                        :: spheroid
-    class           (nodeComponentNSC                                              ), pointer                        :: nuclearStarCluster
-    double precision                                                                , allocatable   , dimension(:,:) :: masses
+    double precision                                                                , allocatable   , dimension(:)     :: luminosities
+    class           (nodePropertyExtractorLuminosityStellarFromStarFormationHistory), intent(inout) , target           :: self
+    type            (treeNode                                                      ), intent(inout) , target           :: node
+    double precision                                                                , intent(in   )                    :: time
+    type            (multiCounter                                                  ), intent(inout) , optional         :: instance
+    class           (nodeComponentDisk                                             ), pointer                          :: disk
+    class           (nodeComponentSpheroid                                         ), pointer                          :: spheroid
+    class           (nodeComponentNSC                                              ), pointer                          :: nuclearStarCluster
+    double precision                                                                , allocatable   , dimension(:,:  ) :: masses
     double precision                                                                , allocatable   , dimension(:,:,:) :: massesDivided
-    type            (history                                                       )                                 :: starFormationHistory
-    integer                                                                                                          :: i                   , &
-         &                                                                                                              j                   , &
-         &                                                                                                              iRedshift           , &
-         &                                                                                                              countWeights
-    integer                                                                         , dimension(4)                   :: indexWeight
-    double precision                                                                , dimension(4)                   :: weight
-    double precision                                                                , dimension(0:1)                 :: hRedshift
-    double precision                                                                                                 :: expansionFactor     , &
-         &                                                                                                              redshift
-    integer         (c_size_t                                                      )                                 :: iRedshift_
+    type            (history                                                       )                                   :: starFormationHistory
+    integer                                                                                                            :: i                   , &
+         &                                                                                                                j                   , &
+         &                                                                                                                iRedshift           , &
+         &                                                                                                                countWeights
+    integer                                                                                         , dimension(  4  ) :: indexWeight
+    double precision                                                                                , dimension(  4  ) :: weight
+    double precision                                                                                , dimension(0:1  ) :: hRedshift
+    double precision                                                                                                   :: expansionFactor     , &
+         &                                                                                                                redshift
+    integer         (c_size_t                                                      )                                   :: iRedshift_
     !$GLC attributes unused :: instance
 
     allocate(luminosities(size(self%filterNames)))
@@ -1060,8 +1060,8 @@ contains
     ! This is identical to interpolating the template itself, and avoids building an interpolated template for every galaxy.
     do i=1,size(self%filterNames)
        do j=1,countWeights
-          luminosities(i)=+luminosities(i)                                                    &
-               &          +sum(self%template(i,:,:,:,indexWeight(j))*massesDivided)*weight(j)
+          luminosities(i)=+         luminosities(i                     )                          &
+               &          +sum(self%template    (i,:,:,:,indexWeight(j))*massesDivided)*weight(j)
        end do
     end do
     return

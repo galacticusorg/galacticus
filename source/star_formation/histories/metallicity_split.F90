@@ -51,12 +51,12 @@ Implements a star formation histories class which records star formation split b
      private
      class           (outputTimesClass             ), pointer                   :: outputTimes_              => null()
      class           (stellarPopulationSpectraClass), pointer                   :: stellarPopulationSpectra_ => null()
-     integer                                                       :: countMetallicities
-     logical                                                       :: trackAlphaToIron
-     double precision                                              :: timeStep                    , timeStepFine          , &
-          &                                                           timeFine                    , metallicityMaximum    , &
-          &                                                           metallicityMinimum          , massScaleAbsolute
-     double precision                  , allocatable, dimension(:) :: metallicityTable            , metallicityBoundaries_
+     integer                                                                    :: countMetallicities
+     logical                                                                    :: trackAlphaToIron
+     double precision                                                           :: timeStep                           , timeStepFine          , &
+          &                                                                        timeFine                           , metallicityMaximum    , &
+          &                                                                        metallicityMinimum                 , massScaleAbsolute
+     double precision                               , allocatable, dimension(:) :: metallicityTable                   , metallicityBoundaries_
    contains
      !![
      <methods docformat="rst">
@@ -110,9 +110,9 @@ contains
     class           (stellarPopulationSpectraClass       ), pointer                     :: stellarPopulationSpectra_
     double precision                                      , allocatable  , dimension(:) :: metallicityBoundaries
     logical                                                                             :: trackAlphaToIron
-    double precision                                                                    :: timeStep             , timeStepFine      , &
-         &                                                                                 timeFine             , metallicityMinimum, &
-         &                                                                                 metallicityMaximum   , massScaleAbsolute
+    double precision                                                                    :: timeStep                 , timeStepFine      , &
+         &                                                                                 timeFine                 , metallicityMinimum, &
+         &                                                                                 metallicityMaximum       , massScaleAbsolute
     integer                                                                             :: countMetallicities
 
     !![
@@ -214,11 +214,11 @@ contains
     <objectBuilder class="outputTimes" name="outputTimes_" source="parameters"/>
     <conditionalCall>
      <call>self=starFormationHistoryMetallicitySplit(outputTimes_,timeStep,timeStepFine,timeFine,massScaleAbsolute{conditions})</call>
-     <argument name="metallicityBoundaries" value="metallicityBoundaries" condition="     parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="countMetallicities"    value="countMetallicities"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="metallicityMinimum"    value="metallicityMinimum"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="metallicityMaximum"    value="metallicityMaximum"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="stellarPopulationSpectra_" value="stellarPopulationSpectra_" condition="trackAlphaToIron"/>
+     <argument name="metallicityBoundaries"     value="metallicityBoundaries"     condition="     parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="countMetallicities"        value="countMetallicities"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="metallicityMinimum"        value="metallicityMinimum"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="metallicityMaximum"        value="metallicityMaximum"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="stellarPopulationSpectra_" value="stellarPopulationSpectra_" condition="trackAlphaToIron"                                  />
     </conditionalCall>
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="outputTimes_"/>
@@ -241,9 +241,9 @@ contains
     implicit none
     type            (starFormationHistoryMetallicitySplit)                                        :: self
     double precision                                      , intent(in   ), dimension(:), optional :: metallicityBoundaries
-    double precision                                      , intent(in   )              , optional :: metallicityMinimum   , metallicityMaximum
-    double precision                                      , intent(in   )                         :: timeStep             , timeStepFine, &
-         &                                                                                           timeFine             , massScaleAbsolute
+    double precision                                      , intent(in   )              , optional :: metallicityMinimum       , metallicityMaximum
+    double precision                                      , intent(in   )                         :: timeStep                 , timeStepFine      , &
+         &                                                                                           timeFine                 , massScaleAbsolute
     integer                                               , intent(in   )              , optional :: countMetallicities
     class           (outputTimesClass                    ), intent(in   ), target                 :: outputTimes_
     class           (stellarPopulationSpectraClass       ), intent(in   ), target  , optional     :: stellarPopulationSpectra_
@@ -368,8 +368,8 @@ contains
        ! Accumulate to the appropriate time.
        historyStarFormation%data(iHistory,iMetallicity)=rateStarFormation
        ! Accumulate the rate times [α/Fe] to the corresponding column of the second set.
-       if (self%trackAlphaToIron)                                                                          &
-            & historyStarFormation%data(iHistory,iMetallicity+self%countMetallicities+1)=+rateStarFormation &
+       if (self%trackAlphaToIron)                                                                                                                    &
+            & historyStarFormation%data(iHistory,iMetallicity+self%countMetallicities+1)=+rateStarFormation                                          &
             &                                                                            *self%stellarPopulationSpectra_%alphaToIron(abundancesFuel)
     else
        ! No history exists - this is acceptable only if the star formation rate is zero.
@@ -419,7 +419,7 @@ contains
     !!}
     implicit none
     class           (starFormationHistoryMetallicitySplit), intent(inout)               :: self
-    double precision                                      , intent(in   )               :: massStellar         , massGas    
+    double precision                                      , intent(in   )               :: massStellar                  , massGas    
     type            (abundances                          ), intent(in   )               :: abundancesStellar
     type            (history                             ), intent(inout)               :: historyStarFormation
     type            (treeNode                            ), intent(inout)               :: node
@@ -438,8 +438,8 @@ contains
     ! The sums of mass times [α/Fe], if tracked, are given scales larger by a factor so large that they never limit the size of
     ! ODE steps. Tracking [α/Fe] therefore does not change the steps taken, and so does not change the evolution of any other
     ! property. The sums are integrated over the same steps as the masses, which they closely follow (as [α/Fe] changes only slowly).
-    if (self%trackAlphaToIron)                                                                                                  &
-         & historyStarFormation%data(:,self%countMetallicities+2:)=+scaleAlphaToIronFactor                                       &
+    if (self%trackAlphaToIron)                                                                                              &
+         & historyStarFormation%data(:,self%countMetallicities+2:)=+scaleAlphaToIronFactor                                  &
          &                                                         *historyStarFormation%data(:,self%countMetallicities+2:)
     deallocate(timeSteps)
     return

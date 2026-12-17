@@ -30,7 +30,11 @@
   !![
   <nodePropertyExtractor name="nodePropertyExtractorStarFormationHistoryMass" docformat="rst">
     <description>
-    A property extractor that returns the stellar mass formed in each age and metallicity bin of the star formation history for a specified galaxy component (disk, spheroid, ``nuclearStarCluster``, or all combined), as a 2D array (time :math:`\times` metallicity) in units of :math:`\mathrm{M}_\odot \, \mathrm{Gyr}^{-1}`. The ``component`` parameter selects which component's history to extract. Metallicity bin boundaries and, when the age grid is fixed per output, the time array are written as metadata to allow reconstruction of the full star formation history from the output dataset.
+    A property extractor that returns the stellar mass formed in each age and metallicity bin of the star formation history for a
+    specified galaxy component (disk, spheroid, ``nuclearStarCluster``, or all combined), as a 2D array (time :math:`\times`
+    metallicity) in units of :math:`\mathrm{M}_\odot \, \mathrm{Gyr}^{-1}`. The ``component`` parameter selects which component's
+    history to extract. Metallicity bin boundaries and, when the age grid is fixed per output, the time array are written as
+    metadata to allow reconstruction of the full star formation history from the output dataset.
 
     If the star formation history class tracks :math:`[\alpha/\mathrm{Fe}]`, a second property, with ``AlphaToIron`` appended
     to its name, gives for each bin the sum over the stars formed in it of their mass times their :math:`[\alpha/\mathrm{Fe}]`
@@ -243,7 +247,7 @@ contains
     type(varying_string                                ), intent(inout), dimension(:) , allocatable :: names
 
     allocate(names(self%elementCount()))
-    names(1)=enumerationComponentTypeDecode(self%component,includePrefix=.false.)//"StarFormationHistoryMass"
+    names       (1)=enumerationComponentTypeDecode(self%component,includePrefix=.false.)//"StarFormationHistoryMass"
     if (self%starFormationHistory_%tracksAlphaToIron()) &
          & names(2)=enumerationComponentTypeDecode(self%component,includePrefix=.false.)//"StarFormationHistoryMassAlphaToIron"
     return
@@ -259,7 +263,7 @@ contains
     type (varying_string                               ), intent(inout), dimension(:) , allocatable :: descriptions
 
     allocate(descriptions(self%elementCount()))
-    descriptions(1)="Star formation history for the "//enumerationComponentTypeDecode(self%component,includePrefix=.false.)//" [M☉ Gyr¯¹]."
+    descriptions       (1)="Star formation history for the "                   //enumerationComponentTypeDecode(self%component,includePrefix=.false.)//" [M☉ Gyr¯¹]."
     if (self%starFormationHistory_%tracksAlphaToIron()) &
          & descriptions(2)="Star formation history weighted by [α/Fe] for the "//enumerationComponentTypeDecode(self%component,includePrefix=.false.)//" [M☉ Gyr¯¹ dex]."
     return

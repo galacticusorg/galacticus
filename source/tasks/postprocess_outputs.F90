@@ -296,14 +296,14 @@ contains
     use    :: Abundances_Structure            , only : abundances                                      , zeroAbundances
     use    :: Display                         , only : displayIndent                                   , displayMessage                     , displayUnindent
     use    :: Error                           , only : Error_Report                                    , errorStatusSuccess
-    use    :: Galacticus_Nodes                , only : mergerTree                                      , nodeComponentBasic                 , nodeComponentDisk, nodeComponentSpheroid     , &
+    use    :: Galacticus_Nodes                , only : mergerTree                                      , nodeComponentBasic                 , nodeComponentDisk  , nodeComponentSpheroid   , &
          &                                             treeNode
     use    :: HDF5                            , only : HSIZE_T
     use    :: HDF5_Access                     , only : hdf5Access
     use    :: Histories                       , only : history
-    use    :: IO_HDF5                         , only : hdf5File                                        , hdf5Group                          , hdf5Dataset      , hdf5VarDouble             , &
+    use    :: IO_HDF5                         , only : hdf5File                                        , hdf5Group                          , hdf5Dataset        , hdf5VarDouble           , &
          &                                             hdf5VarDouble2D
-    use    :: ISO_Varying_String              , only : var_str                                         , operator(//)                       , char             , operator(==)
+    use    :: ISO_Varying_String              , only : var_str                                         , operator(//)                       , char               , operator(==)
     use    :: Kind_Numbers                    , only : kind_int8
     use    :: Merger_Tree_Outputters          , only : enumerationOutputGroupTypeType                  , enumerationOutputGroupTypeDecode   , outputGroupTypeNode, outputGroupTypeLightcone, &
          &                                             outputGroupTypeSnapshot                         , outputGroupTypeTree
@@ -545,11 +545,11 @@ contains
       implicit none
       integer         (c_size_t                ), intent(in   )                                       :: indexBatch
       type            (postprocessOutputsColumn)               , dimension(postprocessColumnCount   ) :: columns
-      logical                                                  , dimension(postprocessComponentCount) :: historyIsPresent     , componentIsPresent   , &
+      logical                                                  , dimension(postprocessComponentCount) :: historyIsPresent            , componentIsPresent              , &
            &                                                                                             historyAlphaToIronIsPresent
-      type            (hdf5VarDouble2D         ), allocatable  , dimension(:                        ) :: massesHistoryDisk    , massesHistorySpheroid, &
+      type            (hdf5VarDouble2D         ), allocatable  , dimension(:                        ) :: massesHistoryDisk           , massesHistorySpheroid           , &
            &                                                                                             massesAlphaToIronHistoryDisk, massesAlphaToIronHistorySpheroid
-      type            (hdf5VarDouble           ), allocatable  , dimension(:                        ) :: timesHistoryDisk     , timesHistorySpheroid
+      type            (hdf5VarDouble           ), allocatable  , dimension(:                        ) :: timesHistoryDisk            , timesHistorySpheroid
       integer         (c_size_t                ), allocatable  , dimension(:                        ) :: indicesSource
       integer         (kind_int8               ), allocatable  , dimension(:                        ) :: indicesNode
       double precision                                         , dimension(0                        ) :: timesNull
@@ -562,8 +562,8 @@ contains
       type            (abundances              )                                                      :: abundances_
       type            (history                 )                                                      :: history_
       logical                                                                                         :: indicesNodeArePresent
-      integer         (c_size_t                )                                                      :: indexOutput          , i
-      integer                                                                                         :: iColumn              , iComponent           , &
+      integer         (c_size_t                )                                                      :: indexOutput                 , i
+      integer                                                                                         :: iColumn                     , iComponent                      , &
            &                                                                                             j
 
       ! Create a tree to act as host to the nodes which this thread builds.
@@ -704,7 +704,7 @@ contains
                      call self%starFormationHistory_%reconstruct(node,history_,timesHistoryDisk(i)%row,massesHistoryDisk(i)%row                                    )
                   end if
                else
-                  call self%starFormationHistory_%reconstruct(node,history_,timesNull              ,massesNull              )
+                  call    self%starFormationHistory_%reconstruct(node,history_,timesNull              ,massesNull                                                  )
                end if
                call disk    %starFormationHistorySet(history_)
                call history_%destroy                (        )
@@ -735,7 +735,7 @@ contains
                      call self%starFormationHistory_%reconstruct(node,history_,timesHistorySpheroid(i)%row,massesHistorySpheroid(i)%row                                        )
                   end if
                else
-                  call self%starFormationHistory_%reconstruct(node,history_,timesNull                  ,massesNull                  )
+                  call    self%starFormationHistory_%reconstruct(node,history_,timesNull                  ,massesNull                                                          )
                end if
                call spheroid%starFormationHistorySet(history_)
                call history_%destroy                (        )
