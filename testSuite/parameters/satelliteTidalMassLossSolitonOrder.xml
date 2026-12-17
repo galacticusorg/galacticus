@@ -2,6 +2,7 @@
 <!-- Parameter file used to test that tidal mass loss from soliton-only satellites does not depend on the order of node operators
      (see testSuite/test-satellite-tidal-mass-loss-soliton-order.py). -->
 <parameters>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <formatVersion>2</formatVersion>
 
   <randomNumberGenerator value="GSL">
@@ -44,10 +45,10 @@
   <componentSatellite         value="orbiting"/>
   <componentBlackHole         value="null"/>
   <componentDisk              value="null"/>
-  <componentHotHalo           value="null"/>
+  <componentCGM value="null"/>
   <componentSpheroid          value="null"/>
   <componentSpin              value="null"/>
-  <hotHaloMassDistribution    value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
   <mergerRemnantSize          value="null"/>
 
   <mergerTreeConstructor value="fullySpecified">

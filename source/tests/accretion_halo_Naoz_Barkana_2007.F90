@@ -36,8 +36,7 @@ program Tests_Accretion_Halo_Naoz_Barkana_2007
   use :: Cosmology_Functions       , only : cosmologyFunctionsClass
   use :: Display                   , only : displayVerbositySet         , verbosityLevelStandard
   use :: Events_Hooks              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
-  use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize, nodeComponentBasic               , nodeComponentHotHalo               , treeNode                   , &
+  use :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize, nodeComponentBasic               , nodeComponentCGM                   , treeNode                   , &
        &                                    nodeClassHierarchyFinalize
   use :: Input_Paths               , only : inputPath                   , pathTypeExec
   use :: Input_Parameters          , only : inputParameters
@@ -62,7 +61,10 @@ program Tests_Accretion_Halo_Naoz_Barkana_2007
   parameters   =inputParameters(parameterFile)
   call displayVerbositySet              (verbosityLevelStandard)
   call eventsHooksInitialize            (                      )
-  call Functions_Global_Set             (                      )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters            )
   call Node_Components_Initialize       (parameters            )
   call Node_Components_Thread_Initialize(parameters            )
@@ -109,23 +111,23 @@ contains
     unaccreted gas masses. A new node is built for each call, so that no memoized results are reused.
     !!}
     implicit none
-    double precision                      , intent(in   ) :: massHot      , massOutflowed      , &
+    double precision                      , intent(in   ) :: massHot       , massOutflowed      , &
          &                                                   massUnaccreted
-    double precision                      , intent(  out) :: rateAccretion, rateAccretionFailed
-    type            (treeNode            ), pointer       :: node
-    class           (nodeComponentBasic  ), pointer       :: basic
-    class           (nodeComponentHotHalo), pointer       :: hotHalo
+    double precision                    , intent(  out) ::   rateAccretion , rateAccretionFailed
+    type            (treeNode          ), pointer       ::   node
+    class           (nodeComponentBasic), pointer       ::   basic
+    class           (nodeComponentCGM  ), pointer       ::   CGM
 
-    node    => treeNode        (                 )
-    basic   => node    %basic  (autoCreate=.true.)
-    hotHalo => node    %hotHalo(autoCreate=.true.)
-    call basic  %timeSet            (cosmologyFunctions_%cosmicTime(1.0d0))
-    call basic  %timeLastIsolatedSet(cosmologyFunctions_%cosmicTime(1.0d0))
-    call basic  %massSet            (massHalo                             )
-    call basic  %accretionRateSet   (rateAccretionHalo                    )
-    call hotHalo%massSet            (massHot                              )
-    call hotHalo%outflowedMassSet   (massOutflowed                        )
-    call hotHalo%unaccretedMassSet  (massUnaccreted                       )
+    node  => treeNode      (                 )
+    basic => node    %basic(autoCreate=.true.)
+    CGM   => node    %CGM  (autoCreate=.true.)
+    call basic%timeSet            (cosmologyFunctions_%cosmicTime(1.0d0))
+    call basic%timeLastIsolatedSet(cosmologyFunctions_%cosmicTime(1.0d0))
+    call basic%massSet            (massHalo                             )
+    call basic%accretionRateSet   (rateAccretionHalo                    )
+    call CGM  %massSet            (massHot                              )
+    call CGM  %outflowedMassSet   (massOutflowed                        )
+    call CGM  %unaccretedMassSet  (massUnaccreted                       )
     rateAccretion      =accretionHalo_%accretionRate      (node,accretionModeTotal)
     rateAccretionFailed=accretionHalo_%failedAccretionRate(node,accretionModeTotal)
     call node%destroy()

@@ -17,76 +17,88 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
-  Implements a class for ram pressure stripping of hot halos based on the methods of :cite:t:`font_colours_2008`.
+  Implements a class for ram pressure stripping of the CGM based on the methods of :cite:t:`font_colours_2008`.
   !!}
 
   use :: Dark_Matter_Halo_Scales                  , only : darkMatterHaloScaleClass
-  use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : hotHaloRamPressureForce , hotHaloRamPressureForceClass
-  use :: Kind_Numbers                             , only : kind_int8
+  use :: Circumgalactic_Medium_Ram_Pressure_Forces, only : circumgalacticMediumRamPressureForce , circumgalacticMediumRamPressureForceClass
   use :: Root_Finder                              , only : rootFinder
   use :: Mass_Distributions                       , only : massDistributionClass
 
   !![
-  <hotHaloRamPressureStripping name="hotHaloRamPressureStrippingFont2008" docformat="rst">
+  <circumgalacticMediumRamPressureStripping name="circumgalacticMediumRamPressureStrippingFont2008" docformat="rst">
    <description>
-   A hot halo ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`. Specifically, the radius, :math:`r_\mathrm{rp}`, is computed as the solution of
+   A CGM ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`. Specifically, the radius,
+   :math:`r_\mathrm{rp}`, is computed as the solution of
 
    .. math::
 
       \alpha_\mathrm{rp} {\mathrm{G} M_\mathrm{satellite}(r_\mathrm{rp}) \rho_\mathrm{hot, satellite}(r_\mathrm{rp}) \over
       r_\mathrm{rp} } = \mathcal{F}_\mathrm{ram, hot, host},
 
-   where :math:`M_\mathrm{satellite}(r)` is the total mass of the satellite within radius :math:`r`, :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the hot halo (computed using the selected hot halo ram pressure force method; see :galacticus-class:`hotHaloRamPressureForce`). The parameter :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
+   where :math:`M_\mathrm{satellite}(r)` is the total mass of the satellite within radius :math:`r`,
+   :math:`\mathcal{F}_\mathrm{ram, hot, host}` is the ram pressure force due to the CGM (computed using the selected CGM ram
+   pressure force method; see :galacticus-class:`circumgalacticMediumRamPressureForce`). The parameter
+   :math:`\alpha_\mathrm{rp}=`\ ``[formFactor]`` is a geometric factor of order unity.
+
+   The binding force (per unit area) need not decrease monotonically with radius. For a cored CGM density profile it rises from
+   zero at the center (or from a value set by any central black hole) to a peak, and then falls. Where the equation has more than
+   one solution, :math:`r_\mathrm{rp}` is the outermost: gas beyond it is unbound by the ram pressure, while gas just inside it is
+   bound. The solution is found by stepping inward from the virial radius in steps of 0.1 dex to the first radius at which the gas
+   is bound, and then refining the solution between that radius and the previous step. If the ram pressure exceeds the binding
+   force at every radius down to :math:`10^{-6}` times the virial radius, :math:`r_\mathrm{rp}=0`. A region of bound gas narrower
+   than one step that lies entirely between two steps can be missed.
    </description>
-  </hotHaloRamPressureStripping>
+  </circumgalacticMediumRamPressureStripping>
   !!]
-  type, extends(hotHaloRamPressureStrippingClass) :: hotHaloRamPressureStrippingFont2008
+  type, extends(circumgalacticMediumRamPressureStrippingClass) :: circumgalacticMediumRamPressureStrippingFont2008
      !!{RST
-     Implementation of a hot halo ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`.
+     Implementation of a CGM ram pressure stripping class based on the methods of :cite:t:`font_colours_2008`.
      !!}
      private
-     class           (darkMatterHaloScaleClass    ), pointer :: darkMatterHaloScale_     => null()
-     class           (hotHaloRamPressureForceClass), pointer :: hotHaloRamPressureForce_ => null()
-     double precision                                        :: formFactor
-     logical                                                 :: solverFailureIsFatal
-     integer         (kind_int8                   )          :: uniqueIDLast             =  -1
-     double precision                                        :: radiusLast               =  -1.0d0
-     type            (rootFinder                  )          :: finder
+     class           (darkMatterHaloScaleClass                 ), pointer :: darkMatterHaloScale_                  => null()
+     class           (circumgalacticMediumRamPressureForceClass), pointer :: circumgalacticMediumRamPressureForce_ => null()
+     double precision                                                     :: formFactor
+     logical                                                              :: solverFailureIsFatal
+     type            (rootFinder                               )          :: finder
    contains
      final     ::                   font2008Destructor
      procedure :: radiusStripped => font2008RadiusStripped
-  end type hotHaloRamPressureStrippingFont2008
+  end type circumgalacticMediumRamPressureStrippingFont2008
 
-  interface hotHaloRamPressureStrippingFont2008
+  interface circumgalacticMediumRamPressureStrippingFont2008
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+     Constructors for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class.
      !!}
      module procedure font2008ConstructorParameters
      module procedure font2008ConstructorInternal
-  end interface hotHaloRamPressureStrippingFont2008
+  end interface circumgalacticMediumRamPressureStrippingFont2008
 
   ! Global variables used in root finding.
-  class           (hotHaloRamPressureStrippingFont2008), pointer :: self_
-  type            (treeNode                           ), pointer :: node_
-  class           (massDistributionClass              ), pointer :: massDistribution__, massDistributionGas__
-  double precision                                               :: forceRamPressure
+  class           (circumgalacticMediumRamPressureStrippingFont2008), pointer :: self_
+  type            (treeNode                                        ), pointer :: node_
+  class           (massDistributionClass                           ), pointer :: massDistribution__, massDistributionGas__
+  double precision                                                            :: forceRamPressure
   !$omp threadprivate(self_,node_,forceRamPressure,massDistribution__, massDistributionGas__)
 
 contains
 
   function font2008ConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`hotHaloRamPressureStrippingFont2008` hot halo ram pressure stripping class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class
+    which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (hotHaloRamPressureStrippingFont2008)                :: self
-    type            (inputParameters                    ), intent(inout) :: parameters
-    class           (darkMatterHaloScaleClass           ), pointer       :: darkMatterHaloScale_
-    class           (hotHaloRamPressureForceClass       ), pointer       :: hotHaloRamPressureForce_
-    double precision                                                     :: formFactor
-    logical                                                              :: solverFailureIsFatal
+    type            (circumgalacticMediumRamPressureStrippingFont2008)                :: self
+    type            (inputParameters                                 ), intent(inout) :: parameters
+    class           (darkMatterHaloScaleClass                        ), pointer       :: darkMatterHaloScale_
+    class           (circumgalacticMediumRamPressureForceClass       ), pointer       :: circumgalacticMediumRamPressureForce_
+    double precision                                                                  :: formFactor
+    logical                                                                           :: solverFailureIsFatal
     
     !![
     <inputParameter docformat="rst">
@@ -101,35 +113,37 @@ contains
       <name>solverFailureIsFatal</name>
       <defaultValue>.true.</defaultValue>
       <description>
-      If true, failure to bracket the ram pressure radius is fatal.
+      If true, failure to find the ram pressure radius is fatal. Otherwise, a warning is issued and the geometric mean of the two
+      radii between which the search bracketed the solution (which lie 0.1 dex apart) is used.
       </description>
       <source>parameters</source>
     </inputParameter>
-    <objectBuilder class="darkMatterHaloScale"     name="darkMatterHaloScale_"     source="parameters"/>
-    <objectBuilder class="hotHaloRamPressureForce" name="hotHaloRamPressureForce_" source="parameters"/>
+    <objectBuilder class="darkMatterHaloScale"                  name="darkMatterHaloScale_"                  source="parameters"/>
+    <objectBuilder class="circumgalacticMediumRamPressureForce" name="circumgalacticMediumRamPressureForce_" source="parameters"/>
     !!]
-    self=hotHaloRamPressureStrippingFont2008(formFactor,solverFailureIsFatal,darkMatterHaloScale_,hotHaloRamPressureForce_)
+    self=circumgalacticMediumRamPressureStrippingFont2008(formFactor,solverFailureIsFatal,darkMatterHaloScale_,circumgalacticMediumRamPressureForce_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="darkMatterHaloScale_"    />
-    <objectDestructor name="hotHaloRamPressureForce_"/>
+    <objectDestructor name="darkMatterHaloScale_"                 />
+    <objectDestructor name="circumgalacticMediumRamPressureForce_"/>
     !!]
     return
   end function font2008ConstructorParameters
 
-  function font2008ConstructorInternal(formFactor,solverFailureIsFatal,darkMatterHaloScale_,hotHaloRamPressureForce_) result(self)
+  function font2008ConstructorInternal(formFactor,solverFailureIsFatal,darkMatterHaloScale_,circumgalacticMediumRamPressureForce_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping
+    class.
     !!}
     implicit none
-    type            (hotHaloRamPressureStrippingFont2008)                        :: self
-    class           (darkMatterHaloScaleClass           ), intent(in   ), target :: darkMatterHaloScale_
-    class           (hotHaloRamPressureForceClass       ), intent(in   ), target :: hotHaloRamPressureForce_
-    double precision                                     , intent(in   )         :: formFactor
-    logical                                              , intent(in   )         :: solverFailureIsFatal
-    double precision                                     , parameter             :: toleranceAbsolute       =0.0d+0, toleranceRelative=1.0d-3
+    type            (circumgalacticMediumRamPressureStrippingFont2008)                        :: self
+    class           (darkMatterHaloScaleClass                        ), intent(in   ), target :: darkMatterHaloScale_
+    class           (circumgalacticMediumRamPressureForceClass       ), intent(in   ), target :: circumgalacticMediumRamPressureForce_
+    double precision                                                  , intent(in   )         :: formFactor
+    logical                                                           , intent(in   )         :: solverFailureIsFatal
+    double precision                                                  , parameter             :: toleranceAbsolute                    =0.0d+0, toleranceRelative=1.0d-3
     !![
-    <constructorAssign variables="formFactor, solverFailureIsFatal, *darkMatterHaloScale_, *hotHaloRamPressureForce_"/>
+    <constructorAssign variables="formFactor, solverFailureIsFatal, *darkMatterHaloScale_, *circumgalacticMediumRamPressureForce_"/>
     !!]
 
     ! Solver for the ram pressure stripping radius.
@@ -143,42 +157,44 @@ contains
 
   subroutine font2008Destructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloRamPressureStrippingFont2008` hot halo ram pressure stripping class.
+    Destructor for the :galacticus-class:`circumgalacticMediumRamPressureStrippingFont2008` CGM ram pressure stripping class.
     !!}
     implicit none
-    type(hotHaloRamPressureStrippingFont2008), intent(inout) :: self
+    type(circumgalacticMediumRamPressureStrippingFont2008), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%darkMatterHaloScale_"    />
-    <objectDestructor name="self%hotHaloRamPressureForce_"/>
+    <objectDestructor name="self%darkMatterHaloScale_"                 />
+    <objectDestructor name="self%circumgalacticMediumRamPressureForce_"/>
     !!]
     return
   end subroutine font2008Destructor
 
   double precision function font2008RadiusStripped(self,node)
     !!{RST
-    Return the ram pressure stripping radius due to the hot halo using the model of :cite:t:`font_colours_2008`.
+    Return the ram pressure stripping radius due to the CGM using the model of :cite:t:`font_colours_2008`. This is the outermost
+    radius at which the ram pressure force equals the gravitational binding force (per unit area) of the CGM gas.
     !!}
-    use :: Display                   , only : displayMessage           , verbosityLevelSilent
-    use :: Error                     , only : Error_Report             , errorStatusSuccess           , GSL_Error_Details
-    use :: Root_Finder               , only : rangeExpandMultiplicative, rangeExpandSignExpectNegative, rangeExpandSignExpectPositive
+    use :: Display                   , only : displayMessage  , verbosityLevelSilent , verbosityLevelWarn
+    use :: Error                     , only : Error_Report    , errorStatusSuccess   , errorStatusOutOfRange, GSL_Error_Details
     use :: String_Handling           , only : operator(//)
-    use :: Functions_Global          , only : State_Retrieve_          , State_Store_                 , mergerTreeStateStore_        , State_Set_
-    use :: Galactic_Structure_Options, only : componentTypeAll         , massTypeAll                  , componentTypeHotHalo         , massTypeGaseous
-
+    use :: Functions_Global          , only : State_Store_    , mergerTreeStateStore_, State_Set_
+    use :: Galactic_Structure_Options, only : componentTypeAll, massTypeAll          , componentTypeCGMHot  , massTypeGaseous
     implicit none
-    class           (hotHaloRamPressureStrippingFont2008), intent(inout), target :: self
-    type            (treeNode                           ), intent(inout), target :: node
-    double precision                                     , parameter             :: radiusSmallestOverRadiusVirial=1.0d-6
-    double precision                                     , parameter             :: radiusTolerance               =1.0d-1
-    double precision                                                             :: radiusVirial                         , radiusVirialRoot, &
-         &                                                                          radiusSmallRoot
-    integer                                                                      :: status                               , line
-    type            (varying_string                     ), save                  :: message                              , reason          , &
-         &                                                                          file
+    class           (circumgalacticMediumRamPressureStrippingFont2008), intent(inout), target :: self
+    type            (treeNode                                        ), intent(inout), target :: node
+    double precision                                                  , parameter             :: radiusSmallestOverRadiusVirial=1.0d-6
+    ! Factor by which the radius is reduced at each step of the inward search for the outermost radius at which the CGM gas is
+    ! bound (0.1 dex).
+    double precision                                                  , parameter             :: radiusStepFactor              =10.0d0**(-0.1d0)
+    double precision                                                                          :: radiusVirial                                   , radiusSmallest, &
+         &                                                                                       radiusInner                                    , radiusOuter   , &
+         &                                                                                       rootInner                                      , rootOuter
+    integer                                                                                   :: status                                         , line          , &
+         &                                                                                       attempt
+    type            (varying_string                                  ), save                  :: message                                        , reason        , &
+         &                                                                                       file
     !$omp threadprivate(message,reason,file)
-    integer                                                                      :: attempt
-    character       (len=16                             )                        :: label
+    character       (len=16                                          )                        :: label
 
     ! Get the virial radius of the satellite.
     radiusVirial=self%darkMatterHaloScale_%radiusVirial(node)
@@ -187,10 +203,10 @@ contains
        ! Set a pointer to the satellite node.
        self_                 => self
        node_                 => node
+       radiusSmallest        =  radiusSmallestOverRadiusVirial*radiusVirial
        ! Make two attempts to find a solution. Very occasionally, something can change during our root seeking (e.g. a
-       ! retabulation may occur), leading to a failure to bracket the root. If this happens, make a second attempt (at which point
-       ! any tabulations should be fully updated). If that also fails, we either give up an accept the best solution we have, or
-       ! report an error.
+       ! retabulation may occur), causing the root finder to fail. If this happens, make a second attempt (at which point any
+       ! tabulations should be fully updated). If that also fails, we either accept an approximate solution, or report an error.
        !
        ! Pinning tabulation ranges to an absolute lattice is what would make this retry unnecessary, since a retabulation would
        ! then leave previously computed values untouched and so could not invalidate a bracket. That is not yet sufficient here:
@@ -200,108 +216,93 @@ contains
        ! accretion flow profiles, and, by way of the gas density, `circumgalactic_medium/mass_distribution/cored/core_radius/growing.F90`.
        ! Retire this retry once those are pinned, and not before.
        do attempt=1,2
-          ! Get the hot halo mass distributions.
-          massDistribution__    => node%massDistribution(componentTypeAll    ,massTypeAll    )
-          massDistributionGas__ => node%massDistribution(componentTypeHotHalo,massTypeGaseous)
-          ! Get the ram pressure force due to the hot halo.
-          forceRamPressure      =  self%hotHaloRamPressureForce_%force(node)
-          ! Find the radial range within which the ram pressure radius must lie.
-          radiusVirialRoot=font2008RadiusSolver(radiusVirial)
-          if      (radiusVirialRoot >= 0.0d0) then
+          ! Get the CGM mass distributions.
+          massDistribution__    => node%massDistribution(componentTypeAll   ,massTypeAll    )
+          massDistributionGas__ => node%massDistribution(componentTypeCGMHot,massTypeGaseous)
+          ! Get the ram pressure force due to the CGM.
+          forceRamPressure      =  self%circumgalacticMediumRamPressureForce_%force(node)
+          ! Search inward from the virial radius for the outermost radius at which the CGM gas is bound (i.e. at which the root
+          ! function is positive).
+          !
+          ! The binding force need not decrease monotonically with radius. For a cored CGM density profile it rises from zero at
+          ! the center to a peak and then falls, unless a central black hole is massive enough to make it diverge at small radii.
+          ! The root function can therefore be negative both at the virial radius and at very small radii, while being positive in
+          ! between. Testing only the two ends, and so concluding that the gas is unbound at all radii, would strip the CGM down to
+          ! the smallest allowed radius even though the gas at intermediate radii is bound. Furthermore, once the CGM has been
+          ! stripped, its density is zero beyond its outer radius, so the root function is always negative at the virial radius.
+          radiusOuter=radiusVirial
+          rootOuter  =font2008RadiusSolver(radiusOuter)
+          if (rootOuter >= 0.0d0) then
              ! The ram pressure force is not sufficiently strong to strip even at the satellite virial radius - simply return the
              ! virial radius as the stripping radius in this case.
              font2008RadiusStripped=radiusVirial
              status                =errorStatusSuccess
           else
-             radiusSmallRoot=font2008RadiusSolver(radiusSmallestOverRadiusVirial*radiusVirial)
-             if (radiusSmallRoot <= 0.0d0) then
-                ! The ram pressure force can strip to (essentially) arbitrarily small radii.
+             radiusInner=radiusOuter
+             rootInner  =rootOuter
+             do while (rootInner < 0.0d0 .and. radiusInner > radiusSmallest)
+                radiusOuter=radiusInner
+                rootOuter  =rootInner
+                radiusInner=max(radiusInner*radiusStepFactor,radiusSmallest)
+                rootInner  =font2008RadiusSolver(radiusInner)
+             end do
+             if      (rootInner <  0.0d0) then
+                ! The ram pressure force exceeds the binding force at all radii - the gas can be stripped to (essentially)
+                ! arbitrarily small radii.
                 font2008RadiusStripped=0.0d0
                 status                =errorStatusSuccess
+             else if (rootInner == 0.0d0) then
+                ! The search landed exactly on the root.
+                font2008RadiusStripped=radiusInner
+                status                =errorStatusSuccess
              else
-                ! If we have a previously found radius, and if the node is the same as the previous node for which this function was
-                ! called, then use that previous radius as a guess for the new solution. Note that we do not reset the previous
-                ! radius between ODE steps (i.e. we do not make use of "calculationReset" events to reset the radius) as we
-                ! specifically want to retain knowledge from the previous step.
-                if (self%radiusLast > 0.0d0 .and. node%uniqueID() == self%uniqueIDLast) then
-                   call self%finder%rangeExpand(                                                                                                   &
-                        &                       rangeExpandDownward          =0.9d0                                                              , &
-                        &                       rangeExpandUpward            =1.1d0                                                              , &
-                        &                       rangeExpandType              =rangeExpandMultiplicative                                          , &
-                        &                       rangeDownwardLimit           =radiusSmallestOverRadiusVirial*radiusVirial/(1.0d0+radiusTolerance), &
-                        &                       rangeUpwardLimit             =                               radiusVirial*(1.0d0+radiusTolerance), &
-                        &                       rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive                                      , &
-                        &                       rangeExpandUpwardSignExpect  =rangeExpandSignExpectNegative                                        &
-                        &                      )
-                else
-                   call self%finder%rangeExpand(                                                                                                   &
-                        &                       rangeExpandDownward          =0.5d0                                                              , &
-                        &                       rangeExpandType              =rangeExpandMultiplicative                                          , &
-                        &                       rangeDownwardLimit           =radiusSmallestOverRadiusVirial*radiusVirial/(1.0d0+radiusTolerance), &
-                        &                       rangeExpandDownwardSignExpect=rangeExpandSignExpectPositive                                        &
-                        &                      )
-                   self%radiusLast  =radiusVirial
-                   self%uniqueIDLast=node%uniqueID()
-                end if
-                font2008RadiusStripped=min(self%finder%find(rootGuess=min(self%radiusLast,radiusVirial),status=status),radiusVirial)
+                ! The outermost root is bracketed by the last two radii of the search.
+                font2008RadiusStripped=self%finder%find(rootRange=[radiusInner,radiusOuter],rootRangeValues=[rootInner,rootOuter],status=status)
                 if (status /= errorStatusSuccess .and. attempt == 2) then
                    message='virial radius / root function at virial radius = '
                    write (label,'(e12.6)') radiusVirial
                    message=message//trim(adjustl(label))
-                   write (label,'(e12.6)') radiusVirialRoot
+                   write (label,'(e12.6)') font2008RadiusSolver(radiusVirial)
                    message=message//" / "//trim(adjustl(label))
-                   write (label,'(e12.6)') font2008RadiusSolver(radiusVirial*(1.0d0+radiusTolerance))
-                   message=message//" : "//trim(adjustl(label))
                    call displayMessage(message,verbosityLevelSilent)
-                   message='small radius / root function at small radius = '
-                   write (label,'(e12.6)') radiusSmallestOverRadiusVirial*radiusVirial
+                   message='bracketing radii / root function at bracketing radii = '
+                   write (label,'(e12.6)') radiusInner
                    message=message//trim(adjustl(label))
-                   write (label,'(e12.6)') radiusSmallRoot
+                   write (label,'(e12.6)') radiusOuter
+                   message=message//" : "//trim(adjustl(label))
+                   write (label,'(e12.6)') rootInner
                    message=message//" / "//trim(adjustl(label))
-                   write (label,'(e12.6)') font2008RadiusSolver(radiusSmallestOverRadiusVirial*radiusVirial/(1.0d0+radiusTolerance))
+                   write (label,'(e12.6)') rootOuter
                    message=message//" : "//trim(adjustl(label))
                    call displayMessage(message,verbosityLevelSilent)
                    select case (status)
                    case (errorStatusOutOfRange)
                       call displayMessage('could not bracket the root',verbosityLevelSilent)
-                      call node_%serializeASCII()
-                      if (.not.self%solverFailureIsFatal) then
-                         call displayMessage('root finding failed'//{introspection:location})
-                         ! Take the limit closest to the root.
-                         if     (                                                                        &
-                              &   abs(font2008RadiusSolver(radiusSmallestOverRadiusVirial*radiusVirial)) &
-                              &  <                                                                       &
-                              &   abs(font2008RadiusSolver(                               radiusVirial)) &
-                              & ) then
-                            font2008RadiusStripped=radiusSmallestOverRadiusVirial*radiusVirial
-                         else
-                            font2008RadiusStripped=                               radiusVirial
-                         end if
-                      end if
                    case default
                       call GSL_Error_Details(reason,file,line,status)
                       call displayMessage(var_str('GSL error ')//status//': "'//reason//'" at line '//line//' of file "'//file//'"',verbosityLevelSilent)
                    end select
-                   if     (                                 &
-                        &   self%solverFailureIsFatal       &
-                        &  .or.                             &
-                        &   status /= errorStatusOutOfRange &
-                        & ) then                   
-                      message="save state due to failure of hotHaloRamPressureStrippingFont2008 radius solver"
+                   if (self%solverFailureIsFatal) then
+                      call node_%serializeASCII()
+                      message="save state due to failure of circumgalacticMediumRamPressureStrippingFont2008 radius solver"
                       call State_Set_           (var_str('debugState'))
                       call State_Store_         (message)
                       call mergerTreeStateStore_(node_%hostTree,'storedTree.dat')
                       call Error_Report         ('root finding failed'//{introspection:location})
+                   else
+                      ! The root lies within the bracketing interval, which spans a single step of the search. Take the
+                      ! geometric mean of its ends, which is within half a step (0.05 dex) of the root.
+                      font2008RadiusStripped=sqrt(radiusInner*radiusOuter)
+                      call displayMessage('root finding failed - using the geometric mean of the bracketing radii'//{introspection:location},verbosityLevelWarn)
                    end if
                 end if
-                if (status == errorStatusSuccess .or. attempt == 2) self%radiusLast=font2008RadiusStripped
              end if
           end if
           !![
-	  <objectDestructor name="massDistribution__"   />
-	  <objectDestructor name="massDistributionGas__"/>
+          <objectDestructor name="massDistribution__"   />
+          <objectDestructor name="massDistributionGas__"/>
           !!]
-          if (status == errorStatusSuccess) exit
+          if (status == errorStatusSuccess .or. attempt == 2) exit
        end do
     else
        ! If node is not a satellite, or is not physically plausible, return a ram pressure stripping radius equal to the virial radius.
@@ -321,17 +322,17 @@ contains
     double precision                     , intent(in   ) :: radius
     type            (coordinateSpherical)                :: coordinates
     double precision                                     :: massEnclosed  , forceBindingGravitational, &
-         &                                                  densityHotHalo
+         &                                                  densityCGMHot
 
-    ! Get the hot halo mass distribution.
+    ! Get the CGM mass distribution.
     coordinates              =  [radius,0.0d0,0.0d0]
-    densityHotHalo           =  massDistributionGas__%density(coordinates)
-    if (densityHotHalo > 0.0d0) then
+    densityCGMHot            =  massDistributionGas__%density(coordinates)
+    if (densityCGMHot > 0.0d0) then
        massEnclosed             =+massDistribution__%massEnclosedBySphere(radius)
        forceBindingGravitational=+self_%formFactor               &
             &                    *gravitationalConstant_internal &
             &                    *massEnclosed                   &
-            &                    *densityHotHalo                 &
+            &                    *densityCGMHot                  &
             &                    /radius
     else
        forceBindingGravitational=0.0d0

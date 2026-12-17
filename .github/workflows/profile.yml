@@ -41,7 +41,14 @@ jobs:
         if: ${{ format('{0}',inputs.cacheData) == '1' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ${{ github.workspace }}/datasets/dynamic
+          # The same paths and exclusions as in testModel.yml: see the comment there.
+          path: |
+            datasets/dynamic/*
+            !datasets/dynamic/fsps*
+            !datasets/dynamic/FSPS_*
+            !datasets/dynamic/galacticStructure
+            datasets/dynamic/galacticStructure/*
+            !datasets/dynamic/galacticStructure/massDistributionGaussianEllipsoid_*
           # This workflow has no `file` input; the model profiled is testSuite/parameters/benchmark_<name>.xml, so the
           # key namespaces the cache by that model and hashes it. See the comment in testModel.yml.
           key: profile-${{ inputs.name }}-${{ hashFiles(format('testSuite/parameters/benchmark_{0}.xml',inputs.name)) }}-${{ github.run_id }}

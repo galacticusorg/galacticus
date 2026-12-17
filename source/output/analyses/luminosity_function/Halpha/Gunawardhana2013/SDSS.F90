@@ -28,6 +28,14 @@ Implements an H\ :math:`\alpha` luminosity function output analysis class for co
   <outputAnalysis name="outputAnalysisLuminosityFunctionGunawardhana2013SDSS" docformat="rst">
    <description>
    Computes the H\ :math:`\alpha` emission line luminosity function for comparison with the SDSS :cite:t:`gunawardhana_galaxy_2013` measurements, with H\ :math:`\alpha` luminosity random/systematic error polynomial coefficients, gravitational lensing source size, and binomial covariance matrix parameters.
+
+   The :cite:t:`gunawardhana_galaxy_2013` luminosities are corrected for aperture, for obscuration (using the Balmer
+   decrement) and for stellar absorption, so the measured luminosity function is that of the intrinsic H\ :math:`\alpha`
+   emission. The model luminosities should therefore normally be left unattenuated, by keeping the default
+   ``[dustAttenuation]`` of :galacticus-class:`dustAttenuationZero`. (Contrast
+   :galacticus-class:`outputAnalysisLuminosityFunctionSobral2013HiZELS`, whose data have had their dust correction removed.)
+   The stored luminosity function is :math:`\mathrm{d}n/\mathrm{d}\ln L`, as is the one computed here, a factor
+   :math:`\ln 10` below the :math:`\mathrm{d}n/\mathrm{d}\log_{10} L` shown by :cite:t:`gunawardhana_galaxy_2013`.
    </description>
   </outputAnalysis>
   !!]

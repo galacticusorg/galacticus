@@ -17,25 +17,6 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-! Copyright 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018,
-!!           2019, 2020
-!!    Andrew Benson <abenson@carnegiescience.edu>
-!!
-!! This file is part of Galacticus.
-!!
-!!    Galacticus is free software: you can redistribute it and/or modify
-!!    it under the terms of the GNU General Public License as published by
-!!    the Free Software Foundation, either version 3 of the License, or
-!!    (at your option) any later version.
-!!
-!!    Galacticus is distributed in the hope that it will be useful,
-!!    but WITHOUT ANY WARRANTY; without even the implied warranty of
-!!    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-!!    GNU General Public License for more details.
-!!
-!!    You should have received a copy of the GNU General Public License
-!!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
-
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
@@ -58,7 +39,9 @@
    .. code-block:: none
 
       &lt;!-- Simple initial conditions test case --&gt;
-      &lt;initialConditions&gt;
+      &lt;trees&gt;
+
+       &lt;tree&gt;
 
         &lt;node&gt;
           &lt;index&gt;2&lt;/index&gt;
@@ -102,13 +85,25 @@
           &lt;/position&gt;
         &lt;/node&gt;
 
-      &lt;/initialConditions&gt;
+       &lt;/tree&gt;
 
-   The document consists of a set of ``node`` elements, each of which defines a single node in the merger tree. Each ``node`` element must specify the ``index`` of the node, along with the index of the node's ``parent``, ``firstChild``, and ``sibling``.
+      &lt;/trees&gt;
 
-   Each ``node`` element may contain elements which specify the properties of a component in the node. For example, a ``basic`` element will specify properties of the "basic" component. If multiple elements for a given component type are present, then multiple instances of that component will be created in the node.
+   The document consists of one or more ``tree`` elements (which may be the root element of the document, as in a document
+   containing a single tree, or may be contained within some other root element, such as ``trees`` in the above example), each of
+   which defines a single merger tree. Each ``tree`` element contains a set of ``node`` elements, each of which defines a single
+   node in that merger tree. Each ``node`` element must specify the ``index`` of the node, along with the index of the node's
+   ``parent``, ``firstChild``, and ``sibling``, and may optionally specify the index of the node's ``firstSatellite``. An index of
+   ``-1`` indicates that there is no such node.
 
-   Within a component definition element scalar properties are set using an element with the same name as that property (e.g. ``mass`` in the ``basic`` components in the above example). Rank-1 properties are set using a list of elements with the same name as the property (e.g. ``position`` in the ``position`` component in the above example) - one element per value. A single element holding several values, such as
+   Each ``node`` element may contain elements which specify the properties of a component in the node. For example, a ``basic``
+   element will specify properties of the "basic" component. If multiple elements for a given component type are present, then
+   multiple instances of that component will be created in the node.
+
+   Within a component definition element scalar properties are set using an element with the same name as that property
+   (e.g. ``mass`` in the ``basic`` components in the above example). Rank-1 properties are set using a list of elements with the
+   same name as the property (e.g. ``position`` in the ``position`` component in the above example) - one element per value. A
+   single element holding several values, such as
 
    .. code-block:: none
 
@@ -213,10 +208,9 @@ contains
     Internal constructor for the :galacticus-class:`mergerTreeConstructorFullySpecified` merger tree constructor class.
     !!}
     use :: Error             , only : Error_Report
-    use :: IO_XML            , only : XML_Get_Elements_By_Tag_Name, XML_Parse
+    use :: IO_XML            , only : XML_Get_Elements_By_Tag_Name, XML_Parse   , XML_Parse_Error_Hint
     use :: File_Utilities    , only : File_Exists
-    use :: Display           , only : displayGreen                , displayReset
-    use :: ISO_Varying_String, only : varying_string              , var_str     , operator(//)
+    use :: ISO_Varying_String, only : varying_string              , var_str     , operator(//)        , char
     implicit none
     type   (mergerTreeConstructorFullySpecified)                         :: self
     type   (varying_string                     ), intent(in   )          :: fileName
@@ -225,19 +219,20 @@ contains
     class  (mergerTreeSeedsClass               ), intent(in   ), target  :: mergerTreeSeeds_
     class  (*                                  )               , pointer :: dummyPointer_
     integer                                                              :: ioErr
-    type   (varying_string                     )                         :: message
+    type   (varying_string                     )                         :: message               , fileNameFailed
     !![
     <constructorAssign variables="fileName, countRealizations, *randomNumberGenerator_, *mergerTreeSeeds_"/>
     !!]
 
+    if (countRealizations <= 0_c_size_t) call Error_Report('[countRealizations] must be positive'//{introspection:location})
     !$omp critical (FoX_DOM_Access)
     if (.not.associated(self%document)) allocate(self%document)
     ! Parse the merger tree file.
-    self%document%doc => XML_Parse(self%fileName,iostat=ioErr)
+    self%document%doc => XML_Parse(self%fileName,iostat=ioErr,fileNameCurrent=fileNameFailed)
     if (ioErr /= 0) then
        message=var_str("unable to read or parse fully-specified merger tree file ")//"'"//self%fileName//"'"
        if (File_Exists(self%fileName)) then
-          message=message//char(10)//displayGreen()//"HELP:"//displayReset()//" check that the XML in this file is valid (e.g. `xmllint --noout "//self%fileName//"` will display any XML errors"
+          message=message//" {'"//fileNameFailed//"'}"//char(10)//XML_Parse_Error_Hint(char(fileNameFailed))
        else
           message=message//" - file does not exist"
        end if
@@ -353,7 +348,7 @@ contains
        end do
        deallocate(nodeIndices)
        ! Initialize the tree root to null.
-       tree%index             =  int(treeNumber)
+       tree%index             =  int(treeNumber,kind_int8)
        tree%volumeWeight      =  1.0d0
        tree%initializedUntil  =  0.0d0
        tree%isTreeInitialized =  .false.

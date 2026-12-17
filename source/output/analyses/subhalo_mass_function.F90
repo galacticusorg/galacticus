@@ -29,7 +29,17 @@
   !![
   <outputAnalysis name="outputAnalysisSubhaloMassFunction" docformat="rst">
    <description>
-   Computes the subhalo mass function (number of subhalos per unit mass ratio relative to the host halo) at a given redshift, reading bin configuration and target data from file, with options for empty-bin handling and negative binomial scatter in likelihood calculations.
+   Computes the subhalo mass function (mean number of subhalos per host halo in each bin of mass ratio relative to the host halo)
+   at a given redshift, reading bin configuration and target data from file, with options for empty-bin handling and negative
+   binomial scatter in likelihood calculations. A target file gives the mean number of subhalos per bin per host, and must give the
+   number of hosts over which that mean is taken as a ``countHosts`` attribute; the likelihood is that of the total number over
+   those hosts. Hosts are counted as all isolated halos at the output time, so the analysis is intended for merger trees rooted at
+   the analysis redshift: if trees are rooted at a lower redshift every isolated progenitor of the root will also be counted as a
+   host.
+
+   The model covariance includes host-to-host scatter: the count in each bin in a single host is taken to follow the same negative
+   binomial distribution as is assumed in the likelihood, and the likelihood includes the sampling uncertainty in the model mean
+   which results from the finite number of model hosts (written as the ``countHostsEffective`` attribute).
    </description>
    <deepCopy>
     <functionClass variables="volumeFunctionsSubHalos, volumeFunctionsHostHalos"/>
@@ -55,10 +65,11 @@
           &                                                                           massFunctionTarget
      double precision                                , allocatable, dimension(:,:) :: covariance                                 , massFunctionCovarianceTarget
      type            (varying_string                )                              :: labelTarget                                , fileName
-     double precision                                                              :: negativeBinomialScatterFractional          , countFailures                             , &
+     double precision                                                              :: negativeBinomialScatterFractional                                                   , &
           &                                                                           massRatioMinimum                           , massRatioMaximum                          , &
-          &                                                                           time                                       , redshift
+          &                                                                           redshift                                   , countHostsEffective
      integer         (c_size_t                      )                              :: countMassRatios 
+     integer                                                                       :: countHostsTarget
      logical                                                                       :: finalized                                  , ignoreEmptyModelBins
    contains
      !![
@@ -170,7 +181,8 @@ contains
       :cite:p:`boylan-kolchin_theres_2010`
       </defaultSource>
       <description>
-      The fractional scatter (relative to the Poisson scatter) in the negative binomial distribution used in likelihood calculations.
+      The fractional scatter (relative to the Poisson scatter) in the negative binomial distribution of subhalo counts in a single
+      host, used in likelihood calculations and to include host-to-host scatter in the model covariance.
       </description>
     </inputParameter>
     <objectBuilder class="outputTimes"           name="outputTimes_"                     source="parameters"                                                />
@@ -211,6 +223,8 @@ contains
     use :: Output_Times           , only : outputTimesClass
     use :: Cosmology_Functions    , only : cosmologyFunctionsClass
     use :: Virial_Density_Contrast, only : virialDensityContrastClass
+    use :: Display                , only : displayGreen              , displayReset
+    use :: Error                  , only : Error_Report
     implicit none
     type            (outputAnalysisSubhaloMassFunction)                                :: self
     type            (varying_string                   ), intent(in   )                 :: fileName
@@ -228,6 +242,7 @@ contains
     double precision                                                                   :: massRatioMinimum                 , massRatioMaximum                 , &
          &                                                                                time                             , redshift_
     integer         (c_size_t                         )                                :: countMassRatios                  , i
+    integer                                                                            :: countHostsTarget
     type            (varying_string                   )                                :: labelTarget
     type            (hdf5File                         )                                :: file
     type            (hdf5Group                        )                                :: massFunctionGroup
@@ -238,6 +253,14 @@ contains
     massFunctionGroup=file    %openGroup('massFunction'          )
     call file             %readAttribute('label'            ,labelTarget            )
     call file             %readAttribute('redshift'         ,redshift_              )
+    if (.not.file%hasAttribute('countHosts'))                                                                                                                              &
+         & call Error_Report(                                                                                                                                              &
+         &                   'target file "'//fileName//'" has no "countHosts" attribute'                                                                     //char(10)// &
+         &                   displayGreen()//'HELP:'//displayReset()//' the attribute gives the number of hosts over which the subhalo counts are averaged - '          // &
+         &                   'update your datasets repository, or add the attribute to your file'                                                                       // &
+         &                   {introspection:location}                                                                                                                      &
+         &                  )
+    call file             %readAttribute('countHosts'       ,countHostsTarget       )
     call massFunctionGroup%readDataset  ('massRatio'        ,massRatiosTarget       )
     call massFunctionGroup%readDataset  ('massFunction'     ,massFunctionTarget     )
     call massFunctionGroup%readDataset  ('massFunctionError',massFunctionErrorTarget)
@@ -254,17 +277,18 @@ contains
     do i=1_c_size_t,countMassRatios
        massFunctionCovarianceTarget(i,i)=massFunctionErrorTarget(i)**2
     end do
-    self=outputAnalysisSubhaloMassFunction(darkMatterProfileDMO_,outputTimes_,virialDensityContrastDefinition_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,time,massRatioMinimum,massRatioMaximum,countMassRatios,negativeBinomialScatterFractional,ignoreEmptyModelBins,massFunctionTarget,massFunctionCovarianceTarget,labelTarget)
+    self=outputAnalysisSubhaloMassFunction(darkMatterProfileDMO_,outputTimes_,virialDensityContrastDefinition_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,time,massRatioMinimum,massRatioMaximum,countMassRatios,negativeBinomialScatterFractional,ignoreEmptyModelBins,massFunctionTarget,massFunctionCovarianceTarget,labelTarget,countHostsTarget)
     !![
     <constructorAssign variables="fileName, redshift"/>
     !!]
     return
   end function subhaloMassFunctionConstructorFile
 
-  function subhaloMassFunctionConstructorInternal(darkMatterProfileDMO_,outputTimes_,virialDensityContrastDefinition_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,time,massRatioMinimum,massRatioMaximum,countMassRatios,negativeBinomialScatterFractional,ignoreEmptyModelBins,massFunctionTarget,massFunctionCovarianceTarget,labelTarget) result (self)
+  function subhaloMassFunctionConstructorInternal(darkMatterProfileDMO_,outputTimes_,virialDensityContrastDefinition_,cosmologyParameters_,cosmologyFunctions_,virialDensityContrast_,time,massRatioMinimum,massRatioMaximum,countMassRatios,negativeBinomialScatterFractional,ignoreEmptyModelBins,massFunctionTarget,massFunctionCovarianceTarget,labelTarget,countHostsTarget) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisSubhaloMassFunction` output analysis class for internal use.
     !!}
+    use :: Error                                   , only : Error_Report
     use :: Galactic_Filters                        , only : filterList                                  , galacticFilterAll                  , galacticFilterHaloIsolated   , galacticFilterHaloNotIsolated     , &
           &                                                 galacticFilterLowPass
     use :: Node_Property_Extractors                , only : nodePropertyExtractorHostNode               , nodePropertyExtractorMassBound     , nodePropertyExtractorMassHalo, nodePropertyExtractorRadiusOrbital, &
@@ -292,6 +316,7 @@ contains
     double precision                                              , intent(in   ), dimension(:)  , optional :: massFunctionTarget
     double precision                                              , intent(in   ), dimension(:,:), optional :: massFunctionCovarianceTarget
     type            (varying_string                              ), intent(in   )                , optional :: labelTarget
+    integer                                                       , intent(in   )                , optional :: countHostsTarget
     type            (nodePropertyExtractorMassBound              )               , pointer                  :: nodePropertyExtractorMassBound_
     type            (nodePropertyExtractorHostNode               )               , pointer                  :: nodePropertyExtractorMassHost_                  , nodePropertyExtractorRadiusVirialHost_
     type            (nodePropertyExtractorMassHalo               )               , pointer                  :: nodePropertyExtractorMassHalo_
@@ -314,14 +339,13 @@ contains
     double precision                                              , parameter                               :: massHostLogarithmicMaximum           =1.0d2
     integer         (c_size_t                                    )                                          :: i
     !![
-    <constructorAssign variables="negativeBinomialScatterFractional, ignoreEmptyModelBins, countMassRatios, massRatioMinimum, massRatioMaximum, massFunctionTarget, massFunctionCovarianceTarget, labelTarget, *cosmologyFunctions_, *outputTimes_, *cosmologyParameters_, *darkMatterProfileDMO_, *virialDensityContrast_, *virialDensityContrastDefinition_"/>
+    <constructorAssign variables="negativeBinomialScatterFractional, ignoreEmptyModelBins, countMassRatios, massRatioMinimum, massRatioMaximum, massFunctionTarget, massFunctionCovarianceTarget, labelTarget, countHostsTarget, *cosmologyFunctions_, *outputTimes_, *cosmologyParameters_, *darkMatterProfileDMO_, *virialDensityContrast_, *virialDensityContrastDefinition_"/>
     !!]
 
     ! Initialize.
+    if (present(massFunctionTarget) .and. .not.present(countHostsTarget)) call Error_Report('the number of target hosts must be given with a target'//{introspection:location})
     self%finalized=.false.
     self%redshift =self%cosmologyFunctions_%redshiftFromExpansionFactor(self%cosmologyFunctions_%expansionFactor(time))
-    ! Compute failure count for the negative binomial distribution used in likelihood calculations.
-    self%countFailures=1.0d0/negativeBinomialScatterFractional**2
     ! Construct mass bins.
     allocate(massRatios (self%countMassRatios))
     allocate(massesHosts(                   2))
@@ -509,7 +533,7 @@ contains
     <objectDestructor name="self%darkMatterProfileDMO_"           />
     <objectDestructor name="self%virialDensityContrast_"          />
     <objectDestructor name="self%virialDensityContrastDefinition_"/>
-   !!]
+    !!]
     return
   end subroutine subhaloMassFunctionDestructor
 
@@ -522,7 +546,7 @@ contains
     type   (treeNode                         ), intent(inout) :: node
     integer(c_size_t                         ), intent(in   ) :: iOutput
 
-    ! Analyze for all three volume functions.
+    ! Analyze for both volume functions.
     call self%volumeFunctionsSubHalos %analyze(node,iOutput)
     call self%volumeFunctionsHostHalos%analyze(node,iOutput)
     return
@@ -553,21 +577,47 @@ contains
     Finalize analysis of a ``subhaloMassFunction`` output analysis.
     !!}
     implicit none
-    class           (outputAnalysisSubhaloMassFunction), intent(inout)               :: self
-    double precision                                   , allocatable  , dimension(:) :: massFunctionHosts
-    double precision                                                                 :: weight
+    class           (outputAnalysisSubhaloMassFunction), intent(inout)                 :: self
+    double precision                                   , allocatable  , dimension(:  ) :: massFunctionHosts
+    double precision                                   , allocatable  , dimension(:,:) :: covarianceHosts
+    double precision                                                                   :: weight           , weightSquared
+    integer                                                                            :: i
 
     ! If already finalized, no need to do anything.
     if (self%finalized) return
     self%finalized=.true.
     ! Retrieve results from our 1-D volume functions.
-    call self%volumeFunctionsSubHalos %results(binCenter=self%massRatios,functionValue=self%massFunction     ,functionCovariance=self%covariance)
-    call self%volumeFunctionsHostHalos%results(                          functionValue=     massFunctionHosts                                   )
+    call self%volumeFunctionsSubHalos %results(binCenter=self%massRatios,functionValue=self%massFunction     ,functionCovariance=self%covariance     )
+    call self%volumeFunctionsHostHalos%results(                          functionValue=     massFunctionHosts,functionCovariance=     covarianceHosts)
+    ! Find the effective number of hosts, (Σw)²/Σw², for hosts of weight w. Under the Poisson covariance model the variance of the
+    ! host count in each bin is the sum of the squared weights of the hosts in that bin.
+    weight       =sum(          massFunctionHosts)
+    weightSquared=0.0d0
+    do i=1,size(massFunctionHosts)
+       weightSquared=+weightSquared        &
+            &        +covarianceHosts(i,i)
+    end do
+    if (weightSquared > 0.0d0) then
+       self%countHostsEffective=+weight**2     &
+            &                   /weightSquared
+    else
+       self%countHostsEffective=+0.0d0
+    end if
     ! Normalize the mass function.
-    weight=sum(massFunctionHosts)
     if (weight > 0.0d0) then
        self%massFunction=+self%massFunction/weight
        self%covariance  =+self%covariance  /weight/weight
+       ! The covariance accumulated above is Poisson: μ/m for a mean count per host of μ over m effective hosts. Add the
+       ! host-to-host scatter, so that the variance of the count in a single host is that of the negative binomial distribution
+       ! assumed in the likelihood, μ(1+s²μ), and the variance of the mean over hosts is μ(1+s²μ)/m.
+       if (self%countHostsEffective > 0.0d0) then
+          do i=1,size(self%massFunction)
+             self%covariance(i,i)=+self%covariance                       (i,i)    &
+                  &               +self%negativeBinomialScatterFractional     **2 &
+                  &               *self%massFunction                     (i  )**2 &
+                  &               /self%countHostsEffective
+          end do
+       end if
     else
        self%massFunction=0.0d0
        self%covariance  =0.0d0
@@ -612,14 +662,16 @@ contains
     call analysisGroup   %writeAttribute('massFunction'                       ,'yDataset'                                                                                            )
     call analysisGroup   %writeAttribute('massFunctionCovariance'             ,'yCovariance'                                                                                         )
     call analysisGroup   %writeDataset  (self%massRatios                      ,'massRatio'                   ,'Mass ratio at the bin center'                 ,datasetReturned=dataset)
-    call dataset         %writeAttribute(unitType(1.0d0),'units'                                                                                               )
+    call dataset         %writeAttribute(unitType(1.0d0),'units'                                                                                                                     )
     call analysisGroup   %writeDataset  (self%massFunction                    ,'massFunction'                ,'Subhalo number per bin [model]'                                       )
     call analysisGroup   %writeDataset  (self%covariance                      ,'massFunctionCovariance'      ,'Subhalo number per bin [model; covariance]'                           )
+    call analysisGroup   %writeAttribute(self%countHostsEffective             ,'countHostsEffective'                                                                                 )
     if (allocated(self%massFunctionTarget)) then
        call analysisGroup%writeAttribute(self%logLikelihood               ()  ,'logLikelihood'                                                                                       )
        call analysisGroup%writeAttribute('massFunctionTarget'                 ,'yDatasetTarget'                                                                                      )
        call analysisGroup%writeAttribute('massFunctionCovarianceTarget'       ,'yCovarianceTarget'                                                                                   )
        call analysisGroup%writeAttribute(char(self%labelTarget)               ,'targetLabel'                                                                                         )
+       call analysisGroup%writeAttribute(self%countHostsTarget                ,'targetCountHosts'                                                                                    )
        call analysisGroup%writeDataset  (self%massFunctionTarget              ,'massFunctionTarget'          ,'Subhalo number per bin [observed]'                                    )
        call analysisGroup%writeDataset  (self%massFunctionCovarianceTarget    ,'massFunctionCovarianceTarget','Subhalo number per bin [observed; covariance]'                        )
     end if
@@ -629,54 +681,19 @@ contains
 
   double precision function subhaloMassFunctionLogLikelihood(self)
     !!{RST
-    Return the log-likelihood of a ``subhaloMassFunction`` output analysis. The likelihood function assumes that the model prediction for the number of subhalos in any given mass bin follows a negative binomial distribution as was found for dark matter subhalos :cite:p:`boylan-kolchin_theres_2010`. This has been confirmed by examining the results of many tree realizations, although it in principal could be model-dependent.
+    Return the log-likelihood of a ``subhaloMassFunction`` output analysis. The target is the mean number of subhalos per bin per
+    host over a number of hosts, and the likelihood of the total number over those hosts is computed assuming that the number in
+    any given mass bin in a single host follows a negative binomial distribution, as was found for dark matter subhalos
+    :cite:p:`boylan-kolchin_theres_2010` (see ``Subhalo_Counts_Log_Likelihood()``). This has been confirmed by examining the
+    results of many tree realizations, although it in principle could be model-dependent.
     !!}
-    use :: Numerical_Constants_Math         , only : Pi
-    use :: Models_Likelihoods_Constants     , only : logImpossible
-    use :: Statistics_Distributions_Discrete, only : distributionFunctionDiscrete1DNegativeBinomial
+    use :: Error                         , only : Error_Report
+    use :: Output_Analyses_Subhalo_Counts, only : Subhalo_Counts_Log_Likelihood
     implicit none
-    class           (outputAnalysisSubhaloMassFunction             ), intent(inout) :: self
-    type            (distributionFunctionDiscrete1DNegativeBinomial)                :: distribution
-    integer                                                                         :: i
-    double precision                                                                :: negativeBinomialProbabilitySuccess, countEffective, &
-         &                                                                             variance
+    class(outputAnalysisSubhaloMassFunction), intent(inout) :: self
 
+    if (.not.allocated(self%massFunctionTarget)) call Error_Report('no target data present - set [fileName] to compute a likelihood'//{introspection:location})
     call self%finalizeAnalysis()
-    subhaloMassFunctionLogLikelihood=0.0d0
-    do i=1,size(self%massRatios)
-       if (self%massFunction(i) <= 0.0d0) then
-          if (self%ignoreEmptyModelBins) cycle
-          if (nint(self%massFunctionTarget(i)) > 0) then
-             subhaloMassFunctionLogLikelihood=logImpossible
-             return
-          end if
-       else
-          ! Compute the likelihood assuming a negative binomial distribution. Note that we "de-normalize" the likelihood by
-          ! multiplying by √[2πσᵢ²] (the normalization term in the corresponding normal distribution). This is useful to allow
-          ! (-logℒ) to be used as a metric for significant shifts in the model results, without changing the relative
-          ! likelihood of models (as this de-normalization shift is a constant multiplicative factor).
-          countEffective                    = dble(max(1.0d0,self%massFunctionTarget(i)))
-          variance                          =+       countEffective                       &
-               &                             *(                                           &
-               &                               +     1.0d0                                &
-               &                               +self%negativeBinomialScatterFractional**2 &
-               &                               *     countEffective                       &
-               &                              )
-          negativeBinomialProbabilitySuccess=+  1.0d0                                                          &
-               &                             /(                                                                &
-               &                               +1.0d0                                                          &
-               &                               +self%negativeBinomialScatterFractional**2*self%massFunction(i) &
-               &                              )
-          distribution                      = distributionFunctionDiscrete1DNegativeBinomial                (negativeBinomialProbabilitySuccess,     self%countFailures         )
-          subhaloMassFunctionLogLikelihood  =+subhaloMassFunctionLogLikelihood                                                                                                    &
-               &                             +distribution                                  %massLogarithmic(                                   nint(self%massFunctionTarget(i))) &
-               &                             +0.50d0                                                                                                                              &
-               &                             *log(                                                                                                                                &
-               &                                  +2.0d0                                                                                                                          &
-               &                                  *Pi                                                                                                                             &
-               &                                  *variance                                                                                                                       &
-               &                                 )
-       end if
-    end do
+    subhaloMassFunctionLogLikelihood=Subhalo_Counts_Log_Likelihood(self%massFunction,self%massFunctionTarget,self%countHostsTarget,self%countHostsEffective,self%negativeBinomialScatterFractional,self%ignoreEmptyModelBins)
     return
   end function subhaloMassFunctionLogLikelihood

@@ -163,20 +163,20 @@ contains
     implicit none
     class           (blackHoleWindCiotti2009), intent(inout) :: self
     class           (nodeComponentBlackHole ), intent(inout) :: blackHole
-    double precision                         , parameter     :: velocityWind         =1.0d4
-    double precision                         , parameter     :: temperatureISM       =1.0d4
+    double precision                         , parameter     :: velocityWind                   =1.0d4
+    double precision                         , parameter     :: temperatureISM                 =1.0d4
     class           (nodeComponentSpheroid  ), pointer       :: spheroid
-    double precision                                         :: rateAccretionSpheroid                , rateAccretionHotHalo, &
-         &                                                      rateAccretionNuclearStarCluster      , rateAccretion       , &
-         &                                                      pressureWind                         , pressureISM         , &
-         &                                                      fractionWindCoupled                  , massGasSpheroid     , &
-         &                                                      radiusSpheroid                       , x                   , &
+    double precision                                         :: rateAccretionSpheroid                , rateAccretionCGM, &
+         &                                                      rateAccretionNuclearStarCluster      , rateAccretion   , &
+         &                                                      pressureWind                         , pressureISM     , &
+         &                                                      fractionWindCoupled                  , massGasSpheroid , &
+         &                                                      radiusSpheroid                       , x               , &
          &                                                      efficiencyWind
     
     ! Find the accretion rate and wind production efficiency.
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionHotHalo,rateAccretionNuclearStarCluster)
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
     rateAccretion =+     rateAccretionSpheroid           &
-         &         +     rateAccretionHotHalo            &
+         &         +     rateAccretionCGM                &
          &         +     rateAccretionNuclearStarCluster
     efficiencyWind=+self%efficiencyWind
     ! Apply any scaling of the wind production efficiency with the radiative efficiency of the accretion disk.

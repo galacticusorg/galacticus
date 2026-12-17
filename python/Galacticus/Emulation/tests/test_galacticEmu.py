@@ -14,7 +14,7 @@ from Galacticus.Emulation.design import parse_descriptor, read_design, write_des
 PRIORS = [
     {'short_name': 'velocity', 'path': "nodeOperator/nodeOperator[@value='stellarFeedbackDisks']/stellarFeedbackOutflows/stellarFeedbackOutflows/velocityCharacteristic",
      'prior': {'class': 'TruncatedLogNormalPrior', 'parameters': {'lower': 25.0, 'upper': 300.0, 'x0': 150.0, 'sigma': 0.5}}},
-    {'short_name': 'exponent', 'path': 'hotHaloOutflowReincorporation/delta1',
+    {'short_name': 'exponent', 'path': 'circumgalacticMediumOutflowReincorporation/delta1',
      'prior': {'class': 'UniformPrior', 'parameters': {'lower': -2.0, 'upper': 4.0}}},
 ]
 

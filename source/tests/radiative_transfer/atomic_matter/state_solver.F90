@@ -36,7 +36,6 @@ program Test_Radiative_Transfer_State_Solver
   use :: Display                                     , only : displayVerbositySet                             , verbosityLevelStandard
   use :: Error                            , only : errorStatusSuccess
   use :: Galacticus_Nodes                            , only : nodeClassHierarchyInitialize
-  use :: Functions_Global_Utilities                  , only : Functions_Global_Set
   use :: Node_Components                             , only : Node_Components_Initialize                      , Node_Components_Uninitialize
   use :: ISO_Varying_String                          , only : var_str
   use :: Input_Parameters                            , only : inputParameters
@@ -75,7 +74,10 @@ program Test_Radiative_Transfer_State_Solver
   call displayVerbositySet(verbosityLevelStandard)
   ! Initialize parameters.
   parameters=inputParameters(var_str('testSuite/parameters/test-radiativeTransfer-atomicMatterStateSolver.xml'))
-  call Functions_Global_Set        (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize(parameters)
   call Node_Components_Initialize  (parameters)
   ! Construct atomic matter.

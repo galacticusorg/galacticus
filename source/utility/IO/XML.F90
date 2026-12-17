@@ -34,7 +34,7 @@ module IO_XML
   public :: XML_Array_Read                   , XML_Array_Read_Static         , XML_Path_Exists             , &
        &    XML_Get_First_Element_By_Tag_Name, XML_Count_Elements_By_Tag_Name, XML_Extract_Text            , &
        &    XML_Parse                        , XML_Get_Elements_By_Tag_Name  , XML_Get_Child_Elements      , &
-       &    XML_Extract_Error_Message        , xmlNodeList
+       &    XML_Extract_Error_Message        , XML_Parse_Error_Hint          , xmlNodeList
 
   ! Interface for array reading functions.
   interface XML_Array_Read
@@ -664,8 +664,9 @@ contains
     character(len=9           )                              :: xpointerOpen
     logical                                                  :: allElements
 
-    ! Expand the file name.
-    fileName_=File_Name_Expand(fileName)
+    ! Expand the file name. Trim it first, as a fixed-length name would otherwise carry its trailing blanks into the path of every
+    ! file parsed, including that returned in `fileNameCurrent`.
+    fileName_=File_Name_Expand(trim(fileName))
     ! Extract the path and leaf name to our document.
     filePath=File_Path(fileName_)
     fileLeaf=File_Name(fileName_)
@@ -816,8 +817,191 @@ contains
           end do
        end do
     end do
-    call setLiveNodeLists(document,.true.)  
+    call setLiveNodeLists(document,.true.)
     return
   end function XML_Parse_Char
+
+  function XML_Parse_Error_Hint(fileName) result(message)
+    !!{RST
+    Return a hint explaining why the XML file ``fileName`` could not be parsed by FoX, for inclusion in an error message.
+
+    FoX rejects any non-ASCII character (anywhere in the file, including in comments) unless the file declares its encoding,
+    e.g. ``<?xml version="1.0" encoding="UTF-8"?>``, and rejects a byte order mark in all cases. FoX reports such failures with
+    only a generic parse error code. Tools such as ``xmllint`` follow the XML standard, which assumes UTF-8 when no encoding is
+    declared, and so accept such files without complaint. This function therefore checks for these cases, and if it finds one
+    returns a hint locating the offending characters. Otherwise it returns a generic hint suggesting ``xmllint`` to locate the
+    error.
+    !!}
+    use :: Display           , only : displayGreen , displayReset
+    use :: ISO_Varying_String, only : assignment(=), operator(//)
+    use :: String_Handling   , only : operator(//)
+    implicit none
+    type     (varying_string  )                :: message
+    character(len=*           ), intent(in   ) :: fileName
+    integer                    , parameter     :: countRunsReportMaximum=10
+    character(len=3           ), parameter     :: byteOrderMark         =char(239)//char(187)//char(191)
+    character(len=:           ), allocatable   :: content
+    type     (varying_string  )                :: locations
+    integer                                    :: fileUnit                                              , status        , &
+         &                                        fileSize                                              , i             , &
+         &                                        j                                                     , line          , &
+         &                                        column                                                , countNonASCII , &
+         &                                        lengthSequence                                        , codePoint     , &
+         &                                        byte                                                  , declarationEnd, &
+         &                                        countRuns                                             , runLine       , &
+         &                                        runStart                                              , runEnd        , &
+         &                                        runCode
+    logical                                    :: hasEncoding
+    character(len=8           )                :: label
+
+    message=displayGreen()//"HELP:"//displayReset()//" "
+    ! Read the entire file.
+    status=-1
+    inquire(file=fileName,size=fileSize)
+    if (fileSize > 0) then
+       allocate(character(len=fileSize) :: content)
+       open(newUnit=fileUnit,file=fileName,access='stream',form='unformatted',action='read',status='old',iostat=status)
+       if (status == 0) then
+          read (fileUnit,iostat=status) content
+          close(fileUnit)
+       end if
+    end if
+    if (status == 0) then
+       if (len(content) >= 3) then
+          if (content(1:3) == byteOrderMark) then
+             message=message                                                                                               // &
+                  &  "this file begins with a byte order mark (the bytes 0xEF 0xBB 0xBF), which the XML parser used by"    // &
+                  &  " Galacticus (FoX) does not accept, although other tools, such as `xmllint`, do. Remove it, e.g. with"// &
+                  &  " `sed -i '1s/^\xEF\xBB\xBF//' "//trim(fileName)//"`"
+             return
+          end if
+       end if
+       ! Look for an encoding declaration in the XML declaration.
+       hasEncoding=.false.
+       if (index(content,'<?xml') == 1) then
+          declarationEnd=index(content,'?>')
+          if (declarationEnd > 0) hasEncoding=index(content(1:declarationEnd),'encoding') > 0
+       end if
+       if (.not.hasEncoding) then
+          ! No encoding is declared - locate any non-ASCII characters. Consecutive identical characters on a line are reported
+          ! as a single run.
+          countNonASCII=0
+          countRuns    =0
+          runLine      =0
+          runStart     =0
+          runEnd       =0
+          runCode      =0
+          locations    =''
+          line         =1
+          column       =0
+          i            =0
+          do while (i < len(content))
+             i=i+1
+             if (content(i:i) == char(10)) then
+                line  =line+1
+                column=0
+                cycle
+             end if
+             column=column+1
+             byte  =ichar(content(i:i))
+             if (byte < 128) cycle
+             countNonASCII=countNonASCII+1
+             ! Decode the UTF-8 sequence to find the code point.
+             if      (byte >= 240) then
+                lengthSequence=4
+                codePoint     =byte-240
+             else if (byte >= 224) then
+                lengthSequence=3
+                codePoint     =byte-224
+             else if (byte >= 192) then
+                lengthSequence=2
+                codePoint     =byte-192
+             else
+                lengthSequence=1
+                codePoint     =    -  1
+             end if
+             do j=1,lengthSequence-1
+                if (i+j > len(content)) then
+                   codePoint=-1
+                   exit
+                end if
+                byte=ichar(content(i+j:i+j))
+                if (byte < 128 .or. byte >= 192) then
+                   codePoint=-1
+                   exit
+                end if
+                codePoint=codePoint*64+(byte-128)
+             end do
+             if (codePoint < 0) then
+                ! Not valid UTF-8 - record the (negated) byte value instead.
+                codePoint=-ichar(content(i:i))
+             else
+                ! Skip the remaining bytes of this character, so that columns count characters, not bytes.
+                i=i+lengthSequence-1
+             end if
+             if (line == runLine .and. column == runEnd+1 .and. codePoint == runCode) then
+                runEnd=column
+             else
+                call runReport()
+                runLine =line
+                runStart=column
+                runEnd  =column
+                runCode =codePoint
+             end if
+          end do
+          call runReport()
+          if (countNonASCII > 0) then
+             if (countRuns > countRunsReportMaximum) locations=locations//char(10)//"   ... and "//(countRuns-countRunsReportMaximum)//" more"
+             message=message                                                                                                                   // &
+                  &  "this file contains non-ASCII characters but does not declare its encoding. The XML parser used by Galacticus"            // &
+                  &  " (FoX) accepts non-ASCII characters only if the encoding is declared, although other tools, such as `xmllint`,"          // &
+                  &  " assume UTF-8 and so will not report this problem. Non-ASCII characters were found at:"                                  // &
+                  &  locations                                                                                                       //char(10)// &
+                  &  "Either remove these characters (they are often introduced by copying text from a document or web page), or"              // &
+                  &  " begin the file with an XML declaration giving its encoding: `<?xml version=""1.0"" encoding=""UTF-8""?>`"
+             return
+          end if
+       end if
+    end if
+    message=message//"check that the XML in this file is valid (e.g. `xmllint --noout "//trim(fileName)//"` will display most XML errors)"
+    return
+
+  contains
+
+    subroutine runReport()
+      !!{RST
+      Add the current run of identical non-ASCII characters (if any) to the list of locations.
+      !!}
+      implicit none
+
+      if (runLine == 0) return
+      countRuns=countRuns+1
+      if (countRuns > countRunsReportMaximum) return
+      locations=locations//char(10)//"   line "//runLine
+      if (runEnd > runStart) then
+         locations=locations//", columns "//runStart//"-"//runEnd//": "
+      else
+         locations=locations//", column " //runStart             //": "
+      end if
+      if (runCode < 0) then
+         write (label,'(z2.2)') -runCode
+         locations=locations//"byte 0x"//trim(label)//" (not valid UTF-8)"
+      else
+         write (label,'(z4.4)') runCode
+         locations=locations//"U+"//trim(label)
+         select case (runCode)
+         case (int(z'00A0'))
+            locations=locations//" (no-break space)"
+         case (int(z'200B'))
+            locations=locations//" (zero-width space)"
+         case (int(z'2013'),int(z'2014'))
+            locations=locations//" (dash)"
+         case (int(z'2018'),int(z'2019'),int(z'201C'),int(z'201D'))
+            locations=locations//" (curly quote)"
+         end select
+      end if
+      return
+    end subroutine runReport
+  end function XML_Parse_Error_Hint
 
 end module IO_XML

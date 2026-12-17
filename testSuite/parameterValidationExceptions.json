@@ -26,12 +26,6 @@
       "reason": "Pre-migration parameter of dustAttenuationAtlasCompendium, removed when dust attenuation took its normalization from dustProperties; migration test fixture. Remove once the validator applies migrations (Step 4)."
     },
     {
-      "file": "parameterMigration.xml",
-      "kind": "selector",
-      "name": "hotHaloRamPressureForce",
-      "reason": "Pre-migration implementation 'relativePosition' of hotHaloRamPressureForce, removed in favor of orbitalPosition; migration test fixture. Remove once the validator applies migrations (Step 4)."
-    },
-    {
       "file": "test-allowed-parameters.xml",
       "kind": "unknown",
       "name": "scaleCutOff",
@@ -48,6 +42,18 @@
       "kind": "unknown",
       "name": "sigma_8",
       "reason": "Pre-migration location of sigma_8 (a parameter of cosmologicalMassVarianceFilteredPower until it moved to powerSpectrumNormalizerSigma8); this file must stay outdated to exercise the outdated-parameter-file paths, so it is never migrated."
+    },
+    {
+      "file": "strictOutdated.xml",
+      "kind": "unknown",
+      "name": "bondiHoyleAccretionEnhancementHotHalo",
+      "reason": "Pre-migration name of bondiHoyleAccretionEnhancementCGM (a parameter of blackHoleAccretionRateStandard); this file must stay outdated to exercise the outdated-parameter-file paths, so it is never migrated."
+    },
+    {
+      "file": "unstrictOutdated.xml",
+      "kind": "unknown",
+      "name": "bondiHoyleAccretionEnhancementHotHalo",
+      "reason": "Pre-migration name of bondiHoyleAccretionEnhancementCGM (a parameter of blackHoleAccretionRateStandard); this file must stay outdated to exercise the outdated-parameter-file paths, so it is never migrated."
     }
   ]
 }

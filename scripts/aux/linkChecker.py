@@ -125,6 +125,35 @@ _FORBIDDEN_TOLERATED_RES = [
 ]
 
 
+# NASA ADS public libraries.  The ADS web interface answers automated clients
+# with a "Human Verification" challenge (HTTP 405), so a library link can not be
+# checked by fetching it.  Its existence is checked through the ADS API instead,
+# which answers HTTP 410 for a library that does not exist.
+_ADS_LIBRARY_RE = re.compile(r'adsabs\.harvard\.edu/public-libraries/([A-Za-z0-9_-]+)')
+
+
+def ads_library_exists(library_id, api_token):
+    """Return True if the ADS library exists, False if it does not, or None if
+    the API could not tell (rate-limiting, a server error, or a network
+    failure), in which case the link's failure count should be left alone."""
+    try:
+        response = requests.get(
+            f'https://api.adsabs.harvard.edu/v1/biblib/libraries/{library_id}',
+            headers={'Authorization': f'Bearer {api_token}'},
+            params={'rows': 1}, timeout=60)
+    except requests.RequestException as e:
+        print(f"Warning: could not query NASA ADS for library '{library_id}': {e}")
+        return None
+    if response.status_code == 200:
+        return True
+    if response.status_code == 429 or response.status_code >= 500:
+        print(f"Warning: NASA ADS could not be queried for library '{library_id}' "
+              f"(HTTP {response.status_code}); it was not checked.")
+        return None
+    print(f"NASA ADS library '{library_id}': HTTP {response.status_code} {response.text}")
+    return False
+
+
 def tolerates_forbidden(url):
     """Return True if an HTTP 403 from this URL's host is expected, not a fault."""
     return any(pattern.search(url) for pattern in _FORBIDDEN_TOLERATED_RES)
@@ -261,6 +290,22 @@ def check_urls(urls, api_token, failures):
                 bib_codes[bib_code] = {'sources': [], 'urls': {}}
             bib_codes[bib_code]['sources'].extend(urls[url_key])
             bib_codes[bib_code]['urls'][url_key] = 1
+            continue
+
+        # --- NASA ADS public libraries ---
+        m = _ADS_LIBRARY_RE.search(url)
+        if m:
+            exists = ads_library_exists(m.group(1), api_token)
+            if exists:
+                record_success(url, failures)
+            elif exists is not None:
+                if record_failure(url, failures):
+                    status = 1
+                    bad_urls.append(url)
+                print(f"Broken link: \"{url}\" "
+                      f"(for past {failures[url]['consecutiveFailures']} attempts) in:")
+                for source in urls[url_key]:
+                    print(f"\t{source['path']}/{source['file']} line {source['lineNumber']}")
             continue
 
         # --- General external links ---

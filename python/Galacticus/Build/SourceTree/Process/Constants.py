@@ -113,17 +113,38 @@ def _emit_gsl_scalar(directive, type_str):
 
 
 def _emit_kernel_scalar(directive, type_str):
-    """Build a `parameter` line from a kernel-header integer symbol."""
+    """Build a `parameter` line from a kernel-header integer symbol.
+
+    A symbol whose value is a pointer rather than an integer (e.g. `SIG_IGN`,
+    a signal handler) needs `kernelSymbolPointer="true"`: its value is then
+    that of the pointer converted to an integer (through `intptr_t`), as a
+    pointer cannot be printed with an integer format.
+    """
     if type_str != 'integer':
         raise RuntimeError(
             "process_constant: kernelSymbol constants must have type='integer'")
-    c_src = (
-        "#include <stdio.h>\n"
-        f"#include <{directive['kernelHeader']}.h>\n"
-        "int main () {\n"
-        f" printf(\"%i\", {directive['kernelSymbol']});\n"
-        "}\n"
-    )
+    pointer = directive.get('kernelSymbolPointer', 'false').strip()
+    if pointer not in ('true', '1', 'false', '0'):
+        raise RuntimeError(
+            "process_constant: kernelSymbolPointer must be 'true' or 'false', "
+            f"not '{pointer}'")
+    if pointer in ('true', '1'):
+        c_src = (
+            "#include <stdio.h>\n"
+            "#include <stdint.h>\n"
+            f"#include <{directive['kernelHeader']}.h>\n"
+            "int main () {\n"
+            f" printf(\"%jd\", (intmax_t) (intptr_t) {directive['kernelSymbol']});\n"
+            "}\n"
+        )
+    else:
+        c_src = (
+            "#include <stdio.h>\n"
+            f"#include <{directive['kernelHeader']}.h>\n"
+            "int main () {\n"
+            f" printf(\"%i\", {directive['kernelSymbol']});\n"
+            "}\n"
+        )
     value = _compile_and_run(c_src)
     directive['value'] = value
     return f"{type_str}, parameter, public :: {directive['variable']}={value}\n"

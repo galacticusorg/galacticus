@@ -10,7 +10,7 @@ import numpy as np
 # (unattenuated, and attenuated by the dust compendium), and stellar masses which postprocessing must then reproduce. The galaxies are postprocessed twice: once in full, writing each galaxy as it is output and
 # including the properties of the rebuilt node components; and once for a selection of galaxies (unordered, with repeats, in
 # small batches) writing only the extracted properties, with output buffered.
-# Andrew Benson (16-November-2026)
+# Andrew Benson (16-November-2026); time attributes of lightcone groups updated by Claude (4-December-2026)
 
 outputPath = "outputs/test-postprocess-outputs"
 
@@ -61,14 +61,19 @@ def compare(label,nodesOriginal,nodesPostprocessed,names):
     return success
 
 def compareAttributes(label,fileName):
-    # Check that the output group written has the type and time attributes of the output from which its galaxies were read.
+    # Check that the output group written has the type of the output from which its galaxies were read. That is a lightcone,
+    # whose galaxies each have their own time, so neither group may carry the time attributes of a single output time.
     groupOriginal      = model                       ["Lightcone/Output1"]
     groupPostprocessed = h5py.File(fileName,"r")["Lightcone/Output1"]
     success            = True
-    for name in ( "outputType", "outputTime", "outputExpansionFactor", "outputComovingDistance" ):
-        if name not in groupPostprocessed.attrs or groupPostprocessed.attrs[name] != groupOriginal.attrs[name]:
-            print("FAILED: "+label+": attribute '"+name+"' of the output group is "+str(groupPostprocessed.attrs.get(name))+" but expected "+str(groupOriginal.attrs[name]))
-            success = False
+    if "outputType" not in groupPostprocessed.attrs or groupPostprocessed.attrs["outputType"] != groupOriginal.attrs["outputType"]:
+        print("FAILED: "+label+": attribute 'outputType' of the output group is "+str(groupPostprocessed.attrs.get("outputType"))+" but expected "+str(groupOriginal.attrs["outputType"]))
+        success = False
+    for name in ( "outputTime", "outputExpansionFactor", "outputComovingDistance" ):
+        for labelGroup, group in ( ( "original", groupOriginal ), ( "postprocessed", groupPostprocessed ) ):
+            if name in group.attrs:
+                print("FAILED: "+label+": the "+labelGroup+" lightcone output group has a time attribute '"+name+"'")
+                success = False
     if success:
         print("SUCCESS: "+label+": output group attributes match the original model")
 

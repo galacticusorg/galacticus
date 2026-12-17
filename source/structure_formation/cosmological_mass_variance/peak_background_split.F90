@@ -33,7 +33,7 @@
 
   type, extends(cosmologicalMassVarianceClass) :: cosmologicalMassVariancePeakBackgroundSplit
      !!{RST
-     A cosmological mass variance class computing variance from a filtered power spectrum.
+     A cosmological mass variance class which offsets the variance from another class by the variance of the background in the peak-background split model.
      !!}
      private
      class           (cosmologicalMassVarianceClass), pointer :: cosmologicalMassVariance_ => null()

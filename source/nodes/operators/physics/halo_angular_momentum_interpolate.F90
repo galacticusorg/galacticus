@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that causes halo angular momentum be interpolated linearly between child and parent nodes.
   !!}
@@ -25,7 +27,7 @@
   <nodeOperator name="nodeOperatorHaloAngularMomentumInterpolate" docformat="rst">
    <description>
      A node operator class that causes halo angular momentum be interpolated linearly between child and parent nodes. For
-     primary progenitor nodes, if only the scalar angular momentum, :math:`\lambda`, is available then :math:`\dot{J} =
+     primary progenitor nodes, if only the scalar angular momentum, :math:`J`, is available then :math:`\dot{J} =
      (J_{i+1}-J_i)/(t_{i+1}-t_i)`, where :math:`J_i` is the angular momentum of the node in the initialized tree,
      :math:`J_{i+1}` is the angular momentum of its parent node, and :math:`t_i` and :math:`t_{i+1}` are the corresponding
      times. If vector angular momentum is available the same interpolation is applied to each individual component of angular
@@ -84,7 +86,7 @@ contains
       <defaultValue>.true.</defaultValue>
       <description>
 	Controls whether the specific angular momentum of accreted material is estimated using the dark matter only accretion
-	rate (``true``; excluding growth due to mergers), or from the next change in dark matter only mass (``false``; including
+	rate (``true``; excluding growth due to mergers), or from the net change in dark matter only mass (``false``; including
 	growth due to mergers).
       </description>
       <source>parameters</source>

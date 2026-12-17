@@ -72,7 +72,8 @@ contains
       <source>parameters</source>
       <defaultValue>3.5d0</defaultValue>
       <description>
-      The parameter "normalization" is equivalent to the normalization for a sharp-:math:`k` filter. It serves as the ratio of mass scales of the object to the one in the spherical model: :math:`R/R_\mathrm{topHat}`.
+      The parameter "normalization" is equivalent to the normalization for a sharp-:math:`k` filter. It is the ratio of the
+      top-hat radius enclosing the smoothing mass to the radius of the smooth-:math:`k` filter, :math:`R_\mathrm{topHat}/R`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -123,7 +124,7 @@ contains
 
   double precision function smoothKSpaceValue(self,wavenumber,smoothingMass,time)
     !!{RST
-    Smooth-:math:`k` space power spectrum window function proposed in :cite:t:`leo_new_2018`. spectrum.
+    Smooth-:math:`k` space power spectrum window function proposed in :cite:t:`leo_new_2018`.
     !!}
     use :: Power_Spectrum_Window_Function_Utilities, only : Window_Function_Radius_Lagrangian
     implicit none
@@ -148,7 +149,7 @@ contains
 
   double precision function smoothKSpaceWavenumberMaximum(self,smoothingMass)
     !!{RST
-    Maximum wavenumber for a top hat in real space window function Fourier transformed into :math:`k`-space used in computing the variance of the power spectrum.
+    Maximum wavenumber for the smooth-:math:`k` space window function used in computing the variance of the power spectrum.
     !!}
     implicit none
     class           (powerSpectrumWindowFunctionSmoothKSpace), intent(inout) :: self

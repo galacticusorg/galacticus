@@ -23,18 +23,18 @@
   Implements a property extractor class for the ram pressure history of satellites.
   !!}
 
-  use :: Circumgalactic_Medium_Ram_Pressure_Forces   , only : hotHaloRamPressureForceClass
-  use :: Circumgalactic_Medium_Ram_Pressure_Histories, only : hotHaloRamPressureHistoryClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Forces   , only : circumgalacticMediumRamPressureForceClass
+  use :: Circumgalactic_Medium_Ram_Pressure_Histories, only : circumgalacticMediumRamPressureHistoryClass
 
   !![
   <nodePropertyExtractor name="nodePropertyExtractorRamPressureHistory" docformat="rst">
    <description>
    A property extractor class which extracts the ram pressure history of satellites, as given by the
-   :galacticus-class:`hotHaloRamPressureHistoryClass`: the (decaying) running maximum of the ram pressure,
+   :galacticus-class:`circumgalacticMediumRamPressureHistoryClass`: the (decaying) running maximum of the ram pressure,
    ``satelliteRamPressureMaximum``, and its (decaying) time integral, ``satelliteRamPressureTimeIntegrated``. The instantaneous
-   ram pressure, ``satelliteRamPressure``, computed using the :galacticus-class:`hotHaloRamPressureForceClass`, is also
+   ram pressure, ``satelliteRamPressure``, computed using the :galacticus-class:`circumgalacticMediumRamPressureForceClass`, is also
    extracted. All three are zero for non-satellite nodes. With the default
-   :galacticus-class:`hotHaloRamPressureHistoryAccumulated` class the
+   :galacticus-class:`circumgalacticMediumRamPressureHistoryAccumulated` class the
    :galacticus-class:`nodeOperatorRamPressureHistory` node operator must be included in the model.
    </description>
   </nodePropertyExtractor>
@@ -44,8 +44,8 @@
      A property extractor class for the ram pressure history of satellites.
      !!}
      private
-     class(hotHaloRamPressureForceClass  ), pointer :: hotHaloRamPressureForce_   => null()
-     class(hotHaloRamPressureHistoryClass), pointer :: hotHaloRamPressureHistory_ => null()
+     class(circumgalacticMediumRamPressureForceClass  ), pointer :: circumgalacticMediumRamPressureForce_   => null()
+     class(circumgalacticMediumRamPressureHistoryClass), pointer :: circumgalacticMediumRamPressureHistory_ => null()
    contains
      final     ::                 ramPressureHistoryDestructor
      procedure :: elementCount => ramPressureHistoryElementCount
@@ -72,34 +72,34 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type (nodePropertyExtractorRamPressureHistory)                :: self
-    type (inputParameters                        ), intent(inout) :: parameters
-    class(hotHaloRamPressureForceClass           ), pointer       :: hotHaloRamPressureForce_
-    class(hotHaloRamPressureHistoryClass         ), pointer       :: hotHaloRamPressureHistory_
+    type (nodePropertyExtractorRamPressureHistory    )                :: self
+    type (inputParameters                            ), intent(inout) :: parameters
+    class(circumgalacticMediumRamPressureForceClass  ), pointer       :: circumgalacticMediumRamPressureForce_
+    class(circumgalacticMediumRamPressureHistoryClass), pointer       :: circumgalacticMediumRamPressureHistory_
 
     !![
-    <objectBuilder class="hotHaloRamPressureForce"   name="hotHaloRamPressureForce_"   source="parameters"/>
-    <objectBuilder class="hotHaloRamPressureHistory" name="hotHaloRamPressureHistory_" source="parameters"/>
+    <objectBuilder class="circumgalacticMediumRamPressureForce"   name="circumgalacticMediumRamPressureForce_"   source="parameters"/>
+    <objectBuilder class="circumgalacticMediumRamPressureHistory" name="circumgalacticMediumRamPressureHistory_" source="parameters"/>
     !!]
-    self=nodePropertyExtractorRamPressureHistory(hotHaloRamPressureForce_,hotHaloRamPressureHistory_)
+    self=nodePropertyExtractorRamPressureHistory(circumgalacticMediumRamPressureForce_,circumgalacticMediumRamPressureHistory_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="hotHaloRamPressureForce_"  />
-    <objectDestructor name="hotHaloRamPressureHistory_"/>
+    <objectDestructor name="circumgalacticMediumRamPressureForce_"  />
+    <objectDestructor name="circumgalacticMediumRamPressureHistory_"/>
     !!]
     return
   end function ramPressureHistoryConstructorParameters
 
-  function ramPressureHistoryConstructorInternal(hotHaloRamPressureForce_,hotHaloRamPressureHistory_) result(self)
+  function ramPressureHistoryConstructorInternal(circumgalacticMediumRamPressureForce_,circumgalacticMediumRamPressureHistory_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorRamPressureHistory` property extractor class.
     !!}
     implicit none
-    type (nodePropertyExtractorRamPressureHistory)                        :: self
-    class(hotHaloRamPressureForceClass           ), intent(in   ), target :: hotHaloRamPressureForce_
-    class(hotHaloRamPressureHistoryClass         ), intent(in   ), target :: hotHaloRamPressureHistory_
+    type (nodePropertyExtractorRamPressureHistory    )                        :: self
+    class(circumgalacticMediumRamPressureForceClass  ), intent(in   ), target :: circumgalacticMediumRamPressureForce_
+    class(circumgalacticMediumRamPressureHistoryClass), intent(in   ), target :: circumgalacticMediumRamPressureHistory_
     !![
-    <constructorAssign variables="*hotHaloRamPressureForce_, *hotHaloRamPressureHistory_"/>
+    <constructorAssign variables="*circumgalacticMediumRamPressureForce_, *circumgalacticMediumRamPressureHistory_"/>
     !!]
 
     return
@@ -113,8 +113,8 @@ contains
     type(nodePropertyExtractorRamPressureHistory), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%hotHaloRamPressureForce_"  />
-    <objectDestructor name="self%hotHaloRamPressureHistory_"/>
+    <objectDestructor name="self%circumgalacticMediumRamPressureForce_"  />
+    <objectDestructor name="self%circumgalacticMediumRamPressureHistory_"/>
     !!]
     return
   end subroutine ramPressureHistoryDestructor
@@ -147,10 +147,10 @@ contains
 
     allocate(ramPressureHistoryExtract(3))
     if (node%isSatellite()) then
-       ramPressureHistoryExtract=[                                                           &
-            &                     self%hotHaloRamPressureHistory_%forceMaximum       (node), &
-            &                     self%hotHaloRamPressureHistory_%forceTimeIntegrated(node), &
-            &                     self%hotHaloRamPressureForce_  %force              (node)  &
+       ramPressureHistoryExtract=[                                                                        &
+            &                     self%circumgalacticMediumRamPressureHistory_%forceMaximum       (node), &
+            &                     self%circumgalacticMediumRamPressureHistory_%forceTimeIntegrated(node), &
+            &                     self%circumgalacticMediumRamPressureForce_  %force              (node)  &
             &                    ]
     else
        ramPressureHistoryExtract=0.0d0

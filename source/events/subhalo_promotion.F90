@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which handles node subhalo promotion events.
 !!}
@@ -71,18 +73,21 @@ contains
     call node%removeFromHost  ()
     call node%removeFromMergee()
     ! Reset the merging and destruction times of the satellite component to ensure no merging or destruction can occur (now that
-    ! this node is no longer a satellite).
+    ! this node is no longer a satellite). A node may have no satellite component (in which case the generic
+    ! nodeComponentSatellite is returned), and then there is nothing to reset.
+    satellite => node%satellite()
     select type (satellite)
     type is (nodeComponentSatellite)
-       satellite => node%satellite()
+       ! No satellite component exists - nothing to reset.
+    class default
        if (.not.attributesInitialized) then
           timeOfMergingIsSettable  =satellite%  timeOfMergingIsSettable()
           destructionTimeIsSettable=satellite%destructionTimeIsSettable()
           attributesInitialized    =.true.
        end if
+       if (  timeOfMergingIsSettable) call satellite%timeOfMergingSet  (huge( 0.0d0))
+       if (destructionTimeIsSettable) call satellite%destructionTimeSet(     -1.0d0 )
     end select
-    if (  timeOfMergingIsSettable) call satellite%timeOfMergingSet  (huge( 0.0d0))
-    if (destructionTimeIsSettable) call satellite%destructionTimeSet(     -1.0d0 )
     ! Make node the primary progenitor of the target node.
     node         %parent     => nodePromotion
     node         %sibling    => null()

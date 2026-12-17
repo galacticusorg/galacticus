@@ -12,6 +12,16 @@
 #                           thresholds in ``ghPagesAnalysisThresholds.yml``, and reports
 #                           the worst status across analyses for the metric.
 #   ponosVPercentile      : reads PONOSV_DATA, fails if any percentageBelow/Above < 5.
+#   convergenceRatio      : reads the per-parameter `ratio`/`error` points of a convergence
+#                           validation (updated vs default value of a numerical parameter).
+#                           A point is discrepant if |ratio| > `tolerance` and > `significance`
+#                           times its error; an analysis warns on any discrepant point and
+#                           fails on `count_fail` or more. Analyses in `exclude` are ignored.
+#   convergenceDistribution : as convergenceRatio, but compares the mean of a binned
+#                           distribution (`pdf` over bin edges `radius`) with that of the
+#                           default model (`pdfDefault`); warns if the shift exceeds
+#                           `tolerance_warn` and `significance` times its error, and fails
+#                           if it exceeds `tolerance_fail` and that significance.
 #   none                  : data shape is bespoke; status is reported as "unknown".
 
 groups:
@@ -356,7 +366,12 @@ metrics:
     has_valid: true
     valid_results_file: results.json
     valid_data_var: VALIDATION_DATA
-    aggregator: none
+    # The shift in the mean of log10(scale radius / kpc). The resolution sweep is not a comparison against a default model.
+    aggregator: convergenceDistribution
+    tolerance_warn: 0.02
+    tolerance_fail: 0.05
+    significance: 3.0
+    exclude: [massResolutionFractional]
 
   mergerTreeConvergence:
     group: convergence
@@ -365,7 +380,13 @@ metrics:
     has_valid: true
     valid_results_file: results.json
     valid_data_var: VALIDATION_DATA
-    aggregator: none
+    # The fractional difference in the progenitor mass function. The mass resolution analysis is excluded: its departures
+    # from the highest resolution model are expected, and are described by its fitted completeness model.
+    aggregator: convergenceRatio
+    tolerance: 0.05
+    significance: 3.0
+    count_fail: 3
+    exclude: [massResolution]
 
   # --- Strong lensing (bespoke) ---------------------------------------
   strongLensing:

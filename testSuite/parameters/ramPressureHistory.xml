@@ -3,7 +3,7 @@
      accumulated by the ramPressureHistory node operator against values computed independently from the satellite's recorded
      trajectory.
 
-     A single satellite orbits, on an eccentric orbit, in a static host which carries a hot halo. Only the equations of motion
+     A single satellite orbits, on an eccentric orbit, in a static host which carries a CGM. Only the equations of motion
      and the ram pressure history act: there is no dynamical friction, tidal mass loss, merging or ram pressure stripping, so the
      satellite survives the whole run on an unbroken orbit. The outputTrajectory node operator records the satellite after every
      accepted ODE step, giving the finely-sampled history of the instantaneous ram pressure that the test integrates. It is
@@ -13,17 +13,17 @@
      The test runs this model twice: as written, with [efficiencyDecay]=0, and with [efficiencyDecay]=1. -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <!-- Task -->
   <task value="evolveForests"/>
 
-  <!-- Component selection: hot halo + orbiting satellite only. -->
+  <!-- Component selection: CGM + orbiting satellite only. -->
   <componentBasic             value="standard"/>
   <componentBlackHole         value="null"    />
   <componentDarkMatterProfile value="scale"   />
   <componentDisk              value="null"    />
-  <componentHotHalo           value="standard"/>
+  <componentCGM value="standard"/>
   <componentSatellite         value="orbiting"/>
   <componentSpheroid          value="null"    />
   <componentSpin              value="null"    />
@@ -31,7 +31,7 @@
   <!-- Dark matter properties -->
   <darkMatterParticle value="CDM"/>
 
-  <!-- Cosmology: a static universe, so that the host potential and hot halo do not evolve. -->
+  <!-- Cosmology: a static universe, so that the host potential and CGM do not evolve. -->
   <cosmologyFunctions  value="staticUniverse"/>
   <cosmologyParameters value="simple"         >
     <HubbleConstant  value="67.36000"/>
@@ -64,11 +64,11 @@
   <!-- No halo accretion. -->
   <accretionHalo value="zero"/>
 
-  <!-- Hot halo gas model: a beta profile, with a finite central density. -->
-  <hotHaloMassDistribution value="betaProfile"/>
+  <!-- CGM gas model: a beta profile, with a finite central density. -->
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
 
   <!-- Ram pressure: evaluated at the satellite's instantaneous orbital position. -->
-  <hotHaloRamPressureForce value="orbitalPosition"/>
+  <circumgalacticMediumRamPressureForce value="orbitalPosition"/>
 
   <!-- Galactic structure solver -->
   <galacticStructureSolver value="fixed"/>

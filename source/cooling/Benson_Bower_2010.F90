@@ -20,12 +20,12 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-Contains a module that computes the properties of the notional hot halo used by the cooling model of :cite:t:`benson_galaxy_2010-1`.
+Contains a module that computes the properties of the notional CGM used by the cooling model of :cite:t:`benson_galaxy_2010-1`.
 !!}
 
 module Cooling_Benson_Bower_2010
   !!{RST
-  Computes the properties of the notional hot halo used by the cooling model of :cite:t:`benson_galaxy_2010-1`.
+  Computes the properties of the notional CGM used by the cooling model of :cite:t:`benson_galaxy_2010-1`.
   !!}
   private
   public :: coolingBensonBower2010Properties
@@ -34,14 +34,14 @@ contains
 
   logical function coolingBensonBower2010Properties(node,coolingFunction_,chemicalState_,radiation,coolingFunction,numberDensityHydrogen,countParticles) result(exists)
     !!{RST
-    Compute the properties of the notional hot halo used by the cooling model of :cite:t:`benson_galaxy_2010-1`. The notional
-    hot halo contains the current hot halo gas, the gas outflowed from it, and all galactic mass, spread uniformly within the outer
-    radius of the hot halo, at the temperature of the hot halo gas at that radius. Returns the cooling function, :math:`\lambda(T,Z)
-    = \Lambda(T,Z) n_\mathrm{H}^2` (in ergs cm⁻³ s⁻¹), the number density of hydrogen, :math:`n_\mathrm{H}` (in cm⁻³), and the number
-    of particles, :math:`N`, in the notional hot halo. The function result is ``.false.`` (and these properties are not set) if the
-    node has no hot halo, if the notional hot halo has no mass, or if the hot halo has no mass distribution.
+    Compute the properties of the notional CGM used by the cooling model of :cite:t:`benson_galaxy_2010-1`. The notional CGM
+    contains the current CGM gas, the gas outflowed from it, and all galactic mass, spread uniformly within the outer radius of
+    the CGM, at the temperature of the CGM gas at that radius. Returns the cooling function, :math:`\lambda(T,Z) = \Lambda(T,Z)
+    n_\mathrm{H}^2` (in ergs cm⁻³ s⁻¹), the number density of hydrogen, :math:`n_\mathrm{H}` (in cm⁻³), and the number of
+    particles, :math:`N`, in the notional CGM. The function result is ``.false.`` (and these properties are not set) if the node
+    has no CGM, if the notional CGM has no mass, or if the CGM has no mass distribution.
     !!}
-    use :: Galacticus_Nodes                  , only : treeNode                               , nodeComponentBasic         , nodeComponentHotHalo
+    use :: Galacticus_Nodes                  , only : treeNode                               , nodeComponentBasic         , nodeComponentCGM
     use :: Abundances_Structure              , only : abundances
     use :: Chemical_Abundances_Structure     , only : chemicalAbundances                     , Chemicals_Property_Count
     use :: Chemical_Reaction_Rates_Utilities , only : Chemicals_Mass_To_Density_Conversion
@@ -49,7 +49,7 @@ contains
     use :: Cooling_Functions                 , only : coolingFunctionClass
     use :: Mass_Distributions                , only : massDistributionClass                  , kinematicsDistributionClass, massDistributionZero
     use :: Coordinates                       , only : coordinateSpherical                    , assignment(=)
-    use :: Galactic_Structure_Options        , only : componentTypeHotHalo                   , massTypeGaseous            , massTypeGalactic
+    use :: Galactic_Structure_Options        , only : componentTypeCGMHot                    , massTypeGaseous            , massTypeGalactic
     use :: Numerical_Constants_Astronomical  , only : megaParsec
     use :: Numerical_Constants_Prefixes      , only : centi
     use :: Numerical_Constants_Math          , only : Pi
@@ -63,7 +63,7 @@ contains
     double precision                                         , intent(  out) :: coolingFunction        , numberDensityHydrogen  , &
          &                                                                      countParticles
     class           (nodeComponentBasic                     ), pointer       :: basic
-    class           (nodeComponentHotHalo                   ), pointer       :: hotHalo
+    class           (nodeComponentCGM                       ), pointer       :: CGM
     class           (massDistributionClass                  ), pointer       :: massDistribution_
     class           (kinematicsDistributionClass            ), pointer       :: kinematicsDistribution_
     type            (coordinateSpherical                    )                :: coordinates
@@ -73,29 +73,29 @@ contains
     type            (abundances                             )                :: abundances_
     type            (chemicalAbundances                     )                :: chemicalDensities_     , chemicalMasses_
 
-    exists  =  .false.
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! Hot halo does not exist - nothing to do here.
+    exists =  .false.
+    CGM    => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! CGM does not exist - nothing to do here.
        return
     end select
-    ! Compute the mass in the notional hot halo.
+    ! Compute the mass in the notional CGM.
     basic             =>  node             %basic           (                         )
     massDistribution_ =>  node             %massDistribution(massType=massTypeGalactic)
-    massNotional      =  +hotHalo          %mass            (                         ) &
-         &               +hotHalo          %outflowedMass   (                         ) &
+    massNotional      =  +CGM              %mass            (                         ) &
+         &               +CGM              %outflowedMass   (                         ) &
          &               +massDistribution_%massTotal       (                         )
     !![
     <objectDestructor name="massDistribution_"/>
     !!]
     if (massNotional <= 0.0d0) return
-    ! Compute the mean density and temperature of the hot halo.
-    massDistribution_       => node             %massDistribution      (componentType=componentTypeHotHalo,massType=massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                           )
+    ! Compute the mean density and temperature of the CGM.
+    massDistribution_       => node             %massDistribution      (componentType=componentTypeCGMHot,massType=massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                                          )
     select type (massDistribution_)
     type is (massDistributionZero)
-       ! No mass distribution exists for the hot halo (most likely it is in an unphysical state).
+       ! No mass distribution exists for the CGM (most likely it is in an unphysical state).
        !![
        <objectDestructor name="massDistribution_"      />
        <objectDestructor name="kinematicsDistribution_"/>
@@ -106,24 +106,24 @@ contains
          &      *3.0d0                    &
          &      /4.0d0                    &
          &      /Pi                       &
-         &      /hotHalo%outerRadius()**3
-    coordinates=[hotHalo%outerRadius(),0.0d0,0.0d0]
+         &      /CGM%outerRadius()**3
+    coordinates=[CGM%outerRadius(),0.0d0,0.0d0]
     temperature=+kinematicsDistribution_%temperature(coordinates)
     !![
     <objectDestructor name="massDistribution_"      />
     <objectDestructor name="kinematicsDistribution_"/>
     !!]
     ! Get the abundances for this node.
-    abundances_=hotHalo%abundances()
-    call abundances_%massToMassFraction(hotHalo%mass())
+    abundances_=CGM%abundances()
+    call abundances_%massToMassFraction(CGM%mass())
     ! Get the chemicals for this node.
     if (Chemicals_Property_Count () > 0) then
-       chemicalMasses_=hotHalo%chemicals()
+       chemicalMasses_=CGM%chemicals()
        ! Scale all chemical masses by their mass in atomic mass units to get a number density.
        call chemicalMasses_%massToNumber(chemicalDensities_)
        ! Compute factor converting mass of chemicals in (M☉/mₐ) to number density in cm⁻³.
-       if (hotHalo%outerRadius() > 0.0d0) then
-          massToDensityConversion=Chemicals_Mass_To_Density_Conversion(hotHalo%outerRadius())
+       if (CGM%outerRadius() > 0.0d0) then
+          massToDensityConversion=Chemicals_Mass_To_Density_Conversion(CGM%outerRadius())
        else
           massToDensityConversion=0.0d0
        end if
@@ -146,7 +146,7 @@ contains
          &                  *Pi                      &
          &                  /3.0d0                   &
          &                  *(                       &
-         &                    +hotHalo%outerRadius() &
+         &                    +CGM%outerRadius()     &
          &                    *megaParsec            &
          &                    /centi                 &
          &                   )**3

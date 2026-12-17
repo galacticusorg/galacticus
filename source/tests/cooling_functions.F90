@@ -37,7 +37,6 @@ program Test_Cooling_Functions
   use :: Cosmology_Functions             , only : cosmologyFunctionsMatterLambda
   use :: Display                         , only : displayVerbositySet                       , verbosityLevelStandard
   use :: Events_Hooks                    , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities      , only : Functions_Global_Set
   use :: Galacticus_Nodes                , only : nodeClassHierarchyInitialize              , nodeComponentBasic               , treeNode
   use :: Input_Parameters                , only : inputParameters
   use :: Node_Components                 , only : Node_Components_Initialize                , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
@@ -100,7 +99,10 @@ program Test_Cooling_Functions
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   ! Begin unit tests.
   call Unit_Tests_Begin_Group("Cooling functions")
   ! Build a node (required to be passed to cooling functions).

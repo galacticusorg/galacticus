@@ -119,7 +119,7 @@ contains
     </inputParameter>
     <inputParameter docformat="rst">
       <name>dimensionless</name>
-      <defaultValue>.true.</defaultValue>
+      <defaultValue>.false.</defaultValue>
       <description>
       If true the isothermal profile is considered to be dimensionless.
       </description>
