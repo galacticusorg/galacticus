@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a supernovae type Ia class which scales the rate of another class by a power of the metallicity.
   !!}
@@ -60,6 +62,7 @@
      final     ::                     metallicityDependentRateDestructor
      procedure :: massInitialRange => metallicityDependentRateMassInitialRange
      procedure :: number           => metallicityDependentRateNumber
+     procedure :: massEjected      => metallicityDependentRateMassEjected
      procedure :: yield            => metallicityDependentRateYield
   end type supernovaeTypeIaMetallicityDependentRate
 
@@ -189,6 +192,22 @@ contains
          & *self%supernovaeTypeIa_%number (initialMassFunction_,initialMass,age,metallicity)
     return
   end function metallicityDependentRateNumber
+
+  double precision function metallicityDependentRateMassEjected(self,initialMassFunction_,initialMass,age,metallicity) result(massEjected)
+    !!{RST
+    Compute the cumulative mass returned to the interstellar medium by Type Ia supernovae, scaled by a power of the
+    metallicity. The mass returned is proportional to the number of events, so it is scaled by the same factor.
+    !!}
+    implicit none
+    class           (supernovaeTypeIaMetallicityDependentRate), intent(inout), target :: self
+    class           (initialMassFunctionClass                ), intent(inout), target :: initialMassFunction_
+    double precision                                          , intent(in   )         :: age                 , initialMass, &
+         &                                                                               metallicity
+
+    massEjected=+metallicityDependentRateFactor(self,metallicity)                                     &
+         &      *self%supernovaeTypeIa_%massEjected(initialMassFunction_,initialMass,age,metallicity)
+    return
+  end function metallicityDependentRateMassEjected
 
   double precision function metallicityDependentRateYield(self,initialMassFunction_,initialMass,age,metallicity,atomIndex) result(yield)
     !!{RST

@@ -50,7 +50,6 @@ program Test_Power_Spectrum_Nonlinear_Smith2003
   use :: Dark_Matter_Particles               , only : darkMatterParticleCDM
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard   , displayMessage
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
   use :: Power_Spectra                       , only : powerSpectrumStandard
   use :: Power_Spectra_Nonlinear             , only : powerSpectrumNonlinearSmith2003
@@ -113,7 +112,10 @@ program Test_Power_Spectrum_Nonlinear_Smith2003
 
   call displayVerbositySet(verbosityLevelStandard)
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call Unit_Tests_Begin_Group("Nonlinear power spectrum: Smith et al. (2003)")
   allocate(cosmologyParameters_               )
   allocate(cosmologyFunctions_                )
@@ -134,7 +136,7 @@ program Test_Power_Spectrum_Nonlinear_Smith2003
   darkMatterParticle_                =darkMatterParticleCDM                   ()
   linearGrowth_                      =linearGrowthCollisionlessMatter         (cosmologyParameters_=cosmologyParameters_,cosmologyFunctions_=cosmologyFunctions_)
   powerSpectrumPrimordial_           =powerSpectrumPrimordialPowerLaw         (index_=indexPrimordial,running=0.0d0,runningRunning=0.0d0,wavenumberReference=1.0d0,runningSmallScalesOnly=.false.)
-  transferFunction_                  =transferFunctionCAMB                    (darkMatterParticle_=darkMatterParticle_,cosmologyParameters_=cosmologyParameters_,cosmologyFunctions_=cosmologyFunctions_,transferFunctionType=transferFunctionTypeTotal,redshift=0.0d0,cambCountPerDecade=0)
+  transferFunction_                  =transferFunctionCAMB                    (darkMatterParticle_=darkMatterParticle_,cosmologyParameters_=cosmologyParameters_,cosmologyFunctions_=cosmologyFunctions_,transferFunctionType=transferFunctionTypeTotal,redshift=0.0d0,cambCountPerLogInterval=0)
   powerSpectrumNormalizer_           =powerSpectrumNormalizerSigma8(                                                &
        &                                                            sigma8                   =sigma8              , &
        &                                                            tolerance                =1.0d-6              , &

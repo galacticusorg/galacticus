@@ -109,6 +109,11 @@ contains
        call compilerValidate(languageFortran,'CAMB')
        call Directory_Make(cambPath                                      )
        call File_Lock     (cambPath//"camb",fileLock,lockIsShared=.false.)
+       ! Another process may have built CAMB while we waited for the lock, so check again.
+       if (File_Exists(executable) .and. File_Exists(stampForUtils)) then
+          call File_Unlock(fileLock)
+          return
+       end if
        ! Unpack the code.
        if (.not.File_Exists(makeFile)) then
           ! Download CAMB if necessary.
@@ -148,8 +153,11 @@ contains
           if (status /= 0 .or. .not.File_Exists(stampForUtils)) call Error_Report('failed to stamp forutils version'//{introspection:location})
        end if
        call displayMessage("compiling CAMB code",verbosityLevelWorking)
+       ! The Makefiles are edited in place, and are not re-unpacked on a retry (e.g. after a failed build), so each edit must be
+       ! idempotent. In particular, "gfortran" is replaced by the compiler name only where it stands alone as a word: matching it
+       ! anywhere would turn an already-substituted "gfortran-16" into "gfortran-16-16", and "libgfortran" into "libgfortran-16".
        escapedCambPath=shellEscape(cambPath)
-       command='cd '//escapedCambPath//'; sed -E -i~ s/"ifortErr[[:space:]]*=.*"/"ifortErr = 1"/ Makefile; sed -E -i~ s/"gfortErr[[:space:]]*=.*"/"gfortErr = 0"/ Makefile; sed -E -i~ s/"gfortran"/"'//stringSubstitute(compiler(languageFortran),"/","\/")//'"/ Makefile; sed -E -i~ s/"gfortran"/"'//stringSubstitute(compiler(languageFortran),"/","\/")//'"/ ../forutils/Makefile_compiler; sed -E -i~ s/"^FFLAGS[[:space:]]*\+=[[:space:]]*\-march=native"/"FFLAGS+="/ Makefile; sed -E -i~ s/"^FFLAGS[[:space:]]*=[[:space:]]*.*"/"FFLAGS = -cpp -Ofast -fopenmp '//stringSubstitute(compilerOptions(languageFortran),"/","\/")
+       command='cd '//escapedCambPath//'; sed -E -i~ s/"ifortErr[[:space:]]*=.*"/"ifortErr = 1"/ Makefile; sed -E -i~ s/"gfortErr[[:space:]]*=.*"/"gfortErr = 0"/ Makefile; sed -E -i~ s/"(^|[^-_./[:alnum:]])gfortran([^-_./[:alnum:]]|$)"/"\1'//stringSubstitute(compiler(languageFortran),"/","\/")//'\2"/ Makefile; sed -E -i~ s/"(^|[^-_./[:alnum:]])gfortran([^-_./[:alnum:]]|$)"/"\1'//stringSubstitute(compiler(languageFortran),"/","\/")//'\2"/ ../forutils/Makefile_compiler; sed -E -i~ s/"^FFLAGS[[:space:]]*\+=[[:space:]]*\-march=native"/"FFLAGS+="/ Makefile; sed -E -i~ s/"^FFLAGS[[:space:]]*=[[:space:]]*.*"/"FFLAGS = -cpp -Ofast -fopenmp '//stringSubstitute(compilerOptions(languageFortran),"/","\/")
        if (static_) command=command//" -static -Wl,--whole-archive -lpthread -ldl -Wl,--no-whole-archive"
        command=command//'"/ Makefile'
        if (static_) command=command//'; cp "$GALACTICUS_EXEC_PATH/source/utility/OpenMP/workaround.c" '//escapedCambPath//'; gcc -DSTATIC -c workaround.c -o workaround.o; sed -E -i~ s/"\-o camb$"/"workaround\.o \-o camb"/ Makefile_main'
@@ -161,7 +169,7 @@ contains
     return
   end subroutine Interface_CAMB_Initialize
 
-  subroutine Interface_CAMB_Transfer_Function(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerDecade,fileName,wavenumberMaximumReached,transferFunctionDarkMatter,transferFunctionBaryons,equationOfState0,equationOfStateA)
+  subroutine Interface_CAMB_Transfer_Function(cosmologyParameters_,redshifts,wavenumberRequired,wavenumberMaximum,countPerLogInterval,fileName,wavenumberMaximumReached,transferFunctionDarkMatter,transferFunctionBaryons,equationOfState0,equationOfStateA)
     !!{RST
     Run CAMB as necessary to compute transfer functions. If given, ``equationOfState0`` and ``equationOfStateA`` are the
     parameters, :math:`w_0` and :math:`w_a`, of a CPL dark energy equation of state, :math:`w(a)=w_0+w_a(1-a)` (which CAMB is
@@ -194,7 +202,7 @@ contains
     class           (cosmologyParametersClass        ), intent(inout)                   :: cosmologyParameters_
     double precision                                  , intent(in   ), dimension(:    ) :: redshifts
     double precision                                  , intent(in   )                   :: wavenumberRequired                        , wavenumberMaximum
-    integer                                           , intent(in   ), optional         :: countPerDecade
+    integer                                           , intent(in   ), optional         :: countPerLogInterval
     type            (varying_string                  ), intent(  out), optional         :: fileName
     type            (table1DGeneric                  ), intent(  out), optional         :: transferFunctionDarkMatter                , transferFunctionBaryons
     logical                                           , intent(inout), optional         :: wavenumberMaximumReached
@@ -229,9 +237,9 @@ contains
     type            (inputParameters                 )                                  :: descriptor
     logical                                                                             :: allEpochsFound
     !![
-    <optionalArgument name="countPerDecade"   defaultsTo="0"     />
-    <optionalArgument name="equationOfState0" defaultsTo="-1.0d0"/>
-    <optionalArgument name="equationOfStateA" defaultsTo="+0.0d0"/>
+    <optionalArgument name="countPerLogInterval" defaultsTo="0"     />
+    <optionalArgument name="equationOfState0"    defaultsTo="-1.0d0"/>
+    <optionalArgument name="equationOfStateA"    defaultsTo="+0.0d0"/>
     !!]
 
     if (present(equationOfState0) .neqv. present(equationOfStateA)) &
@@ -260,8 +268,8 @@ contains
     write (parameterLabel,'(f4.2)') heliumByMassPrimordial
     call descriptor%addParameter("Y_He"          ,parameterLabel)
     ! Add wavenumber resolution to descriptor.
-    write (parameterLabel,'(i4)'  ) countPerDecade_
-    call descriptor%addParameter("countPerDecade",parameterLabel)
+    write (parameterLabel,'(i4)'  ) countPerLogInterval_
+    call descriptor%addParameter("countPerLogInterval",parameterLabel)
     ! Add the dark energy equation of state to the descriptor. This is done only if it is not a cosmological constant, so that the
     ! descriptor is unchanged in that (default) case.
     if     (                                                               &
@@ -462,7 +470,7 @@ contains
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'CMB_outputscale              ',7.42835025d12
              write (cambParameterFile,'(a,1x,"=",1x,a    )') 'transfer_high_precision      ','F'
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'transfer_kmax                ',wavenumberCAMB/cosmologyParameters_%HubbleConstant(units=hubbleUnitsLittleH)
-             write (cambParameterFile,'(a,1x,"=",1x,i3   )') 'transfer_k_per_logint        ',countPerDecade_
+             write (cambParameterFile,'(a,1x,"=",1x,i3   )') 'transfer_k_per_logint        ',countPerLogInterval_
              write (cambParameterFile,'(a,1x,"=",1x,i1   )') 'transfer_num_redshifts       ',countRedshiftsUnique
              write (cambParameterFile,'(a,1x,"=",1x,a    )') 'transfer_interp_matterpower  ','T'
              do i=countRedshiftsUnique,1,-1

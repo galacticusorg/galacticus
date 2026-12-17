@@ -52,20 +52,22 @@
    #. :math:`M_\mathrm{total}` corresponds to :math:`M_\mathrm{200b}`; and
    #. The growth of halos occurs through smooth accretion, not through merging of smaller halos.
 
-   In practice all three assumptions are violated. As such, the mass fraction in the halo will differ from :math:`f(M_\mathrm{200b}/M_\mathrm{F})`. To address this issue, mass is additionally assumed to flow from the hot halo reservoir to the unaccreted mass reservoir at a rate:
+   In practice all three assumptions are violated. As such, the mass fraction in the halo will differ from
+   :math:`f(M_\mathrm{200b}/M_\mathrm{F})`. To address this issue, mass is additionally assumed to flow from the CGM reservoir to
+   the unaccreted mass reservoir at a rate:
 
    .. math::
 
       \dot{M}_\mathrm{hot} = - {\alpha_\mathrm{adjust} \over \tau_\mathrm{dyn}} [M_\mathrm{CGM}+M_\mathrm{unaccreted}]
       [f_\mathrm{accreted}-f(M_\mathrm{200b}/M_\mathrm{F})],
 
-   where :math:`\alpha_\mathrm{adjust} =`\ [``rateAdjust``], :math:`f_\mathrm{accreted} = M_\mathrm{CGM}/(M_\mathrm{CGM}+M_\mathrm{unaccreted})`,
-   and :math:`M_\mathrm{CGM}` is the mass of circumgalactic gas: the hot gas, plus any outflowed and cold-mode gas tracked by the
-   hot halo component. Baryons which have cooled into the galaxy are not counted, as they are largely decoupled from the
-   circumgalactic gas (they do not significantly affect its pressure profile, for example), and so should not affect the exchange
-   of gas between the circumgalactic medium and the :term:`IGM`. Mass can be removed only from the hot gas, so when the flow is
-   out of the halo it is multiplied by :math:`M_\mathrm{hot}/M_\mathrm{CGM}`, drawing it from the hot gas in proportion to its
-   share of the circumgalactic gas.
+   where :math:`\alpha_\mathrm{adjust} =`\ [``rateAdjust``], :math:`f_\mathrm{accreted} =
+   M_\mathrm{CGM}/(M_\mathrm{CGM}+M_\mathrm{unaccreted})`, and :math:`M_\mathrm{CGM}` is the mass of circumgalactic gas: the hot
+   gas, plus any outflowed and cold-mode gas tracked by the CGM component. Baryons which have cooled into the galaxy are not
+   counted, as they are largely decoupled from the circumgalactic gas (they do not significantly affect its pressure profile, for
+   example), and so should not affect the exchange of gas between the circumgalactic medium and the :term:`IGM`. Mass can be
+   removed only from the hot gas, so when the flow is out of the halo it is multiplied by :math:`M_\mathrm{hot}/M_\mathrm{CGM}`,
+   drawing it from the hot gas in proportion to its share of the circumgalactic gas.
    </description>
   </accretionHalo>
   !!]
@@ -123,12 +125,12 @@
   ! Virial density contrast definition used by Gnedin (2000) to define halos, and therefore used in the filtering mass fitting functions.
   double precision, parameter :: densityContrastVirial=200.0d0
 
-  ! Minimum hot halo mass (in M☉) for which a metal mass fraction is formed. Below this the halo holds no mass worth speaking of,
-  ! and testing simply for a positive mass is not sufficient: as the ordinary differential equations carry the hot halo mass
+  ! Minimum CGM mass (in M☉) for which a metal mass fraction is formed. Below this the halo holds no mass worth speaking of,
+  ! and testing simply for a positive mass is not sufficient: as the ordinary differential equations carry the CGM mass
   ! toward zero it passes through denormal values - masses of order 10⁻³⁰⁶ M☉ have been observed here - at which dividing the
   ! metal mass by it overflows, and the floating point overflow trap fires. Treating such a halo as empty gives the same answer
   ! to any accuracy which means anything, since the fraction is immediately multiplied by that same negligible mass again.
-  double precision, parameter :: massHotHaloMinimum   =  1.0d-30
+  double precision, parameter :: massCGMHotMinimum    =  1.0d-30
 
 contains
 
@@ -404,15 +406,15 @@ contains
   double precision function naozBarkana2007RateMassCorrection(self,node) result(rateMassCorrection)
     !!{RST
     Compute the rate (in units of :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) of the corrective flow of mass between the
-    accreted and unaccreted reservoirs (positive for flow from the hot halo to the unaccreted reservoir). The accreted fraction is
+    accreted and unaccreted reservoirs (positive for flow from the hot-mode CGM to the unaccreted reservoir). The accreted fraction is
     that of the circumgalactic gas (hot, outflowed, and cold-mode), as baryons which have cooled into the galaxy are largely
     decoupled from the circumgalactic gas, and so do not affect its exchange of gas with the :term:`IGM`.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class           (accretionHaloNaozBarkana2007), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    class           (nodeComponentCGM            ), pointer       :: CGM
     double precision                                              :: fractionFiltered, fractionAccreted, &
          &                                                           growthRate      , massTotal       , &
          &                                                           massCGM
@@ -420,33 +422,33 @@ contains
     ! Check if node differs from previous one for which we performed calculations.
     if (node%uniqueID() /= self%lastUniqueID) call self%calculationReset(node,node%uniqueID())
     if (.not.self%rateMassCorrectionComputed) then
-       hotHalo => node%hotHalo()
+       CGM => node%CGM()
        ! Find the mass of circumgalactic gas - the hot gas, plus any outflowed and cold-mode gas that is tracked.
-       massCGM                                       =        hotHalo%mass         ()
-       if (hotHalo%outflowedMassIsGettable()) massCGM=massCGM+hotHalo%outflowedMass()
-       if (hotHalo%     massColdIsGettable()) massCGM=massCGM+hotHalo%     massCold()
+       massCGM                                   =        CGM%mass         ()
+       if (CGM%outflowedMassIsGettable()) massCGM=massCGM+CGM%outflowedMass()
+       if (CGM%     massColdIsGettable()) massCGM=massCGM+CGM%     massCold()
        massTotal=+massCGM                  &
-            &    +hotHalo%unaccretedMass()
+            &    +CGM%unaccretedMass()
        if (massTotal <= 0.0d0) then
           self%rateMassCorrectionStored=+0.0d0
        else
-          growthRate                   =+  self                     %rateAdjust                &
-               &                        /  self%darkMatterHaloScale_%timescaleDynamical (node)
-          fractionFiltered             =+  self                     %filteredFraction   (node)
-          fractionAccreted             =+massCGM                                               &
+          growthRate                   =+  self                     %rateAdjust               &
+               &                        /  self%darkMatterHaloScale_%timescaleDynamical(node)
+          fractionFiltered             =+  self                     %filteredFraction  (node)
+          fractionAccreted             =+massCGM                                              &
                &                        /massTotal
-          self%rateMassCorrectionStored=+(                                                     &
-               &                          +fractionAccreted                                    &
-               &                          -fractionFiltered                                    &
-               &                         )                                                     &
-               &                        *growthRate                                            &
+          self%rateMassCorrectionStored=+(                                                    &
+               &                          +fractionAccreted                                   &
+               &                          -fractionFiltered                                   &
+               &                         )                                                    &
+               &                        *growthRate                                           &
                &                        *massTotal
           ! Mass can be removed only from the hot gas, so any flow out of the circumgalactic gas is drawn from the hot gas in
           ! proportion to its share of the circumgalactic gas. (This ensures that the corrective flow can not drive the mass of
           ! hot gas negative.)
           if (self%rateMassCorrectionStored > 0.0d0)                          &
                & self%rateMassCorrectionStored=+self%rateMassCorrectionStored &
-               &                               *hotHalo%mass()                &
+               &                               *CGM%mass()                    &
                &                               /massCGM
        end if
        self%rateMassCorrectionComputed=.true.
@@ -624,11 +626,11 @@ contains
     else
        ! The mass accretion rate includes a corrective flow of mass between the accreted and unaccreted reservoirs (if the current
        ! mass fraction differs from that expected given the filtering mass). Find the rate of that flow (positive for flow from the
-       ! hot halo to the unaccreted reservoir).
+       ! hot-mode CGM to the unaccreted reservoir).
        rateMassCorrection=self%rateMassCorrection(node)
        ! Gas freshly accreted from the IGM (i.e. the accretion rate excluding the corrective flow - the `accretionRate` method
        ! already has the corrective flow subtracted from it) carries the IGM metallicity. If the halo is losing mass (possible if
-       ! negative accretion is allowed) this gas is instead lost from the hot halo, and carries its metallicity.
+       ! negative accretion is allowed) this gas is instead lost from the CGM, and carries its metallicity.
        rateMassFresh=+self%accretionRate     (node,accretionMode) &
             &        +     rateMassCorrection
        if (rateMassFresh >= 0.0d0) then
@@ -642,8 +644,8 @@ contains
        end if
        ! The corrective flow carries the metallicity of the reservoir from which it is drawn.
        if (rateMassCorrection > 0.0d0) then
-          ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of metals in the hot
-          ! halo.
+          ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of metals in the
+          ! hot-mode CGM.
           fractionMetals=self%fractionMetalsHalo      (node,accretionModeHot)
        else
           ! Mass is being moved from the unaccreted reservoir to the hot reservoir. Find the mass fraction of metals in the
@@ -691,7 +693,7 @@ contains
     else
        ! The failed accretion rate includes a corrective flow of mass between the accreted and unaccreted reservoirs (if the
        ! current mass fraction differs from that expected given the filtering mass). Find the rate of that flow (positive for flow
-       ! from the hot halo to the unaccreted reservoir).
+       ! from the hot-mode CGM to the unaccreted reservoir).
        rateMassCorrection=self%rateMassCorrection(node)
        ! Gas failing to accrete from the IGM (i.e. the failed accretion rate excluding the corrective flow - the
        ! `failedAccretionRate` method already has the corrective flow added to it) carries the IGM metallicity. If the halo is
@@ -710,8 +712,8 @@ contains
        end if
        ! The corrective flow carries the metallicity of the reservoir from which it is drawn.
        if (rateMassCorrection > 0.0d0) then
-          ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of metals in the hot
-          ! halo.
+          ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of metals in the
+          ! hot-mode CGM.
           fractionMetals=self%fractionMetalsHalo(node,accretionModeHot)
        else
           ! Mass is being moved from the unaccreted reservoir to the hot reservoir. Find the mass fraction of metals in the
@@ -731,14 +733,14 @@ contains
     !!{RST
     Computes the rate of mass of chemicals accretion (in :math:`\mathrm{M}_\odot/`\ Gyr) onto ``node`` from the intergalactic medium. Assumes a primordial mixture of hydrogen and helium and that accreted material is in collisional ionization equilibrium at the virial temperature.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentHotHalo
+    use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentCGM
     implicit none
     type            (chemicalAbundances          )                :: naozBarkana2007AccretionRateChemicals
     class           (accretionHaloNaozBarkana2007), intent(inout) :: self
     type            (treeNode                    ), intent(inout) :: node
     type            (enumerationAccretionModeType), intent(in   ) :: accretionMode
     class           (nodeComponentBasic          ), pointer       :: basic
-    class           (nodeComponentHotHalo        ), pointer       :: hotHalo
+    class           (nodeComponentCGM            ), pointer       :: CGM
     type            (chemicalAbundances          ), save          :: fractionChemicals
     !$omp threadprivate(fractionChemicals)
     double precision                                              :: massAccretionRate                    , rateMassCorrection, &
@@ -751,8 +753,8 @@ contains
     if (node         %isSatellite   ()                     ) return
     if (self         %countChemicals   ==                 0) return
     ! Get required objects.
-    basic   => node%basic  ()
-    hotHalo => node%hotHalo()
+    basic => node%basic()
+    CGM   => node%CGM  ()
     ! Find the post-filtering accretion rate fraction.
     filteredFractionRate=self%filteredFractionRate(node)
     ! Compute the mass accretion rate onto the halo.
@@ -771,20 +773,20 @@ contains
        ! differs from that expected given the filtering mass.
        rateMassCorrection=self%rateMassCorrection(node)
        if (rateMassCorrection > 0.0d0) then
-          ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of chemicals in the hot
-          ! halo.
-          if (hotHalo%mass() > massHotHaloMinimum) then
-             fractionChemicals= hotHalo%chemicals() &
-                  &            /hotHalo%mass     ()
+          ! Mass is being moved from the hot reservoir to the unaccreted reservoir. Find the mass fraction of chemicals in the
+          ! hot-mode CGM.
+          if (CGM%mass() > massCGMHotMinimum) then
+             fractionChemicals= CGM%chemicals() &
+                  &            /CGM%mass     ()
           else
              call fractionChemicals%reset()
           end if
        else
           ! Mass is being moved from the unaccreted reservoir to the hot reservoir. Find the mass fraction of chemicals in the
           ! unaccreted gas.
-          if (hotHalo%unaccretedMass() > 0.0d0) then
-             fractionChemicals= self   %chemicalMasses(node,hotHalo%unaccretedMass(),accretionMode) &
-                  &            /hotHalo%unaccretedMass(                                           )
+          if (CGM%unaccretedMass() > 0.0d0) then
+             fractionChemicals= self%chemicalMasses(node,CGM%unaccretedMass(),accretionMode) &
+                  &            /CGM %unaccretedMass(                                       )
           else
              call fractionChemicals%reset()
           end if

@@ -16,6 +16,7 @@ __all__ = ['QueueManager', 'SLURMManager', 'factory', 'translate_job', 'submit_j
 _SLURM_OPTION_MAP = {
     "label":           "job-name"       ,
     "partition":       "partition"      ,
+    "nice":            "nice"           ,
     "nodes":           "nodes"          ,
     "tasksPerNode":    "ntasks-per-node",
     "cpusPerTask":     "cpus-per-task"  ,
@@ -85,12 +86,22 @@ class SLURMManager(QueueManager):
             optionElement = config.find(option)
             if optionElement is not None:
                 self.options[option]  = config.find(option).text
+        # `nice` (lower the priority of submitted jobs by this amount) is optional; with no
+        # value the jobs get SLURM's default of 0. Only non-negative values are allowed, as
+        # raising priority (negative nice) requires SLURM operator privileges.
+        optionElement = config.find('nice')
+        if optionElement is not None and optionElement.text is not None:
+            self.options['nice'] = int(optionElement.text)
         for option in 'jobMaximum', 'waitOnSubmit', 'waitOnActive':
             optionElement = config.find(option)
             if optionElement is not None:
                 self.options[option]  = int(config.find(option).text)
         if 'partition'    in vars(args) and args.partition    is not None:
             self.options['partition'   ] = args.partition
+        if 'nice'         in vars(args) and args.nice         is not None:
+            self.options['nice'        ] = args.nice
+        if 'nice' in self.options and self.options['nice'] < 0:
+            raise ValueError(f"`nice` must be non-negative (got {self.options['nice']}): a negative value requires SLURM operator privileges")
         if 'jobMaximum'   in vars(args) and args.jobMaximum   is not None:
             self.options['jobMaximum'  ] = args.jobMaximum
         if 'waitOnSubmit' in vars(args) and args.waitOnSubmit is not None:
@@ -123,6 +134,8 @@ class SLURMManager(QueueManager):
         # Set job defaults.
         if "partition" not in job and "partition" in self.options:
             job['partition'] = self.options['partition']
+        if "nice" not in job and "nice" in self.options:
+            job['nice'] = self.options['nice']
         # Determine number of tasks such that we do not exceed the available memory.
         if "memoryPerThread" in job and not "tasksPerNode" in job:
             optimizeFor    = job['optimizeFor'] if "optimizeFor" in job else "threads"
@@ -188,89 +201,124 @@ class SLURMManager(QueueManager):
         """Prepare and submit a single job, returning its job ID, without waiting."""
         return self._submitOne(job)
 
+    # The maximum time (in seconds) to spend submitting jobs before polling again.
+    timeSubmitMaximum = 300.0
+
+    def _activeJobStates(self):
+        """Return a dictionary of the states of this user's active (running or pending) jobs, keyed by job ID, or `None` if
+        `squeue` fails.
+
+        Plain-text output is used rather than `--json`: the JSON record of each job is about 20 kB, so with many thousands of
+        jobs queued every poll would otherwise parse hundreds of megabytes.
+        """
+        activeStates = [ "RUNNING", "PENDING" ]
+        squeue       = subprocess.run(['squeue', '--me', '--noheader', '--format=%i %T'], capture_output=True, text=True)
+        if squeue.returncode != 0:
+            print(f"`squeue` command failed with return code: {squeue.returncode}", flush=True)
+            print(squeue.stderr, flush=True)
+            return None
+        states = {}
+        for line in squeue.stdout.splitlines():
+            columns = line.split()
+            if len(columns) != 2 or columns[1] not in activeStates:
+                continue
+            states[columns[0]] = columns[1]
+        return states
+
+    def _exitStatuses(self,jobIDs):
+        """Return a dictionary of the return codes of the given (finished) jobs, keyed by job ID, or `None` if `sacct` fails.
+        Jobs for which `sacct` has no record are absent from the dictionary.
+
+        Never call `sacct` with an empty job list: `sacct -j ''` reports every job run by this user since midnight. Queries are
+        made in chunks to keep the command line short.
+        """
+        statuses   = {}
+        jobIDs     = list(jobIDs)
+        countChunk = 500
+        for i in range(0,len(jobIDs),countChunk):
+            sacct = subprocess.run(['sacct', '--allocations', '--noheader', '--parsable2', '--format=JobID,ExitCode', '-j', ",".join(jobIDs[i:i+countChunk])], capture_output=True, text=True)
+            if sacct.returncode != 0:
+                print(f"`sacct` command failed with return code: {sacct.returncode}", flush=True)
+                print(sacct.stderr, flush=True)
+                return None
+            for line in sacct.stdout.splitlines():
+                columns = line.split("|")
+                if len(columns) != 2:
+                    continue
+                # The exit code is reported as "returnCode:signal".
+                try:
+                    statuses[columns[0]] = int(columns[1].split(":")[0])
+                except ValueError:
+                    statuses[columns[0]] = -2
+        return statuses
+
     def submitJobs(self,jobs):
         """Submit jobs to a SLURM queue manager and wait for completion."""
-        # Define components of SLURM interface,
-        activeStates = [ "RUNNING", "PENDING" ]
         # Iterate until all jobs are finished.
-        activeJobs = {}
+        activeJobs   = {}
+        timeReport   = time.time()
         while len(activeJobs) > 0 or len(jobs) > 0:
+            timePoll    = time.time()
             # Find all running jobs for this user.
-            runningJobs = {}
-            squeue      = subprocess.run(['squeue', '--me', '--json'], capture_output=True, text=True)
-            if squeue.returncode == 0:
-                # Parse the JSON output from squeue
-                jobData = json.loads(squeue.stdout)
-                for job in jobData['jobs']:
-                    if job['job_state'][0] not in activeStates:
-                        continue
-                    jobID              = str(job['job_id'])
-                    jobState           = job['job_state'][0]
-                    runningJobs[jobID] = jobState
-                    if jobID not in activeJobs:
-                        continue
-                    if jobState == "RUNNING" and activeJobs[jobID]['state'] != "RUNNING":
-                        print(f'Job "{activeJobs[jobID]["label"]}" has started')
-                    activeJobs[jobID]['state'] = jobState
-                # Remove jobs that are no longer active.
-                jobIDsToRemove = {}
-                for jobID in activeJobs:
-                    if jobID not in runningJobs:
-                        jobIDsToRemove[jobID] = 1
-                # Get status of all jobs to be removed.
-                sacct = subprocess.run(['sacct', '-j', ",".join(list(jobIDsToRemove.keys())), '--json'], capture_output=True, text=True)
-                if sacct.returncode == 0:
-                    # Parse the JSON output from sacct.
-                    jobsToRemoveData = json.loads(sacct.stdout)
-                    for job in jobsToRemoveData['jobs']:
-                        jobID = str(job['job_id'])
-                        if jobID in jobIDsToRemove:
-                            print(f'Job "{activeJobs[jobID]["label"]}" has finished')
-                            # Store the return code for the job.
-                            try:
-                                activeJobs[jobID]['exitStatus'] = job['exit_code']['return_code']['number']
-                            except IndexError:
-                                activeJobs[jobID]['exitStatus'] = -2
-                            # Perform any "on completion" task.
-                            if 'onCompletion' in activeJobs[jobID]:
-                                activeJobs[jobID]['onCompletion'](activeJobs[jobID])
-                            # Remove the job from the list of active jobs.
-                            del activeJobs[jobID]
-                            # Remove the job ID from the dictionary of jobs to remove.
-                            del jobIDsToRemove[jobID]
-                    # For any remaining jobs in our dictionary of jobs to remove, we got no data from sacct.
-                    for jobID in jobIDsToRemove:
-                        print(f'Job "{activeJobs[jobID]["label"]}" has finished')
-                        activeJobs[jobID]['exitStatus'] = -1
-                else:
-                    # `sacct` failed - report this but do not exit - could be a temporary failure.
-                    print(f"`sacct` command failed with return code: {sacct.returncode}")
-                    print(sacct.stderr)
-                    time.sleep(self.options['waitOnActive'])
-                # Decide if we should submit a new job.
-                didSubmit = False
-                countNewSubmits = self.options['jobMaximum']-len(runningJobs)
-                while countNewSubmits > 0 and len(jobs) > 0:
-                    # Get the next job.
-                    job = jobs.pop()
-                    # Prepare and submit it (writes the launch file, sbatch, sets jobID).
-                    self._submitOne(job)
-                    activeJobs[job['jobID']] = job
-                    # Record that we submitted a job.
-                    didSubmit = True
-                    # Decrement the number of new jobs we can submit.
-                    countNewSubmits = countNewSubmits-1
-                    # Wait before submitting a new job.
-                    time.sleep(self.options['waitOnSubmit'])
-                # If no jobs were submitted, wait before checking again.
-                if not didSubmit:
-                    time.sleep(self.options['waitOnActive'])
-            else:
-                # `squeue` failed - report this but do not exit - could be a temporary failure.
-                print(f"`squeue` command failed with return code: {squeue.returncode}")
-                print(squeue.stderr)
+            runningJobs = self._activeJobStates()
+            if runningJobs is None:
+                # `squeue` failed - do not exit as this could be a temporary failure.
                 time.sleep(self.options['waitOnActive'])
-
+                continue
+            for jobID in runningJobs:
+                if jobID not in activeJobs:
+                    continue
+                if runningJobs[jobID] == "RUNNING" and activeJobs[jobID]['state'] != "RUNNING":
+                    print(f'Job "{activeJobs[jobID]["label"]}" has started')
+                activeJobs[jobID]['state'] = runningJobs[jobID]
+            # Find jobs that are no longer active, and get their status.
+            jobIDsFinished = [jobID for jobID in activeJobs if jobID not in runningJobs]
+            countCompleted = 0
+            if len(jobIDsFinished) > 0:
+                exitStatuses = self._exitStatuses(jobIDsFinished)
+                if exitStatuses is None:
+                    # `sacct` failed - do not exit as this could be a temporary failure.
+                    time.sleep(self.options['waitOnActive'])
+                    continue
+                for jobID in jobIDsFinished:
+                    if jobID in exitStatuses:
+                        print(f'Job "{activeJobs[jobID]["label"]}" has finished')
+                        activeJobs[jobID]['exitStatus'] = exitStatuses[jobID]
+                        # Perform any "on completion" task.
+                        if 'onCompletion' in activeJobs[jobID]:
+                            activeJobs[jobID]['onCompletion'](activeJobs[jobID])
+                        # Remove the job from the list of active jobs.
+                        del activeJobs[jobID]
+                        countCompleted += 1
+                    else:
+                        # No data from `sacct` (its database may lag behind the controller) - check again on the next poll.
+                        activeJobs[jobID]['exitStatus'] = -1
+            # Decide if we should submit new jobs.
+            didSubmit       = False
+            countNewSubmits = self.options['jobMaximum']-len(runningJobs)
+            while countNewSubmits > 0 and len(jobs) > 0:
+                # Return to polling after a limited time. Each `sbatch` can take several seconds, so filling thousands of free
+                # slots in one pass would otherwise delay the processing of completed jobs for hours.
+                if didSubmit and time.time()-timePoll > self.timeSubmitMaximum:
+                    break
+                # Get the next job.
+                job = jobs.pop()
+                # Prepare and submit it (writes the launch file, sbatch, sets jobID).
+                self._submitOne(job)
+                activeJobs[job['jobID']] = job
+                # Record that we submitted a job.
+                didSubmit = True
+                # Decrement the number of new jobs we can submit.
+                countNewSubmits = countNewSubmits-1
+                # Wait before submitting a new job.
+                time.sleep(self.options['waitOnSubmit'])
+            # Report progress periodically, so that a stalled manager can be distinguished from a slow queue.
+            if time.time()-timeReport > 600.0:
+                print(f"Queue manager: {len(activeJobs)} active jobs, {len(jobs)} waiting to be submitted; last poll took {time.time()-timePoll:.1f} s and completed {countCompleted} jobs", flush=True)
+                timeReport = time.time()
+            # If no jobs were submitted, wait before checking again.
+            if not didSubmit:
+                time.sleep(self.options['waitOnActive'])
 
 def translate_job(job):
     """Translate legacy-style job dict keys to queueManager keys."""

@@ -119,13 +119,13 @@ contains
     implicit none
     class           (blackHoleWindSimple   ), intent(inout) :: self
     class           (nodeComponentBlackHole), intent(inout) :: blackHole
-    double precision                                        :: rateAccretionSpheroid          , rateAccretionHotHalo, &
+    double precision                                        :: rateAccretionSpheroid          , rateAccretionCGM    , &
          &                                                     rateAccretionNuclearStarCluster, rateAccretion
 
     ! Compute the wind power.
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionHotHalo,rateAccretionNuclearStarCluster)
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
     rateAccretion=+rateAccretionSpheroid           &
-         &        +rateAccretionHotHalo            &
+         &        +rateAccretionCGM                &
          &        +rateAccretionNuclearStarCluster
     if (rateAccretion > 0.0d0) then
        power  =+self%efficiencyWind &

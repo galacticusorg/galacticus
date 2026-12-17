@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that evolves the bound mass of satellite halos due to mass loss.
   !!}
@@ -32,7 +34,7 @@
   !!]
   type, extends(nodeOperatorClass) :: nodeOperatorSatelliteMassLoss
      !!{RST
-     A node operator class that triggers merging of satellites based on a merging time.
+     A node operator class that evolves the bound mass of satellites due to mass loss.
      !!}
      private
      class  (darkMatterHaloMassLossRateClass), pointer :: darkMatterHaloMassLossRate_ => null()
@@ -40,7 +42,7 @@
    contains
      !![
      <methods docformat="rst">
-       <method method="massBoundSet" description="Set the time of merging for a satellite node."/>
+       <method method="massBoundSet" description="Set the initial bound mass of a satellite node."/>
      </methods>
      !!]
      final     ::                          satelliteMassLossDestructor
@@ -209,11 +211,9 @@ contains
 
   subroutine satelliteMassLossMassBoundSet(self,node)
     !!{RST
-    Set the time of merging for the given ``node``.
+    Set the initial bound mass of the given ``node`` to its total mass.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentBasic, nodeComponentSatellite
-    use :: Kepler_Orbits   , only : keplerOrbit       , keplerOrbitMasses        , keplerOrbitRadius            , keplerOrbitTheta, &
-         &                          keplerOrbitPhi    , keplerOrbitVelocityRadial, keplerOrbitVelocityTangential
     implicit none
     class(nodeOperatorSatelliteMassLoss), intent(inout) :: self
     type (treeNode                     ), intent(inout) :: node
@@ -229,7 +229,8 @@ contains
 
   subroutine satelliteMassLossDifferentialEvolution(self,node,interrupt,functionInterrupt,propertyType)
     !!{RST
-    Set scales for differential evolution.
+    Compute the rate of change of the bound mass of a node: the mass loss rate for a satellite, or the mass accretion rate
+    otherwise.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentSatellite, nodeComponentBasic, propertyEvaluate
     implicit none

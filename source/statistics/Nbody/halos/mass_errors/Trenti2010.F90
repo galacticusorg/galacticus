@@ -123,6 +123,9 @@ contains
     double precision                              , parameter             :: normalizationTrenti         =+0.135d0
     double precision                              , parameter             :: particleNumberReference     =+1.000d3
     double precision                                                      :: normalization
+    !![
+    <constructorAssign variables="massParticle"/>
+    !!]
 
     ! Compute the power-law normalization, sigma_12, that reproduces the Trenti et al. (2010) fractional error formula when
     ! combined with an exponent of -1/3 and zero high-mass error.

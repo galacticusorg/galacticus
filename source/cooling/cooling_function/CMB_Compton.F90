@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a cooling function class which implements cooling due to Compton scattering off of :term:`CMB` photons.
   !!}
@@ -33,7 +35,11 @@
       \Lambda = {4 \sigma_\mathrm{T} \mathrm{a} \mathrm{k}_\mathrm{B} n_\mathrm{e } \over m_\mathrm{e} \clight} T_\mathrm{CMB}^4
       \left( T - T_\mathrm{CMB} \right),
 
-   where :math:`\sigma_\mathrm{T}` is the Thompson cross-section, :math:`a` is the radiation constant, :math:`\mathrm{k}_\mathrm{B}` is Boltzmann's constant, :math:`n_\mathrm{e}` is the number density of electrons, :math:`m_\mathrm{e}` is the electron mass, :math:`\clight` is the speed of light, :math:`T_\mathrm{CMB}` is the :term:`CMB` temperature at the current cosmic epoch and :math:`T` is the temperature of the gas. The electron density is computed from the selected chemical state method (see :galacticus-class:`chemicalState`).
+   where :math:`\sigma_\mathrm{T}` is the Thomson cross-section, :math:`a` is the radiation constant,
+   :math:`\mathrm{k}_\mathrm{B}` is Boltzmann's constant, :math:`n_\mathrm{e}` is the number density of electrons,
+   :math:`m_\mathrm{e}` is the electron mass, :math:`\clight` is the speed of light, :math:`T_\mathrm{CMB}` is the :term:`CMB`
+   temperature at the current cosmic epoch and :math:`T` is the temperature of the gas. The electron density is computed from the
+   selected chemical state method (see :galacticus-class:`chemicalState`).
    </description>
   </coolingFunction>
   !!]
@@ -134,7 +140,7 @@ contains
          &                                                                                             /speedLight                        &
          &                                                                                             /ergs
     double precision                                           :: temperatureCosmicMicrowaveBackground
-    !$GLC attributes unused :: self, node, chemicalDensities
+    !$GLC attributes unused :: node, chemicalDensities
 
     ! Find the cosmic microwave background radiation field.
     temperatureCosmicMicrowaveBackground=cmbComptonTemperature(radiation)
@@ -189,7 +195,7 @@ contains
     type            (abundances               ), intent(in   ) :: gasAbundances
     type            (chemicalAbundances       ), intent(in   ) :: chemicalDensities
     class           (radiationFieldClass      ), intent(inout) :: radiation
-    !$GLC attributes unused :: self, node, chemicalDensities
+    !$GLC attributes unused :: node, chemicalDensities
 
     ! Slope depends only on the behavior of electron density with density.
     cmbComptonCoolingFunctionDensityLogSlope=+self%chemicalState_%electronDensityDensityLogSlope(                       &
@@ -216,7 +222,7 @@ contains
     type            (chemicalAbundances       ), intent(in   ) :: chemicalDensities
     class           (radiationFieldClass      ), intent(inout) :: radiation
     double precision                                           :: temperatureCosmicMicrowaveBackground
-    !$GLC attributes unused :: self, node, chemicalDensities
+    !$GLC attributes unused :: node, chemicalDensities
 
     ! Find the cosmic microwave background radiation field.
     temperatureCosmicMicrowaveBackground=cmbComptonTemperature(radiation)
@@ -238,7 +244,10 @@ contains
 
   double precision function cmbComptonTemperature(radiation)
     !!{RST
-    Return the temperature of the cosmic microwave background.
+    Return the temperature of the cosmic microwave background. If ``radiation`` is a :galacticus-class:`radiationFieldSummation`
+    containing no :galacticus-class:`radiationFieldCosmicMicrowaveBackground` a temperature of zero is returned (so there is no
+    Compton cooling), while any other type of radiation field (other than
+    :galacticus-class:`radiationFieldCosmicMicrowaveBackground`) is an error.
     !!}
     use :: Error           , only : Error_Report
     use :: Radiation_Fields, only : radiationFieldClass, radiationFieldCosmicMicrowaveBackground, radiationFieldList, radiationFieldSummation

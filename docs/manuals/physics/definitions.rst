@@ -42,7 +42,7 @@ This returns a :galacticus-class:`massDistributionComposite`---the superposition
 Component and Mass Types
 ^^^^^^^^^^^^^^^^^^^^^^^^
 
-The allowed ``componentType`` values are ``all``, ``disk``, ``spheroid``, ``nuclearStarCluster``, ``hotHalo``, ``coldHalo``, ``darkHalo``, ``blackHole``, and ``darkMatterOnly``; the allowed ``massType`` values are ``all``, ``dark``, ``baryonic``, ``galactic``, ``gaseous``, ``stellar``, and ``blackHole``. (These are the same enumerations used by the :ref:`radius specifiers <manual-sec-radiusSpecifiers>`.)
+The allowed ``componentType`` values are ``all``, ``disk``, ``spheroid``, ``nuclearStarCluster``, ``CGMHot`` (the hot phase of the CGM), ``CGMCold`` (its cold mode), ``darkHalo``, ``blackHole``, and ``darkMatterOnly``; the allowed ``massType`` values are ``all``, ``dark``, ``baryonic``, ``galactic``, ``gaseous``, ``stellar``, and ``blackHole``. (These are the same enumerations used by the :ref:`radius specifiers <manual-sec-radiusSpecifiers>`.)
 
 Selection is hierarchical---``massTypeBaryonic`` matches both gaseous and stellar mass, while ``massTypeGalactic`` matches gaseous, stellar, and black hole mass, but only in the disk, spheroid, and black hole components (i.e. it excludes the circumgalactic medium). Thus, for example,
 
@@ -69,7 +69,7 @@ The distribution returned for the dark matter halo depends on which component ty
 
      f_\mathrm{DM} = {\Omega_\mathrm{M}-\Omega_\mathrm{b} \over \Omega_\mathrm{M}},
 
-  leaving only the dark matter part of the profile. Baryonic contributions to the mass/density/etc. are then supplied by the mass distributions of the components which represent those baryons (disk, spheroid, hot halo, etc.), so that the composite ``componentTypeAll`` distribution accounts for all of the mass in the node without double counting it. Other implementations of :galacticus-class:`darkMatterProfile`---such as the default, :galacticus-class:`darkMatterProfileAdiabaticGnedin2004`---apply the same rescaling, but additionally modify the *shape* of the profile in response to the baryons (here, via adiabatic contraction).
+  leaving only the dark matter part of the profile. Baryonic contributions to the mass/density/etc. are then supplied by the mass distributions of the components which represent those baryons (disk, spheroid, CGM, etc.), so that the composite ``componentTypeAll`` distribution accounts for all of the mass in the node without double counting it. Other implementations of :galacticus-class:`darkMatterProfile`---such as the default, :galacticus-class:`darkMatterProfileAdiabaticGnedin2004`---apply the same rescaling, but additionally modify the *shape* of the profile in response to the baryons (here, via adiabatic contraction).
 
 * ``componentTypeDarkMatterOnly`` returns the unmodified :galacticus-class:`darkMatterProfileDMO` distribution---that is, the profile normalized to the full ``basic`` component mass, with no :math:`f_\mathrm{DM}` rescaling and no baryonic back-reaction. This is the appropriate choice when comparing with dark matter-only N-body simulations, or when a quantity is calibrated against such simulations. Note that this component type is *not* included in ``componentTypeAll``: no other component responds to it, so a ``componentTypeDarkMatterOnly`` request yields a distribution containing only the dark matter-only halo profile.
 
@@ -147,12 +147,12 @@ The elements of this colon-separated specifier determine the radius at which a p
    the numerical value of the radius at which to compute the property (with units specified by the ``radiusType`` element);
 
 ``radiusType``
-   specifies the units of the ``radius`` element---valid options are ``diskRadius``, ``hotHaloOuterRadius``, ``diskHalfMassRadius``, ``spheroidRadius``, ``spheroidHalfMassRadius``, ``darkMatterScaleRadius``, ``virialRadius``, ``solitonRadiusCore``, ``solitonRadiusSoliton``, just ``radius`` (which implies radii are given in units of Mpc), ``galacticMassFraction{<fraction>}``, ``stellarMassFraction{<fraction>}``, or  ``galacticLightFraction{<fraction>}{<luminosity>}``, where the final three form specify a radius containing a fixed ``<fraction>`` of the galactic or stellar mass, or light respectively (for the case of galactic light, ``<luminosity>`` specifies the band, e.g. ``SDSS_r:rest:z0.0000``);
+   specifies the units of the ``radius`` element---valid options are ``diskRadius``, ``CGMOuterRadius``, ``diskHalfMassRadius``, ``spheroidRadius``, ``spheroidHalfMassRadius``, ``darkMatterScaleRadius``, ``virialRadius``, ``solitonRadiusCore``, ``solitonRadiusSoliton``, just ``radius`` (which implies radii are given in units of Mpc), ``galacticMassFraction{<fraction>}``, ``stellarMassFraction{<fraction>}``, or  ``galacticLightFraction{<fraction>}{<luminosity>}``, where the final three form specify a radius containing a fixed ``<fraction>`` of the galactic or stellar mass, or light respectively (for the case of galactic light, ``<luminosity>`` specifies the band, e.g. ``SDSS_r:rest:z0.0000``);
 
    The ``solitonRadiusCore`` and ``solitonRadiusSoliton`` options express radii in units of the core and transition radii of the :term:`FDM` soliton respectively. These are meaningful only in models which grow solitons---see :galacticus-class:`darkMatterProfileDMOSolitonNFW`. Where they are not (because the model contains no soliton-forming dark matter profile, or because no soliton formed in the halo in question), the radius is *undefined*: no property is computed there, and a large negative sentinel value is written to the output instead. Filter such entries out before analysis;
 
 ``componentType``
-   specifies which components of the node should be counted---allowed values are ``all``, ``disk``, ``spheroid``, ``hotHalo``, ``darkHalo``, and ``blackHole``;
+   specifies which components of the node should be counted---allowed values are ``all``, ``disk``, ``spheroid``, ``CGMHot``, ``darkHalo``, and ``blackHole``;
 
 ``massType``
    specifies which types of mass should be counted---allowed values are ``all``, ``dark``, ``baryonic``, ``galactic``, ``gaseous``, ``stellar``, and ``blackHole``.

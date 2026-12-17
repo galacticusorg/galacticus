@@ -505,10 +505,10 @@ contains
     !$omp end parallel
     ! Finalize outputs.
     call self%mergerTreeOutputter_%finalize()
-    ! The outputter records, as attributes of each output group, the time of the first node which it output to that group. Nodes
-    ! are output in an order which depends on the scheduling of threads, and, for a lightcone, each has its own time. Replace these
-    ! attributes with those of the output from which the nodes were read. This assumes that the outputter writes to a group of the
-    ! same name as that from which the nodes were read.
+    ! The outputter records, as attributes of each output group other than a lightcone or trajectory group, the time of the first
+    ! node which it output to that group. Nodes are output in an order which depends on the scheduling of threads. Replace these
+    ! attributes with those of the output from which the nodes were read, where that output has them. This assumes that the
+    ! outputter writes to a group of the same name as that from which the nodes were read.
     namesAttributeTime=[character(len=32) :: 'outputTime','outputExpansionFactor','outputComovingDistance']
     !$ call hdf5Access%set()
     allocate(outputsGroupTo,outputGroupTo)

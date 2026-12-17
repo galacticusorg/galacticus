@@ -34,7 +34,10 @@ module Cooling_Infall_Torques
    <name>coolingInfallTorque</name>
    <descriptiveName>Cooling Infall Torque</descriptiveName>
    <description>
-   Class providing models of the fraction of angular momentum lost by gas as it falls from the hot halo onto the galaxy. Torques from the dark matter halo, the existing galaxy, and gas dynamical effects can cause infalling gas to lose angular momentum before it joins the disk, thereby producing a more compact disc than would result from purely angular-momentum-conserving infall. The returned fraction of angular momentum loss directly modulates the specific angular momentum assigned to the cooling gas.
+   Class providing models of the fraction of angular momentum lost by gas as it falls from the CGM onto the galaxy. Torques from
+   the dark matter halo, the existing galaxy, and gas dynamical effects can cause infalling gas to lose angular momentum before it
+   joins the disk, thereby producing a more compact disc than would result from purely angular-momentum-conserving infall. The
+   returned fraction of angular momentum loss directly modulates the specific angular momentum assigned to the cooling gas.
    </description>
    <default>fixed</default>
    <method name="fractionAngularMomentumLoss" >

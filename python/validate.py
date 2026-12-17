@@ -141,7 +141,8 @@ def extract(fileName, name, suffix, parameterFileName):
                 "data"      : {}
             }
             for attributeName in attributes:
-                if re.search(r"^[xy]AxisIsLog$",attributeName) or attributeName == "logLikelihood":
+                if re.search(r"^[xy]AxisIsLog$",attributeName) or attributeName == "logLikelihood" or not isinstance(attributes[attributeName],str):
+                    # Non-string attributes (e.g. numbers) are stored as strings, with no LaTeX conversion.
                     result['attributes'][attributeName] = str(attributes[attributeName])
                 else:
                     # LaTeX conversions.

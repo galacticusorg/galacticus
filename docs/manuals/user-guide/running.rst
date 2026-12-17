@@ -115,6 +115,14 @@ In this output group we find some datasets which give information on the merger 
 .. code-block:: none
 
    $ h5ls galacticus.hdf5/Outputs/Output1/nodeData
+   CGMAbundancesMetals      Dataset {7/Inf}
+   CGMAngularMomentum       Dataset {7/Inf}
+   CGMMass                  Dataset {7/Inf}
+   CGMOuterRadius           Dataset {7/Inf}
+   CGMOutflowedAbundancesMetals Dataset {7/Inf}
+   CGMOutflowedAngularMomentum Dataset {7/Inf}
+   CGMOutflowedMass         Dataset {7/Inf}
+   CGMUnaccretedMass        Dataset {7/Inf}
    basicMass                Dataset {7/Inf}
    basicTimeLastIsolated    Dataset {7/Inf}
    blackHoleCount           Dataset {7/Inf}
@@ -128,14 +136,6 @@ In this output group we find some datasets which give information on the merger 
    diskMassStellar          Dataset {7/Inf}
    diskRadius               Dataset {7/Inf}
    diskVelocity             Dataset {7/Inf}
-   hotHaloAbundancesMetals  Dataset {7/Inf}
-   hotHaloAngularMomentum   Dataset {7/Inf}
-   hotHaloMass              Dataset {7/Inf}
-   hotHaloOuterRadius       Dataset {7/Inf}
-   hotHaloOutflowedAbundancesMetals Dataset {7/Inf}
-   hotHaloOutflowedAngularMomentum Dataset {7/Inf}
-   hotHaloOutflowedMass     Dataset {7/Inf}
-   hotHaloUnaccretedMass    Dataset {7/Inf}
    nodeIndex                Dataset {7/Inf}
    nodeIsIsolated           Dataset {7/Inf}
    parentIndex              Dataset {7/Inf}

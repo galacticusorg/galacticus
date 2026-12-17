@@ -45,7 +45,7 @@
   !!]
   type, extends(universeOperatorClass) :: universeOperatorIntergalacticMediumStateEvolve
      !!{RST
-     Implementation of a universeOperator which computes and outputs the power spectrum and related quantities.
+     Implementation of a universeOperator which computes and outputs the evolution of the state of the intergalactic medium.
      !!}
      private
      class           (outputTimesClass                            ), pointer                     :: outputTimes_                             => null()
@@ -519,15 +519,15 @@ contains
            call igmDataset%writeAttribute(unitType(1.0d0                             ),'units')
            call igmGroup  %writeDataset  (self%temperature         ,'temperature'     ,'Temperature of the IGM [K].'                   ,datasetReturned=igmDataset)
            call igmDataset%writeAttribute(unitType(1.0d0    ,"Kelvin"      ,"K"      ),'units')
-           call igmGroup  %writeDataset  (self%densityHydrogen(:,1),'densityHydrogen1','Density of H1 in the IGM [m⁻³].'               ,datasetReturned=igmDataset)
+           call igmGroup  %writeDataset  (self%densityHydrogen(:,1),'densityHydrogen1','Density of HI in the IGM [m⁻³].'               ,datasetReturned=igmDataset)
            call igmDataset%writeAttribute(unitType(1.0d0    ,"m⁻³"         ,"m^-3"   ),'units')
-           call igmGroup  %writeDataset  (self%densityHydrogen(:,2),'densityHydrogen2','Density of H2 in the IGM [m⁻³].'               ,datasetReturned=igmDataset)
+           call igmGroup  %writeDataset  (self%densityHydrogen(:,2),'densityHydrogen2','Density of HII in the IGM [m⁻³].'              ,datasetReturned=igmDataset)
            call igmDataset%writeAttribute(unitType(1.0d0    ,"m⁻³"         ,"m^-3"   ),'units')
-           call igmGroup  %writeDataset  (self%densityHelium  (:,1),'densityHelium1'  ,'Density of He1 in the IGM [m⁻³].'              ,datasetReturned=igmDataset)
+           call igmGroup  %writeDataset  (self%densityHelium  (:,1),'densityHelium1'  ,'Density of HeI in the IGM [m⁻³].'              ,datasetReturned=igmDataset)
            call igmDataset%writeAttribute(unitType(1.0d0    ,"m⁻³"         ,"m^-3"   ),'units')
-           call igmGroup  %writeDataset  (self%densityHelium  (:,2),'densityHelium2'  ,'Density of He2 in the IGM [m⁻³].'              ,datasetReturned=igmDataset)
+           call igmGroup  %writeDataset  (self%densityHelium  (:,2),'densityHelium2'  ,'Density of HeII in the IGM [m⁻³].'             ,datasetReturned=igmDataset)
            call igmDataset%writeAttribute(unitType(1.0d0    ,"m⁻³"         ,"m^-3"   ),'units')
-           call igmGroup  %writeDataset  (self%densityHelium  (:,3),'densityHelium3'  ,'Density of He3 in the IGM [m⁻³].'              ,datasetReturned=igmDataset)
+           call igmGroup  %writeDataset  (self%densityHelium  (:,3),'densityHelium3'  ,'Density of HeIII in the IGM [m⁻³].'            ,datasetReturned=igmDataset)
            call igmDataset%writeAttribute(unitType(1.0d0    ,"m⁻³"         ,"m^-3"   ),'units')
            call igmGroup  %writeDataset  (self%clumpingFactor      ,'clumpingFactor'  ,'Clumping factor in the IGM [].'                ,datasetReturned=igmDataset)
            call igmDataset%writeAttribute(unitType(1.0d0                             ),'units')

@@ -32,7 +32,6 @@ program Test_Correa2015_MAH
   use :: Dark_Matter_Halo_Mass_Accretion_Histories, only : darkMatterHaloMassAccretionHistoryCorrea2015
   use :: Display                                  , only : displayVerbositySet                         , verbosityLevelStandard
   use :: Events_Hooks                             , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities               , only : Functions_Global_Set
   use :: Galacticus_Nodes                         , only : nodeClassHierarchyInitialize                , nodeComponentBasic               , treeNode
   use :: Input_Parameters                         , only : inputParameters
   use :: Node_Components                          , only : Node_Components_Initialize                  , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
@@ -70,7 +69,10 @@ program Test_Correa2015_MAH
   ! Test Correa et al. 2015 algorithm.
   parameters=inputParameters()
   call eventsHooksInitialize()
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

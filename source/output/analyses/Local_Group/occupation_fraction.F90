@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements an output analysis class that computes the occupation fraction of halos by Local Group satellite galaxies.
   !!}
@@ -24,13 +26,22 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupOccupationFraction" docformat="rst">
    <description>
-   Computes the fraction of dark matter halos occupied by observed Local Group satellite galaxies as a function of stellar mass, with configurable stellar mass random/systematic error polynomial coefficients, binomial covariance matrix parameters, and position-type selection.
+   Computes the fraction of dark matter halos occupied by observed Local Group satellite galaxies as a function of halo mass, with
+   configurable halo mass random/systematic error polynomial coefficients, a stellar mass systematic error polynomial, binomial
+   covariance matrix parameters, and position-type selection.
+
+   The halo mass of each model galaxy is its basic mass (see :galacticus-class:`nodePropertyExtractorMassBasic`): for a
+   satellite this is its mass at the time of infall, defined by the virial density contrast of the model. The target relation of
+   :cite:t:`nadler_milky_2020` is defined instead in terms of :math:`M_\mathrm{peak}`, the peak virial mass (with the virial
+   density contrast of :cite:t:`bryan_statistical_1998`) of each halo over its history. These are usually similar (a satellite
+   halo typically attains its peak mass close to infall), but are not identical, and differ if the model uses a different virial
+   density contrast.
    </description>
   </outputAnalysis>
   !!]
   type, extends(outputAnalysisClass) :: outputAnalysisLocalGroupOccupationFraction
      !!{RST
-     An output analysis class for the Local Group stellar mass-halo mass relation.
+     An output analysis class for the Local Group halo occupation fraction.
      !!}
      private
      class           (outputAnalysisClass        ), pointer                     :: outputAnalysis_                                 => null()
@@ -38,8 +49,10 @@
      double precision                             , allocatable  , dimension(:) :: randomErrorPolynomialCoefficient                         , systematicErrorPolynomialCoefficient, &
           &                                                                        massStellarSystematicErrorPolynomialCoefficient
      integer                                                                    :: covarianceBinomialBinsPerDecade
+     integer         (c_size_t                   )                              :: indexBinMinimum
      double precision                                                           :: covarianceBinomialMassHaloMinimum                        , covarianceBinomialMassHaloMaximum   , &
-          &                                                                        randomErrorMinimum                                       , randomErrorMaximum
+          &                                                                        randomErrorMinimum                                       , randomErrorMaximum                  , &
+          &                                                                        massHaloMinimum
      type            (enumerationPositionTypeType)                              :: positionType
    contains
      final     ::                  localGroupOccupationFractionDestructor
@@ -75,7 +88,8 @@ contains
          &                                                                                       massStellarSystematicErrorPolynomialCoefficient
     integer                                                                                   :: covarianceBinomialBinsPerDecade
     double precision                                                                          :: covarianceBinomialMassHaloMinimum              , covarianceBinomialMassHaloMaximum   , &
-         &                                                                                       randomErrorMinimum                             , randomErrorMaximum
+         &                                                                                       randomErrorMinimum                             , randomErrorMaximum                  , &
+         &                                                                                       massHaloMinimum
     type            (varying_string                            )                              :: positionType
 
     ! Check and read parameters.
@@ -98,7 +112,7 @@ contains
       <variable>randomErrorMaximum</variable>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      The minimum random error for halo masses.
+      The maximum random error for halo masses.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -116,7 +130,8 @@ contains
       <variable>massStellarSystematicErrorPolynomialCoefficient</variable>
       <defaultValue>[0.0d0]</defaultValue>
       <description>
-      The coefficients of the stellar mass systematic error polynomial.
+      The coefficients of the stellar mass systematic error polynomial, a polynomial in
+      :math:`\log_{10}(M_\star/\mathrm{M}_\odot)` about a zero point of :math:`6`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -125,7 +140,8 @@ contains
       <variable>systematicErrorPolynomialCoefficient</variable>
       <defaultValue>[0.0d0]</defaultValue>
       <description>
-      The coefficients of the systematic error polynomial for stellar masses.
+      The coefficients of the systematic error polynomial for halo masses, a polynomial in
+      :math:`\log_{10}(M_\mathrm{halo}/\mathrm{M}_\odot)` about a zero point of :math:`10`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -134,7 +150,8 @@ contains
       <variable>covarianceBinomialBinsPerDecade</variable>
       <defaultValue>10</defaultValue>
       <description>
-      The number of bins per decade of halo mass to use when constructing Local Group stellar mass-halo mass relation covariance matrices for main branch galaxies.
+      The number of bins per decade of halo mass to use when constructing Local Group occupation fraction covariance matrices for
+      main branch galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -143,7 +160,8 @@ contains
       <variable>covarianceBinomialMassHaloMinimum</variable>
       <defaultValue>1.0d8</defaultValue>
       <description>
-      The minimum halo mass to consider when constructing Local Group stellar mass-halo mass relation covariance matrices for main branch galaxies.
+      The minimum halo mass to consider when constructing Local Group occupation fraction covariance matrices for main branch
+      galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -152,7 +170,8 @@ contains
       <variable>covarianceBinomialMassHaloMaximum</variable>
       <defaultValue>1.0d16</defaultValue>
       <description>
-      The maximum halo mass to consider when constructing Local Group stellar mass-halo mass relation covariance matrices for main branch galaxies.
+      The maximum halo mass to consider when constructing Local Group occupation fraction covariance matrices for main branch
+      galaxies.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -163,9 +182,22 @@ contains
       The type of position to use in survey geometry filters.
       </description>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>massHaloMinimum</name>
+      <source>parameters</source>
+      <variable>massHaloMinimum</variable>
+      <defaultValue>0.0d0</defaultValue>
+      <description>
+      The minimum halo mass (in :math:`\mathrm{M}_\odot`) to include in the likelihood. Halo mass bins which lie wholly below this mass are
+      ignored when finding the halo mass at which the occupation fraction is 50%. If the occupation fraction is at least 50% in all
+      remaining bins, that mass is below the lowest of them, consistent with the upper limit of :cite:t:`nadler_milky_2020`, and the
+      log-likelihood is zero. This is typically set to the mass resolution of the merger trees, as bins below that resolution contain
+      no resolved halos.
+      </description>
+    </inputParameter>
     <objectBuilder class="outputTimes" name="outputTimes_" source="parameters"/>
     !!]
-    self=outputAnalysisLocalGroupOccupationFraction(outputTimes_,enumerationPositionTypeEncode(positionType,includesPrefix=.false.),randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,massStellarSystematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum)
+    self=outputAnalysisLocalGroupOccupationFraction(outputTimes_,enumerationPositionTypeEncode(positionType,includesPrefix=.false.),randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,massStellarSystematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,massHaloMinimum)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="outputTimes_"/>
@@ -173,7 +205,7 @@ contains
     return
   end function localGroupOccupationFractionConstructorParameters
 
-  function localGroupOccupationFractionConstructorInternal(outputTimes_,positionType,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,massStellarSystematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum) result (self)
+  function localGroupOccupationFractionConstructorInternal(outputTimes_,positionType,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,massStellarSystematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,massHaloMinimum) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisLocalGroupOccupationFraction` output analysis class for internal use.
     !!}
@@ -193,6 +225,7 @@ contains
     use :: Output_Analysis_Target_Data             , only : outputAnalysisTargetDataStandard
     use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10             , outputAnalysisPropertyOperatorLog10         , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
           &                                                 outputAnalysisPropertyOperatorBoolean               , outputAnalysisPropertyOperatorFilterHighPass, propertyOperatorList
+    use :: Output_Analysis_Utilities               , only : Output_Analysis_Bin_Minimum_Likelihood
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
     use :: ISO_Varying_String, only : operator(//)
@@ -200,7 +233,8 @@ contains
     type            (outputAnalysisLocalGroupOccupationFraction         )                                :: self
     integer                                                              , intent(in   )                 :: covarianceBinomialBinsPerDecade
     double precision                                                     , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                                 , &
-         &                                                                                                  randomErrorMinimum                                         , randomErrorMaximum
+         &                                                                                                  randomErrorMinimum                                         , randomErrorMaximum                                                , &
+         &                                                                                                  massHaloMinimum
     double precision                                                     , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient                              , &
          &                                                                                                  massStellarSystematicErrorPolynomialCoefficient
     type            (enumerationPositionTypeType                        ), intent(in   )                 :: positionType
@@ -226,7 +260,7 @@ contains
          &                                                                                                  massHaloData                                                , fractionOccupationData
     double precision                                                     , allocatable  , dimension(:,:) :: outputWeight                                                , functionCovarianceTarget
     double precision                                                     , parameter                     :: bufferWidthLogarithmic                          =+3.0d+0    , errorZeroPoint                                       =10.00d00   , &
-         &                                                                                                  massStellarErrorPolynomialZeroPoint             =-4.0d+0
+         &                                                                                                  massStellarErrorPolynomialZeroPoint             =+6.0d+0
     integer         (c_size_t                                           ), parameter                     :: bufferCountMinimum                              = 5_c_size_t
     double precision                                                     , parameter                     :: radiusOuter                                     =+3.0d-1
     logical                                                              , parameter                     :: likelihoodNormalize                             =.false.
@@ -235,7 +269,7 @@ contains
     type            (hdf5File                                           )                                :: fileData
     type            (outputAnalysisTargetDataStandard)                              :: outputAnalysisTargetData_
     !![
-    <constructorAssign variables="*outputTimes_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, massStellarSystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType"/>
+    <constructorAssign variables="*outputTimes_, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, massStellarSystematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, randomErrorMinimum, randomErrorMaximum, positionType, massHaloMinimum"/>
     !!]
     
     ! Construct the target distribution.
@@ -251,32 +285,34 @@ contains
     functionCovarianceTarget=0.0d0
     masses             =log10(massHaloData          )
     functionValueTarget=      fractionOccupationData
+    ! Find the first bin to include in the likelihood calculation.
+    self%indexBinMinimum=Output_Analysis_Bin_Minimum_Likelihood(masses,massHaloMinimum)
     ! Create a stellar mass property extractor.
     allocate(nodePropertyExtractor_                                )
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                                 constructor="nodePropertyExtractorMassBasic                (                                                                                    )"/>
+    <referenceConstruct object="nodePropertyExtractor_"                                    constructor="nodePropertyExtractorMassBasic                   (                                                                                    )"/>
     !!]
     ! Create a stellar mass weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorMassStellar               (                                                                                   )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                    constructor="nodePropertyExtractorMassStellar                  (                                                                                   )"/>
     !!]
-    ! Build a size weight property operator.
+    ! Build a stellar mass systematic error weight property operator.
     allocate(outputAnalysisWeightPropertyOperatorSystematicPolynomial_)
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyOperatorSystematicPolynomial_" constructor="outputAnalysisPropertyOperatorSystematicPolynomial(massStellarErrorPolynomialZeroPoint,massStellarSystematicErrorPolynomialCoefficient)"/>
     !!]
     allocate(outputAnalysisWeightPropertyOperatorLog10_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorLog10_"             constructor="outputAnalysisPropertyOperatorLog10              (                                                                                 )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorLog10_"                constructor="outputAnalysisPropertyOperatorLog10               (                                                                                   )"/>
     !!]
     allocate(outputAnalysisWeightPropertyOperatorFilterHighPass_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorFilterHighPass_"    constructor="outputAnalysisPropertyOperatorFilterHighPass    (log10(massStellarThreshold)                                                       )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorFilterHighPass_"       constructor="outputAnalysisPropertyOperatorFilterHighPass      (log10(massStellarThreshold)                                                        )"/>
     !!]
     allocate(outputAnalysisWeightPropertyOperatorBoolean_            )
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyOperatorBoolean_"           constructor="outputAnalysisPropertyOperatorBoolean           (.false.                                                                           )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyOperatorBoolean_"              constructor="outputAnalysisPropertyOperatorBoolean             (.false.                                                                            )"/>
     !!]
     allocate(weightPropertyOperators_                              )
     allocate(weightPropertyOperators_%next                         )
@@ -555,8 +591,12 @@ contains
        ! Get the results.
        call outputAnalysis_%results(massHalo,fractionOccupation)
        massHaloLogarithmic=log10(massHalo)
-       ! Find the 50% occupation mass.
-       do i=size(massHalo),1,-1
+       ! If the occupation fraction is at least 50% in all bins included in the likelihood, the 50% occupation mass lies below
+       ! the lowest of them. This is consistent with the constraint (which gives no lower limit; see below), so the likelihood is
+       ! unity. Otherwise, the search below finds the 50% occupation mass.
+       if (all(fractionOccupation(self%indexBinMinimum:) >= 0.5d0)) localGroupOccupationFractionLogLikelihood=0.0d0
+       ! Find the 50% occupation mass, ignoring bins which lie wholly below the minimum halo mass.
+       do i=size(massHalo),int(self%indexBinMinimum),-1
           if (fractionOccupation(i) < 0.5d0) then
              if (i == size(massHalo)) then
                 ! 50% occupation reached at the highest halo mass - return improbable.

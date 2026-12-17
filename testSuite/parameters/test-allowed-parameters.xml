@@ -3,7 +3,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
 
   <!-- Verbosity -->
@@ -11,7 +11,7 @@
 
   <!-- Component selection -->
   <componentBasic value="standard"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk value="null"/>
@@ -146,8 +146,8 @@
     <velocitySuppressionReionization value="35.0"/>
   </accretionHalo>
 
-  <!-- Hot halo gas model options -->
-  <hotHaloMassDistribution value="null"/>
+  <!-- CGM gas model options -->
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Orbit model options -->
   <satelliteDynamicalFriction value="chandrasekhar1943"/>

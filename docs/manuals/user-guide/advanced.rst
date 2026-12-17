@@ -175,7 +175,9 @@ prints a summary of the model, and
 
    ./scripts/parameters/parametersGraph.py parameters/quickTest.xml --html map.html
 
-writes an interactive map of it to ``map.html``, to be opened in a web browser. The map groups the objects by physics subsystem.
+writes an interactive map of it to ``map.html``, to be opened in a web browser. Maps of the reference models in
+``parameters/reference``, made from the latest source on ``master``, are published at
+https://galacticusorg.github.io/galacticus/models/. The map groups the objects by physics subsystem.
 Selecting an object shows its parameters (those set in the file, and those at their defaults), the objects which it uses, those
 which use it, and links to its documentation and source. An object defined inside another is seen only by that object and those
 within it, while a class default is built at the top level, and so is shared by every object which uses that class. Objects
@@ -573,10 +575,11 @@ The ``Outputs`` group contains one or more sub-groups corresponding to the outpu
    The type of the output---common types are ``snapshot`` (for outputs containing halos/galaxies at a single snapshot in time) and ``lightcone`` (for outputs containing halos/galaxies on an observer's past lightcone);
 
 ``outputTime`` *(attribute)*
-   The cosmic time (in Gyr) at this output;
+   The cosmic time (in Gyr) at this output. Absent for ``lightcone`` and ``trajectory`` outputs, whose nodes are each output at
+   their own time (available from the ``time`` and ``redshift`` node property extractors);
 
 ``outputExpansionFactor`` *(attribute)*
-   The expansion factor at this output;
+   The expansion factor at this output. Absent for ``lightcone`` and ``trajectory`` outputs;
 
 ``nodeData``
    A group of node properties as described below.

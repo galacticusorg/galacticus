@@ -31,7 +31,7 @@ module Galactic_Structure_Radii_Definitions
   use :: Dark_Matter_Halo_Scales   , only : darkMatterHaloScaleClass
   use :: Galactic_Structure_Options, only : enumerationComponentTypeType  , enumerationMassTypeType, enumerationWeightByType, &
        &                                    massTypeStellar
-  use :: Galacticus_Nodes          , only : nodeComponentDarkMatterProfile, nodeComponentDisk      , nodeComponentHotHalo   , &
+  use :: Galacticus_Nodes          , only : nodeComponentDarkMatterProfile, nodeComponentDisk      , nodeComponentCGM       , &
        &                                    nodeComponentNSC              , nodeComponentSatellite , nodeComponentSpheroid  , &
        &                                    treeNode
   private
@@ -61,7 +61,7 @@ module Galactic_Structure_Radii_Definitions
    <visibility>public</visibility>
    <entry label="radius"                           description="Radii are specified absolutely, in units of Mpc"                                            />
    <entry label="virialRadius"                     description="Radii are specified in units of the virial radius"                                          />
-   <entry label="hotHaloOuterRadius"               description="Radii are specified in units of the outer radius of the hot halo"                           />
+   <entry label="CGMOuterRadius"                   description="Radii are specified in units of the outer radius of the CGM"                                />
    <entry label="darkMatterScaleRadius"            description="Radii are specified in units of the dark matter profile scale radius"                       />
    <entry label="diskRadius"                       description="Radii are specified in units of the disk scale radius"                                      />
    <entry label="nuclearStarClusterRadius"         description="Radii are specified in units of the \gls{nsc} scale radius"                                 />
@@ -117,7 +117,7 @@ module Galactic_Structure_Radii_Definitions
      type   (radiusSpecifier), allocatable, dimension(:) :: specifiers
      integer                                             :: count                     =0
      integer                                             :: radiusCoreID              =-1     , radiusSolitonID     =-1
-     logical                                             :: hotHaloRequired           =.false., diskRequired        =.false., &
+     logical                                             :: CGMRequired               =.false., diskRequired        =.false., &
           &                                                 spheroidRequired          =.false., satelliteRequired   =.false., &
           &                                                 nuclearStarClusterRequired=.false., radiusVirialRequired=.false., &
           &                                                 radiusScaleRequired       =.false., solitonRequired     =.false.
@@ -139,7 +139,7 @@ module Galactic_Structure_Radii_Definitions
      !!}
      type            (radiusDefinitions             ), pointer :: definitions_       => null()
      type            (treeNode                      ), pointer :: node_              => null()
-     class           (nodeComponentHotHalo          ), pointer :: hotHalo            => null()
+     class           (nodeComponentCGM              ), pointer :: CGM                => null()
      class           (nodeComponentDisk             ), pointer :: disk               => null()
      class           (nodeComponentSpheroid         ), pointer :: spheroid           => null()
      class           (nodeComponentNSC              ), pointer :: nuclearStarCluster => null()
@@ -226,11 +226,11 @@ contains
        case ('virialRadius'                    )
           specifiers(i)%type=radiusTypeVirialRadius
           self%radiusVirialRequired      =.true.
-       case ('hotHaloOuterRadius'              )
-          specifiers(i)%type=radiusTypeHotHaloOuterRadius
-          self%hotHaloRequired           =.true.
+       case ('CGMOuterRadius'                  )
+          specifiers(i)%type=radiusTypeCGMOuterRadius
+          self%CGMRequired           =.true.
           !![
-          <componentPropertyAssert class="hotHalo"           properties="outerRadius"    require="gettable"/>
+          <componentPropertyAssert class="CGM"               properties="outerRadius"    require="gettable"/>
           !!]
        case ('darkMatterScaleRadius'           )
           specifiers(i)%type=radiusTypeDarkMatterScaleRadius
@@ -430,7 +430,7 @@ contains
          &  .or.                                                                                                              &
          &                radiusVirialRequired_                                                                               &
          & )                                          self%radiusVirial       =  darkMatterHaloScale_%radiusVirial     (node)
-    if     ( definitions_%hotHaloRequired           ) self%hotHalo            => node                %hotHalo          (    )
+    if     ( definitions_%CGMRequired               ) self%CGM                => node                %CGM              (    )
     if     ( definitions_%diskRequired              ) self%disk               => node                %disk             (    )
     if     ( definitions_%spheroidRequired          ) self%spheroid           => node                %spheroid         (    ) 
     if     ( definitions_%nuclearStarClusterRequired) self%nuclearStarCluster => node                %NSC              (    )
@@ -497,8 +497,8 @@ contains
        radiusScale_=self%radiusVirial
     case   (radiusTypeDarkMatterScaleRadius           %ID)
        radiusScale_=self%darkMatterProfile %         scale()
-    case   (radiusTypeHotHaloOuterRadius              %ID)
-       radiusScale_=self%hotHalo           %   outerRadius()
+    case   (radiusTypeCGMOuterRadius                  %ID)
+       radiusScale_=self%CGM           %   outerRadius()
     case   (radiusTypeDiskRadius                      %ID)
        radiusScale_=self%disk              %        radius()
     case   (radiusTypeSpheroidRadius                  %ID)
