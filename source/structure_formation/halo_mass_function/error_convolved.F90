@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a dark matter halo mass function class which modifies another mass function by convolving with a mass-dependent error.
 !!}
@@ -95,7 +97,8 @@ contains
       <source>parameters</source>
       <defaultValue>1.0d-6</defaultValue>
       <description>
-      Maximum allowed fractional error in halo mass.
+      The relative tolerance used in the integrals which convolve the intrinsic halo mass function with the error distribution, and
+      which normalize that convolution.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
