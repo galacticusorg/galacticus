@@ -119,7 +119,7 @@ def establishGridSSP(grid,args):
     agesRefined               = ages[::args.ageSubsample]
     countRefinedAges          =                              len(agesRefined     )
     countRefinedMetallicities = args.metallicitySupersample*(len(logMetallicities)-1)+1
-    logMetallicitiesRefined   = np.zeros([countRefinedMetallicities                                  ])
+    logMetallicitiesRefined   = np.zeros([                 countRefinedMetallicities                                  ])
     spectraRefined            = np.zeros([spectra.shape[0],countRefinedMetallicities,countRefinedAges,spectra.shape[3]])
     for i in range(len(logMetallicities)-1):
         deltaLogMetallicity = logMetallicities[i+1]-logMetallicities[i]
@@ -134,10 +134,10 @@ def establishGridSSP(grid,args):
                                                                                                +np.log(spectra     [:,(i  ),::args.ageSubsample,:][nonZero])*(1.0-(j/args.metallicitySupersample))
                                                                                                +np.log(spectra     [:,(i+1),::args.ageSubsample,:][nonZero])*(0.0+(j/args.metallicitySupersample))
                                                                                	    )
-            logMetallicitiesRefined[(i*args.metallicitySupersample+j)    ]          =        +logMetallicities   [(i  )                      ]                                                 \
-                                                                                             +deltaLogMetallicity                                       *     (j/args.metallicitySupersample)
-    logMetallicitiesRefined[-1    ] = logMetallicities[-1                      ]
-    spectraRefined         [:,-1,:,:] = spectra       [:,-1,::args.ageSubsample,:]
+            logMetallicitiesRefined[(i*args.metallicitySupersample+j)      ]          =        +logMetallicities   [(i  )                      ]                                                   \
+                                                                                               +deltaLogMetallicity                                         *     (j/args.metallicitySupersample)
+    logMetallicitiesRefined[  -1    ] = logMetallicities[  -1                      ]
+    spectraRefined         [:,-1,:,:] = spectra         [:,-1,::args.ageSubsample,:]
     grid['ages'            ] = agesRefined
     grid['logMetallicities'] = logMetallicitiesRefined
     grid['spectra'         ] = spectraRefined
@@ -849,16 +849,16 @@ def generateJobSSP(grid,args):
         depletionFileName = writeDepletionFile(grid,args,abundances,iMetallicity,iAlphaToIron)
     # Generate a Cloudy parameter file.
     cloudyScript      = "title emission line job number "+str(jobNumber)+"\n"
-    cloudyScript     += "# ["+str(iAge               )+"] age     = "+str(grid['ages'                   ][iAge               ])+"\n"
-    cloudyScript     += "# ["+str(iMetallicity       )+"] log Z   = "+str(grid['logMetallicities'       ][iMetallicity       ])+"\n"
+    cloudyScript     += "# ["+str(iAge                )+"] age            = "+str(grid['ages'                ][iAge                ])+"\n"
+    cloudyScript     += "# ["+str(iMetallicity        )+"] log Z          = "+str(grid['logMetallicities'    ][iMetallicity        ])+"\n"
     if iMetallicitySpectrum != iMetallicity:
-        cloudyScript += "# ["+str(iMetallicitySpectrum)+"] log Z_spectrum = "+str(grid['logMetallicities'       ][iMetallicitySpectrum])+"\n"
-    cloudyScript     += "# ["+str(iNormalization     )+"] log Q_H = "+str(      logHydrogenLuminosity                         )+"\n"
+        cloudyScript += "# ["+str(iMetallicitySpectrum)+"] log Z_spectrum = "+str(grid['logMetallicities'    ][iMetallicitySpectrum])+"\n"
+    cloudyScript     += "# ["+str(iNormalization      )+"] log Q_H        = "+str(      logHydrogenLuminosity                       )+"\n"
     if args.normalization == "massStellar":
-        cloudyScript += "# ["+str(iNormalization     )+"] log M_* = "+str(grid['logStellarMasses'       ][iNormalization     ])+"\n"
-    cloudyScript     += "# ["+str(iLogHydrogenDensity)+"] log n_H = "+str(grid['logHydrogenDensities'   ][iLogHydrogenDensity])+"\n"
+        cloudyScript += "# ["+str(iNormalization      )+"] log M_*        = "+str(grid['logStellarMasses'    ][iNormalization      ])+"\n"
+    cloudyScript     += "# ["+str(iLogHydrogenDensity )+"] log n_H        = "+str(grid['logHydrogenDensities'][iLogHydrogenDensity ])+"\n"
     if grid['hasAlphaToIronAxis']:
-        cloudyScript += "# ["+str(iAlphaToIron       )+"] [alpha/Fe] = "+str(grid['alphaToIron'         ][iAlphaToIron       ])+"\n"
+        cloudyScript += "# ["+str(iAlphaToIron        )+"] [alpha/Fe]     = "+str(grid['alphaToIron'         ][iAlphaToIron        ])+"\n"
     ## Set the input spectrum for Cloudy.
     if not 'cloudySpectrum' in grid:
         grid['cloudySpectrum'] = {}
@@ -1004,13 +1004,13 @@ def generateJobAGN(grid,args):
     if not args.noGrains:
         depletionFileName = writeDepletionFile(grid,args,abundances,iMetallicity,iAlphaToIron)
     # Generate a Cloudy parameter file.
-    cloudyScript  = "title emission line job number "+str(jobNumber)+"\n"
-    cloudyScript += "# ["+str(iSpectralIndex      )+"] alpha   = "+str(grid['spectralIndices'        ][iSpectralIndex      ])+"\n"
-    cloudyScript += "# ["+str(iMetallicity        )+"] log Z   = "+str(grid['logMetallicities'       ][iMetallicity        ])+"\n"
-    cloudyScript += "# ["+str(iIonizationParameter)+"] log U_H = "+str(grid['logIonizationParameters'][iIonizationParameter])+"\n"
-    cloudyScript += "# ["+str(iLogHydrogenDensity )+"] log n_H = "+str(grid['logHydrogenDensities'   ][iLogHydrogenDensity ])+"\n"
+    cloudyScript      = "title emission line job number "+str(jobNumber)+"\n"
+    cloudyScript     += "# ["+str(iSpectralIndex      )+"] alpha   = "   +str(grid['spectralIndices'        ][iSpectralIndex      ])+"\n"
+    cloudyScript     += "# ["+str(iMetallicity        )+"] log Z   = "   +str(grid['logMetallicities'       ][iMetallicity        ])+"\n"
+    cloudyScript     += "# ["+str(iIonizationParameter)+"] log U_H = "   +str(grid['logIonizationParameters'][iIonizationParameter])+"\n"
+    cloudyScript     += "# ["+str(iLogHydrogenDensity )+"] log n_H = "   +str(grid['logHydrogenDensities'   ][iLogHydrogenDensity ])+"\n"
     if grid['hasAlphaToIronAxis']:
-        cloudyScript += "# ["+str(iAlphaToIron    )+"] [alpha/Fe] = "+str(grid['alphaToIron'            ][iAlphaToIron        ])+"\n"
+        cloudyScript += "# ["+str(iAlphaToIron        )+"] [alpha/Fe] = "+str(grid['alphaToIron'            ][iAlphaToIron        ])+"\n"
     ## Set the input spectrum for Cloudy.
     counter = -1
     for iFrequency in range(len(grid['frequencies'])):
@@ -1604,11 +1604,11 @@ def writeAlphaToIron(tableFile,grid,args):
     dataset = tableFile.create_dataset('alphaToIron',data=grid['alphaToIron'])
     dataset.attrs['description'        ] = "[α/Fe] = log₁₀(Σ M_α / M_Fe) - log₁₀(Σ M_α / M_Fe)_reference of the gas, at fixed total metallicity."
     dataset.attrs['units'              ] = "dex"
-    dataset.attrs['alphaElements'      ] = np.array(alphaElementsReference         ,dtype="S")
+    dataset.attrs['alphaElements'      ] = np.array(alphaElementsReference       ,dtype="S")
     dataset.attrs['abundanceBasis'     ] = "mass"
     dataset.attrs['referenceAbundances'] = np.append(abundancesAlpha,abundanceIron)
     dataset.attrs['referenceElements'  ] = np.array(alphaElementsReference+["Fe"],dtype="S")
-    dataset.attrs['referenceSource'    ] = "abundances of the gas at [alpha/Fe]=0 (Gutkin, Charlot & Bruzual 2016, with the adjustments given in the commandLine attribute)"
+    dataset.attrs['referenceSource'    ] = "abundances of the gas at [α/Fe]=0 (Gutkin, Charlot & Bruzual 2016, with the adjustments given in the commandLine attribute)"
     dataset.attrs['referenceCitation'  ] = "Gutkin, Charlot & Bruzual (2016; MNRAS, 462, 1757)"
     if 'sspAlphaToIronMetadata' in grid:
         dataset.attrs['sspFileName'] = os.path.basename(grid['sspFileNameOriginal'])
@@ -1708,7 +1708,7 @@ def outputAGN(grid,args):
     datasetMetallicity        .attrs['description'] = "Metallicity relative to Solar."
     datasetIonizationParameter.attrs['description'] = "Ionization parameter."
     datasetDensityHydrogen    .attrs['description'] = "Hydrogen density."
-    writeUnitsAttribute(datasetDensityHydrogen    , mega           , description="cm\u00af\u00b3"                , quantity="cm\u00af\u00b3"                )
+    writeUnitsAttribute(datasetDensityHydrogen, mega, description="cm\u00af\u00b3", quantity="cm\u00af\u00b3")
     writeAlphaToIron(tableFile,grid,args)
     # Write index in the tables for each iterable.
     i = 0
@@ -1768,7 +1768,7 @@ parser.add_argument('--ageMaximum'           ,default='1.0e30'              ,act
 parser.add_argument('--iterationsMaximum'    ,default='0'                   ,action='store'      ,type=restricted_int  ,help='set the maximum number of iterations in Cloudy (0 to iterate to convergence)'                                         )
 parser.add_argument('--cloudyVersion'        ,default=dependencies['cloudy'],action='store'                            ,help='the version of Cloudy to use'                                                                                         )
 parser.add_argument('--suffixGitHubPages'                                   ,action='store'                            ,help='update GitHub pages content using this suffix'                                                                        )
-parser.add_argument('--skipGitHubPages'                                     ,action='store_true'                       ,help='skip updating the results in the datasets repo GitHub pages (e.g. if you lack access to that repo)'                    )
+parser.add_argument('--skipGitHubPages'                                     ,action='store_true'                       ,help='skip updating the results in the datasets repo GitHub pages (e.g. if you lack access to that repo)'                   )
 parser.add_argument('--model'                                               ,action='store'      ,type=restricted_int  ,help='run only the given model number'                                                                                      )
 parser.add_argument('--partition'                                           ,action='store'                            ,help='the partition to which to submit jobs'                                                                                )
 parser.add_argument('--nice'                                                ,action='store'      ,type=restricted_int  ,help='lower the SLURM priority of the Cloudy jobs by this (non-negative) amount, so that a large grid yields to other users\' jobs')
