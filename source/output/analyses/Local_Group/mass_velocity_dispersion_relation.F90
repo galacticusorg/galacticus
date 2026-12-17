@@ -28,7 +28,9 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupMassVelocityDispersionRelation" docformat="rst">
    <description>
-   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against observed data with stellar mass and velocity dispersion random/systematic error polynomial coefficients, binomial covariance parameters, and position-type selection.
+   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against
+   observed data with stellar mass and velocity dispersion random/systematic error polynomial coefficients, binomial covariance
+   parameters, and position-type selection.
 
    Stellar masses, of both model and observed galaxies, are those inferred from the :math:`V`-band luminosity under a
    mass-to-light ratio of 1 (in Solar units), the convention under which most of the observed stellar masses in the Local Group
@@ -37,6 +39,11 @@
    which they are compared. The model masses are found using
    :galacticus-class:`nodePropertyExtractorMassStellarFromLuminosity`, and the observed masses are estimated from the
    :math:`V`-band absolute magnitude wherever this is available (the listed stellar mass is used otherwise).
+
+   The observed velocity dispersions are those of the stars, and are mostly global dispersions, measured from all
+   spectroscopic member stars. The model velocity dispersion is therefore weighted by stellar mass, and is the line-of-sight
+   velocity dispersion averaged over a projected aperture of radius three times the 3D stellar half-mass radius, within which
+   nearly all of the stars lie.
    </description>
   </outputAnalysis>
   !!]
@@ -386,7 +393,10 @@ contains
     !!]
     ! Create a velocity dispersion weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
-    radiusSpecifier(1)=var_str('stellarMassFraction{0.5}:all:galactic:lineOfSight:1.0')
+    ! The observed dispersions are stellar, and are mostly global, measured from all spectroscopic member stars. So the model
+    ! dispersion is weighted by stellar mass, and averaged over a projected aperture of three times the 3D stellar half-mass
+    ! radius, which encloses nearly all of the stars.
+    radiusSpecifier(1)=var_str('stellarMassFraction{0.5}:all:stellar:lineOfSightInteriorAverage:3.0')
     !![
     <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorVelocityDispersion        (radiusSpecifier,.false.,.false.,toleranceRelative,toleranceRelativeLambdaR=1.0d-2,darkMatterHaloScale_=darkMatterHaloScale_,cosmologyParameters_=cosmologyParameters_)"/>
     !!]

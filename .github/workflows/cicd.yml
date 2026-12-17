@@ -2113,6 +2113,7 @@ jobs:
                 test-orphan-velocity-dispersion.py,
                 test-velocity-dispersion-tolerances.py,
                 test-velocity-dispersion-interior-average.py,
+                test-velocity-dispersion-aperture-average.py,
                 test-soliton-coremass.py,
                 test-soliton-satellite-merging.py,
                 test-promptCuspNFW.py,
