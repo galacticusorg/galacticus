@@ -25,13 +25,22 @@
   use :: Dark_Matter_Halo_Scales             , only : darkMatterHaloScale     , darkMatterHaloScaleClass
   use :: Cosmology_Parameters                , only : cosmologyParametersClass
   use :: Galactic_Structure_Radii_Definitions, only : radiusDefinitions
-  use :: Galactic_Structure_Options          , only : enumerationMassTypeType , enumerationComponentTypeType, enumerationWeightByType
+  use :: Galactic_Structure_Options          , only : enumerationWeightByType
   use :: Mass_Distributions                  , only : massDistributionClass   , kinematicsDistributionClass
   
   !![
   <nodePropertyExtractor name="nodePropertyExtractorVelocityDispersion" docformat="rst">
    <description>
-   A property extractor class for the velocity dispersion at a set of radii. The radii and types of projected density to output is specified by the ``radiusSpecifiers`` parameter. This parameter's value can contain multiple entries, each of which should be a valid :ref:`radius specifier &lt;manual-sec-radiusspecifiers&gt;`, but with an additional, colon-separated, value at the end indicating the direction in which the velocity dispersion should be computed. This direction should be one of ``radial`` (computes the radial component of velocity dispersion), ``lineOfSight{&lt;luminosity&gt;}`` (computes the line-of-sight velocity dispersion), ``lineOfSightInteriorAverage{&lt;luminosity&gt;}`` (computes the line-of-sight velocity dispersion averaged interior to the given radius), or ``lambdaR{&lt;luminosity&gt;}`` (computes the :math:`\lambda_\mathrm{R}` statistic of :cite:author:`cappellari_sauron_2007` :cite:year:`cappellari_sauron_2007`)---in the latter three cases ``{&lt;luminosity&gt;}`` specifies which band should be used to weight the velocity dispersion, alternatively setting ``{&lt;luminosity&gt;}``\ :math:`=`\ ``mass`` (or just leaving off this specifier entirely) will use mass weighting instead.
+   A property extractor class for the velocity dispersion at a set of radii. The radii and directions of velocity dispersion to
+   output are specified by the ``radiusSpecifiers`` parameter. This parameter's value can contain multiple entries, each of which
+   should be a valid :ref:`radius specifier &lt;manual-sec-radiusspecifiers&gt;`, but with an additional, colon-separated, value
+   at the end indicating the direction in which the velocity dispersion should be computed. This direction should be one of
+   ``radial`` (computes the radial component of velocity dispersion), ``lineOfSight{&lt;luminosity&gt;}`` (computes the
+   line-of-sight velocity dispersion), ``lineOfSightInteriorAverage{&lt;luminosity&gt;}`` (computes the line-of-sight velocity
+   dispersion averaged interior to the given radius), or ``lambdaR{&lt;luminosity&gt;}`` (computes the :math:`\lambda_\mathrm{R}`
+   statistic of :cite:author:`cappellari_sauron_2007` :cite:year:`cappellari_sauron_2007`)---in the latter three cases
+   ``{&lt;luminosity&gt;}`` specifies which band should be used to weight the velocity dispersion, alternatively setting
+   ``{&lt;luminosity&gt;}``\ :math:`=`\ ``mass`` (or just leaving off this specifier entirely) will use mass weighting instead.
    </description>
    <stateStorable>
     <!-- Not stored: radii - radius definitions, set by the constructor and never changed afterwards. -->
@@ -73,18 +82,15 @@
   end interface nodePropertyExtractorVelocityDispersion
 
   ! Module-scope variables used in integrands.
-  class           (massDistributionClass                  ), pointer :: massDistribution_                     , massDistributionStellarDisk_      , &
-       &                                                                massDistributionWeighted_             , massDistributionStellarSpheroid_  , &
+  class           (massDistributionClass                  ), pointer :: massDistribution_        , massDistributionStellarDisk_    , &
+       &                                                                massDistributionWeighted_, massDistributionStellarSpheroid_, &
        &                                                                massDistributionTotal_
-  class           (kinematicsDistributionClass            ), pointer :: kinematicsDistribution_               , kinematicsDistributionStellarDisk_, &
-       &                                                                kinematicsDistributionStellarSpheroid_
+  class           (kinematicsDistributionClass            ), pointer :: kinematicsDistribution_
   class           (nodePropertyExtractorVelocityDispersion), pointer :: self_
-  type            (enumerationMassTypeType                )          :: massType_
-  type            (enumerationComponentTypeType           )          :: componentType_
   type            (enumerationWeightByType                )          :: weightBy_
   integer                                                            :: weightIndex_
-  double precision                                                   :: radiusImpact_ , radiusOuter_
-  !$omp threadprivate(massDistribution_,massDistributionWeighted_,massDistributionStellarDisk_,massDistributionStellarSpheroid_,massDistributionTotal_,kinematicsDistribution_,kinematicsDistributionStellarDisk_,kinematicsDistributionStellarSpheroid_,self_,weightBy_,componentType_,massType_,weightIndex_,radiusImpact_,radiusOuter_)
+  double precision                                                   :: radiusImpact_            , radiusOuter_
+  !$omp threadprivate(massDistribution_,massDistributionWeighted_,massDistributionStellarDisk_,massDistributionStellarSpheroid_,massDistributionTotal_,kinematicsDistribution_,self_,weightBy_,weightIndex_,radiusImpact_,radiusOuter_)
 
 contains
 
@@ -287,8 +293,6 @@ contains
           case (directionLineOfSight               %ID)
              ! Line-of-sight velocity dispersion.
              self_               => self
-             massType_           =  self%radii%specifiers(i)%mass
-             componentType_      =  self%radii%specifiers(i)%component
              weightBy_           =  self%radii%specifiers(i)%integralWeightBy
              weightIndex_        =  self%radii%specifiers(i)%integralWeightByIndex
              radiusImpact_       =  radius
@@ -296,8 +300,6 @@ contains
           case (directionLineOfSightInteriorAverage%ID)
              ! Average over the line-of-sight velocity dispersion within the radius.
              self_          => self
-             massType_      =  self%radii%specifiers(i)%mass
-             componentType_ =  self%radii%specifiers(i)%component
              weightBy_      =  self%radii%specifiers(i)%integralWeightBy
              weightIndex_   =  self%radii%specifiers(i)%integralWeightByIndex
              radiusZero                      =  0.0d0
@@ -312,8 +314,6 @@ contains
           case (directionLambdaR                   %ID)
              ! The "lambdaR" parameter of Cappellari et al. (2007; MNRAS; 379; 418)
              self_          => self
-             massType_      =  self%radii%specifiers(i)%mass
-             componentType_ =  self%radii%specifiers(i)%component
              weightBy_      =  self%radii%specifiers(i)%integralWeightBy
              weightIndex_   =  self%radii%specifiers(i)%integralWeightByIndex
              ! Check the total masses of the disk and spheroid components. If either is zero we can use the solutions for the
@@ -674,7 +674,7 @@ contains
 
     .. math::
 
-       \left[ \sigma^2(r)\rho(r)\sqrt{r^2-r_\mathrm{i}^2}\right]_{r_\mathrm{i}}^{r_\mathrm{o}} + \int_{r_\mathrm{i}}^{r_\mathrm{o}} {\mathrm{d}\over \mathrm{d}r} \left[ \sigma^2(r) \rho(r) \right] \sqrt{r^2-r_\mathrm{i}^2} \mathrm{d}r.
+       \left[ \sigma^2(r)\rho(r)\sqrt{r^2-r_\mathrm{i}^2}\right]_{r_\mathrm{i}}^{r_\mathrm{o}} - \int_{r_\mathrm{i}}^{r_\mathrm{o}} {\mathrm{d}\over \mathrm{d}r} \left[ \sigma^2(r) \rho(r) \right] \sqrt{r^2-r_\mathrm{i}^2} \mathrm{d}r.
 
     The first term is zero at both limits (due to the constraint :math:`\rho(r_\mathrm{o})\sigma^2(r_\mathrm{o}) = 0` at :math:`r_\mathrm{o}` and due to :math:`\sqrt{r^2-r_\mathrm{i}^2}=0` at :math:`r_\mathrm{i}`), and the second term can be simplified using eqn. (:eq:`eq-sphericalIsotropicJeans`) to give
 

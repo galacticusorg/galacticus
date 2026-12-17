@@ -34,7 +34,6 @@ program Tests_Sigma
   use :: Numerical_Ranges                    , only : Make_Range                              , rangeTypeLogarithmic
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
   use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple, powerSpectrumPrimordialTransferredFile
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: IO_HDF5                             , only : hdf5File                                , hdf5Group
   use :: ISO_Varying_String                  , only : var_str
   use :: Power_Spectrum_Normalizers          , only : powerSpectrumNormalizerSigma8           , powerSpectrumNormalizerIdentity
@@ -116,7 +115,10 @@ program Tests_Sigma
   call Error_Handler_Register()
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
-  call Functions_Global_Set()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Begin unit tests.
   call Unit_Tests_Begin_Group("Power spectrum: σ(M)")
   ! Create an array of masses.

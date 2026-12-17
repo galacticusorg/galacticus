@@ -73,7 +73,7 @@
       <nodePropertyExtractor value="multi">
         <nodePropertyExtractor value="nodeIndices"          />
         <nodePropertyExtractor value="radiusOrbital"        />
-        <nodePropertyExtractor value="radiusHalfMassStellar"/>
+        <nodePropertyExtractor value="radiusEffectiveStellar"/>
         <nodePropertyExtractor value="treeWeight"           />
         <nodePropertyExtractor value="luminosityStellar"     >
           <filterName value="Buser_V"/>

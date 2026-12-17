@@ -14,7 +14,7 @@ import pytest
 
 import Galacticus.Parameters.validate as validate_module
 from Galacticus.Parameters.validate import (
-    validate_parameters, validate_file, _check_references, _load_migrations,
+    validate_parameters, validate_file, _check_references, _load_migrations, _parse_rename, _rename_for,
 )
 
 
@@ -503,8 +503,53 @@ def test_load_migrations(tmp_path):
         '<value old="descendents" new="descendants"/></translation>'
         '</migration></migrations>')
     name_renames, value_renames = _load_migrations(str(tmp_path))
-    assert name_renames["massDestruction"] == "massDestructionAbsolute"
+    assert [rename.new for rename in name_renames["massDestruction"]] == ["massDestructionAbsolute"]
     assert value_renames["descendents"] == "descendants"
+
+
+def test_rename_for_matches_context():
+    """A name renamed more than once, in different places, gets the hint of the translation matching where it is."""
+    renames = {
+        "old": [
+            _parse_rename("/parameters/old[@value]", "component--old"),
+            _parse_rename("//blackHoleAccretionRate[@value='standard']/old[@value]", "newInClass"),
+            _parse_rename("//*[@value='a' or @value='b']/old[@value]", "newAnywhere"),
+        ]
+    }
+    assert _rename_for(renames, "old", "blackHoleAccretionRate", {"standard"}) == "newInClass"
+    assert _rename_for(renames, "old", "blackHoleAccretionRate", {"other"}  ) is None
+    assert _rename_for(renames, "old", "anyClass"              , {"b"}      ) == "newAnywhere"
+    assert _rename_for(renames, "old", "anyClass"              , {"c"}      ) is None
+    assert _rename_for(renames, "old", "parameters", set(), top_level=True) == "component--old"
+    assert _rename_for(renames, "unknown", "anyClass", {"a"}) is None
+    # A translation whose xpath has an unrecognized shape applies anywhere; the most recent applicable one wins.
+    renames["old"].append(_parse_rename("//x[contains(@value,'y')]/z/old", "newUnparsed"))
+    assert _rename_for(renames, "old", "anyClass", {"c"}) == "newUnparsed"
+
+
+def test_unknown_message_hint_ignores_rename_elsewhere(tmp_path, monkeypatch):
+    """An old top-level move of a name must not supply the hint for that name inside a class (as happened for
+    `bondiHoyleAccretionEnhancementHotHalo`, whose hint named its 2019 move into `componentBlackHole`)."""
+    aux = tmp_path / "scripts" / "aux"
+    aux.mkdir(parents=True)
+    (aux / "migrations.xml").write_text(
+        '<migrations><migration commit="x">'
+        '<translation xpath="/parameters/oldName[@value]"><name new="componentBlackHole--oldName"/></translation>'
+        '</migration><migration commit="y">'
+        '<translation xpath="//accretionHalo[@value=\'simple\']/oldName[@value]"><name new="newName"/></translation>'
+        '</migration></migrations>')
+    monkeypatch.setenv("GALACTICUS_EXEC_PATH", str(tmp_path))
+    validate_module._migrations_cache.clear()
+    try:
+        findings = _validate(
+            '<parameters><accretionHalo value="simple">'
+            '<oldName value="1"/></accretionHalo></parameters>')
+    finally:
+        validate_module._migrations_cache.clear()
+    messages = [f.message for f in findings if f.kind == 'unknown']
+    assert len(messages) == 1
+    assert "renamed to 'newName'" in messages[0]
+    assert "componentBlackHole" not in messages[0]
 
 
 def test_unknown_message_includes_migration_hint(tmp_path, monkeypatch):
@@ -512,7 +557,7 @@ def test_unknown_message_includes_migration_hint(tmp_path, monkeypatch):
     aux.mkdir(parents=True)
     (aux / "migrations.xml").write_text(
         '<migrations><migration commit="x">'
-        '<translation xpath="//x/oldName[@value]"><name new="newName"/></translation>'
+        '<translation xpath="//accretionHalo/oldName[@value]"><name new="newName"/></translation>'
         '</migration></migrations>')
     monkeypatch.setenv("GALACTICUS_EXEC_PATH", str(tmp_path))
     validate_module._migrations_cache.clear()

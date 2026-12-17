@@ -36,7 +36,6 @@ program Test_Dark_Matter_Halo_Radius_Enclosing_Mass
   use :: Mass_Distributions        , only : nonAnalyticSolversFallThrough                                 , massDistributionClass
   use :: Display                   , only : displayVerbositySet                                           , verbosityLevelStandard
   use :: Events_Hooks              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Error                     , only : Error_Report
   use :: Galacticus_Nodes          , only : nodeClassHierarchyFinalize                                    , nodeClassHierarchyInitialize            , nodeComponentBasic                                     , nodeComponentDarkMatterProfile, &
           &                                 nodeComponentSatellite                                        , treeNode
@@ -99,7 +98,10 @@ program Test_Dark_Matter_Halo_Radius_Enclosing_Mass
   parameters=inputParameters(parameterFile)
   ! Initialize event hooks and global functions.
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   ! Initialize node components.
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)

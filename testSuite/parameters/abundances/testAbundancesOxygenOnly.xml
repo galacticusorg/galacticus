@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameter file used for testing abundances objects functions when only oxygen (and not iron) is tracked. -->
+
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
+
+  <elementsToTrack value="O"/>
+</parameters>

@@ -44,7 +44,7 @@
   !!]
   type, extends(nodeOperatorClass) :: nodeOperatorSatelliteTidalHeating
      !!{RST
-     A node operator class that applies tidal mass loss to orbiting satellite halos.
+     A node operator class that applies tidal heating to orbiting satellite halos.
      !!}
      private
      class           (satelliteTidalHeatingRateClass), pointer :: satelliteTidalHeatingRate_ => null()
@@ -153,7 +153,7 @@ contains
   
   subroutine satelliteTidalHeatingRateDifferentialEvolution(self,node,interrupt,functionInterrupt,propertyType)
     !!{RST
-    Perform mass loss from a satellite due to tidal stripping.
+    Compute the rate of tidal heating of a satellite.
     !!}
     use :: Coordinates                     , only : coordinateCartesian   , assignment(=)
     use :: Galacticus_Nodes                , only : nodeComponentSatellite, nodeComponentBasic

@@ -26,14 +26,14 @@ Contains a program which tests that star formation history objects can be rebuil
 program Test_Star_Formation_History_Descriptors
   !!{RST
   Tests that the descriptors of the ``adaptive`` and ``fixedAges`` star formation history classes describe the objects that
-  produced them: they give only input parameters, include the absolute mass scale, and describe the same metallicity bins. For
-  the ``adaptive`` class the object is also rebuilt from its descriptor, and must have the same metallicity bins and
-  descriptor as the original.
+  produced them: they give only input parameters, include the absolute mass scale, and describe the same metallicity bins. Each
+  object is also rebuilt from its descriptor, and must have the same metallicity bins and descriptor as the original. The
+  descriptors include those of objects with array parameters (the ``list`` output times and, for the ``fixedAges`` class, the
+  ``square`` lightcone geometry, which has an empty array parameter), which must be written in a form that can be read back.
   !!}
   use            :: Display                   , only : displayVerbositySet         , verbosityLevelStandard
   use            :: Error                     , only : Error_Handler_Register
   use            :: Events_Hooks              , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities, only : Functions_Global_Set
   use            :: Galacticus_Nodes          , only : nodeClassHierarchyInitialize
   use, intrinsic :: ISO_C_Binding             , only : c_size_t
   use            :: Input_Parameters          , only : inputParameters
@@ -47,13 +47,16 @@ program Test_Star_Formation_History_Descriptors
   class           (starFormationHistoryClass), pointer                   :: starFormationHistory_         , starFormationHistoryRebuilt_
   double precision                           , allocatable, dimension(:) :: metallicityBoundaries         , metallicityBoundariesRebuilt, &
        &                                                                    metallicityBoundariesDescribed
-  type            (varying_string           )                            :: className
+  type            (varying_string           )                            :: className                     , descriptorSerialized
   integer         (c_size_t                 )                            :: countMetallicities
   integer                                                                :: i
 
   call displayVerbositySet(verbosityLevelStandard)
   call Error_Handler_Register()
-  call Functions_Global_Set  ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Nodes_Operators_Utilities"/>
+  !!]
   parameters=inputParameters(var_str('testSuite/parameters/starFormationHistoryDescriptors.xml'))
   call eventsHooksInitialize       (          )
   call nodeClassHierarchyInitialize(parameters)
@@ -87,22 +90,21 @@ program Test_Star_Formation_History_Descriptors
      call Assert('described metallicity bins match in number',size(metallicityBoundariesDescribed),size(metallicityBoundaries))
      call Assert('described metallicity bins match'          ,boundariesMatch(metallicityBoundariesDescribed,metallicityBoundaries),.true.)
      deallocate(metallicityBoundariesDescribed)
-     ! Rebuild the object from its descriptor, and check that it is unchanged. This is not possible for the fixedAges class, as
-     ! the descriptor of its (square) lightcone geometry can not currently be used to rebuild that geometry.
-     if (className == 'adaptive') then
-        !![
-        <objectBuilder class="starFormationHistory" name="starFormationHistoryRebuilt_" source="descriptor"/>
-        !!]
-        metallicityBoundariesRebuilt=starFormationHistoryRebuilt_%metallicityBoundaries()
-        call Assert('rebuilt object has the same number of metallicity bins',size(metallicityBoundariesRebuilt),size(metallicityBoundaries))
-        call Assert('rebuilt object has the same metallicity bins'          ,boundariesMatch(metallicityBoundariesRebuilt,metallicityBoundaries),.true.)
-        descriptorRebuilt=inputParameters()
-        call starFormationHistoryRebuilt_%descriptor(descriptorRebuilt,includeClass=.true.)
-        call Assert('rebuilt object has the same descriptor',char(descriptorRebuilt%serializeToString()),char(descriptor%serializeToString()))
-        !![
-        <objectDestructor name="starFormationHistoryRebuilt_"/>
-        !!]
-     end if
+     ! Rebuild the object from its descriptor, and check that it is unchanged. The descriptor is serialized before the object is
+     ! rebuilt, as building an object adds the values of any defaulted parameters to the parameters from which it is built.
+     descriptorSerialized=descriptor%serializeToString()
+     !![
+     <objectBuilder class="starFormationHistory" name="starFormationHistoryRebuilt_" source="descriptor"/>
+     !!]
+     metallicityBoundariesRebuilt=starFormationHistoryRebuilt_%metallicityBoundaries()
+     call Assert('rebuilt object has the same number of metallicity bins',size(metallicityBoundariesRebuilt),size(metallicityBoundaries))
+     call Assert('rebuilt object has the same metallicity bins'          ,boundariesMatch(metallicityBoundariesRebuilt,metallicityBoundaries),.true.)
+     descriptorRebuilt=inputParameters()
+     call starFormationHistoryRebuilt_%descriptor(descriptorRebuilt,includeClass=.true.)
+     call Assert('rebuilt object has the same descriptor',char(descriptorRebuilt%serializeToString()),char(descriptorSerialized))
+     !![
+     <objectDestructor name="starFormationHistoryRebuilt_"/>
+     !!]
      !![
      <objectDestructor name="starFormationHistory_"/>
      !!]

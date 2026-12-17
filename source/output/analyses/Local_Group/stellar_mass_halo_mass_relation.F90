@@ -29,6 +29,13 @@
    Computes the stellar mass--halo mass relation for Local Group satellite galaxies, comparing model predictions against observed
    data with halo mass random/systematic error polynomial coefficients, a stellar mass systematic error polynomial, binomial
    covariance matrix parameters, and position-type selection.
+
+   The halo mass of each model galaxy is its basic mass (see :galacticus-class:`nodePropertyExtractorMassBasic`): for a
+   satellite this is its mass at the time of infall, defined by the virial density contrast of the model. The target relation of
+   :cite:t:`nadler_milky_2020` is defined instead in terms of :math:`M_\mathrm{peak}`, the peak virial mass (with the virial
+   density contrast of :cite:t:`bryan_statistical_1998`) of each halo over its history. These are usually similar (a satellite
+   halo typically attains its peak mass close to infall), but are not identical, and differ if the model uses a different virial
+   density contrast.
    </description>
   </outputAnalysis>
   !!]
@@ -275,8 +282,12 @@ contains
     allocate(functionValueTarget     (size(massHaloData)                   ))
     allocate(functionCovarianceTarget(size(massHaloData),size(massHaloData)))
     functionCovarianceTarget=0.0d0
+    ! The data were read from the 68% band of the stellar mass-halo mass relation in Figure 6 of Nadler et al. (2020), which is
+    ! Gaussian in log₁₀M⋆ (its 95% band is twice as wide). "massStellar" is 10 to the power of the midpoint of that band in
+    ! log₁₀M⋆, and "massStellarScatter" is massStellar×σ×ln(10), where σ is its half-width in dex. So the following recovers σ
+    ! exactly, and log₁₀(massStellar) is the median of log₁₀M⋆.
     do i=1,size(massHaloData)
-       functionCovarianceTarget(i,i)=(massStellarScatterData(i)/massStellarData(i)/log(10.0))**2
+       functionCovarianceTarget(i,i)=(massStellarScatterData(i)/massStellarData(i)/log(10.0d0))**2
     end do
     masses             =log10(massHaloData   )
     functionValueTarget=log10(massStellarData)
