@@ -28,7 +28,9 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupMassVelocityDispersionRelation" docformat="rst">
    <description>
-   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against observed data with stellar mass and velocity dispersion random/systematic error polynomial coefficients, binomial covariance parameters, and position-type selection.
+   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against
+   observed data with stellar mass random/systematic and velocity dispersion systematic error polynomial coefficients, binomial
+   covariance parameters, and position-type selection.
 
    Stellar masses, of both model and observed galaxies, are those inferred from the :math:`V`-band luminosity under a
    mass-to-light ratio of 1 (in Solar units), the convention under which most of the observed stellar masses in the Local Group
@@ -284,7 +286,7 @@ contains
          &         -masses(1)
     ! Construct the target distribution.
     !! Select galaxies within 300 kpc of the Milky Way, excluding the Milky Way itself, then retrieve stellar masses and
-    !! size for the selected galaxies.
+    !! velocity dispersions for the selected galaxies.
     localGroupDB_=localGroupDB()
     call localGroupDB_%selectAll        (                                                                                                                                          )
     call localGroupDB_%select           ('classification'           ,var_str('galaxy'    )                 ,comparisonEquals                         ,setOperatorIntersection      )
@@ -443,14 +445,13 @@ contains
     <referenceConstruct object="outputAnalysisDistributionOperator_">
     <constructor>
     outputAnalysisDistributionOperatorRandomErrorPolynomial (                                  &amp;
-         &amp;                                           randomErrorMinimum              , &amp;
-         &amp;                                           randomErrorMaximum              , &amp;
-         &amp;                                           errorZeroPoint                  , &amp;
-         &amp;                                           randomErrorPolynomialCoefficient  &amp;
-         &amp;                                          )
+         &amp;                                               randomErrorMinimum              , &amp;
+         &amp;                                               randomErrorMaximum              , &amp;
+         &amp;                                               errorZeroPoint                  , &amp;
+         &amp;                                               randomErrorPolynomialCoefficient  &amp;
+         &amp;                                              )
      </constructor>
     </referenceConstruct>
-    !!]
     !!]
     ! Build survey geometry.
     !! Use a full sky geometry out to the outer radius considered (300 kpc).
