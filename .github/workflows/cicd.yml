@@ -2087,6 +2087,7 @@ jobs:
                 test-transferFunctionHalfModeSlope.py,
                 test-transfer-function-negative-baryons.py,
                 test-galacticStructureStateDeallocateBug.py,
+                test-radius-specifier-light-fraction.py,
                 test-inactiveNumerics.py,
                 test-impulsiveHeating.py,
                 test-modelFacts.py,

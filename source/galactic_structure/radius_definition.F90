@@ -629,7 +629,7 @@ contains
     type   (varying_string), intent(  out), dimension(3) :: fractionDefinition
     type   (varying_string)                              :: message
 
-    if (index(radiusDefinition,'}') /= len(radiusDefinition)) then
+    if (index(radiusDefinition,'}',back=.true.) /= len(radiusDefinition)) then
        message='missing `}`'
        call reportSpecifierError(specifier,message,highlight=1)
     end if
