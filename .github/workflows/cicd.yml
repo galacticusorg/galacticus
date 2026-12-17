@@ -2143,6 +2143,7 @@ jobs:
                 test-parametersGraphCheck.py,
                 test-prompt-cusps-unformed.py,
                 test-halo-mass-function-massive-halos.py,
+                test-halo-mass-function-error-convolved.py,
                 test-galaxy-merger-tree-star-formation.py,
                 test-radius-specifiers-soliton.py,
                 test-radius-specifiers-zero.py,
