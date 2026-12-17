@@ -2125,6 +2125,7 @@ jobs:
                 test-black-hole-jet-efficiency.py,
                 test-black-hole-Eddington-limit.py,
                 test-critical-overdensity-tree-dependent.py,
+                test-halo-environment-mass-conditioned.py,
                 test-SIDM-parametric.py,
                 test-decaying-dark-matter-halo-mass-function.py,
                 test-objectBuilder-recursion.py,
