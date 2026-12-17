@@ -31,6 +31,12 @@
   <mergerTreeBuildMasses name="mergerTreeBuildMassesFixedMass" docformat="rst">
    <description>
    A merger tree masses class which assigns fixed, user-specified halo masses to merger trees for galaxy formation modeling. Multiple mass values and tree counts can be provided, with ``[massTree]``, ``[treeCount]``, and, optionally, ``[radiusTree]`` controlling the halo mass, number of trees per mass, and the reference radius within which masses are defined.
+
+   By default each tree is weighted by the number density of halos in the mass interval that it represents (computed from the halo
+   mass function). If ``[weightsEqual]`` is true, every tree is instead given the same, unit weight (in units of
+   Mpc\ :math:`^{-3}`). This is appropriate when the masses represent a probability distribution for the mass of a single halo
+   (e.g. the measured mass of the Milky Way halo), rather than a sample of the halo population, and is meaningful only for
+   analyses which normalize to the total weight of the host halos.
    </description>
   </mergerTreeBuildMasses>
   !!]
@@ -46,6 +52,7 @@
      double precision                            , allocatable, dimension(:) :: massTree                        , radiusTree
      integer                                     , allocatable, dimension(:) :: treeCount
      double precision                                                        :: massIntervalFractional
+     logical                                                                 :: weightsEqual
    contains
      final     ::              fixedMassDestructor
      procedure :: construct => fixedMassConstruct
@@ -75,6 +82,7 @@ contains
     class           (randomNumberGeneratorClass    ), pointer                   :: randomNumberGenerator_
     double precision                                                            :: massIntervalFractional
     integer                                                                     :: fixedHalosCount
+    logical                                                                     :: weightsEqual
 
     fixedHalosCount=-1
     if (parameters%isPresent('massTree' )) then
@@ -152,12 +160,21 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>weightsEqual</name>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, every tree is given the same, unit weight, instead of a weight computed from the halo mass function. In that case
+      ``[massIntervalFractional]`` is not used.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     <objectBuilder class="cosmologyParameters"   name="cosmologyParameters_"   source="parameters"/>
     <objectBuilder class="darkMatterHaloScale"   name="darkMatterHaloScale_"   source="parameters"/>
     <objectBuilder class="nodeOperator"          name="nodeOperator_"          source="parameters"/>
     <objectBuilder class="randomNumberGenerator" name="randomNumberGenerator_" source="parameters"/>
     !!]
-    self=mergerTreeBuildMassesFixedMass(massTree,radiusTree,treeCount,massIntervalFractional,cosmologyParameters_,darkMatterHaloScale_,nodeOperator_,randomNumberGenerator_)
+    self=mergerTreeBuildMassesFixedMass(massTree,radiusTree,treeCount,massIntervalFractional,weightsEqual,cosmologyParameters_,darkMatterHaloScale_,nodeOperator_,randomNumberGenerator_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyParameters_"  />
@@ -168,7 +185,7 @@ contains
     return
   end function fixedMassConstructorParameters
 
-  function fixedMassConstructorInternal(massTree,radiusTree,treeCount,massIntervalFractional,cosmologyParameters_,darkMatterHaloScale_,nodeOperator_,randomNumberGenerator_) result(self)
+  function fixedMassConstructorInternal(massTree,radiusTree,treeCount,massIntervalFractional,weightsEqual,cosmologyParameters_,darkMatterHaloScale_,nodeOperator_,randomNumberGenerator_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`mergerTreeBuildMassesFixedMass` merger tree masses class.
     !!}
@@ -178,12 +195,13 @@ contains
     double precision                                , intent(in   ), dimension(:) :: massTree              , radiusTree
     integer                                         , intent(in   ), dimension(:) :: treeCount
     double precision                                , intent(in   )               :: massIntervalFractional
+    logical                                         , intent(in   )               :: weightsEqual
     class           (cosmologyParametersClass      ), intent(in   ), target       :: cosmologyParameters_
     class           (darkMatterHaloScaleClass      ), intent(in   ), target       :: darkMatterHaloScale_
     class           (nodeOperatorClass             ), intent(in   ), target       :: nodeOperator_
     class           (randomNumberGeneratorClass    ), intent(in   ), target       :: randomNumberGenerator_
     !![
-    <constructorAssign variables="massTree, radiusTree, treeCount, massIntervalFractional, *cosmologyParameters_, *darkMatterHaloScale_, *nodeOperator_, *randomNumberGenerator_"/>
+    <constructorAssign variables="massTree, radiusTree, treeCount, massIntervalFractional, weightsEqual, *cosmologyParameters_, *darkMatterHaloScale_, *nodeOperator_, *randomNumberGenerator_"/>
     !!]
 
     if (any(treeCount < 0)) call Error_Report('[treeCount] must be non-negative'//{introspection:location})
@@ -229,7 +247,6 @@ contains
     class           (nodeComponentBasic            ), pointer                                  :: basic
     integer                                                                                    :: indexStart   , i           , &
          &                                                                                        distinctCount
-    !$GLC attributes unused :: weight
 
     ! Build the root finder. This is done on every call (not once, and saved) because the root function is an internal procedure,
     ! which accesses variables of this host instance. A procedure pointer to it becomes undefined once this host returns, so a
@@ -311,6 +328,14 @@ contains
        end if
        indexStart=+countDistinct(i)+indexStart
     end do
+    ! If equal weights are requested, give every tree unit weight. The mass intervals must then be left unallocated, as weights
+    ! are computed from those intervals only if no weights are supplied.
+    if (self%weightsEqual) then
+       allocate(weight(size(mass)))
+       weight=1.0d0
+       deallocate(massMinimum)
+       deallocate(massMaximum)
+    end if
     return
 
   contains
