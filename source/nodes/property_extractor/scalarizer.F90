@@ -38,14 +38,15 @@ Implements an output analysis property extractor class that scalarizes one eleme
      integer                                      :: item                            , element
      class  (nodePropertyExtractorClass), pointer :: nodePropertyExtractor_ => null()
    contains
-     final     ::                scalarizerDestructor
-     procedure :: extract     => scalarizerExtract
-     procedure :: name        => scalarizerName
-     procedure :: description => scalarizerDescription
-     procedure :: unitsInSI   => scalarizerUnitsInSI
-     procedure :: units       => scalarizerUnits
-     procedure :: quantity    => scalarizerQuantity
-     procedure :: type        => scalarizerType
+     final     ::                 scalarizerDestructor
+     procedure :: extract      => scalarizerExtract
+     procedure :: addInstances => scalarizerAddInstances
+     procedure :: name         => scalarizerName
+     procedure :: description  => scalarizerDescription
+     procedure :: unitsInSI    => scalarizerUnitsInSI
+     procedure :: units        => scalarizerUnits
+     procedure :: quantity     => scalarizerQuantity
+     procedure :: type         => scalarizerType
   end type nodePropertyExtractorScalarizer
 
   interface nodePropertyExtractorScalarizer
@@ -180,6 +181,21 @@ contains
     end select
     return
   end function scalarizerExtract
+
+  subroutine scalarizerAddInstances(self,node,instance)
+    !!{RST
+    Implement adding of instances to a scalarizer property extractor by forwarding to the wrapped extractor (which may, for
+    example, be a lightcone extractor which adds an instance for each lightcone replicant).
+    !!}
+    use :: Galacticus_Nodes, only : treeNode
+    implicit none
+    class(nodePropertyExtractorScalarizer), intent(inout) :: self
+    type (treeNode                       ), intent(inout) :: node
+    type (multiCounter                   ), intent(inout) :: instance
+
+    call self%nodePropertyExtractor_%addInstances(node,instance)
+    return
+  end subroutine scalarizerAddInstances
 
   function scalarizerName(self)
     !!{RST
