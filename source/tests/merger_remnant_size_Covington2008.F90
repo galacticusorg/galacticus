@@ -139,8 +139,8 @@ program Test_Merger_Remnant_Size_Covington2008
   radiusDissipative   =remnantRadius(mergerRemnantSize_,massSatelliteMajor)
   mergerRemnantSize_  =covington2008(0.0d0              ,mergerMassMovementsVerySimple_,mergerProgenitorPropertiesVerySimple_)
   radiusNonDissipative=remnantRadius(mergerRemnantSize_,massSatelliteMajor)
-  call Assert('major merger, satellite to disk: no change (C_rad>0)',radiusDissipative   ,remnantNoChange                                       )
-  call Assert('major merger, satellite to disk: no change (C_rad=0)',radiusNonDissipative,remnantNoChange                                       )
+  call Assert('major merger, satellite to disk: no change (C_rad>0)',radiusDissipative   ,remnantNoChange)
+  call Assert('major merger, satellite to disk: no change (C_rad=0)',radiusNonDissipative,remnantNoChange)
   ! Default parameters: the major merger remnant radius must be that of the Covington et al. (2011) form, without orbital energy.
   parametersDefault        =inputParameters(                                                                                                                                                                                                       &
        &                                    var_str('<parameters><mergerMassMovements value="simple"><massRatioMajorMerger value="0.25"/><destinationGasMinorMerger value="spheroid"/><destinationStarsMinorMerger value="spheroid"/></mergerMassMovements></parameters>'), &
