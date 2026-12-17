@@ -49,7 +49,9 @@
       is the conditional stellar mass distribution function of galaxies of stellar mass :math:`M_\star` in a bin of width :math:`\delta \ln M_\star` per halo of mass :math:`M`;
 
    :math:`t(M)`
-      is the CPU time it takes to simulate a tree of mass :math:`M`.
+      is the CPU time it takes to simulate a tree of mass :math:`M`. This is taken from the ``[metaTreeProcessingTime]`` class,
+      which must therefore be one that provides estimates of the processing time (in practice, the ``file`` class). The default
+      (``null``) class provides no estimates, and its use with this class results in an error.
 
    To clarify, :math:`P(N|M_\star,M;\delta \ln M_\star;\delta \ln M_\star)` is the probability\ [#]_ to find :math:`N` galaxies of mass between :math:`M_\star` in a bin of width :math:`\delta \ln M_\star` in a halo of mass :math:`M`. The usual conditional stellar mass function is simply the first moment of this distribution:
 
