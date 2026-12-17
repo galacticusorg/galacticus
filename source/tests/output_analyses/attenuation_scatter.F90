@@ -29,44 +29,46 @@ program Test_Output_Analyses_Attenuation_Scatter
   application of a random error distribution operator to a distribution and (far into its tails) to a single value, each
   against an independent calculation.
   !!}
-  use            :: Cosmology_Functions                  , only : cosmologyFunctionsClass
-  use            :: Display                              , only : displayVerbositySet                                  , verbosityLevelStandard
-  use            :: Dust_Attenuations                    , only : dustAttenuationClass                                 , dustAttenuationStellarMassRedshift
-  use            :: Error                                , only : Error_Handler_Register
-  use            :: Events_Hooks                         , only : eventsHooksInitialize
-  use            :: Galacticus_Nodes                     , only : mergerTree                                           , nodeClassHierarchyInitialize                     , nodeComponentBasic  , nodeComponentDisk, &
-       &                                                          treeNode
-  use            :: Input_Parameters                     , only : inputParameters
-  use, intrinsic :: ISO_C_Binding                        , only : c_size_t
-  use            :: Node_Components                      , only : Node_Components_Initialize                           , Node_Components_Thread_Initialize
-  use            :: Output_Analyses_Options              , only : outputAnalysisPropertyTypeLog10
-  use            :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorAttenuationScatter, outputAnalysisDistributionOperatorRandomErrorFixed, &
-       &                                                          outputAnalysisDistributionOperatorRandomErrorPolynomial
-  use            :: Unit_Tests                           , only : Assert                                               , Unit_Tests_Begin_Group                           , Unit_Tests_End_Group, Unit_Tests_Finish
+  use            :: Cosmology_Functions                   , only : cosmologyFunctionsClass
+  use            :: Display                               , only : displayVerbositySet                                    , verbosityLevelStandard
+  use            :: Dust_Attenuations                     , only : dustAttenuationClass                                   , dustAttenuationStellarMassRedshift
+  use            :: Error                                 , only : Error_Handler_Register
+  use            :: Events_Hooks                          , only : eventsHooksInitialize
+  use            :: Galacticus_Nodes                      , only : mergerTree                                             , nodeClassHierarchyInitialize                     , &
+       &                                                           nodeComponentBasic                                     , nodeComponentDisk                                , &
+       &                                                           treeNode
+  use            :: Input_Parameters                      , only : inputParameters
+  use, intrinsic :: ISO_C_Binding                         , only : c_size_t
+  use            :: Node_Components                       , only : Node_Components_Initialize                             , Node_Components_Thread_Initialize
+  use            :: Output_Analyses_Options               , only : outputAnalysisPropertyTypeLog10
+  use            :: Output_Analysis_Distribution_Operators, only : outputAnalysisDistributionOperatorAttenuationScatter   , outputAnalysisDistributionOperatorRandomErrorFixed, &
+       &                                                           outputAnalysisDistributionOperatorRandomErrorPolynomial
+  use            :: Unit_Tests                            , only : Assert                                                 , Unit_Tests_Begin_Group                            , &
+       &                                                           Unit_Tests_End_Group                                   , Unit_Tests_Finish
   implicit none
-  integer                                                               , parameter            :: countBins             =120     , countQuantiles     =200000, &
-       &                                                                                          countSamples          =2000
-  double precision                                                      , parameter            :: propertyMinimum       =40.0d0  , widthBin           =0.05d0, &
-       &                                                                                          rootVarianceScatter   =0.25d0  , rootVarianceError  =0.1d0 , &
-       &                                                                                          rootVarianceErrorNarrow=0.02d0
-  type            (inputParameters                                     )                       :: parameters
-  class           (dustAttenuationClass                                ), pointer              :: dustAttenuation_
-  class           (cosmologyFunctionsClass                             ), pointer              :: cosmologyFunctions_
-  type            (outputAnalysisDistributionOperatorAttenuationScatter)                       :: scatter                        , scatterNone
-  type            (outputAnalysisDistributionOperatorRandomErrorFixed  )                       :: randomError                    , randomErrorNarrow        , &
-       &                                                                                          randomErrorEquivalent
+  integer                                                                  , parameter            :: countBins             =120     , countQuantiles     =200000, &
+       &                                                                                             countSamples          =2000
+  double precision                                                         , parameter            :: propertyMinimum       =40.0d0  , widthBin           =0.05d0, &
+       &                                                                                             rootVarianceScatter   =0.25d0  , rootVarianceError  =0.1d0 , &
+       &                                                                                             rootVarianceErrorNarrow=0.02d0
+  type            (inputParameters                                        )                       :: parameters
+  class           (dustAttenuationClass                                   ), pointer              :: dustAttenuation_
+  class           (cosmologyFunctionsClass                                ), pointer              :: cosmologyFunctions_
+  type            (outputAnalysisDistributionOperatorAttenuationScatter   )                       :: scatter                        , scatterNone
+  type            (outputAnalysisDistributionOperatorRandomErrorFixed     )                       :: randomError                    , randomErrorNarrow        , &
+       &                                                                                             randomErrorEquivalent
   type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)                    :: randomErrorPolynomial
-  type            (mergerTree                                          ), target               :: tree
-  type            (treeNode                                            ), pointer              :: node
-  double precision                                                      , dimension(countBins) :: propertyValueMinimum           , propertyValueMaximum     , &
-       &                                                                                          distribution                   , distributionExpected     , &
-       &                                                                                          distributionSource
-  double precision                                                                             :: attenuationMean                , luminosityAttenuated     , &
-       &                                                                                          luminosityUnattenuated         , epsilon                  , &
-       &                                                                                          time                           , value
-  integer                                                                                      :: i                              , j                        , &
-       &                                                                                          k
-  integer         (c_size_t                                            ), parameter            :: outputIndex         =1_c_size_t
+  type            (mergerTree                                             ), target               :: tree
+  type            (treeNode                                               ), pointer              :: node
+  double precision                                                         , dimension(countBins) :: propertyValueMinimum           , propertyValueMaximum     , &
+       &                                                                                             distribution                   , distributionExpected     , &
+       &                                                                                             distributionSource
+  double precision                                                                                :: attenuationMean                , luminosityAttenuated     , &
+       &                                                                                             luminosityUnattenuated         , epsilon                  , &
+       &                                                                                             time                           , value
+  integer                                                                                         :: i                              , j                        , &
+       &                                                                                             k
+  integer         (c_size_t                                               ), parameter            :: outputIndex         =1_c_size_t
 
   call displayVerbositySet(verbosityLevelStandard)
   call Error_Handler_Register()
@@ -198,9 +200,9 @@ program Test_Output_Analyses_Attenuation_Scatter
   call Assert('-huge contributes to no bin',maxval(abs(distribution)),0.0d0)
   ! For a defined value the result must match that for a fixed root variance of σ(42.5) = 0.2+0.01×0.5² = 0.2025.
   randomErrorEquivalent=outputAnalysisDistributionOperatorRandomErrorFixed(0.2025d0)
-  distribution         =randomErrorPolynomial%operateScalar(42.5d0      ,outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
-  distributionExpected =randomErrorEquivalent%operateScalar(42.5d0      ,outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
-  call Assert('defined value: probability is conserved'           ,sum(distribution),1.0d0               ,absTol=1.0d-9 )
+  distribution         =randomErrorPolynomial%operateScalar(42.5d0,outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
+  distributionExpected =randomErrorEquivalent%operateScalar(42.5d0,outputAnalysisPropertyTypeLog10,propertyValueMinimum,propertyValueMaximum,outputIndex,node)
+  call Assert('defined value: probability is conserved'           ,sum(distribution),1.0d0               ,absTol=1.0d-09)
   call Assert('defined value: matches the equivalent fixed error' ,    distribution ,distributionExpected,relTol=1.0d-12)
   call Unit_Tests_End_Group()
 
