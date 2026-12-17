@@ -89,8 +89,8 @@ contains
       <name>abundanceMinimum</name>
       <defaultValue>-1.0d0</defaultValue>
       <description>
-      The abundance (in units of Mpc\ :math:`^{-3}`) below which to truncate the halo mass function when sampling halo masses for
-      tree construction. A negative value indicates no truncation.
+      The abundance, :math:`\mathrm{d}n/\mathrm{d}\ln M` (in units of Mpc\ :math:`^{-3}`), below which to truncate the halo mass
+      function when sampling halo masses for tree construction. A negative value indicates no truncation.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -98,8 +98,8 @@ contains
       <name>abundanceMaximum</name>
       <defaultValue>-1.0d0</defaultValue>
       <description>
-      The abundance (in units of Mpc\ :math:`^{-3}`) above which to truncate the halo mass function when sampling halo masses for
-      tree construction. A negative value indicates no truncation.
+      The abundance, :math:`\mathrm{d}n/\mathrm{d}\ln M` (in units of Mpc\ :math:`^{-3}`), above which to truncate the halo mass
+      function when sampling halo masses for tree construction. A negative value indicates no truncation.
       </description>
       <source>parameters</source>
     </inputParameter>

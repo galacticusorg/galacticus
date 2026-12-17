@@ -16,6 +16,8 @@ likelihood estimate independently (using a profile likelihood, rather than the p
 checks the variance of each target mean: the variance of the estimated mean (from the curvature of the log-likelihood, with a
 factor N/(N-1)) plus the mean measurement variance divided by the number of measured values.
 
+Finally, it checks that the mass-metallicity relation, which needs iron to be tracked, reports this clearly when it is not.
+
 Andrew Benson, Claude
 """
 
@@ -56,6 +58,9 @@ with open(fileNameChanges, "w") as fileChanges:
   <change type="update" path="componentSatellite" value="orbiting"/>
   <change type="replaceOrAppend" path="elementsToTrack"><elementsToTrack value="Fe"/></change>
   <change type="replaceOrAppend" path="mergerTreeOutputter"><mergerTreeOutputter value="analyzer"/></change>
+  <change type="replaceOrAppend" path="luminosityFilter"><luminosityFilter value="Buser_V"/></change>
+  <change type="replaceOrAppend" path="luminosityType"><luminosityType value="rest"/></change>
+  <change type="replaceOrAppend" path="luminosityRedshift"><luminosityRedshift value="0.0"/></change>
   <change type="replaceOrAppend" path="outputAnalysis">
     <outputAnalysis value="multi">
       <outputAnalysis value="localGroupMassSizeRelation"              ><positionType value="orbital"/></outputAnalysis>
@@ -192,7 +197,11 @@ with h5py.File(fileNameModel, "r") as fileModel:
         limitsLower   = [[] for center in massLogarithmicCenters]
         transform     = (lambda x: math.log10(x)) if isLogarithmic else (lambda x: x)
         for galaxy in galaxies:
-            mass = propertyValue(galaxy, "massStellar")
+            # Stellar masses are estimated from the V-band absolute magnitude under a mass-to-light ratio of 1 (with an absolute
+            # magnitude of the Sun of 4.83) where that magnitude is available, as the analyses do, or taken from the listed stellar
+            # mass otherwise.
+            magnitude = propertyValue(galaxy, "magnitudeAbsoluteV")
+            mass      = 10.0**(-0.4*(magnitude-4.83)) if magnitude is not None else propertyValue(galaxy, "massStellar")
             if mass is None:
                 continue
             massLogarithmic = math.log10(mass)
@@ -255,6 +264,52 @@ with h5py.File(fileNameModel, "r") as fileModel:
             f"{groupName}: target means and variances agree with the database in all {len(centers)} non-empty bins "
             f"({countLimits} limits included, in {np.count_nonzero(isCensored)} bins)"
         )
+
+# The mass-metallicity relation needs iron to be tracked. Check that, without it, constructing the analysis stops with an error
+# which says so. Previously it aborted with only "index out of range". (The base parameter file tracks no elements.) The model's
+# output is written to a log file rather than shown, since the expected error contains words which the test harnesses treat as
+# failure markers.
+fileNameChangesNoIron = "outputs/test-Local-Group-target-binning-no-iron.changes.xml"
+fileNameLogNoIron     = "outputs/test-Local-Group-target-binning-no-iron.log"
+with open(fileNameChangesNoIron, "w") as fileChanges:
+    fileChanges.write("""<?xml version="1.0" encoding="UTF-8"?>
+<changes>
+  <change type="update" path="componentSatellite" value="orbiting"/>
+  <change type="replaceOrAppend" path="mergerTreeOutputter"><mergerTreeOutputter value="analyzer"/></change>
+  <change type="replaceOrAppend" path="outputAnalysis">
+    <outputAnalysis value="localGroupMassMetallicityRelation"><positionType value="orbital"/></outputAnalysis>
+  </change>
+  <change type="replaceOrAppend" path="task">
+    <task value="evolveForests">
+      <countForestsMaximum value="0"/>
+    </task>
+  </change>
+  <change type="replaceOrAppend" path="outputFileName">
+    <outputFileName value="testSuite/outputs/test-Local-Group-target-binning-no-iron.hdf5"/>
+  </change>
+</changes>
+""")
+with open(fileNameLogNoIron, "w") as fileLog:
+    status = subprocess.run(
+        f"cd ..; ./Galacticus.exe parameters/quickTest.xml testSuite/{fileNameChangesNoIron}",
+        shell=True,
+        stdout=fileLog,
+        stderr=subprocess.STDOUT,
+    )
+with open(fileNameLogNoIron) as fileLog:
+    logNoIron = fileLog.read()
+if status.returncode == 0:
+    print("FAILED: localGroupMassMetallicityRelation: model without iron tracked ran, but should have stopped with an error")
+    failed = True
+elif "iron abundance is required for this analysis" not in logNoIron:
+    print(
+        "FAILED: localGroupMassMetallicityRelation: model without iron tracked stopped without saying that iron must be tracked"
+        f" (see testSuite/{fileNameLogNoIron})"
+    )
+    failed = True
+else:
+    print("localGroupMassMetallicityRelation: without iron tracked, the model stops and says that iron must be tracked")
+
 if not failed:
     print("SUCCESS: Local Group relation targets bin census galaxies consistently with the model")
 sys.exit(0)

@@ -25,7 +25,7 @@ Implements a weight operator which applies the observational selection function 
 
   use :: Galactic_Filters         , only : enumerationPositionTypeType               , positionTypeOrbital               , positionTypePosition
   use :: ISO_Varying_String       , only : varying_string
-  use :: Node_Property_Extractors , only : nodePropertyExtractorRadiusHalfMassStellar, nodePropertyExtractorRadiusOrbital
+  use :: Node_Property_Extractors , only : nodePropertyExtractorRadiusEffectiveStellar, nodePropertyExtractorRadiusOrbital
   use :: Numerical_Interpolation  , only : interpolator
 
   !![
@@ -49,7 +49,9 @@ Implements a weight operator which applies the observational selection function 
 
    The absolute magnitude is computed from the total stellar luminosity of the node in the filter ``[filterName]``, which
    must therefore be included in the set of luminosities computed by the model. The projected half-light radius is taken to
-   be ``[radiusHalfLightRatio]`` times the three-dimensional stellar half-mass radius of the node.
+   be the projected radius enclosing half of the stellar mass of the face-on galaxy (see
+   :galacticus-class:`nodePropertyExtractorRadiusEffectiveStellar`), the same size used by the
+   :galacticus-class:`outputAnalysisLocalGroupMassSizeRelation` analysis.
    </description>
   </outputAnalysisWeightOperator>
   !!]
@@ -60,7 +62,7 @@ Implements a weight operator which applies the observational selection function 
      private
      type            (varying_string                            )                              :: fileName                   , filterName            , &
           &                                                                                       filterType
-     double precision                                                                          :: redshift                   , radiusHalfLightRatio
+     double precision                                                                          :: redshift
      double precision                                                                          :: radiusMaximum
      double precision                                                                          :: radiusTableMinimum         , radiusTableMaximum    , &
           &                                                                                       magnitudeMinimum           , magnitudeMaximum      , &
@@ -71,7 +73,7 @@ Implements a weight operator which applies the observational selection function 
      type            (interpolator                              )                              :: interpolatorRadius         , interpolatorMagnitude , &
           &                                                                                       interpolatorRadiusHalfLight
      type            (nodePropertyExtractorRadiusOrbital        )                              :: radiusOrbital_
-     type            (nodePropertyExtractorRadiusHalfMassStellar)                              :: radiusHalfMassStellar_
+     type            (nodePropertyExtractorRadiusEffectiveStellar)                             :: radiusEffectiveStellar_
    contains
      procedure :: operate => localGroupDetectionOperate
   end type outputAnalysisWeightOperatorLocalGroupDetection
@@ -99,8 +101,7 @@ contains
     type            (inputParameters                                ), intent(inout) :: parameters
     type            (varying_string                                 )                :: fileName     , filterName          , &
          &                                                                              filterType   , positionType
-    double precision                                                                 :: redshift     , radiusHalfLightRatio, &
-         &                                                                              radiusMaximum
+    double precision                                                                 :: redshift     , radiusMaximum
 
     !![
     <inputParameter docformat="rst">
@@ -137,18 +138,6 @@ contains
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
-      <name>radiusHalfLightRatio</name>
-      <source>parameters</source>
-      <defaultValue>0.75d0</defaultValue>
-      <defaultSource>
-      Appropriate for a Plummer profile, for which the projected half-light radius is :math:`0.766` times the three-dimensional
-      half-mass radius.
-      </defaultSource>
-      <description>
-      The ratio of the projected, azimuthally-averaged half-light radius to the three-dimensional stellar half-mass radius.
-      </description>
-    </inputParameter>
-    <inputParameter docformat="rst">
       <name>radiusMaximum</name>
       <source>parameters</source>
       <defaultValue>0.3d0</defaultValue>
@@ -167,14 +156,14 @@ contains
       </description>
     </inputParameter>
     !!]
-    self=outputAnalysisWeightOperatorLocalGroupDetection(fileName,filterName,filterType,redshift,radiusHalfLightRatio,radiusMaximum,enumerationPositionTypeEncode(positionType,includesPrefix=.false.))
+    self=outputAnalysisWeightOperatorLocalGroupDetection(fileName,filterName,filterType,redshift,radiusMaximum,enumerationPositionTypeEncode(positionType,includesPrefix=.false.))
     !![
     <inputParametersValidate source="parameters"/>
     !!]
     return
   end function localGroupDetectionConstructorParameters
 
-  function localGroupDetectionConstructorInternal(fileName,filterName,filterType,redshift,radiusHalfLightRatio,radiusMaximum,positionType) result(self)
+  function localGroupDetectionConstructorInternal(fileName,filterName,filterType,redshift,radiusMaximum,positionType) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`outputAnalysisWeightOperatorLocalGroupDetection` output analysis weight operator class.
     !!}
@@ -188,14 +177,13 @@ contains
     type            (outputAnalysisWeightOperatorLocalGroupDetection)                              :: self
     type            (varying_string                                 ), intent(in   )               :: fileName            , filterName          , &
          &                                                                                            filterType
-    double precision                                                 , intent(in   )               :: redshift            , radiusHalfLightRatio, &
-         &                                                                                            radiusMaximum
+    double precision                                                 , intent(in   )               :: redshift            , radiusMaximum
     type            (enumerationPositionTypeType                    ), intent(in   )               :: positionType
     double precision                                                 , allocatable  , dimension(:) :: radius              , magnitude           , &
          &                                                                                            radiusHalfLight
     type            (hdf5File                                       )                              :: selectionFunctionFile
     !![
-    <constructorAssign variables="fileName, filterName, filterType, redshift, radiusHalfLightRatio, radiusMaximum, positionType"/>
+    <constructorAssign variables="fileName, filterName, filterType, redshift, radiusMaximum, positionType"/>
     !!]
 
     ! Read the tabulated detection probability.
@@ -233,7 +221,7 @@ contains
     ! Construct property extractors.
     ! The orbital radius extractor is needed (and requires satellite orbital positions) only for orbital positions.
     if (positionType%ID == positionTypeOrbital%ID) self%radiusOrbital_=nodePropertyExtractorRadiusOrbital()
-    self%radiusHalfMassStellar_=nodePropertyExtractorRadiusHalfMassStellar()
+    self%radiusEffectiveStellar_=nodePropertyExtractorRadiusEffectiveStellar()
     return
   end function localGroupDetectionConstructorInternal
 
@@ -306,8 +294,7 @@ contains
     end if
     magnitude=-2.5d0*log10(luminosity)
     ! Find the projected half-light radius of the satellite.
-    radiusHalfLight=+self%radiusHalfLightRatio                 &
-         &          *self%radiusHalfMassStellar_%extract(node)
+    radiusHalfLight=self%radiusEffectiveStellar_%extract(node)
     ! Clamp the magnitude and half-light radius to the tabulated ranges. The tabulation spans all plausible galaxies, so this
     ! affects only pathological cases (for example, a galaxy with an unresolved size).
     magnitude      =min(max(magnitude      ,self%magnitudeMinimum      ),self%magnitudeMaximum      )

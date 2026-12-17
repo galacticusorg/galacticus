@@ -20,7 +20,7 @@
   !+    Contributions to this file made by: Claude.
 
   !!{RST
-  An implementation of dark matter halo profile concentrations using the :cite:t:`ludlow_mass-concentration-redshift_2016` algorithm.
+  An implementation of dark matter halo profile scale radii using the :cite:t:`ludlow_mass-concentration-redshift_2016` algorithm.
   !!}
 
   use :: Cosmology_Functions     , only : cosmologyFunctionsClass
@@ -39,7 +39,7 @@
   !!]
   type, extends(darkMatterProfileScaleRadiusClass) :: darkMatterProfileScaleRadiusLudlow2016
      !!{RST
-     A dark matter halo profile concentration class implementing the algorithm of :cite:t:`ludlow_mass-concentration-redshift_2016`.
+     A dark matter halo profile scale radius class implementing the algorithm of :cite:t:`ludlow_mass-concentration-redshift_2016`.
      !!}
      private
      class           (cosmologyFunctionsClass          ), pointer :: cosmologyFunctions_           => null()
@@ -92,7 +92,7 @@ contains
 
   function ludlow2016ConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``ludlow2016`` dark matter halo profile concentration class.
+    Default constructor for the ``ludlow2016`` dark matter halo profile scale radius class.
     !!}
     use :: Error           , only : Error_Report
     use :: Input_Parameters, only : inputParameter, inputParameters
@@ -131,7 +131,10 @@ contains
       <source>parameters</source>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The parameter :math:`\Delta \log t` by which the logarithm of the trial formation time is incremented when stepping through the formation history of a node to find the formation time. If set to zero (or a negative value) the cumulative mass histories of nodes are assumed to be monotonic functions of time, and the formation time is instead found by a root finding algorithm,
+      The parameter :math:`\Delta \log t` by which the logarithm of the trial formation time is incremented when stepping through
+      the formation history of a node to find the formation time. If set to zero (or a negative value) the cumulative mass
+      histories of nodes are assumed to be monotonic functions of time, and the formation time is instead found by a root finding
+      algorithm.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyFunctions"           name="cosmologyFunctions_"           source="parameters"/>

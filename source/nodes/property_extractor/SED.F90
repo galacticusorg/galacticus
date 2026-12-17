@@ -110,6 +110,7 @@
      procedure :: units                      => sedUnits
      procedure :: supportsAttenuation        => sedSupportsAttenuation
      procedure :: decompose                  => sedDecompose
+     procedure :: hiiRegionDustCoupling      => sedHIIRegionDustCoupling
      procedure :: isRestFrame                => sedIsRestFrame
      procedure :: wavelengthRange            => sedWavelengthRange
      procedure :: isRedshiftSeparable        => sedIsRedshiftSeparable
@@ -1563,6 +1564,21 @@ contains
     end do
     return
   end function sedDecompose
+
+  function sedHIIRegionDustCoupling(self,timescale,descriptorExtinctionCurve) result(coupling)
+    !!{RST
+    Return how the SED accounts for absorption by dust within HII regions, which is as its postprocessing does.
+    !!}
+    use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType
+    implicit none
+    type            (enumerationHiiRegionDustCouplingType)                :: coupling
+    class           (nodePropertyExtractorSED            ), intent(inout) :: self
+    double precision                                      , intent(  out) :: timescale
+    type            (varying_string                      ), intent(  out) :: descriptorExtinctionCurve
+
+    coupling=self%stellarPopulationSpectraPostprocessor_%hiiRegionDustCoupling(timescale,descriptorExtinctionCurve)
+    return
+  end function sedHIIRegionDustCoupling
 
   logical function sedIsRestFrame(self) result(isRestFrame)
     !!{RST

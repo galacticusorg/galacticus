@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that initializes halo angular momenta using spins drawn at random from a distribution.
   !!}
@@ -150,7 +152,6 @@ contains
        spinPrevious    =  self           %haloSpinDistribution_%sample(           nodeProgenitor)
        massPrevious    =  basicProgenitor                      %mass  (                         )
        angularMomentum =  spinPrevious*Dark_Matter_Halo_Angular_Momentum_Scale(nodeProgenitor,self%darkMatterHaloScale_)
-       call spinProgenitor%angularMomentumSet(spinPrevious*Dark_Matter_Halo_Angular_Momentum_Scale(nodeProgenitor,self%darkMatterHaloScale_))
        call spinProgenitor%angularMomentumSet(angularMomentum)
        if (spinProgenitor%angularMomentumVectorIsSettable()) &
             & call spinProgenitor%angularMomentumVectorSet([angularMomentum,0.0d0,0.0d0])

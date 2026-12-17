@@ -36,7 +36,6 @@ program Test_Dust_Attenuation_Stellar_Mass_Redshift
   use :: Dust_Extinction_Curves      , only : dustExtinctionCurveClass
   use :: Error                       , only : Error_Handler_Register
   use :: Events_Hooks                , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities  , only : Functions_Global_Set
   use :: Galactic_Structure_Options  , only : componentTypeAll          , componentTypeDisk
   use :: Galacticus_Nodes            , only : mergerTree                , nodeClassHierarchyInitialize      , nodeComponentBasic  , nodeComponentDisk, &
        &                                      treeNode
@@ -67,7 +66,10 @@ program Test_Dust_Attenuation_Stellar_Mass_Redshift
   call Unit_Tests_Begin_Group("Dust attenuation: stellar mass and redshift dependent")
   parameters=inputParameters('testSuite/parameters/dustAttenuationStellarMassRedshift.xml')
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

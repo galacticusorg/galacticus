@@ -32,38 +32,39 @@ program Test_Output_Analyses_IMF_Conversion
   :galacticus-class:`outputAnalysisDistributionOperatorRandomErrorIMF` distribution operator.
   !!}
   use, intrinsic :: ISO_C_Binding                             , only : c_size_t
-  use            :: Display                                   , only : displayVerbositySet                         , verbosityLevelStandard
+  use            :: Display                                   , only : displayVerbositySet                        , verbosityLevelStandard
   use            :: Events_Hooks                              , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities                , only : Functions_Global_Set
   use            :: Input_Parameters                          , only : inputParameters
   use            :: ISO_Varying_String                        , only : var_str
-  use            :: Output_Analyses_Options                   , only : enumerationOutputAnalysisPropertyTypeType   , outputAnalysisPropertyTypeLinear         , outputAnalysisPropertyTypeLog10
-  use            :: Output_Analysis_Property_Operators        , only : outputAnalysisPropertyOperatorIMFConversion , imfConversionQuantityMass                , imfConversionQuantityStarFormationRate, imfConversionQuantitySpecificStarFormationRate
-  use            :: Output_Times                              , only : outputTimes                                 , outputTimesClass
-  use            :: Stellar_Astrophysics                      , only : stellarAstrophysics                         , stellarAstrophysicsClass
-  use            :: Stellar_Feedback                          , only : stellarFeedback                             , stellarFeedbackClass
-  use            :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunction                         , initialMassFunctionClass                 , initialMassFunctionSalpeter1955
-  use            :: Supernovae_Type_Ia                        , only : supernovaeTypeIa                            , supernovaeTypeIaClass
-  use            :: Unit_Tests                                , only : Assert                                      , Unit_Tests_Begin_Group                   , Unit_Tests_End_Group                  , Unit_Tests_Finish
+  use            :: Output_Analyses_Options                   , only : enumerationOutputAnalysisPropertyTypeType  , outputAnalysisPropertyTypeLinear, outputAnalysisPropertyTypeLog10
+  use            :: Output_Analysis_Property_Operators        , only : outputAnalysisPropertyOperatorIMFConversion, imfConversionQuantityMass       , imfConversionQuantityStarFormationRate, imfConversionQuantitySpecificStarFormationRate
+  use            :: Output_Times                              , only : outputTimes                                , outputTimesClass
+  use            :: Stellar_Astrophysics                      , only : stellarAstrophysics                        , stellarAstrophysicsClass
+  use            :: Stellar_Feedback                          , only : stellarFeedback                            , stellarFeedbackClass
+  use            :: Stellar_Populations_Initial_Mass_Functions, only : initialMassFunction                        , initialMassFunctionClass        , initialMassFunctionSalpeter1955       , initialMassFunctionChabrier2001
+  use            :: Supernovae_Type_Ia                        , only : supernovaeTypeIa                           , supernovaeTypeIaClass
+  use            :: Unit_Tests                                , only : Assert                                     , Unit_Tests_Begin_Group          , Unit_Tests_End_Group                  , Unit_Tests_Finish
   implicit none
   type            (inputParameters                            )               :: parameters
   class           (outputTimesClass                           ), pointer      :: outputTimes_
   class           (initialMassFunctionClass                   ), pointer      :: initialMassFunctionModel
   type            (initialMassFunctionSalpeter1955            ), pointer      :: initialMassFunctionData
+  type            (initialMassFunctionChabrier2001            ), pointer      :: initialMassFunctionChabrier
   class           (stellarAstrophysicsClass                   ), pointer      :: stellarAstrophysics_
   class           (stellarFeedbackClass                       ), pointer      :: stellarFeedback_
   class           (supernovaeTypeIaClass                      ), pointer      :: supernovaeTypeIa_
-  type            (outputAnalysisPropertyOperatorIMFConversion)               :: conversionMass          , conversionStarFormationRate, &
-       &                                                                         conversionSpecific      , conversionIdentity
+  type            (outputAnalysisPropertyOperatorIMFConversion)               :: conversionMass             , conversionStarFormationRate, &
+       &                                                                         conversionSpecific         , conversionIdentity         , &
+       &                                                                         conversionChabrier
   type            (enumerationOutputAnalysisPropertyTypeType  )               :: propertyType
-  double precision                                             , dimension(2) :: logRatioMass            , logRatioStarFormationRate  , &
-       &                                                                         logRatioSpecific        , logRatioIdentity           , &
-       &                                                                         spreadMass              , spreadIdentity
+  double precision                                             , dimension(2) :: logRatioMass               , logRatioStarFormationRate  , &
+       &                                                                         logRatioSpecific           , logRatioIdentity           , &
+       &                                                                         spreadMass                 , spreadIdentity             , &
+       &                                                                         logRatioChabrier           , spreadChabrier
   integer         (c_size_t                                   )               :: i
 
   call displayVerbositySet  (verbosityLevelStandard)
   call eventsHooksInitialize(                      )
-  call Functions_Global_Set (                      )
   parameters=inputParameters('testSuite/parameters/outputAnalysisIMFConversion.xml')
   call Unit_Tests_Begin_Group("IMF conversion in output analyses")
   ! Build the model (Chabrier 2001) and data (Salpeter 1955) IMFs, and the other objects required.
@@ -78,6 +79,11 @@ program Test_Output_Analyses_IMF_Conversion
   conversionStarFormationRate=outputAnalysisPropertyOperatorIMFConversion(imfConversionQuantityStarFormationRate        ,var_str('2MASS_Ks'),var_str('Galex_FUV'),initialMassFunctionModel,initialMassFunctionData ,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_,outputTimes_)
   conversionSpecific         =outputAnalysisPropertyOperatorIMFConversion(imfConversionQuantitySpecificStarFormationRate,var_str('2MASS_Ks'),var_str('Galex_FUV'),initialMassFunctionModel,initialMassFunctionData ,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_,outputTimes_)
   conversionIdentity         =outputAnalysisPropertyOperatorIMFConversion(imfConversionQuantityMass                     ,var_str('2MASS_Ks'),var_str('Galex_FUV'),initialMassFunctionModel,initialMassFunctionModel,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_,outputTimes_)
+  ! A separately-constructed Chabrier (2003) IMF, with its parameters given explicitly, as used for the data IMF by many analyses.
+  ! It must be recognized as identical to the model IMF (built from parameters, with default values).
+  allocate(initialMassFunctionChabrier)
+  initialMassFunctionChabrier=initialMassFunctionChabrier2001(massLower=0.1d0,massTransition=1.0d0,massUpper=125.0d0,exponent=-2.3d0,massCharacteristic=0.08d0,sigma=0.69d0)
+  conversionChabrier         =outputAnalysisPropertyOperatorIMFConversion(imfConversionQuantityMass,var_str('2MASS_Ks'),var_str('Galex_FUV'),initialMassFunctionModel,initialMassFunctionChabrier,stellarAstrophysics_,stellarFeedback_,supernovaeTypeIa_,outputTimes_)
   ! Find the conversions (in dex) at each output (z=0 and z=4), by applying each operator to log₁₀ of a property.
   do i=1,2
      propertyType=outputAnalysisPropertyTypeLog10
@@ -90,6 +96,9 @@ program Test_Output_Analyses_IMF_Conversion
      logRatioIdentity         (i)=conversionIdentity         %operate(10.0d0,propertyType=propertyType,outputIndex=i)-10.0d0
      spreadMass               (i)=conversionMass             %spread (                                 outputIndex=i)
      spreadIdentity           (i)=conversionIdentity         %spread (                                 outputIndex=i)
+     propertyType=outputAnalysisPropertyTypeLog10
+     logRatioChabrier         (i)=conversionChabrier         %operate(10.0d0,propertyType=propertyType,outputIndex=i)-10.0d0
+     spreadChabrier           (i)=conversionChabrier         %spread (                                 outputIndex=i)
   end do
   write (*,'(a,2f8.4)') 'Δlog₁₀ M         (z=0,4): ',logRatioMass
   write (*,'(a,2f8.4)') 'σ(Δlog₁₀ M)      (z=0,4): ',spreadMass
@@ -98,6 +107,9 @@ program Test_Output_Analyses_IMF_Conversion
   ! With the same IMF for model and data, the conversion must be the identity, with no scatter.
   call Assert('same IMF: no conversion'                  ,logRatioIdentity,[0.0d0,0.0d0],absTol=1.0d-12)
   call Assert('same IMF: no scatter'                     ,spreadIdentity  ,[0.0d0,0.0d0],absTol=1.0d-12)
+  ! The same holds for an identical IMF constructed separately: it is recognized as identical, so the conversion is exactly zero.
+  call Assert('identical IMF: no conversion'             ,logRatioChabrier,[0.0d0,0.0d0],absTol=0.0d0  )
+  call Assert('identical IMF: no scatter'                ,spreadChabrier  ,[0.0d0,0.0d0],absTol=0.0d0  )
   ! Chabrier (2001) to Salpeter (1955): stellar masses are increased by a factor of 1.6-1.8 (e.g. Madau & Dickinson 2014 adopt a
   ! factor of 1/0.61=1.64, i.e. 0.215 dex), and star formation rates by a similar factor (1/0.63=1.59, i.e. 0.20 dex). The
   ! conversion here depends on the star formation history (through the mass returned to the ISM, and the age-dependence of the

@@ -56,7 +56,6 @@ program Test_Mergers_Instabilities_Physics
   use :: Display                                , only : displayVerbositySet                              , &
        &                                                 verbosityLevelStandard
   use :: Events_Hooks                           , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities             , only : Functions_Global_Set
   use :: Galactic_Dynamics_Bar_Instabilities    , only : galacticDynamicsBarInstabilityEfstathiou1982     , &
        &                                                 galacticDynamicsBarInstabilityEfstathiou1982Tidal
   use :: Galacticus_Nodes                       , only : nodeClassHierarchyInitialize                     , &
@@ -148,7 +147,10 @@ program Test_Mergers_Instabilities_Physics
   parameterFile='testSuite/parameters/diskSpheroidComponents.xml'
   parameters=inputParameters(parameterFile)
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

@@ -27,6 +27,8 @@ module Stellar_Population_Spectra_Postprocess
   !!{RST
   Implements a class for stellar spectra postprocessors.
   !!}
+  use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType
+  use :: ISO_Varying_String          , only : varying_string
   private
   public :: stellarPopulationSpectraPostprocessorList
 
@@ -124,6 +126,27 @@ module Stellar_Population_Spectra_Postprocess
     <code>
       !$GLC attributes unused :: self
       stellarPopulationSpectraPostprocessorIsMetallicityDependent=.false.
+    </code>
+   </method>
+   <method name="hiiRegionDustCoupling" >
+    <description>
+    Return how this postprocessor accounts for absorption by dust within HII regions (see
+    :galacticus-class:`stellarPopulationSpectraPostprocessorHIIRegionAbsorption`). If that absorption is counted as part
+    of the optical depth of birth clouds, ``timescale`` is set to the lifetime of those clouds (in Gyr), and
+    ``descriptorExtinctionCurve`` to the hashed descriptor of the extinction curve assumed for their dust, so that
+    consistency with the attenuation actually applied can be checked (see the ``birthCloudProperties`` method of
+    :galacticus-class:`dustAttenuationClass`). The default is that no such absorption is included.
+    </description>
+    <type>type(enumerationHiiRegionDustCouplingType)</type>
+    <pass>yes</pass>
+    <modules>Dust_Attenuation_Descriptors ISO_Varying_String</modules>
+    <argument>double precision                , intent(  out) :: timescale</argument>
+    <argument>type            (varying_string), intent(  out) :: descriptorExtinctionCurve</argument>
+    <code>
+      !$GLC attributes unused :: self
+      timescale                                                =0.0d0
+      descriptorExtinctionCurve                                =''
+      stellarPopulationSpectraPostprocessorHiiRegionDustCoupling=hiiRegionDustCouplingNone
     </code>
    </method>
    <method name="isSeparable" >

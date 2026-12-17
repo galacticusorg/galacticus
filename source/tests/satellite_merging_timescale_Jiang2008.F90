@@ -34,7 +34,6 @@ program Test_Satellite_Merging_Timescale_Jiang2008
   use :: Display                         , only : displayVerbositySet                             , verbosityLevelStandard
   use :: Error                           , only : Error_Handler_Register
   use :: Events_Hooks                    , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities      , only : Functions_Global_Set
   use :: Dark_Matter_Halo_Scales         , only : darkMatterHaloScaleClass
   use :: Dark_Matter_Profiles_DMO        , only : darkMatterProfileDMOClass
   use :: Galacticus_Nodes                , only : nodeClassHierarchyFinalize                      , nodeClassHierarchyInitialize     , nodeComponentBasic                 , nodeComponentDarkMatterProfile, &
@@ -80,7 +79,10 @@ program Test_Satellite_Merging_Timescale_Jiang2008
   call Error_Handler_Register           (                      )
   parameters=inputParameters(var_str('testSuite/parameters/satelliteOrbitRates.xml'))
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)
