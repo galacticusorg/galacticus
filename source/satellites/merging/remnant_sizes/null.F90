@@ -26,7 +26,9 @@
   !![
   <mergerRemnantSize name="mergerRemnantSizeNull" docformat="rst">
    <description>
-   A merger remnant size class which does nothing at all: it reports no change (``remnantNoChange``) for the radius, circular velocity, and specific angular momentum of every merger remnant. It is useful, for example, when running Galacticus to study dark matter only (i.e. when no galaxy properties are computed).
+   A merger remnant size class which does nothing at all: it reports no change (``remnantNoChange``) for the radius, circular
+   velocity, and specific angular momentum of every merger remnant. It is useful, for example, when running Galacticus to study
+   dark matter only (i.e. when no galaxy properties are computed).
    </description>
   </mergerRemnantSize>
   !!]
