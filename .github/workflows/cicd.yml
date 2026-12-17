@@ -2370,6 +2370,7 @@ jobs:
                 testSuite/regressions/satellitePresetBoundMassNonZero.py,
                 testSuite/regressions/satellitePresetMergeTime.py,
                 testSuite/regressions/initialSatelliteOrbitEpoch.py,
+                testSuite/regressions/mergerTreeReadBeginAt.py,
                 testSuite/regressions/cosmicEmu.py,
                 testSuite/regressions/euclidEmulator2.py,
                 testSuite/regressions/nGenHalofit.py,
