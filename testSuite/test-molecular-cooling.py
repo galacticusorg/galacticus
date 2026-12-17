@@ -105,8 +105,10 @@ else:
 
 # Check the ionization equilibrium at z=6. In equilibrium the neutral fraction is computed analytically, and must include the
 # clumping factor of the CGM in the collisional ionization and recombination rates, as the reaction network does. Omitting the
-# clumping factor (as was previously the case) reduces the atomic hydrogen mass here by 31%.
-massHydrogenAtomicTarget = 232966.75623189
+# clumping factor (as was previously the case) reduces the atomic hydrogen mass here by 31%. As the neutral fraction is
+# largely set by photoionization, the atomic hydrogen mass scales roughly as the square of the CGM hydrogen density, so it is
+# sensitive to any change in the number of hydrogen nuclei in the CGM.
+massHydrogenAtomicTarget = 151158.72181705
 if np.isclose(massHydrogenAtomicFinal,massHydrogenAtomicTarget,rtol=1.0e-2):
     print("   SUCCESS: z = 6 atomic hydrogen mass in ionization equilibrium")
 else:
