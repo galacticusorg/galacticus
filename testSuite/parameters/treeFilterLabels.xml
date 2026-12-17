@@ -3,7 +3,7 @@
 
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
 
   <verbosityLevel value="working"/>
@@ -24,7 +24,7 @@
   <componentDisk value="null">
     <toleranceAbsoluteMass value="1.0e-6"/>
   </componentDisk>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSatellite value="orbiting"/>
   <componentSpheroid value="null">
     <toleranceAbsoluteMass value="1.0e-6"/>
@@ -127,7 +127,7 @@
           <nodePropertyExtractor value="time"/>
           <threshold             value="11.8"/>
 	</galacticFilter>
-	<!-- Consider only halos with a rank-2 child with a maximum circular velocity above 55 km/s -->
+	<!-- Consider only halos with a maximum circular velocity above 55 km/s -->
         <galacticFilter value="highPass">
 	  <nodePropertyExtractor value="velocityMaximum"/>
 	  <threshold             value="55.0"           />
@@ -205,8 +205,8 @@
   <!-- Halo accretion options -->
   <accretionHalo value="zero"/>
 
-  <!-- Hot halo gas model options -->
-  <hotHaloMassDistribution value="null"          />
+  <!-- CGM gas model options -->
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <!-- Galactic structure solver options -->
   <galacticStructureSolver value="null"          />

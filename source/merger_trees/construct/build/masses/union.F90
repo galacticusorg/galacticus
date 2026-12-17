@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a merger tree masses class which constructs the union of other classes.
   !!}
@@ -129,7 +131,7 @@ contains
 
   subroutine unionConstruct(self,time,mass,massMinimum,massMaximum,weight)
     !!{RST
-    Construct a set of merger tree masses by sampling from a distribution.
+    Construct a set of merger tree masses by taking the union of the masses from other merger tree masses classes.
     !!}
     use            :: Error            , only : Error_Report
     use, intrinsic :: ISO_C_Binding    , only : c_size_t

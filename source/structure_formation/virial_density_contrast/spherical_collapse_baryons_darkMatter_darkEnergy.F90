@@ -69,6 +69,7 @@
      procedure :: densityContrast             => sphericalCollapseBrynsDrkMttrDrkEnrgyDensityContrast
      procedure :: densityContrastRateOfChange => sphericalCollapseBrynsDrkMttrDrkEnrgyDensityContrastRtChng
      procedure :: turnAroundOverVirialRadii   => sphericalCollapseBrynsDrkMttrDrkEnrgyTurnAroundOverVirialRadii
+     procedure :: isMassDependent             => sphericalCollapseBrynsDrkMttrDrkEnrgyIsMassDependent
      procedure :: retabulate                  => sphericalCollapseBrynsDrkMttrDrkEnrgyRetabulate
      procedure :: retabulateTurnaround        => sphericalCollapseBrynsDrkMttrDrkEnrgyRetabulateTurnaround
   end type virialDensityContrastSphericalCollapseBrynsDrkMttrDrkEnrgy
@@ -348,3 +349,16 @@ contains
          &                                                         +self%turnaroundUnclustered%interpolate(time_)*(1.0d0-interpolator)
     return
   end function sphericalCollapseBrynsDrkMttrDrkEnrgyTurnAroundOverVirialRadii
+
+  logical function sphericalCollapseBrynsDrkMttrDrkEnrgyIsMassDependent(self)
+    !!{RST
+    Return whether the virial density contrast is mass dependent. It is, as it interpolates between the clustered and unclustered
+    baryon solutions using the fraction of baryons accreted, which depends on halo mass.
+    !!}
+    implicit none
+    class(virialDensityContrastSphericalCollapseBrynsDrkMttrDrkEnrgy), intent(inout) :: self
+    !$GLC attributes unused :: self
+
+    sphericalCollapseBrynsDrkMttrDrkEnrgyIsMassDependent=.true.
+    return
+  end function sphericalCollapseBrynsDrkMttrDrkEnrgyIsMassDependent

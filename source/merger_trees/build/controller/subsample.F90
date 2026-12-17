@@ -72,6 +72,7 @@ Implements a merger tree build controller class which performs subsampling of br
      procedure :: control                    => subsampleControl
      procedure :: branchingProbabilityObject => subsampleBranchingProbabilityObject
      procedure :: nodesInserted              => subsampleNodesInserted
+     procedure :: concurrentBuildSupported   => subsampleConcurrentBuildSupported
   end type mergerTreeBuildControllerSubsample
 
   interface mergerTreeBuildControllerSubsample
@@ -379,6 +380,19 @@ contains
     end do
     return
   end function subsampleControl
+
+  logical function subsampleConcurrentBuildSupported(self)
+    !!{RST
+    Return false, as this controller can not be used by several tasks building branches of the same tree concurrently: it
+    draws from the tree's random number generator, which is not thread safe, and it prunes branches of the tree.
+    !!}
+    implicit none
+    class(mergerTreeBuildControllerSubsample), intent(inout) :: self
+    !$GLC attributes unused :: self
+
+    subsampleConcurrentBuildSupported=.false.
+    return
+  end function subsampleConcurrentBuildSupported
 
   function subsampleBranchingProbabilityObject(self,node) result(mergerTreeBranchingProbability_)
     !!{RST

@@ -40,7 +40,6 @@ program Test_Concentrations
   use :: Display                             , only : displayVerbositySet                               , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
   use :: File_Utilities                      , only : Count_Lines_in_File
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Calculations_Resets                 , only : Calculations_Reset
   use :: Galacticus_Nodes                    , only : nodeClassHierarchyInitialize                      , nodeComponentBasic                                          , treeNode                                      , nodeClassHierarchyFinalize                   , &
        &                                              nodeComponentDarkMatterProfile
@@ -91,7 +90,7 @@ program Test_Concentrations
   character       (len= 128                                                    ), dimension(4          )              :: columns
   character       (len=   3                                                    )                                      :: label
   double precision                                                              , dimension(:          ), allocatable :: mass                                                            , concentrationTarget, &
-       &                                                                                                                 concentration
+       &                                                                                                                 concentration                                                   , concentrationRepeat
   character       (len=1024                                                    )                                      :: line
   double precision                                                                                                    :: OmegaMatter                                                     , OmegaBaryon        , &
        &                                                                                                                 OmegaDarkEnergy                                                 , temperatureCMB     , &
@@ -105,7 +104,10 @@ program Test_Concentrations
   ! Initialize.
   call displayVerbositySet(verbosityLevelStandard)
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Specify all models to run.
   modelName           (1)='Diemer & Kravtsov (2015)'
   modelLabel          (1)='diemer15_orig_200c'
@@ -162,6 +164,7 @@ program Test_Concentrations
         i=0
         allocate(mass(               countMasses))
         allocate(concentration      (countMasses))
+        allocate(concentrationRepeat(countMasses))
         allocate(concentrationTarget(countMasses))
         fileName=inputPath(pathTypeExec)//'testSuite/data/concentrationsColossus/'//modelLabel(iModel)//'_z'//trim(label)//'.txt'
         open(newUnit=colossusFile,file=char(fileName),status='old',form='formatted')
@@ -594,6 +597,16 @@ program Test_Concentrations
         end do
         ! Assert the result.
         call Assert(char(modelName(iModel)),concentration,concentrationTarget,relTol=modelTolerance(iModel))
+        ! Evaluate the concentrations again. Where the concentration is corrected for a difference in halo definition this
+        ! requires a root solve, whose result must depend only on the node, and not on the history of earlier evaluations, so the
+        ! results must be identical.
+        do i=1,countMasses
+           call basic%massSet(mass(i))
+           call Calculations_Reset(node)
+           concentrationRepeat(i)=+darkMatterHaloScaleVirialDensityContrastDefinition_%radiusVirial(node) &
+                &                 /darkMatterProfileScaleRadiusConcentration_         %radius      (node)
+        end do
+        call Assert(char(modelName(iModel))//" [repeatable]",all(concentrationRepeat == concentration),.true.)
         ! For the Ludlow et al. (2016) model, also check the direct (non-fitting function) calculation.
         if (modelLabel(iModel) == "ludlow16_200c") then
            ! Iterate over masses evaluating concentration.
@@ -614,6 +627,7 @@ program Test_Concentrations
         deallocate(parameters         )
         deallocate(mass               )
         deallocate(concentration      )
+        deallocate(concentrationRepeat)
         deallocate(concentrationTarget)
         !![
 	<objectDestructor name="darkMatterProfileConcentration_"                              />

@@ -34,7 +34,6 @@ program Test_Parameters
   use :: IO_HDF5                   , only : hdf5File
   use :: ISO_Varying_String        , only : assignment(=)           , var_str                      , varying_string     , char
   use :: Input_Parameters          , only : inputParameters         , inputParameter
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Kind_Numbers              , only : kind_int8
   use :: Unit_Tests                , only : Assert                  , Unit_Tests_Begin_Group       , Unit_Tests_End_Group, Unit_Tests_Finish
   implicit none
@@ -53,7 +52,10 @@ program Test_Parameters
   
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
-  call Functions_Global_Set()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Open an output file.
   outputFile=hdf5File("testSuite/outputs/testParameters.hdf5",overWrite=.true.)
   parameterFile  ='testSuite/parameters/testsParameters.xml'

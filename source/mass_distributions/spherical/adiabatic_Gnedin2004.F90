@@ -49,7 +49,11 @@
       f_\mathrm{i} M_\mathrm{total,0}(\bar{r}_\mathrm{i}) r_\mathrm{i} = f_\mathrm{f} M_\mathrm{total,0}(\bar{r}_\mathrm{i})
       r_\mathrm{f} + V^2_\mathrm{b}(\bar{r}_\mathrm{f}) \bar{r}_\mathrm{f} r_\mathrm{f}/ \mathrm{G},
 
-   where :math:`M_\mathrm{total,0}(r)` is the initial total matter profile, :math:`V_\mathrm{b}(r)` is the baryonic contribution to the rotation curve, :math:`f_\mathrm{i}`, is the fraction of mass within the virial radius compared to the node mass\ [#]_, :math:`f_\mathrm{f}=(\Omega_\mathrm{M}-\Omega_\mathrm{b})/\Omega_\mathrm{M}+M_\mathrm{satellite, baryonic}/M_\mathrm{total}`, :math:`M_\mathrm{satellite, baryonic}` is the baryonic mass in any satellite halos, :math:`M_\mathrm{total}` is the node mass, and
+   where :math:`M_\mathrm{total,0}(r)` is the initial total matter profile, :math:`V_\mathrm{b}(r)` is the baryonic contribution
+   to the rotation curve, :math:`f_\mathrm{i}`, is the fraction of mass within the virial radius compared to the node mass\ [#]_,
+   :math:`f_\mathrm{f}=(\Omega_\mathrm{M}-\Omega_\mathrm{b})/\Omega_\mathrm{M}+M_\mathrm{satellite, baryonic}/M_\mathrm{total}`,
+   :math:`M_\mathrm{satellite, baryonic}` is the baryonic mass in any satellite halos (limited as described below),
+   :math:`M_\mathrm{total}` is the node mass, and
 
    .. math::
       :label: eq-adiabaticContractionGnedinPowerLaw
@@ -96,9 +100,22 @@
    exactly provided that :math:`(f_\mathrm{i}-f_\mathrm{f}) M_\mathrm{total,0}(r_\mathrm{vir}) = V^2_\mathrm{b}(r_\mathrm{vir})
    r_\mathrm{vir}/\mathrm{G}`. The initial mass fraction, :math:`f_\mathrm{i}`, is therefore computed using
    :math:`V^2_\mathrm{b}(r_\mathrm{vir}) r_\mathrm{vir}/\mathrm{G}` as the baryonic mass of the halo (for spherical components
-   this is the baryonic mass within the virial radius; for non-spherical components, such as disks, it differs). The mapping
-   between initial and final radii, and therefore the enclosed mass, is then continuous at :math:`r_\mathrm{m}`. (Its derivative,
-   and so the density, may be discontinuous there.)
+   this is the baryonic mass within the virial radius; for non-spherical components, such as disks, it differs). Specifically,
+   :math:`f_\mathrm{i}=f_\mathrm{f}+M_\mathrm{b}/M_\mathrm{total}`, where :math:`M_\mathrm{b}=V^2_\mathrm{b}(r_\mathrm{vir})
+   r_\mathrm{vir}/\mathrm{G}` is limited to lie between zero and :math:`(\Omega_\mathrm{b}/\Omega_\mathrm{M}) M_\mathrm{total}`.
+   The baryonic mass of each satellite halo is limited to be non-negative, and their total,
+   :math:`M_\mathrm{satellite, baryonic}`, to at most :math:`(\Omega_\mathrm{b}/\Omega_\mathrm{M}) M_\mathrm{total}-M_\mathrm{b}`,
+   so that :math:`f_\mathrm{i} \le 1`. The mapping between initial and final radii, and therefore the enclosed mass, is then
+   continuous at :math:`r_\mathrm{m}`. (Its derivative, and so the density, may be discontinuous there.)
+
+   If the halo's own effective baryonic mass exceeds the universal fraction of its mass, i.e. :math:`V^2_\mathrm{b}(r_\mathrm{vir})
+   r_\mathrm{vir}/\mathrm{G} > (\Omega_\mathrm{b}/\Omega_\mathrm{M}) M_\mathrm{total}`, the condition above can not be met with
+   :math:`f_\mathrm{i} \le 1`. The solution of eqn. (:eq:`eq-adiabaticContractionGnedinSolution`) then reaches
+   :math:`r_\mathrm{i}=r_\mathrm{m}` at some final radius less than :math:`r_\mathrm{m}`, and :math:`r_\mathrm{i}=r_\mathrm{m}` is
+   assumed between that radius and :math:`r_\mathrm{m}`, so that the enclosed mass is constant there. The density in that range is
+   still computed from the derivative, :math:`r^\prime_\mathrm{i}`, given above, and so is not consistent with the (constant)
+   enclosed mass. (A density of zero would be consistent, but a shell of zero density within the halo causes other calculations,
+   such as the numerical solution of the Jeans equation, to fail.)
 
    The contraction is applied to the initial dark matter profile, :math:`(1-\Omega_\mathrm{b}/\Omega_\mathrm{M})
    M_\mathrm{total,0}(r)`. Only the density and enclosed mass are computed for the contracted profile. Other properties (e.g. the
@@ -107,7 +124,7 @@
 
    .. [#] In Galacticus the "node mass" refers to the total mass of the node, assuming it has the universal complement of
       baryons. Since some halos may contain less than the complete complement of baryons it is possible that
-      :math:`f_\mathrm{i}&lt;1`.
+      :math:`f_\mathrm{i}&lt;1`. (Conversely, :math:`f_\mathrm{i}` is limited to not exceed 1, as described above.)
    </description>
   </massDistribution>
   !!]
@@ -349,7 +366,7 @@ contains
          &                                                                                     darkMatterFraction                       , darkMatterDistributedFraction, &
          &                                                                                     massFractionInitial                      , toleranceRelative
     class           (massDistributionSpherical                   ), intent(in   ), target   :: massDistribution_
-    class           (massDistributionClass                       ), intent(in   ), target   :: massDistributionBaryonic
+    class           (massDistributionClass                       ), intent(in   ), pointer  :: massDistributionBaryonic
     type            (enumerationNonAnalyticSolversType           ), intent(in   )           :: nonAnalyticSolver
     procedure       (sphericalAdiabaticGnedin2004Initializor     ), intent(in   ), pointer  :: initializationFunction
     class           (*                                           ), intent(in   ), pointer  :: initializationSelf                       , initializationArgument
@@ -543,7 +560,10 @@ contains
     ! Check that solution is within bounds. The initial radius can not exceed the matching radius, as beyond that radius the initial
     ! and final radii are equal. If the mass budget is consistent the solution at the matching radius is exactly the matching radius,
     ! so this limit is reached only through small inconsistencies (e.g. numerical noise, or a dark matter profile whose mass within the
-    ! virial radius differs slightly from the node mass).
+    ! virial radius differs slightly from the node mass), or if the effective baryonic mass of the halo exceeds the baryonic fraction
+    ! of its mass (in which case the mass budget can not be made consistent - see the class description). Note that the derivative of
+    ! the initial radius (and so the density) is not modified in this case, and so is not consistent with the enclosed mass (which is
+    ! constant where the initial radius is limited).
     if (sphericalAdiabaticGnedin2004Solver(self%radiusMatch) < 0.0d0) then
        sphericalAdiabaticGnedin2004RadiusInitial=self%radiusMatch
        return
@@ -711,10 +731,10 @@ contains
        message='M_dark,initial                = '//label//' M☉'
        call displayMessage (message)
        write (label,'(e12.6)') self%baryonicFinalTerm
-       message='M_baryonic,final              = '//label//' M☉'
+       message='V²_b r_final ⟨r_final⟩/G      = '//label//' M☉ Mpc'
        call displayMessage (message)
        write (label,'(e12.6)') self%baryonicFinalTermDerivative
-       message='dM_braryonic,final/dr_initial = '//label//' M☉/Mpc'
+       message='dV²_b/dr r_final ⟨r_final⟩/G  = '//label//' M☉'
        call displayMessage (message)
        call displayUnindent(''     )
        call Error_Report('Overflow in initial radius derivative calculation'//{introspection:location})

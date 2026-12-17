@@ -10,12 +10,14 @@ import numpy as np
 
 # Set target densities for these models. Each model is a single built tree, so these values depend on its realization: they
 # were updated when the Cole2000 builder stopped removing sub-resolution accretion twice from the secondary progenitor, which
-# changes the tree and so the halo's concentration (by 1.7-4.9%).
+# changes the tree and so the halo's concentration (by 1.7-4.9%), and again when the Cole2000 builder began seeding its random
+# number generator with a value drawn from the tree's own generator, which gives a different realization of the tree (and of the
+# concentration, here about 1σ below the median).
 densitiesTarget = {
-    "CDM":           3.81736478e+16,
-    "massLossFalse": 2.74626651e+15,
-    "gamma0.0":      2.58908136e+15,
-    "gamma0.5":      1.67163002e+15
+    "CDM":           2.25485849e+16,
+    "massLossFalse": 1.18855776e+15,
+    "gamma0.0":      1.07679156e+15,
+    "gamma0.5":      3.31436880e+14
     }
 
 # Run the model and check for completion

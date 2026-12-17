@@ -89,7 +89,7 @@ contains
 
   function triaxialityConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``triaxiality`` hot halo outflow reincorporation class which takes a parameter set as input.
+    Default constructor for the ``triaxiality`` CGM outflow reincorporation class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -110,7 +110,7 @@ contains
 
   function triaxialityConstructorInternal(cosmologyParameters_) result(self)
     !!{RST
-    Default constructor for the triaxiality hot halo outflow reincorporation class.
+    Default constructor for the triaxiality halo model power spectrum modifier class.
     !!}
     use :: Table_Labels, only : extrapolationTypeExtrapolate
     implicit none

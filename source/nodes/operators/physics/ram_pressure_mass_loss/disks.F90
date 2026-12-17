@@ -163,15 +163,15 @@ contains
     Perform ram pressure stripping-induced mass loss in a disk.
     !!}
     use :: Abundances_Structure, only : operator(*)
-    use :: Galacticus_Nodes    , only : propertyInactive, nodeComponentDisk, nodeComponentHotHalo
+    use :: Galacticus_Nodes    , only : propertyInactive, nodeComponentDisk, nodeComponentCGM
     implicit none
     class           (nodeOperatorRamPressureMassLossDisks), intent(inout), target  :: self
     type            (treeNode                            ), intent(inout), target  :: node
     logical                                               , intent(inout)          :: interrupt
     procedure       (interruptTask                       ), intent(inout), pointer :: functionInterrupt
     integer                                               , intent(in   )          :: propertyType
-    class           (nodeComponentDisk                   )               , pointer :: disk
-    class           (nodeComponentHotHalo                )               , pointer :: hotHalo
+    class           (nodeComponentDisk                )               , pointer    :: disk
+    class           (nodeComponentCGM                 )               , pointer    :: CGM
     double precision                                                               :: massLossRate           , ratioSpecificAngularMomentum, &
          &                                                                            fractionMassRetainedGas, fractionMassRetainedStellar , &
          &                                                                            ratioRadiusMeanGas     , ratioRadiusMeanStellar      , &
@@ -183,7 +183,7 @@ contains
     if (disk%massGas() <= 0.0d0               ) return
     massLossRate=self%ramPressureStripping_%rateMassLoss(disk)
     if (massLossRate   <= 0.0d0               ) return
-    hotHalo => node%hotHalo()
+    CGM => node%CGM()
     if (self%galacticComponentTruncation_%isActive()) then
        ! The gas is truncated. Find the specific angular momentum of the stripped gas in units of the mean specific angular
        ! momentum of the disk.
@@ -208,9 +208,9 @@ contains
     call    disk%                  massGasRate(-massLossRate                                                                                        )
     call    disk%          angularMomentumRate(-massLossRate*disk%angularMomentum()/(disk%massGas()+disk%massStellar())*ratioSpecificAngularMomentum)
     call    disk%            abundancesGasRate(-massLossRate*disk%abundancesGas  ()/ disk%massGas()                                                 )
-    call hotHalo%           outflowingMassRate(+massLossRate                                                                                        )
-    call hotHalo%outflowingAngularMomentumRate(+massLossRate*disk%angularMomentum()/(disk%massGas()+disk%massStellar())*ratioSpecificAngularMomentum)
-    call hotHalo%outflowingAbundancesRate     (+massLossRate*disk%abundancesGas  ()/ disk%massGas()                                                 )
+    call CGM%           outflowingMassRate    (+massLossRate                                                                                        )
+    call CGM%outflowingAngularMomentumRate    (+massLossRate*disk%angularMomentum()/(disk%massGas()+disk%massStellar())*ratioSpecificAngularMomentum)
+    call CGM%outflowingAbundancesRate         (+massLossRate*disk%abundancesGas  ()/ disk%massGas()                                                 )
     return
   end subroutine ramPressureMassLossDisksDifferentialEvolution
 

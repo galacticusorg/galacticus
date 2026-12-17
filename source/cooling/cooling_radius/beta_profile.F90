@@ -34,9 +34,10 @@
 
    .. math::
 
-      r_\mathrm{cool} = r_\mathrm{virial} \left( \left[ {t_\mathrm{avail} \over t_0} - 1 \right] \left[ {t_\mathrm{virial} \over t_0} - 1 \right]^{-1} \right)^{1/2},
+      r_\mathrm{cool} = r_\mathrm{outer} \left( \left[ {t_\mathrm{avail} \over t_0} - 1 \right] \left[ {t_\mathrm{outer} \over t_0} - 1 \right]^{-1} \right)^{1/2},
 
-   where :math:`t_0`, and :math:`t_\mathrm{virial}` are the cooling times at zero radius and the virial radius respectively.
+   where :math:`r_\mathrm{outer}` is the outer radius of the :term:`CGM`, and :math:`t_0` and :math:`t_\mathrm{outer}` are the
+   cooling times at zero radius and the outer radius respectively.
    </description>
   </coolingRadius>
   !!]
@@ -137,22 +138,22 @@ contains
     !!}
     use :: Abundances_Structure         , only : abundances
     use :: Chemical_Abundances_Structure, only : chemicalAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentHotHalo       , treeNode
+    use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentCGM           , treeNode
     use :: Mass_Distributions           , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates                  , only : coordinateSpherical  , assignment(=)
-    use :: Galactic_Structure_Options   , only : componentTypeHotHalo , massTypeGaseous
+    use :: Galactic_Structure_Options   , only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (coolingRadiusBetaProfile   ), intent(inout)           :: self
     type            (treeNode                   ), intent(inout)           :: node
     double precision                             , intent(in   ), optional :: time
-    double precision                             , intent(  out)           :: timeAvailable          , outerRadius            , &
+    double precision                             , intent(  out)           :: timeAvailable          , outerRadius     , &
          &                                                                    coolingTimeZero        , coolingTimeOuter
     class           (nodeComponentBasic         ), pointer                 :: basic
-    class           (nodeComponentHotHalo       ), pointer                 :: hotHalo
+    class           (nodeComponentCGM           ), pointer                 :: CGM
     class           (massDistributionClass      ), pointer                 :: massDistribution_
     class           (kinematicsDistributionClass), pointer                 :: kinematicsDistribution_
     type            (coordinateSpherical        )                          :: coordinates
-    double precision                                                       :: densityZero            , densityOuter           , &
+    double precision                                                       :: densityZero            , densityOuter    , &
          &                                                                    temperature
     type            (abundances                 )                          :: hotAbundances
     type            (chemicalAbundances         )                          :: chemicalFractions
@@ -160,8 +161,8 @@ contains
     ! Get the time available for cooling in node.
     timeAvailable=self%coolingTimeAvailable_%timeAvailable(node,time)
     ! Get the abundances and chemicals for this node.
-    call self%hotHaloComposition(node,hotAbundances,chemicalFractions)
-    hotHalo => node%hotHalo()
+    call self%CGMComposition(node,hotAbundances,chemicalFractions)
+    CGM => node%CGM()
     ! Set epoch for radiation field.
     basic => node%basic()
     if (present(time)) then
@@ -170,10 +171,10 @@ contains
        call self%radiation%timeSet(basic%time())
     end if
     ! Get the outer radius.
-    outerRadius=hotHalo%outerRadius()
+    outerRadius=CGM%outerRadius()
     ! Get the mass distribution.
-    massDistribution_       => node             %massDistribution      (componentTypeHotHalo,massTypeGaseous)
-    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                    )
+    massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+    kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
     ! Get the temperature.
     coordinates             =  [outerRadius,0.0d0,0.0d0]
     temperature             =  kinematicsDistribution_       %temperature(coordinates                                                                              )
@@ -242,7 +243,7 @@ contains
           ! that is just starting to grow is formally infinite, so is taken to be zero here, avoiding a division by zero.)
           self%radiusGrowthRateStored=0.0d0
        else
-          ! Cooling radius is between zero and virial radii.
+          ! Cooling radius is between zero and outer radii.
           self%radiusGrowthRateStored=+0.5d0                                                           &
                &                      *outerRadius                                                     &
                &                      /coolingTimeZero                                                 &
@@ -303,7 +304,7 @@ contains
        call self%coolingTimes(node,time,timeAvailable,outerRadius,coolingTimeZero,coolingTimeOuter)
        if (coolingTimeOuter-timeAvailable <= toleranceRelative*timeAvailable) then
           ! Cooling time available reaches the cooling time at the outer radius, return the outer radius. The time available for
-          ! cooling can be limited to the cooling time at the outer radius once the entire hot halo is able to cool (see the
+          ! cooling can be limited to the cooling time at the outer radius once the entire CGM is able to cool (see the
           ! "coolingEnergyRadiated" node operator), so the two are then equal up to rounding errors. Therefore, any difference
           ! within the tolerance is treated as the outer radius having been reached. Otherwise, if the cooling times at zero and
           ! outer radii are also equal (as they are when Compton cooling dominates, such that the cooling time is independent of
@@ -313,7 +314,7 @@ contains
           ! Gas at zero radius can not cool.
           self%radiusStored=0.0d0
        else
-          ! Cooling radius is between zero and virial radii.
+          ! Cooling radius is between zero and outer radii.
           self%radiusStored=+outerRadius                                    &
                &            *sqrt(                                          &
                &                  +(timeAvailable   /coolingTimeZero-1.0d0) &

@@ -27,7 +27,7 @@ program Test_Random_Philox
   !!{RST
   Tests the Philox counter-based random number generator. The raw sequence is compared with that of ``numpy.random.Philox``, and
   the distributions of uniform, standard normal, Poisson, and bounded integer deviates are checked, as is the restoration of a
-  serialized state.
+  serialized state. Finally, the rejection of uniform deviates of exactly zero by the Poisson sampler is checked.
   !!}
   use            :: Display                 , only : displayVerbositySet        , verbosityLevelStandard
   use, intrinsic :: ISO_C_Binding           , only : c_int64_t                  , c_long
@@ -159,6 +159,56 @@ program Test_Random_Philox
   end do
   call Assert('restored state continues the sequence',normalSecond                                        ,normalFirst,relTol=0.0d0)
   call Assert('restored state retains the seed'      ,generatorRestored%seed() == generatorSequence%seed(),.true.                  )
+  ! Poisson deviates by transformed rejection (PTRS, used for means of 10 or more): each iteration draws a pair of uniform
+  ! deviates, (U,V). A deviate of exactly zero (probability 2⁻⁵³) must be rejected: for U=0 the algorithm divides by zero, and for
+  ! V=0 (with U such that the comparison with the Poisson probability is reached) it takes log(0). A state is crafted in which the
+  ! next pair of random words gives such a deviate. Since the pair is rejected, the sample must equal that from the same state but
+  ! with the pair skipped.
+  block
+    integer         (c_int64_t), dimension(2) :: key
+    integer         (c_int64_t), dimension(4) :: counter        , buffer
+    integer                                   :: bufferPosition
+    integer         (c_long   )               :: seed_          , seed__
+    logical                                   :: ompThreadOffset, mpiRankOffset, &
+         &                                       normalAvailable
+    double precision                          :: normalStored
+    integer         (c_int64_t), dimension(2) :: wordsU         , wordsV
+    integer                                   :: countWithZero  , countSkipped , &
+         &                                       j
+
+    ! Random words giving U=0 (with V=½), and U=0.95 (so that |U-½| is close enough to ½ that the squeeze can not accept
+    ! the pair, but not so close that it is rejected without the comparison) with V=0. A uniform deviate is the upper 53 bits of
+    ! a word, multiplied by 2⁻⁵³.
+    wordsU=[0_c_int64_t                                   ,shiftl(int(0.95d0*2.0d0**53,c_int64_t),11)]
+    wordsV=[shiftl(int(0.50d0*2.0d0**53,c_int64_t),11),0_c_int64_t                                   ]
+    open(newUnit=fileUnit,status='scratch',form='unformatted')
+    call generatorSequence%serializeRaw(fileUnit)
+    rewind(fileUnit)
+    read  (fileUnit) key,counter,buffer,bufferPosition,seed_,seed__,ompThreadOffset,mpiRankOffset,normalAvailable,normalStored
+    close (fileUnit)
+    do j=1,2
+       buffer(1:2)=[wordsU(j),wordsV(j)]
+       ! Sample starting from the crafted pair.
+       open(newUnit=fileUnit,status='scratch',form='unformatted')
+       write (fileUnit) key,counter,buffer,1,seed_,seed__,ompThreadOffset,mpiRankOffset,normalAvailable,normalStored
+       rewind(fileUnit)
+       call generatorRestored%deserializeRaw(fileUnit)
+       close (fileUnit)
+       countWithZero=generatorRestored%poissonSample(50.0d0)
+       ! Sample starting after the crafted pair.
+       open(newUnit=fileUnit,status='scratch',form='unformatted')
+       write (fileUnit) key,counter,buffer,3,seed_,seed__,ompThreadOffset,mpiRankOffset,normalAvailable,normalStored
+       rewind(fileUnit)
+       call generatorRestored%deserializeRaw(fileUnit)
+       close (fileUnit)
+       countSkipped =generatorRestored%poissonSample(50.0d0)
+       if (j == 1) then
+          call Assert('Poisson deviates: U=0 is rejected',countWithZero,countSkipped)
+       else
+          call Assert('Poisson deviates: V=0 is rejected',countWithZero,countSkipped)
+       end if
+    end do
+  end block
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish()
 end program Test_Random_Philox

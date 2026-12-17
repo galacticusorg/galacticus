@@ -68,7 +68,7 @@ program Tests_Linear_Growth_EdS_Baryons
   linearGrowth_       =linearGrowthBaryonsDarkMatter      (                                                                 &
        &                                                   redshiftInitial                      =100.0d0                  , &
        &                                                   redshiftInitialDelta                 =  1.0d0                  , &
-       &                                                   cambCountPerDecade                   =  0                      , &
+       &                                                   cambCountPerLogInterval              =  0                      , &
        &                                                   darkMatterOnlyInitialConditions      =.false.                  , &
        &                                                   cosmologyParameters_                 =cosmologyParameters_     , &
        &                                                   cosmologyParametersInitialConditions_=cosmologyParameters_     , &

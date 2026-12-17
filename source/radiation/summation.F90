@@ -181,7 +181,7 @@ contains
 
   subroutine summationTimeSet(self,time)
     !!{RST
-    Set the time (and temperature) of the cosmic microwave background radiation field.
+    Set the time of each radiation field in the summation.
     !!}
     implicit none
     class           (radiationFieldSummation), intent(inout) :: self

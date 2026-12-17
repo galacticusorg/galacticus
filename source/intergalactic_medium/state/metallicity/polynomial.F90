@@ -32,7 +32,8 @@
   !!]
   type, extends(intergalacticMediumStateClass) :: intergalacticMediumStateMetallicityPolynomial
      !!{RST
-     An :term:`IGM` state class which provides a fixed metallicity for the :term:`IGM`, given by ``[metallicity]``.
+     An :term:`IGM` state class which provides a redshift-dependent metallicity for the :term:`IGM`, specified by a polynomial with
+     coefficients ``[coefficients]``.
      !!}
      private
      class           (intergalacticMediumStateClass), pointer :: intergalacticMediumState_ => null()

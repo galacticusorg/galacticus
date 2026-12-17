@@ -4,13 +4,13 @@
 <!-- Andrew Benson (23-October-2026)                                                                                          -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="ac0f5e1f433c3eb681b354deabdabf2cc030bbfb" time="2026-10-30T18:39:16"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <verbosityLevel value="standard"/>
   <componentBasic value="standard"/>
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="null"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="null"/>
+  <componentCGM value="null"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="null"/>
   <componentSpin value="null"/>
@@ -73,7 +73,7 @@
     <nodeOperator value="DMOInterpolate"/>
   </nodeOperator>
   <accretionHalo value="zero"/>
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
   <outputFileName value="testSuite/outputs/criticalOverdensityTreeDependent.hdf5"/>
   <mergerTreeOutputter value="standard">
     <outputReferences value="false"/>

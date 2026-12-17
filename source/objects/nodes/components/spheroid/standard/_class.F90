@@ -176,17 +176,12 @@ module Node_Component_Spheroid_Standard
   !$omp threadprivate(starFormationHistoryTemplate,stellarPropertiesHistoryTemplate)
 
   ! Parameters controlling the physical implementation.
-  double precision                            :: efficiencyEnergeticOutflow             , toleranceAbsoluteMass            , &
-       &                                         toleranceRelativeMetallicity           , fractionMassImplausibleNegligible
+  double precision                            :: efficiencyEnergeticOutflow             , toleranceRelativeMetallicity     , &
+       &                                         fractionMassImplausibleNegligible
   logical                                     :: inactiveLuminositiesStellar            , postStepZeroNegativeMasses
 
   ! Spheroid structural parameters.
   double precision                            :: ratioAngularMomentumScaleRadius
-
-  ! Minimum absolute scales for physically plausible spheroids.
-  double precision, parameter                 :: radiusMinimum                  =1.0d-12
-  double precision, parameter                 :: massMinimum                    =1.0d-06
-  double precision, parameter                 :: angularMomentumMinimum         =1.0d-20
 
   ! The largest and smallest angular momentum, in units of that of a circular orbit at the virial radius, considered to be
   ! physically plausible for a spheroid.
@@ -263,14 +258,6 @@ contains
          <defaultValue>1.0d-4</defaultValue>
          <description>
          The metallicity tolerance for ODE solution.
-         </description>
-         <source>subParameters</source>
-       </inputParameter>
-       <inputParameter docformat="rst">
-         <name>toleranceAbsoluteMass</name>
-         <defaultValue>1.0d-6</defaultValue>
-         <description>
-         The mass tolerance used to judge whether the spheroid is physically plausible.
          </description>
          <source>subParameters</source>
        </inputParameter>
@@ -363,7 +350,7 @@ contains
           <modelExclusive name="spheroid:tidalHeating" description="tidal heating of spheroids along with the dark matter of their host halos by the spheroid component's `galacticComponentHeating` class (set &lt;galacticComponentHeating value=&quot;none&quot;/&gt; for the spheroid component to disable it)"/>
           !!]
        end if
-       ! Validate the disk mass distribution.
+       ! Validate the spheroid mass distribution.
        select type (massDistributionStellar_)
        class is (massDistributionSpherical)
           ! The spheroid mass distribution must have spherical symmetry. So, this is acceptable.        
@@ -705,15 +692,15 @@ contains
     !!}
     use :: Abundances_Structure, only : abundances   , operator(*)
     use :: Error               , only : Error_Report
-    use :: Galacticus_Nodes    , only : interruptTask, nodeComponentHotHalo, nodeComponentSpheroid, treeNode
+    use :: Galacticus_Nodes    , only : interruptTask, nodeComponentCGM, nodeComponentSpheroid, treeNode
     implicit none
     class           (nodeComponentSpheroid        ), intent(inout)                    :: self
     logical                                        , intent(inout), optional          :: interrupt
     procedure       (interruptTask                ), intent(inout), optional, pointer :: interruptProcedure
     double precision                               , intent(in   )                    :: rate
-    class           (nodeComponentHotHalo         )                         , pointer :: hotHalo
-    type            (treeNode                     )                         , pointer :: node
-    type            (abundances                   )                                   :: abundancesOutflowRate
+    class           (nodeComponentCGM         )                         , pointer     :: CGM
+    type            (treeNode                 )                         , pointer     :: node
+    type            (abundances               )                                       :: abundancesOutflowRate
     double precision                                                                  :: angularMomentumOutflowRate, gasMass         , &
          &                                                                               massOutflowRate           , spheroidVelocity, &
          &                                                                               stellarMass
@@ -742,12 +729,12 @@ contains
           call self%        massGasRate(-           massOutflowRate)
           call self%angularMomentumRate(-angularMomentumOutflowRate)
           call self%  abundancesGasRate(-     abundancesOutflowRate)
-          ! Add outflowing rates to the hot halo component.
-          node    => self%host   ()
-          hotHalo => node%hotHalo()
-          call hotHalo%           outflowingMassRate(           massOutflowRate)
-          call hotHalo%outflowingAngularMomentumRate(angularMomentumOutflowRate)
-          call hotHalo%     outflowingAbundancesRate(     abundancesOutflowRate)
+          ! Add outflowing rates to the CGM component.
+          node => self%host()
+          CGM  => node%CGM ()
+          call CGM%           outflowingMassRate(           massOutflowRate)
+          call CGM%outflowingAngularMomentumRate(angularMomentumOutflowRate)
+          call CGM%     outflowingAbundancesRate(     abundancesOutflowRate)
        end if
     end if
     return
@@ -1154,8 +1141,6 @@ contains
           call diskHost             %starFormationHistorySet(                                  historyDisk)
           call historyDisk          %destroy                (                                             )
           call historySpheroid      %destroy                (                                             )
-          historyDisk    =diskHost    %starFormationHistory()
-          historySpheroid=spheroidHost%starFormationHistory()
        case (destinationMergerUnmoved%ID)
           ! Do nothing.
        case default

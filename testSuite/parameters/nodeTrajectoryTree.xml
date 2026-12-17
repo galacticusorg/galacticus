@@ -11,10 +11,10 @@
       <time>1.0</time>
       <mass>1.0e12</mass>
     </basic>
-    <hotHalo>
+    <CGM>
       <mass>1.0e12</mass>
       <angularMomentum>2.0e12</angularMomentum>
-    </hotHalo>
+    </CGM>
     <disk>
       <massStellar>0.0</massStellar>
       <massGas>0.0</massGas>

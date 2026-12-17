@@ -300,9 +300,7 @@ contains
 	          &amp;                          toleranceRelativePotential               =self%toleranceRelativePotential               , &amp;
                   &amp;                          massDistribution_                        =     massDistributionDecorated                , &amp;
                   &amp;                          massDistributionHeating_                 =     massDistributionHeating_                 , &amp;
-                  &amp;                          componentType                            =     componentTypeDarkHalo                    , &amp;
-                  &amp;                          massType                                 =     massTypeDark                             , &amp;
-                  &amp;                          chandrasekharIntegralSuppressExtendedMass=self%chandrasekharIntegralSuppressExtendedMass &amp;
+                  &amp;                          chandrasekharIntegralSuppressExtendedMass=self%chandrasekharIntegralSuppressExtendedMass  &amp;
                   &amp;                         )
 	       </constructor>
 	     </referenceConstruct>
