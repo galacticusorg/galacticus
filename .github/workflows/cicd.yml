@@ -2054,6 +2054,7 @@ jobs:
                 test-merger-tree-prune-clones.py,
                 test-mergerTreeBranchingVariance.py,
                 test-mergerTreeBranchingMoments.py,
+                test-PCH-parameter-validation.py,
                 test-merger-tree-pre-initialization-once.py,
                 test-molecular-cooling.py,
                 test-lightcone-crossing.py,
