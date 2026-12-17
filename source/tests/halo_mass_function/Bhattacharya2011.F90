@@ -216,24 +216,24 @@ program Test_Halo_Mass_Function_Bhattacharya2011
   time                      =+cosmologyFunctions_%cosmicTime(1.0d0)
   mass                      =+cosmologicalMassVariance_%mass(sigmaCutOff,time)
   call cosmologicalMassVariance_%rootVarianceAndLogarithmicGradient(mass,time,rootVariance,rootVarianceGradient)
-  nuPrimeCutOff             =+0.788d0                                                 &
+  nuPrimeCutOff             =+0.788d0                                             &
        &                     *(criticalOverdensityValue/rootVariance)**2
-  multiplicityCutOffExpected=+0.333d0                                                 &
-       &                     *sqrt(2.0d0/Pi)                                          &
-       &                     *(1.0d0+nuPrimeCutOff**(-0.807d0))                       &
-       &                     *nuPrimeCutOff**(0.5d0*1.795d0)                          &
+  multiplicityCutOffExpected=+0.333d0                                             &
+       &                     *sqrt(2.0d0/Pi)                                      &
+       &                     *(1.0d0+nuPrimeCutOff**(-0.807d0))                   &
+       &                     *nuPrimeCutOff**(0.5d0*1.795d0)                      &
        &                     *exp(-0.5d0*cCutOff*nuPrimeCutOff**bCutOff)
-  multiplicityCutOff        =+haloMassFunctionCutOff_    %differential(time,mass)     &
-       &                     *mass                                       **2          &
-       &                     /densityMatter                                           &
+  multiplicityCutOff        =+haloMassFunctionCutOff_    %differential(time,mass) &
+       &                     *mass                                       **2      &
+       &                     /densityMatter                                       &
        &                     /abs(rootVarianceGradient)
-  multiplicityCutOffZero    =+haloMassFunctionCutOffZero_%differential(time,mass)     &
-       &                     *mass                                       **2          &
-       &                     /densityMatter                                           &
+  multiplicityCutOffZero    =+haloMassFunctionCutOffZero_%differential(time,mass) &
+       &                     *mass                                       **2      &
+       &                     /densityMatter                                       &
        &                     /abs(rootVarianceGradient)
-  call Assert('the cut-off is tested beyond ν′ = 1500'                         ,nuPrimeCutOff          > 1500.0d0,.true.                                     )
-  call Assert('generalized cut-off: non-zero beyond ν′ = 1500, matching the fit',multiplicityCutOff             ,multiplicityCutOffExpected,relTol=tolerance)
-  call Assert('generalized cut-off: zero where the exponential underflows'     ,multiplicityCutOffZero == 0.0d0  ,.true.                                     )
+  call Assert('the cut-off is tested beyond ν′ = 1500'                          ,nuPrimeCutOff          > 1500.0d0,.true.                                     )
+  call Assert('generalized cut-off: non-zero beyond ν′ = 1500, matching the fit',multiplicityCutOff               ,multiplicityCutOffExpected,relTol=tolerance)
+  call Assert('generalized cut-off: zero where the exponential underflows'      ,multiplicityCutOffZero == 0.0d0  ,.true.                                     )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
 end program Test_Halo_Mass_Function_Bhattacharya2011

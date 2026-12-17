@@ -20,7 +20,8 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-Contains a module which implements a dark matter halo mass function class which modifies another mass function by multiplying it by a (possibly redshift-dependent) factor.
+Implements a dark matter halo mass function class which modifies another mass function by multiplying it by a (possibly
+redshift-dependent) factor.
 !!}
 
    use :: Cosmology_Functions, only : cosmologyFunctionsClass
