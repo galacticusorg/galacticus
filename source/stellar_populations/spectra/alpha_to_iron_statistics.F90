@@ -40,14 +40,20 @@ module Stellar_Population_Alpha_To_Iron_Statistics
     the numbers of evaluations below and above the tabulated range;
   ``alphaToIronLowest``, ``alphaToIronHighest``
     the lowest value below, and the highest value above, the tabulated range (in dex), written only if there was such an
-    evaluation.
+    evaluation;
+  ``alphaToIronMassEvaluated``, ``alphaToIronMassBelowRange``, ``alphaToIronMassAboveRange``
+    for evaluations made for a known mass of stars (those made from star formation histories, for which each bin of the
+    history is one evaluation), the total mass of stars, and the masses below and above the tabulated range (in
+    :math:`\mathrm{M}_\odot`), written only if there was such an evaluation.
 
   Evaluations are counted where the clamping happens: in a lookup of broadband luminosities, and in an evaluation of a
   spectrum for which :math:`[\alpha/\mathrm{Fe}]` is found from the stellar abundances. An evaluation of a spectrum at an
   explicitly given :math:`[\alpha/\mathrm{Fe}]` is not counted, as such evaluations are used to tabulate broadband
   luminosities at the tabulated values. Each evaluation counts once, so that a population whose spectrum is evaluated at
   many wavelengths counts many times. The counts are therefore not a count of stellar populations, but their fractions
-  show how often the tabulated range was exceeded.
+  show how often the tabulated range was exceeded. Where the mass of stars is known, the masses show what fraction of the
+  stars (and so, roughly, of their light) was affected. Masses are summed over every evaluation, so a population evaluated
+  at several outputs is counted at each.
 
   The counts are totals over the whole run, and are never reset. They are not reduced across MPI processes: each process
   reports its own. They live in this module, rather than in the stellar population spectra class, because they must
@@ -57,7 +63,7 @@ module Stellar_Population_Alpha_To_Iron_Statistics
   use :: Kind_Numbers, only : kind_int8
   implicit none
   private
-  public :: alphaToIronStatisticsRecord, alphaToIronStatisticsCounts
+  public :: alphaToIronStatisticsRecord, alphaToIronStatisticsCounts, alphaToIronMassesDivide
 
   ! Counts of evaluations, and of those below and above the tabulated range. Deliberately not threadprivate: they accumulate
   ! across all threads, and are updated atomically.
@@ -65,28 +71,44 @@ module Stellar_Population_Alpha_To_Iron_Statistics
        &                         countAboveRange   =0_kind_int8
   ! The most extreme values seen beyond the tabulated range.
   double precision            :: alphaToIronLowest =+huge(0.0d0), alphaToIronHighest=-huge(0.0d0)
+  ! Masses of stars evaluated, and of those below and above the tabulated range.
+  double precision            :: massEvaluated     =0.0d0       , massBelowRange    =0.0d0       , &
+       &                         massAboveRange    =0.0d0
 
 contains
 
-  subroutine alphaToIronStatisticsRecord(alphaToIron,alphaToIronMinimum,alphaToIronMaximum)
+  subroutine alphaToIronStatisticsRecord(alphaToIron,alphaToIronMinimum,alphaToIronMaximum,mass)
     !!{RST
     Record an evaluation at :math:`[\alpha/\mathrm{Fe}]=` ``alphaToIron``, for a tabulation spanning ``alphaToIronMinimum`` to
-    ``alphaToIronMaximum``.
+    ``alphaToIronMaximum``, optionally for a population of stars of the given ``mass``.
     !!}
     implicit none
-    double precision, intent(in   ) :: alphaToIron, alphaToIronMinimum, alphaToIronMaximum
+    double precision, intent(in   )           :: alphaToIron, alphaToIronMinimum, alphaToIronMaximum
+    double precision, intent(in   ), optional :: mass
 
     !$omp atomic
     countEvaluation=countEvaluation+1_kind_int8
+    if (present(mass)) then
+       !$omp atomic
+       massEvaluated=massEvaluated+mass
+    end if
     if      (alphaToIron < alphaToIronMinimum) then
        !$omp atomic
        countBelowRange=countBelowRange+1_kind_int8
+       if (present(mass)) then
+          !$omp atomic
+          massBelowRange=massBelowRange+mass
+       end if
        !$omp critical (alphaToIronStatisticsExtremes)
        alphaToIronLowest =min(alphaToIronLowest ,alphaToIron)
        !$omp end critical (alphaToIronStatisticsExtremes)
     else if (alphaToIron > alphaToIronMaximum) then
        !$omp atomic
        countAboveRange=countAboveRange+1_kind_int8
+       if (present(mass)) then
+          !$omp atomic
+          massAboveRange=massAboveRange+mass
+       end if
        !$omp critical (alphaToIronStatisticsExtremes)
        alphaToIronHighest=max(alphaToIronHighest,alphaToIron)
        !$omp end critical (alphaToIronStatisticsExtremes)
@@ -108,6 +130,49 @@ contains
     !$omp end critical (alphaToIronStatisticsExtremes)
     return
   end subroutine alphaToIronStatisticsCounts
+
+  function alphaToIronMassesDivide(massesTotal,massesAlphaToIron,alphaToIron) result(masses)
+    !!{RST
+    Given the masses, ``massesTotal``, of stars formed in each bin of a star formation history, and the sums of mass times
+    :math:`[\alpha/\mathrm{Fe}]`, ``massesAlphaToIron``, for the same bins, divide each mass between the values of a tabulation
+    in :math:`[\alpha/\mathrm{Fe}]`, ``alphaToIron``, such that summing quantities tabulated at those values, weighted by the
+    divided masses, interpolates them linearly to the mean :math:`[\alpha/\mathrm{Fe}]` of each bin (clamped to the tabulated
+    range). Each bin with positive mass is recorded as an evaluation of known mass. A bin with no mass contributes nothing, but
+    any (numerically non-positive) mass that it has is assigned to :math:`[\alpha/\mathrm{Fe}]=0`.
+    !!}
+    implicit none
+    double precision, dimension(:,:,:), allocatable :: masses
+    double precision, dimension(:,:  ), intent(in ) :: massesTotal , massesAlphaToIron
+    double precision, dimension(:    ), intent(in ) :: alphaToIron
+    integer                                         :: i           , j                , &
+         &                                             k           , countAlphaToIron
+    double precision                                :: alphaToIron_, weight
+
+    countAlphaToIron=size(alphaToIron)
+    allocate(masses(size(massesTotal,dim=1),size(massesTotal,dim=2),countAlphaToIron))
+    if (countAlphaToIron == 1) then
+       masses(:,:,1)=massesTotal
+       return
+    end if
+    masses=0.0d0
+    do j=1,size(massesTotal,dim=2)
+       do i=1,size(massesTotal,dim=1)
+          if (massesTotal(i,j) > 0.0d0) then
+             alphaToIron_=massesAlphaToIron(i,j)/massesTotal(i,j)
+             call alphaToIronStatisticsRecord(alphaToIron_,alphaToIron(1),alphaToIron(countAlphaToIron),mass=massesTotal(i,j))
+          else
+             alphaToIron_=0.0d0
+          end if
+          ! Find the interval of the tabulation containing this [α/Fe], clamping to the tabulated range, and the interpolating
+          ! weight.
+          k     =max(1,min(countAlphaToIron-1,count(alphaToIron <= alphaToIron_)))
+          weight=max(0.0d0,min(1.0d0,(alphaToIron_-alphaToIron(k))/(alphaToIron(k+1)-alphaToIron(k))))
+          masses(i,j,k  )=massesTotal(i,j)*(1.0d0-weight)
+          masses(i,j,k+1)=massesTotal(i,j)*       weight
+       end do
+    end do
+    return
+  end function alphaToIronMassesDivide
 
   !![
   <outputFileClose function="alphaToIronStatisticsReport"/>
@@ -138,6 +203,11 @@ contains
                                        call metaDataGroup%writeAttribute(countAboveRange   ,'alphaToIronAboveRangeCount')
     if (countBelowRange > 0_kind_int8) call metaDataGroup%writeAttribute(alphaToIronLowest ,'alphaToIronLowest'         )
     if (countAboveRange > 0_kind_int8) call metaDataGroup%writeAttribute(alphaToIronHighest,'alphaToIronHighest'        )
+    if (massEvaluated   > 0.0d0      ) then
+       call metaDataGroup%writeAttribute(massEvaluated ,'alphaToIronMassEvaluated' )
+       call metaDataGroup%writeAttribute(massBelowRange,'alphaToIronMassBelowRange')
+       call metaDataGroup%writeAttribute(massAboveRange,'alphaToIronMassAboveRange')
+    end if
     !$ call hdf5Access%unset()
     ! Report.
     if (countBelowRange+countAboveRange > 0_kind_int8) then
@@ -154,6 +224,10 @@ contains
           message=message//', reaching '//trim(adjustl(label))
        end if
        message=message//').'
+       if (massEvaluated > 0.0d0) then
+          write (label,'(f8.3)') 100.0d0*(massBelowRange+massAboveRange)/massEvaluated
+          message=message//' By mass of stars (where known), '//trim(adjustl(label))//'% was beyond the range.'
+       end if
     else
        message='[α/Fe] was within the tabulated range of the stellar population spectra for all '
        message=message//countEvaluation//' evaluations.'

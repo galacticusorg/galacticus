@@ -178,6 +178,7 @@ PR_DEFERRED_ENTRIES = (
     "test-decayingDM-shell-crossing-capture.py",
     "test-treeFilterLabels.py",
     "test-SED-nebular.py",
+    "test-star-formation-history-alpha-to-iron.py",
     # Regressions
     "testSuite/regressions/preInfallEvolutionNotOnMainBranch.xml",
     "testSuite/regressions/particulate.py",

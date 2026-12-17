@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which implements a class for computation and output of star formation histories for galaxies.
 !!}
@@ -156,6 +158,37 @@ module Star_Formation_Histories
       starFormationHistoryMasses=starFormationHistory%data
     </code>
    </method>
+   <method name="tracksAlphaToIron" >
+    <description>
+    Return true if this class tracks the :math:`[\alpha/\mathrm{Fe}]` of the fuel from which stars formed, in which case the
+    ``massesAlphaToIron`` method gives, for each bin of the history, the sum over the stars formed in it of their mass times
+    their :math:`[\alpha/\mathrm{Fe}]`.
+    </description>
+    <type>logical</type>
+    <pass>yes</pass>
+    <code>
+     !$GLC attributes unused :: self
+     starFormationHistoryTracksAlphaToIron=.false.
+    </code>
+   </method>
+   <method name="massesAlphaToIron" >
+    <description>
+    Return a 2D array (indexed by age bin and metallicity bin, as for ``masses``) of the sum, over the stars formed in each bin,
+    of their mass times the :math:`[\alpha/\mathrm{Fe}]` (in dex) of the fuel from which they formed. Dividing by the mass in
+    the bin gives its mass-weighted mean :math:`[\alpha/\mathrm{Fe}]`. Available only if ``tracksAlphaToIron`` returns true.
+    </description>
+    <type>double precision, allocatable, dimension(:,:)</type>
+    <pass>yes</pass>
+    <modules>Error</modules>
+    <argument>type   (treeNode), intent(inout)           :: node                </argument>
+    <argument>type   (history ), intent(in   )           :: starFormationHistory</argument>
+    <argument>logical          , intent(in   ), optional :: allowTruncation     </argument>
+    <code>
+      !$GLC attributes unused :: self, node, starFormationHistory, allowTruncation
+      allocate(starFormationHistoryMassesAlphaToIron(0,0))
+      call Error_Report('this class does not track [α/Fe]'//{introspection:location})
+    </code>
+   </method>
    <method name="ageDistribution" >
     <description>
     Return an enumeration member indicating what may be assumed about the distribution of ages in the star formation histories.
@@ -173,7 +206,9 @@ module Star_Formation_Histories
     (indexed by time, then metallicity) which were previously output for it---the inverse of the ``times`` and ``masses``
     methods. Any state that the class keeps in ``node`` and needs in order to interpret the history is also restored. This is
     used when postprocessing galaxies read back from a Galacticus output file. If no star formation history was output for the
-    component (``times`` has zero size) the history is left uncreated.
+    component (``times`` has zero size) the history is left uncreated. If the class tracks :math:`[\alpha/\mathrm{Fe}]`,
+    ``massesAlphaToIron`` (indexed as ``masses``) gives the sums of mass times :math:`[\alpha/\mathrm{Fe}]` which were output
+    with the history (see ``massesAlphaToIron``).
     </description>
     <type>void</type>
     <pass>yes</pass>
@@ -182,8 +217,9 @@ module Star_Formation_Histories
     <argument>type            (history ), intent(inout)                 :: historyStarFormation</argument>
     <argument>double precision          , intent(in   ), dimension(:  ) :: times               </argument>
     <argument>double precision          , intent(in   ), dimension(:,:) :: masses              </argument>
+    <argument>double precision          , intent(in   ), dimension(:,:), optional :: massesAlphaToIron</argument>
     <code>
-     !$GLC attributes unused :: self, node, historyStarFormation, times, masses
+     !$GLC attributes unused :: self, node, historyStarFormation, times, masses, massesAlphaToIron
      call Error_Report('reconstruction of star formation histories from output is not supported by this class'//{introspection:location})
     </code>
    </method>

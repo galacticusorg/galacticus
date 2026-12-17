@@ -293,7 +293,7 @@ contains
     !!{RST
     Postprocess galaxies read back from a Galacticus output file.
     !!}
-    use    :: Abundances_Structure            , only : abundances
+    use    :: Abundances_Structure            , only : abundances                                      , zeroAbundances
     use    :: Display                         , only : displayIndent                                   , displayMessage                     , displayUnindent
     use    :: Error                           , only : Error_Report                                    , errorStatusSuccess
     use    :: Galacticus_Nodes                , only : mergerTree                                      , nodeComponentBasic                 , nodeComponentDisk, nodeComponentSpheroid     , &
@@ -334,7 +334,7 @@ contains
     type            (postprocessOutputsBatch       ), allocatable  , dimension(:                          ) :: batches           , batchesTmp
     double precision                                , allocatable  , dimension(:                          ) :: timesOutput
     character       (len=32                        )               , dimension(  postprocessColumnCount   ) :: namesColumn
-    character       (len=48                        )               , dimension(2,postprocessComponentCount) :: namesHistory
+    character       (len=48                        )               , dimension(3,postprocessComponentCount) :: namesHistory
     integer         (c_size_t                      )                                                        :: countOutputs      , indexOutput   , &
          &                                                                                                     countGalaxies     , countBatches  , &
          &                                                                                                     indexBatch        , indexBegin    , &
@@ -364,6 +364,7 @@ contains
        namesColumn (iColumn+postprocessColumnVelocity         )=trim(prefixComponent(iComponent))//'Velocity'
        namesHistory(1,iComponent                              )=trim(prefixComponent(iComponent))//'StarFormationHistoryMass'
        namesHistory(2,iComponent                              )=trim(prefixComponent(iComponent))//'StarFormationHistoryTimes'
+       namesHistory(3,iComponent                              )=trim(prefixComponent(iComponent))//'StarFormationHistoryMassAlphaToIron'
     end do
     ! Open the file, find the outputs which it contains, and divide the galaxies in each into batches.
     countBatches      =0_c_size_t
@@ -544,8 +545,10 @@ contains
       implicit none
       integer         (c_size_t                ), intent(in   )                                       :: indexBatch
       type            (postprocessOutputsColumn)               , dimension(postprocessColumnCount   ) :: columns
-      logical                                                  , dimension(postprocessComponentCount) :: historyIsPresent     , componentIsPresent
-      type            (hdf5VarDouble2D         ), allocatable  , dimension(:                        ) :: massesHistoryDisk    , massesHistorySpheroid
+      logical                                                  , dimension(postprocessComponentCount) :: historyIsPresent     , componentIsPresent   , &
+           &                                                                                             historyAlphaToIronIsPresent
+      type            (hdf5VarDouble2D         ), allocatable  , dimension(:                        ) :: massesHistoryDisk    , massesHistorySpheroid, &
+           &                                                                                             massesAlphaToIronHistoryDisk, massesAlphaToIronHistorySpheroid
       type            (hdf5VarDouble           ), allocatable  , dimension(:                        ) :: timesHistoryDisk     , timesHistorySpheroid
       integer         (c_size_t                ), allocatable  , dimension(:                        ) :: indicesSource
       integer         (kind_int8               ), allocatable  , dimension(:                        ) :: indicesNode
@@ -573,6 +576,9 @@ contains
       tree%nodeBase          => null()
       tree%event             => null()
       call tree%properties%initialize()
+      ! Initialize abundances to zero. Only the total mass of metals is restored, but this ensures that the abundances of any
+      ! tracked elements exist (and are zero).
+      abundances_=zeroAbundances
       indexOutput=batches(indexBatch)%indexOutput
       ! Find the indices of the galaxies in this batch.
       if (allocated(indicesSource)) deallocate(indicesSource)
@@ -608,6 +614,10 @@ contains
          historyIsPresent(iComponent)= nodeDataGroups(indexOutput)%hasDataset(trim(namesHistory(1,iComponent))) &
               &                       .and.                                                                     &
               &                        nodeDataGroups(indexOutput)%hasDataset(trim(namesHistory(2,iComponent)))
+         ! Sums of mass times [α/Fe] are present only if the star formation history class tracked [α/Fe].
+         historyAlphaToIronIsPresent(iComponent)= historyIsPresent(iComponent)                                            &
+              &                                  .and.                                                                    &
+              &                                   nodeDataGroups(indexOutput)%hasDataset(trim(namesHistory(3,iComponent)))
       end do
       if (historyIsPresent(postprocessComponentDisk    )) then
          if (selections(indexOutput)%isSelected) then
@@ -617,6 +627,13 @@ contains
             call nodeDataGroups(indexOutput)%readDataset(trim(namesHistory(1,postprocessComponentDisk    )),massesHistoryDisk    ,readBegin    =int([indicesSource(1)+1_c_size_t],kind=HSIZE_T),readCount=int([batches(indexBatch)%count],kind=HSIZE_T))
             call nodeDataGroups(indexOutput)%readDataset(trim(namesHistory(2,postprocessComponentDisk    )),timesHistoryDisk     ,readBegin    =int([indicesSource(1)+1_c_size_t],kind=HSIZE_T),readCount=int([batches(indexBatch)%count],kind=HSIZE_T))
          end if
+         if (historyAlphaToIronIsPresent(postprocessComponentDisk)) then
+            if (selections(indexOutput)%isSelected) then
+               call nodeDataGroups(indexOutput)%readDataset(trim(namesHistory(3,postprocessComponentDisk)),massesAlphaToIronHistoryDisk,readSelection=int( indicesSource   +1_c_size_t ,kind=HSIZE_T)                                                        )
+            else
+               call nodeDataGroups(indexOutput)%readDataset(trim(namesHistory(3,postprocessComponentDisk)),massesAlphaToIronHistoryDisk,readBegin    =int([indicesSource(1)+1_c_size_t],kind=HSIZE_T),readCount=int([batches(indexBatch)%count],kind=HSIZE_T))
+            end if
+         end if
       end if
       if (historyIsPresent(postprocessComponentSpheroid)) then
          if (selections(indexOutput)%isSelected) then
@@ -625,6 +642,13 @@ contains
          else
             call nodeDataGroups(indexOutput)%readDataset(trim(namesHistory(1,postprocessComponentSpheroid)),massesHistorySpheroid,readBegin    =int([indicesSource(1)+1_c_size_t],kind=HSIZE_T),readCount=int([batches(indexBatch)%count],kind=HSIZE_T))
             call nodeDataGroups(indexOutput)%readDataset(trim(namesHistory(2,postprocessComponentSpheroid)),timesHistorySpheroid ,readBegin    =int([indicesSource(1)+1_c_size_t],kind=HSIZE_T),readCount=int([batches(indexBatch)%count],kind=HSIZE_T))
+         end if
+         if (historyAlphaToIronIsPresent(postprocessComponentSpheroid)) then
+            if (selections(indexOutput)%isSelected) then
+               call nodeDataGroups(indexOutput)%readDataset(trim(namesHistory(3,postprocessComponentSpheroid)),massesAlphaToIronHistorySpheroid,readSelection=int( indicesSource   +1_c_size_t ,kind=HSIZE_T)                                                        )
+            else
+               call nodeDataGroups(indexOutput)%readDataset(trim(namesHistory(3,postprocessComponentSpheroid)),massesAlphaToIronHistorySpheroid,readBegin    =int([indicesSource(1)+1_c_size_t],kind=HSIZE_T),readCount=int([batches(indexBatch)%count],kind=HSIZE_T))
+            end if
          end if
       end if
       !$ call hdf5Access%unset()
@@ -674,7 +698,11 @@ contains
             end if
             if (historyIsPresent(postprocessComponentDisk)) then
                if (associated(timesHistoryDisk(i)%row) .and. associated(massesHistoryDisk(i)%row)) then
-                  call self%starFormationHistory_%reconstruct(node,history_,timesHistoryDisk(i)%row,massesHistoryDisk(i)%row)
+                  if (historyAlphaToIronIsPresent(postprocessComponentDisk)) then
+                     call self%starFormationHistory_%reconstruct(node,history_,timesHistoryDisk(i)%row,massesHistoryDisk(i)%row,massesAlphaToIronHistoryDisk(i)%row)
+                  else
+                     call self%starFormationHistory_%reconstruct(node,history_,timesHistoryDisk(i)%row,massesHistoryDisk(i)%row                                    )
+                  end if
                else
                   call self%starFormationHistory_%reconstruct(node,history_,timesNull              ,massesNull              )
                end if
@@ -701,7 +729,11 @@ contains
             end if
             if (historyIsPresent(postprocessComponentSpheroid)) then
                if (associated(timesHistorySpheroid(i)%row) .and. associated(massesHistorySpheroid(i)%row)) then
-                  call self%starFormationHistory_%reconstruct(node,history_,timesHistorySpheroid(i)%row,massesHistorySpheroid(i)%row)
+                  if (historyAlphaToIronIsPresent(postprocessComponentSpheroid)) then
+                     call self%starFormationHistory_%reconstruct(node,history_,timesHistorySpheroid(i)%row,massesHistorySpheroid(i)%row,massesAlphaToIronHistorySpheroid(i)%row)
+                  else
+                     call self%starFormationHistory_%reconstruct(node,history_,timesHistorySpheroid(i)%row,massesHistorySpheroid(i)%row                                        )
+                  end if
                else
                   call self%starFormationHistory_%reconstruct(node,history_,timesNull                  ,massesNull                  )
                end if

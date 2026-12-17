@@ -37,13 +37,25 @@
      private
      integer         (c_size_t)                                :: countWavelengths=-1_c_size_t
      double precision          , allocatable, dimension(:    ) :: wavelength
-     double precision          , allocatable, dimension(:,:,:) :: sed
+     double precision          , allocatable, dimension(:,:,:,:) :: sed
   end type sedTemplate
      
   !![
   <nodePropertyExtractor name="nodePropertyExtractorSED" docformat="rst">
     <description>
     A property extractor that returns the spectral energy distribution (SED) of a galaxy component (disk, spheroid, or total) at a grid of wavelengths, computed by convolving the star formation history with stellar population spectral templates. Parameters include ``component`` (the galaxy component), ``frame`` (``rest`` or ``observed``), ``wavelengthMinimum`` and ``wavelengthMaximum`` (in Å), ``resolution`` (:math:`\lambda/\Delta\lambda`; negative for full template resolution), and ``toleranceRelative`` for the spectral integration. The SED is returned as a 2D array over wavelength and output time.
+
+    If the stellar population spectra are tabulated in :math:`[\alpha/\mathrm{Fe}]` (see
+    :galacticus-class:`stellarPopulationSpectraFile`), templates are computed at each tabulated :math:`[\alpha/\mathrm{Fe}]`, and
+    the stars formed in each bin of the star formation history are given the spectrum interpolated linearly to the
+    mass-weighted mean :math:`[\alpha/\mathrm{Fe}]` of that bin (clamped to the tabulated range), which requires that the star
+    formation history class tracks :math:`[\alpha/\mathrm{Fe}]` (see, for example,
+    :galacticus-class:`starFormationHistoryAdaptive`). As spectra are linear in the tabulated luminosity and are interpolated
+    linearly in :math:`[\alpha/\mathrm{Fe}]`, this is exact if all of the stars in a bin fall within one interval of the
+    tabulation. If the history does not track :math:`[\alpha/\mathrm{Fe}]`, :math:`[\alpha/\mathrm{Fe}]=0` is used for all
+    stars, and a warning is given. Each bin of the history counts as an evaluation, of known mass, in the statistics of
+    :math:`[\alpha/\mathrm{Fe}]` beyond the tabulated range which are reported at the end of the run (see
+    :galacticus-class:`stellarPopulationSpectraFile`).
     </description>
    <stateStorable>
     <!-- Not stored: templates - templates built on demand, and each records whether it has been built, so a restored object
@@ -76,6 +88,12 @@
      ! Set once an age boundary requested by a dust model has been found to fall inside a star formation history bin,
      ! so that the resulting warning is issued once per object rather than once per node.
      logical                                                                                 :: warnedAgeBoundary                      =.false.
+     ! The tabulation of [α/Fe] of the stellar population spectra. Templates are computed at each tabulated value. (Subclasses
+     ! which do not use stellar population spectra have a single, zero, value.)
+     integer                                                                                 :: alphaToIronCount                       =1
+     double precision                                            , allocatable, dimension(:) :: alphaToIron_
+     ! Set once it has been reported that [α/Fe] is not tracked by the star formation history.
+     logical                                                                                 :: warnedAlphaToIron                      =.false.
    contains
      !![
      <methods docformat="rst">
@@ -91,6 +109,7 @@
        <method description="Return the SED computed with only the redshift-independent factor of its postprocessing applied."                                    method="extractRedshiftIndependent"/>
        <method description="Return the redshift-dependent factor of the postprocessing of the SED."                                                              method="multiplierRedshift"        />
        <method description="Return the SED, optionally computed with only the redshift-independent factor of its postprocessing applied."                        method="extractSED"                />
+       <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]."               method="massesAlphaToIron"         />
      </methods>
      !!]
      final     ::                               sedDestructor
@@ -117,6 +136,7 @@
      procedure :: extractRedshiftIndependent => sedExtractRedshiftIndependent
      procedure :: multiplierRedshift         => sedMultiplierRedshift
      procedure :: extractSED                 => sedExtractSED
+     procedure :: massesAlphaToIron          => sedMassesAlphaToIron
   end type nodePropertyExtractorSED
   
   interface nodePropertyExtractorSED
@@ -255,6 +275,7 @@ contains
          & ) call Error_Report("only 'disk', 'spheroid' and 'nuclearStarCluster' components are supported"//{introspection:location})
     call self%stellarPopulationSpectra_%wavelengths(self%countWavelengths                   ,self%wavelengths_              )
     call self%stellarPopulationSpectra_%tabulation (     agesCount       ,metallicitiesCount,     ages        ,metallicities)    
+    call self%stellarPopulationSpectra_%tabulationAlphaToIron(self%alphaToIronCount,self%alphaToIron_)
     self%metallicityBoundaries       =self%starFormationHistory_%metallicityBoundaries()
     self%agePopulationMaximum        =ages         (agesCount         )
     self%metallicityPopulationMaximum=metallicities(metallicitiesCount)/metallicitySolar
@@ -424,12 +445,12 @@ contains
     class           (nodeComponentDisk       )                  , pointer              :: disk
     class           (nodeComponentSpheroid   )                  , pointer              :: spheroid
     class           (nodeComponentNSC        )                  , pointer              :: nuclearStarCluster
-    double precision                          , dimension(:,:,:), pointer              :: sedTemplate_
-    double precision                          , dimension(:,:,:), target , allocatable :: sedTemplate
-    double precision                          , dimension(  :,:)         , allocatable :: masses
-    type            (history                 )                                         :: starFormationHistory
-    integer         (c_size_t                )                                         :: countTemplates      , indexTemplate
-    integer                                                                            :: iWavelength
+    double precision                          , dimension(:,:,:,:), pointer              :: sedTemplate_
+    double precision                          , dimension(:,:,:,:), target , allocatable :: sedTemplate
+    double precision                          , dimension(  :,:,:)         , allocatable :: masses
+    type            (history                 )                                           :: starFormationHistory
+    integer         (c_size_t                )                                           :: countTemplates      , indexTemplate
+    integer                                                                              :: iWavelength
 
     allocate(sed(self%size(time),1))
     sed=0.0d0
@@ -456,12 +477,50 @@ contains
        sedTemplate  =  self%luminosityMean(time,node,indexTemplate,starFormationHistory,redshiftIndependent=redshiftIndependent)
        sedTemplate_ => sedTemplate
     end if
-    masses=self%starFormationHistory_%masses(node,starFormationHistory,allowTruncation=.false.)
+    masses=self%massesAlphaToIron(node,starFormationHistory)
     do iWavelength=1,size(sed,dim=1)
-       sed(iWavelength,1)=sum(sedTemplate_(iWavelength,:,:)*masses(:,:))
+       sed(iWavelength,1)=sum(sedTemplate_(iWavelength,:,:,:)*masses(:,:,:))
     end do
     return
   end function sedExtractSED
+
+  function sedMassesAlphaToIron(self,node,starFormationHistory) result(masses)
+    !!{RST
+    Return the masses of stars formed in each bin (of time and metallicity) of ``starFormationHistory``, divided between the
+    tabulated values of :math:`[\alpha/\mathrm{Fe}]` of the templates (the third index) such that summing the templates
+    weighted by these masses interpolates them linearly to the mean :math:`[\alpha/\mathrm{Fe}]` of each bin. With no
+    tabulation in :math:`[\alpha/\mathrm{Fe}]` this is simply the masses.
+    !!}
+    use :: Display                                    , only : displayMessage         , verbosityLevelWarn
+    use :: Histories                                  , only : history
+    use :: Stellar_Population_Alpha_To_Iron_Statistics, only : alphaToIronMassesDivide
+    implicit none
+    double precision                          , dimension(:,:,:), allocatable :: masses
+    class           (nodePropertyExtractorSED), intent(inout)                 :: self
+    type            (treeNode                ), intent(inout)                 :: node
+    type            (history                 ), intent(in   )                 :: starFormationHistory
+    double precision                          , dimension(:,:  ), allocatable :: massesTotal         , massesAlphaToIron
+
+    massesTotal=self%starFormationHistory_%masses(node,starFormationHistory,allowTruncation=.false.)
+    if (self%alphaToIronCount == 1) then
+       allocate(masses(size(massesTotal,dim=1),size(massesTotal,dim=2),1))
+       masses(:,:,1)=massesTotal
+       return
+    end if
+    ! Get the sums of mass times [α/Fe]. If these are not tracked, [α/Fe]=0 is assumed.
+    if (self%starFormationHistory_%tracksAlphaToIron()) then
+       massesAlphaToIron=self%starFormationHistory_%massesAlphaToIron(node,starFormationHistory,allowTruncation=.false.)
+    else
+       allocate(massesAlphaToIron,mold=massesTotal)
+       massesAlphaToIron=0.0d0
+       if (.not.self%warnedAlphaToIron) then
+          self%warnedAlphaToIron=.true.
+          call displayMessage('WARNING: the stellar population spectra are tabulated in [α/Fe], but the star formation history does not track [α/Fe]---[α/Fe]=0 is assumed for all stars; set [trackAlphaToIron]=true for the star formation history to use the [α/Fe] of each population',verbosityLevelWarn)
+       end if
+    end if
+    masses=alphaToIronMassesDivide(massesTotal,massesAlphaToIron,self%alphaToIron_)
+    return
+  end function sedMassesAlphaToIron
 
   subroutine sedNames(self,names,time)
     !!{RST
@@ -844,7 +903,7 @@ contains
     use :: Star_Formation_Histories      , only : starFormationHistoryAgesFixed, starFormationHistoryAgesFixedPerOutput
     use :: Timers                        , only : timer
     implicit none
-    double precision                                            , dimension(:,:,:)                            , allocatable :: sedLuminosityMean
+    double precision                                            , dimension(:,:,:,:)                          , allocatable :: sedLuminosityMean
     class           (nodePropertyExtractorSED                  ), intent(inout)                                             :: self
     double precision                                            , intent(in   )                                             :: time
     type            (treeNode                                  ), intent(inout)                                             :: node
@@ -864,13 +923,13 @@ contains
     integer         (c_size_t                                  )                                                            :: iWavelength                           , iTime                , &
          &                                                                                                                     iMetallicity                          , kWavelength          , &
          &                                                                                                                     counter                               , counterMaximum       , &
-         &                                                                                                                     iterator
+         &                                                                                                                     iterator                              , iAlphaToIron
     double precision                                                                                                        :: metallicityMinimum                    , metallicityMaximum   , &
          &                                                                                                                     expansionFactor                       , timeStart
     double precision                                                              , save                                    :: timeMinimum                           , timeMaximum          , &
          &                                                                                                                     wavelength                            , wavelengthMinimum    , &
          &                                                                                                                     wavelengthMaximum                     , age                  , &
-         &                                                                                                                     redshift
+         &                                                                                                                     redshift                              , alphaToIron
     double precision                                                              , save                                    :: multiplierHoisted
     logical                                                                       , save                                    :: multiplierIsHoisted
     type            (abundances                                )                  , save                                    :: abundancesStellar
@@ -879,7 +938,7 @@ contains
     type            (multiCounter                              )                                                            :: state
     type            (ompLock                                   )                                                            :: stateLock
     type            (timer                                     )                                                            :: timer_
-    !$omp threadprivate(stellarPopulationSpectra_,stellarPopulationSpectraPostprocessor_,cosmologyFunctions_,integratorTime,integratorWavelength,integratorMetallicity,abundancesStellar,wavelength,wavelengthMinimum,wavelengthMaximum,timeMinimum,timeMaximum,age,redshift,multiplierHoisted,multiplierIsHoisted,status)
+    !$omp threadprivate(stellarPopulationSpectra_,stellarPopulationSpectraPostprocessor_,cosmologyFunctions_,integratorTime,integratorWavelength,integratorMetallicity,abundancesStellar,wavelength,wavelengthMinimum,wavelengthMaximum,timeMinimum,timeMaximum,age,redshift,alphaToIron,multiplierHoisted,multiplierIsHoisted,status)
     !$GLC attributes initialized :: masses
     !![
     <optionalArgument name="parallelize"         defaultsTo=".false." />
@@ -899,7 +958,7 @@ contains
     ! such as "inSitu", which store more than one history.)
     if (size(masses,dim=2) /= size(self%metallicityBoundaries)) call Error_Report('the number of columns in the star formation history does not match the number of metallicity bins - the star formation history class may not be supported'//{introspection:location})
     if (present(times_)) times_=times
-    allocate(sedLuminosityMean(self%size(time),size(masses,dim=1),size(masses,dim=2)))
+    allocate(sedLuminosityMean(self%size(time),size(masses,dim=1),size(masses,dim=2),self%alphaToIronCount))
     select case (self%frame%ID)
     case (frameRest    %ID)
        expansionFactor=1.0d0
@@ -933,10 +992,10 @@ contains
        end do
     end if
     counter       =-1
-    counterMaximum=product     ([size(sedLuminosityMean,dim=1              ),size(masses,dim=1              ),size(masses,dim=2              )])
-    state         =multiCounter([size(sedLuminosityMean,dim=1,kind=c_size_t),size(masses,dim=1,kind=c_size_t),size(masses,dim=2,kind=c_size_t)])
+    counterMaximum=product     ([size(sedLuminosityMean,dim=1              ),size(masses,dim=1              ),size(masses,dim=2              ),size(sedLuminosityMean,dim=4              )])
+    state         =multiCounter([size(sedLuminosityMean,dim=1,kind=c_size_t),size(masses,dim=1,kind=c_size_t),size(masses,dim=2,kind=c_size_t),size(sedLuminosityMean,dim=4,kind=c_size_t)])
     stateLock     =ompLock     (                                                                                                               )
-    !$omp parallel private (iWavelength,iTime,iMetallicity,metallicityMinimum,metallicityMaximum)
+    !$omp parallel private (iWavelength,iTime,iMetallicity,iAlphaToIron,metallicityMinimum,metallicityMaximum)
     allocate(integratorTime       )
     allocate(integratorMetallicity)
     allocate(integratorWavelength )
@@ -1006,7 +1065,7 @@ contains
        call timer_%start()
     end if
     !$omp end masked
-    ! Iterate over (wavelength,time,metallicity).
+    ! Iterate over (wavelength,time,metallicity,[α/Fe]).
     !$omp do
     do iterator=0,counterMaximum-1
        call stateLock%  set()
@@ -1014,13 +1073,21 @@ contains
           iWavelength =state%state(1_c_size_t)
           iTime       =state%state(2_c_size_t)
           iMetallicity=state%state(3_c_size_t)
+          iAlphaToIron=state%state(4_c_size_t)
        else
           iWavelength =0_c_size_t
           iTime       =0_c_size_t
           iMetallicity=0_c_size_t
+          iAlphaToIron=0_c_size_t
           call Error_Report('unable to increment counter'//{introspection:location})
        end if
        call stateLock%unset()
+       ! Set the [α/Fe] of this template.
+       if (self%alphaToIronCount > 1) then
+          alphaToIron=self%alphaToIron_(iAlphaToIron)
+       else
+          alphaToIron=0.0d0
+       end if
        if (parallelize_) then
           !$omp atomic
           counter=counter+1
@@ -1043,7 +1110,7 @@ contains
        end if
        timeMaximum   =min(times(iTime  ),time)
        if (timeMaximum <= timeMinimum) then
-          sedLuminosityMean(iWavelength,iTime,iMetallicity)=0.0d0
+          sedLuminosityMean(iWavelength,iTime,iMetallicity,iAlphaToIron)=0.0d0
           cycle
        end if
        ! Evaluate the postprocessing multiplier for this cell where it has been hoisted out of the integrals below. Any age (and
@@ -1053,7 +1120,7 @@ contains
        if (multiplierIsHoisted) then
           multiplierHoisted=sedMultiplier(wavelength,self%agePopulationMaximum)
           if (multiplierHoisted == 0.0d0) then
-             sedLuminosityMean(iWavelength,iTime,iMetallicity)=0.0d0
+             sedLuminosityMean(iWavelength,iTime,iMetallicity,iAlphaToIron)=0.0d0
              cycle
           end if
        end if
@@ -1065,7 +1132,7 @@ contains
        end if
        metallicityMaximum   =min(max(self%metallicityBoundaries(iMetallicity  ),self%metallicityPopulationMinimum),self%metallicityPopulationMaximum)
        if (metallicityMaximum > metallicityMinimum) then
-          sedLuminosityMean(iWavelength,iTime,iMetallicity)=+integratorMetallicity%integrate(metallicityMinimum,metallicityMaximum,status=status) &
+          sedLuminosityMean(iWavelength,iTime,iMetallicity,iAlphaToIron)=+integratorMetallicity%integrate(metallicityMinimum,metallicityMaximum,status=status) &
                &                                            /                               (timeMaximum       -timeMinimum                     ) &
                &                                            /                               (metallicityMaximum-metallicityMinimum              )
           if (status /= errorStatusSuccess) call reportIntegrationError(status)
@@ -1076,12 +1143,12 @@ contains
                &                                adjustElements =     adjustElementsReset             , &
                &                                abundanceIndex =self%abundanceIndex                    &
                &                               )
-          sedLuminosityMean(iWavelength,iTime,iMetallicity)=+integratorTime       %integrate(timeMinimum       ,timeMaximum       ) &
+          sedLuminosityMean(iWavelength,iTime,iMetallicity,iAlphaToIron)=+integratorTime       %integrate(timeMinimum       ,timeMaximum       ) &
                &                                            /                               (timeMaximum       -timeMinimum       )
        end if
        ! Apply the postprocessing multiplier where it has been hoisted out of the integrals above.
        if (multiplierIsHoisted)                                                                                    &
-            & sedLuminosityMean(iWavelength,iTime,iMetallicity)=+sedLuminosityMean(iWavelength,iTime,iMetallicity) &
+            & sedLuminosityMean(iWavelength,iTime,iMetallicity,iAlphaToIron)=+sedLuminosityMean(iWavelength,iTime,iMetallicity,iAlphaToIron) &
             &                                                   *multiplierHoisted
     end do
     !$omp end do
@@ -1169,9 +1236,9 @@ contains
       if (self%resolution < 0.0d0) then
          ! Full resolution - evaluate at the given wavelength.
          if (parallelize_) then
-            sedIntegrandTime=+self%luminositySpectral(     stellarPopulationSpectra_,abundancesStellar,age,wavelength)
+            sedIntegrandTime=+self%luminositySpectral(     stellarPopulationSpectra_,abundancesStellar,age,wavelength,alphaToIron)
          else
-            sedIntegrandTime=+self%luminositySpectral(self%stellarPopulationSpectra_,abundancesStellar,age,wavelength)
+            sedIntegrandTime=+self%luminositySpectral(self%stellarPopulationSpectra_,abundancesStellar,age,wavelength,alphaToIron)
          end if
          ! Apply the postprocessing multiplier unless it is independent of age, in which case it has been hoisted out of this
          ! integral and is applied once per cell by our caller.
@@ -1204,10 +1271,10 @@ contains
       double precision, intent(in   ) :: wavelength
 
       if (parallelize_) then
-         sedIntegrandWavelength=+self%luminositySpectral(     stellarPopulationSpectra_,abundancesStellar,age,wavelength) &
+         sedIntegrandWavelength=+self%luminositySpectral(     stellarPopulationSpectra_,abundancesStellar,age,wavelength,alphaToIron) &
                  &              *sedMultiplier(wavelength,age)
       else
-         sedIntegrandWavelength=+self%luminositySpectral(self%stellarPopulationSpectra_,abundancesStellar,age,wavelength) &
+         sedIntegrandWavelength=+self%luminositySpectral(self%stellarPopulationSpectra_,abundancesStellar,age,wavelength,alphaToIron) &
                  &              *sedMultiplier(wavelength,age)
       end if
       sedIntegrandWavelength=+sedIntegrandWavelength        &
@@ -1248,23 +1315,28 @@ contains
 
   end function sedLuminosityMean
 
-  double precision function sedLuminositySpectral(self,stellarPopulationSpectra_,abundancesStellar,age,wavelength) result(luminosity)
+  double precision function sedLuminositySpectral(self,stellarPopulationSpectra_,abundancesStellar,age,wavelength,alphaToIron) result(luminosity)
     !!{RST
     Return the spectral luminosity, :math:`L_\nu` (in units of :math:`\mathrm{L}_\odot` Hz\ :math:`^{-1}` per
-    :math:`\mathrm{M}_\odot` of stars formed), of a stellar population with the given abundances and age (in Gyr) at the given
-    wavelength (in Å). Here this is simply the luminosity given by the stellar population spectra class. Subclasses may override
-    this to compute the SED of some other emission arising from the stellar population. Such subclasses need not set
-    ``stellarPopulationSpectra_``, in which case it is passed here disassociated.
+    :math:`\mathrm{M}_\odot` of stars formed), of a stellar population with the given abundances, age (in Gyr), and
+    :math:`[\alpha/\mathrm{Fe}]` at the given wavelength (in Å). Here this is simply the luminosity given by the stellar
+    population spectra class. (The :math:`[\alpha/\mathrm{Fe}]` is used only if the spectra are tabulated in it.) Subclasses
+    may override this to compute the SED of some other emission arising from the stellar population. Such subclasses need not
+    set ``stellarPopulationSpectra_``, in which case it is passed here disassociated.
     !!}
     use :: Abundances_Structure, only : abundances
     implicit none
     class           (nodePropertyExtractorSED     ), intent(inout)          :: self
     class           (stellarPopulationSpectraClass), intent(in   ), pointer :: stellarPopulationSpectra_
     type            (abundances                   ), intent(in   )          :: abundancesStellar
-    double precision                               , intent(in   )          :: age                      , wavelength
-    !$GLC attributes unused :: self
+    double precision                               , intent(in   )          :: age                      , wavelength, &
+         &                                                                     alphaToIron
 
-    luminosity=stellarPopulationSpectra_%luminosity(abundancesStellar,age,wavelength)
+    if (self%alphaToIronCount > 1) then
+       luminosity=stellarPopulationSpectra_%luminosity(abundancesStellar,age,wavelength,alphaToIron=alphaToIron)
+    else
+       luminosity=stellarPopulationSpectra_%luminosity(abundancesStellar,age,wavelength                        )
+    end if
     return
   end function sedLuminositySpectral
 
@@ -1428,9 +1500,9 @@ contains
     class           (nodeComponentDisk       )                               , pointer :: disk
     class           (nodeComponentSpheroid   )                               , pointer :: spheroid
     class           (nodeComponentNSC        )                               , pointer :: nuclearStarCluster
-    double precision                          , dimension(:,:,:)             , pointer :: sedTemplate_
-    double precision                          , dimension(:,:,:), allocatable, target  :: sedTemplate
-    double precision                          , dimension(:,:  ), allocatable          :: masses
+    double precision                          , dimension(:,:,:,:)             , pointer :: sedTemplate_
+    double precision                          , dimension(:,:,:,:), allocatable, target  :: sedTemplate
+    double precision                          , dimension(:,:,:  ), allocatable          :: masses
     double precision                          , dimension(:    ), allocatable          :: times               , wavelengths_
     type            (history                 )                                         :: starFormationHistory
     integer         (c_size_t                )                                         :: countTemplates      , indexTemplate    , &
@@ -1481,7 +1553,7 @@ contains
        sedTemplate  =  self%luminosityMean(time,node,indexTemplate,starFormationHistory)
        sedTemplate_ => sedTemplate
     end if
-    masses=self%starFormationHistory_%masses(node=node,starFormationHistory=starFormationHistory,allowTruncation=.false.)
+    masses=self%massesAlphaToIron(node,starFormationHistory)
     ! Request the times using whichever of `indexOutput` and `node` applies to the star formation history class in use - the base
     ! class permits only one of the two to be given. Where ages are fixed per output the template index *is* the output index, and
     ! the tabulation is a function of that output alone; otherwise the times must be read from the history of this node.
@@ -1545,7 +1617,7 @@ contains
              ageMinimum    =max(time-timeBinMaximum,0.0d0)
              ageMaximum    =max(time-timeBinMinimum,0.0d0)
              indexParcel   =indexParcel+1
-             decomposition%luminosities(indexParcel)              =sum(sedTemplate_(iWavelength,iTime,:)*masses(iTime,:))
+             decomposition%luminosities(indexParcel)              =sum(sedTemplate_(iWavelength,iTime,:,:)*masses(iTime,:,:))
              decomposition%elementIndex(indexParcel)              =iWavelength
              decomposition%descriptors (indexParcel)%wavelength   =wavelengthRest
              decomposition%descriptors (indexParcel)%componentType=self%component
@@ -1555,7 +1627,7 @@ contains
           end do
        else
           indexParcel=indexParcel+1
-          decomposition%luminosities(indexParcel)              =sum(sedTemplate_(iWavelength,:,:)*masses(:,:))
+          decomposition%luminosities(indexParcel)              =sum(sedTemplate_(iWavelength,:,:,:)*masses(:,:,:))
           decomposition%elementIndex(indexParcel)              =iWavelength
           decomposition%descriptors (indexParcel)%wavelength   =wavelengthRest
           decomposition%descriptors (indexParcel)%componentType=self%component

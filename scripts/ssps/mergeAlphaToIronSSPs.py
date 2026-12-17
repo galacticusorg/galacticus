@@ -162,7 +162,7 @@ def main():
             out.attrs[key] = value
         description = args.description
         if description is None:
-            description = fZero.attrs["description"]
+            description = fZero.attrs.get("description", "Simple stellar population spectra.")
             if isinstance(description, bytes):
                 description = description.decode()
             description += f" Merged from spectra at [α/Fe] = {', '.join(f'{a:+4.1f}' for a in alphas)}."
