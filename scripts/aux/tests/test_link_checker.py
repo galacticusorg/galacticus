@@ -162,6 +162,9 @@ def test_placeholder_and_lost_urls_are_excluded(linkChecker, url, excluded):
     ('http://math.stackexchange.com/questions/40713/x',            True),
     ('https://goldbook.iupac.org/terms/view/B00598',               True),
     ('https://journals.aps.org/prl/abstract/10.1103/PhysRevLett',  True),
+    ('https://en.cppreference.com/w/cpp/memory/shared_ptr',        True),
+    ('https://www.rosettacode.org/wiki/Topological_sort',          True),
+    ('https://oeis.org/A002117',                                   True),
     ('https://gcc.gnu.org/bugzilla/',                              False),
 ])
 def test_hosts_that_block_the_checker_tolerate_a_forbidden(linkChecker, url,
