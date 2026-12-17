@@ -659,13 +659,17 @@ def validate_parameters(root, catalog):
 # included content is checked too, and report an `include` finding when an href
 # does not resolve.  Observed usage is uniformly
 # `href="..." xpointer="xpointer(parameters/*)"` -- include the children of the
-# referenced document's <parameters> root.
+# referenced document's <parameters> root.  Deeper paths are accepted with the
+# same rules as the resolver (`resolve.py`) and Galacticus
+# (`source/utility/IO/XML.F90`): `xpointer(parameters/a/*)` includes the
+# children of <a>, and a final name in place of `*` includes every child of
+# that name.
 
 _XINCLUDE_NS      = 'http://www.w3.org/2001/XInclude'
 _XI_INCLUDE       = f'{{{_XINCLUDE_NS}}}include'
 _XI_FALLBACK      = f'{{{_XINCLUDE_NS}}}fallback'
 _MAX_INCLUDE_DEPTH = 64
-_XPOINTER_CHILDREN_RE = re.compile(r'^xpointer\(\s*/?(\w+)/\*\s*\)$')
+_XPOINTER_RE      = re.compile(r'^xpointer\(\s*/?([\w*/]+)\s*\)$')
 
 
 def _xinclude_fallback(include_element):
@@ -677,19 +681,34 @@ def _xpointer_select(sub_root, xpointer, label, findings):
     """Select the nodes a `<xi:include>` contributes, per its xpointer."""
     if xpointer is None:
         return [sub_root]                       # default: the whole referenced root
-    match = _XPOINTER_CHILDREN_RE.match(xpointer.strip())
-    if match:
-        if sub_root.tag == match.group(1):
-            return list(sub_root)               # children of e.g. <parameters>
+    match = _XPOINTER_RE.match(xpointer.strip())
+    segments = match.group(1).split('/') if match else []
+    if len(segments) < 2 or any(segment == '' for segment in segments) or '*' in segments[:-1]:
+        findings.append(Finding(
+            'error', 'include', label,
+            f"unsupported xi:include xpointer '{xpointer}'"))
+        return []
+    if sub_root.tag != segments[0]:
         findings.append(Finding(
             'error', 'include', label,
             f"xi:include xpointer '{xpointer}' does not match referenced root "
             f"element '{sub_root.tag}'"))
         return []
-    findings.append(Finding(
-        'error', 'include', label,
-        f"unsupported xi:include xpointer '{xpointer}'"))
-    return []
+    parent = sub_root
+    for segment in segments[1:-1]:
+        parent = next((child for child in parent if child.tag == segment), None)
+        if parent is None:
+            findings.append(Finding(
+                'error', 'include', label,
+                f"xi:include xpointer '{xpointer}' not found"))
+            return []
+    last  = segments[-1]
+    nodes = [child for child in parent if isinstance(child.tag, str) and (last == '*' or child.tag == last)]
+    if last != '*' and not nodes:
+        findings.append(Finding(
+            'error', 'include', label,
+            f"xi:include xpointer '{xpointer}' not found"))
+    return nodes
 
 
 def _locate_include(href, base_dir):
