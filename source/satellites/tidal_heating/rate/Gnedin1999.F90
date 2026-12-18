@@ -175,6 +175,7 @@ contains
     use :: Numerical_Constants_Math        , only : Pi
     use :: Numerical_Constants_Prefixes    , only : kilo
     use :: Mass_Distributions              , only : massDistributionClass
+    use :: Satellite_Tidal_Hosts           , only : Satellite_Tidal_Host
     use :: Tensors                         , only : assignment(=)        , max                      , operator(*) , tensorRank2Dimension3Symmetric
     use :: Vectors                         , only : Vector_Magnitude
     implicit none
@@ -195,7 +196,7 @@ contains
     type            (tensorRank2Dimension3Symmetric     )                :: tidalTensor                        , tidalTensorPathIntegrated
     
     ! Construct required properties of satellite and host.
-    nodeHost                  => node     %mergesWith               (        )
+    nodeHost                  => Satellite_Tidal_Host               (node    )
     satellite                 => node     %satellite                (        )
     massSatellite             =  satellite%boundMass                (        )
     position                  =  satellite%position                 (        )

@@ -1726,6 +1726,7 @@ jobs:
         tests.satellite_merging_timescale_Poulton2021.exe
         tests.satellites.merging_timescale_random.exe
         tests.satellite_tidal_heating_rate.exe
+        tests.satellites.tidal_host.exe
         tests.dark_matter_profiles.heated.exe
         tests.dark_matter_profiles.heated_tidal_NFW.exe
         tests.dark_matter_profiles.heated_unbound_center.exe
@@ -2089,6 +2090,7 @@ jobs:
                 test-satellite-tidal-heating-evolution.py,
                 test-satellite-granule.py,
                 test-satellite-tidal-mass-loss-soliton-order.py,
+                test-satellite-tidal-heating-pre-infall-host.py,
                 test-satellite-tidal-mass-loss-soliton-destruction.py,
                 test-transferFunctionHalfModeSlope.py,
                 test-transfer-function-negative-baryons.py,
