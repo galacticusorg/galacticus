@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Niusha Ahvazi
+!+    Contributions to this file made by: Niusha Ahvazi, Claude.
   
   !!{RST
   An intergalactic medium state decorator class which provides a redshift-dependent metallicity, specified by a polynomial, for the :term:`IGM`.
@@ -36,16 +36,19 @@
      coefficients ``[coefficients]``.
      !!}
      private
-     class           (intergalacticMediumStateClass), pointer :: intergalacticMediumState_ => null()
-     double precision, allocatable, dimension(:)              :: coefficients
+     class           (intergalacticMediumStateClass), pointer                   :: intergalacticMediumState_ => null()
+     double precision                               , allocatable, dimension(:) :: coefficients
    contains
-     final     ::                                metallicityPolynomialDestructor
-     procedure :: electronFraction            => metallicityPolynomialElectronFraction
-     procedure :: temperature                 => metallicityPolynomialTemperature
-     procedure :: neutralHydrogenFraction     => metallicityPolynomialNeutralHydrogenFraction
-     procedure :: neutralHeliumFraction       => metallicityPolynomialNeutralHeliumFraction
-     procedure :: singlyIonizedHeliumFraction => metallicityPolynomialSinglyIonizedHeliumFraction
-     procedure :: metallicity                 => metallicityPolynomialMetallicity
+     final     ::                                  metallicityPolynomialDestructor
+     procedure :: electronFraction               => metallicityPolynomialElectronFraction
+     procedure :: temperature                    => metallicityPolynomialTemperature
+     procedure :: neutralHydrogenFraction        => metallicityPolynomialNeutralHydrogenFraction
+     procedure :: neutralHeliumFraction          => metallicityPolynomialNeutralHeliumFraction
+     procedure :: singlyIonizedHeliumFraction    => metallicityPolynomialSinglyIonizedHeliumFraction
+     procedure :: metallicity                    => metallicityPolynomialMetallicity
+     procedure :: massJeans                      => metallicityPolynomialMassJeans
+     procedure :: electronScatteringOpticalDepth => metallicityPolynomialElectronScatteringOpticalDepth
+     procedure :: electronScatteringTime         => metallicityPolynomialElectronScatteringTime
   end type intergalacticMediumStateMetallicityPolynomial
 
   interface intergalacticMediumStateMetallicityPolynomial
@@ -65,10 +68,10 @@ contains
     use :: Input_Parameters                , only : inputParameter  , inputParameters
     implicit none
     type            (intergalacticMediumStateMetallicityPolynomial)                :: self
-    type            (inputParameters                         ), intent(inout) :: parameters
-    class(cosmologyFunctionsClass                     ), pointer :: cosmologyFunctions_
-    class           (intergalacticMediumStateClass           ), pointer       :: intergalacticMediumState_
-    double precision, allocatable, dimension(:)                               :: coefficients
+    type            (inputParameters                              ), intent(inout) :: parameters
+    class           (cosmologyFunctionsClass                      ), pointer       :: cosmologyFunctions_
+    class           (intergalacticMediumStateClass                ), pointer       :: intergalacticMediumState_
+    double precision, allocatable, dimension(:)                                    :: coefficients
 
     ! Check and read parameters.
     allocate(coefficients(parameters%count('coefficients')))
@@ -98,10 +101,10 @@ contains
     Constructor for the :galacticus-class:`intergalacticMediumStateMetallicityPolynomial` :term:`IGM` state class.
     !!}
     implicit none
-    type            (intergalacticMediumStateMetallicityPolynomial)                        :: self
-    double precision                               , intent(in   ), dimension(:)          :: coefficients
-    class(cosmologyFunctionsClass), intent(inout), target :: cosmologyFunctions_
-    class           (intergalacticMediumStateClass           ), intent(inout), target :: intergalacticMediumState_
+    type            (intergalacticMediumStateMetallicityPolynomial)                              :: self
+    double precision                                               , intent(in   ), dimension(:) :: coefficients
+    class           (cosmologyFunctionsClass                      ), intent(inout), target       :: cosmologyFunctions_
+    class           (intergalacticMediumStateClass                ), intent(inout), target       :: intergalacticMediumState_
     !![
     <constructorAssign variables="coefficients,*cosmologyFunctions_,*intergalacticMediumState_"/>
     !!]
@@ -207,3 +210,43 @@ contains
 
     return
   end function metallicityPolynomialMetallicity
+
+  double precision function metallicityPolynomialMassJeans(self,time)
+    !!{RST
+    Return the Jeans mass of the :term:`IGM`, which is unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityPolynomial), intent(inout) :: self
+    double precision                                               , intent(in   ) :: time
+
+    metallicityPolynomialMassJeans=self%intergalacticMediumState_%massJeans(time)
+    return
+  end function metallicityPolynomialMassJeans
+
+  double precision function metallicityPolynomialElectronScatteringOpticalDepth(self,time,assumeFullyIonized)
+    !!{RST
+    Return the electron scattering optical depth from the present day back to the given ``time`` in the :term:`IGM`. This is
+    unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityPolynomial), intent(inout)           :: self
+    double precision                                               , intent(in   )           :: time
+    logical                                                        , intent(in   ), optional :: assumeFullyIonized
+
+    metallicityPolynomialElectronScatteringOpticalDepth=self%intergalacticMediumState_%electronScatteringOpticalDepth(time,assumeFullyIonized)
+    return
+  end function metallicityPolynomialElectronScatteringOpticalDepth
+
+  double precision function metallicityPolynomialElectronScatteringTime(self,opticalDepth,assumeFullyIonized)
+    !!{RST
+    Return the cosmological time at which the given electron scattering ``opticalDepth`` is reached (integrating from the present
+    day) in the :term:`IGM`. This is unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityPolynomial), intent(inout)           :: self
+    double precision                                               , intent(in   )           :: opticalDepth
+    logical                                                        , intent(in   ), optional :: assumeFullyIonized
+
+    metallicityPolynomialElectronScatteringTime=self%intergalacticMediumState_%electronScatteringTime(opticalDepth,assumeFullyIonized)
+    return
+  end function metallicityPolynomialElectronScatteringTime

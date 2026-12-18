@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Niusha Ahvazi
+!+    Contributions to this file made by: Niusha Ahvazi, Claude.
   
   !!{RST
   An  intergalactic medium state decorator class which provides a fit to the metallicity evolution of the :term:`IGM` reported by :cite:t:`ucci_astraeus_2023`.
@@ -41,13 +41,16 @@
      private
      class(intergalacticMediumStateClass), pointer :: intergalacticMediumState_ => null()
    contains
-     final     ::                                metallicityAstraeusVDestructor
-     procedure :: electronFraction            => metallicityAstraeusVElectronFraction
-     procedure :: temperature                 => metallicityAstraeusVTemperature
-     procedure :: neutralHydrogenFraction     => metallicityAstraeusVNeutralHydrogenFraction
-     procedure :: neutralHeliumFraction       => metallicityAstraeusVNeutralHeliumFraction
-     procedure :: singlyIonizedHeliumFraction => metallicityAstraeusVSinglyIonizedHeliumFraction
-     procedure :: metallicity                 => metallicityAstraeusVMetallicity
+     final     ::                                   metallicityAstraeusVDestructor
+     procedure :: electronFraction               => metallicityAstraeusVElectronFraction
+     procedure :: temperature                    => metallicityAstraeusVTemperature
+     procedure :: neutralHydrogenFraction        => metallicityAstraeusVNeutralHydrogenFraction
+     procedure :: neutralHeliumFraction          => metallicityAstraeusVNeutralHeliumFraction
+     procedure :: singlyIonizedHeliumFraction    => metallicityAstraeusVSinglyIonizedHeliumFraction
+     procedure :: metallicity                    => metallicityAstraeusVMetallicity
+     procedure :: massJeans                      => metallicityAstraeusVMassJeans
+     procedure :: electronScatteringOpticalDepth => metallicityAstraeusVElectronScatteringOpticalDepth
+     procedure :: electronScatteringTime         => metallicityAstraeusVElectronScatteringTime
   end type intergalacticMediumStateMetallicityAstraeusV
 
   interface intergalacticMediumStateMetallicityAstraeusV
@@ -197,3 +200,43 @@ contains
          &                          *metallicitySolar
     return
   end function metallicityAstraeusVMetallicity
+
+  double precision function metallicityAstraeusVMassJeans(self,time)
+    !!{RST
+    Return the Jeans mass of the :term:`IGM`, which is unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityAstraeusV), intent(inout) :: self
+    double precision                                              , intent(in   ) :: time
+
+    metallicityAstraeusVMassJeans=self%intergalacticMediumState_%massJeans(time)
+    return
+  end function metallicityAstraeusVMassJeans
+
+  double precision function metallicityAstraeusVElectronScatteringOpticalDepth(self,time,assumeFullyIonized)
+    !!{RST
+    Return the electron scattering optical depth from the present day back to the given ``time`` in the :term:`IGM`. This is
+    unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityAstraeusV), intent(inout)           :: self
+    double precision                                              , intent(in   )           :: time
+    logical                                                       , intent(in   ), optional :: assumeFullyIonized
+
+    metallicityAstraeusVElectronScatteringOpticalDepth=self%intergalacticMediumState_%electronScatteringOpticalDepth(time,assumeFullyIonized)
+    return
+  end function metallicityAstraeusVElectronScatteringOpticalDepth
+
+  double precision function metallicityAstraeusVElectronScatteringTime(self,opticalDepth,assumeFullyIonized)
+    !!{RST
+    Return the cosmological time at which the given electron scattering ``opticalDepth`` is reached (integrating from the present
+    day) in the :term:`IGM`. This is unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityAstraeusV), intent(inout)           :: self
+    double precision                                              , intent(in   )           :: opticalDepth
+    logical                                                       , intent(in   ), optional :: assumeFullyIonized
+
+    metallicityAstraeusVElectronScatteringTime=self%intergalacticMediumState_%electronScatteringTime(opticalDepth,assumeFullyIonized)
+    return
+  end function metallicityAstraeusVElectronScatteringTime
