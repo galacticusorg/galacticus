@@ -163,7 +163,7 @@ def main():
             out.attrs[key] = value
         description = args.description
         if description is None:
-            description = fZero.attrs["description"]
+            description = fZero.attrs.get("description", "Simple stellar population spectra.")
             if isinstance(description, bytes):
                 description = description.decode()
             # Remove the single-[α/Fe] clause of the input description (BPASS v2.3 files describe it as

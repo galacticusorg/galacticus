@@ -49,7 +49,9 @@
       is the conditional stellar mass distribution function of galaxies of stellar mass :math:`M_\star` in a bin of width :math:`\delta \ln M_\star` per halo of mass :math:`M`;
 
    :math:`t(M)`
-      is the CPU time it takes to simulate a tree of mass :math:`M`.
+      is the CPU time it takes to simulate a tree of mass :math:`M`. This is taken from the ``[metaTreeProcessingTime]`` class,
+      which must therefore be one that provides estimates of the processing time (in practice, the ``file`` class). The default
+      (``null``) class provides no estimates, and its use with this class results in an error.
 
    To clarify, :math:`P(N|M_\star,M;\delta \ln M_\star;\delta \ln M_\star)` is the probability\ [#]_ to find :math:`N` galaxies of mass between :math:`M_\star` in a bin of width :math:`\delta \ln M_\star` in a halo of mass :math:`M`. The usual conditional stellar mass function is simply the first moment of this distribution:
 
@@ -402,17 +404,19 @@ contains
     !!{RST
     Computes the halo mass function sampling rate optimized to minimize errors in the stellar mass function.
     !!}
+    use :: Display              , only : displayGreen, displayReset
+    use :: Error                , only : Error_Report
     use :: Numerical_Integration, only : integrator
     implicit none
     class           (mergerTreeBuildMassDistributionStellarMassFunction), intent(inout) :: self
-    double precision                                              , intent(in   ) :: mass                               , massMaximum                 , &
-         &                                                                           massMinimum                        , time
-    double precision                                              , parameter     :: toleranceAbsolute           =1.0d-3, toleranceRelative    =1.0d-2
-    double precision                                                              :: haloMassFunctionDifferential       , logStellarMassMaximum       , &
-         &                                                                           logStellarMassMinimum              , treeComputeTime             , &
-         &                                                                           xi                                 , xiIntegral                  , &
-         &                                                                           massHalo
-    type            (integrator                                  )                :: integrator_
+    double precision                                                    , intent(in   ) :: mass                               , massMaximum                 , &
+         &                                                                                 massMinimum                        , time
+    double precision                                                    , parameter     :: toleranceAbsolute           =1.0d-3, toleranceRelative    =1.0d-2
+    double precision                                                                    :: haloMassFunctionDifferential       , logStellarMassMaximum       , &
+         &                                                                                 logStellarMassMinimum              , treeComputeTime             , &
+         &                                                                                 xi                                 , xiIntegral                  , &
+         &                                                                                 massHalo
+    type            (integrator                                        )                :: integrator_
     !$GLC attributes unused :: massMinimum, massMaximum
 
     ! Get the halo mass function, defined per logarithmic interval in halo mass.
@@ -429,6 +433,16 @@ contains
          &           *xiIntegral
     ! Get the time taken to compute a tree of this mass.
     treeComputeTime =self%metaTreeProcessingTime_%time(mass)
+    ! A non-positive time means that no estimate is available (e.g. from the default "null" class), in which case the optimal
+    ! weighting is undefined.
+    if (treeComputeTime <= 0.0d0)                                                                                     &
+         & call Error_Report(                                                                                         &
+         &                   'no estimate of the tree processing time is available, but the "stellarMassFunction" '// &
+         &                   'tree mass distribution requires one'                                                 // &
+         &                   char(10)//displayGreen()//'HELP:'//displayReset()                                     // &
+         &                   ' set [metaTreeProcessingTime] to a class which provides estimates (e.g. "file")'     // &
+         &                   {introspection:location}                                                                 &
+         &                  )
     ! Compute the optimal weighting for trees of this mass.
     stellarMassFunctionSample=sqrt(xi/treeComputeTime)
     return

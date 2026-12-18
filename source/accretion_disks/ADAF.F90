@@ -907,7 +907,7 @@ contains
     !!{RST
     Return the product of enthalpy and angular momentum for the ADAF.
     !!}
-    use :: Black_Hole_Fundamentals, only : Black_Hole_ISCO_Radius, unitsGravitational
+    use :: Black_Hole_Fundamentals, only : Black_Hole_ISCO_Radius
     implicit none
     class           (accretionDisksADAF), intent(inout) :: self
     double precision                    , intent(in   ) :: radius                       , spinBlackHole
@@ -919,72 +919,72 @@ contains
     ! Check if we are being called with the same arguments as the previous call.
     if (radius /= self%enthlpyAngMPrdctRadiusPrevious .or. spinBlackHole /= self%enthlpyAngMPrdctSpinPrevious) then
        ! We are not, so compute (and store) the value.
-       viscosityParameterLogarithmic     =+log10(                                                   &
-            &                                    +self%viscosityParameter(spinBlackHole)            &
+       viscosityParameterLogarithmic     =+log10(                                        &
+            &                                    +self%viscosityParameter(spinBlackHole) &
             &                                   )
-       radiusISCO                        =+Black_Hole_ISCO_Radius(spinBlackHole,unitsGravitational)
-       enthalpyAngularMomentum1          =+0.0871d0                                                 &
-            &                             *radiusISCO                                               &
+       radiusISCO                        =+Black_Hole_ISCO_Radius(spinBlackHole)
+       enthalpyAngularMomentum1          =+0.0871d0                                      &
+            &                             *radiusISCO                                    &
             &                             -0.10282d0
-       enthalpyAngularMomentum2          =+0.5000d0                                                 &
-            &                             -7.7983d0                                                 &
-            &                             *(                                                        &
-            &                               +self%adiabaticIndex                                    &
-            &                               -1.333d0                                                &
+       enthalpyAngularMomentum2          =+0.5000d0                                      &
+            &                             -7.7983d0                                      &
+            &                             *(                                             &
+            &                               +self%adiabaticIndex                         &
+            &                               -1.333d0                                     &
             &                              )**1.26d0
-       enthalpyAngularMomentum3          =+0.153d0                                                  &
-            &                             *(                                                        &
-            &                               +radiusISCO                                             &
-            &                               -0.6d0                                                  &
-            &                              )**0.30d0                                                &
+       enthalpyAngularMomentum3          =+0.153d0                                       &
+            &                             *(                                             &
+            &                               +radiusISCO                                  &
+            &                               -0.6d0                                       &
+            &                              )**0.30d0                                     &
             &                             +0.105d0
-       enthalpyAngularMomentum4          =+enthalpyAngularMomentum3                                 &
-            &                             *(                                                        &
-            &                               +0.9000d0                                               &
-            &                               *self%adiabaticIndex                                    &
-            &                               -0.2996d0                                               &
-            &                              )                                                        &
-            &                             *(                                                        &
-            &                               +1.202d0                                                &
-            &                               -0.080d0                                                &
-            &                               *(                                                      &
-            &                                 +viscosityParameterLogarithmic                        &
-            &                                 +2.5d0                                                &
-            &                                )**2.6d0                                               &
+       enthalpyAngularMomentum4          =+enthalpyAngularMomentum3                      &
+            &                             *(                                             &
+            &                               +0.9000d0                                    &
+            &                               *self%adiabaticIndex                         &
+            &                               -0.2996d0                                    &
+            &                              )                                             &
+            &                             *(                                             &
+            &                               +1.202d0                                     &
+            &                               -0.080d0                                     &
+            &                               *(                                           &
+            &                                 +viscosityParameterLogarithmic             &
+            &                                 +2.5d0                                     &
+            &                                )**2.6d0                                    &
             &                              )
-       enthalpyAngularMomentum5          =-1.800d0                                                  &
-            &                             *self%adiabaticIndex                                      &
-            &                             +4.299d0                                                  &
-            &                             -0.018d0                                                  &
-            &                             +0.018d0                                                  &
-            &                             *(                                                        &
-            &                               +viscosityParameterLogarithmic                          &
-            &                               +2.0d0                                                  &
+       enthalpyAngularMomentum5          =-1.800d0                                       &
+            &                             *self%adiabaticIndex                           &
+            &                             +4.299d0                                       &
+            &                             -0.018d0                                       &
+            &                             +0.018d0                                       &
+            &                             *(                                             &
+            &                               +viscosityParameterLogarithmic               &
+            &                               +2.0d0                                       &
             &                              )**3.571d0
-       enthalpyAngularMomentum6          =+enthalpyAngularMomentum4                                 &
-            &                             *(                                                        &
-            &                               +(                                                      &
-            &                                 +(                                                    &
-            &                                   +0.14d0                                             &
-            &                                   *log10(radius)**enthalpyAngularMomentum5            &
-            &                                   +0.23d0                                             &
-            &                                  )                                                    &
-            &                                 /enthalpyAngularMomentum4                             &
-            &                                )**10.0d0                                              &
-            &                               +1.0d0                                                  &
+       enthalpyAngularMomentum6          =+enthalpyAngularMomentum4                      &
+            &                             *(                                             &
+            &                               +(                                           &
+            &                                 +(                                         &
+            &                                   +0.14d0                                  &
+            &                                   *log10(radius)**enthalpyAngularMomentum5 &
+            &                                   +0.23d0                                  &
+            &                                  )                                         &
+            &                                 /enthalpyAngularMomentum4                  &
+            &                                )**10.0d0                                   &
+            &                               +1.0d0                                       &
             &                              )**0.1d0
-       self%enthlpyAngMPrdctStored       =+enthalpyAngularMomentum2                                 &
-            &                             +(                                                        &
-            &                               +enthalpyAngularMomentum1                               &
-            &                               +10.0d0**enthalpyAngularMomentum6                       &
-            &                              )                                                        &
-            &                             *(                                                        &
-            &                               +1.15d0                                                 &
-            &                               -0.03d0                                                 &
-            &                               *(                                                      &
-            &                                 +3.0d0                                                &
-            &                                 +viscosityParameterLogarithmic                        &
-            &                                )**2.37d0                                              &
+       self%enthlpyAngMPrdctStored       =+enthalpyAngularMomentum2                      &
+            &                             +(                                             &
+            &                               +enthalpyAngularMomentum1                    &
+            &                               +10.0d0**enthalpyAngularMomentum6            &
+            &                              )                                             &
+            &                             *(                                             &
+            &                               +1.15d0                                      &
+            &                               -0.03d0                                      &
+            &                               *(                                           &
+            &                                 +3.0d0                                     &
+            &                                 +viscosityParameterLogarithmic             &
+            &                                )**2.37d0                                   &
             &                              )
        self%enthlpyAngMPrdctRadiusPrevious=+radius
        self%enthlpyAngMPrdctSpinPrevious  =+spinBlackHole
@@ -1023,7 +1023,7 @@ contains
     !!{RST
     Return the dimensionless temperature of the ADAF
     !!}
-    use :: Black_Hole_Fundamentals, only : Black_Hole_ISCO_Radius, unitsGravitational
+    use :: Black_Hole_Fundamentals, only : Black_Hole_ISCO_Radius
     implicit none
     class           (accretionDisksADAF), intent(inout) :: self
     double precision                    , intent(in   ) :: radius                       , spinBlackHole
@@ -1037,61 +1037,61 @@ contains
        viscosityParameterLogarithmic =+log10(                                        &
             &                                +self%viscosityParameter(spinBlackHole) &
             &                               )
-       radiusISCO                    =+Black_Hole_ISCO_Radius(spinBlackHole,unitsGravitational)
-       temperatureFactor1            =-0.270278d0                                               &
-            &                         *self%adiabaticIndex                                      &
+       radiusISCO                    =+Black_Hole_ISCO_Radius(spinBlackHole)
+       temperatureFactor1            =-0.270278d0                                   &
+            &                         *self%adiabaticIndex                          &
             &                         +1.360270d0
-       temperatureFactor2            =-0.9400d0                                                 &
-            &                         +4.4744d0                                                 &
-            &                         *(                                                        &
-            &                           +self%adiabaticIndex                                    &
-            &                           -1.444d0                                                &
-            &                          )                                                        &
-            &                         -5.1402d0                                                 &
-            &                         *(                                                        &
-            &                           +self%adiabaticIndex                                    &
-            &                           -1.444d0                                                &
+       temperatureFactor2            =-0.9400d0                                     &
+            &                         +4.4744d0                                     &
+            &                         *(                                            &
+            &                           +self%adiabaticIndex                        &
+            &                           -1.444d0                                    &
+            &                          )                                            &
+            &                         -5.1402d0                                     &
+            &                         *(                                            &
+            &                           +self%adiabaticIndex                        &
+            &                           -1.444d0                                    &
             &                          )**2
-       temperatureFactor3            =+0.840d0                                                  &
-            &                         *viscosityParameterLogarithmic                            &
-            &                         +0.919d0                                                  &
-            &                         -0.643d0                                                  &
-            &                         *exp(                                                     &
-            &                              -0.209d0                                             &
-            &                              /self%viscosityParameter(spinBlackHole)              &
+       temperatureFactor3            =+0.840d0                                      &
+            &                         *viscosityParameterLogarithmic                &
+            &                         +0.919d0                                      &
+            &                         -0.643d0                                      &
+            &                         *exp(                                         &
+            &                              -0.209d0                                 &
+            &                              /self%viscosityParameter(spinBlackHole)  &
             &                             )
-       temperatureFactor4            =+(                                                        &
-            &                           + 0.6365d0                                              &
-            &                           *radiusISCO                                             &
-            &                           - 0.4828d0                                              &
-            &                          )                                                        &
-            &                         *(                                                        &
-            &                           + 1.0000d0                                              &
-            &                           +11.9000d0                                              &
-            &                           *exp(                                                   &
-            &                                -0.838d0                                           &
-            &                                *radiusISCO**4                                     &
-            &                               )                                                   &
+       temperatureFactor4            =+(                                            &
+            &                           + 0.6365d0                                  &
+            &                           *radiusISCO                                 &
+            &                           - 0.4828d0                                  &
+            &                          )                                            &
+            &                         *(                                            &
+            &                           + 1.0000d0                                  &
+            &                           +11.9000d0                                  &
+            &                           *exp(                                       &
+            &                                -0.838d0                               &
+            &                                *radiusISCO**4                         &
+            &                               )                                       &
             &                          )
-       temperatureFactor5            =+1.444d0                                                  &
-            &                         *exp(                                                     &
-            &                              -1.01d0                                              &
-            &                              *radiusISCO**0.86d0                                  &
-            &                             )                                                     &
+       temperatureFactor5            =+1.444d0                                      &
+            &                         *exp(                                         &
+            &                              -1.01d0                                  &
+            &                              *radiusISCO**0.86d0                      &
+            &                             )                                         &
             &                         +0.1d0
-       self%temperatureStored        =+0.31d0                                                   &
-            &                         *(                                                        &
-            &                           +(                                                      &
-            &                             +1.0d0                                                &
-            &                             +(                                                    &
-            &                               +temperatureFactor4                                 &
-            &                               /radius                                             &
-            &                              )**0.9d0                                             &
-            &                            )**(temperatureFactor2+temperatureFactor3)             &
-            &                          )                                                        &
-            &                         /(                                                        &
-            &                           +radius                                                 &
-            &                           -temperatureFactor5                                     &
+       self%temperatureStored        =+0.31d0                                       &
+            &                         *(                                            &
+            &                           +(                                          &
+            &                             +1.0d0                                    &
+            &                             +(                                        &
+            &                               +temperatureFactor4                     &
+            &                               /radius                                 &
+            &                              )**0.9d0                                 &
+            &                            )**(temperatureFactor2+temperatureFactor3) &
+            &                          )                                            &
+            &                         /(                                            &
+            &                           +radius                                     &
+            &                           -temperatureFactor5                         &
             &                          )**temperatureFactor1
        self%temperatureRadiusPrevious=+radius
        self%temperatureSpinPrevious  =+spinBlackHole

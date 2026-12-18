@@ -168,6 +168,7 @@ PR_DEFERRED_ENTRIES = (
     "test-luminosities-from-SFH-lightcone.py",
     "test-transfer-functions-axion.py",
     "test-transfer-function-CAMB-cosmology.py",
+    "test-transfer-function-CAMB-redshifts.py",
     "test-power-spectrum-normalizer-amplitude-scalar.py",
     "test-luminosities-from-SED-lightcone.py",
     "test-promptCuspNFW.py",
@@ -178,6 +179,7 @@ PR_DEFERRED_ENTRIES = (
     "test-decayingDM-shell-crossing-capture.py",
     "test-treeFilterLabels.py",
     "test-SED-nebular.py",
+    "test-star-formation-history-alpha-to-iron.py",
     # Regressions
     "testSuite/regressions/preInfallEvolutionNotOnMainBranch.xml",
     "testSuite/regressions/particulate.py",

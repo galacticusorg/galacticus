@@ -28,7 +28,7 @@ os.makedirs("outputs", exist_ok=True)
 # Radius specifiers for the two directions tested.
 specifiers = {
     "interiorAverage": "stellarMassFraction{0.5}:all:galactic:lineOfSightInteriorAverage:1.0",
-    "lambdaR"        : "stellarMassFraction{0.5}:all:galactic:lambdaR:1.0",
+    "lambdaR"        : "stellarMassFraction{0.5}:spheroid:stellar:lambdaR:1.0",
 }
 # The tolerance parameter used by each direction.
 toleranceParameter = {

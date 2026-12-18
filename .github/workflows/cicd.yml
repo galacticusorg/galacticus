@@ -1990,6 +1990,7 @@ jobs:
                 test-bar-instability-binding-energy.py,
                 test-transfer-functions-axion.py,
                 test-transfer-function-CAMB-cosmology.py,
+                test-transfer-function-CAMB-redshifts.py,
                 test-transfer-function-file-read-only.py,
                 test-emission-lines-Panuzzo2003.py,
                 test-mass-definitions.py,
@@ -2051,6 +2052,7 @@ jobs:
                 test-star-formation-histories-inSitu.py,
                 test-star-formation-histories-fixedAge.py,
                 test-postprocess-outputs.py,
+                test-star-formation-history-alpha-to-iron.py,
                 test-luminosities-from-SED-lightcone.py,
                 test-luminosities-from-SFH-lightcone.py,
                 test-mostMassiveProgenitorIsSubhalo.py,
@@ -2061,6 +2063,7 @@ jobs:
                 test-merger-tree-pre-initialization-once.py,
                 test-molecular-cooling.py,
                 test-lightcone-crossing.py,
+                test-lightcone-scalarizer.py,
                 test-massProfileSatelliteBoundMass.py,
                 test-satellite-bound-mass-fraction-radii.py,
                 test-velocity-dispersion-weighting.py,
@@ -2129,6 +2132,7 @@ jobs:
                 test-formationTimeDistribution.py,
                 test-single-epoch-survey-volume.py,
                 test-stellar-half-mass-radii.py,
+                test-velocity-dispersion-lambdaR.py,
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
                 test-black-hole-Eddington-limit.py,
@@ -2159,7 +2163,9 @@ jobs:
                 test-radius-specifiers-zero.py,
                 test-density-profile-polar-angles.py,
                 test-splashback-radius.py,
-                test-tree-processing-time.py ]
+                test-tree-processing-time.py,
+                test-node-property-extractor-scalarizer.py,
+                test-black-hole-radiative-efficiency-zero-mass.py ]
     uses: ./.github/workflows/testModel.yml
     with:
       timeoutMinutes: 360 # some of these tests run for more than three hours

@@ -382,7 +382,7 @@ contains
     return
   end subroutine sedNebularDestructor
 
-  double precision function sedNebularLuminositySpectral(self,stellarPopulationSpectra_,abundancesStellar,age,wavelength) result(luminosity)
+  double precision function sedNebularLuminositySpectral(self,stellarPopulationSpectra_,abundancesStellar,age,wavelength,alphaToIron) result(luminosity)
     !!{RST
     Return the spectral luminosity, :math:`L_\nu` (in units of :math:`\mathrm{L}_\odot` Hz\ :math:`^{-1}` per
     :math:`\mathrm{M}_\odot` of stars formed), of the nebular continuum emitted by a stellar population with the given abundances
@@ -401,9 +401,10 @@ contains
     class           (nodePropertyExtractorSEDNebular), intent(inout)          :: self
     class           (stellarPopulationSpectraClass  ), intent(in   ), pointer :: stellarPopulationSpectra_
     type            (abundances                     ), intent(in   )          :: abundancesStellar
-    double precision                                 , intent(in   )          :: age                      , wavelength
+    double precision                                 , intent(in   )          :: age                      , wavelength, &
+         &                                                                       alphaToIron
     double precision                                                          :: metallicity              , depthOpticalV
-    !$GLC attributes unused :: stellarPopulationSpectra_
+    !$GLC attributes unused :: stellarPopulationSpectra_, alphaToIron
 
     if (wavelength < self%wavelengths_(1) .or. wavelength > self%wavelengths_(self%countWavelengths)) then
        luminosity=0.0d0

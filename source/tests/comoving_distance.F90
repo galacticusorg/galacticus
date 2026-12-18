@@ -56,7 +56,8 @@ program Tests_Comoving_Distance
   integer                                                                     :: i                                                                                                                                                   , iExpansion
   double precision                                                            :: distance                                                                                                                                            , distanceModulus          , &
        &                                                                         time                                                                                                                                                , timeLookup               , &
-       &                                                                         distanceAngularRelative                                                                                                                             , timeOrigin
+       &                                                                         distanceAngularRelative                                                                                                                             , timeOrigin               , &
+       &                                                                         expansionFactor
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -243,6 +244,12 @@ program Tests_Comoving_Distance
      write (message,'(a,f6.1,a)') "comoving distance [        D=",distanceModulus        ,"    ]"
      call Assert(trim(message),distance,distanceEdS(iExpansion),relTol=1.0d-6)
   end do
+  ! The expansion factor is fixed at unity, so an epoch specified by an expansion factor of unity is valid, as is one specified by
+  ! time (which maps to unit expansion factor).
+  call cosmologyFunctionsStatic%epochValidate(expansionFactorIn=1.0d0,expansionFactorOut=expansionFactor             )
+  call Assert("epoch validation {a=1}"   ,expansionFactor,1.0d0)
+  call cosmologyFunctionsStatic%epochValidate(timeIn           =5.0d0,expansionFactorOut=expansionFactor,timeOut=time)
+  call Assert("epoch validation {t=5 Gyr}",[expansionFactor,time],[1.0d0,5.0d0])
   call Unit_Tests_End_Group()
   ! End unit tests.
   call Unit_Tests_End_Group()
