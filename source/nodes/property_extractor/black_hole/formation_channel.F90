@@ -98,15 +98,15 @@ contains
     class           (nodeComponentBlackHole                        )               , pointer  :: blackHole
     !$GLC attributes unused :: instance, time
 
-    blackHoleFormationChannelExtract=blackHoleFormationChannelUndetermined%ID
-    blackHole                       => node%blackHole()
+    blackHoleFormationChannelExtract =  blackHoleFormationChannelUndetermined%ID
+    blackHole                        => node                                 %blackHole()
     select type (blackHole)
     type is (nodeComponentBlackHole)
        ! No black hole exists - the formation channel is undetermined.
     class default
        ! Extract the formation channel. The meta-property is created only by the black hole seeding operator - if no class
        ! creates it the formation channel is undetermined.
-       if (blackHole%integerRank0MetaPropertyIsCreated(self%blackHoleSeedsFormationChannelID))                                   &
+       if (blackHole%integerRank0MetaPropertyIsCreated(self%blackHoleSeedsFormationChannelID))                              &
             & blackHoleFormationChannelExtract=blackHole%integerRank0MetaPropertyGet(self%blackHoleSeedsFormationChannelID)
     end select
     return

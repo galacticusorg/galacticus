@@ -43,13 +43,13 @@ program Tests_Property_Extractor_Black_Hole_Formation_Channel
   use :: Node_Property_Extractors  , only : nodePropertyExtractorBlackHoleFormationChannel
   use :: Unit_Tests                , only : Assert                                        , Unit_Tests_Begin_Group              , Unit_Tests_End_Group             , Unit_Tests_Finish
   implicit none
-  type            (treeNode                                      ), pointer :: node
-  class           (nodeComponentBlackHole                        ), pointer :: blackHole
-  type            (nodePropertyExtractorBlackHoleFormationChannel)          :: extractor
-  type            (inputParameters                               )          :: parameters
-  type            (varying_string                                )          :: parameterFile
-  double precision                                                , parameter :: time                 =1.0d0
-  integer                                                                   :: formationChannelID
+  type            (treeNode                                      ), pointer   :: node
+  class           (nodeComponentBlackHole                        ), pointer   :: blackHole
+  type            (nodePropertyExtractorBlackHoleFormationChannel)            :: extractor
+  type            (inputParameters                               )            :: parameters
+  type            (varying_string                                )            :: parameterFile
+  double precision                                                , parameter :: time              =1.0d0
+  integer                                                                     :: formationChannelID
 
   ! Initialize.
   parameterFile=inputPath(pathTypeExec)//'testSuite/parameters/blackHoleFormationChannel.xml'
@@ -75,10 +75,10 @@ program Tests_Property_Extractor_Black_Hole_Formation_Channel
   formationChannelID=defaultBlackHoleComponent%addIntegerRank0MetaProperty(var_str('blackHoleSeedsFormationChannel'),'blackHole:blackHoleSeedsFormationChannel',isCreator=.true.)
   ! A node with no black hole has an undetermined formation channel.
   node => treeNode()
-  call Assert('node with no black hole'                      ,extractor%extract(node,time),int(blackHoleFormationChannelUndetermined%ID,kind_int8))
+  call Assert('node with no black hole'                      ,extractor%extract(node,time),int(blackHoleFormationChannelUndetermined       %ID,kind_int8))
   ! A black hole seeded by star cluster collapse must be reported as such.
   blackHole => node%blackHole(autoCreate=.true.)
-  call blackHole%massSet                    (1.0d6                                                                )
+  call blackHole%massSet                    (1.0d6                                                             )
   call blackHole%integerRank0MetaPropertySet(formationChannelID,blackHoleFormationChannelStarClusterCollapse%ID)
   call Assert('black hole seeded by star cluster collapse'   ,extractor%extract(node,time),int(blackHoleFormationChannelStarClusterCollapse%ID,kind_int8))
   call Unit_Tests_End_Group()
