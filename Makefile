@@ -346,6 +346,16 @@ FCFLAGS_NOOPT += -g
 F77FLAGS      += -g
 CFLAGS        += -g
 CPPFLAGS      += -g
+# Compress the debugging information (zlib), which is about 70% of the size of an executable. This roughly halves the
+# size of objects and executables, while backtraces, gdb, perf, and valgrind read the compressed sections
+# transparently. Not used on macOS, where the linker does not support compressed debugging sections.
+ifneq ($(UNAME_S),Darwin)
+FCFLAGS       += -gz=zlib
+FCFLAGS_NOOPT += -gz=zlib
+F77FLAGS      += -gz=zlib
+CFLAGS        += -gz=zlib
+CPPFLAGS      += -gz=zlib
+endif
 
 # Detect GProf compile.
 ifeq '$(PROFILER)' 'gprof'
@@ -497,7 +507,7 @@ APPLE_SILICON := $(shell defs=`$(CCOMPILER) -dM -E - < /dev/null 2>/dev/null`; e
 # after the global -O3, and so takes precedence). This is gated on Apple Silicon so that other
 # architectures retain full optimization. Add further object files to this list if they are found to
 # trigger the same ICE; these overrides (and the gate) can be removed once the upstream bug is fixed.
-# <workaround type="gfortran" PR="124146" url="https://gcc.gnu.org/bugzilla/show_bug.cgi?id=124146"/>
+# <workaround type="gfortran" PR="124146" issue="1239" url="https://gcc.gnu.org/bugzilla/show_bug.cgi?id=124146"/>
 ifeq ($(APPLE_SILICON),yes)
 FCFLAGS_AARCH64_ICE_OBJECTS = \
 	$(BUILDPATH)/output.analyses.volume_function_1d.o

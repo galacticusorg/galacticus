@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of dark matter halo profile concentrations using the :cite:t:`ludlow_mass-concentration-redshift_2016` fitting function.
   !!}
@@ -30,7 +32,11 @@
   !![
   <darkMatterProfileConcentration name="darkMatterProfileConcentrationLudlow2016Fit" docformat="rst">
    <description>
-   Dark matter halo concentrations are computed using the fitting function of :cite:t:`ludlow_mass-concentration-redshift_2016`.
+   Dark matter halo concentrations are computed using the fitting function of :cite:t:`ludlow_mass-concentration-redshift_2016`
+   (their Appendix C). The fit was calibrated for a Planck cosmology, for halo masses :math:`-8 \le
+   \log_{10}(M/h^{-1}\mathrm{M}_\odot) \le 16.5`, and for :math:`\log_{10}(1+z) \le 1`. It can be evaluated only for :math:`z &lt;
+   7.80` (expansion factor :math:`a &gt; 0.1137`, the positive root of the polynomial for :math:`\nu_0`, beyond which
+   :math:`\nu_0` is negative): a halo at higher redshift is an error.
    </description>
    <deepCopy>
     <functionClass variables="virialDensityContrastDefinition_, darkMatterProfileDMODefinition_"/>
@@ -173,6 +179,7 @@ contains
     class           (darkMatterProfileConcentrationLudlow2016Fit), intent(inout), target  :: self
     type            (treeNode                                   ), intent(inout), target  :: node
     class           (nodeComponentBasic                         ), pointer                :: basic
+    character       (len=12                                     )                         :: labelRedshift
     ! Positive, real root of the polynomial fitting function for ν₀. For smaller expansion factors, ν₀ will be negative, and so
     ! the fit is not valid. Note that this differs slightly from the range of applicability claimed by Ludlow et al. (2016), who
     ! state that the fit is valid over the range 1 ≥ log (1 + z) ≥ 0.
@@ -187,7 +194,10 @@ contains
     peakHeight      =  +criticalOverdensitySphericalCollapse    &
          &             /self%cosmologicalMassVariance_%rootVariance   (basic%mass(),self%cosmologyFunctions_%cosmicTime(1.0d0))
     expansionFactor =   self%cosmologyFunctions_      %expansionFactor(basic%time()                                           )
-    if (expansionFactor < expansionFactorMinimum) call Error_Report('redshift out of range of fitting function'//{introspection:location})
+    if (expansionFactor < expansionFactorMinimum) then
+       write (labelRedshift,'(f12.4)') 1.0d0/expansionFactor-1.0d0
+       call Error_Report('redshift z='//trim(adjustl(labelRedshift))//' is out of range of the fitting function, which is valid only for z < 7.80'//{introspection:location})
+    end if
     c0                        =+3.395d0*expansionFactor**0.215d0
     beta                      =+0.307d0/expansionFactor**0.540d0
     gamma1                    =+0.628d0*expansionFactor**0.047d0

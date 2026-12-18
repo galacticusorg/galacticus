@@ -31,7 +31,6 @@ program Tests_Merger_Tree_Walker_Branch_Time_Limited
   !!}
   use :: Display                   , only : displayVerbositySet                , verbosityLevelStandard
   use :: Events_Hooks              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Galacticus_Nodes          , only : mergerTree                         , nodeClassHierarchyFinalize       , nodeClassHierarchyInitialize       , nodeComponentBasic          , &
        &                                    treeNode                           , treeNodeList
   use :: Input_Parameters          , only : inputParameters
@@ -59,7 +58,10 @@ program Tests_Merger_Tree_Walker_Branch_Time_Limited
   ! Initialize.
   call displayVerbositySet              (verbosityLevelStandard)
   call eventsHooksInitialize            (                      )
-  call Functions_Global_Set             (                      )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   parameters=inputParameters()
   call nodeClassHierarchyInitialize     (parameters            )
   call Node_Components_Initialize       (parameters            )

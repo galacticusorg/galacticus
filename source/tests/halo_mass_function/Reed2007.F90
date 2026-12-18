@@ -31,7 +31,6 @@ program Tests_Halo_Mass_Function_Reed2007
   use :: Dark_Matter_Particles               , only : darkMatterParticleCDM
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: File_Utilities                      , only : Count_Lines_In_File
   use :: Halo_Mass_Functions                 , only : haloMassFunctionReed2007
   use :: IO_HDF5                             , only : ioHDF5AccessInitialize
@@ -71,7 +70,10 @@ program Tests_Halo_Mass_Function_Reed2007
   call displayVerbositySet(verbosityLevelStandard)
   ! Initialize event hooks.
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Initialize HDF5 lock.
   call ioHDF5AccessInitialize()
   ! Begin unit tests.

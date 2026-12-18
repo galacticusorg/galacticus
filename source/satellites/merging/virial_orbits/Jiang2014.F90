@@ -573,6 +573,8 @@ contains
     use :: Dark_Matter_Profile_Mass_Definitions, only : Dark_Matter_Profile_Mass_Definition
     use :: Error                               , only : Error_Report
     use :: Galacticus_Nodes                    , only : nodeComponentBasic                 , treeNode
+    use :: Kepler_Orbits                       , only : keplerOrbitMasses                  , keplerOrbitPhi               , keplerOrbitRadius, keplerOrbitTheta, &
+         &                                              keplerOrbitVelocityRadial          , keplerOrbitVelocityTangential
     implicit none
     type            (keplerOrbit               )                        :: jiang2014Orbit
     class           (virialOrbitJiang2014      ), intent(inout), target :: self
@@ -679,6 +681,9 @@ contains
           foundOrbit=.true.
           call jiang2014Orbit%propagate(radiusHost  ,infalling=.true.)
           call jiang2014Orbit%massesSet(basic%mass(),basicHost%mass())
+          ! The quantities derived from the orbit (energy, angular momentum, etc.) were computed with the masses under this class'
+          ! own definition. Reset them so that they are recomputed with the masses just set.
+          call jiang2014Orbit%reset(keep=[keplerOrbitMasses,keplerOrbitRadius,keplerOrbitTheta,keplerOrbitPhi,keplerOrbitVelocityRadial,keplerOrbitVelocityTangential])
        end if
     end do
     ! If too many iterations were required to find an orbit, abort.

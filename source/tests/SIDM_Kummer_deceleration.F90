@@ -43,7 +43,6 @@ program Tests_SIDM_Kummer_Deceleration
   use :: Satellite_Deceleration_SIDM      , only : satelliteDecelerationSIDMKummer2018
   use :: Display                          , only : displayVerbositySet                               , verbosityLevelStandard
   use :: Events_Hooks                     , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities       , only : Functions_Global_Set
   use :: Galacticus_Nodes                 , only : nodeClassHierarchyInitialize
   use :: Node_Components                  , only : Node_Components_Initialize                        , Node_Components_Thread_Initialize      , Node_Components_Thread_Uninitialize                , Node_Components_Uninitialize
   use :: Input_Parameters                 , only : inputParameters
@@ -64,7 +63,10 @@ program Tests_SIDM_Kummer_Deceleration
   ! Set verbosity level and initialize the minimal global state needed to construct the objects.
   call displayVerbositySet  (verbosityLevelStandard)
   call eventsHooksInitialize(                      )
-  call Functions_Global_Set (                      )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   ! Initialize the node-component hierarchy. The NFW profile required to construct the deceleration object needs the dark matter
   ! profile component, with a settable scale radius, to be active, and the deceleration class itself requires the orbiting
   ! satellite component - it asserts that the satellite's position and velocity are available when constructed, even though the

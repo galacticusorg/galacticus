@@ -320,6 +320,8 @@ contains
     use :: Dark_Matter_Profile_Mass_Definitions, only : Dark_Matter_Profile_Mass_Definition
     use :: Error                               , only : Error_Report
     use :: Galacticus_Nodes                    , only : nodeComponentBasic
+    use :: Kepler_Orbits                       , only : keplerOrbitMasses                  , keplerOrbitPhi               , keplerOrbitRadius, keplerOrbitTheta, &
+         &                                              keplerOrbitVelocityRadial          , keplerOrbitVelocityTangential
     implicit none
     type            (keplerOrbit               )                        :: li2020Orbit
     class           (virialOrbitLi2020         ), intent(inout), target :: self
@@ -422,6 +424,9 @@ contains
              foundOrbit=.true.
              call li2020Orbit%propagate(radiusHost  ,infalling=.true.)
              call li2020Orbit%massesSet(basic%mass(),basicHost%mass())
+             ! The quantities derived from the orbit (energy, angular momentum, etc.) were computed with the masses under this class'
+             ! own definition. Reset them so that they are recomputed with the masses just set.
+             call li2020Orbit%reset(keep=[keplerOrbitMasses,keplerOrbitRadius,keplerOrbitTheta,keplerOrbitPhi,keplerOrbitVelocityRadial,keplerOrbitVelocityTangential])
           end if
        end if
     end do

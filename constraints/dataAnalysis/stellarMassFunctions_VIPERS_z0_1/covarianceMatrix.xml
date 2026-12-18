@@ -1,158 +1,78 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Compute the covariance matrix of the Davidzon et al. (2013) VIPERS stellar mass function in one redshift bin. -->
+<!-- The values here are for the 0.5<z<0.6 bin; covarianceMatrix.py sets the bin-dependent values for each bin.     -->
 <parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="06cac97d1276d2bef46fe7ed0be78827c82c22bf" time="2026-12-11T13:28:41"/>
 
-  <!-- Options controlling numerical aspects -->
-  <parameter>
-    <name>massFunctionCovarianceFFTGridSize</name>
-    <value>64</value>
-  </parameter>
+  <task value="massFunctionCovariance">
+    <massFunctionFileName  value="Stellar_Mass_Function_VIPERS_2013_z0.55.hdf5"/>
+    <surveyRedshiftMinimum value="0.5"/>
+    <surveyRedshiftMaximum value="0.6"/>
+    <countMassBins         value="10"/>
+    <massMinimum           value="7.943282347242815e9"/>
+    <massMaximum           value="5.011872336272722e11"/>
+    <massHaloMinimum       value="1.0e8"/>
+    <massHaloMaximum       value="1.0e15"/>
+    <includePoisson        value="true"/>
+    <includeHalo           value="true"/>
+    <includeLSS            value="true"/>
+    <sizeGridFFT           value="64"/>
+  </task>
 
-  <!-- Options controlling survey geometry -->
-  <parameter>
-    <name>surveyGeometryMethod</name>
-    <value>davidzon2013VIPERS</value>
-  </parameter>
+  <!-- Survey geometry -->
+  <surveyGeometry value="davidzon2013VIPERS">
+    <redshiftBin value="0"/>
+  </surveyGeometry>
 
-  <!-- Options controlling the mass function -->
-  <parameter>
-    <name>massFunctionCovarianceRedshiftMinimum</name>
-    <value>0.5</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceRedshiftMaximum</name>
-    <value>1.0</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceBinCount</name>
-    <value>12</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceMassMinimum</name>
-    <value>7.943282300e9</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceMassMaximum</name>
-    <value>1.258925400000e12</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceHaloMassMinimum</name>
-    <value>1.0e8</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceHaloMassMaximum</name>
-    <value>1.0e15</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceIncludePoisson</name>
-    <value>true</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceIncludeHalo</name>
-    <value>true</value>
-  </parameter>
-  <parameter>
-    <name>massFunctionCovarianceIncludeLSS</name>
-    <value>true</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionMassCount</name>
-    <value>12</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionMassMinimum</name>
-    <value>7.943282300e9</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionMassMaximum</name>
-    <value>1.258925400000e12</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionHaloMassMinimum</name>
-    <value>1.0e8</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionHaloMassMaximum</name>
-    <value>1.0e15</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionRedshiftMinimum</name>
-    <value>0.0</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionRedshiftMaximum</name>
-    <value>1.0</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionUseSurveyLimits</name>
-    <value>true</value>
-  </parameter>
-  <parameter>
-    <name>conditionalMassFunctionHaloMass</name>
-    <value>all</value>
-  </parameter>
+  <!-- Conditional stellar mass function: the Behroozi et al. (2010) HOD fitted to the earlier VIPERS data in this redshift range -->
+  <conditionalMassFunction value="behroozi2010">
+    <alphaSatellite value="0.9806647631162677"/>
+    <log10M1        value="12.938349980991132"/>
+    <log10Mstar0    value="10.870444003746988"/>
+    <beta           value="0.4880944507479968"/>
+    <delta          value="1.8630512296143056"/>
+    <gamma          value="0.6813108619027599"/>
+    <sigmaLogMstar  value="0.26598175889465187"/>
+    <BCut           value="10.945333903163192"/>
+    <BSatellite     value="9.552218691210278"/>
+    <betaCut        value="-2.515035342139889"/>
+    <betaSatellite  value="1.665573228020417"/>
+  </conditionalMassFunction>
 
-  <!-- Cosmological parameters and options -->
-  <parameter>
-    <name>cosmologyFunctionsMethod</name>
-    <value>matterLambda</value>
-  </parameter>
-  <parameter>
-    <name>H_0</name>
-    <value>70.0</value>
-  </parameter>
-  <parameter>
-    <name>Omega_Matter</name>
-    <value>0.3</value>
-  </parameter>
-  <parameter>
-    <name>Omega_DE</name>
-    <value>0.7</value>
-  </parameter>
-  <parameter>
-    <name>Omega_b</name>
-    <value>0.0</value>
-  </parameter>
-  <parameter>
-    <name>T_CMB</name>
-    <value>2.72548</value>
-  </parameter>
+  <!-- Cosmological model (that of the data) -->
+  <cosmologyFunctions value="matterLambda"/>
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="70.0"/>
+    <OmegaMatter     value="0.3"/>
+    <OmegaDarkEnergy value="0.7"/>
+    <OmegaBaryon     value="0.0"/>
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
 
-  <!-- Power spectrum options -->
-  <parameter>
-    <name>sigma_8</name>
-    <value>0.807</value>
-  </parameter>
-  <parameter>
-    <name>transferFunctionMethod</name>
-    <value>Eisenstein-Hu1999</value>
-  </parameter>
-  <parameter>
-    <name>powerSpectrumMethod</name>
-    <value>powerLaw</value>
-  </parameter>
-  <parameter>
-    <name>powerSpectrumIndex</name>
-    <value>0.961</value>
-  </parameter>
-  <parameter>
-    <name>powerSpectrumReferenceWavenumber</name>
-    <value>1.0</value>
-  </parameter>
-  <parameter>
-    <name>powerSpectrumRunning</name>
-    <value>0.0</value>
-  </parameter>
-  <parameter>
-    <name>effectiveNumberNeutrinos</name>
-    <value>3.04</value>
-  </parameter>
-  <parameter>
-    <name>summedNeutrinoMasses</name>
-    <value>0.0</value>
-  </parameter>
-  <parameter>
-    <name>powerSpectrumNonlinearMethod</name>
-    <value>peacockDodds1996</value>
-  </parameter>
+  <!-- Power spectrum -->
+  <transferFunction value="eisensteinHu1999">
+    <neutrinoNumberEffective value="3.04"/>
+    <neutrinoMassSummed      value="0.0"/>
+  </transferFunction>
+  <powerSpectrumPrimordial value="powerLaw">
+    <index               value="0.961"/>
+    <wavenumberReference value="1.0"/>
+    <running             value="0.0"/>
+  </powerSpectrumPrimordial>
+  <powerSpectrumPrimordialTransferred value="simple"/>
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8 value="0.807"/>
+  </powerSpectrumNormalizer>
+  <powerSpectrumWindowFunction value="topHat"/>
+  <cosmologicalMassVariance value="filteredPower"/>
+  <powerSpectrumNonlinear value="peacockDodds1996"/>
+
+  <!-- Structure formation -->
+  <linearGrowth value="collisionlessMatter"/>
+  <criticalOverdensity value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+  <virialDensityContrast value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+  <haloMassFunction value="tinker2008"/>
+  <darkMatterHaloBias value="tinker2010"/>
 
 </parameters>

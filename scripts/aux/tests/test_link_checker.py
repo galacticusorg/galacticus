@@ -162,6 +162,9 @@ def test_placeholder_and_lost_urls_are_excluded(linkChecker, url, excluded):
     ('http://math.stackexchange.com/questions/40713/x',            True),
     ('https://goldbook.iupac.org/terms/view/B00598',               True),
     ('https://journals.aps.org/prl/abstract/10.1103/PhysRevLett',  True),
+    ('https://en.cppreference.com/w/cpp/memory/shared_ptr',        True),
+    ('https://www.rosettacode.org/wiki/Topological_sort',          True),
+    ('https://oeis.org/A002117',                                   True),
     ('https://gcc.gnu.org/bugzilla/',                              False),
 ])
 def test_hosts_that_block_the_checker_tolerate_a_forbidden(linkChecker, url,
@@ -180,6 +183,55 @@ def test_urls_are_collected_across_calls(linkChecker, sourceTree, tmp_path):
     assert 'https://example.com/preexisting' in urls
     assert 'https://example.com/deep'        in urls
 
+
+
+class _FakeResponse:
+    def __init__(self, status_code):
+        self.status_code = status_code
+        self.text        = ''
+
+
+@pytest.mark.parametrize('status_code,expected', [
+    (200, True ),  # the library exists
+    (410, False),  # ADS's answer for a library that does not exist
+    (404, False),
+    (429, None ),  # rate-limited: says nothing about the library
+    (503, None ),  # server error: likewise
+])
+def test_ads_library_status_is_read_from_the_api(linkChecker, monkeypatch,
+                                                 status_code, expected):
+    """The ADS web interface answers automated clients with a challenge, so a
+    public-library link is checked through the API: only a definite answer
+    counts, and a throttled or failed query leaves the link unjudged."""
+    calls = []
+
+    def fakeGet(url, **kwargs):
+        calls.append((url, kwargs))
+        return _FakeResponse(status_code)
+    monkeypatch.setattr(linkChecker.requests, 'get', fakeGet)
+    assert linkChecker.ads_library_exists('74nfEU5PQhyqETi3qk87UA', 'token') is expected
+    assert calls[0][0].endswith('/biblib/libraries/74nfEU5PQhyqETi3qk87UA')
+    assert calls[0][1]['headers']['Authorization'] == 'Bearer token'
+
+
+def test_ads_library_network_failure_is_not_judged(linkChecker, monkeypatch):
+    def fakeGet(url, **kwargs):
+        raise linkChecker.requests.ConnectionError('unreachable')
+    monkeypatch.setattr(linkChecker.requests, 'get', fakeGet)
+    assert linkChecker.ads_library_exists('74nfEU5PQhyqETi3qk87UA', 'token') is None
+
+
+def test_ads_library_links_are_checked_through_the_api(linkChecker, monkeypatch):
+    """A library link is routed to the API check, not fetched with curl."""
+    monkeypatch.setattr(linkChecker, 'ads_library_exists', lambda library, token: False)
+    monkeypatch.setattr(linkChecker.subprocess, 'run',
+                        lambda *a, **k: pytest.fail('library link was fetched with curl'))
+    url      = 'https://ui.adsabs.harvard.edu/public-libraries/74nfEU5PQhyqETi3qk87UA'
+    urls     = {url: [{'file': 'Home.md', 'path': 'wiki', 'lineNumber': 1}]}
+    failures = {url: {'consecutiveFailures': 2}}
+    status, badURLs = linkChecker.check_urls(urls, 'token', failures)
+    assert status == 1 and badURLs == [url]
+    assert failures[url]['consecutiveFailures'] == 3
 
 if __name__ == '__main__':
     sys.exit(pytest.main([__file__]))

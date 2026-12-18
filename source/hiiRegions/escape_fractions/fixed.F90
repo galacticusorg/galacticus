@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+ Contributions to this file made by: Sachi Weerasooriya
+  !+ Contributions to this file made by: Sachi Weerasooriya, Claude
 
   !!{RST
   Implementation of a fixed escape fraction from HII regions.
@@ -27,8 +27,9 @@
   <hiiRegionEscapeFraction name="hiiRegionEscapeFractionFixed" docformat="rst">
    <description>
    Computes the escape fraction of light (a covering fraction, applying at all wavelengths---see
-   :galacticus-class:`hiiRegionEscapeFractionClass`) from HII regions. A fixed escape fraction of :math:`f_\mathrm{esc}`\
-   ``[escapeFraction]`` is assumed for HII regions with ages less than :math:`\tau_\mathrm{limit}=`\ ``{ageLimit}``.
+   :galacticus-class:`hiiRegionEscapeFractionClass`) from HII regions. A fixed escape fraction of :math:`f_\mathrm{esc}=`\
+   ``[escapeFraction]`` is assumed for HII regions with ages less than :math:`\tau_\mathrm{limit}=`\ ``[ageLimit]``. HII regions
+   with ages of :math:`\tau_\mathrm{limit}` or more are assumed to have dispersed, and have an escape fraction of 1.
    </description>
   </hiiRegionEscapeFraction>
   !!]

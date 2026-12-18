@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a merger remnant size class which takes no action.
   !!}
@@ -24,7 +26,9 @@
   !![
   <mergerRemnantSize name="mergerRemnantSizeNull" docformat="rst">
    <description>
-   A merger remnant size class which does nothing at all. It is useful, for example, when running Galacticus to study dark matter only (i.e. when no galaxy properties are computed).
+   A merger remnant size class which does nothing at all: it reports no change (``remnantNoChange``) for the radius, circular
+   velocity, and specific angular momentum of every merger remnant. It is useful, for example, when running Galacticus to study
+   dark matter only (i.e. when no galaxy properties are computed).
    </description>
   </mergerRemnantSize>
   !!]
@@ -64,14 +68,17 @@ contains
 
   subroutine nullGet(self,node,radius,velocityCircular,angularMomentumSpecific)
     !!{RST
-    Do not compute the size of the merger remnant for ``node``.
+    Do not compute the size of the merger remnant for ``node``: report that there is no change to any of its properties.
     !!}
     implicit none
     class           (mergerRemnantSizeNull), intent(inout) :: self
     type            (treeNode             ), intent(inout) :: node
     double precision                       , intent(  out) :: radius                 , velocityCircular, &
          &                                                    angularMomentumSpecific
-    !$GLC attributes unused :: self,node,radius,velocityCircular,angularMomentumSpecific
+    !$GLC attributes unused :: self,node
 
+    radius                 =remnantNoChange
+    velocityCircular       =remnantNoChange
+    angularMomentumSpecific=remnantNoChange
     return
   end subroutine nullGet
