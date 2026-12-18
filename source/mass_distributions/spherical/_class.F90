@@ -117,8 +117,8 @@
 
   ! Submodule-scope pointers used in integrand functions and root finding.
   type :: massSolverSpherical
-     class           (massDistributionSpherical), pointer :: self => null()
-     double precision                                     :: time          , radiusFreefall, &
+     class           (massDistributionSpherical), pointer :: self              => null()
+     double precision                                     :: time                       , radiusFreefall, &
           &                                                  radiusCylindrical
   end type massSolverSpherical
   type   (massSolverSpherical), allocatable, dimension(:) :: massSphericalSolvers
@@ -490,10 +490,10 @@ contains
     call self%solverSphericalSet(0.0d0)
     massSphericalSolvers(massSphericalSolversCount)%radiusCylindrical=radius
     integrator_=integrator(sphericalMassEnclosedByCylinderIntegrand,toleranceRelative=1.0d-6)
-    mass       =+mass                                       &
-         &      +4.0d0                                      &
-         &      *Pi                                         &
-         &      *radius**3                                  &
+    mass       =+mass                               &
+         &      +4.0d0                              &
+         &      *Pi                                 &
+         &      *radius**3                          &
          &      *integrator_%integrate(0.0d0,1.0d0)
     call self%solverSphericalUnset()
     return

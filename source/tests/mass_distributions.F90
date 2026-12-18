@@ -27,31 +27,31 @@ program Test_Mass_Distributions
   !!{RST
   Tests mass distributions.
   !!}
-  use :: Coordinates                   , only : assignment(=)                        , coordinateSpherical                   , coordinateCartesian
-  use :: Display                       , only : displayVerbositySet                  , verbosityLevelStandard                , displayMessage
+  use :: Coordinates                   , only : assignment(=)                                , coordinateSpherical                   , coordinateCartesian
+  use :: Display                       , only : displayVerbositySet                          , verbosityLevelStandard                , displayMessage
   use :: Error_Functions               , only : Error_Function
   use :: Error                         , only : Error_Report
   use :: Events_Hooks                  , only : eventsHooksInitialize
-  use :: Galactic_Component_Truncations, only : galacticComponentTruncationClass     , galacticComponentTruncationExponential
-  use :: Galactic_Structure_Options    , only : componentTypeSpheroid                , componentTypeDisk                     , radiusLarge                                 , componentTypeDarkHalo                       , &
+  use :: Galactic_Component_Truncations, only : galacticComponentTruncationClass             , galacticComponentTruncationExponential
+  use :: Galactic_Structure_Options    , only : componentTypeSpheroid                        , componentTypeDisk                     , radiusLarge                                 , componentTypeDarkHalo                       , &
        &                                        massTypeDark
   use :: IO_HDF5                       , only : ioHDF5AccessInitialize
-  use :: Linear_Algebra                , only : assignment(=)                        , vector
-  use :: Mass_Distributions            , only : massDistributionBetaProfile          , massDistributionClass                 , massDistributionExponentialDisk             , massDistributionGaussianEllipsoid           , &
-       &                                        massDistributionHernquist            , massDistributionSersic                , massDistributionSpherical                   , massDistributionComposite                   , &
-       &                                        massDistributionList                 , massDistributionSymmetryCylindrical   , enumerationMassDistributionSymmetryType     , massDistributionSphericalScaler             , &
-       &                                        massDistributionCylindricalScaler    , massDistributionCylindrical           , massDistributionPatejLoeb2015               , massDistributionNFW                         , &
-       &                                        massDistributionSIDMParametricProfile, massDistributionBlackHole             , massDistributionSoliton                     , massDistributionSolitonNFW                  , &
-       &                                        massDistributionIsothermal           , kinematicsDistributionSphericalScaler , kinematicsDistributionNFW                   , kinematicsDistributionCollisionlessTabulated, &
-       &                                        kinematicsDistributionClass          , kinematicsDistributionLocal           , massDistributionSphericalHeated             , massDistributionHeatingTidal                , &
-       &                                        massDistributionHeatingClass         , massDistributionSphericalHeatedTracer , nonAnalyticSolversNumerical                 , massDistributionSphericalAccelerator        , &
-       &                                        massDistributionDiemerKravtsov2014   , massDistributionSphericalAccretionFlow, sphericalAdiabaticGnedin2004Initializor     , nonAnalyticSolversFallThrough               , &
-       &                                        massDistributionSolitonNFWHeated     , kinematicsDistributionSolitonNFWHeated, massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionUndecorator           , &
+  use :: Linear_Algebra                , only : assignment(=)                                , vector
+  use :: Mass_Distributions            , only : massDistributionBetaProfile                  , massDistributionClass                 , massDistributionExponentialDisk             , massDistributionGaussianEllipsoid           , &
+       &                                        massDistributionHernquist                    , massDistributionSersic                , massDistributionSpherical                   , massDistributionComposite                   , &
+       &                                        massDistributionList                         , massDistributionSymmetryCylindrical   , enumerationMassDistributionSymmetryType     , massDistributionSphericalScaler             , &
+       &                                        massDistributionCylindricalScaler            , massDistributionCylindrical           , massDistributionPatejLoeb2015               , massDistributionNFW                         , &
+       &                                        massDistributionSIDMParametricProfile        , massDistributionBlackHole             , massDistributionSoliton                     , massDistributionSolitonNFW                  , &
+       &                                        massDistributionIsothermal                   , kinematicsDistributionSphericalScaler , kinematicsDistributionNFW                   , kinematicsDistributionCollisionlessTabulated, &
+       &                                        kinematicsDistributionClass                  , kinematicsDistributionLocal           , massDistributionSphericalHeated             , massDistributionHeatingTidal                , &
+       &                                        massDistributionHeatingClass                 , massDistributionSphericalHeatedTracer , nonAnalyticSolversNumerical                 , massDistributionSphericalAccelerator        , &
+       &                                        massDistributionDiemerKravtsov2014           , massDistributionSphericalAccretionFlow, sphericalAdiabaticGnedin2004Initializor     , nonAnalyticSolversFallThrough               , &
+       &                                        massDistributionSolitonNFWHeated             , kinematicsDistributionSolitonNFWHeated, massDistributionSphericalAdiabaticGnedin2004, kinematicsDistributionUndecorator           , &
        &                                        massDistributionSphericalTruncatedExponential
-  use :: Numerical_Constants_Math      , only : Pi                                   , e
+  use :: Numerical_Constants_Math      , only : Pi                                           , e
   use :: Tensors                       , only : assignment(=)
-  use :: Unit_Tests                    , only : Assert                               , Unit_Tests_Begin_Group                , Unit_Tests_End_Group                        , Unit_Tests_Finish                           , &
-       &                                        compareEquals                        , compareNotEqual                       , compareLessThan                             , compareGreaterThan
+  use :: Unit_Tests                    , only : Assert                                       , Unit_Tests_Begin_Group                , Unit_Tests_End_Group                        , Unit_Tests_Finish                           , &
+       &                                        compareEquals                                , compareNotEqual                       , compareLessThan                             , compareGreaterThan
   implicit none
   class           (massDistributionClass                  )                                    , allocatable :: massDistribution_                                                                                                       , massDistributionRotated         , &
        &                                                                                                        massDistributionDisk                                                                                                    , massDistributionSpheroid        , &
@@ -427,10 +427,10 @@ program Test_Mass_Distributions
        <referenceConstruct object="truncated_" constructor="massDistributionSphericalTruncatedExponential(radiusTruncateMinimum=1.0d0,radiusTruncateDecay=0.1d0,nonAnalyticSolver=nonAnalyticSolversNumerical,massDistribution_=hernquist_)"/>
        !!]
     end select
-    call Assert("Mass within cylinder (R=0.5rₛ)",truncated_%massEnclosedByCylinder(0.5d0),0.1647393237902247d0,relTol=1.0d-5)
-    call Assert("Mass within cylinder (R=1.0rₛ)",truncated_%massEnclosedByCylinder(1.0d0),0.2954039514015501d0,relTol=1.0d-5)
-    call Assert("Mass within cylinder (R=2.0rₛ)",truncated_%massEnclosedByCylinder(2.0d0),0.3523707910898980d0,relTol=1.0d-5)
-    call Assert("Projected half-mass radius    ",truncated_%radiusCylindricalEnclosingMass(massFractional=0.5d0),0.5350463716492d0,relTol=1.0d-5)
+    call Assert("Mass within cylinder (R=0.5rₛ)",truncated_%massEnclosedByCylinder       (               0.5d0),0.1647393237902247d0,relTol=1.0d-5)
+    call Assert("Mass within cylinder (R=1.0rₛ)",truncated_%massEnclosedByCylinder                      (1.0d0),0.2954039514015501d0,relTol=1.0d-5)
+    call Assert("Mass within cylinder (R=2.0rₛ)",truncated_%massEnclosedByCylinder       (               2.0d0),0.3523707910898980d0,relTol=1.0d-5)
+    call Assert("Projected half-mass radius   ",truncated_%radiusCylindricalEnclosingMass(massFractional=0.5d0),0.5350463716492000d0,relTol=1.0d-5)
     !![
     <objectDestructor name="truncated_"/>
     <objectDestructor name="hernquist_"/>
