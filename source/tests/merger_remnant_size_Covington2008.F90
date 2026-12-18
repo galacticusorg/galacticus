@@ -34,7 +34,10 @@ program Test_Merger_Remnant_Size_Covington2008
   * in a major merger (mass ratio 0.5), the remnant radius must be smaller by exactly the factor
     :math:`1/(1+f_\mathrm{gas}C_\mathrm{rad})`, where :math:`f_\mathrm{gas}` is the gas fraction of the remnant spheroid;
   * in a minor merger (mass ratio :math:`10^{-3}`), the remnant radius must not depend on :math:`C_\mathrm{rad}`, and must be close
-    to the half mass radius of the host spheroid.
+    to the half mass radius of the host spheroid;
+  * in a major merger (mass ratio 0.5) under the :galacticus-class:`mergerMassMovementsVerySimple` mass movements, which send all of
+    the satellite to the host disk, the host spheroid must be left unchanged (the remnant size must be ``remnantNoChange``),
+    whatever :math:`C_\mathrm{rad}`.
 
   It also builds the class from parameters, leaving ``[energyOrbital]`` and ``[efficiencyRadiative]`` at their defaults, and checks
   that the major merger remnant radius is that of the form calibrated by :cite:t:`covington_effects_2011`, which neglects the
@@ -56,9 +59,9 @@ program Test_Merger_Remnant_Size_Covington2008
   use :: ISO_Varying_String                     , only : assignment(=)                     , varying_string                   , var_str
   use :: Input_Parameters                       , only : inputParameters
   use :: Node_Components                        , only : Node_Components_Initialize        , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
-  use :: Satellite_Merging_Mass_Movements       , only : destinationMergerSpheroid         , mergerMassMovementsSimple
+  use :: Satellite_Merging_Mass_Movements       , only : destinationMergerSpheroid         , mergerMassMovementsSimple        , mergerMassMovementsVerySimple      , mergerMassMovementsClass
   use :: Satellite_Merging_Progenitor_Properties, only : mergerProgenitorPropertiesStandard
-  use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCovington2008
+  use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCovington2008    , remnantNoChange
   use :: Unit_Tests                             , only : Assert                            , Unit_Tests_Begin_Group           , Unit_Tests_End_Group               , Unit_Tests_Finish
   implicit none
   type            (varying_string                    )            :: parameterFile
@@ -67,6 +70,8 @@ program Test_Merger_Remnant_Size_Covington2008
   class           (darkMatterHaloScaleClass          ), pointer   :: darkMatterHaloScale_
   type            (mergerMassMovementsSimple         )            :: mergerMassMovements_
   type            (mergerProgenitorPropertiesStandard)            :: mergerProgenitorProperties_
+  type            (mergerMassMovementsVerySimple     )            :: mergerMassMovementsVerySimple_
+  type            (mergerProgenitorPropertiesStandard)            :: mergerProgenitorPropertiesVerySimple_
   ! Radiative efficiency, and progenitor properties: spheroid stellar and gas masses [M☉] of the host, the stellar mass of the
   ! satellites in the major and minor mergers, the gas fraction of all progenitor spheroids, and spheroid scale radii [Mpc].
   double precision                                    , parameter :: efficiencyRadiative        =2.75d0        , massStellarHost          =1.0d10, &
@@ -104,6 +109,16 @@ program Test_Merger_Remnant_Size_Covington2008
     mergerProgenitorPropertiesStandard(mergerMassMovements_=mergerMassMovements_)
    </constructor>
   </referenceConstruct>
+  <referenceConstruct object="mergerMassMovementsVerySimple_"       >
+   <constructor>
+    mergerMassMovementsVerySimple(massRatioMajorMerger=0.25d0)
+   </constructor>
+  </referenceConstruct>
+  <referenceConstruct object="mergerProgenitorPropertiesVerySimple_">
+   <constructor>
+    mergerProgenitorPropertiesStandard(mergerMassMovements_=mergerMassMovementsVerySimple_)
+   </constructor>
+  </referenceConstruct>
   !!]
   call Unit_Tests_Begin_Group("Covington et al. (2008) merger remnant sizes")
   ! Major merger: all mass moves to the remnant spheroid, so its gas fraction is that of the progenitors.
@@ -119,6 +134,13 @@ program Test_Merger_Remnant_Size_Covington2008
   radiusNonDissipative=remnantRadius(mergerRemnantSize_,massSatelliteMinor)
   call Assert('minor merger: radius independent of C_rad'        ,radiusDissipative,radiusNonDissipative                                        ,relTol=1.0d-10)
   call Assert('minor merger: radius close to that of the host'   ,radiusDissipative,radiusHalfMassHernquist*radiusHost                          ,relTol=1.0d-02)
+  ! Major merger in which all of the satellite goes to the host disk: the host spheroid must be unchanged.
+  mergerRemnantSize_  =covington2008(efficiencyRadiative,mergerMassMovementsVerySimple_,mergerProgenitorPropertiesVerySimple_)
+  radiusDissipative   =remnantRadius(mergerRemnantSize_,massSatelliteMajor)
+  mergerRemnantSize_  =covington2008(0.0d0              ,mergerMassMovementsVerySimple_,mergerProgenitorPropertiesVerySimple_)
+  radiusNonDissipative=remnantRadius(mergerRemnantSize_,massSatelliteMajor)
+  call Assert('major merger, satellite to disk: no change (C_rad>0)',radiusDissipative   ,remnantNoChange)
+  call Assert('major merger, satellite to disk: no change (C_rad=0)',radiusNonDissipative,remnantNoChange)
   ! Default parameters: the major merger remnant radius must be that of the Covington et al. (2011) form, without orbital energy.
   parametersDefault        =inputParameters(                                                                                                                                                                                                       &
        &                                    var_str('<parameters><mergerMassMovements value="simple"><massRatioMajorMerger value="0.25"/><destinationGasMinorMerger value="spheroid"/><destinationStarsMinorMerger value="spheroid"/></mergerMassMovements></parameters>'), &
@@ -144,16 +166,23 @@ program Test_Merger_Remnant_Size_Covington2008
 
 contains
 
-  function covington2008(efficiencyRadiative) result(mergerRemnantSize_)
+  function covington2008(efficiencyRadiative,mergerMassMovementsUsed,mergerProgenitorPropertiesUsed) result(mergerRemnantSize_)
     !!{RST
     Construct a :galacticus-class:`mergerRemnantSizeCovington2008` object with circular-orbit orbital energy and the given
-    radiative efficiency.
+    radiative efficiency. The mass movements and progenitor properties are those given (both or neither), or otherwise the
+    :galacticus-class:`mergerMassMovementsSimple` ones.
     !!}
     implicit none
-    type            (mergerRemnantSizeCovington2008)                :: mergerRemnantSize_
-    double precision                                , intent(in   ) :: efficiencyRadiative
+    type            (mergerRemnantSizeCovington2008    )                                  :: mergerRemnantSize_
+    double precision                                    , intent(in   )                   :: efficiencyRadiative
+    class           (mergerMassMovementsClass          ), intent(inout), target, optional :: mergerMassMovementsUsed
+    type            (mergerProgenitorPropertiesStandard), intent(inout), target, optional :: mergerProgenitorPropertiesUsed
 
-    mergerRemnantSize_=mergerRemnantSizeCovington2008(energyOrbital=1.0d0,efficiencyRadiative=efficiencyRadiative,darkMatterHaloScale_=darkMatterHaloScale_,mergerProgenitorProperties_=mergerProgenitorProperties_,mergerMassMovements_=mergerMassMovements_)
+    if (present(mergerMassMovementsUsed)) then
+       mergerRemnantSize_=mergerRemnantSizeCovington2008(energyOrbital=1.0d0,efficiencyRadiative=efficiencyRadiative,darkMatterHaloScale_=darkMatterHaloScale_,mergerProgenitorProperties_=mergerProgenitorPropertiesUsed,mergerMassMovements_=mergerMassMovementsUsed)
+    else
+       mergerRemnantSize_=mergerRemnantSizeCovington2008(energyOrbital=1.0d0,efficiencyRadiative=efficiencyRadiative,darkMatterHaloScale_=darkMatterHaloScale_,mergerProgenitorProperties_=mergerProgenitorProperties_   ,mergerMassMovements_=mergerMassMovements_   )
+    end if
     return
   end function covington2008
 
