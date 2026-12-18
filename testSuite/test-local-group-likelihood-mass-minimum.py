@@ -34,8 +34,8 @@ os.chdir(os.environ.get('GALACTICUS_EXEC_PATH', os.path.join(os.path.dirname(os.
 parameterFile = 'testSuite/outputs/localGroupLikelihoodMassMinimum.xml'
 logFile       = 'testSuite/outputs/localGroupLikelihoodMassMinimum.log'
 outputFile    = 'testSuite/outputs/localGroupLikelihoodMassMinimum.hdf5'
-# Number of trees to run.
-treeCount     = 4
+# Number of trees to run at each of the nine Milky Way halo masses (all four at the mean mass).
+treeCount     = '0 0 0 0 4 0 0 0 0'
 # Minimum halo masses for each analysis. For the stellar mass-halo mass relation this is the mass resolution of the trees, which
 # excludes the lowest halo mass bin (spanning 10^7.3 to 10^7.9 M☉). For the occupation fraction it is set above the 50% occupation
 # halo mass of this model (about 10^8.7 M☉), so that the occupation fraction is at least 50% in all remaining bins, and the
@@ -77,7 +77,7 @@ def logLikelihoodOccupation(massHaloLogarithmic, fractionOccupation, indexMinimu
 ET.register_namespace('xi', 'http://www.w3.org/2001/XInclude')
 tree       = ET.parse('testSuite/parameters/validate_milkyWay.xml')
 parameters = tree.getroot()
-parameters.find('mergerTreeBuildMasses').find('treeCount').set('value', str(treeCount))
+parameters.find('mergerTreeBuildMasses').find('treeCount').set('value', treeCount)
 parameters.find('outputFileName').set('value', outputFile)
 parameters.remove(parameters.find('outputAnalysis'))
 analyses = ET.SubElement(parameters, 'outputAnalysis', value='multi')

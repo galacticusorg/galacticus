@@ -691,7 +691,8 @@ contains
     type            (distributionFunctionDiscrete1DNegativeBinomial)                :: distribution
     integer                                                                         :: i
     double precision                                                                :: negativeBinomialProbabilitySuccess, countEffective, &
-         &                                                                             variance
+         &                                                                             negativeBinomialProbabilityFailure, variance      , &
+         &                                                                             varianceExcess
 
     call self%finalizeAnalysis()
     localGroupLuminosityFunctionLogLikelihood=0.0d0
@@ -700,11 +701,11 @@ contains
           if (nint(self%luminosityFunctionTarget(i)) > 0) localGroupLuminosityFunctionLogLikelihood=+localGroupLuminosityFunctionLogLikelihood &
                &                                                                                    +self%logLikelihoodZero
        else
-          negativeBinomialProbabilitySuccess =+  1.0d0                                                                &
-               &                              /(                                                                      &
-               &                                +1.0d0                                                                &
-               &                                +self%negativeBinomialScatterFractional**2*self%luminosityFunction(i) &
-               &                               )
+          ! The variance in excess of Poisson, as a fraction of the Poisson variance. The failure probability, 1-p, is computed from
+          ! this directly, as subtracting p from 1 would lose precision when this excess is small.
+          varianceExcess                     =+self%negativeBinomialScatterFractional**2*self%luminosityFunction(i)
+          negativeBinomialProbabilitySuccess =+1.0d0         /(1.0d0+varianceExcess)
+          negativeBinomialProbabilityFailure =+varianceExcess/(1.0d0+varianceExcess)
           if (negativeBinomialProbabilitySuccess >= 1.0d0) then
              if (nint(self%luminosityFunctionTarget(i)) > 0) localGroupLuminosityFunctionLogLikelihood=+localGroupLuminosityFunctionLogLikelihood &
                   &                                                                                    +self%logLikelihoodZero
@@ -720,14 +721,14 @@ contains
                   &                                      +self%negativeBinomialScatterFractional**2 &
                   &                                      *     countEffective                       &
                   &                                     )
-             distribution                             = distributionFunctionDiscrete1DNegativeBinomial                (negativeBinomialProbabilitySuccess,     self%countFailures               )
-             localGroupLuminosityFunctionLogLikelihood=+localGroupLuminosityFunctionLogLikelihood                                                                                                 &
-                  &                                    +distribution                                 %massLogarithmic(                                   nint(self%luminosityFunctionTarget(i)))  &
-                  &                                    +0.5d0                                                                                                                                     &
-                  &                                    *log(                                                                                                                                      &
-                  &                                         +2.0d0                                                                                                                                &
-                  &                                         *Pi                                                                                                                                   &
-                  &                                         *variance                                                                                                                             &
+             distribution                             = distributionFunctionDiscrete1DNegativeBinomial(negativeBinomialProbabilitySuccess,self%countFailures,probabilityFailure=negativeBinomialProbabilityFailure)
+             localGroupLuminosityFunctionLogLikelihood=+localGroupLuminosityFunctionLogLikelihood                                                         &
+                  &                                    +distribution                             %massLogarithmic(nint(self%luminosityFunctionTarget(i))) &
+                  &                                    +0.5d0                                                                                             &
+                  &                                    *log(                                                                                              &
+                  &                                         +2.0d0                                                                                        &
+                  &                                         *Pi                                                                                           &
+                  &                                         *variance                                                                                     &
                   &                                        )
           end if
        end if

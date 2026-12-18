@@ -330,6 +330,37 @@ def test_xinclude_unresolved_href_reported(tmp_path):
     assert "does not resolve" in findings[0].message
 
 
+def test_xinclude_nested_xpointer(tmp_path):
+    """A nested xpointer path (as Galacticus and the resolver accept) includes the
+    children of the named element, or every child of a final name; malformed or
+    missing paths are reported."""
+    (tmp_path / "ref.xml").write_text(
+        '<parameters><cosmologyParameters value="simple">'
+        '<OmegaMatter value="0.3"/>'
+        '</cosmologyParameters></parameters>')
+    for xpointer in ('parameters/cosmologyParameters/*', 'parameters/cosmologyParameters/OmegaMatter'):
+        main = tmp_path / "main.xml"
+        main.write_text(
+            f'<parameters><cosmologyParameters value="simple"><xi:include {_XI} href="ref.xml" '
+            f'xpointer="xpointer({xpointer})"/></cosmologyParameters></parameters>')
+        findings, error = validate_file(str(main), CATALOG)
+        assert error is None
+        assert findings == [], xpointer
+    for xpointer, message in (('parameters/missing/*'               , 'not found'             ),
+                              ('parameters/cosmologyParameters/nope', 'not found'             ),
+                              ('other/*'                            , 'does not match'        ),
+                              ('parameters/*/OmegaMatter'           , 'unsupported'           ),
+                              ('parameters'                         , 'unsupported'           )):
+        main = tmp_path / "main.xml"
+        main.write_text(
+            f'<parameters><xi:include {_XI} href="ref.xml" '
+            f'xpointer="xpointer({xpointer})"/></parameters>')
+        findings, error = validate_file(str(main), CATALOG)
+        assert error is None
+        assert [f.kind for f in findings] == ['include'], xpointer
+        assert message in findings[0].message, xpointer
+
+
 def test_xinclude_nested(tmp_path):
     """An include whose target itself includes a third file expands fully."""
     (tmp_path / "inner.xml").write_text(

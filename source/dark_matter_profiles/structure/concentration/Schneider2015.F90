@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+    Contributions to this file made by: Claude.
+  !+    Contributions to this file made by: Andrew Benson, Claude.
 
   !!{RST
   An implementation of halo profile concentrations using the algorithm of :cite:t:`schneider_structure_2015`.
@@ -42,6 +42,17 @@
    fraction of a halo's mass assembled at formation time (given by the ``[massFractionFormation]`` parameter). From this, the mass
    of a halo in the reference model with the same redshift of collapse is found, and the reference model is used to compute the
    concentration of a halo of that mass.
+
+   For some halos no such reference mass exists. For example, for halos below the cut-off in a warm dark matter power spectrum,
+   :math:`\sigma^2(f M) - \sigma^2(M) \rightarrow 0`, so that :math:`z_\mathrm{c} \rightarrow z_0`, while in the reference model only
+   arbitrarily massive halos collapse at :math:`z_0`. In such cases (a collapse time within a fractional :math:`10^{-6}` of the
+   time at which the halo is observed, or no halo in the reference model collapsing as late as :math:`z_\mathrm{c}`) the reference
+   mass is set to :math:`10^{30}\mathrm{M}_\odot`, so that the reference model is evaluated far outside the range of masses for
+   which it is calibrated. The resulting concentrations are therefore not meaningful (for example, the
+   :galacticus-class:`darkMatterProfileConcentrationGao2008` class gives :math:`c \approx 0.04` for such a halo at :math:`z=0`). The
+   abundances of such halos are expected to be strongly suppressed, but if they are present in a model the concentrations used to
+   construct their density profiles should be limited to a plausible range, for example by using the
+   :galacticus-class:`darkMatterProfileScaleRadiusConcentrationLimiter` class.
 
    The concentration is defined (e.g. relative to :math:`200 \rho_\mathrm{c}`) by the virial density contrast and dark matter
    profile definitions of the reference model, which are built with the reference cosmology. These definitions can be used (e.g.
