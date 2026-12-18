@@ -28,7 +28,9 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupMassVelocityDispersionRelation" docformat="rst">
    <description>
-   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against observed data with stellar mass and velocity dispersion random/systematic error polynomial coefficients, binomial covariance parameters, and position-type selection.
+   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against
+   observed data with stellar mass random/systematic and velocity dispersion systematic error polynomial coefficients, binomial
+   covariance parameters, and position-type selection.
 
    Stellar masses, of both model and observed galaxies, are those inferred from the :math:`V`-band luminosity under a
    mass-to-light ratio of 1 (in Solar units), the convention under which most of the observed stellar masses in the Local Group
@@ -37,6 +39,11 @@
    which they are compared. The model masses are found using
    :galacticus-class:`nodePropertyExtractorMassStellarFromLuminosity`, and the observed masses are estimated from the
    :math:`V`-band absolute magnitude wherever this is available (the listed stellar mass is used otherwise).
+
+   The observed velocity dispersions are those of the stars, and are mostly global dispersions, measured from all
+   spectroscopic member stars. The model velocity dispersion is therefore weighted by stellar mass, and is the line-of-sight
+   velocity dispersion averaged over a projected aperture of radius three times the 3D stellar half-mass radius, within which
+   nearly all of the stars lie.
    </description>
   </outputAnalysis>
   !!]
@@ -284,7 +291,7 @@ contains
          &         -masses(1)
     ! Construct the target distribution.
     !! Select galaxies within 300 kpc of the Milky Way, excluding the Milky Way itself, then retrieve stellar masses and
-    !! size for the selected galaxies.
+    !! velocity dispersions for the selected galaxies.
     localGroupDB_=localGroupDB()
     call localGroupDB_%selectAll        (                                                                                                                                          )
     call localGroupDB_%select           ('classification'           ,var_str('galaxy'    )                 ,comparisonEquals                         ,setOperatorIntersection      )
@@ -386,9 +393,12 @@ contains
     !!]
     ! Create a velocity dispersion weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
-    radiusSpecifier(1)=var_str('stellarMassFraction{0.5}:all:galactic:lineOfSight:1.0')
+    ! The observed dispersions are stellar, and are mostly global, measured from all spectroscopic member stars. So the model
+    ! dispersion is weighted by stellar mass, and averaged over a projected aperture of three times the 3D stellar half-mass
+    ! radius, which encloses nearly all of the stars.
+    radiusSpecifier(1)=var_str('stellarMassFraction{0.5}:all:stellar:lineOfSightInteriorAverage:3.0')
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorVelocityDispersion        (radiusSpecifier,.false.,.false.,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_       )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorVelocityDispersion        (radiusSpecifier,.false.,.false.,toleranceRelative,toleranceRelativeLambdaR=1.0d-2,darkMatterHaloScale_=darkMatterHaloScale_,cosmologyParameters_=cosmologyParameters_)"/>
     !!]
     allocate(outputAnalysisWeightPropertyScalarizer_               )
     !![
@@ -443,14 +453,13 @@ contains
     <referenceConstruct object="outputAnalysisDistributionOperator_">
     <constructor>
     outputAnalysisDistributionOperatorRandomErrorPolynomial (                                  &amp;
-         &amp;                                           randomErrorMinimum              , &amp;
-         &amp;                                           randomErrorMaximum              , &amp;
-         &amp;                                           errorZeroPoint                  , &amp;
-         &amp;                                           randomErrorPolynomialCoefficient  &amp;
-         &amp;                                          )
+         &amp;                                               randomErrorMinimum              , &amp;
+         &amp;                                               randomErrorMaximum              , &amp;
+         &amp;                                               errorZeroPoint                  , &amp;
+         &amp;                                               randomErrorPolynomialCoefficient  &amp;
+         &amp;                                              )
      </constructor>
     </referenceConstruct>
-    !!]
     !!]
     ! Build survey geometry.
     !! Use a full sky geometry out to the outer radius considered (300 kpc).
@@ -503,7 +512,7 @@ contains
     <referenceConstruct object="galacticFilter_" constructor="galacticFilterAll(filters_)"/>
     !!]
     ! Compute weights that apply to each output redshift.
-    allocate(outputWeight(binCount,outputTimes_%count()))
+    allocate(outputWeight(binCountNonZero,outputTimes_%count()))
     do i=1_c_size_t,outputTimes_%count()
        if (Values_Agree(outputTimes_%redshift(i),0.0d0,absTol=1.0d-6)) then
           outputWeight(:,i)=1.0d0

@@ -287,7 +287,7 @@ contains
     functionValueTarget=      fractionOccupationData
     ! Find the first bin to include in the likelihood calculation.
     self%indexBinMinimum=Output_Analysis_Bin_Minimum_Likelihood(masses,massHaloMinimum)
-    ! Create a stellar mass property extractor.
+    ! Create a halo mass property extractor.
     allocate(nodePropertyExtractor_                                )
     !![
     <referenceConstruct object="nodePropertyExtractor_"                                    constructor="nodePropertyExtractorMassBasic                   (                                                                                    )"/>
@@ -365,7 +365,6 @@ contains
          &amp;                                          )
      </constructor>
     </referenceConstruct>
-    !!]
     !!]
     ! Build survey geometry.
     !! Use a full sky geometry out to the outer radius considered (300 kpc).

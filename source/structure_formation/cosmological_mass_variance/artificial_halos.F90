@@ -131,6 +131,7 @@ contains
     !!{RST
     Internal constructor for the ``artificialHalos`` cosmological mass variance class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (cosmologicalMassVarianceArtificialHalos)                        :: self
     class           (cosmologicalMassVarianceClass          ), intent(in   ), target :: cosmologicalMassVariance_
@@ -141,7 +142,9 @@ contains
     !![
     <constructorAssign variables="massZeroPoint, exponentMass, exponentGrowthFactor, *cosmologicalMassVariance_, *cosmologyFunctions_, *linearGrowth_"/>
     !!]
-    
+
+    ! Validate parameters.
+    if (massZeroPoint <= 0.0d0) call Error_Report('[massZeroPoint] must be positive'//{introspection:location})
     return
   end function artificialHalosConstructorInternal
 
@@ -302,6 +305,8 @@ contains
 
     if (self%exponentMass >= 0.0d0)                                                                                                               &
          & call Error_Report('the mass is defined only for `exponentMass` < 0, for which σ(M) decreases monotonically'//{introspection:location})
+    if (rootVariance      <= 0.0d0)                                                                                                               &
+         & call Error_Report('the mass is defined only for positive root variance (σ(M) reaches zero only as M → ∞)' //{introspection:location})
     artificialHalosCosmologicalMassVariance_ =>  self%cosmologicalMassVariance_
     artificialHalosMassZeroPoint             =   self%massZeroPoint
     artificialHalosExponentMass              =   self%exponentMass

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that records properties of galaxies in every galaxy's merger tree.
   !!}
@@ -364,7 +366,10 @@ contains
     call self%deepCopy_(destination)
     select type (destination)
     class is (nodeOperatorGalaxyMergerTree)
+       ! The list is threadprivate, and an object may be deep copied more than once on a thread (e.g. the threaded merger tree
+       ! evolver makes a copy for each of its workers), so any existing list is replaced.
        nodePropertyExtractorGalaxyMergerTreeCount=destination%countExtractors
+       if (allocated(nodePropertyExtractorGalaxyMergerTree_)) deallocate(nodePropertyExtractorGalaxyMergerTree_)
        allocate(nodePropertyExtractorGalaxyMergerTree_(destination%countExtractors))
        extractor_ => self %extractors
        i          =  0

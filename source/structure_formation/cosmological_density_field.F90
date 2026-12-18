@@ -800,7 +800,8 @@ contains
     double precision, intent(in   ) :: time
 
     if (globalSelf%massPresent) then
-       if (globalSelf%nodePresent) then
+       if (globalSelf%nodePresent .or. globalSelf%treePresent) then
+          ! As below, a tree-dependent (but node-independent) critical overdensity requires the node as a route to its tree.
           collapseTimeRoot=globalSelf%criticalOverdensityTarget-globalSelf                          %value       (time=time,mass=globalSelf%mass,node=globalSelf%node) &
                &                                               /globalSelf%cosmologicalMassVariance_%rootVariance(time=time,mass=globalSelf%mass                     )
        else

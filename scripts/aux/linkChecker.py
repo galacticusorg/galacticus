@@ -122,6 +122,9 @@ _FORBIDDEN_TOLERATED_RES = [
     re.compile(r'^https?://(?:www\.)?math\.stackexchange\.com/'),
     re.compile(r'^https://goldbook\.iupac\.org/'),
     re.compile(r'^https://journals\.aps\.org/'),
+    re.compile(r'^https://en\.cppreference\.com/'),
+    re.compile(r'^https://(?:www\.)?rosettacode\.org/'),
+    re.compile(r'^https://oeis\.org/'),
 ]
 
 
