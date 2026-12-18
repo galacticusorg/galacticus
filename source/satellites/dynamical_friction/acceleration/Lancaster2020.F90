@@ -31,7 +31,9 @@
    A satellite dynamical friction class which computes the Coulomb logarithm following the prescription of :cite:t:`lancaster_dynamical_2020`.
    The Coulomb logarithm is evaluated as :math:`\ln\Lambda`, with :math:`\Lambda = r_\mathrm{orbital}/l_{90}`, where :math:`l_{90}=\mathrm{G}M_\mathrm{sat}/v_\mathrm{orbital}^2`
    is the impact parameter for an encounter causing a 90-degree deflection. Following :cite:t:`lancaster_dynamical_2020`, only
-   impact parameters greater than :math:`l_{90}` contribute, so :math:`\ln\Lambda` is set to zero for :math:`\Lambda &lt; 1`.
+   impact parameters greater than :math:`l_{90}` contribute, so :math:`\ln\Lambda` is set to zero for :math:`\Lambda &lt; 1`. The
+   ``[velocityDistributionInHostPotential]`` parameter has the same meaning as for the
+   :galacticus-class:`satelliteDynamicalFrictionChandrasekhar1943` class.
    </description>
   </satelliteDynamicalFriction>
   !!]
@@ -60,14 +62,25 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type (satelliteDynamicalFrictionlancaster2020)                :: self
-    type (inputParameters                        ), intent(inout) :: parameters
-    class(dynamicalFrictionGaseousClass          ), pointer       :: dynamicalFrictionGaseous_
+    type   (satelliteDynamicalFrictionlancaster2020)                :: self
+    type   (inputParameters                        ), intent(inout) :: parameters
+    class  (dynamicalFrictionGaseousClass          ), pointer       :: dynamicalFrictionGaseous_
+    logical                                                         :: velocityDistributionInHostPotential
 
     !![
+    <inputParameter docformat="rst">
+      <name>velocityDistributionInHostPotential</name>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, the velocity distribution of each component of the host is computed in the potential of the whole host, in which
+      its particles are in equilibrium. This requires a numerical solution of the Jeans equation for each spherical component, and
+      so is expensive. If false, each component is treated as self-gravitating.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     <objectBuilder class="dynamicalFrictionGaseous" name="dynamicalFrictionGaseous_" source="parameters"/>
     !!]
-    self=satelliteDynamicalFrictionLancaster2020(dynamicalFrictionGaseous_)
+    self=satelliteDynamicalFrictionLancaster2020(velocityDistributionInHostPotential,dynamicalFrictionGaseous_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="dynamicalFrictionGaseous_"/>
@@ -75,15 +88,16 @@ contains
     return
   end function lancaster2020ConstructorParameters
 
-  function lancaster2020ConstructorInternal(dynamicalFrictionGaseous_) result(self)
+  function lancaster2020ConstructorInternal(velocityDistributionInHostPotential,dynamicalFrictionGaseous_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`satelliteDynamicalFrictionLancaster2020` satellite dynamical friction class.
     !!}
     implicit none
-    type (satelliteDynamicalFrictionLancaster2020)                        :: self
-    class(dynamicalFrictionGaseousClass          ), intent(in   ), target :: dynamicalFrictionGaseous_
+    type   (satelliteDynamicalFrictionLancaster2020)                        :: self
+    class  (dynamicalFrictionGaseousClass          ), intent(in   ), target :: dynamicalFrictionGaseous_
+    logical                                         , intent(in   )         :: velocityDistributionInHostPotential
     !![
-    <constructorAssign variables="*dynamicalFrictionGaseous_"/>
+    <constructorAssign variables="velocityDistributionInHostPotential, *dynamicalFrictionGaseous_"/>
     !!]
 
     ! Set the fixed (and unused by this class) `logarithmCoulomb` of the parent class to an

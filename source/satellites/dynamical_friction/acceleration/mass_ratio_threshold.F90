@@ -24,7 +24,9 @@
   !![
   <satelliteDynamicalFriction name="satelliteDynamicalFrictionMassRatioThreshold" docformat="rst">
    <description>
-   A satellite dynamical friction class that wraps another dynamical friction implementation and suppresses the deceleration to zero whenever the satellite-to-host halo mass ratio falls below a threshold value. This prevents unphysically large dynamical friction forces on very low-mass satellites. The mass ratio threshold is set by ``[massRatioThreshold]``.
+   A satellite dynamical friction class that wraps another dynamical friction implementation and sets the acceleration to zero
+   whenever the ratio of the satellite's bound mass to the (basic) mass of its host halo falls below a threshold value, set by
+   ``[massRatioThreshold]``.
    </description>
   </satelliteDynamicalFriction>
   !!]
@@ -65,7 +67,8 @@ contains
     <inputParameter docformat="rst">
       <name>massRatioThreshold</name>
       <description>
-      The satellite-to-host mass ratio below which dynamical friction acceleration is truncated to zero.
+      The ratio of the satellite's bound mass to the (basic) mass of its host halo below which the dynamical friction acceleration
+      is truncated to zero.
       </description>
       <source>parameters</source>
     </inputParameter>
