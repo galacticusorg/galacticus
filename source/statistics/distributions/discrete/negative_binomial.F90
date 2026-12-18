@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a negative binomial 1D discrete distribution function.
   !!}
@@ -33,7 +35,8 @@
      Implementation of a negativeBinomial 1D discrete distribution function.
      !!}
      private
-     double precision :: probabilitySuccess, countFailures
+     double precision :: probabilitySuccess, probabilityFailure, &
+          &              countFailures
    contains
      procedure :: mass                    => negativeBinomialMass
      procedure :: massLogarithmic         => negativeBinomialMassLogarithmic
@@ -93,21 +96,31 @@ contains
     return
   end function negativeBinomialConstructorParameters
 
-  function negativeBinomialConstructorInternal(probabilitySuccess,countFailures,randomNumberGenerator_) result(self)
+  function negativeBinomialConstructorInternal(probabilitySuccess,countFailures,randomNumberGenerator_,probabilityFailure) result(self)
     !!{RST
     Constructor for the :galacticus-class:`distributionFunctionDiscrete1DNegativeBinomial` 1D discrete distribution function class.
+    The failure probability, :math:`1-p`, may optionally be supplied. This should be done whenever it can be computed more
+    precisely than by subtracting :math:`p` from 1, i.e. when :math:`p` is close to 1.
     !!}
     use :: Error, only : Error_Report
     implicit none
     type            (distributionFunctionDiscrete1DNegativeBinomial)                                  :: self
     double precision                                                , intent(in   )                   :: probabilitySuccess    , countFailures
     class           (randomNumberGeneratorClass                    ), intent(in   ), target, optional :: randomNumberGenerator_
+    double precision                                                , intent(in   )        , optional :: probabilityFailure
     !![
     <constructorAssign variables="probabilitySuccess, countFailures, *randomNumberGenerator_"/>
     !!]
 
     if (probabilitySuccess <  0.0d0 .or. probabilitySuccess > 1.0d0) call Error_Report('p ∈ [0,1]'//{introspection:location})
     if (countFailures      <= 0.0d0                                ) call Error_Report('r ∈ (0,∞]'//{introspection:location})
+    if (present(probabilityFailure)) then
+       if (probabilityFailure < 0.0d0 .or. probabilityFailure > 1.0d0             ) call Error_Report('1-p ∈ [0,1]'                                   //{introspection:location})
+       if (abs(probabilitySuccess+probabilityFailure-1.0d0) > 4.0d0*epsilon(1.0d0)) call Error_Report('success and failure probabilities must sum to 1'//{introspection:location})
+       self%probabilityFailure=      probabilityFailure
+    else
+       self%probabilityFailure=1.0d0-probabilitySuccess
+    end if
     return
   end function negativeBinomialConstructorInternal
 
@@ -127,8 +140,8 @@ contains
          &                    -Gamma_Function_Logarithmic(       +self%countFailures) &
          &                    -Gamma_Function_Logarithmic(dble(x)+     1.0d0        ) &
          &                   )                                                        &
-         &               *       self%probabilitySuccess **self%countFailures         &
-         &               *(1.0d0-self%probabilitySuccess)**     x
+         &               *       self%probabilitySuccess**self%countFailures          &
+         &               *       self%probabilityFailure**     x
     return
   end function negativeBinomialMass
 
@@ -146,8 +159,8 @@ contains
     negativeBinomialMassLogarithmic=+Gamma_Function_Logarithmic(dble(x)+self%countFailures) &
          &                          -Gamma_Function_Logarithmic(       +self%countFailures) &
          &                          -Gamma_Function_Logarithmic(dble(x)+     1.0d0        ) &
-         &                          +self%countFailures*log(     +self%probabilitySuccess)  &
-         &                          +dble(x)           *log(1.0d0-self%probabilitySuccess)
+         &                          +self%countFailures*log(self%probabilitySuccess)        &
+         &                          +dble(x)           *log(self%probabilityFailure)
     return
   end function negativeBinomialMassLogarithmic
 
@@ -175,7 +188,7 @@ contains
     integer                                                , intent(in   )           :: x
     integer                                                , intent(  out), optional :: status
 
-    negativeBinomialCumulativeComplementary=Beta_Function_Incomplete_Normalized(dble(x+1),self%countFailures,1.0d0-self%probabilitySuccess,status)
+    negativeBinomialCumulativeComplementary=Beta_Function_Incomplete_Normalized(dble(x+1),self%countFailures,self%probabilityFailure,status)
     return
   end function negativeBinomialCumulativeComplementary
 

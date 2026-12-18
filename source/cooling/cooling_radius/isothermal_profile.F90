@@ -234,7 +234,7 @@ contains
     use :: Galacticus_Nodes             , only : nodeComponentBasic   , treeNode
     use :: Mass_Distributions           , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates                  , only : coordinateSpherical  , assignment(=)
-    use :: Galactic_Structure_Options   , only : componentTypeHotHalo , massTypeGaseous
+    use :: Galactic_Structure_Options   , only : componentTypeCGMHot  , massTypeGaseous
     implicit none
     class           (coolingRadiusIsothermal    ), intent(inout), target   :: self
     type            (treeNode                   ), intent(inout), target   :: node
@@ -256,7 +256,7 @@ contains
        ! Get the time available for cooling in node.
        timeAvailable=self%coolingTimeAvailable_%timeAvailable(node,time)
        ! Get the abundances and chemicals for this node.
-       call self%hotHaloComposition(node,hotAbundances,chemicalFractions)
+       call self%CGMComposition(node,hotAbundances,chemicalFractions)
        ! Set epoch for radiation field.
        basic => node%basic()
        if (present(time)) then
@@ -267,8 +267,8 @@ contains
        ! Get the virial radius.
        radiusVirial=self%darkMatterHaloScale_%radiusVirial(node)
        ! Get the mass distribution.
-       massDistribution_       => node             %massDistribution      (componentTypeHotHalo,massTypeGaseous)
-       kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                    )
+       massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
+       kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
        ! Compute density, temperature and abundances.
        coordinates=[radiusVirial,0.0d0,0.0d0]
        density    =massDistribution_                   %density    (coordinates)

@@ -194,7 +194,6 @@
      integer                                                     , allocatable, dimension(:) :: indexNamedReals                                 , indexNamedIntegers
      logical                                                                                 :: importerOpen                          =  .false.
      integer         (kind_int8                                 )                            :: beginAt
-     logical                                                                                 :: foundBeginAt                          =  .false.
      double precision                                                                        :: treeWeightCurrent
      logical                                                                                 :: allowBranchJumps
      logical                                                                                 :: allowSubhaloPromotions                          , alwaysPromoteMostMassive
@@ -224,7 +223,7 @@
      !![
      <methods docformat="rst">
        <method description="Compute (and cache) the tree census---the total number of trees, and the node count of each tree---across all files." method="census" />
-       <method description="Locate the next forest to process, advancing through files as necessary, and skipping forests until that specified by ``[beginAt]`` is found." method="findNextForest" />
+       <method description="Locate the next forest to process, advancing through files as necessary." method="findNextForest" />
        <method description="Add the masses and angular momenta of subhalos to their host halos where these are not already included in the data read from file." method="addSubhaloContributions" />
        <method description="Validate that the default node components support setting of all properties which are to be preset." method="validatePresetComponents" />
        <method description="Survey the progenitors of a node, reporting whether any exist, whether any is isolated, and, optionally, whether a given node is the most senior progenitor." method="progenitorSurvey" />
@@ -553,7 +552,8 @@ contains
       <name>beginAt</name>
       <defaultValue>-1_kind_int8</defaultValue>
       <description>
-      Specifies the index of the tree to begin at. (Use -1 to always begin with the first tree.)
+      Specifies the index of the tree to begin at. (Use -1 to always begin with the first tree.) It is an error if no tree with
+      this index exists in the file(s).
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -756,6 +756,9 @@ contains
     double precision                                            , intent(in   )               :: presetScaleRadiiConcentrationMinimum, presetScaleRadiiConcentrationMaximum, &
          &                                                                                       presetScaleRadiiMinimumMass         , outputTimeSnapTolerance
     integer         (c_size_t                                  )                              :: iOutput                             , i
+    integer                                                                                   :: iFile
+    logical                                                                                   :: foundBeginAt
+    character       (len=20                                    )                              :: label
     type            (varying_string                            )                              :: message
     !![
     <constructorAssign variables="fileNames, outputTimeSnapTolerance, forestSizeMaximum, beginAt, missingHostsAreFatal, treeIndexToRootNodeIndex, subhaloAngularMomentaMethod, allowBranchJumps, allowSubhaloPromotions, alwaysPromoteMostMassive, presetMergerTimes, presetMergerNodes, presetSubhaloMasses, presetSubhaloIndices, presetPositions, presetScaleRadii,  presetScaleRadiiConcentrationMinimum, presetScaleRadiiConcentrationMaximum, presetScaleRadiiMinimumMass, scaleRadiiFailureIsFatal, presetUnphysicalAngularMomenta, presetAngularMomenta, presetAngularMomenta3D, presetOrbits, presetOrbitsSetAll, presetOrbitsAssertAllSet, presetOrbitsBoundOnly, presetNamedReals, presetNamedIntegers, *cosmologyFunctions_, *mergerTreeImporter_, *darkMatterHaloScale_, *darkMatterProfileDMO_, *darkMatterProfileConcentration_, *haloSpinDistribution_, *satelliteMergingTimescales_, *virialOrbit_, *outputTimes_, *darkMatterProfileScaleRadius_, *nodeOperator_, *randomNumberGenerator_, *mergerTreeSeeds_"/>
@@ -763,8 +766,6 @@ contains
 
     ! Initialize statuses.
     self%warningNestedHierarchyIssued=.false.
-    ! Set initial state indicating if the first tree to process has been found.
-    self%foundBeginAt                =self%beginAt == -1_kind_int8
     ! Get array of output times.
     self%outputTimesCount=self%outputTimes_%count()
     allocate(self%outputTimes(self%outputTimesCount))
@@ -776,6 +777,28 @@ contains
     self%fileCurrent     =1
     self%importerOpen    =.true.
     call self%mergerTreeImporter_%open(self%fileNames(self%fileCurrent))
+    ! Locate the first forest to process. This must be done here, before this object is copied to each thread (and in every MPI
+    ! process), so that all copies begin from the same forest. Forests preceding it are skipped by offsetting the tree number.
+    if (self%beginAt /= -1_kind_int8) then
+       foundBeginAt=.false.
+       do iFile=1,size(self%fileNames)
+          if (iFile > 1) call self%mergerTreeImporter_%open(self%fileNames(iFile))
+          do i=1_c_size_t,int(self%mergerTreeImporter_%treeCount(),kind=c_size_t)
+             if (self%mergerTreeImporter_%treeIndex(int(i)) == self%beginAt) then
+                foundBeginAt=.true.
+                exit
+             end if
+             self%treeNumberOffset=self%treeNumberOffset-1_c_size_t
+          end do
+          if (foundBeginAt) exit
+       end do
+       if (.not.foundBeginAt) then
+          write (label,'(i20)') self%beginAt
+          call Error_Report('the forest specified by [beginAt]='//trim(adjustl(label))//' was not found in the merger tree file(s)'//{introspection:location})
+       end if
+       ! Restore the importer to the first file.
+       if (size(self%fileNames) > 1) call self%mergerTreeImporter_%open(self%fileNames(1))
+    end if
     ! Validate input parameters.
     if (self%presetMergerNodes.and..not.self%presetMergerTimes) then
        message="presetting of merger target nodes requires that merger times also be preset;"//char(10)
@@ -1176,10 +1199,10 @@ contains
 
   subroutine readFindNextForest(self,treeNumber,treeNumberOffset,finished)
     !!{RST
-    Locate the next forest to process, advancing through files as necessary. Until the forest specified by ``[beginAt]`` has been
-    found, forests are skipped (by decrementing the internal tree number offset, which moves us on to trying the next forest in
-    the file). On return, ``treeNumberOffset`` is the number of the forest to process in the current file, unless ``finished`` is
-    true in which case all forests have been processed.
+    Locate the next forest to process, advancing through files as necessary. Any forests preceding that specified by
+    ``[beginAt]`` were accounted for (in the internal tree number offset) at construction. On return, ``treeNumberOffset`` is
+    the number of the forest to process in the current file, unless ``finished`` is true in which case all forests have been
+    processed.
     !!}
     implicit none
     class  (mergerTreeConstructorRead), intent(inout) :: self
@@ -1188,33 +1211,18 @@ contains
     logical                           , intent(  out) :: finished
     integer(c_size_t                 )                :: treeNumberMaximum
 
-    finished=.false.
-    do while (.true.)
-       ! Find the maximum tree number in the current file.
+    ! Find the maximum tree number in the current file.
+    treeNumberMaximum=int(self%mergerTreeImporter_%treeCount(),kind=c_size_t)
+    ! Check if we need to move to a new file.
+    do while (treeNumber-self%treeNumberOffset > treeNumberMaximum .and. self%fileCurrent < size(self%fileNames))
+       self%fileCurrent     =self%fileCurrent     +1
+       self%treeNumberOffset=self%treeNumberOffset+treeNumberMaximum
+       call self%mergerTreeImporter_%open(self%fileNames(self%fileCurrent))
        treeNumberMaximum=int(self%mergerTreeImporter_%treeCount(),kind=c_size_t)
-       ! Check if we need to move to a new file.
-       do while (treeNumber-self%treeNumberOffset > treeNumberMaximum .and. self%fileCurrent < size(self%fileNames))
-          self%fileCurrent     =self%fileCurrent     +1
-          self%treeNumberOffset=self%treeNumberOffset+treeNumberMaximum
-          call self%mergerTreeImporter_%open(self%fileNames(self%fileCurrent))
-          treeNumberMaximum=int(self%mergerTreeImporter_%treeCount(),kind=c_size_t)
-       end do
-       treeNumberOffset=treeNumber-self%treeNumberOffset
-       ! If all trees are used up, we are done.
-       if (treeNumberOffset > treeNumberMaximum) then
-          finished=.true.
-          return
-       end if
-       ! Test if this is the first forest that we are to process, or if we have already found that forest.
-       if (.not.self%foundBeginAt .and. self%mergerTreeImporter_%treeIndex (int(treeNumberOffset)) /= self%beginAt) then
-          ! Decrement our internal offset, and try again - this will move us to trying the next forest in the file.
-          self%treeNumberOffset=self%treeNumberOffset-1_c_size_t
-       else
-          ! The first forest to process is found - record this.
-          self%foundBeginAt=.true.
-          return
-       end if
     end do
+    treeNumberOffset=treeNumber-self%treeNumberOffset
+    ! If all trees are used up, we are done.
+    finished=treeNumberOffset > treeNumberMaximum
     return
   end subroutine readFindNextForest
 
@@ -2547,8 +2555,17 @@ contains
              satelliteNode => nodeList(iIsolatedNode)%node
              if (associated(satelliteNode%parent) .and. (.not.satelliteNode%isPrimaryProgenitor() .or. (self%alwaysPromoteMostMassive .and. .not.nodeIsMostMassive))) then
                 ! Find the orbital partner.
-                hostNode => satelliteNode%parent%firstChild
-                ! If the parent node has no progenitors, then we are forced to use the parent node itself as the orbital partner.
+                if (satelliteNode%isSatellite()) then
+                   ! An initial satellite is attached to its host at the time at which it first appears, so its parent is the
+                   ! host at that same time.
+                   hostNode => null()
+                else
+                   ! Otherwise, the node is the last isolated node prior to infall, so the host at that time is the parent's
+                   ! primary progenitor.
+                   hostNode => satelliteNode%parent%firstChild
+                end if
+                ! If the parent node has no progenitors (or the node is an initial satellite), then we are forced to use the
+                ! parent node itself as the orbital partner.
                 if (associated(hostNode)) then
                    orbitalPartner => hostNode     %parent
                 else
@@ -3416,7 +3433,8 @@ contains
          &                                                                               node
     class           (nodeComponentBasic       ), pointer                              :: basic
     class           (nodeComponentPosition    ), pointer                              :: position
-    type            (treeNode                 ), pointer                              :: hostNode             , satelliteNode
+    type            (treeNode                 ), pointer                              :: hostNode             , satelliteNode   , &
+         &                                                                               nodeTarget
     double precision                                    , dimension(3)                :: relativePosition     , relativeVelocity
     type            (keplerOrbit              )                                       :: orbit
     double precision                                                                  :: primaryProgenitorMass, timeUntilMerging
@@ -3428,26 +3446,30 @@ contains
     ! Find the nodes that descend into our target node's descendant.
     call progenitors%descendantSet(self,lastSeenNode%descendant,nodes)
     if (progenitors%exist()) then
-       ! Determine if the parent node has a clone primary progenitor.
-       !! First check if the parent has a child halo.
-       if (associated(nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild)) then
-          ! Parent does have a child halo - check if it is a clone.
-          parentIsCloned=(nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%uniqueID() == nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild%uniqueID())
-       else
-          ! Parent does not have a child halo - this means our current halo must be a subhalo in a childless host. Therefore, the
-          ! parent can not have a clone.
-          parentIsCloned=.false.
+       ! Determine if the node with which the merger occurs (the descendant of the last seen node) has a clone primary
+       ! progenitor. Note that this must be determined for the descendant of the last seen node, not for the parent of the
+       ! isolated node from which the subhalo branch began - for a branch which spans multiple snapshots that parent is the host
+       ! at the time of infall, which may be several snapshots earlier than the merger.
+       parentIsCloned=.false.
+       nodeTarget    => null()
+       if (.not.lastSeenNode%descendant%isSubhalo) then
+          ! The merge target is an isolated node - check if its first child (if it has one) is a clone. If it has no child it
+          ! can not have a clone.
+          nodeTarget => lastSeenNode%descendant%node
+          if (associated(nodeTarget%firstChild)) parentIsCloned=nodeTarget%uniqueID() == nodeTarget%firstChild%uniqueID()
        end if
+       ! (If the merge target is a subhalo it can not have a clone, as clones are inserted only as progenitors of isolated
+       ! nodes. Its primary progenitor is found from its progenitors below.)
        ! If parent is cloned, we need to make a temporary progenitor node.
        if (parentIsCloned) then
           allocate(primaryProgenitor)
-          basic                          => nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild%basic   ()
-          position                       => nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild%position()
-          primaryProgenitor%nodeIndex    =  nodeList(lastSeenNode%isolatedNodeIndex)%node%parent%firstChild%index   ()
-          primaryProgenitor%nodeMass     =  basic                                                          %mass    ()
+          basic                          => nodeTarget%firstChild%basic   ()
+          position                       => nodeTarget%firstChild%position()
+          primaryProgenitor%nodeIndex    =  nodeTarget%firstChild%index   ()
+          primaryProgenitor%nodeMass     =  basic                %mass    ()
           if (self%presetPositions) then
-             primaryProgenitor%position  =  position                                                       %position()
-             primaryProgenitor%velocity  =  position                                                       %velocity()
+             primaryProgenitor%position  =  position             %position()
+             primaryProgenitor%velocity  =  position             %velocity()
           end if
        else
           primaryProgenitor     => null()
@@ -3493,11 +3515,11 @@ contains
              ! Construct temporary nodes.
              satelliteNode                => treeNode()
              hostNode                     => treeNode()
-             call    nodeList(lastSeenNode     %isolatedNodeIndex)%node                  %copyNodeTo(satelliteNode,skipEvent=.true.)
+             call    nodeList(lastSeenNode     %isolatedNodeIndex)%node                 %copyNodeTo(satelliteNode,skipEvent=.true.)
              if (parentIsCloned) then
-                call nodeList(lastSeenNode     %isolatedNodeIndex)%node%parent%firstChild%copyNodeTo(hostNode     ,skipEvent=.true.)
+                call                                               nodeTarget%firstChild%copyNodeTo(hostNode     ,skipEvent=.true.)
              else
-                call nodeList(primaryProgenitor%isolatedNodeIndex)%node                  %copyNodeTo(hostNode     ,skipEvent=.true.)
+                call nodeList(primaryProgenitor%isolatedNodeIndex)%node                 %copyNodeTo(hostNode     ,skipEvent=.true.)
              end if
              satelliteNode%parent         => hostNode
              hostNode     %firstSatellite => satelliteNode

@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+    Contributions to this file made by: Matías Liempi
+  !+    Contributions to this file made by: Matías Liempi, Claude.
 
   !!{RST
   Implements a black hole seed based on collapse of nuclear star clusters due to runaway stellar collisions.
@@ -100,7 +100,7 @@ contains
       <name>massEfficiency</name>
       <defaultValue>1.0d-1</defaultValue>
       <description>
-      Specifies the efficiency of the mass converted into a black hole seed.
+      The (dimensionless) fraction of the stellar mass of the nuclear star cluster which is converted into a black hole seed.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -108,7 +108,8 @@ contains
       <name>radiusEfficiency</name>
       <defaultValue>1.0d0</defaultValue>
       <description>
-      Specifies the efficiency of the radius used to compute the critical mass.
+      The (dimensionless) factor by which the radius of the nuclear star cluster is multiplied when computing the critical
+      mass. Must be positive.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -116,7 +117,8 @@ contains
       <name>massThreshold</name>
       <defaultValue>1.0d3</defaultValue>
       <description>
-      Specifies the minimum stellar mass to apply the seeding prescription.
+      Specifies the minimum stellar mass (in :math:`\mathrm{M}_\odot`) of the nuclear star cluster for the seeding prescription to
+      be applied.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -134,6 +136,7 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`blackHoleSeedsVergara2023` black hole seeds class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (blackHoleSeedsVergara2023)                        :: self
     class           (cosmologyFunctionsClass  ), intent(in   ), target :: cosmologyFunctions_
@@ -145,6 +148,7 @@ contains
     !![
     <constructorAssign variables="massSingleStar, radiusSingleStar, massEfficiency, radiusEfficiency, massThreshold, *cosmologyFunctions_"/>
     !!]
+    if (radiusEfficiency <= 0.0d0) call Error_Report('[radiusEfficiency] must be positive'//{introspection:location})
     !![
     <addMetaProperty component="NSC" name="agesStellarMassFormed"           id="self%stellarMassFormedNSCID"            isEvolvable="yes" isCreator="no" />
     <addMetaProperty component="NSC" name="agesTimeStellarMassFormed"       id="self%timeStellarMassFormedNSCID"        isEvolvable="yes" isCreator="no" />
@@ -228,7 +232,7 @@ contains
         &                                                                  safronovNumber                            , crossSectionNuclearStarCluster, &
         &                                                                  massTimeStellarNuclearStarCluster         , ageNuclearStarCluster         , &
         &                                                                  time
-    double precision                                                    :: velocity                         = 100.0d0 !km s¯¹
+    double precision                                        , parameter :: velocity                         = 100.0d0 ! km s¯¹
 
     ! Get the nuclear star cluster component.
     nuclearStarCluster => node%NSC()
@@ -320,7 +324,7 @@ contains
                &                                 /parsec                        **3 &
                &                                )                                   &
                &                          )**(2.0d0/3.0d0)
-          ! Generic type - interrupt and create a black hole if nuclear star cluster mass is greater than the critical mass.
+          ! Create a black hole if the nuclear star cluster mass is at least the critical mass (and the threshold mass).
           if     (                                                                         &
                &       massCriticalNuclearStarCluster  >  0.0d0                            &
                &  .and.                                                                    &
@@ -390,7 +394,7 @@ contains
 
   function vergara2023FormationChannel (self,node) result(channel)
     !!{RST
-    Compute the spin of the seed black hole.
+    Return the formation channel of the seed black hole.
     !!}
     implicit none
     type (enumerationBlackHoleFormationChannelType)                :: channel

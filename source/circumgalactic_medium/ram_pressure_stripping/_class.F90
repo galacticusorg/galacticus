@@ -18,20 +18,20 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module that implements a class for calculations of ram pressure stripping of hot halos.
+Contains a module that implements a class for calculations of ram pressure stripping of the CGM.
 !!}
 
 module Circumgalactic_Medium_Ram_Pressure_Stripping
   !!{RST
-  Implements a class for calculations of ram pressure stripping of hot halos.
+  Implements a class for calculations of ram pressure stripping of the CGM.
   !!}
   use :: Galacticus_Nodes, only : treeNode
   private
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloRamPressureStripping</name>
-   <descriptiveName>Hot Halo Ram Pressure Stripping</descriptiveName>
+   <name>circumgalacticMediumRamPressureStripping</name>
+   <descriptiveName>Circumgalactic Medium Ram Pressure Stripping</descriptiveName>
    <description>
    Class providing models of the stripping radius (in Mpc) to which the hot gas atmosphere of a satellite galaxy is removed by ram pressure from the host halo. The stripping radius is set by the balance between the ram pressure force and the restoring gravitational force of the satellite; gas outside this radius is assumed to be stripped and added to the host hot gas reservoir. This process progressively depletes the satellite's hot gas supply, suppressing its cooling and star formation ("strangulation").
    </description>

@@ -17,9 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Andrew Benson, Claude.
-
-  !+    Contributions to this file made by: Yu Zhao
+!+    Contributions to this file made by: Yu Zhao, Andrew Benson, Claude.
 
   !!{RST
   An implementation of fuzzy dark matter halo profiles using the soliton and NFW mass distribution.
@@ -399,7 +397,7 @@ contains
 
   subroutine solitonNFWComputeProperties(self,node,radiusVirial,radiusScale,radiusCore,radiusSoliton,densityCore,densityScale,massCore)
     use :: Galacticus_Nodes                    , only : treeNode           , nodeComponentBasic       , nodeComponentDarkMatterProfile
-    use :: Mass_Distribution_Soliton_Schive2014, only : coefficientMassCore
+    use :: Mass_Distribution_Soliton_Schive2014, only : coefficientMassCore, massTotalPerMassCore
     use :: Numerical_Constants_Math            , only : Pi
     use :: Root_Finder                         , only : rootFinder         , rangeExpandMultiplicative, rangeExpandSignExpectPositive , rangeExpandSignExpectNegative
     implicit none
@@ -417,9 +415,9 @@ contains
     double precision                                , parameter     :: toleranceAbsolute =0.0d0  , toleranceRelative=1.0d-3
     integer                                                         :: sampleCountMaximum=50
     double precision                                                :: massHalo                  , expansionFactor         , &
-         &                                                             redshift                  , concentration           , &
-         &                                                             randomOffset              , massCoreNormal          , &
-         &                                                             zeta_0                    , zeta_z
+         &                                                             concentration             , randomOffset            , &
+         &                                                             massCoreNormal            , zeta_0                  , &
+         &                                                             zeta_z
     integer                                                          :: status                   , sampleCount
 
     ! Get required components.
@@ -433,8 +431,9 @@ contains
     ! soliton+NFW and NFW-only descriptions as its properties evolve, which is unphysical, and the resulting discontinuous
     ! changes in its density profile cause numerical difficulties for the ODE solver.
     ! Extract basic properties of the node.
-    expansionFactor=+self             %cosmologyFunctions_% expansionFactor            (basic%time           ())
-    redshift       =+self             %cosmologyFunctions_ %redshiftFromExpansionFactor(      expansionFactor  )
+    ! Use the expansion factor at the time when the halo was last isolated, so that the soliton core structure does not
+    ! evolve solely because cosmic time advances after infall.
+    expansionFactor=+self             %cosmologyFunctions_% expansionFactor            (basic%timeLastIsolated())
     massHalo       =+basic                                 %mass                       (                       )
     zeta_0         =+self%virialDensityContrast_%densityContrast(massHalo,expansionFactor=1.0d0                )
     zeta_z         =+self%virialDensityContrast_%densityContrast(massHalo,expansionFactor=expansionFactor      )
@@ -476,10 +475,13 @@ contains
        ! Find the core mass, including the random offset.
        massCore           =+massCoreNormal       &
             &              *10.0d0**randomOffset
-       ! Compute the core radius.
-       radiusCore         =+5.5d6                           & ! Equation (14) of Chan et al. (2022; MNRAS; 551; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
+       ! Reject core masses exceeding the halo mass budget.
+       if (massTotalPerMassCore*massCore > massHalo) cycle
+       ! Compute the physical core radius. Chan et al. (2022), equation (14), follows the comoving convention of Schive et al.
+       ! (2014; PRL; 113; 261302; https://arxiv.org/abs/1407.7762), stated explicitly after equation (3).
+       ! Converting r_physical=a*r_comoving cancels the factor 1/a in the mass-radius relation.
+       radiusCore         =+5.5d6                           & ! Equation (14) of Chan et al. (2022; MNRAS; 511; 943; https://ui.adsabs.harvard.edu/abs/2022MNRAS.511..943C).
             &              /(self%massParticle/1.0d-23)**2  &
-            &              /expansionFactor                 &
             &              /massCore
        ! Compute the core density normalization such that the mass enclosed within the core radius equals the core mass, for the
        ! soliton density profile of Schive et al. (2014; PRL; 113; 1302; equation 3;
@@ -512,7 +514,13 @@ contains
     end do
     call darkMatterProfile%floatRank0MetaPropertySet(self%zetaID,zeta_z/zeta_0)
     ! If no valid solitonic solution was found, treat the halo as an NFW halo.
-    if (status /= errorStatusSuccess) call darkMatterProfile%integerRank0MetaPropertySet(self%solitonStatusID,solitonStatusNfwOnly%ID)
+    if (sampleCount > sampleCountMaximum) then
+       radiusCore   =-1.0d0
+       radiusSoliton=-1.0d0
+       densityCore  =-1.0d0
+       massCore     =-1.0d0
+       call darkMatterProfile%integerRank0MetaPropertySet(self%solitonStatusID,solitonStatusNfwOnly%ID)
+    end if
     return
   end subroutine solitonNFWComputeProperties
 

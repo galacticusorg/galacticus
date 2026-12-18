@@ -30,22 +30,28 @@ verified, so check that a named file, flag or command still exists before relyin
   `isPresent`. So `id`/`idRef` is for reaching a declaration the walk would *not* find (a different branch, or a
   differently named parameter), not for making nesting work. The opposite was once concluded (2026-09-15) from
   reading `isPresent` alone; removing every `idRef` from a test's parameter file left the test passing unchanged.
-- **`public ::` lines.** Keep all module `public ::` names on one line; the build silently drops earlier `public ::`
-  lines.
-- **A module-scope constant in a functionClass implementation file can't be exported.** Its declarations go into the
-  implementation's *submodule*, but a `public :: name` line goes into the class module, which then exports an
-  implicitly typed, uninitialized variable of that name (no `implicit none` there). It compiles and links silently;
-  the importer reads 0 (2026-10-28: a `log(0)` SIGFPE). Duplicate the constant (with a unit test tying the copies)
-  or put it in a plain module. Public *procedures* in implementation files (e.g. NFW's state store) do work.
+- **`public ::` lines.** Keep all module `public ::` names in one statement. The build parses an uninterrupted run of
+  `public`/`private` statements as one node, and when it regenerates that node (always in a functionClass
+  implementation file) only the last `public ::` statement's names survive. `scripts/aux/staticAnalyzer.py` reports
+  this.
+- **Export a module-scope constant from a functionClass implementation file with the `public` attribute, never a
+  `public ::` line.** Its declarations go into the implementation's *submodule*, but a `public :: name` line goes into
+  the class module, which then exports an implicitly typed, uninitialized variable of that name (no `implicit none`
+  there). It compiles and links silently; the importer reads 0 (2026-10-28: a `log(0)` SIGFPE). A declaration with
+  the `public` attribute (or listed in `<scoping><module variables="..."/></scoping>`) is placed in the class module
+  instead, and works: `dark_matter_halos/splashback_radii/diemer/_class.F90` exports its constants this way.
+  `scripts/aux/staticAnalyzer.py` reports the `public ::` form. Public *procedures* in implementation files (e.g.
+  NFW's state store) do work.
 - **63-character name limit, prefix included.** A functionClass method's generated default procedure is named
   `<className><MethodName>` (e.g. `kinematicsDistribution` + 44 characters = 66), and gfortran rejects it with a
   cascade beginning `Name at (1) is too long` in `_class.o`. Implementation function names
-  (`kinematicsSphericalScaler...`) hit it too. Count before naming (2026-10-14).
+  (`kinematicsSphericalScaler...`) hit it too. Count before naming (2026-10-14). `scripts/aux/staticAnalyzer.py`
+  reports both, counting the `__` suffix the generated name gets when the method has no `<code>`.
 - **functionClass `<argument>` on one line.** If a method's `<argument>` declaration continues onto a second line
   (`&amp;`), the generated default function statement does too. An argument on that continuation line escapes both
   the generator's unused-argument list and `postprocess.py`, which matches a warning to its procedure from the
   echoed source line. So `-Wunused-dummy-argument` can't be suppressed, even with `!$GLC attributes unused`, and CI
-  rejects the build (#1493, 2026-09-15).
+  rejects the build (#1493, 2026-09-15). `scripts/aux/staticAnalyzer.py` reports this.
 - **A wrong argument list in a `referenceConstruct` directive** surfaces as
   `Component '<x>' at (1) is a PRIVATE component of '<class>class'`, pointing at the generated
   `object_=constructor(...)`. It means no specific constructor matched, so the intrinsic structure constructor was

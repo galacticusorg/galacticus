@@ -2,7 +2,7 @@
 <!-- Baryonic suppression validation model - reference IGM evolution. -->
 
 <parameters>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <formatVersion>2</formatVersion>
   <verbosityLevel value="working"/>
@@ -21,7 +21,7 @@
   <componentBlackHole value="null"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk value="null"/>
-  <componentHotHalo value="standard"/>
+  <componentCGM value="standard"/>
   <componentSatellite value="standard"/>
   <componentSpheroid value="null"/>
   <componentSpin value="null"/>
@@ -107,15 +107,15 @@
     <darkMatterProfileConcentration value="diemerJoyce2019"/>
   </darkMatterProfileScaleRadius>
  
-  <!-- Hot halo gas cooling model options -->
-  <hotHaloMassDistribution value="betaProfile"/>
-  <hotHaloTemperatureProfile value="virial"/>
-  <hotHaloMassDistributionCoreRadius value="virialFraction">
+  <!-- CGM gas cooling model options -->
+  <circumgalacticMediumMassDistribution value="betaProfile"/>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+  <circumgalacticMediumCoreRadius value="virialFraction">
     <coreRadiusOverVirialRadius value="0.3"/>
-  </hotHaloMassDistributionCoreRadius>
-  <hotHaloOutflowStripping value="standard">
+  </circumgalacticMediumCoreRadius>
+  <circumgalacticMediumOutflowStripping value="standard">
      <efficiency value="0.1"/>
-  </hotHaloOutflowStripping>
+  </circumgalacticMediumOutflowStripping>
   <coolingInfallTorque value="fixed">
      <fractionLossAngularMomentum value="0.3"/>
   </coolingInfallTorque>
@@ -130,7 +130,7 @@
   <coolingTimeAvailable value="whiteFrenk1991">
     <ageFactor value="0"/>
   </coolingTimeAvailable>
-  <hotHaloRamPressureStripping value="virialRadius"/>
+  <circumgalacticMediumRamPressureStripping value="virialRadius"/>
 
   <!-- Node evolution and physics -->
   <nodeOperator value="multi">

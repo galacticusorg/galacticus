@@ -26,7 +26,11 @@
   !![
   <intergalacticMediumState name="intergalacticMediumStateMetallicityAstraeusV" docformat="rst">
    <description>
-   An :term:`IGM` state class which provides a fit to the metallicity evolution of the :term:`IGM` reported by :cite:t:`ucci_astraeus_2023`.
+   An :term:`IGM` state class which provides a fit to the metallicity evolution of the :term:`IGM` reported by :cite:t:`ucci_astraeus_2023`
+   (their figure 9, the "Photoionization" model for all galaxies). The fit is a cubic in redshift for :math:`\log_{10}(Z/Z_\odot)`,
+   and reproduces their results over :math:`4.5 \lesssim z \lesssim 15`, the range of that figure. Outside that range the fit is
+   extrapolated: it continues to rise toward lower redshifts (giving :math:`Z \approx 0.0115 Z_\odot` at :math:`z=0`), and falls
+   steeply toward higher redshifts (to :math:`Z \approx 2 \times 10^{-9} Z_\odot` at :math:`z=20`).
    </description>
   </intergalacticMediumState>
   !!]

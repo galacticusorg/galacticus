@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class for the star formation history of a component.
   !!}
@@ -28,7 +30,16 @@
   !![
   <nodePropertyExtractor name="nodePropertyExtractorStarFormationHistoryMass" docformat="rst">
     <description>
-    A property extractor that returns the stellar mass formed in each age and metallicity bin of the star formation history for a specified galaxy component (disk, spheroid, ``nuclearStarCluster``, or all combined), as a 2D array (time :math:`\times` metallicity) in units of :math:`\mathrm{M}_\odot \, \mathrm{Gyr}^{-1}`. The ``component`` parameter selects which component's history to extract. Metallicity bin boundaries and, when the age grid is fixed per output, the time array are written as metadata to allow reconstruction of the full star formation history from the output dataset.
+    A property extractor that returns the stellar mass formed in each age and metallicity bin of the star formation history for a
+    specified galaxy component (disk, spheroid, ``nuclearStarCluster``, or all combined), as a 2D array (time :math:`\times`
+    metallicity) in units of :math:`\mathrm{M}_\odot \, \mathrm{Gyr}^{-1}`. The ``component`` parameter selects which component's
+    history to extract. Metallicity bin boundaries and, when the age grid is fixed per output, the time array are written as
+    metadata to allow reconstruction of the full star formation history from the output dataset.
+
+    If the star formation history class tracks :math:`[\alpha/\mathrm{Fe}]`, a second property, with ``AlphaToIron`` appended
+    to its name, gives for each bin the sum over the stars formed in it of their mass times their :math:`[\alpha/\mathrm{Fe}]`
+    (in units of :math:`\mathrm{M}_\odot \, \mathrm{Gyr}^{-1}` dex), from which the mass-weighted mean
+    :math:`[\alpha/\mathrm{Fe}]` of each bin can be found, and which allows that to be reconstructed also.
     </description>
   </nodePropertyExtractor>
   !!]
@@ -142,7 +153,11 @@ contains
     implicit none
     class(nodePropertyExtractorStarFormationHistoryMass), intent(inout) :: self
 
-    starFormationHistoryMassElementCount=1
+    if (self%starFormationHistory_%tracksAlphaToIron()) then
+       starFormationHistoryMassElementCount=2
+    else
+       starFormationHistoryMassElementCount=1
+    end if
     return
   end function starFormationHistoryMassElementCount
 
@@ -212,10 +227,12 @@ contains
     end select
     if (starFormationHistory%exists()) then
        masses=self%starFormationHistory_%masses(node,starFormationHistory,allowTruncation=.true.)
-       allocate(starFormationHistoryMassExtract(size(masses,dim=1),size(masses,dim=2),1))
+       allocate(starFormationHistoryMassExtract(size(masses,dim=1),size(masses,dim=2),self%elementCount()))
        starFormationHistoryMassExtract(:,:,1)=masses
+       if (self%starFormationHistory_%tracksAlphaToIron()) &
+            & starFormationHistoryMassExtract(:,:,2)=self%starFormationHistory_%massesAlphaToIron(node,starFormationHistory,allowTruncation=.true.)
     else
-       allocate(starFormationHistoryMassExtract(0                 ,0                 ,1))
+       allocate(starFormationHistoryMassExtract(0                 ,0                 ,self%elementCount()))
     end if
     return
   end function starFormationHistoryMassExtract
@@ -229,8 +246,10 @@ contains
     class(nodePropertyExtractorStarFormationHistoryMass), intent(inout)                             :: self
     type(varying_string                                ), intent(inout), dimension(:) , allocatable :: names
 
-    allocate(names(1))
-    names(1)=enumerationComponentTypeDecode(self%component,includePrefix=.false.)//"StarFormationHistoryMass"
+    allocate(names(self%elementCount()))
+    names       (1)=enumerationComponentTypeDecode(self%component,includePrefix=.false.)//"StarFormationHistoryMass"
+    if (self%starFormationHistory_%tracksAlphaToIron()) &
+         & names(2)=enumerationComponentTypeDecode(self%component,includePrefix=.false.)//"StarFormationHistoryMassAlphaToIron"
     return
   end subroutine starFormationHistoryMassNames
 
@@ -243,8 +262,10 @@ contains
     class(nodePropertyExtractorStarFormationHistoryMass), intent(inout)                             :: self
     type (varying_string                               ), intent(inout), dimension(:) , allocatable :: descriptions
 
-    allocate(descriptions(1))
-    descriptions(1)="Star formation history for the "//enumerationComponentTypeDecode(self%component,includePrefix=.false.)//" [M☉ Gyr¯¹]."
+    allocate(descriptions(self%elementCount()))
+    descriptions       (1)="Star formation history for the "                   //enumerationComponentTypeDecode(self%component,includePrefix=.false.)//" [M☉ Gyr¯¹]."
+    if (self%starFormationHistory_%tracksAlphaToIron()) &
+         & descriptions(2)="Star formation history weighted by [α/Fe] for the "//enumerationComponentTypeDecode(self%component,includePrefix=.false.)//" [M☉ Gyr¯¹ dex]."
     return
   end subroutine starFormationHistoryMassDescriptions
 
@@ -257,8 +278,8 @@ contains
     double precision                                               , allocatable  , dimension(:) :: starFormationHistoryMassUnitsInSI
     class           (nodePropertyExtractorStarFormationHistoryMass), intent(inout)               :: self
 
-    allocate(starFormationHistoryMassUnitsInSI(1))
-    starFormationHistoryMassUnitsInSI(1)=massSolar/gigaYear
+    allocate(starFormationHistoryMassUnitsInSI(self%elementCount()))
+    starFormationHistoryMassUnitsInSI=massSolar/gigaYear
     return
   end function starFormationHistoryMassUnitsInSI
   
@@ -295,12 +316,13 @@ contains
     class           (nodePropertyExtractorStarFormationHistoryMass), intent(inout)              :: self
     double precision                                               , dimension(:) , allocatable :: siValues
     integer                                                                                     :: i
-    !$GLC attributes unused :: self
 
     siValues=self%unitsInSI()
     allocate(units(size(siValues)))
-    do i=1,size(siValues)
-       units(i)=unitType(siValues(i),description='M☉/Gyr',quantity='solMass/Gyr')
+    units(1)=unitType(siValues(1),description='M☉/Gyr',quantity='solMass/Gyr')
+    ! The sums of mass times [α/Fe] have the same units, times dex.
+    do i=2,size(siValues)
+       units(i)=unitType(siValues(i),description='M☉/Gyr dex',quantity='solMass/Gyr')
     end do
     return
   end function starFormationHistoryMassUnits

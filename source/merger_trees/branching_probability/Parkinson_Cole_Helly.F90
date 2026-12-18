@@ -159,6 +159,7 @@ contains
       <defaultValue>0.38d0</defaultValue>
       <description>
       The parameter :math:`\gamma_1` appearing in the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
+      Must be less than 1, as the subresolution merger fraction diverges otherwise.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -207,7 +208,9 @@ contains
       <name>tolerateRoundOffErrors</name>
       <defaultValue>.false.</defaultValue>
       <description>
-      If true, round-off errors in integrations of branching probability will be tolerated. This may degrade the accuracy of solutions, but can be unavoidable in models with cut-offs in their power spectra.
+      If true, round-off errors, and failures to converge within the maximum number of iterations, in integrations of branching
+      probability will be tolerated. This may degrade the accuracy of solutions, but can be unavoidable in models with cut-offs in
+      their power spectra.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -243,7 +246,9 @@ contains
     !!]
 
     ! Validate inputs.
-    if (gamma1 == 1.0d0) call Error_Report('γ₁=1 leads to divergent integrals'//{introspection:location})
+    ! The subresolution merger fraction integrates the merger rate, whose integrand varies as σ^(γ₁-2) as σ→∞, out to infinite σ.
+    ! That integral converges only for γ₁<1. For γ₁>1 its closed form remains finite, but is negative.
+    if (gamma1 >= 1.0d0) call Error_Report('γ₁≥1 leads to divergent integrals'//{introspection:location})
     ! Initialize.
     self%subresolutionHypergeometricInitialized=.false.
     self%upperBoundHypergeometricInitialized   =.false.
@@ -465,8 +470,8 @@ contains
     !!{RST
     Used to find the mass of a merger tree branching event.
     !!}
-    use :: Display        , only : displayGreen    , displayBlue, displayYellow, displayReset
-    use :: Error          , only : errorStatusRound, errorStatusSuccess
+    use :: Display        , only : displayGreen    , displayBlue             , displayYellow     , displayReset
+    use :: Error          , only : errorStatusRound, errorStatusMaxIterations, errorStatusSuccess
     use :: String_Handling, only : stringXMLFormat
     implicit none
     double precision, intent(in   ) :: logMassMaximum
@@ -481,10 +486,17 @@ contains
        massMaximum=+exp(logMassMaximum)
        integral   =+self_%branchingProbabilityPreFactor                                                                         &
             &      *self_%integrator_                  %integrate(self_%probabilityMinimumMassLog,logMassMaximum,status=status)
-       if (.not.(status == errorStatusSuccess .or. (status == errorStatusRound .and. self_%tolerateRoundOffErrors))) then
-          if (status == errorStatusRound) then
+       if (.not.(status == errorStatusSuccess .or. ((status == errorStatusRound .or. status == errorStatusMaxIterations) .and. self_%tolerateRoundOffErrors))) then
+          if      (status == errorStatusRound        ) then
              call Error_Report(                                                                                                                                                                                                                           &
                   &            'probability integral failed to converge due to round-off errors - this can happen below the cut off scale in truncated power spectra'                                                              //char(10)//           &
+                  &             displayGreen()//'HELP:'//displayReset()//' set the highlighted option in your input parameter file as shown below:'                                                                                //char(10)//char(10)// &
+                  &             stringXMLFormat('<mergerTreeBranchingProbability value="'//char(self_%objectType(short=.true.))//'">**B<tolerateRoundOffErrors value="true"/>**C</mergerTreeBranchingProbability>',indentInitial=3)//char(10)//char(10)// &
+                  &             'to ignore round-off errors and proceed'//{introspection:location}                                                                                                                                                        &
+                  &           )
+          else if (status == errorStatusMaxIterations) then
+             call Error_Report(                                                                                                                                                                                                                           &
+                  &            'probability integral failed to converge due to exceeding the maximum number of iterations - this can happen below the cut off scale in truncated power spectra'                                    //char(10)//           &
                   &             displayGreen()//'HELP:'//displayReset()//' set the highlighted option in your input parameter file as shown below:'                                                                                //char(10)//char(10)// &
                   &             stringXMLFormat('<mergerTreeBranchingProbability value="'//char(self_%objectType(short=.true.))//'">**B<tolerateRoundOffErrors value="true"/>**C</mergerTreeBranchingProbability>',indentInitial=3)//char(10)//char(10)// &
                   &             'to ignore round-off errors and proceed'//{introspection:location}                                                                                                                                                        &
@@ -1223,11 +1235,11 @@ contains
        b=0.5d0-0.5d0*gamma
        c=1.5d0-0.5d0*gamma
        s=c-a-b
-       if (s <= toleranceGammaPole .and. abs(s-dble(nint(s))) < toleranceGammaPole)                                                                 &
-            & call Error_Report(                                                                                                                    &
-            &                   'γ₃-½ must not be zero or a negative integer'                                                          //char(10)// &
-            &                   displayGreen()//'HELP:'//displayReset()//' displace γ₃ slightly, or set [hypergeometricTabulate]=false'          // &
-            &                   {introspection:location}                                                                                            &
+       if (s <= toleranceGammaPole .and. abs(s-dble(nint(s))) < toleranceGammaPole)                          &
+            & call Error_Report(                                                                             &
+            &                   'γ₃-½ must not be zero or a negative integer'                   //char(10)// &
+            &                   displayGreen()//'HELP:'//displayReset()//' displace γ₃ slightly'          // &
+            &                   {introspection:location}                                                     &
             &                  )
        ! Accumulate ₂F₁(c-a,1;1+s;w). As for γ₃=0 below, the factorial in the series cancels the Pochhammer symbol of the unit
        ! parameter, leaving this ratio of successive terms.

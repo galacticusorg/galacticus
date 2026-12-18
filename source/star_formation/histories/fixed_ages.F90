@@ -23,8 +23,9 @@
   Implements a star formation histories class which records star formation in logarithmically-sized time bins of fixed age and split by metallicity.
   !!}
 
-  use :: Geometry_Lightcones, only : geometryLightcone
-  use :: Cosmology_Functions, only : cosmologyFunctions
+  use :: Geometry_Lightcones       , only : geometryLightcone
+  use :: Cosmology_Functions       , only : cosmologyFunctions
+  use :: Stellar_Population_Spectra, only : stellarPopulationSpectraClass
   
   !![
   <starFormationHistory name="starFormationHistoryFixedAges" recursive="yes" docformat="rst">
@@ -34,6 +35,10 @@
    The time associated with each bin is the maximum time for which star formation will be accumulated to the bin, with the minimum time corresponding to the value associated with the previous bin (or :math:`t=0` for the first bin).
 
    The metallicity bins are arranged logarithmically in metallicity with ``[countMetallicities]`` bins between ``[metallicityMinimum]`` and ``[metallicityMaximum]`` (specified in Solar units). Note that the metallicity associated with each bin is the maximum metallicity for that bin, with the minimum metallicity corresponding to the value associated with the previous bin (or zero metallicity for the first bin). Note that a final bin, extending to infinite metallicity, is always added automatically. If ``[countMetallicities]``\ :math:`=0` is set, then the star formation history is not split by metallicity (i.e. a single metallicity bin encompassing all metallicities from zero to infinity is used). Alternatively, specific metallicity bin boundaries can be set via the ``[metallicityBoundaries]`` parameter---a final boundary corresponding to infinity is always added automatically.
+
+   If ``[trackAlphaToIron]``\ :math:`=`\ ``true``, the :math:`[\alpha/\mathrm{Fe}]` of the fuel from which stars form is also
+   tracked, as described for :galacticus-class:`starFormationHistoryMetallicitySplit`. For each lightcone crossing the
+   columns of the sums of mass times :math:`[\alpha/\mathrm{Fe}]` follow those of the masses.
    </description>
   </starFormationHistory>
   !!]
@@ -42,18 +47,25 @@
      A star formation histories class which records star formation split by metallicity.
      !!}
      private
-     class           (geometryLightconeClass ), pointer                   :: geometryLightcone_  => null()
-     class           (cosmologyFunctionsClass), pointer                   :: cosmologyFunctions_ => null()
-     double precision                                                     :: ageMinimum                   , ageMaximum        , &
-          &                                                                  metallicityMaximum           , metallicityMinimum, &
-          &                                                                  massScaleAbsolute
-     integer         (c_size_t               )                            :: countAges                    , countMetallicities
-     integer                                                              :: timesCrossingID              , countRetain       , &
-          &                                                                  createdInID
-     integer         (kind_int8              )                            :: uniqueIDPrevious
-     double precision                                                     :: timePrevious
-     double precision                         , allocatable, dimension(:) :: metallicityTable
+     class           (geometryLightconeClass       ), pointer                   :: geometryLightcone_        => null()
+     class           (cosmologyFunctionsClass      ), pointer                   :: cosmologyFunctions_       => null()
+     class           (stellarPopulationSpectraClass), pointer                   :: stellarPopulationSpectra_ => null()
+     logical                                                                    :: trackAlphaToIron
+     double precision                                                           :: ageMinimum                         , ageMaximum        , &
+          &                                                                        metallicityMaximum                 , metallicityMinimum, &
+          &                                                                        massScaleAbsolute
+     integer         (c_size_t                     )                            :: countAges                          , countMetallicities
+     integer                                                                    :: timesCrossingID                    , countRetain       , &
+          &                                                                        createdInID
+     integer         (kind_int8                    )                            :: uniqueIDPrevious
+     double precision                                                           :: timePrevious
+     double precision                               , allocatable, dimension(:) :: metallicityTable
    contains
+     !![
+     <methods docformat="rst">
+       <method description="Return the number of columns in the history of each lightcone crossing." method="countColumns" />
+     </methods>
+     !!]
      final     ::                          fixedAgesDestructor
      procedure :: create                => fixedAgesCreate
      procedure :: update                => fixedAgesUpdate
@@ -67,6 +79,9 @@
      procedure :: metallicityBoundaries => fixedAgesMetallicityBoundaries
      procedure :: ageDistribution       => fixedAgesAgeDistribution
      procedure :: descriptor            => fixedAgesDescriptor
+     procedure :: massesAlphaToIron     => fixedAgesMassesAlphaToIron
+     procedure :: tracksAlphaToIron     => fixedAgesTracksAlphaToIron
+     procedure :: countColumns          => fixedAgesCountColumns
   end type starFormationHistoryFixedAges
 
   interface starFormationHistoryFixedAges
@@ -92,10 +107,12 @@ contains
     type            (inputParameters              ), intent(inout), target      :: parameters
     class           (geometryLightconeClass       )               , pointer     :: geometryLightcone_
     class           (cosmologyFunctionsClass      )               , pointer     :: cosmologyFunctions_
+    class           (stellarPopulationSpectraClass)               , pointer     :: stellarPopulationSpectra_
     double precision                               , dimension(:) , allocatable :: metallicityBoundaries
-    double precision                                                            :: metallicityMinimum   , metallicityMaximum, &
-         &                                                                         ageMinimum           , massScaleAbsolute
-    integer         (c_size_t)                                                  :: countMetallicities   , countAges
+    logical                                                                     :: trackAlphaToIron
+    double precision                                                            :: metallicityMinimum       , metallicityMaximum, &
+         &                                                                         ageMinimum               , massScaleAbsolute
+    integer         (c_size_t)                                                  :: countMetallicities       , countAges
 
     !![
     <objectBuilder class="geometryLightcone"  name="geometryLightcone_"  source="parameters"/>
@@ -124,7 +141,25 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>trackAlphaToIron</name>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, track the mass-weighted mean :math:`[\alpha/\mathrm{Fe}]` of the fuel from which stars formed in each bin of the
+      star formation history. Tracking does not change the steps taken by the ODE solver, and so does not change the evolution of
+      any other property. It is not compatible with ``[enforceNonNegativity]=true`` in
+      :galacticus-class:`mergerTreeNodeEvolverStandard`: the sums of mass times :math:`[\alpha/\mathrm{Fe}]` are stored in the star
+      formation history, all of which is then treated as non-negative, so negative sums would be clamped to zero.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     !!]
+    nullify(stellarPopulationSpectra_)
+    if (trackAlphaToIron) then
+       !![
+       <objectBuilder class="stellarPopulationSpectra" name="stellarPopulationSpectra_" source="parameters"/>
+       !!]
+    end if
     if (parameters%isPresent('metallicityBoundaries')) then
        countMetallicities=parameters%count('metallicityBoundaries')
        allocate(metallicityBoundaries(countMetallicities+1))
@@ -172,21 +207,28 @@ contains
     !![
     <conditionalCall>
      <call>self=starFormationHistoryFixedAges(cosmologyFunctions_,geometryLightcone_,ageMinimum,countAges,massScaleAbsolute{conditions})</call>
-     <argument name="metallicityBoundaries" value="metallicityBoundaries" condition="     parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="countMetallicities"    value="countMetallicities"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="metallicityMinimum"    value="metallicityMinimum"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="metallicityMaximum"    value="metallicityMaximum"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="metallicityBoundaries"     value="metallicityBoundaries"     condition="     parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="countMetallicities"        value="countMetallicities"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="metallicityMinimum"        value="metallicityMinimum"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="metallicityMaximum"        value="metallicityMaximum"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="stellarPopulationSpectra_" value="stellarPopulationSpectra_" condition="trackAlphaToIron"                                  />
     </conditionalCall>
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyFunctions_"/>
     <objectDestructor name="geometryLightcone_" />
     !!]
+    if (associated(stellarPopulationSpectra_)) then
+       !![
+       <objectDestructor name="stellarPopulationSpectra_"/>
+       !!]
+    end if
     return
   end function fixedAgesConstructorParameters
 
-  recursive function fixedAgesConstructorInternal(cosmologyFunctions_,geometryLightcone_,ageMinimum,countAges,massScaleAbsolute,metallicityBoundaries,countMetallicities,metallicityMinimum,metallicityMaximum) result(self)
+  recursive function fixedAgesConstructorInternal(cosmologyFunctions_,geometryLightcone_,ageMinimum,countAges,massScaleAbsolute,metallicityBoundaries,countMetallicities,metallicityMinimum,metallicityMaximum,stellarPopulationSpectra_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`starFormationHistoryFixedAges` star formation history class.
+    Internal constructor for the :galacticus-class:`starFormationHistoryFixedAges` star formation history class. If
+    ``stellarPopulationSpectra_`` is given, :math:`[\alpha/\mathrm{Fe}]` is tracked, as found by that object.
     !!}
     use :: Error                     , only : Error_Report
     use :: Display                   , only : displayGreen         , displayReset
@@ -197,17 +239,20 @@ contains
     implicit none
     type            (starFormationHistoryFixedAges)                                        :: self
     double precision                               , intent(in   ), dimension(:), optional :: metallicityBoundaries
-    double precision                               , intent(in   )              , optional :: metallicityMinimum   , metallicityMaximum
-    double precision                               , intent(in   )                         :: ageMinimum           , massScaleAbsolute
+    double precision                               , intent(in   )              , optional :: metallicityMinimum       , metallicityMaximum
+    double precision                               , intent(in   )                         :: ageMinimum               , massScaleAbsolute
     integer         (c_size_t                     ), intent(in   )                         :: countAges
     integer         (c_size_t                     ), intent(in   )              , optional :: countMetallicities
     class           (cosmologyFunctionsClass      ), intent(in   ), target                 :: cosmologyFunctions_
     class           (geometryLightconeClass       ), intent(in   ), target                 :: geometryLightcone_
+    class           (stellarPopulationSpectraClass), intent(in   ), target      , optional :: stellarPopulationSpectra_
     type            (varying_string               )                                        :: message
     
     !![
-    <constructorAssign variables="ageMinimum, countAges, metallicityMinimum, metallicityMaximum, countMetallicities, massScaleAbsolute, *cosmologyFunctions_, *geometryLightcone_"/>
+    <constructorAssign variables="ageMinimum, countAges, metallicityMinimum, metallicityMaximum, countMetallicities, massScaleAbsolute, *cosmologyFunctions_, *geometryLightcone_, *stellarPopulationSpectra_"/>
     !!]
+
+    self%trackAlphaToIron=present(stellarPopulationSpectra_)
 
     ! Validate the lightcone geometry. This class tabulates star formation histories on a grid of ages measured back from each
     ! lightcone crossing of the node, so it can not be used without a lightcone.
@@ -277,8 +322,9 @@ contains
     type(starFormationHistoryFixedAges), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%geometryLightcone_" />
-    <objectDestructor name="self%cosmologyFunctions_"/>
+    <objectDestructor name="self%geometryLightcone_"       />
+    <objectDestructor name="self%cosmologyFunctions_"      />
+    <objectDestructor name="self%stellarPopulationSpectra_"/>
     !!]
     return
   end subroutine fixedAgesDestructor
@@ -389,7 +435,7 @@ contains
     call basic%longIntegerRank0MetaPropertySet(self%createdInID,node%index())
     if (allocated(timesNodeCrossing)) then
        call basic               %floatRank1MetaPropertySet(self%timesCrossingID,timesNodeCrossing)
-       call historyStarFormation%create                   (size(timesNodeCrossing)*int(self%countMetallicities+1),int(self%countAges+1))
+       call historyStarFormation%create                   (size(timesNodeCrossing)*int(self%countColumns()),int(self%countAges+1))
        ! Here we set the times relative to t=0. This ensures that times are increasing which is expected by history objects.
        historyStarFormation%time(1:self%countAges  )=-Make_Range(self%ageMaximum,self%ageMinimum,int(self%countAges),rangeTypeLogarithmic)
        historyStarFormation%time(  self%countAges+1)=+0.0d0       
@@ -422,14 +468,15 @@ contains
     double precision                               , allocatable  , dimension(:) :: timesCrossing       , times
     integer         (c_size_t                     )                              :: iHistory            , iMetallicity, &
          &                                                                          countHistories      , i
-    double precision                                                             :: fuelMetallicity     , time
+    double precision                                                             :: fuelMetallicity     , time        , &
+         &                                                                          alphaToIron
 
     ! Check if history exists.
     if (historyStarFormation%exists()) then
        basic => node %basic()
        time  =  basic%time ()
        ! Iterate over all star formation histories being computed.
-       countHistories=size(historyStarFormation%data,dim=2)/int(self%countMetallicities+1)
+       countHistories=size(historyStarFormation%data,dim=2)/self%countColumns()
        timesCrossing =basic%floatRank1MetaPropertyGet(self%timesCrossingID)
        if (countHistories /= size(timesCrossing)) then
           block
@@ -442,6 +489,11 @@ contains
        end if
        if (countHistories > 0) then
           allocate(times(self%countAges+1))
+          if (self%trackAlphaToIron) then
+             alphaToIron=self%stellarPopulationSpectra_%alphaToIron(abundancesFuel)
+          else
+             alphaToIron=0.0d0
+          end if
           do i=1,countHistories
              ! Find the times corresponding to this star formation history. Note that the times stored in the history object are
              ! relative to t=0, so we increment them by the actual crossing time.
@@ -464,7 +516,11 @@ contains
                 end if
              end if
              ! Accumulate to the appropriate time.
-             historyStarFormation%data(iHistory,(i-1)*(self%countMetallicities+1)+iMetallicity)=rateStarFormation
+             historyStarFormation%data(iHistory,(i-1)*self%countColumns()+iMetallicity)=rateStarFormation
+             ! Accumulate the rate times [α/Fe] to the corresponding column of the second set.
+             if (self%trackAlphaToIron)                                                                                                     &
+                  & historyStarFormation%data(iHistory,(i-1)*self%countColumns()+self%countMetallicities+1+iMetallicity)=+rateStarFormation &
+                  &                                                                                                      *alphaToIron
           end do
        end if
     end if
@@ -507,10 +563,10 @@ contains
     if (historyStarFormation%exists()) then
        if (self%countRetain > 0) then
           ! Retain the required number of histories, discarding the rest,
-          call newHistory%create(self%countRetain*int(self%countMetallicities+1),int(self%countAges+1))
+          call newHistory%create(self%countRetain*int(self%countColumns()),int(self%countAges+1))
           newHistory%rangeType=historyStarFormation%rangeType
           newHistory%time     =historyStarFormation%time
-          newHistory%data     =historyStarFormation%data(:,size(historyStarFormation%data,dim=2)-self%countRetain*int(self%countMetallicities+1)+1:size(historyStarFormation%data,dim=2))      
+          newHistory%data     =historyStarFormation%data(:,size(historyStarFormation%data,dim=2)-self%countRetain*self%countColumns()+1:size(historyStarFormation%data,dim=2))
           call historyStarFormation%destroy()
           historyStarFormation=newHistory
           call newHistory          %destroy()
@@ -618,13 +674,14 @@ contains
     use :: Galacticus_Nodes, only : nodeComponentBasic
     implicit none
     class           (starFormationHistoryFixedAges), intent(inout)               :: self
-    double precision                               , intent(in   )               :: massStellar         , massGas
+    double precision                               , intent(in   )               :: massStellar                  , massGas
     type            (abundances                   ), intent(in   )               :: abundancesStellar
     type            (history                      ), intent(inout)               :: historyStarFormation
     type            (treeNode                     ), intent(inout)               :: node
     class           (nodeComponentBasic           ), pointer                     :: basic
-    double precision                               , allocatable  , dimension(:) :: timeSteps           , timesCrossing
-    integer         (c_size_t                     )                              :: i                   , j
+    double precision                               , allocatable  , dimension(:) :: timeSteps                    , timesCrossing
+    integer         (c_size_t                     )                              :: i                            , j
+    double precision                               , parameter                   :: scaleAlphaToIronFactor=1.0d10
     !$GLC attributes unused :: abundancesStellar
 
     ! Call the recursive copy if needed.
@@ -634,14 +691,25 @@ contains
     timesCrossing =  basic%floatRank1MetaPropertyGet(self%timesCrossingID)
     ! Compute suitable scales for all star formation history bins.
     call historyStarFormation%timeSteps(timeSteps)
+    ! The first bin spans all times up to the earliest time of the grid (which is relative to the crossing time). The "time step"
+    ! for this bin is therefore just that earliest time, which is negative. As that bin covers only times before the Big Bang it
+    ! always holds zero mass, but we use the magnitude of its time step so that its scale is positive.
+    timeSteps(1)=abs(timeSteps(1))
     if (size(timesCrossing) > 0) then
        do i=1,size(timesCrossing)
-          do j=1,self%countMetallicities+1
+          do j=1,self%countColumns()
              ! The scale is set to a representative stellar mass scale multiplied by the fraction of the total history time in
              ! each time bin.
-             historyStarFormation%data(:,(i-1)*(self%countMetallicities+1)+j)=+max(massStellar+massGas,self%massScaleAbsolute) &
-                  &                                                           *timeSteps                                       &
-                  &                                                           /timesCrossing(i)
+             historyStarFormation%data(:,(i-1)*self%countColumns()+j)=+max(massStellar+massGas,self%massScaleAbsolute) &
+                  &                                                   *timeSteps                                       &
+                  &                                                   /timesCrossing(i)
+             ! The sums of mass times [α/Fe], if tracked, are given scales larger by a factor so large that they never limit
+             ! the size of ODE steps. Tracking [α/Fe] therefore does not change the steps taken, and so does not change the
+             ! evolution of any other property. The sums are integrated over the same steps as the masses, which they closely
+             ! follow (as [α/Fe] changes only slowly).
+             if (j > self%countMetallicities+1)                                                                                        &
+                  & historyStarFormation%data(:,(i-1)*self%countColumns()+j)=+scaleAlphaToIronFactor                                   &
+                  &                                                          *historyStarFormation%data(:,(i-1)*self%countColumns()+j)
           end do
        end do
     end if
@@ -820,31 +888,33 @@ contains
        masses=reshape(pack(starFormationHistory%data(:,1:self%countMetallicities+1),spread(times_ > 0.0d0,dim=2,nCopies=self%countMetallicities+1)),[count(times_ > 0.0d0,kind=c_size_t),self%countMetallicities+1_c_size_t])
     else
        ! Truncation is not allowed - return all masses.
-       allocate(masses(self%countMetallicities+1,self%countAges+1))
+       allocate(masses(self%countAges+1,self%countMetallicities+1))
        masses=starFormationHistory%data(:,1:self%countMetallicities+1)
     end if
     return
   end function fixedAgesMasses
 
-  subroutine fixedAgesReconstruct(self,node,historyStarFormation,times,masses)
+  subroutine fixedAgesReconstruct(self,node,historyStarFormation,times,masses,massesAlphaToIron)
     !!{RST
     Reconstruct the star formation history of a component of ``node`` from the ``times`` and ``masses`` previously output for
     it. The node is taken to be at the lightcone crossing for which those were output, so the (single) crossing time is the time
-    of the node, and the times stored in the history are the output times relative to it.
+    of the node, and the times stored in the history are the output times relative to it. If :math:`[\alpha/\mathrm{Fe}]` is
+    tracked, ``massesAlphaToIron`` must be given.
     !!}
     use :: Error               , only : Error_Report
     use :: Galacticus_Nodes    , only : nodeComponentBasic
     use :: Numerical_Comparison, only : Values_Agree
     use :: Numerical_Ranges    , only : Make_Range        , rangeTypeLogarithmic
     implicit none
-    class           (starFormationHistoryFixedAges), intent(inout)                 :: self
-    type            (treeNode                     ), intent(inout), target         :: node
-    type            (history                      ), intent(inout)                 :: historyStarFormation
-    double precision                               , intent(in   ), dimension(:  ) :: times
-    double precision                               , intent(in   ), dimension(:,:) :: masses
-    class           (nodeComponentBasic           ), pointer                       :: basic
-    integer         (c_size_t                     )                                :: countTimes          , indexOffset
-    character       (len=*                        ), parameter                     :: messageMismatch     ='the star formation history which was output does not match the ages and metallicities of this class---the same `starFormationHistory` parameters and cosmology as were used to generate the output must be used'
+    class           (starFormationHistoryFixedAges), intent(inout)                           :: self
+    type            (treeNode                     ), intent(inout), target                   :: node
+    type            (history                      ), intent(inout)                           :: historyStarFormation
+    double precision                               , intent(in   ), dimension(:  )           :: times
+    double precision                               , intent(in   ), dimension(:,:)           :: masses
+    double precision                               , intent(in   ), dimension(:,:), optional :: massesAlphaToIron
+    class           (nodeComponentBasic           ), pointer                                 :: basic
+    integer         (c_size_t                     )                                          :: countTimes          , indexOffset
+    character       (len=*                        ), parameter                               :: messageMismatch='the star formation history which was output does not match the ages and metallicities of this class — the same `starFormationHistory` parameters and cosmology as were used to generate the output must be used'
 
     basic => node%basic()
     ! The node is at its (sole) lightcone crossing.
@@ -860,7 +930,12 @@ contains
          &  .or.                                             &
          &   size(masses,dim=2) /= self%countMetallicities+1 &
          & ) call Error_Report(messageMismatch//{introspection:location})
-    call historyStarFormation%create(int(self%countMetallicities+1),int(self%countAges+1))
+    if (self%trackAlphaToIron) then
+       if (.not.present(massesAlphaToIron)) &
+            & call Error_Report('[α/Fe] is tracked, but no sums of mass times [α/Fe] were output with the star formation history — the output must be made with the same `starFormationHistory` parameters'//{introspection:location})
+       if (any(shape(massesAlphaToIron) /= shape(masses))) call Error_Report(messageMismatch//{introspection:location})
+    end if
+    call historyStarFormation%create(int(self%countColumns()),int(self%countAges+1))
     ! Times in the history are stored relative to the crossing time, on the fixed grid of ages of this class.
     historyStarFormation%time(1:self%countAges  )=-Make_Range(self%ageMaximum,self%ageMinimum,int(self%countAges),rangeTypeLogarithmic)
     historyStarFormation%time(  self%countAges+1)=+0.0d0
@@ -869,8 +944,10 @@ contains
     indexOffset=self%countAges+1-countTimes
     if (.not.all(Values_Agree(times,basic%time()+historyStarFormation%time(indexOffset+1:self%countAges+1),absTol=1.0d-6*basic%time()))) &
          & call Error_Report(messageMismatch//{introspection:location})
-    historyStarFormation%data                                  =0.0d0
-    historyStarFormation%data(indexOffset+1:self%countAges+1,:)=masses
+    historyStarFormation       %data                                                                                        =0.0d0
+    historyStarFormation       %data(indexOffset+1:self%countAges+1,                        1:   self%countMetallicities+1 )=masses
+    if (self%trackAlphaToIron)                                                                                                                 &
+         & historyStarFormation%data(indexOffset+1:self%countAges+1,self%countMetallicities+2:2*(self%countMetallicities+1))=massesAlphaToIron
     return
   end subroutine fixedAgesReconstruct
 
@@ -906,16 +983,76 @@ contains
     parameters=descriptor%subparameters(descriptorParameterName('starFormationHistory',parameterName))
     write (parameterLabel,'(e17.10)') self%ageMinimum
     call parameters%addParameter('ageMinimum'       ,trim(adjustl(parameterLabel)))
-    write (parameterLabel,'(e17.10)') self%ageMaximum
-    call parameters%addParameter('ageMaximum'       ,trim(adjustl(parameterLabel)))
     write (parameterLabel,'(i17)   ') self%countAges
     call parameters%addParameter('countAges'        ,trim(adjustl(parameterLabel)))
-    metallicityBoundariesLabel=""
-    do i=1,size(self%metallicityTable)
-       write (parameterLabel,'(e17.10)') self%metallicityTable(i)
-       metallicityBoundariesLabel=metallicityBoundariesLabel//trim(adjustl(parameterLabel))//" "
-    end do
-    call parameters%addParameter('metallicityBoundaries',char(metallicityBoundariesLabel))
-    call self%geometryLightcone_%descriptor(parameters,includeClass,includeFileModificationTimes)
+    write (parameterLabel,'(e17.10)') self%massScaleAbsolute
+    call parameters%addParameter('massScaleAbsolute',trim(adjustl(parameterLabel)))
+    ! The final (infinite) metallicity boundary is omitted, as the constructor appends it. With no other boundaries there is no
+    ! metallicity resolution, which is specified by zero metallicity bins.
+    if (size(self%metallicityTable) == 1) then
+       call parameters%addParameter('countMetallicities','0')
+    else
+       metallicityBoundariesLabel=""
+       do i=1,size(self%metallicityTable)-1
+          write (parameterLabel,'(e17.10)') self%metallicityTable(i)
+          metallicityBoundariesLabel=metallicityBoundariesLabel//trim(adjustl(parameterLabel))//" "
+       end do
+       call parameters%addParameter('metallicityBoundaries',char(metallicityBoundariesLabel))
+    end if
+    ! [α/Fe] tracking is added only if active, so that the descriptor is unchanged otherwise.
+    if (self%trackAlphaToIron) then
+       call parameters%addParameter('trackAlphaToIron','true')
+       call self%stellarPopulationSpectra_%descriptor(parameters,includeClass,includeFileModificationTimes)
+    end if
+    call self%geometryLightcone_ %descriptor(parameters,includeClass,includeFileModificationTimes)
+    call self%cosmologyFunctions_%descriptor(parameters,includeClass,includeFileModificationTimes)
     return
   end subroutine fixedAgesDescriptor
+
+  integer(c_size_t) function fixedAgesCountColumns(self) result(countColumns)
+    !!{RST
+    Return the number of columns in the history of each lightcone crossing: one per metallicity bin, and, if
+    :math:`[\alpha/\mathrm{Fe}]` is tracked, a second set of the same number.
+    !!}
+    implicit none
+    class(starFormationHistoryFixedAges), intent(inout) :: self
+
+    countColumns=self%countMetallicities+1_c_size_t
+    if (self%trackAlphaToIron) countColumns=2_c_size_t*countColumns
+    return
+  end function fixedAgesCountColumns
+
+  function fixedAgesMassesAlphaToIron(self,node,starFormationHistory,allowTruncation) result(massesAlphaToIron)
+    !!{RST
+    Return the sums of mass times :math:`[\alpha/\mathrm{Fe}]` of stars formed in each bin of the history of the current
+    lightcone crossing, with the same (optional) truncation as ``masses``.
+    !!}
+    use :: Error, only : Error_Report
+    implicit none
+    double precision                               , allocatable  , dimension(:,:) :: massesAlphaToIron
+    class           (starFormationHistoryFixedAges), intent(inout)                 :: self
+    type            (treeNode                     ), intent(inout)                 :: node
+    type            (history                      ), intent(in   )                 :: starFormationHistory
+    logical                                        , intent(in   ), optional       :: allowTruncation
+    type            (history                      )                                :: historyAlphaToIron
+
+    if (.not.self%trackAlphaToIron) call Error_Report('[α/Fe] is not tracked - set [trackAlphaToIron]=true'//{introspection:location})
+    ! Build a history whose mass columns are the sums of mass times [α/Fe], and apply the `masses` method to it, so that the
+    ! same validation and truncation are applied.
+    historyAlphaToIron     =starFormationHistory
+    historyAlphaToIron%data=starFormationHistory%data(:,self%countMetallicities+2:2*(self%countMetallicities+1))
+    massesAlphaToIron      =self%masses(node,historyAlphaToIron,allowTruncation)
+    call historyAlphaToIron%destroy()
+    return
+  end function fixedAgesMassesAlphaToIron
+
+  logical function fixedAgesTracksAlphaToIron(self) result(tracksAlphaToIron)
+    !!{RST
+    Return true if :math:`[\alpha/\mathrm{Fe}]` is tracked.
+    !!}
+    implicit none
+    class(starFormationHistoryFixedAges), intent(inout) :: self
+
+    tracksAlphaToIron=self%trackAlphaToIron
+    return
+  end function fixedAgesTracksAlphaToIron

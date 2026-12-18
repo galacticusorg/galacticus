@@ -566,10 +566,71 @@
     <translation function="baugh2005_major_merger_ratio_default"/>
   </migration>
 
+  <migration commit="3c101fd6c13849dcbf11b1e11391022c1d99ad33">
+    <!-- The hot halo component, functionClasses, and labels were renamed to circumgalactic medium (issue #52).                -->
+    <translation function="hot_halo_to_circumgalactic_medium"/>
+  </migration>
+
+  <migration commit="59e3318e43291cfa958ad594e474510fd5d57753">
+    <!-- The CAMB and AxionCAMB wavenumber sampling parameters are passed to CAMB as `transfer_k_per_logint`, a number of     -->
+    <!-- points per unit interval of ln(k), but were named (and documented) as a number per decade. Rename them; the value is -->
+    <!-- unchanged. Each rename is scoped to the implementation which reads it, so that the CLASS-based `countPerDecade`      -->
+    <!-- parameters (which really are per decade) are left alone.                                                             -->
+    <translation xpath="//transferFunction[@value='CAMB']/cambCountPerDecade[@value]">
+      <name new="cambCountPerLogInterval"/>
+    </translation>
+    <translation xpath="//linearGrowth[@value='baryonsDarkMatter']/cambCountPerDecade[@value]">
+      <name new="cambCountPerLogInterval"/>
+    </translation>
+    <translation xpath="//transferFunction[@value='axionCAMB']/countPerDecade[@value]">
+      <name new="countPerLogInterval"/>
+    </translation>
+  </migration>
+
+  <migration commit="f1aaa01bd1d2c1707257053d233ea8823818bf2f">
+    <!-- The `bondiHoyleAccretionEnhancementHotHalo` parameter of the `standard` black hole accretion rate class was renamed  -->
+    <!-- to `bondiHoyleAccretionEnhancementCGM` (issue #52).                                                                  -->
+    <translation xpath="//blackHoleAccretionRate[@value='standard']/bondiHoyleAccretionEnhancementHotHalo[@value]">
+      <name new="bondiHoyleAccretionEnhancementCGM"/>
+    </translation>
+  </migration>
+
+  <migration commit="dc75471e6fa7874681a3dcd8ff2d0483b42a408e">
+    <!-- The `CGM` component type label, which selects only the hot phase of the circumgalactic medium, was renamed `CGMHot`  -->
+    <!-- (issue #52).                                                                                                         -->
+    <translation function="circumgalactic_medium_hot_component_type"/>
+  </migration>
+
+  <migration commit="f02b87d21aa5e53a49b0b8febe44bfcf284c9059">
+    <!-- The unused `toleranceAbsoluteMass` parameter of the `standard` spheroid and nuclear star cluster components was       -->
+    <!-- removed.                                                                                                              -->
+    <translation xpath="//componentSpheroid[@value='standard']/toleranceAbsoluteMass[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//componentNSC[@value='standard']/toleranceAbsoluteMass[@value]">
+      <remove/>
+    </translation>
+  </migration>
+
+  <migration commit="bedd397f045b39e45f7b4ed52f5fae8babdfaa0d">
+    <!-- The `radiusHalfLightRatio` parameter was removed: the Local Group detection weight operator now uses the projected,       -->
+    <!-- azimuthally averaged effective radius of the stellar distribution in place of a fixed ratio applied to the 3D half-mass   -->
+    <!-- radius, and the Local Group luminosity function and stellar mass function analyses no longer take the parameter.          -->
+    <translation xpath="//outputAnalysis[@value='localGroupLuminosityFunction']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//outputAnalysis[@value='localGroupStellarMassFunction']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+    <translation xpath="//outputAnalysisWeightOperator[@value='localGroupDetection']/radiusHalfLightRatio[@value]">
+      <remove/>
+    </translation>
+  </migration>
+
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
   <default parameter="componentDisk"                  value="standard"        />
-  <default parameter="componentHotHalo"               value="standard"        />
+  <default parameter="componentCGM"                   value="standard"        />
   <default parameter="componentSpheroid"              value="standard"        />
   <default parameter="cosmologyParameters"            value="simple"          />
   <default parameter="mergerTreeBuilder"              value="cole2000"        />

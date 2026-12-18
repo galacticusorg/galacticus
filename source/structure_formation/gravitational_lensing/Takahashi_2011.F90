@@ -569,7 +569,9 @@ contains
       distanceComovingLens=self%cosmologyFunctions_%distanceComoving           (              &
            &                                                                     timeLens     &
            &                                                                   )
-      ! Evaluate the integrand.
+      ! Evaluate the integrand. This lensing kernel, written in (line-of-sight) comoving distances, is correct only for a flat
+      ! universe: for Ωₖ≠0 each distance in it should be replaced by the transverse comoving distance to (or, for the lens-source
+      ! distance, between) the corresponding points.
       emptyBeamConvergenceIntegrand=                                                               &
            &                        -1.5d0                                                         &
            &                        /speedLight                                                    &
@@ -619,7 +621,9 @@ contains
       logWavenumberMinimum   =logWavenumberMaximum+log(wavenumberDynamicRange)
       integratorPowerSpectrum=integrator                       (convergenceVariancePowerSpectrumIntegrand,toleranceRelative   =1.0d-3)
       lensingPower           =integratorPowerSpectrum%integrate(logWavenumberMinimum                     ,logWavenumberMaximum       )
-      ! Evaluate the integrand.
+      ! Evaluate the integrand. This lensing kernel, written in (line-of-sight) comoving distances, is correct only for a flat
+      ! universe: for Ωₖ≠0 each distance in it should be replaced by the transverse comoving distance to (or, for the lens-source
+      ! distance, between) the corresponding points.
       convergenceVarianceIntegrand =                                                               &
            &                        +9.0d0                                                         &
            &                        /8.0d0                                                         &

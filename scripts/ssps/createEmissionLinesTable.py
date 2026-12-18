@@ -7,9 +7,11 @@ import os
 import shutil
 import re
 import copy
+import itertools
 import lxml.etree as ET
 import queueManager
 import cloudy
+from Galacticus.HIIRegions import abundances as hiiAbundances
 import subprocess
 import time
 import datetime
@@ -23,7 +25,7 @@ from termcolor import colored
 from git import Repo
 
 # Generate tables of Cloudy models for use in emission line calculations.
-# Andrew Benson (21-April-2025)
+# Andrew Benson (21-April-2025); [α/Fe] axis added by Andrew Benson and Claude (17-December-2026).
 
 # Replace digits with characters.
 def replaceDigits(x):
@@ -38,6 +40,14 @@ def restricted_float(x):
         x = float(x)
     except ValueError:
         raise argparse.ArgumentTypeError("%r not a floating-point literal" % (x,))
+    return x
+
+# Convert command line arguments to lists of floats.
+def restricted_float_list(x):
+    try:
+        x = [float(value) for value in x.split(",")]
+    except ValueError:
+        raise argparse.ArgumentTypeError("%r not a comma-separated list of floating-point literals" % (x,))
     return x
 
 # Convert command line arguments to ints.
@@ -70,7 +80,35 @@ def establishGridSSP(grid,args):
     ages                        = stellarPopulations['ages'         ][:]
     logMetallicities            = stellarPopulations['metallicities'][:]
     wavelength                  = stellarPopulations['wavelengths'  ][:]
-    spectra                     = stellarPopulations['spectra'      ][:]
+    ## Read the [α/Fe] axis if present (in files of format 2, as made by `scripts/ssps/mergeAlphaToIronSSPs.py`), in which case
+    ## the spectra are ordered as (α/Fe, metallicity, age, wavelength). Spectra are always stored here with a leading [α/Fe] axis,
+    ## of size one if the file has none.
+    if 'alphaToIron' in stellarPopulations:
+        alphaToIron          = stellarPopulations['alphaToIron'][:]
+        selectAlphaToIron    = np.arange(alphaToIron.size)
+        if args.alphaToIron is not None:
+            # Select the requested subset of [α/Fe] values.
+            selectAlphaToIron = []
+            for value in args.alphaToIron:
+                match = np.nonzero(np.abs(alphaToIron-value) < 1.0e-6)[0]
+                if match.size != 1:
+                    sys.exit(f"[α/Fe] = {value:+.3f} is not tabulated in the stellar populations file (which has {', '.join(f'{x:+.3f}' for x in alphaToIron)})")
+                selectAlphaToIron.append(match[0])
+            selectAlphaToIron = np.array(sorted(set(selectAlphaToIron)))
+        grid['alphaToIron'           ] = alphaToIron[selectAlphaToIron]
+        grid['hasAlphaToIronAxis'    ] = True
+        grid['sspAlphaToIronMetadata'] = dict(stellarPopulations['alphaToIron'].attrs)
+        spectra                        = stellarPopulations['spectra'][selectAlphaToIron,:,:,:]
+        if args.abundanceAdjustAlpha != 0.0:
+            sys.exit("`--abundanceAdjustAlpha` can not be used with stellar populations tabulated in [α/Fe]")
+        print("Tabulating [α/Fe] = "+", ".join(f"{x:+.3f}" for x in grid['alphaToIron']))
+    else:
+        if args.alphaToIron is not None:
+            sys.exit("`--alphaToIron` requires a stellar populations file tabulated in [α/Fe]")
+        grid['alphaToIron'           ] = np.array([0.0])
+        grid['hasAlphaToIronAxis'    ] = False
+        spectra                        = stellarPopulations['spectra'][:][np.newaxis,:,:,:]
+    stellarPopulations.close()
     ## Determine energies in Rydbergs.
     energy                      = plancksConstant*speedOfLight/wavelength/angstroms/electronVolt/rydbergEnergy
     ## Construct wavelength intervals.
@@ -81,25 +119,25 @@ def establishGridSSP(grid,args):
     agesRefined               = ages[::args.ageSubsample]
     countRefinedAges          =                              len(agesRefined     )
     countRefinedMetallicities = args.metallicitySupersample*(len(logMetallicities)-1)+1
-    logMetallicitiesRefined   = np.zeros([countRefinedMetallicities                                  ])
-    spectraRefined            = np.zeros([countRefinedMetallicities,countRefinedAges,spectra.shape[2]])
+    logMetallicitiesRefined   = np.zeros([                 countRefinedMetallicities                                  ])
+    spectraRefined            = np.zeros([spectra.shape[0],countRefinedMetallicities,countRefinedAges,spectra.shape[3]])
     for i in range(len(logMetallicities)-1):
         deltaLogMetallicity = logMetallicities[i+1]-logMetallicities[i]
         for j in range(args.metallicitySupersample):
-            zero    = (spectra[i,::args.ageSubsample,:] <= 0.0) | (spectra[i+1,::args.ageSubsample,:] <= 0.0)
-            nonZero = (spectra[i,::args.ageSubsample,:] >  0.0) & (spectra[i+1,::args.ageSubsample,:] >  0.0)
+            zero    = (spectra[:,i,::args.ageSubsample,:] <= 0.0) | (spectra[:,i+1,::args.ageSubsample,:] <= 0.0)
+            nonZero = (spectra[:,i,::args.ageSubsample,:] >  0.0) & (spectra[:,i+1,::args.ageSubsample,:] >  0.0)
             # Spectra are interpolated in log-log space where possible (i.e. where the spectrum is non-zero at both endpoints of the
             # interpolation), and in lin-log space otherwise. Metallicities are always interpolated in log space.
-            spectraRefined         [(i*args.metallicitySupersample+j),:,:][   zero] =        +       spectra     [(i  ),::args.ageSubsample,:][   zero] *(1.0-(j/args.metallicitySupersample)) \
-                                                                                             +       spectra     [(i+1),::args.ageSubsample,:][   zero] *(0.0+(j/args.metallicitySupersample))
-            spectraRefined         [(i*args.metallicitySupersample+j),:,:][nonZero] = np.exp(
-                                                                                             +np.log(spectra     [(i  ),::args.ageSubsample,:][nonZero])*(1.0-(j/args.metallicitySupersample))
-                                                                                             +np.log(spectra     [(i+1),::args.ageSubsample,:][nonZero])*(0.0+(j/args.metallicitySupersample))
+            spectraRefined         [:,(i*args.metallicitySupersample+j),:,:][   zero] =        +       spectra     [:,(i  ),::args.ageSubsample,:][   zero] *(1.0-(j/args.metallicitySupersample)) \
+                                                                                               +       spectra     [:,(i+1),::args.ageSubsample,:][   zero] *(0.0+(j/args.metallicitySupersample))
+            spectraRefined         [:,(i*args.metallicitySupersample+j),:,:][nonZero] = np.exp(
+                                                                                               +np.log(spectra     [:,(i  ),::args.ageSubsample,:][nonZero])*(1.0-(j/args.metallicitySupersample))
+                                                                                               +np.log(spectra     [:,(i+1),::args.ageSubsample,:][nonZero])*(0.0+(j/args.metallicitySupersample))
                                                                                	    )
-            logMetallicitiesRefined[(i*args.metallicitySupersample+j)    ]          =        +logMetallicities   [(i  )                      ]                                                 \
-                                                                                             +deltaLogMetallicity                                       *     (j/args.metallicitySupersample)
-    logMetallicitiesRefined[-1    ] = logMetallicities[-1                      ]
-    spectraRefined         [-1,:,:] = spectra         [-1,::args.ageSubsample,:]
+            logMetallicitiesRefined[(i*args.metallicitySupersample+j)      ]          =        +logMetallicities   [(i  )                      ]                                                   \
+                                                                                               +deltaLogMetallicity                                         *     (j/args.metallicitySupersample)
+    logMetallicitiesRefined[  -1    ] = logMetallicities[  -1                      ]
+    spectraRefined         [:,-1,:,:] = spectra         [:,-1,::args.ageSubsample,:]
     grid['ages'            ] = agesRefined
     grid['logMetallicities'] = logMetallicitiesRefined
     grid['spectra'         ] = spectraRefined
@@ -120,13 +158,13 @@ def establishGridSSP(grid,args):
             f"(log₁₀ Z/Z☉ = {grid['logMetallicities'][iMetallicitySpectrum]:+.4f})."
         )
 
-    # Evaluate the number of Lyman continuum photons emitted per second for each population (age,metallicity).
+    # Evaluate the number of Lyman continuum photons emitted per second for each population ([α/Fe],metallicity,age).
     ## Construct the integrand. Spectra are in units of L☉ Hz¯¹. We want to evaluate Qₕ = ∫_Eₕ^∞ dν S_ν/hν = ∫₀^λₕ dλ S_ν / hλ.
     integrand                         = grid['spectra']*deltaWavelength/wavelength*luminositySolar/plancksConstant
     ## Find the range to include in each integral.
     hydrogenContinuum                 = wavelength < wavelengthLymanContinuum
     ## Evaluate the integrals.
-    grid['ionizingLuminosityPerMass'] = np.sum(integrand[:,:,hydrogenContinuum],axis=2)
+    grid['ionizingLuminosityPerMass'] = np.sum(integrand[:,:,:,hydrogenContinuum],axis=3)
 
     # Determine the normalization method to use.
     if args.normalization == "ionizingLuminosity":
@@ -148,6 +186,10 @@ def establishGridSSP(grid,args):
         grid['names'    ] = ( "age" , "metallicity"     , "massStellar"               , "densityHydrogen"      )
     else:
         sys.exit("Expected `normalization` of `ionizingLuminosity` or `massStellar`")
+    # Add any [α/Fe] axis. This is the last axis, so that the indices of all other axes are unchanged.
+    if grid['hasAlphaToIronAxis']:
+        grid['iterables'] += ( "alphaToIron", )
+        grid['names'    ] += ( "alphaToIron", )
 
 def establishGridAGN(grid,args):
     # Establish the grid of models to use for AGN calculations.
@@ -171,6 +213,20 @@ def establishGridAGN(grid,args):
     # Specify the iterables in the grid.
     grid['iterables'] = ( "spectralIndices", "logMetallicities", "logIonizationParameters", "logHydrogenDensities" )
     grid['names'    ] = ( "spectralIndex"  , "metallicity"     , "ionizationParameter"    , "densityHydrogen"      )
+
+    # Add any [α/Fe] axis. This is the last axis, so that the indices of all other axes are unchanged. The AGN spectrum does not
+    # depend on [α/Fe], so only the abundances of the gas vary along this axis.
+    if args.alphaToIron is not None:
+        if args.abundanceAdjustAlpha != 0.0:
+            sys.exit("`--abundanceAdjustAlpha` can not be used with `--alphaToIron`")
+        grid['alphaToIron'       ] = np.array(sorted(set(args.alphaToIron)))
+        grid['hasAlphaToIronAxis'] = True
+        grid['iterables'         ] += ( "alphaToIron", )
+        grid['names'             ] += ( "alphaToIron", )
+        print("Tabulating [α/Fe] = "+", ".join(f"{x:+.3f}" for x in grid['alphaToIron']))
+    else:
+        grid['alphaToIron'       ] = np.array([0.0])
+        grid['hasAlphaToIronAxis'] = False
 
     # Construct spectra, and their bolometric luminosity normalization factors.
     ## Our spectrum is (Feltre, Charlot & Gutkin; 2016; MNRAS; 456; 3354; https://ui.adsabs.harvard.edu/abs/2016MNRAS.456.3354F):
@@ -217,99 +273,13 @@ def establishGridAGN(grid,args):
         grid['spectra'].append(spectrum)
     grid['normalization'] = normalization
 
-def adjustAbundances(abundancesReference,metallicity,dustToMetalsRatio,args):
-    # Copy and modify the provided reference abundances to create abundances suitable for the given metallicity (linear, relative
-    # to Solar), and dust-to-metals ratio.
-    # Make a copy.
-    abundances = copy.deepcopy(abundancesReference)
-    # Determine metallicity and dust-to-metals ratio for reference abundances.
-    elements                 = sorted(abundancesReference,key=lambda x: abundancesReference[x]['atomicNumber'])
-    isMetal                  = list(map(lambda x: abundances[x]['atomicNumber'] >  2,elements))
-    isNotMetal               = list(map(lambda x: abundances[x]['atomicNumber'] <= 2,elements))
-    abundancesByMass         = np.array(list(map(lambda x: abundancesReference[x]['atomicMass']*10.0**abundancesReference[x]['logAbundanceByNumber']                                                   ,elements)))
-    dustByMass               = np.array(list(map(lambda x: abundancesReference[x]['atomicMass']*10.0**abundancesReference[x]['logAbundanceByNumber']*(1.0-abundancesReference[x]['undepletedFraction']),elements)))
-    metallicityReference     = np.sum(abundancesByMass[isMetal])/np.sum(abundancesByMass         )
-    dustMetalsRatioReference = np.sum(dustByMass      [isMetal])/np.sum(abundancesByMass[isMetal])
-    # Adjust abundance of all metals with the overall metallicity.
-    for element in elements:
-        if abundances[element]['atomicNumber'] <= 2:
-            continue
-        abundances[element]['logAbundanceByNumber'] += np.log10(metallicity)
-    # Apply any custom adjustments to individual elements.
-    for element in elements:
-        if 'adjustAbundance' in abundances[element]:
-            abundances[element]['adjustAbundance'](abundances,metallicity*metallicityReference)
-    # Apply any adjustments from the command line.
-    for adjustment in args.abundanceAdjust:
-        match = re.match(r'([A-Za-z]+):([\+\-\.0-9]+)',adjustment)
-        if match:
-            element =       match.group(1)
-            shift   = float(match.group(2))
-            abundances[element]['logAbundanceByNumber'] += shift
-        else:
-            sys.exit(f'can not parse abundance adjustment: {adjustment}')
-    # Apply any shift to the abundances of all α-elements. Like the per-element adjustments above, this is applied prior to the
-    # renormalization that holds the total metallicity fixed, so it shifts the α-elements relative to the other metals (i.e. it
-    # changes the α/Fe-like abundance pattern) at fixed total metallicity.
-    if args.abundanceAdjustAlpha != 0.0:
-        for element in alphaElements:
-            abundances[element]['logAbundanceByNumber'] += args.abundanceAdjustAlpha
-    # Renormalize to keep the total metallicity fixed.
-    abundancesByMassNew   = np.array(list(map(lambda x: abundances[x]['atomicMass']*10.0**abundances[x]['logAbundanceByNumber'],elements)))
-    renormalizationFactor = metallicity*metallicityReference/(1.0-metallicity*metallicityReference)*np.sum(abundancesByMassNew[isNotMetal])/np.sum(abundancesByMassNew[isMetal])
-    for element in elements:
-        # Skip non-metals.
-        if abundances[element]['atomicNumber'] <= 2:
-            continue
-        # Renormalize.
-        abundances[element]['logAbundanceByNumber'] += np.log10(renormalizationFactor)
-    # Adjust depletion factors. Here we linearly interpolate between the reference depletion fractions, f☉, and dust-to-metals
-    # ratio ξ☉, and the limiting cases of (f,ξ)=(0,0) and (f,ξ)=(1,1) as per Gutkin, Charlot & Bruzual (2016;
-    # https://ui.adsabs.harvard.edu/abs/2016MNRAS.462.1757G; §2.3.2).
-    for element in elements:
-        depletionFractionReference = 1.0-abundancesReference[element]['undepletedFraction']
-        if dustToMetalsRatio < dustMetalsRatioReference:
-            depletionFraction = depletionFractionReference*dustToMetalsRatio/dustMetalsRatioReference
-        else:
-            depletionFraction = depletionFractionReference+(dustToMetalsRatio-dustMetalsRatioReference)/(1.0-dustMetalsRatioReference)*(1.0-depletionFractionReference)
-        undepletedFraction = 1.0-depletionFraction
-        abundances[element]['undepletedFraction'] = undepletedFraction
-    # Compute the correction to the grain abundances (relative to Cloudy's default Orion grains) required to get our desired dust-to-metals ratio.
-    dustToGasRatioCloudy         = 5.396e-03; # This is the dust-to-gas ratio for Cloudy's default Orion grains.
-    abundancesByMassFinal        = np.array(list(map(lambda x: abundances[x]['atomicMass']*10.0**abundances[x]['logAbundanceByNumber'],elements)))
-    i                            = -1
-    for element in elements:
-        i = i+1
-        abundances[element]['abundanceByMass'] = abundancesByMassFinal[i]
-    metallicityFinal             = np.sum(abundancesByMassFinal[isMetal])/np.sum(abundancesByMassFinal)
-    dustToMetalsRatioCloudy      = dustToGasRatioCloudy/metallicityFinal
-    dustToMetalsBoostLogarithmic = np.log10(dustToMetalsRatio/dustToMetalsRatioCloudy)
-    # Return the modified set of abundances.
-    return (dustToMetalsBoostLogarithmic,abundances)
-
-def adjustAbundanceNitrogen(abundances,metallicity):
-    # Adjust the abundance of nitrogen following the model of Gutkin, Charlot & Bruzual (2016;
-    # https://ui.adsabs.harvard.edu/abs/2016MNRAS.462.1757G; eqn. 11).
-    logOH                                   = abundances['O']['logAbundanceByNumber']
-    OH                                      = 10.0**logOH
-    NH                                      = 0.41*OH*(10.0**(-1.6)+10.0**(2.33+logOH))
-    logNH                                   = np.log10(NH)
-    abundances['N']['logAbundanceByNumber'] = logNH
-
-def adjustAbundanceCarbon(abundances,metallicity):
-    # Adjust the abundance of nitrogen following the model of Gutkin, Charlot & Bruzual (2016;
-    # https://ui.adsabs.harvard.edu/abs/2016MNRAS.462.1757G).
-    logOH                                   = abundances['O']['logAbundanceByNumber']
-    abundances['C']['logAbundanceByNumber'] = np.log10(0.44)+logOH
-    
-def adjustAbundanceHelium(abundances,metallicity):
-    # Adjust the abundance of nitrogen following the model of Gutkin, Charlot & Bruzual (2016;
-    # https://ui.adsabs.harvard.edu/abs/2016MNRAS.462.1757G; eqn. 12).
-    massFractionHe                           = 0.2485+1.7756*metallicity
-    massFractionH                            = 1.0-massFractionHe-metallicity
-    HeH                                      = +(massFractionHe/abundances['He']['atomicMass'])/(massFractionH/abundances['H']['atomicMass'])
-    logHeH                                   = np.log10(HeH)
-    abundances['He']['logAbundanceByNumber'] = logHeH
+def adjustAbundances(metallicity,dustToMetalsRatio,alphaToIron,args):
+    # Return abundances suitable for the given metallicity (linear, relative to Solar), dust-to-metals ratio, and [α/Fe] (in dex),
+    # applying any adjustments given on the command line. See `Galacticus.HIIRegions.abundances.adjustAbundances`.
+    try:
+        return hiiAbundances.adjustAbundances(abundancesReference,metallicity,dustToMetalsRatio,abundanceAdjust=args.abundanceAdjust,abundanceAdjustAlpha=args.abundanceAdjustAlpha,alphaToIron=alphaToIron)
+    except ValueError as e:
+        sys.exit(str(e))
 
 def linesParse(job):
     # Parse output from a Cloudy job to extract line data.
@@ -428,105 +398,385 @@ def linesParse(job):
             print("FAIL [some emission lines missing]: "+label+" '"+lineName+"' see "+job['logOutput'])
             if grid['lineData']['status'][indices] == 0:
                 grid['lineData']['status'][indices] = 3
+    # Parse the continuum.
+    continuumParse(job,attemptsMaximum)
     # Clean up.
     if grid['lineData']['status'][indices] == 0:
         if not args.noClean:
             os.remove(job['linesFileName'       ])
             os.remove(job['linesFullFileName'   ])
             os.remove(job['continuumFileName'   ])
+            os.remove(job['linesGrainFileName'  ])
+            if job['reflectedFileName'] is not None:
+                os.remove(job['reflectedFileName'])
+            if job.get('fineTransmissionFileName') is not None:
+                os.remove(job['fineTransmissionFileName'])
             os.remove(job['launchFile'          ])
             os.remove(job['logOutput'           ])
             os.remove(job['cloudyScriptFileName'])
+    # Periodically write the results so far, so that an interrupted run can be resumed with `--rerun`.
+    grid['countParsed'] = grid.get('countParsed',0)+1
+    if args.checkpointInterval > 0 and grid['countParsed'] % args.checkpointInterval == 0:
+        timeStart = time.time()
+        output(grid,args)
+        print(f"Checkpoint: wrote results after {grid['countParsed']} models in {time.time()-timeStart:.1f} s",flush=True)
+
+def readCloudyTable(fileName,columnCount,attemptsMaximum):
+    # Read a table of numbers output by Cloudy, returning its first `columnCount` columns as an array. Lines beginning with `#`
+    # are comments. Return `None` if the file can not be read. Allow multiple attempts to read the file in case it is written over
+    # NFS and we must wait for it to catch up.
+    for attempt in range(attemptsMaximum):
+        if os.path.isfile(fileName):
+            try:
+                rows = []
+                with open(fileName,"r") as tableFile:
+                    for line in tableFile:
+                        if re.match(r'^#',line) or re.match(r'^\s*$',line):
+                            continue
+                        columns = re.split(r'\t',line)
+                        rows.append(list(map(float,columns[0:columnCount])))
+                if len(rows) > 0:
+                    return np.array(rows)
+            except ValueError:
+                pass
+        if attempt < attemptsMaximum-1:
+            time.sleep(10)
+    return None
+
+def readGrainLuminosity(fileName,attemptsMaximum):
+    # Read the total grain heating (the "GraT" line) from a Cloudy line list output file. Return `None` if it can not be read.
+    for attempt in range(attemptsMaximum):
+        if os.path.isfile(fileName):
+            with open(fileName,"r") as linesFile:
+                for line in linesFile:
+                    columns = re.split(r'\t+',line.strip())
+                    if len(columns) == 2 and re.match(r'^GraT\s',columns[0]):
+                        return float(columns[1])
+        if attempt < attemptsMaximum-1:
+            time.sleep(10)
+    return None
+
+def fineTransmissionReduceCommand(jobNumber):
+    # Return shell commands which reduce Cloudy's fine continuum output (about 1.6 million rows) to the rows at which the
+    # transmission is below one, giving for each its energy (Ryd), transmission, and the interval in ln(energy) that it represents
+    # (half the distance between its neighbors, as the mesh is not exactly uniform). The full file is then removed. A header is
+    # always written, so that a reduced file with no rows means that nothing was absorbed.
+    fileFull    = "fine"            +str(jobNumber)+".out"
+    fileReduced = "fineTransmission"+str(jobNumber)+".out"
+    row         = 'printf \"%.7e\\t%.4e\\t%.6e\\n\", ep, tp, d'
+    reduce      = (
+        "awk -F'\\t' '"
+        "BEGIN {print \"#energy/Ryd\\ttransmission\\tlogEnergyInterval\"} "
+        "/^#/ {next} "
+        "{e=$1+0; t=$2+0; if (n >= 1 && tp < 1) {if (n >= 2) {d=(log(e)-log(epp))/2} else {d=log(e)-log(ep)}; "+row+"}; epp=ep; ep=e; tp=t; n++} "
+        "END {if (n >= 2 && tp < 1) {d=log(ep)-log(epp); "+row+"}}' "
+    )
+    return reduce+fileFull+" > "+fileReduced+".tmp && mv "+fileReduced+".tmp "+fileReduced+"\nrm -f "+fileFull+"\n"
+
+def readFineTransmission(fileName,attemptsMaximum):
+    # Read a reduced fine continuum transmission file (see `fineTransmissionReduceCommand`). Returns an array of (energy,
+    # transmission, logEnergyInterval) rows, which may be empty, or `None` if the file can not be read.
+    for attempt in range(attemptsMaximum):
+        if os.path.isfile(fileName):
+            try:
+                with open(fileName,"r") as fineFile:
+                    header = fineFile.readline()
+                    if header.startswith("#energy"):
+                        rows = [list(map(float,re.split(r'\t',line.strip()))) for line in fineFile if line.strip()]
+                        return np.array(rows).reshape(-1,3)
+            except ValueError:
+                pass
+        if attempt < attemptsMaximum-1:
+            time.sleep(10)
+    return None
+
+def readPumpedLineEmission(fileName,attemptsMaximum):
+    # Read the emission of continuum-pumped lines that Cloudy omits from its outward line spectrum. Cloudy adds lines of all species
+    # other than the H-like and He-like isoelectronic sequences to the outward line spectrum scaled by the fraction of their
+    # excitations that are collisional (`TransitionProxy::outline_resonance()`; `TransitionProxy::outline()` and `outline_base_bin()`
+    # in Cloudy 25), treating excitation by the continuum as scattering. This light is, however, removed from the incident continuum
+    # by absorption in the line (see `fineTransmissionReduceCommand`), so its re-emission must be counted as line emission. The
+    # "Pump" entries in Cloudy's line array give the part of each line's emission that follows excitation by the continuum. These
+    # are reduced by the ratio of emergent to intrinsic luminosity of the line (to account for absorption by grains outside the
+    # line-forming region, as for the outward line spectrum). Only lines at wavelengths at which absorption in lines is measured are
+    # included. Returns an array of (wavelength/Å, luminosity) rows, or `None` if the file can not be read.
+    elementAtomicNumber = {
+        'H' : 1, 'He': 2, 'Li': 3, 'Be': 4, 'B' : 5, 'C' : 6, 'N' : 7, 'O' : 8, 'F' : 9, 'Ne':10,
+        'Na':11, 'Mg':12, 'Al':13, 'Si':14, 'P' :15, 'S' :16, 'Cl':17, 'Ar':18, 'K' :19, 'Ca':20,
+        'Sc':21, 'Ti':22, 'V' :23, 'Cr':24, 'Mn':25, 'Fe':26, 'Co':27, 'Ni':28, 'Cu':29, 'Zn':30
+    }
+    def isIsoSequence(species):
+        # Cloudy species labels are four characters: element symbol and ionization stage (1 = neutral), e.g. "C  2", "Fe14".
+        element = species[0:2].strip()
+        stage   = species[2:4].strip()
+        return element in elementAtomicNumber and stage.isdigit() and int(stage) >= elementAtomicNumber[element]-1
+    wavelengthMinimum = wavelengthLymanContinuum
+    wavelengthMaximum = wavelengthRydberg/energyFineContinuumMinimum
+    for attempt in range(attemptsMaximum):
+        if os.path.isfile(fileName):
+            pumped      = []
+            attenuation = {}
+            complete    = True
+            with open(fileName,"r") as linesFile:
+                for line in linesFile:
+                    if line.startswith('#'):
+                        continue
+                    columns = line.rstrip('\n').split('\t')
+                    if len(columns) != 5:
+                        complete = False
+                        break
+                    wavelength = float(columns[0])
+                    if wavelength < wavelengthMinimum or wavelength > wavelengthMaximum:
+                        continue
+                    label   = columns[1]
+                    species = label[0:4]
+                    if isIsoSequence(species):
+                        continue
+                    words   = label[4:].split()
+                    if len(words) == 0:
+                        continue
+                    isM1    = words[0] == "M1"
+                    key     = (species,isM1,words[-1])
+                    # Words between the species (and any "M1") and the wavelength give the kind of entry (e.g. "Pump"); none for
+                    # the line itself.
+                    kinds   = words[1:-1] if isM1 else words[:-1]
+                    kind    = kinds[0] if len(kinds) > 0 else None
+                    if kind == "Pump":
+                        pumped.append((key,wavelength,10.0**float(columns[2])))
+                    elif kind is None and columns[4].strip() == 't':
+                        intrinsic = 10.0**float(columns[2])
+                        emergent  = 10.0**float(columns[3])
+                        attenuation[key] = min(1.0,emergent/intrinsic) if intrinsic > 0.0 else 1.0
+            if complete:
+                return np.array([(wavelength,luminosity*attenuation.get(key,1.0)) for key, wavelength, luminosity in pumped]).reshape(-1,2)
+        if attempt < attemptsMaximum-1:
+            time.sleep(10)
+    return None
+
+def establishContinuumGrid(grid,energy):
+    # Establish the wavelength grid used for continuum tables, and allocate arrays to hold the continuum data. We keep Cloudy's own
+    # energy mesh (which is the same for all models), restricted to the wavelength range of interest.
+    grid['continuumEnergy'] = energy
+    wavelength              = wavelengthRydberg/energy
+    selectWavelength        = (wavelength >= wavelengthLymanContinuum) & (wavelength <= wavelengthContinuumMaximum)
+    # Cloudy's mesh is in order of increasing energy, so reverse it to give increasing wavelength.
+    grid['continuumIndices'   ] = np.flip(np.nonzero(selectWavelength)[0])
+    grid['continuumWavelength'] = wavelength[grid['continuumIndices']]
+    # Interval in logarithmic energy associated with each point on the mesh, used to integrate νLν over frequency.
+    grid['continuumLogEnergyInterval'] = np.abs(np.gradient(np.log(energy)))
+    # Allocate arrays. Spectral quantities are stored at single precision to limit their size.
+    dimensions             = grid['lineData']['status'].shape
+    dimensionsSpectral     = dimensions+(grid['continuumWavelength'].size,)
+    grid['continuumData'] = {
+        "luminosity"                   : np.zeros(dimensionsSpectral,dtype=np.float32),
+        "transmission"                 : np.zeros(dimensionsSpectral,dtype=np.float32),
+        "luminosityAbsorbedIonizing"   : np.zeros(dimensions                         ),
+        "luminosityAbsorbedNonIonizing": np.zeros(dimensions                         ),
+        "luminosityAbsorbedLines"      : np.zeros(dimensions                         ),
+        "luminosityGrains"             : np.zeros(dimensions                         ),
+        "luminosityLines"              : np.zeros(dimensions                         ),
+        "luminosityLinesPumped"        : np.zeros(dimensions                         ),
+        "luminosityContinuum"          : np.zeros(dimensions                         )
+    }
+
+def continuumParse(job,attemptsMaximum):
+    # Parse continuum output from a Cloudy job to extract the nebular continuum, the transmission of the incident continuum, and
+    # the luminosities needed to check energy conservation.
+    grid    = job['grid'   ]
+    indices = job['indices']
+    label   = " ".join(map(lambda x: str(x),indices))
+    if grid['lineData']['status'][indices] != 0:
+        return
+    # Read the continuum. Columns are: energy (Rydbergs), incident, transmitted, diffuse outward (continuum plus lines), net
+    # transmitted, reflected (continuum plus lines), total, reflected lines, outward lines. All are νLν.
+    continuum = readCloudyTable(job['continuumFileName'],9,attemptsMaximum)
+    if continuum is None:
+        print("FAIL [unable to read Cloudy output continuum file]: "+label+" see "+job['logOutput'])
+        grid['lineData']['status'][indices] = 5
+        return
+    energy, incident, transmitted, diffuseOutward, _, reflected, _, linesReflected, linesOutward = np.transpose(continuum)
+    # Establish the continuum grid if necessary, otherwise check that this model used the same energy mesh.
+    if not 'continuumEnergy' in grid:
+        establishContinuumGrid(grid,energy)
+    elif energy.size != grid['continuumEnergy'].size or not np.allclose(energy,grid['continuumEnergy'],rtol=1.0e-4,atol=0.0):
+        print("FAIL [Cloudy continuum energy mesh differs from that of other models]: "+label+" see "+job['logOutput'])
+        grid['lineData']['status'][indices] = 5
+        return
+    # The nebular continuum is the diffuse outward emission with the line emission removed. Thermal emission from grains is
+    # included in this, but is negligible (less than 0.4% in tests) at the wavelengths that we store (λ ≤ 3 μm).
+    continuumNebular = diffuseOutward-linesOutward
+    linesTotal       = linesOutward
+    scattered        = np.zeros(energy.size)
+    if job['reflectedFileName'] is not None:
+        # In an open geometry, emission directed back towards the source also escapes. The reflected continuum contains this
+        # emission, but also incident light scattered back towards the source, which is not nebular emission. Remove this using
+        # the albedo (the ratio of the reflected incident continuum to the incident continuum; column 5).
+        reflection = readCloudyTable(job['reflectedFileName'],5,attemptsMaximum)
+        if reflection is None or reflection.shape[0] != energy.size:
+            print("FAIL [unable to read Cloudy output reflected continuum file]: "+label+" see "+job['logOutput'])
+            grid['lineData']['status'][indices] = 5
+            return
+        scattered         = reflection[:,4]*incident
+        continuumNebular += reflected-linesReflected-scattered
+        linesTotal        = linesTotal+linesReflected
+    # Read the grain luminosity.
+    luminosityGrains = readGrainLuminosity(job['linesGrainFileName'],attemptsMaximum)
+    if luminosityGrains is None:
+        print("FAIL [unable to read grain luminosity from Cloudy output]: "+label+" see "+job['logOutput'])
+        grid['lineData']['status'][indices] = 5
+        return
+    # Compute integrated luminosities. Since all quantities are νLν, integrate over ln(ν).
+    logEnergyInterval = grid['continuumLogEnergyInterval']
+    ionizing          = wavelengthRydberg/energy < wavelengthLymanContinuum
+    absorbed          = incident-transmitted-scattered
+    data              = grid['continuumData']
+    data['luminosityAbsorbedIonizing'   ][indices] = np.sum((absorbed        *logEnergyInterval)[ ionizing])
+    data['luminosityAbsorbedNonIonizing'][indices] = np.sum((absorbed        *logEnergyInterval)[~ionizing])
+    # Absorption in lines, measured from the transmission on Cloudy's fine energy mesh (needed only for spherical geometry, in which
+    # Cloudy's coarse transmitted continuum omits it). The light absorbed in each fine cell is the transmitted continuum
+    # (interpolated in log-log onto the fine mesh) times (1-T), where T is the fine-mesh transmission. This is summed onto the
+    # coarse mesh (each fine cell assigned to the nearest coarse energy) and removed from the transmitted continuum, so that the
+    # stored transmission includes it. Only non-ionizing energies are included.
+    if job.get('fineTransmissionFileName') is not None:
+        fine = readFineTransmission(job['fineTransmissionFileName'],attemptsMaximum)
+        if fine is None:
+            print("FAIL [unable to read Cloudy output fine continuum transmission file]: "+label+" see "+job['logOutput'])
+            grid['lineData']['status'][indices] = 5
+            return
+        energyFine, transmissionFine, logEnergyIntervalFine = np.transpose(fine)
+        selectFine    = wavelengthRydberg/energyFine >= wavelengthLymanContinuum
+        absorbedLines = np.zeros(energy.size)
+        if np.any(selectFine):
+            logEnergy          = np.log(energy)
+            transmittedFine    = np.exp(np.interp(np.log(energyFine[selectFine]),logEnergy,np.log(np.maximum(transmitted,np.finfo(float).tiny))))
+            absorbedFine       = transmittedFine*(1.0-transmissionFine[selectFine])*logEnergyIntervalFine[selectFine]
+            logEnergyMidpoints = 0.5*(logEnergy[1:]+logEnergy[:-1])
+            indexCoarse        = np.searchsorted(logEnergyMidpoints,np.log(energyFine[selectFine]))
+            absorbedLines      = np.bincount(indexCoarse,weights=absorbedFine,minlength=energy.size)
+            # Express as νLν on the coarse mesh, and remove from the transmitted continuum.
+            absorbedLines      = np.minimum(absorbedLines/logEnergyInterval,transmitted)
+            transmitted        = transmitted-absorbedLines
+        data['luminosityAbsorbedLines'][indices] = np.sum(absorbedLines*logEnergyInterval)
+        # Add the re-emission of continuum-pumped lines that Cloudy omits from its outward line spectrum (see
+        # `readPumpedLineEmission`), assigning each line to the nearest energy on the coarse mesh.
+        pumped = readPumpedLineEmission(job['linesFullFileName'],attemptsMaximum)
+        if pumped is None:
+            print("FAIL [unable to read Cloudy output full lines file]: "+label+" see "+job['logOutput'])
+            grid['lineData']['status'][indices] = 5
+            return
+        linesPumped = np.zeros(energy.size)
+        if pumped.shape[0] > 0:
+            logEnergy          = np.log(energy)
+            logEnergyMidpoints = 0.5*(logEnergy[1:]+logEnergy[:-1])
+            indexCoarse        = np.searchsorted(logEnergyMidpoints,np.log(wavelengthRydberg/pumped[:,0]))
+            linesPumped        = np.bincount(indexCoarse,weights=pumped[:,1],minlength=energy.size)/logEnergyInterval
+        linesTotal = linesTotal+linesPumped
+        data['luminosityLinesPumped'][indices] = np.sum(linesPumped*logEnergyInterval)
+    data['luminosityLines'              ][indices] = np.sum( linesTotal      *logEnergyInterval            )
+    data['luminosityContinuum'          ][indices] = np.sum( continuumNebular*logEnergyInterval            )
+    data['luminosityGrains'             ][indices] = luminosityGrains
+    # Store the nebular continuum as Lν (i.e. νLν/ν), and the transmission of the incident continuum. Where there is no incident
+    # light the transmission is set to unity.
+    select          = grid['continuumIndices']
+    frequency       = speedOfLight/(grid['continuumWavelength']*angstroms)
+    transmission    = np.ones(select.size)
+    hasIncident     = incident[select] > 0.0
+    transmission[hasIncident] = transmitted[select][hasIncident]/incident[select][hasIncident]
+    data['luminosity'  ][indices] = continuumNebular[select]/frequency
+    data['transmission'][indices] = transmission
+
+def readPreviousResults(grid,args):
+    # Read line and continuum data, and model status, from a previously-written output file (for reprocessing or rerunning).
+    tableFile                  = h5py.File(args.workspace+args.outputFileName,'r')
+    lineGroup                  = tableFile['lines' ]
+    grid['lineData']['status'] = np.transpose(lineGroup['status'][:])
+    for lineIdentifier in lineList:
+        lineName = lineList[lineIdentifier]
+        grid['lineData'][lineName]['luminosity'] = np.transpose(lineGroup[lineName][:])
+        grid['lineData'][lineName]['wavelength'] =              lineGroup[lineName].attrs['wavelength']
+    if 'continuum' in tableFile:
+        continuumGroup = tableFile['continuum']
+        establishContinuumGrid(grid,continuumGroup['energyCloudy'][:])
+        namesMissing = [name for name in grid['continuumData'] if name not in continuumGroup]
+        for name in grid['continuumData']:
+            if name in continuumGroup:
+                grid['continuumData'][name] = np.transpose(continuumGroup[name][:])
+        if len(namesMissing) > 0:
+            # The file predates some continuum quantities. Mark successful models as lacking continuum data so that they are rerun.
+            print(colored('WARNING: previous output lacks continuum data ('+", ".join(namesMissing)+') - all models will be marked for rerunning','yellow'))
+            grid['lineData']['status'][grid['lineData']['status'] == 0] = 5
+    else:
+        # The file predates the continuum tables. Mark successful models as lacking continuum data so that they are rerun.
+        print(colored('WARNING: previous output has no continuum data - all models will be marked for rerunning','yellow'))
+        grid['lineData']['status'][grid['lineData']['status'] == 0] = 5
+    tableFile.close()
+
+def reprocessModels(grid,args,isSSP):
+    # Reprocess output files. This can be useful if some previous processing of Cloudy output files failed (we often have tens of
+    # thousands of these so some intermittment failures can occur).
+    readPreviousResults(grid,args)
+    # Iterate over models in the order in which they were generated (and so numbered), i.e. with the first index varying fastest.
+    dimensions = grid['lineData']['status'].shape
+    jobNumber  = -1
+    for indicesReversed in itertools.product(*[range(dimension) for dimension in reversed(dimensions)]):
+        indices    = tuple(reversed(indicesReversed))
+        jobNumber += 1
+        grid['modelNumber'][indices] = jobNumber
+        if grid['lineData']['status'][indices] == 0:
+            continue
+        # Reset the status before attempting to reprocess.
+        statusOld = grid['lineData']['status'][indices]
+        linesParse(
+            {
+                "countAttempts":            1                                                         ,
+                "label":                                   "emissionLines"   +str(jobNumber)          ,
+                "launchFile":               args.workspace+"emissionLines"   +str(jobNumber)+".sh"    ,
+                "logOutput":                args.workspace+"emissionLines"   +str(jobNumber)+".log"   ,
+                "logError":                 args.workspace+"emissionLines"   +str(jobNumber)+".log"   ,
+                "jobNumber":                jobNumber                                                 ,
+                "grid":                     grid                                                      ,
+                "cloudyScriptFileName":     args.workspace+"cloudyInput"     +str(jobNumber)+".txt"   ,
+                "linesFileName":            args.workspace+"lines"           +str(jobNumber)+".out"   ,
+                "linesFullFileName":        args.workspace+"linesFull"       +str(jobNumber)+".out"   ,
+                "continuumFileName":        args.workspace+"continuum"       +str(jobNumber)+".out"   ,
+                "linesGrainFileName":       args.workspace+"linesGrain"      +str(jobNumber)+".out"   ,
+                "reflectedFileName":        None if isSSP else args.workspace+"reflected"+str(jobNumber)+".out"       ,
+                "fineTransmissionFileName": args.workspace+"fineTransmission"+str(jobNumber)+".out" if isSSP else None,
+                "indices":                  indices
+            }
+        )
+        print("Reprocess job number "+str(jobNumber)+" (status = "+str(statusOld)+" ==> "+str(grid['lineData']['status'][indices])+")")
 
 def reprocessSSP(grid,args):
-    # Reprocess a single Cloudy job for SSP calculations.
-    # Reprocess output files. This can be useful if some previous processing of Cloudy output files failed (we often have tens of
-    # thousands of these so some intermittment failures can occur).
-    tableFile                  = h5py.File(args.workspace+args.outputFileName,'r')
-    lineGroup                  = tableFile['lines' ]
-    grid['lineData']['status'] = np.transpose(lineGroup['status'][:])
-    for lineIdentifier in lineList:
-        lineName = lineList[lineIdentifier]
-        grid['lineData'][lineName]['luminosity'] = np.transpose(lineGroup[lineName][:])
-        grid['lineData'][lineName]['wavelength'] =              lineGroup[lineName].attrs['wavelength']
-    # Determine the normalization method used.
-    if args.normalization == "ionizingLuminosity":
-        normalization = "logHydrogenLuminosities"
-    elif args.normalization == "massStellar":
-        normalization = "logStellarMasses"
-    else:
-        sys.exit("Expected `normalization` of `ionizingLuminosity` or `massStellar`")
-
-    jobNumber = -1
-    for iAge in range(grid['ionizingLuminosityPerMass'].shape[1]):
-        for iMetallicity in range(grid['ionizingLuminosityPerMass'].shape[0]):
-            for iNormalization in range(len(grid[normalization])):
-                for iLogHydrogenDensity in range(len(grid['logHydrogenDensities'])):
-                    jobNumber += 1
-                    if grid['lineData']['status'][iAge,iMetallicity,iNormalization,iLogHydrogenDensity] == 0:
-                        continue
- 		    # Reset the status before attempting to reprocess.
-                    statusOld = grid['lineData']['status'][iAge,iMetallicity,iNormalization,iLogHydrogenDensity]
-                    linesParse(
-                        {
-                            "countAttempts":        1                                                   ,
-                            "label":                               "emissionLines"+str(jobNumber)       ,
-                            "launchFile":           args.workspace+"emissionLines"+str(jobNumber)+".sh" ,
-                            "logOutput":            args.workspace+"emissionLines"+str(jobNumber)+".log",
-                            "logError":             args.workspace+"emissionLines"+str(jobNumber)+".log",
-                            "jobNumber":            jobNumber                                           ,
-                            "grid":                 grid                                                ,
- 	                    "cloudyScriptFileName": args.workspace+"cloudyInput"  +str(jobNumber)+".txt",
- 	                    "linesFileName":        args.workspace+"lines"        +str(jobNumber)+".out",
- 	                    "linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
- 	                    "continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
- 	                    "indices":              ( iAge, iMetallicity, iNormalization, iLogHydrogenDensity ),
-                        }
-		    )
-                    print("Reprocess job number "+str(jobNumber)+" (status = "+str(statusOld)+" ==> "+str(grid['lineData']['status'][iAge,iMetallicity,iNormalization,iLogHydrogenDensity])+")")
+    # Reprocess Cloudy jobs for SSP calculations.
+    reprocessModels(grid,args,isSSP=True)
     # Set data URL.
-    match = re.match(r'^http.*\/([^\?]+).*',args.sspFileName)
+    match = re.match(r'^http.*\/([^\?]+).*',grid['sspFileNameOriginal'])
     if match:
-        grid['sspURL'] = args.sspFileName
+        grid['sspURL'] = grid['sspFileNameOriginal']
 
 def reprocessAGN(grid,args):
-    # Reprocess a single Cloudy job for SSP calculations.
-    # Reprocess output files. This can be useful if some previous processing of Cloudy output files failed (we often have tens of
-    # thousands of these so some intermittment failures can occur).
-    tableFile                  = h5py.File(args.workspace+args.outputFileName,'r')
-    lineGroup                  = tableFile['lines' ]
-    grid['lineData']['status'] = np.transpose(lineGroup['status'][:])
-    for lineIdentifier in lineList:
-        lineName = lineList[lineIdentifier]
-        grid['lineData'][lineName]['luminosity'] = np.transpose(lineGroup[lineName][:])
-        grid['lineData'][lineName]['wavelength'] =              lineGroup[lineName].attrs['wavelength']
-    jobNumber = -1
-    for iSpectralIndex in range(len(grid['spectralIndices'])):
-        for iMetallicity in range(len(grid['logMetallicities'])):
-            for iIonizationParameter in range(len(grid['logIonizationParameters'])):
-                for iLogHydrogenDensity in range(len(grid['logHydrogenDensities'])):
-                    jobNumber += 1
-                    if grid['lineData']['status'][iSpectralIndex,iMetallicity,iIonizationParameter,iLogHydrogenDensity] == 0:
-                        continue
- 		    # Reset the status before attempting to reprocess.
-                    statusOld = grid['lineData']['status'][iSpectralIndex,iMetallicity,iIonizationParameter,iLogHydrogenDensity]
-                    linesParse(
-                        {
-                            "countAttempts":        1                                                   ,
-                            "label":                               "emissionLines"+str(jobNumber)       ,
-                            "launchFile":           args.workspace+"emissionLines"+str(jobNumber)+".sh" ,
-                            "logOutput":            args.workspace+"emissionLines"+str(jobNumber)+".log",
-                            "logError":             args.workspace+"emissionLines"+str(jobNumber)+".log",
-                            "jobNumber":            jobNumber                                           ,
-                            "grid":                 grid                                                ,
- 	                    "cloudyScriptFileName": args.workspace+"cloudyInput"  +str(jobNumber)+".txt",
- 	                    "linesFileName":        args.workspace+"lines"        +str(jobNumber)+".out",
- 	                    "linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
- 	                    "continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
- 	                    "indices":              ( iSpectralIndex, iMetallicity, iIonizationParameter, iLogHydrogenDensity ),
-                        }
-		    )
-                    print("Reprocess job number "+str(jobNumber)+" (status = "+str(statusOld)+" ==> "+str(grid['lineData']['status'][iSpectralIndex,iMetallicity,iIonizationParameter,iLogHydrogenDensity])+")")
+    # Reprocess Cloudy jobs for AGN calculations.
+    reprocessModels(grid,args,isSSP=False)
+
+def writeDepletionFile(grid,args,abundances,iMetallicity,iAlphaToIron):
+    # Create (if not already done) a depletion file that can be read by Cloudy, and return its name. Cloudy does not permit digits
+    # in these file names. To work around this, we translate our numerical metallicity (and [α/Fe]) indices into ASCII characters,
+    # by mapping digits (0→A, 1→B, etc.). The [α/Fe] index is included only if the grid has an [α/Fe] axis, so that file names
+    # are unchanged for grids without one.
+    depletionFileName = "grains_"+replaceDigits(iMetallicity)
+    if grid['hasAlphaToIronAxis']:
+        depletionFileName += "_"+replaceDigits(iAlphaToIron)
+    depletionFileName += ".dpl"
+    if not 'depletions' in grid:
+        grid['depletions'] = set()
+    if not depletionFileName in grid['depletions']:
+        depletionFile = open(args.workspace+depletionFileName,"w")
+        for element in abundances:
+            depletionFile.write(abundances[element]['name']+" "+str(abundances[element]['undepletedFraction'])+"\n")
+        depletionFile.close()
+        grid['depletions'].add(depletionFileName)
+    return depletionFileName
 
 def generateJobSSP(grid,args):
     # Generate a single Cloudy job for SSP calculations.
@@ -535,6 +785,9 @@ def generateJobSSP(grid,args):
     iMetallicity           = grid['counter'][1]
     iNormalization         = grid['counter'][2]
     iLogHydrogenDensity    = grid['counter'][3]
+    iAlphaToIron           = grid['counter'][4] if grid['hasAlphaToIronAxis'] else 0
+    alphaToIron            = grid['alphaToIron'][iAlphaToIron]
+    indices                = tuple(grid['counter'])
     # Determine the metallicity index to use for the stellar spectrum. By default this matches the metallicity of the grid point
     # (iMetallicity), so that the ionizing spectrum corresponds to the same metallicity as the HII region gas. If a fixed stellar
     # spectrum metallicity was requested, use the closest grid point instead, while leaving the HII region gas metallicity
@@ -546,42 +799,36 @@ def generateJobSSP(grid,args):
     # Do not generate jobs for populations older than the maximum age to be considered.
     if grid['ages'][iAge] > args.ageMaximum:
         return
-    # If this is a rerun, load line data and status.
+    # If this is a rerun, load line and continuum data, and status.
     if args.rerun:
         if not 'rerunStatusRead' in grid:
-            tableFile                  = h5py.File(args.workspace+args.outputFileName,'r')
-            lineGroup                  = tableFile['lines']
-            grid['lineData']['status'] = np.transpose(lineGroup['status'][:])
-            for lineIdentifier in lineList:
-                lineName = lineList[lineIdentifier]
-                grid['lineData'][lineName]['luminosity'] = np.transpose(lineGroup[lineName][:])
-                grid['lineData'][lineName]['wavelength'] =              lineGroup[lineName].attrs['wavelength']
+            readPreviousResults(grid,args)
             grid['rerunStatusRead'] = 1
-        statusOld = grid['lineData']['status'][iAge,iMetallicity,iNormalization,iLogHydrogenDensity]
+        statusOld = grid['lineData']['status'][indices]
         if statusOld == 0:
             return
     # Normalize the spectrum - this is a convenience only as the normalization will be recomputed by Cloudy.
     if not 'normalized' in grid:
-        grid['normalized'] = np.zeros([len(grid['logMetallicities']),len(grid['ages'])],dtype=int)
-    if grid['normalized'][iMetallicitySpectrum,iAge] != 1:
-        normalizer = np.max(grid['spectra'][iMetallicitySpectrum,iAge,:])
-        grid['spectra'   ][iMetallicitySpectrum,iAge,:] /= normalizer
-        grid['normalized'][iMetallicitySpectrum,iAge  ]  = 1
+        grid['normalized'] = np.zeros([len(grid['alphaToIron']),len(grid['logMetallicities']),len(grid['ages'])],dtype=int)
+    if grid['normalized'][iAlphaToIron,iMetallicitySpectrum,iAge] != 1:
+        normalizer = np.max(grid['spectra'][iAlphaToIron,iMetallicitySpectrum,iAge,:])
+        grid['spectra'   ][iAlphaToIron,iMetallicitySpectrum,iAge,:] /= normalizer
+        grid['normalized'][iAlphaToIron,iMetallicitySpectrum,iAge  ]  = 1
     # Find the logarithmic luminosity in ionizing photons for this model. Note that, when a fixed stellar spectrum metallicity is in
     # use, the ionizing photon rate per unit stellar mass corresponds to that spectrum (i.e. iMetallicitySpectrum), since it is
     # emitted by the stellar population.
     if args.normalization == "ionizingLuminosity":
         logHydrogenLuminosity = grid['logHydrogenLuminosities'][iNormalization]
     elif args.normalization == "massStellar":
-        logHydrogenLuminosity = grid['logStellarMasses'       ][iNormalization]+np.log10(grid['ionizingLuminosityPerMass'][iMetallicitySpectrum,iAge])
+        logHydrogenLuminosity = grid['logStellarMasses'       ][iNormalization]+np.log10(grid['ionizingLuminosityPerMass'][iAlphaToIron,iMetallicitySpectrum,iAge])
     else:
         sys.exit("Expected `normalization` of `ionizingLuminosity` or `massStellar`")
-    # Get abundances for this metallicity.
+    # Get abundances for this metallicity and [α/Fe].
     ## Compute metallicity relative to Solar.
     metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]
     ## Get the dust-to-metals ratio and adjust abundances appropriately.
     dustToMetals                                   = args.dustToMetalsRatio
-    (dustToMetalsBoostLogarithmic, abundances)     = adjustAbundances(abundancesReference,metallicity,dustToMetals,args)
+    (dustToMetalsBoostLogarithmic, abundances)     = adjustAbundances(metallicity,dustToMetals,alphaToIron,args)
     # Compute the Strömgren radius for this model.
     radiusStromgrenLogarithmic = (logHydrogenLuminosity-np.log10(4.0*np.pi/3.0*coefficientRecombinationCaseB)-2.0*grid['logHydrogenDensities'][iLogHydrogenDensity])/3.0
     # Determine the inner radius of the cloud.
@@ -597,38 +844,29 @@ def generateJobSSP(grid,args):
         densityGas                  = (10.0**grid['logHydrogenDensities'][iLogHydrogenDensity])*massAtomic*abundances['H']['atomicMass']/fractionMassHydrogen
         radiusCloudOuter            = (3.0*massCloudGas/4.0/np.pi/densityGas+10.0**(3.0*radiusCloudInnerLogarithmic))**(1.0/3.0)
         radiusCloudOuterLogarithmic = np.log10(radiusCloudOuter)
-    # Create a depletion file that can be read by Cloudy. Cloudy does not permit digits in these file names. To work around this,
-    # we translate our numerical metallicity index into ASCII characters, by mapping digits (0→A, 1→B, etc.).
+    # Create a depletion file that can be read by Cloudy.
     if not args.noGrains:
-        encodedMetallicity = replaceDigits(iMetallicity)
-        depletionFileName  = "grains_"+encodedMetallicity+".dpl"
-        if not 'depletions' in grid:
-            grid['depletions'] = [0]*len(grid['logMetallicities'])
-        if grid['depletions'][iMetallicity] != 1:
-            depletionFile = open(args.workspace+depletionFileName,"w")
-            for element in abundances:
-                depletionFile.write(abundances[element]['name']+" "+str(abundances[element]['undepletedFraction'])+"\n")
-            depletionFile.close()
-            grid['depletions'][iMetallicity] = 1
+        depletionFileName = writeDepletionFile(grid,args,abundances,iMetallicity,iAlphaToIron)
     # Generate a Cloudy parameter file.
     cloudyScript      = "title emission line job number "+str(jobNumber)+"\n"
-    cloudyScript     += "# ["+str(iAge               )+"] age     = "+str(grid['ages'                   ][iAge               ])+"\n"
-    cloudyScript     += "# ["+str(iMetallicity       )+"] log Z   = "+str(grid['logMetallicities'       ][iMetallicity       ])+"\n"
+    cloudyScript     += "# ["+str(iAge                )+"] age            = "+str(grid['ages'                ][iAge                ])+"\n"
+    cloudyScript     += "# ["+str(iMetallicity        )+"] log Z          = "+str(grid['logMetallicities'    ][iMetallicity        ])+"\n"
     if iMetallicitySpectrum != iMetallicity:
-        cloudyScript += "# ["+str(iMetallicitySpectrum)+"] log Z_spectrum = "+str(grid['logMetallicities'       ][iMetallicitySpectrum])+"\n"
-    cloudyScript     += "# ["+str(iNormalization     )+"] log Q_H = "+str(      logHydrogenLuminosity                         )+"\n"
+        cloudyScript += "# ["+str(iMetallicitySpectrum)+"] log Z_spectrum = "+str(grid['logMetallicities'    ][iMetallicitySpectrum])+"\n"
+    cloudyScript     += "# ["+str(iNormalization      )+"] log Q_H        = "+str(      logHydrogenLuminosity                       )+"\n"
     if args.normalization == "massStellar":
-        cloudyScript += "# ["+str(iNormalization     )+"] log M_* = "+str(grid['logStellarMasses'       ][iNormalization     ])+"\n"
-    cloudyScript     += "# ["+str(iLogHydrogenDensity)+"] log n_H = "+str(grid['logHydrogenDensities'   ][iLogHydrogenDensity])+"\n"
+        cloudyScript += "# ["+str(iNormalization      )+"] log M_*        = "+str(grid['logStellarMasses'    ][iNormalization      ])+"\n"
+    cloudyScript     += "# ["+str(iLogHydrogenDensity )+"] log n_H        = "+str(grid['logHydrogenDensities'][iLogHydrogenDensity ])+"\n"
+    if grid['hasAlphaToIronAxis']:
+        cloudyScript += "# ["+str(iAlphaToIron        )+"] [alpha/Fe]     = "+str(grid['alphaToIron'         ][iAlphaToIron        ])+"\n"
     ## Set the input spectrum for Cloudy.
     if not 'cloudySpectrum' in grid:
         grid['cloudySpectrum'] = {}
-    if not iAge                 in grid['cloudySpectrum']:
-        grid['cloudySpectrum'][iAge] = {}
-    if not iMetallicitySpectrum in grid['cloudySpectrum'][iAge]:
-        nonZero        = grid['spectra'][iMetallicitySpectrum,iAge,:] > 0.0
-        energy         =          grid['energy' ][                          :][nonZero]
-        logSpectrum    = np.log10(grid['spectra'][iMetallicitySpectrum,iAge,:][nonZero])
+    keySpectrum = (iAge,iMetallicitySpectrum,iAlphaToIron)
+    if not keySpectrum in grid['cloudySpectrum']:
+        nonZero        = grid['spectra'][iAlphaToIron,iMetallicitySpectrum,iAge,:] > 0.0
+        energy         =          grid['energy' ][                                       :][nonZero]
+        logSpectrum    = np.log10(grid['spectra'][iAlphaToIron,iMetallicitySpectrum,iAge,:][nonZero])
         counter        = -1
         cloudySpectrum = ""
         for iWavelength in reversed(range(len(energy))):
@@ -640,8 +878,8 @@ def generateJobSSP(grid,args):
                     cloudySpectrum +=  "\ncontinue"
             cloudySpectrum +=  " ("+str(energy[iWavelength])+" "+str(logSpectrum[iWavelength])+")"
         cloudySpectrum += "\n"
-        grid['cloudySpectrum'][iAge][iMetallicitySpectrum] = cloudySpectrum
-    cloudyScript += grid['cloudySpectrum'][iAge][iMetallicitySpectrum]
+        grid['cloudySpectrum'][keySpectrum] = cloudySpectrum
+    cloudyScript += grid['cloudySpectrum'][keySpectrum]
     ## Set normalization of the spectrum.
     cloudyScript += "q(h) = "+str(logHydrogenLuminosity)+"\n"
     # Set the chemical composition of the HII region.
@@ -688,8 +926,19 @@ def generateJobSSP(grid,args):
     ## Set overview output.
     if args.overview:
         cloudyScript += "save overview \"overview"+str(jobNumber)+".out\"\n"
-    ## Output the continuum for reference.
-    cloudyScript += "punch continuum \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the continuum, for the final iteration only (without `last` one block is written per iteration). This provides the
+    ## nebular continuum, and the transmission of the incident continuum through the cloud.
+    cloudyScript += "save continuum last \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the transmission on Cloudy's fine energy mesh, which includes absorption of the incident continuum in lines. With
+    ## `sphere` Cloudy omits this from the transmitted continuum written by `save continuum` (it folds the fine opacity into the
+    ## coarse transmission only when scattering is on, and `sphere` turns scattering off), but the absorbed light is re-emitted
+    ## (as continuum-pumped lines and their cascades), so it is needed to close the energy budget. Only non-ionizing energies are
+    ## needed (ionizing light is already almost fully absorbed in the continuum). No fine cells are merged (the final argument),
+    ## as merging averages the optical depth, not the transmission. The file is large, so the job reduces it to the absorbing
+    ## cells (see `fineTransmissionReduceCommand`).
+    cloudyScript += "save fine continuum last \"fine"+str(jobNumber)+".out\" range "+str(energyFineContinuumMinimum)+" 1.0 1\n"
+    ## Output the total heating of grains (the "GraT" line), which, in equilibrium, is equal to the luminosity emitted by grains.
+    cloudyScript += "save lines list \"linesGrain"+str(jobNumber)+".out\" \"lineListGrain.txt\" column last absolute\n"
     ## Set line output options.
     cloudyScript += "print lines faint _off\n"
     cloudyScript += "save lines array \"linesFull"+str(jobNumber)+".out\" units angstrom last \n"
@@ -707,7 +956,7 @@ def generateJobSSP(grid,args):
         "logError":             args.workspace+"emissionLines"+str(jobNumber)+".log",
         "nodes":                1                                                   ,
  	"cpusPerTask":          1                                                   ,
- 	"walltime":             "10:00:00"                                          ,
+ 	"walltime":             args.walltime                                       ,
         "onCompletion":         linesParse                                          ,
         "jobNumber":            jobNumber                                           ,
         "grid":                 grid                                                ,
@@ -715,8 +964,12 @@ def generateJobSSP(grid,args):
  	"linesFileName":        args.workspace+"lines"        +str(jobNumber)+".out",
  	"linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
  	"continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
- 	"indices":      	( iAge, iMetallicity, iNormalization, iLogHydrogenDensity ),
+ 	"linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
+ 	"reflectedFileName":    None                                                ,
+ 	"fineTransmissionFileName": args.workspace+"fineTransmission"+str(jobNumber)+".out",
+ 	"indices":      	indices                                             ,
         "command":              "cd "+args.workspace+"; ulimit -c 0\n"+cloudyPath+"/source/cloudy.exe < "+cloudyScriptFileName+"\n"+"if [ $? != 0 ]; then\necho CLOUDY FAILED\nfi\n"
+                               +fineTransmissionReduceCommand(jobNumber)
     }
     ## Push job to job list.
     if not 'jobs' in grid:
@@ -730,31 +983,34 @@ def generateJobAGN(grid,args):
     iMetallicity         = grid['counter'][1]
     iIonizationParameter = grid['counter'][2]
     iLogHydrogenDensity  = grid['counter'][3]
-    # Get abundances for this metallicity.
+    iAlphaToIron         = grid['counter'][4] if grid['hasAlphaToIronAxis'] else 0
+    alphaToIron          = grid['alphaToIron'][iAlphaToIron]
+    indices              = tuple(grid['counter'])
+    # If this is a rerun, load line and continuum data, and status.
+    if args.rerun:
+        if not 'rerunStatusRead' in grid:
+            readPreviousResults(grid,args)
+            grid['rerunStatusRead'] = 1
+        statusOld = grid['lineData']['status'][indices]
+        if statusOld == 0:
+            return
+    # Get abundances for this metallicity and [α/Fe].
     ## Compute metallicity relative to Solar.
     metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]
     ## Get the dust-to-metals ratio and adjust abundances appropriately.
     dustToMetals                                   = args.dustToMetalsRatio
-    (dustToMetalsBoostLogarithmic, abundances)     = adjustAbundances(abundancesReference,metallicity,dustToMetals,args)
-    # Create a depletion file that can be read by Cloudy. Cloudy does not permit digits in these file names. To work around this,
-    # we translate our numerical metallicity index into ASCII characters, by mapping digits (0→A, 1→B, etc.).
+    (dustToMetalsBoostLogarithmic, abundances)     = adjustAbundances(metallicity,dustToMetals,alphaToIron,args)
+    # Create a depletion file that can be read by Cloudy.
     if not args.noGrains:
-        encodedMetallicity = replaceDigits(iMetallicity)
-        depletionFileName  = "grains_"+encodedMetallicity+".dpl"
-        if not 'depletions' in grid:
-            grid['depletions'] = [0]*len(grid['logMetallicities'])
-        if grid['depletions'][iMetallicity] != 1:
-            depletionFile = open(args.workspace+depletionFileName,"w")
-            for element in abundances:
-                depletionFile.write(abundances[element]['name']+" "+str(abundances[element]['undepletedFraction'])+"\n")
-            depletionFile.close()
-            grid['depletions'][iMetallicity] = 1
+        depletionFileName = writeDepletionFile(grid,args,abundances,iMetallicity,iAlphaToIron)
     # Generate a Cloudy parameter file.
-    cloudyScript  = "title emission line job number "+str(jobNumber)+"\n"
-    cloudyScript += "# ["+str(iSpectralIndex      )+"] alpha   = "+str(grid['spectralIndices'        ][iSpectralIndex      ])+"\n"
-    cloudyScript += "# ["+str(iMetallicity        )+"] log Z   = "+str(grid['logMetallicities'       ][iMetallicity        ])+"\n"
-    cloudyScript += "# ["+str(iIonizationParameter)+"] log U_H = "+str(grid['logIonizationParameters'][iIonizationParameter])+"\n"
-    cloudyScript += "# ["+str(iLogHydrogenDensity )+"] log n_H = "+str(grid['logHydrogenDensities'   ][iLogHydrogenDensity ])+"\n"
+    cloudyScript      = "title emission line job number "+str(jobNumber)+"\n"
+    cloudyScript     += "# ["+str(iSpectralIndex      )+"] alpha   = "   +str(grid['spectralIndices'        ][iSpectralIndex      ])+"\n"
+    cloudyScript     += "# ["+str(iMetallicity        )+"] log Z   = "   +str(grid['logMetallicities'       ][iMetallicity        ])+"\n"
+    cloudyScript     += "# ["+str(iIonizationParameter)+"] log U_H = "   +str(grid['logIonizationParameters'][iIonizationParameter])+"\n"
+    cloudyScript     += "# ["+str(iLogHydrogenDensity )+"] log n_H = "   +str(grid['logHydrogenDensities'   ][iLogHydrogenDensity ])+"\n"
+    if grid['hasAlphaToIronAxis']:
+        cloudyScript += "# ["+str(iAlphaToIron        )+"] [alpha/Fe] = "+str(grid['alphaToIron'            ][iAlphaToIron        ])+"\n"
     ## Set the input spectrum for Cloudy.
     counter = -1
     for iFrequency in range(len(grid['frequencies'])):
@@ -802,8 +1058,14 @@ def generateJobAGN(grid,args):
         cloudyScript += "iterate to convergence\n"
     else:
         cloudyScript += "iterate "+str(args.iterationsMaximum)+"\n"
-    ## Output the continuum for reference.
-    cloudyScript += "punch continuum \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the continuum, for the final iteration only (without `last` one block is written per iteration). This provides the
+    ## nebular continuum, and the transmission of the incident continuum through the cloud.
+    cloudyScript += "save continuum last \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the total heating of grains (the "GraT" line), which, in equilibrium, is equal to the luminosity emitted by grains.
+    cloudyScript += "save lines list \"linesGrain"+str(jobNumber)+".out\" \"lineListGrain.txt\" column last absolute\n"
+    ## Output the reflected continuum. In the open geometry of these models the reflected continuum includes incident light
+    ## scattered back towards the source, which is not nebular emission. The albedo given in this file allows us to remove it.
+    cloudyScript += "save reflected continuum last \"reflected"+str(jobNumber)+".out\"\n"
     ## Set line output options.
     cloudyScript += "print lines faint _off\n"
     cloudyScript += "save lines array \"linesFull"+str(jobNumber)+".out\" units angstrom last \n"
@@ -821,7 +1083,7 @@ def generateJobAGN(grid,args):
         "logError":             args.workspace+"emissionLines"+str(jobNumber)+".log",
         "nodes":                1                                                   ,
  	"cpusPerTask":          1                                                   ,
- 	"walltime":             "10:00:00"                                          ,
+ 	"walltime":             args.walltime                                       ,
         "onCompletion":         linesParse                                          ,
         "jobNumber":            jobNumber                                           ,
         "grid":                 grid                                                ,
@@ -829,7 +1091,9 @@ def generateJobAGN(grid,args):
  	"linesFileName":        args.workspace+"lines"        +str(jobNumber)+".out",
  	"linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
  	"continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
- 	"indices":      	( iSpectralIndex, iMetallicity, iIonizationParameter, iLogHydrogenDensity ),
+ 	"linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
+ 	"reflectedFileName":    args.workspace+"reflected"    +str(jobNumber)+".out",
+ 	"indices":      	indices                                             ,
         "command":              "cd "+args.workspace+"; ulimit -c 0\n"+cloudyPath+"/source/cloudy.exe < "+cloudyScriptFileName+"\n"+"if [ $? != 0 ]; then\necho CLOUDY FAILED\nfi\n"
     }
     ## Push job to job list.
@@ -837,6 +1101,83 @@ def generateJobAGN(grid,args):
         grid['jobs'] = []
     grid['jobs'].append(job)
 
+
+def validateStatus(grid):
+    # Validate the status of all models (at all [α/Fe]), and their energy conservation.
+    selectSuccess       = grid['lineData']['status'] == 0
+    selectDisaster      = grid['lineData']['status'] == 1
+    selectExit          = grid['lineData']['status'] == 2
+    selectMissingOutput = grid['lineData']['status'] == 3
+    selectMissingLine   = grid['lineData']['status'] == 4
+    selectMissingCont   = grid['lineData']['status'] == 5
+    selectNotRun        = grid['lineData']['status'] == 6
+    modelsTotal         = grid['lineData']['status'].size
+    modelsSuccess       = np.count_nonzero(selectSuccess      )
+    modelsDisaster      = np.count_nonzero(selectDisaster     )
+    modelsExit          = np.count_nonzero(selectExit         )
+    modelsMissingOutput = np.count_nonzero(selectMissingOutput)
+    modelsMissingLine   = np.count_nonzero(selectMissingLine  )
+    modelsMissingCont   = np.count_nonzero(selectMissingCont  )
+    modelsNotRun        = np.count_nonzero(selectNotRun       )
+    print("Validation: model success")
+    print("      Total models: "+str(modelsTotal        ))
+    print("        Successful: "+str(modelsSuccess      ))
+    print("         Disasters: "+str(modelsDisaster     ))
+    print("    Bad exit codes: "+str(modelsExit         ))
+    print("   Missing outputs: "+str(modelsMissingOutput))
+    print("     Missing lines: "+str(modelsMissingLine  ))
+    print(" Missing continuum: "+str(modelsMissingCont  ))
+    print("           Not run: "+str(modelsNotRun       ))
+    # Validate energy conservation.
+    validateEnergyBudget(grid)
+
+def sliceAlphaToIron(grid):
+    # Return a view of the grid at a single [α/Fe] (that closest to zero), with the [α/Fe] axis removed, for use by the validation
+    # functions (which expect arrays without an [α/Fe] axis). Without an [α/Fe] axis, only the (size one) [α/Fe] axis of the
+    # ionizing luminosities is removed.
+    gridSlice  = dict(grid)
+    iAlphaZero = int(np.argmin(np.abs(grid['alphaToIron'])))
+    gridSlice['ionizingLuminosityPerMass'] = grid['ionizingLuminosityPerMass'][iAlphaZero,:,:] if 'ionizingLuminosityPerMass' in grid else None
+    if grid['hasAlphaToIronAxis']:
+        print(f"Validating models at [α/Fe] = {grid['alphaToIron'][iAlphaZero]:+.3f}\n")
+        gridSlice['iterables'] = grid['iterables'][:-1]
+        gridSlice['names'    ] = grid['names'    ][:-1]
+        gridSlice['lineData' ] = {}
+        for name, data in grid['lineData'].items():
+            if name == 'status':
+                gridSlice['lineData'][name] = data[...,iAlphaZero]
+            else:
+                gridSlice['lineData'][name] = dict(data)
+                gridSlice['lineData'][name]['luminosity'] = data['luminosity'][...,iAlphaZero]
+    return gridSlice
+
+def validateAlphaToIron(grid,args):
+    # Show how the diagnostic line ratios of the BPT diagram change with [α/Fe], for models at the metallicity closest to Solar.
+    iAlphaZero   = int(np.argmin(np.abs(grid['alphaToIron'     ])))
+    iMetallicity = int(np.argmin(np.abs(grid['logMetallicities'])))
+    with np.errstate(divide='ignore', invalid='ignore'):
+        ratioNIIHalpha = np.log10(grid['lineData']['nitrogenII6585']['luminosity']/grid['lineData']['balmerAlpha6565']['luminosity'])[:,iMetallicity,...]
+        ratioOIIIHbeta = np.log10(grid['lineData']['oxygenIII5008' ]['luminosity']/grid['lineData']['balmerBeta4863' ]['luminosity'])[:,iMetallicity,...]
+    success = (grid['lineData']['status'] == 0)[:,iMetallicity,...]
+    print(f"Validation: change in BPT line ratios with [α/Fe] (median over models at log₁₀ Z/Z☉ = {grid['logMetallicities'][iMetallicity]:+.2f}, relative to [α/Fe] = {grid['alphaToIron'][iAlphaZero]:+.3f})")
+    figure, axes = plt.subplots(tight_layout=True)
+    axes.set_xlabel("log([NII]6584/H$\\alpha$)" )
+    axes.set_ylabel("log([OIII]5007/H$\\beta$)" )
+    axes.set_xlim([-3.5,1.0])
+    axes.set_ylim([-2.5,2.0])
+    colors = plt.get_cmap('viridis')(np.linspace(0.0,1.0,len(grid['alphaToIron'])))
+    for iAlpha in range(len(grid['alphaToIron'])):
+        select = success[...,iAlpha] & np.isfinite(ratioNIIHalpha[...,iAlpha]) & np.isfinite(ratioOIIIHbeta[...,iAlpha])
+        axes.scatter(ratioNIIHalpha[...,iAlpha][select],ratioOIIIHbeta[...,iAlpha][select],color=colors[iAlpha],s=1,label=f"[α/Fe] = {grid['alphaToIron'][iAlpha]:+.2f}")
+        both = select & success[...,iAlphaZero] & np.isfinite(ratioNIIHalpha[...,iAlphaZero]) & np.isfinite(ratioOIIIHbeta[...,iAlphaZero])
+        if np.any(both):
+            shiftNII  = np.median(ratioNIIHalpha[...,iAlpha][both]-ratioNIIHalpha[...,iAlphaZero][both])
+            shiftOIII = np.median(ratioOIIIHbeta[...,iAlpha][both]-ratioOIIIHbeta[...,iAlphaZero][both])
+            print(f"   [α/Fe] = {grid['alphaToIron'][iAlpha]:+.3f}: Δlog([NII]/Hα) = {shiftNII:+.3f}; Δlog([OIII]/Hβ) = {shiftOIII:+.3f} ({np.count_nonzero(both)} models)")
+    axes.legend(markerscale=5,fontsize='small')
+    plt.savefig(args.workspace+'bptDiagramAlphaToIron.svg')
+    plt.close(figure)
+    print("")
 
 def validateSSP(grid,args):    
     # Validate the results of the Cloudy calculations for SSPs.
@@ -1070,6 +1411,8 @@ def validateSSP(grid,args):
             shutil.copy(args.workspace+'bptDiagramOIIISII.svg', args.workspace+'datasets/hiiRegions/bptDiagramOIIISII_'+args.suffixGitHubPages+'.svg')
             shutil.copy(args.workspace+'bptDiagramNIIOII.svg' , args.workspace+'datasets/hiiRegions/bptDiagramNIIOII_' +args.suffixGitHubPages+'.svg')
             shutil.copy(args.workspace+'bptDiagramOIIOIII.svg', args.workspace+'datasets/hiiRegions/bptDiagramOIIOIII_'+args.suffixGitHubPages+'.svg')
+            if grid['hasAlphaToIronAxis']:
+                shutil.copy(args.workspace+'bptDiagramAlphaToIron.svg', args.workspace+'datasets/hiiRegions/bptDiagramAlphaToIron_'+args.suffixGitHubPages+'.svg')
             ## Update and output the JSON definition file.
             definition[args.suffixGitHubPages] = {
                 "time":          str(datetime.datetime.now()),
@@ -1092,30 +1435,44 @@ def validateSSP(grid,args):
             print(colored('   git add hiiRegions/bptDiagramOIIISII_'+args.suffixGitHubPages+'.svg','green'))
             print(colored('   git add hiiRegions/bptDiagramNIIOII_' +args.suffixGitHubPages+'.svg','green'))
             print(colored('   git add hiiRegions/bptDiagramOIIOIII_'+args.suffixGitHubPages+'.svg','green'))
+            if grid['hasAlphaToIronAxis']:
+                print(colored('   git add hiiRegions/bptDiagramAlphaToIron_'+args.suffixGitHubPages+'.svg','green'))
             print(colored('   git commit -m "feat: Update BPT diagrams"','green'))
             print(colored('   git push\n\n','green'))
         except Exception as e:
             print(colored('WARNING: failed to update the datasets repo GitHub pages: '+str(e),'yellow'))
             print(colored('         Continuing to the final output phase; the computed results will still be written.','yellow'))
-    # Validate model success.
-    selectSuccess       = grid['lineData']['status'] == 0
-    selectDisaster      = grid['lineData']['status'] == 1
-    selectExit          = grid['lineData']['status'] == 2
-    selectMissingOutput = grid['lineData']['status'] == 3
-    selectMissingLine   = grid['lineData']['status'] == 4
-    modelsTotal         = grid['lineData']['status'].size
-    modelsSuccess       = np.count_nonzero(selectSuccess      )
-    modelsDisaster      = np.count_nonzero(selectDisaster     )
-    modelsExit          = np.count_nonzero(selectExit         )
-    modelsMissingOutput = np.count_nonzero(selectMissingOutput)
-    modelsMissingLine   = np.count_nonzero(selectMissingLine  )
-    print("Validation: model success")
-    print("      Total models: "+str(modelsTotal        ))
-    print("        Successful: "+str(modelsSuccess      ))
-    print("         Disasters: "+str(modelsDisaster     ))
-    print("    Bad exit codes: "+str(modelsExit         ))
-    print("   Missing outputs: "+str(modelsMissingOutput))
-    print("     Missing lines: "+str(modelsMissingLine  ))
+
+def validateEnergyBudget(grid):
+    # Validate energy conservation in successful models: the luminosity absorbed from the incident continuum (in the continuum and
+    # in lines) should equal that emitted in lines and in the continuum (including thermal emission from grains).
+    if not 'continuumData' in grid:
+        return
+    data     = grid['continuumData']
+    select   = grid['lineData']['status'] == 0
+    absorbed = data['luminosityAbsorbedIonizing'][select]+data['luminosityAbsorbedNonIonizing'][select]+data['luminosityAbsorbedLines'][select]
+    emitted  = data['luminosityLines'           ][select]+data['luminosityContinuum'          ][select]
+    if absorbed.size == 0:
+        return
+    hasAbsorption = absorbed > 0.0
+    ratio         = emitted[hasAbsorption]/absorbed[hasAbsorption]
+    toleranceEnergy = 0.1
+    countDeviant    = np.count_nonzero(np.abs(ratio-1.0) > toleranceEnergy)
+    print("Validation: energy conservation (emitted/absorbed)")
+    print(f"   Expected: 1")
+    print(f"   Found range: {np.min(ratio):8.3e} to {np.max(ratio):8.3e} (median {np.median(ratio):8.3e})")
+    print(f"   Models deviating by more than {toleranceEnergy:.0%}: {countDeviant} of {ratio.size}")
+    if np.any(data['luminosityAbsorbedLines'][select] > 0.0):
+        # Spherical geometry, for which the absorption in lines is measured from Cloudy's fine continuum.
+        print("   Note: an excess of emission is expected in models in which absorption in H I Lyman lines dominates. Cloudy computes")
+        print("   the rate of continuum pumping of these lines using an approximate continuum shielding function (by default that of")
+        print("   Federman et al. 1979), independent of the absorption that it computes on its fine continuum mesh, and the two need not")
+        print("   agree (by ~20% in tests).")
+        print("   Note: an excess of emission (up to ~12% in tests) is also expected in models that are density bounded (in which the")
+        print("   outer radius cuts the cloud off before its ionization front; most prominent in young, massive, low-density, low-")
+        print("   metallicity models). In these, the outward recombination continuum at ionizing energies written by Cloudy's `save")
+        print("   continuum` also counts emission that its radiative transfer treats as absorbed on the spot.")
+    print("")
 
 def validateAGN(grid,args):
     # Validate the results of the Cloudy calculations for AGN.
@@ -1162,25 +1519,6 @@ def validateAGN(grid,args):
     print(f"   Expected: {ratioTarget:8.3e}")
     print(f"   Found range: {ratioMinimum:8.3e} to {ratioMaximum:8.3e}\n")
 
-    # Validate model success.
-    selectSuccess       = grid['lineData']['status'] == 0
-    selectDisaster      = grid['lineData']['status'] == 1
-    selectExit          = grid['lineData']['status'] == 2
-    selectMissingOutput = grid['lineData']['status'] == 3
-    selectMissingLine   = grid['lineData']['status'] == 4
-    modelsTotal         = grid['lineData']['status'].size
-    modelsSuccess       = np.count_nonzero(selectSuccess      )
-    modelsDisaster      = np.count_nonzero(selectDisaster     )
-    modelsExit          = np.count_nonzero(selectExit         )
-    modelsMissingOutput = np.count_nonzero(selectMissingOutput)
-    modelsMissingLine   = np.count_nonzero(selectMissingLine  )
-    print("Validation: model success")
-    print("      Total models: "+str(modelsTotal        ))
-    print("        Successful: "+str(modelsSuccess      ))
-    print("         Disasters: "+str(modelsDisaster     ))
-    print("    Bad exit codes: "+str(modelsExit         ))
-    print("   Missing outputs: "+str(modelsMissingOutput))
-    print("     Missing lines: "+str(modelsMissingLine  ))
 
 def writeUnitsAttribute(dataset, unitsInSI, description="", quantity="", isComoving=0):
     """Write a compound 'units' HDF5 attribute matching the Galacticus unitType layout."""
@@ -1188,10 +1526,101 @@ def writeUnitsAttribute(dataset, unitsInSI, description="", quantity="", isComov
     unit_data  = np.array([(unitsInSI, description.encode('utf-8'), quantity.encode('utf-8'), isComoving)], dtype=unit_dtype)
     dataset.attrs.create('units', data=unit_data, dtype=unit_dtype)
 
+def writeContinuum(tableFile,grid,unitsLuminosity,unitsLabel,isPerArea):
+    # Write continuum data to the output file. `unitsLuminosity` and `unitsLabel` give the units of luminosity (in SI, and as a
+    # label) used by Cloudy for these models, and `isPerArea` indicates if these are per unit area of cloud (as for models
+    # normalized by an ionization parameter) rather than total luminosities.
+    if not 'continuumData' in grid:
+        print(colored('WARNING: no continuum data is available (no model succeeded) - continuum will not be written','yellow'))
+        return
+    perArea         = " per unit area of cloud" if isPerArea else ""
+    continuumGroup  = tableFile.create_group('continuum')
+    continuumGroup.attrs['description'] = "Nebular continuum emission, and transmission of the incident continuum, computed by Cloudy."
+    datasetWavelength = continuumGroup.create_dataset('wavelength',data=grid['continuumWavelength'])
+    datasetWavelength.attrs['description'] = "Wavelength (in vacuum) at which the continuum is tabulated."
+    writeUnitsAttribute(datasetWavelength,angstroms,description="\u212b",quantity="\u212b")
+    datasetEnergy = continuumGroup.create_dataset('energyCloudy',data=grid['continuumEnergy'])
+    datasetEnergy.attrs['description'] = "The full energy mesh used by Cloudy, in Rydbergs. Used to check consistency when reprocessing or rerunning models."
+    # Spectral quantities. These are transposed for output, as for the line data, so that wavelength is the slowest-varying index
+    # in the file (and the final index when read by Fortran).
+    datasetLuminosity = continuumGroup.create_dataset('luminosity',data=np.transpose(grid['continuumData']['luminosity']))
+    datasetLuminosity.attrs['description'] = (
+        "Luminosity per unit frequency, Lν, of the nebular continuum"+perArea+", excluding line emission. Thermal emission from "
+        "grains is included but is negligible at these wavelengths. Incident light scattered by the cloud is excluded."
+    )
+    writeUnitsAttribute(datasetLuminosity,unitsLuminosity,description=unitsLabel+" Hz\u00af\u00b9",quantity=unitsLabel+" Hz\u00af\u00b9")
+    datasetTransmission = continuumGroup.create_dataset('transmission',data=np.transpose(grid['continuumData']['transmission']))
+    datasetTransmission.attrs['description'] = (
+        "Fraction of the incident continuum transmitted through the cloud (Cloudy's transmitted/incident), including absorption in "
+        "lines (see luminosityAbsorbedLines)."
+    )
+    writeUnitsAttribute(datasetTransmission,one,description="dimensionless",quantity="dimensionless")
+    # Integrated luminosities.
+    descriptions = {
+        "luminosityAbsorbedIonizing"   : "Luminosity"+perArea+" of the incident continuum absorbed at hydrogen-ionizing wavelengths.",
+        "luminosityAbsorbedNonIonizing": "Luminosity"+perArea+" of the incident continuum absorbed in the continuum at non-ionizing wavelengths (by grains).",
+        "luminosityAbsorbedLines"      : (
+            "Luminosity"+perArea+" of the incident continuum absorbed in lines at non-ionizing wavelengths. This light is re-emitted "
+            "(as continuum-pumped lines and their cascades), and so is part of the nebular emission. It is measured from Cloudy's fine "
+            "continuum for spherical geometries, in which Cloudy's transmitted continuum omits it. It is zero for open geometries, in "
+            "which Cloudy's transmitted continuum already includes it (so that it is part of luminosityAbsorbedNonIonizing). Where "
+            "absorption in H I Lyman lines dominates, the emission of the pumped lines can exceed this by ~20%: Cloudy computes the "
+            "pumping rate of these lines using an approximate continuum shielding function, independent of the absorption computed "
+            "on its fine continuum mesh."
+        ),
+        "luminosityGrains"             : "Luminosity"+perArea+" emitted by grains (equal to the total heating of grains, Cloudy's \"GraT\" line).",
+        "luminosityLines"              : "Luminosity"+perArea+" emitted in all lines (including luminosityLinesPumped).",
+        "luminosityLinesPumped"        : (
+            "Luminosity"+perArea+" emitted in continuum-pumped lines of species other than the H-like and He-like isoelectronic "
+            "sequences, which Cloudy treats as scattering and omits from its outward line spectrum, but which re-emit light counted in "
+            "luminosityAbsorbedLines. Zero for open geometries."
+        ),
+        "luminosityContinuum"          : (
+            "Luminosity"+perArea+" emitted in the continuum at all wavelengths, including thermal emission from grains. In "
+            "density-bounded models (in which the cloud ends before its ionization front) this can be overestimated (by up to ~12% of "
+            "the absorbed luminosity in tests): the recombination continuum at ionizing wavelengths written by Cloudy's `save "
+            "continuum` also counts emission that its radiative transfer treats as absorbed on the spot. The stored nebular continuum "
+            "spectrum (at non-ionizing wavelengths) is not affected."
+        )
+    }
+    for name, description in descriptions.items():
+        dataset = continuumGroup.create_dataset(name,data=np.transpose(grid['continuumData'][name]))
+        dataset.attrs['description'] = description
+        writeUnitsAttribute(dataset,unitsLuminosity,description=unitsLabel,quantity=unitsLabel)
+
+def writeAlphaToIron(tableFile,grid,args):
+    # Write the [α/Fe] axis, if any, and its metadata. The zero point of the axis is defined by the abundances of the gas at
+    # [α/Fe] = 0 (the pattern of Gutkin, Charlot & Bruzual 2016, with any per-element adjustments from the command line), recorded
+    # as reference mass abundances (relative to hydrogen) of the α elements and of iron, in the same form as is used for the
+    # stellar population spectra (see `scripts/ssps/mergeAlphaToIronSSPs.py`). For SSP models, the spectra used at each [α/Fe]
+    # are those tabulated at that [α/Fe] in the stellar population file, whose zero point (which may differ) is recorded in the
+    # `stellarAlphaElements` and `stellarReference*` attributes.
+    if not grid['hasAlphaToIronAxis']:
+        return
+    # Mark the file as having a format which older versions of Galacticus can not read.
+    tableFile.attrs['fileFormat'] = np.int64(2)
+    (_, abundancesZero) = adjustAbundances(1.0,args.dustToMetalsRatio,0.0,args)
+    (alphaElementsReference, abundancesAlpha, abundanceIron) = hiiAbundances.alphaToIronReference(abundancesZero)
+    dataset = tableFile.create_dataset('alphaToIron',data=grid['alphaToIron'])
+    dataset.attrs['description'        ] = "[α/Fe] = log₁₀(Σ M_α / M_Fe) - log₁₀(Σ M_α / M_Fe)_reference of the gas, at fixed total metallicity."
+    dataset.attrs['units'              ] = "dex"
+    dataset.attrs['alphaElements'      ] = np.array(alphaElementsReference       ,dtype="S")
+    dataset.attrs['abundanceBasis'     ] = "mass"
+    dataset.attrs['referenceAbundances'] = np.append(abundancesAlpha,abundanceIron)
+    dataset.attrs['referenceElements'  ] = np.array(alphaElementsReference+["Fe"],dtype="S")
+    dataset.attrs['referenceSource'    ] = "abundances of the gas at [α/Fe]=0 (Gutkin, Charlot & Bruzual 2016, with the adjustments given in the commandLine attribute)"
+    dataset.attrs['referenceCitation'  ] = "Gutkin, Charlot & Bruzual (2016; MNRAS, 462, 1757)"
+    if 'sspAlphaToIronMetadata' in grid:
+        dataset.attrs['sspFileName'] = os.path.basename(grid['sspFileNameOriginal'])
+        for name in ( 'alphaElements', 'referenceAbundances', 'referenceElements', 'referenceSource', 'referenceCitation' ):
+            if name in grid['sspAlphaToIronMetadata']:
+                dataset.attrs['stellar'+name[0].upper()+name[1:]] = grid['sspAlphaToIronMetadata'][name]
+
 def outputSSP(grid,args):
     # Output the results of the Cloudy calculations for SSPs.
     # Write the line data to file.
-    tableFile = h5py.File(args.workspace+args.outputFileName,"w")
+    # Write to a temporary file which is then renamed, so that an interruption never leaves a corrupt output file.
+    tableFile = h5py.File(args.workspace+args.outputFileName+".tmp","w")
     # Add useful metadata.
     tableFile.attrs['time'         ] = str(datetime.datetime.now())
     tableFile.attrs['gitRevision'  ] = grid['gitRevision'  ]
@@ -1221,6 +1650,7 @@ def outputSSP(grid,args):
         writeUnitsAttribute(datasetMassStellar, massSolar      , description="M\u2609"          , quantity="Msun"             )
     else:
         sys.exit("Expected `normalization` of `ionizingLuminosity` or `massStellar`")
+    writeAlphaToIron(tableFile,grid,args)
     # Write index in the tables for each iterable.
     i = 0
     for iterable in grid['names']:
@@ -1228,10 +1658,13 @@ def outputSSP(grid,args):
         i += 1
     # Write table of ionizing rates per unit mass of stars formed. When a fixed stellar spectrum metallicity is in use, every grid
     # point was run using the spectrum from that metallicity, so the ionizing photon rate per unit stellar mass is that of the
-    # fixed spectrum metallicity for all metallicities (still varying with age).
+    # fixed spectrum metallicity for all metallicities (still varying with age). This is ordered as ([α/Fe], metallicity, age), and
+    # so is read as (age, metallicity, [α/Fe]) by Galacticus. Without an [α/Fe] axis it is ordered as (metallicity, age), as before.
     ionizingLuminosityPerMass = grid['ionizingLuminosityPerMass']
     if 'spectrumMetallicityIndex' in grid:
-        ionizingLuminosityPerMass = np.broadcast_to(ionizingLuminosityPerMass[grid['spectrumMetallicityIndex'],:],ionizingLuminosityPerMass.shape)
+        ionizingLuminosityPerMass = np.broadcast_to(ionizingLuminosityPerMass[:,[grid['spectrumMetallicityIndex']],:],ionizingLuminosityPerMass.shape)
+    if not grid['hasAlphaToIronAxis']:
+        ionizingLuminosityPerMass = ionizingLuminosityPerMass[0,:,:]
     datasetNormalization = tableFile.create_dataset('ionizingLuminosityHydrogenNormalized',data=ionizingLuminosityPerMass)
     datasetNormalization.attrs['description'] = "Hydrogen ionizing photon emission rate per unit mass of stars."
     writeUnitsAttribute(datasetNormalization  , 1.0/massSolar  , description="photons s\u00af\u00b9 M\u2609\u00af\u00b9", quantity="photons s\u00af\u00b9 Msun\u00af\u00b9")
@@ -1240,7 +1673,7 @@ def outputSSP(grid,args):
     lineGroup = tableFile.create_group('lines')
     datasetStatus = lineGroup.create_dataset('status'     ,data=np.transpose(grid['lineData']['status'     ]))
     datasetModel  = lineGroup.create_dataset('modelNumber',data=np.transpose(grid            ['modelNumber']))
-    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines"
+    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines; 5 = missing or inconsistent continuum output; 6 = not yet run"
     datasetModel .attrs['description'] = "Cloudy model number"
     for lineLabel in lineList:
         lineName    = lineList[lineLabel]
@@ -1251,11 +1684,16 @@ def outputSSP(grid,args):
         datasetLine.attrs['description'] = "Luminosity of the line."
         writeUnitsAttribute(datasetLine       , joulesPerErg   , description="erg s\u00af\u00b9"             , quantity="erg s\u00af\u00b9"             )
         datasetLine.attrs['wavelength' ] = grid['lineData'][lineName]['wavelength']
+    # Write continuum data.
+    writeContinuum(tableFile,grid,joulesPerErg,"erg s\u00af\u00b9",isPerArea=False)
+    tableFile.close()
+    os.replace(args.workspace+args.outputFileName+".tmp",args.workspace+args.outputFileName)
 
 def outputAGN(grid,args):
     # Output the results of the Cloudy calculations for AGN.
     # Write the line data to file.
-    tableFile = h5py.File(args.workspace+args.outputFileName,'w')
+    # Write to a temporary file which is then renamed, so that an interruption never leaves a corrupt output file.
+    tableFile = h5py.File(args.workspace+args.outputFileName+".tmp","w")
     # Add useful metadata.
     tableFile.attrs['time'         ] = str(datetime.datetime.now())
     tableFile.attrs['gitRevision'  ] = grid['gitRevision'  ]
@@ -1270,7 +1708,8 @@ def outputAGN(grid,args):
     datasetMetallicity        .attrs['description'] = "Metallicity relative to Solar."
     datasetIonizationParameter.attrs['description'] = "Ionization parameter."
     datasetDensityHydrogen    .attrs['description'] = "Hydrogen density."
-    writeUnitsAttribute(datasetDensityHydrogen    , mega           , description="cm\u00af\u00b3"                , quantity="cm\u00af\u00b3"                )
+    writeUnitsAttribute(datasetDensityHydrogen, mega, description="cm\u00af\u00b3", quantity="cm\u00af\u00b3")
+    writeAlphaToIron(tableFile,grid,args)
     # Write index in the tables for each iterable.
     i = 0
     for iterable in grid['names']:
@@ -1281,7 +1720,7 @@ def outputAGN(grid,args):
     lineGroup = tableFile.create_group('lines')
     datasetStatus = lineGroup.create_dataset('status'     ,data=np.transpose(grid['lineData']['status'     ]))
     datasetModel  = lineGroup.create_dataset('modelNumber',data=np.transpose(grid            ['modelNumber']))
-    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines"
+    datasetStatus.attrs['description'] = "Cloudy model status: 0 = success; 1 = disaster; 2 = non-zero exit status; 3 = missing output file; 4 = missing emission lines; 5 = missing or inconsistent continuum output; 6 = not yet run"
     datasetModel .attrs['description'] = "Cloudy model number"
     for lineLabel in lineList:
         lineName    = lineList[lineLabel]
@@ -1289,6 +1728,10 @@ def outputAGN(grid,args):
         datasetLine.attrs['description'] = "Energy radiated by a unit area of cloud into 4 π sr."
         writeUnitsAttribute(datasetLine           , unitsIntensity , description="erg cm\u00af\u00b2 s\u00af\u00b9" , quantity="erg cm\u00af\u00b2 s\u00af\u00b9" )
         datasetLine.attrs['wavelength' ] = grid['lineData'][lineName]['wavelength']
+    # Write continuum data.
+    writeContinuum(tableFile,grid,unitsIntensity,"erg cm\u00af\u00b2 s\u00af\u00b9",isPerArea=True)
+    tableFile.close()
+    os.replace(args.workspace+args.outputFileName+".tmp",args.workspace+args.outputFileName)
 
 # Determine the version of Cloudy in use by Galacticus.
 with open('aux/dependencies.yml', 'r') as dependencyFile:
@@ -1297,7 +1740,8 @@ with open('aux/dependencies.yml', 'r') as dependencyFile:
 # Parse command line arguments.
 parser = argparse.ArgumentParser(prog='analysesPlotcreateEmissionLinesTable.py',description='Generate tables of Cloudy models for use in emission line calculations.')
 parser.add_argument('--outputFileName'                                      ,action='store'                            ,help='the file to which the table should be output'                                                                         )
-parser.add_argument('--sspFileName'                                         ,action='store'                            ,help='the SSP file for which to compute emission line luminosities'                                                         )
+parser.add_argument('--sspFileName'                                         ,action='store'                            ,help='the SSP file for which to compute emission line luminosities. If the file is tabulated in [α/Fe] (format 2, as made by `scripts/ssps/mergeAlphaToIronSSPs.py`) the table gains an [α/Fe] axis: the models at each [α/Fe] use the spectra at that [α/Fe], and gas with its α elements shifted by that [α/Fe] at fixed total metallicity. This multiplies the number of models by the number of [α/Fe] values.')
+parser.add_argument('--alphaToIron'                                         ,action='store'      ,type=restricted_float_list,help='a comma-separated list of [α/Fe] values (in dex) to tabulate. For SSP models, these select a subset of those tabulated in the SSP file (by default all are used). For AGN models, these define an [α/Fe] axis (by default there is none). Along this axis the α elements of the gas are shifted relative to the other metals at fixed total metallicity, relative to the pattern of Gutkin, Charlot & Bruzual (2016). The number of models is multiplied by the number of values.')
 parser.add_argument('--agnModel'                                            ,action='store'                            ,help='the AGN model for which to compute emission line luminosities'                                                        )
 parser.add_argument('--workspace'            ,default='cloudyTable/'        ,action='store'                            ,help='the path in which temporary files should be created'                                                                  )
 parser.add_argument('--reprocess'                                           ,action='store_true'                       ,help='reprocess models that failed to be read previously'                                                                   )
@@ -1324,11 +1768,14 @@ parser.add_argument('--ageMaximum'           ,default='1.0e30'              ,act
 parser.add_argument('--iterationsMaximum'    ,default='0'                   ,action='store'      ,type=restricted_int  ,help='set the maximum number of iterations in Cloudy (0 to iterate to convergence)'                                         )
 parser.add_argument('--cloudyVersion'        ,default=dependencies['cloudy'],action='store'                            ,help='the version of Cloudy to use'                                                                                         )
 parser.add_argument('--suffixGitHubPages'                                   ,action='store'                            ,help='update GitHub pages content using this suffix'                                                                        )
-parser.add_argument('--skipGitHubPages'                                     ,action='store_true'                       ,help='skip updating the results in the datasets repo GitHub pages (e.g. if you lack access to that repo)'                    )
+parser.add_argument('--skipGitHubPages'                                     ,action='store_true'                       ,help='skip updating the results in the datasets repo GitHub pages (e.g. if you lack access to that repo)'                   )
 parser.add_argument('--model'                                               ,action='store'      ,type=restricted_int  ,help='run only the given model number'                                                                                      )
 parser.add_argument('--partition'                                           ,action='store'                            ,help='the partition to which to submit jobs'                                                                                )
+parser.add_argument('--nice'                                                ,action='store'      ,type=restricted_int  ,help='lower the SLURM priority of the Cloudy jobs by this (non-negative) amount, so that a large grid yields to other users\' jobs')
 parser.add_argument('--jobMaximum'                                          ,action='store'      ,type=restricted_int  ,help='the maximum number of active jobs to allow'                                                                           )
 parser.add_argument('--waitOnSubmit'                                        ,action='store'      ,type=restricted_int  ,help='the time (in seconds) to wait after submitting each job'                                                              )
+parser.add_argument('--walltime'             ,default='0:15:00'             ,action='store'                            ,help='the wall time limit for each Cloudy job; models that exceed it are recorded as missing output (status 3) and can be rerun with `--rerun` and a longer limit')
+parser.add_argument('--checkpointInterval'   ,default='5000'                ,action='store'      ,type=int             ,help='write the results so far after every this many models are parsed, so that an interrupted run can be resumed with `--rerun` (0 to disable)')
 parser.add_argument('--waitOnActive'                                        ,action='store'      ,type=restricted_int  ,help='the time (in seconds) to wait after polling active jobs'                                                              )
 args = parser.parse_args()
 
@@ -1383,6 +1830,9 @@ micron                        = 1.0000000000000e-06 # μm
 angstroms                     = 1.0000000000000e-10 # m
 luminositySolar               = 3.8390000000000e+26 # W
 wavelengthLymanContinuum      = 9.1176000000000e+02 # Å
+wavelengthRydberg             = 9.1126705050000e+02 # Å; 1/R_∞, as used by Cloudy to convert energy in Rydbergs to wavelength
+wavelengthContinuumMaximum    = 3.0000000000000e+04 # Å; longest wavelength at which the nebular continuum is tabulated
+energyFineContinuumMinimum    = 1.0000000000000e-04 # Ryd; lowest energy at which absorption in lines is measured from Cloudy's fine continuum
 massSolar                     = 1.9900000000000e+30 # M☉
 one                           = 1.0000000000000e+00
 hecto                         = 1.0000000000000e+02
@@ -1391,181 +1841,11 @@ joulesPerErg                  = 1.0000000000000e-07
 secondsPerGyr                 = 3.1557600000000e+16
 unitsIntensity                = joulesPerErg*hecto**2
 
-# Define the set of α-elements (i.e. those whose most abundant isotopes are built from integer numbers of α-particles). These are
-# the elements whose abundances are shifted together by the `--abundanceAdjustAlpha` option.
-alphaElements = [ "O", "Ne", "Mg", "Si", "S", "Ar", "Ca", "Ti" ]
-
 # Specify abundances and depletion model. This is based upon the work by Gutkin, Charlot & Bruzual (2016;
-# https://ui.adsabs.harvard.edu/abs/2016MNRAS.462.1757G).
-abundancesReference = {
-     "H": {
-	 "atomicNumber"        :   1,
-	 "logAbundanceByNumber":   0.00,
-	 "undepletedFraction"  :   1.000
-     },
-     "He": {
-	 "atomicNumber"        :   2,
-	 "logAbundanceByNumber":  -1.01,
-	 "undepletedFraction"  :   1.000,
-	 "adjustAbundance"     :   adjustAbundanceHelium
-     },
-     "Li": {
-	 "atomicNumber"        :   3,
-	 "logAbundanceByNumber": -10.99,
-	 "undepletedFraction"  :   0.160
-     },
-     "Be": {
-	 "atomicNumber"        :   4,
-	 "logAbundanceByNumber": -10.63,
-	 "undepletedFraction"  :   0.600
-     },
-     "B": {
-	 "atomicNumber"        :   5,
-	 "logAbundanceByNumber":  -9.47,
-	 "undepletedFraction"  :   0.130
-     },
-     "C": {
-	 "atomicNumber"        :   6,
-	 "logAbundanceByNumber":  -3.53,
-	 "undepletedFraction"  :   0.500,
-	 "adjustAbundance"     :  adjustAbundanceCarbon
-     },
-     "N": {
-	 "atomicNumber"        :   7,
-	 "logAbundanceByNumber":  -4.32,
-	 "undepletedFraction"  :   1.000,
-	 "adjustAbundance"     :   adjustAbundanceNitrogen
-     },
-     "O": {
-	 "atomicNumber"        :   8,
-	 "logAbundanceByNumber":  -3.17,
-	 "undepletedFraction"  :   0.700
-     },
-     "F": {
-	 "atomicNumber"        :   9,
-	 "logAbundanceByNumber":  -7.47,
-	 "undepletedFraction"  :   0.300
-     },
-     "Ne": {
-	 "atomicNumber"        :  10,
-	 "logAbundanceByNumber":  -4.01,
-	 "undepletedFraction"  :   1.000
-     },
-     "Na": {
-	 "atomicNumber"        :  11,
-	 "logAbundanceByNumber":  -5.70,
-	 "undepletedFraction"  :   0.250
-     },
-     "Mg": {
-	 "atomicNumber"        :  12,
-	 "logAbundanceByNumber":  -4.45,
-	 "undepletedFraction"  :   0.200
-     },
-     "Al": {
-	 "atomicNumber"        :  13,
-	 "logAbundanceByNumber":  -5.56,
-	 "undepletedFraction"  :   0.020
-     },
-     "Si": {
-	 "atomicNumber"        :  14,
-	 "logAbundanceByNumber":  -4.48,
-	 "undepletedFraction"  :   0.100
-     },
-     "P": {
-	 "atomicNumber"        :  15,
-	 "logAbundanceByNumber":  -6.57,
-	 "undepletedFraction"  :   0.250
-     },
-     "S": {
-	 "atomicNumber"        :  16,
-	 "logAbundanceByNumber":  -4.87,
-	 "undepletedFraction"  :   1.000
-     },
-     "Cl": {
-	 "atomicNumber"        :  17,
-	 "logAbundanceByNumber":  -6.53,
-	 "undepletedFraction"  :   0.500
-     },
-     "Ar": {
-	 "atomicNumber"        :  18,
-	 "logAbundanceByNumber":  -5.63,
-	 "undepletedFraction"  :   1.000
-     },
-     "K": {
-	 "atomicNumber"        :  19,
-	 "logAbundanceByNumber":  -6.92,
-	 "undepletedFraction"  :   0.300
-     },
-     "Ca": {
-	 "atomicNumber"        :  20,
-	 "logAbundanceByNumber":  -5.67,
-	 "undepletedFraction"  :   0.003
-     },
-     "Sc": {
-	 "atomicNumber"        :  21,
-	 "logAbundanceByNumber":  -8.86,
-	 "undepletedFraction"  :   0.005
-     },
-     "Ti": {
-	 "atomicNumber"        :  22,
-	 "logAbundanceByNumber":  -7.01,
-	 "undepletedFraction"  :   0.008
-     },
-     "V": {
-	 "atomicNumber"        :  23,
-	 "logAbundanceByNumber":  -8.03,
-	 "undepletedFraction"  :   0.006
-     },
-     "Cr": {
-	 "atomicNumber"        :  24,
-	 "logAbundanceByNumber":  -6.36,
-	 "undepletedFraction"  :   0.006
-     },
-     "Mn": {
-	 "atomicNumber"        :  25,
-	 "logAbundanceByNumber":  -6.64,
-	 "undepletedFraction"  :   0.050
-     },
-     "Fe": {
-	 "atomicNumber"        :  26,
-	 "logAbundanceByNumber":  -4.51,
-	 "undepletedFraction"  :   0.010
-     },
-     "Co": {
-	 "atomicNumber"        :  27,
-	 "logAbundanceByNumber":  -7.11,
-	 "undepletedFraction"  :   0.010
-     },
-     "Ni": {
-	 "atomicNumber"        :  28,
-	 "logAbundanceByNumber":  -5.78,
-	 "undepletedFraction"  :   0.040
-     },
-     "Cu": {
-	 "atomicNumber"        :  29,
-	 "logAbundanceByNumber":  -7.82,
-	 "undepletedFraction"  :   0.100
-     },
-     "Zn": {
-	 "atomicNumber"        :  30,
-	 "logAbundanceByNumber":  -7.43,
-	 "undepletedFraction"  :   0.250
-     }
-}
-
-# Augment abundance data with names and atomic masses. These are read from Galacticus' atomic data file.
-atomicData = ET.parse(os.environ['GALACTICUS_DATA_PATH']+"/static/abundances/Atomic_Data.xml")
-for element in atomicData.findall('./element'):
-    elementName = element.find('./name'      )
-    shortLabel  = element.find('./shortLabel')
-    atomicMass  = element.find('./atomicMass')
-    if shortLabel is not None and shortLabel.text in abundancesReference:
- 	# Cloudy uses British spelling (presumably because it originated at Cambridge) - so correct for that here so that we can
- 	# use the correct names when generating a Cloudy script.
-        nameBritish = "Sulphur" if elementName.text == "Sulfur" else  elementName.text
- 	# Store the name and atomic mass for this element.
-        abundancesReference[shortLabel.text]['atomicMass'] = float(atomicMass.text)
-        abundancesReference[shortLabel.text]['name'      ] = nameBritish
+# https://ui.adsabs.harvard.edu/abs/2016MNRAS.462.1757G). Augment these with names and atomic masses, read from Galacticus' atomic
+# data file.
+abundancesReference = hiiAbundances.abundancesReferenceGutkin2016()
+hiiAbundances.addAtomicData(abundancesReference,os.environ['GALACTICUS_DATA_PATH']+"/static/abundances/Atomic_Data.xml")
         
 # Define the list of lines to extract. The following dictionary contains keys which match the line names in the Cloudy emission
 # lines output file, and values which are our internal names for these lines.
@@ -1601,6 +1881,11 @@ lineListFile = open(args.workspace+"lineList.txt","w")
 for lineLabel in lineList:
     lineListFile.write(f'{lineLabel}\n')
 lineListFile.close()
+
+# Write a line list file for the total grain heating, which gives the luminosity emitted by grains.
+lineListGrainFile = open(args.workspace+"lineListGrain.txt","w")
+lineListGrainFile.write("GraT 0\n")
+lineListGrainFile.close()
 
 # Establish the model grid.
 grid = {}
@@ -1659,14 +1944,22 @@ else:
     # Exit here if we are to only generate models.
     if args.generateOnly:
         sys.exit()
+    # Mark all models to be run as "not yet run" (status 6). Their status is set when their output is parsed, so a checkpoint
+    # written part way through records which models remain to be run.
+    for job in grid.get('jobs',[]):
+        grid['lineData']['status'][job['indices']] = 6
     # Get a job manager to allow us to submit and monitor jobs.
     manager = queueManager.factory(args)
     # Launch all jobs.
     if 'jobs' in grid:
         manager.submitJobs(grid['jobs'])
     
-# Validate results.
-validate(grid,args)
+# Validate results. Validation of the physics uses the models at [α/Fe] closest to zero only, but the status (and energy
+# conservation) of all models is checked.
+if grid['hasAlphaToIronAxis']:
+    validateAlphaToIron(grid,args)
+validate(sliceAlphaToIron(grid),args)
+validateStatus(grid)
 
 # Output results.
 output(grid,args)

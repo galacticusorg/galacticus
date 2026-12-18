@@ -31,6 +31,10 @@
   <nodeOperator name="nodeOperatorExcursion" docformat="rst">
    <description>
    A node operator class that collects and stores the (infimum of the) excursion corresponding to the mass accretion history for each node.
+   For each node with no children, it follows the branch from that node through its chain of descendants for which each node is the
+   primary progenitor, and records for each node along it the excursion set "time" variable, :math:`\delta_\mathrm{c}(t,M)/D(t)`, in the
+   ``excursionTime`` meta-property of the basic component, and the excursion set "mass" variable, :math:`\sigma^2(M)` (evaluated at the
+   present time), in the ``excursionMass`` meta-property.
    </description>
   </nodeOperator>
   !!]
@@ -115,7 +119,7 @@ contains
 
   subroutine excursionDestructor(self)
     !!{RST
-    Destructor for the critical overdensity excursion set barrier class.
+    Destructor for the :galacticus-class:`nodeOperatorExcursion` node operator class.
     !!}
     implicit none
     type(nodeOperatorExcursion), intent(inout) :: self

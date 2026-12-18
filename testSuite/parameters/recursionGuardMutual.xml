@@ -26,7 +26,7 @@
 <!-- aborts, reporting the build stack.                                            -->
 
 <parameters>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <formatVersion>2</formatVersion>
 
   <!-- Component selection -->
@@ -34,7 +34,7 @@
   <componentBlackHole         value="null"/>
   <componentDarkMatterProfile value="scale"/>
   <componentDisk              value="null"/>
-  <componentHotHalo           value="null"/>
+  <componentCGM value="null"/>
   <componentSatellite         value="standard"/>
   <componentSpheroid          value="null"/>
   <componentSpin              value="null"/>
@@ -131,7 +131,7 @@
   <darkMatterProfileConcentration value="diemerJoyce2019"/>
 
   <accretionHalo           value="zero"/>
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
 
   <outputTimes value="list">
     <redshifts value="0.0"/>

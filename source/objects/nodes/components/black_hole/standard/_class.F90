@@ -111,8 +111,8 @@ contains
     !!{RST
     Initializes the standard black hole component module.
     !!}
-    use :: Galacticus_Nodes, only : defaultHotHaloComponent, nodeComponentBlackHoleStandard
-    use :: Input_Parameters, only : inputParameter         , inputParameters
+    use :: Galacticus_Nodes, only : defaultCGMComponent, nodeComponentBlackHoleStandard
+    use :: Input_Parameters, only : inputParameter     , inputParameters
     implicit none
     type(inputParameters               ), intent(inout) :: parameters
     type(inputParameters               )                :: subParameters
@@ -133,7 +133,7 @@ contains
     !!]
 
     ! Check if cold mode is explicitly tracked.
-    coldModeTracked=defaultHotHaloComponent%massColdIsGettable()
+    coldModeTracked=defaultCGMComponent%massColdIsGettable()
     return
   end subroutine Node_Component_Black_Hole_Standard_Initialize
   !![

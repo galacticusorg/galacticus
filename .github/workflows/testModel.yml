@@ -108,7 +108,21 @@ jobs:
         if: ${{ format('{0}',inputs.cacheData) == '1' }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
-          path: ${{ github.workspace }}/datasets/dynamic
+          # Relative paths (resolved against the workspace, also inside a container), not `${{ github.workspace }}`, which in
+          # a container job can give the host's path. Two large items are left out, as in pgo.yml (which explains the
+          # path syntax: the entries of `dynamic` are listed, not the directory itself, as `!` exclusions only filter what
+          # the include patterns resolve to). FSPS (its ~1 GB tarball and the ~2.6 GB tree holding its spectral and
+          # isochrone libraries) is needed only to build the stellar population tables, which are cached. The Gaussian
+          # ellipsoid acceleration table (~1.1 GB) takes ~10 minutes to rebuild. With them, an entry was ~1-3 GB, and one
+          # full CI/CD run saved ~12 GB of entries, more than the repository's 10 GB cache budget: each run evicted its
+          # own entries (and every other workflow's) within hours, so that they were rarely restored.
+          path: |
+            datasets/dynamic/*
+            !datasets/dynamic/fsps*
+            !datasets/dynamic/FSPS_*
+            !datasets/dynamic/galacticStructure
+            datasets/dynamic/galacticStructure/*
+            !datasets/dynamic/galacticStructure/massDistributionGaussianEllipsoid_*
           # The key namespaces the cache by the test being run, so that each caching job keeps its own cache. The test
           # file is hashed both as given (callers passing a path relative to the repository root, e.g. an XML file) and
           # anywhere in the tree (callers passing just a file name, e.g. a script in testSuite/), so that a change to
@@ -128,6 +142,32 @@ jobs:
         if: inputs.ompNumThreads != '0'
         run: |
           echo "OMP_NUM_THREADS=${{ inputs.ompNumThreads }}" >> $GITHUB_ENV
+      # Record the hardware which the job runs on, so that run times can be compared between runs: GitHub-hosted runners of a
+      # single label come with differing CPUs, and run times of a test have differed by up to a factor of two between runs.
+      - name: "Record the runner hardware"
+        continue-on-error: true
+        shell: bash
+        run: |
+          if [ -r /proc/cpuinfo ]; then
+           cpu=$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//' || true)
+           frequency=$(grep -m1 'cpu MHz' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//' || true)
+           cache=$(grep -m1 'cache size' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//' || true)
+           memory=$(awk '/MemTotal/ {printf "%.1f GB", $2/1048576}' /proc/meminfo || true)
+           memoryAvailable=$(awk '/MemAvailable/ {printf "%.1f GB", $2/1048576}' /proc/meminfo || true)
+           load=$(cut -d' ' -f1-3 /proc/loadavg || true)
+          else
+           cpu=$(sysctl -n machdep.cpu.brand_string 2>/dev/null || true)
+           frequency=unknown
+           cache=unknown
+           memory=$(sysctl -n hw.memsize 2>/dev/null | awk '{printf "%.1f GB", $1/1073741824}' || true)
+           memoryAvailable=unknown
+           load=$(sysctl -n vm.loadavg 2>/dev/null | tr -d '{}' | sed 's/^ *//;s/ *$//' || true)
+          fi
+          # GNU nproc reports OMP_NUM_THREADS if set, rather than the CPUs available, so it is run without it.
+          cpuCount=$(env -u OMP_NUM_THREADS -u OMP_THREAD_LIMIT nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || true)
+          summary="${cpu:-unknown CPU}; ${cpuCount:-unknown} CPUs; ${frequency} MHz; cache ${cache}; memory ${memory} (${memoryAvailable} available); load ${load}; OMP_NUM_THREADS=${OMP_NUM_THREADS:-unset}"
+          echo "Runner: ${summary}"
+          echo "**Runner:** ${summary}" >> $GITHUB_STEP_SUMMARY
       # Downloading the executable occasionally fails for reasons which have nothing to do with the code being tested, and a
       # failure here fails the whole run, so it is tried twice.
       - name: Download executables

@@ -87,7 +87,7 @@ def run(label, analysisElement):
     # More strongly accreting black holes, so that AGN emission is significant.
     accretion = parameters.find("blackHoleAccretionRate")
     accretion.find("bondiHoyleAccretionEnhancementSpheroid").set("value", "500.0")
-    accretion.find("bondiHoyleAccretionEnhancementHotHalo" ).set("value", "600.0")
+    accretion.find("bondiHoyleAccretionEnhancementCGM"     ).set("value", "600.0")
     accretion.find("bondiHoyleAccretionHotModeOnly"        ).set("value", "false")
     outputFile = f"testSuite/outputs/luminosityFunctionHalphaSobral_{label}.hdf5"
     parameters.find("outputFileName").set("value", outputFile)

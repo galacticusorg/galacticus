@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that triggers destruction of satellites based on their density profiles.
   !!}
@@ -25,7 +27,14 @@
   !![
   <nodeOperator name="nodeOperatorSatelliteDestructionDensityProfileThreshold" docformat="rst">
    <description>
-   A node operator class that destroys satellites when the mean enclosed density within their tidal radius falls below a threshold expressed as a fraction ``fractionDensityProfileVirialFraction`` of the host halo virial density profile. This criterion approximates complete tidal disruption and prevents unphysically extended low-density subhalo evolution.
+   A node operator class that destroys satellites when their density at the scale radius of their dark matter profile falls
+   below a fraction ``[fractionDensityProfileVirialFraction]`` of their own mean density within the virial radius. That is, a
+   satellite is destroyed when :math:`\rho(r_\mathrm{s}) &lt; f \bar{\rho}_\mathrm{v}`, where :math:`\rho(r_\mathrm{s})` is the
+   total density (of all components) of the satellite at its scale radius, :math:`r_\mathrm{s}`, and
+   :math:`\bar{\rho}_\mathrm{v}` is its mean density within the virial radius as given by the ``[darkMatterHaloScale]`` class
+   (which, for the default ``virialDensityContrastDefinition`` class, is evaluated at the time at which the satellite was last
+   isolated). This criterion approximates complete tidal disruption and prevents unphysically extended low-density subhalo
+   evolution.
    </description>
   </nodeOperator>
   !!]
@@ -76,7 +85,8 @@ contains
     <inputParameter docformat="rst">
       <name>fractionDensityProfileVirialFraction</name>
       <description>
-      The absolute mass below which satellites are destroyed.
+      The fraction of the mean density within the virial radius below which the density at the scale radius must fall for a
+      satellite to be destroyed.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -186,11 +196,21 @@ contains
     
     satellite => node%satellite()
     if (self_%shouldDestroy(node)) then
+       ! Destruction is triggered by setting the destruction time to zero. This requires a satellite component which supports a
+       ! destruction time. (Components which do not support it return a destruction time of zero, which would be mistaken for a
+       ! previous trigger below.)
+       if (.not.satellite%destructionTimeIsSettable())                                                                                                           &
+            call Error_Report(                                                                                                                                   &
+            &                 'destruction of satellites requires a satellite component with a settable destruction time'                           //char(10)// &
+            &                 displayGreen()//'  HELP:'//displayReset()//' use a satellite component which supports this, for example:'   //char(10)//char(10)// &
+            &                 stringXMLFormat('<componentSatellite value="orbiting"/>')                                                                       // &
+            &                 {introspection:location}                                                                                                           &
+            &                )
        if (satellite%destructionTime() >= 0.0d0)                                                                                                                 &
             call Error_Report(                                                                                                                                   &
             &                 'satellite was previously triggered for destruction - but still exists'                                               //char(10)// &
             &                 displayGreen()//'  HELP:'//displayReset()//' destruction requires the following timestepper to be included:'//char(10)//char(10)// &
-            &                 stringXMLFormat('mergerTreeEvolveTimestep value="satelliteDestruction"/>')                                                      // &
+            &                 stringXMLFormat('<mergerTreeEvolveTimestep value="satelliteDestruction"/>')                                                     // &
             &                 {introspection:location}                                                                                                           &
             &                )
        call satellite%destructionTimeSet(0.0d0)

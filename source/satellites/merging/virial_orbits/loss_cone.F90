@@ -352,6 +352,8 @@ contains
     Return lossCone orbital parameters for a satellite.
     !!}
     use :: Galacticus_Nodes    , only : nodeComponentBasic
+    use :: Kepler_Orbits       , only : keplerOrbitMasses        , keplerOrbitPhi               , keplerOrbitRadius, keplerOrbitTheta, &
+         &                              keplerOrbitVelocityRadial, keplerOrbitVelocityTangential
     use :: Numerical_Comparison, only : Values_Agree
     implicit none
     type            (keplerOrbit        )                        :: orbit
@@ -422,6 +424,9 @@ contains
           basicSatellite => node%basic()
           call orbit%propagate(radiusHost           ,infalling=.true.)
           call orbit%massesSet(basicSatellite%mass(),basicHost%mass())
+          ! The quantities derived from the orbit (energy, angular momentum, etc.) were computed with the masses under this class'
+          ! own definition. Reset them so that they are recomputed with the masses just set.
+          call orbit%reset(keep=[keplerOrbitMasses,keplerOrbitRadius,keplerOrbitTheta,keplerOrbitPhi,keplerOrbitVelocityRadial,keplerOrbitVelocityTangential])
        else
           foundOrbit=Values_Agree(radiusHost,radiusHostSelf,relTol=toleranceRadius)
        end if

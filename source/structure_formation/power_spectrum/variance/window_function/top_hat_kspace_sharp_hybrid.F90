@@ -46,7 +46,10 @@
 
       W_\mathrm{s}(k) = \left\{ \begin{array}{ll} 1 &amp; \hbox{if } k &lt; k_\mathrm{s} \\ 0 &amp; \hbox{if } k &gt; k_\mathrm{s}, \end{array} \right.
 
-   where :math:`k\mathrm{s} = \alpha / R_\mathrm{s}` if ``[normalization]`` is assigned a numerical value. Alternatively, if ``[normalization]``\ :math:`=`\ ``natural`` then the value of :math:`\alpha` is chosen such that :math:`k_\mathrm{s} = (6 \Pi^2 \bar{\rho}/M)^{1/3}` if :math:`R_\mathrm{s}=3M/4\pi\bar{\rho}`. The radii, :math:`R_\mathrm{th}` and :math:`R_\mathrm{s}`, are chosen such that:
+   where :math:`k\mathrm{s} = \alpha / R_\mathrm{s}` if ``[normalization]`` is assigned a numerical value. Alternatively, if
+   ``[normalization]``\ :math:`=`\ ``natural`` then the value of :math:`\alpha` is chosen such that :math:`k_\mathrm{s} = (6 \pi^2
+   \bar{\rho}/M)^{1/3}` if :math:`R_\mathrm{s}=(3M/4\pi\bar{\rho})^{1/3}`. The radii, :math:`R_\mathrm{th}` and
+   :math:`R_\mathrm{s}`, are chosen such that:
 
    .. math::
 
@@ -182,7 +185,11 @@ contains
 
   double precision function topHatSharpKHybridValue(self,wavenumber,smoothingMass,time)
     !!{RST
-    Computes a window function for calculations of the variance in the power spectrum. Specifically, uses a convolution of top-hat real-space and sharp :math:`k`-space window functions. The top-hat radius is :math:`r_\mathrm{th}`, while the :math:`k`-space cut-off wavenumber is :math:`k_\mathrm{s}=a/r_\mathrm{s}`, where :math:`a=`\ ``[normalization]``. The two radii are chosen such that :math:`r_\mathrm{th}^2 + r_\mathrm{s}^2 = (3 M / 4 \pi \bar{rho})^{1/3}` and :math:`r_\mathrm{s}=\beta r_{\mathrm th}` where :math:`\beta=`\ ``[radiiRatio]``.
+    Computes a window function for calculations of the variance in the power spectrum. Specifically, uses a convolution of top-hat
+    real-space and sharp :math:`k`-space window functions. The top-hat radius is :math:`r_\mathrm{th}`, while the :math:`k`-space
+    cut-off wavenumber is :math:`k_\mathrm{s}=a/r_\mathrm{s}`, where :math:`a=`\ ``[normalization]``. The two radii are chosen
+    such that :math:`r_\mathrm{th}^2 + r_\mathrm{s}^2 = (3 M / 4 \pi \bar{\rho})^{2/3}` and :math:`r_\mathrm{s}=\beta r_{\mathrm
+    th}` where :math:`\beta=`\ ``[radiiRatio]``.
     !!}
     use :: Power_Spectrum_Window_Function_Utilities, only : Window_Function_Top_Hat
     implicit none
@@ -215,7 +222,11 @@ contains
 
   double precision function topHatSharpKHybridWavenumberMaximum(self,smoothingMass)
     !!{RST
-    Computes the maximum wavenumber at which the window function for calculations of the variance in the power spectrum is non-zero. Specifically, uses a convolution of top-hat real-space and sharp :math:`k`-space window functions. The top-hat radius is :math:`r_\mathrm{th}`, while the :math:`k`-space cut-off wavenumber is :math:`k_\mathrm{s}=a/r_\mathrm{s}`, where :math:`a=`\ ``[normalization]``. The two radii are chosen such that :math:`r_\mathrm{th}^2 + r_\mathrm{s}^2 = (3 M / 4 \pi \bar{rho})^{1/3}` and :math:`r_\mathrm{s}=\beta r_\mathrm{th}` where :math:`\beta=`\ ``[radiiRatio]``.
+    Computes the maximum wavenumber at which the window function for calculations of the variance in the power spectrum is
+    non-zero. Specifically, uses a convolution of top-hat real-space and sharp :math:`k`-space window functions. The top-hat
+    radius is :math:`r_\mathrm{th}`, while the :math:`k`-space cut-off wavenumber is :math:`k_\mathrm{s}=a/r_\mathrm{s}`, where
+    :math:`a=`\ ``[normalization]``. The two radii are chosen such that :math:`r_\mathrm{th}^2 + r_\mathrm{s}^2 = (3 M / 4 \pi
+    \bar{\rho})^{2/3}` and :math:`r_\mathrm{s}=\beta r_\mathrm{th}` where :math:`\beta=`\ ``[radiiRatio]``.
     !!}
     implicit none
     class           (powerSpectrumWindowFunctionTopHatSharpKHybrid), intent(inout) :: self
@@ -230,7 +241,11 @@ contains
 
   subroutine topHatSharpKHybridRadii(self,smoothingMass,radiusTopHat,radiusKSpaceSharp)
     !!{RST
-    Computes the radii of the top-hat and sharp :math:`k`-space filters. Specifically, uses a convolution of top-hat real-space and sharp :math:`k`-space window functions. The top-hat radius is :math:`r_\mathrm{th}`, while the :math:`k`-space cut-off wavenumber is :math:`k_\mathrm{s}=a/r_\mathrm{s}`, where :math:`a=`\ ``[normalization]``. The two radii are chosen such that :math:`r_\mathrm{th}^2 + r_\mathrm{s}^2 = (3 M / 4 \pi \bar{rho})^{1/3}` and :math:`r_\mathrm{s}=\beta r_\mathrm{th}` where :math:`\beta=`\ ``[radiiRatio]``.
+    Computes the radii of the top-hat and sharp :math:`k`-space filters. Specifically, uses a convolution of top-hat real-space
+    and sharp :math:`k`-space window functions. The top-hat radius is :math:`r_\mathrm{th}`, while the :math:`k`-space cut-off
+    wavenumber is :math:`k_\mathrm{s}=a/r_\mathrm{s}`, where :math:`a=`\ ``[normalization]``. The two radii are chosen such that
+    :math:`r_\mathrm{th}^2 + r_\mathrm{s}^2 = (3 M / 4 \pi \bar{\rho})^{2/3}` and :math:`r_\mathrm{s}=\beta r_\mathrm{th}` where
+    :math:`\beta=`\ ``[radiiRatio]``.
     !!}
     use :: Power_Spectrum_Window_Function_Utilities, only : Window_Function_Radius_Lagrangian
     implicit none

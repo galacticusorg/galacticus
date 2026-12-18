@@ -136,10 +136,12 @@ contains
     class           (*                         ), pointer                       :: dummyPointer_
     integer                                                                     :: status
     integer         (c_size_t                  )                                :: countPoints                     , i
-    !![
-    <optionalArgument name="allowSubsampling" defaultsTo=".false."/>
-    !!]
+    logical                                                                     :: allowSubsampling_
 
+    ! The default for `allowSubsampling` is set here, rather than by an `optionalArgument` directive, since the variable which
+    ! that directive declares would be unused (and so give a compiler warning) when the qhull library is unavailable.
+    allowSubsampling_=.false.
+    if (present(allowSubsampling)) allowSubsampling_=allowSubsampling
     if (size(points,dim=1) /= 3) call Error_Report('3D points are required'//{introspection:location})
     allocate(self%qhull_)
     !![
@@ -183,7 +185,7 @@ contains
     end if
     if (status /= 0) call Error_Report('convex hull construction failed'//{introspection:location}) 
 #else
-    !$GLC attributes unused :: points
+    !$GLC attributes unused :: points, allowSubsampling
     self%qhull_ => null()
 #endif
     return

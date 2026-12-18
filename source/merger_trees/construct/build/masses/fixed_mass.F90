@@ -31,12 +31,18 @@
   <mergerTreeBuildMasses name="mergerTreeBuildMassesFixedMass" docformat="rst">
    <description>
    A merger tree masses class which assigns fixed, user-specified halo masses to merger trees for galaxy formation modeling. Multiple mass values and tree counts can be provided, with ``[massTree]``, ``[treeCount]``, and, optionally, ``[radiusTree]`` controlling the halo mass, number of trees per mass, and the reference radius within which masses are defined.
+
+   By default each tree is weighted by the number density of halos in the mass interval that it represents (computed from the halo
+   mass function). If ``[weightsEqual]`` is true, every tree is instead given the same, unit weight (in units of
+   Mpc\ :math:`^{-3}`). This is appropriate when the masses represent a probability distribution for the mass of a single halo
+   (e.g. the measured mass of the Milky Way halo), rather than a sample of the halo population, and is meaningful only for
+   analyses which normalize to the total weight of the host halos.
    </description>
   </mergerTreeBuildMasses>
   !!]
   type, extends(mergerTreeBuildMassesClass) :: mergerTreeBuildMassesFixedMass
      !!{RST
-     Implementation of a merger tree masses class which samples masses from a distribution.
+     Implementation of a merger tree masses class which assigns fixed, user-specified halo masses.
      !!}
      private
      class           (cosmologyParametersClass  ), pointer                   :: cosmologyParameters_   => null()
@@ -46,6 +52,7 @@
      double precision                            , allocatable, dimension(:) :: massTree                        , radiusTree
      integer                                     , allocatable, dimension(:) :: treeCount
      double precision                                                        :: massIntervalFractional
+     logical                                                                 :: weightsEqual
    contains
      final     ::              fixedMassDestructor
      procedure :: construct => fixedMassConstruct
@@ -75,6 +82,7 @@ contains
     class           (randomNumberGeneratorClass    ), pointer                   :: randomNumberGenerator_
     double precision                                                            :: massIntervalFractional
     integer                                                                     :: fixedHalosCount
+    logical                                                                     :: weightsEqual
 
     fixedHalosCount=-1
     if (parameters%isPresent('massTree' )) then
@@ -122,7 +130,7 @@ contains
       <name>massTree</name>
       <defaultValue>spread(1.0d12,1,fixedHalosCount)</defaultValue>
       <description>
-      Specifies the masses of halos to use when building halos.
+      Specifies the masses (in :math:`\mathrm{M}_\odot`) of halos to use when building halos.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -138,7 +146,9 @@ contains
       <name>radiusTree</name>
       <defaultValue>spread(-1.0d0,1,fixedHalosCount)</defaultValue>
       <description>
-      Specifies the radii within which halo masses are specified when building halos.
+      The radii (in physical Mpc) within which the corresponding ``[massTree]`` are defined. Each such mass is the total (dark
+      matter plus baryonic, assuming the universal baryon fraction) mass enclosed within that radius, and is converted to the
+      virial mass of the halo. A non-positive value (the default) means that the corresponding ``[massTree]`` is the virial mass.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -150,12 +160,21 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>weightsEqual</name>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, every tree is given the same, unit weight, instead of a weight computed from the halo mass function. In that case
+      ``[massIntervalFractional]`` is not used.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     <objectBuilder class="cosmologyParameters"   name="cosmologyParameters_"   source="parameters"/>
     <objectBuilder class="darkMatterHaloScale"   name="darkMatterHaloScale_"   source="parameters"/>
     <objectBuilder class="nodeOperator"          name="nodeOperator_"          source="parameters"/>
     <objectBuilder class="randomNumberGenerator" name="randomNumberGenerator_" source="parameters"/>
     !!]
-    self=mergerTreeBuildMassesFixedMass(massTree,radiusTree,treeCount,massIntervalFractional,cosmologyParameters_,darkMatterHaloScale_,nodeOperator_,randomNumberGenerator_)
+    self=mergerTreeBuildMassesFixedMass(massTree,radiusTree,treeCount,massIntervalFractional,weightsEqual,cosmologyParameters_,darkMatterHaloScale_,nodeOperator_,randomNumberGenerator_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyParameters_"  />
@@ -166,7 +185,7 @@ contains
     return
   end function fixedMassConstructorParameters
 
-  function fixedMassConstructorInternal(massTree,radiusTree,treeCount,massIntervalFractional,cosmologyParameters_,darkMatterHaloScale_,nodeOperator_,randomNumberGenerator_) result(self)
+  function fixedMassConstructorInternal(massTree,radiusTree,treeCount,massIntervalFractional,weightsEqual,cosmologyParameters_,darkMatterHaloScale_,nodeOperator_,randomNumberGenerator_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`mergerTreeBuildMassesFixedMass` merger tree masses class.
     !!}
@@ -176,12 +195,13 @@ contains
     double precision                                , intent(in   ), dimension(:) :: massTree              , radiusTree
     integer                                         , intent(in   ), dimension(:) :: treeCount
     double precision                                , intent(in   )               :: massIntervalFractional
+    logical                                         , intent(in   )               :: weightsEqual
     class           (cosmologyParametersClass      ), intent(in   ), target       :: cosmologyParameters_
     class           (darkMatterHaloScaleClass      ), intent(in   ), target       :: darkMatterHaloScale_
     class           (nodeOperatorClass             ), intent(in   ), target       :: nodeOperator_
     class           (randomNumberGeneratorClass    ), intent(in   ), target       :: randomNumberGenerator_
     !![
-    <constructorAssign variables="massTree, radiusTree, treeCount, massIntervalFractional, *cosmologyParameters_, *darkMatterHaloScale_, *nodeOperator_, *randomNumberGenerator_"/>
+    <constructorAssign variables="massTree, radiusTree, treeCount, massIntervalFractional, weightsEqual, *cosmologyParameters_, *darkMatterHaloScale_, *nodeOperator_, *randomNumberGenerator_"/>
     !!]
 
     if (any(treeCount < 0)) call Error_Report('[treeCount] must be non-negative'//{introspection:location})
@@ -206,7 +226,7 @@ contains
 
   subroutine fixedMassConstruct(self,time,mass,massMinimum,massMaximum,weight)
     !!{RST
-    Construct a set of merger tree masses by sampling from a distribution.
+    Construct a set of merger tree masses from the fixed, user-specified halo masses.
     !!}
     use :: Calculations_Resets, only : Calculations_Reset
     use :: Galacticus_Nodes   , only : nodeComponentBasic       , treeNode  , mergerTree
@@ -216,7 +236,7 @@ contains
     implicit none
     class           (mergerTreeBuildMassesFixedMass), intent(inout)                            :: self
     double precision                                , intent(in   )                            :: time
-    double precision                                , intent(  out), allocatable, dimension(:) :: mass         , weight       , &
+    double precision                                , intent(  out), allocatable, dimension(:) :: mass         , weight      , &
          &                                                                                        massMinimum  , massMaximum
     double precision                                               , allocatable, dimension(:) :: massVirial   , massDistinct
     integer         (c_size_t                      )               , allocatable, dimension(:) :: order
@@ -225,9 +245,8 @@ contains
     type            (mergerTree                    )                                           :: tree
     type            (treeNode                      ), pointer                                  :: node
     class           (nodeComponentBasic            ), pointer                                  :: basic
-    integer                                                                                    :: indexStart   , i            , &
+    integer                                                                                    :: indexStart   , i           , &
          &                                                                                        distinctCount
-    !$GLC attributes unused :: weight
 
     ! Build the root finder. This is done on every call (not once, and saved) because the root function is an internal procedure,
     ! which accesses variables of this host instance. A procedure pointer to it becomes undefined once this host returns, so a
@@ -240,7 +259,7 @@ contains
          &            rangeExpandDownward=0.5d+0                   , &
          &            rangeExpandType    =rangeExpandMultiplicative  &
          &           )
-    ! Restart the random number sequence.
+    ! Create a random number generator for the temporary tree. Its sequence is restarted on each evaluation of the root function.
     tree%index=1
     allocate(tree%randomNumberGenerator_,mold=self%randomNumberGenerator_)
     !$omp critical(mergerTreeConstructBuildMassesFixedDeepCopyReset)
@@ -250,7 +269,6 @@ contains
     <deepCopyFinalize variables="tree%randomNumberGenerator_"/>
     !!]
     !$omp end critical(mergerTreeConstructBuildMassesFixedDeepCopyReset)
-    call tree%randomNumberGenerator_%seedSet(seed=tree%index,offset=.true.)
     node          => treeNode      (hostTree  =tree  )
     tree%nodeBase => node
     basic         => node    %basic(autoCreate=.true.)
@@ -310,6 +328,14 @@ contains
        end if
        indexStart=+countDistinct(i)+indexStart
     end do
+    ! If equal weights are requested, give every tree unit weight. The mass intervals must then be left unallocated, as weights
+    ! are computed from those intervals only if no weights are supplied.
+    if (self%weightsEqual) then
+       allocate(weight(size(mass)))
+       weight=1.0d0
+       deallocate(massMinimum)
+       deallocate(massMaximum)
+    end if
     return
 
   contains
@@ -327,9 +353,14 @@ contains
       class           (massDistributionClass), pointer       :: massDistribution_
       double precision                                       :: massDark
 
-      call basic              %massSet           (massTree)
-      call self %nodeOperator_%nodeTreeInitialize(node    )
-      call self %nodeOperator_%nodeInitialize    (node    )
+      ! Restart the random number sequence. Node operators may draw random numbers when initializing the node (e.g. to add scatter
+      ! to some property), and these can change the mass enclosed within the radius. Restarting the sequence on each evaluation
+      ! ensures that the same random numbers are used for every trial mass, so that this function is a deterministic function of
+      ! the trial mass (as required for root finding), and that every mass is converted using the same random numbers.
+      call tree %randomNumberGenerator_%seedSet           (seed=tree%index,offset=.true.)
+      call basic                       %massSet           (massTree                     )
+      call self %nodeOperator_         %nodeTreeInitialize(node                         )
+      call self %nodeOperator_         %nodeInitialize    (node                         )
       call Calculations_Reset(node)
       massDistribution_ =>    node                                  %massDistribution    (massType=     massTypeDark   )
       massDark          =     massDistribution_                     %massEnclosedBySphere(         self%radiusTree  (i))

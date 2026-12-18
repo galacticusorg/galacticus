@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements fixed mass and spin black hole seeds.
   !!}
@@ -127,7 +129,7 @@ contains
 
   function fixedFormationChannel(self,node) result(channel)
     !!{RST
-    Compute the spin of the seed black hole.
+    Return the formation channel of the seed black hole.
     !!}
     implicit none
     type (enumerationBlackHoleFormationChannelType)                :: channel

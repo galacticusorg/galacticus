@@ -377,10 +377,10 @@ contains
     type            (treeNode                    ), intent(inout) :: node
     double precision                              , intent(in   ) :: wavelength
     class           (nodeComponentBlackHole      ), pointer       :: blackHole
-    double precision                                              :: rateAccretionSpheroid          , rateAccretionHotHalo , &
-         &                                                           rateAccretionNuclearStarCluster, rateAccretion        , &
-         &                                                           efficiencyRadiative            , luminosityBolometric , &
-         &                                                           massBlackHole                  , spinBlackHole        , &
+    double precision                                              :: rateAccretionSpheroid          , rateAccretionCGM    , &
+         &                                                           rateAccretionNuclearStarCluster, rateAccretion       , &
+         &                                                           efficiencyRadiative            , luminosityBolometric, &
+         &                                                           massBlackHole                  , spinBlackHole       , &
          &                                                           radiusISCO
     integer         (c_size_t                    )                :: iWavelength
     double precision                             , dimension(0:1) :: hWavelength
@@ -388,9 +388,9 @@ contains
     spectrum  =  0.0d0
     blackHole => node%blackHole()
     ! Get the total accretion rate onto this black hole.
-    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionHotHalo,rateAccretionNuclearStarCluster)
-    rateAccretion=+rateAccretionSpheroid           &
-         &         +rateAccretionHotHalo            &
+    call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateAccretionSpheroid,rateAccretionCGM,rateAccretionNuclearStarCluster)
+    rateAccretion=+rateAccretionSpheroid            &
+         &         +rateAccretionCGM                &
          &         +rateAccretionNuclearStarCluster
     ! Return zero for non-positive accretion rates.
     if (rateAccretion <= 0.0d0) return
