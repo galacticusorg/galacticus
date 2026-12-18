@@ -12,6 +12,8 @@
   <xs:element name="functionsGlobal">
     <xs:complexType>
       <xs:attribute name="type" type="functionsGlobalType" use="required"/>
+      <!-- For "establish" only: the modules whose global functions are to be established (separated by commas or spaces). -->
+      <xs:attribute name="modules" type="xs:string" use="optional"/>
     </xs:complexType>
   </xs:element>
   

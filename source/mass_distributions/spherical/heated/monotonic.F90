@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of heated dark matter halo profiles based on the energy ordering of shells.
   !!}
@@ -257,12 +259,23 @@ contains
     call self%computeSolution(radius)
     ! For bound halos, interpolate to find the density. For unbound halos the density is zero.
     if (self%isBound) then
-       radius_=max(radius,self%radiusFinalMinimum)
-       density=+    self%massProfile%derivative (log(radius_))  &
-            &  *exp(self%massProfile%interpolate(log(radius_))) &
-            &  /4.0d0                                           &
-            &  /Pi                                              &
-            &  /radius_**3
+       if (radius < self%radiusFinalMinimum) then
+          ! Below the minimum radius the density is constant, consistent with the enclosed mass, which is extrapolated as
+          ! M(r)=M(rₘᵢₙ) (r/rₘᵢₙ)³ (see massEnclosedBySphere).
+          radius_=self%radiusFinalMinimum
+          density=+3.0d0                                           &
+               &  *exp(self%massProfile%interpolate(log(radius_))) &
+               &  /4.0d0                                           &
+               &  /Pi                                              &
+               &  /radius_**3
+       else
+          radius_=radius
+          density=+    self%massProfile%derivative (log(radius_))  &
+               &  *exp(self%massProfile%interpolate(log(radius_))) &
+               &  /4.0d0                                           &
+               &  /Pi                                              &
+               &  /radius_**3
+       end if
     else
        density=+0.0d0
     end if

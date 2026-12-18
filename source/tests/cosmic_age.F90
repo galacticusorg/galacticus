@@ -33,15 +33,17 @@ program Tests_Cosmic_Age
   double precision                                    , dimension(8), parameter :: ageCosmologicalConstant                       =[0.0942699818d+0,0.0402619685d+0,0.0147878493d+0,0.0037621019d+0,0.0006895264d+0,0.0001172509d+0,0.0000227901d+0,0.0000037578d+0]
   double precision                                    , dimension(8), parameter :: ageClosed                                     =[3.4369560000d-2,8.6126540000d-3,2.7752830000d-3,6.7037040000d-4,1.2048780000d-4,2.0363050000d-5,3.9509380000d-6,6.5106720000d-7]
   type            (cosmologyParametersSimple         )                          :: cosmologyParametersClosed                                                                                                                                                       , cosmologyParametersCosmologicalConstant         , &
-       &                                                                           cosmologyParametersOpen                                                                                                                                                         , cosmologyParametersEdS
+       &                                                                           cosmologyParametersOpen                                                                                                                                                         , cosmologyParametersEdS                          , &
+       &                                                                           cosmologyParametersNegativeLambda
   type            (cosmologyFunctionsMatterLambda    )                          :: cosmologyFunctionsCosmologicalConstant                                                                                                                                          , cosmologyFunctionsOpen                          , &
        &                                                                           cosmologyFunctionsEdS
   type            (cosmologyFunctionsMatterDarkEnergy)                          :: cosmologyFunctionsDarkEnergyClosed                                                                                                                                              , cosmologyFunctionsDarkEnergyCosmologicalConstant, &
-       &                                                                           cosmologyFunctionsDarkEnergyOmegaMinusOneThird
+       &                                                                           cosmologyFunctionsDarkEnergyOmegaMinusOneThird                                                                                                                                  , cosmologyFunctionsDarkEnergyNegativeLambda
   character       (len=1024                          )                          :: message
   integer                                                                       :: iExpansion
   double precision                                                              :: age                                                                                                                                                                             , expansionFactor                                 , &
-       &                                                                           expansionFactorSymmetric                                                                                                                                                        , timeTurnaround
+       &                                                                           expansionFactorSymmetric                                                                                                                                                        , timeTurnaround                                  , &
+       &                                                                           timeTurnaroundNegativeLambda
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
@@ -79,6 +81,17 @@ program Tests_Cosmic_Age
      &amp;                    OmegaDarkEnergy     =0.00d0, &amp;
      &amp;                    temperatureCMB      =2.78d0, &amp;
      &amp;                    HubbleConstant      =1.00d4  &amp;
+     &amp;                   )
+   </constructor>
+  </referenceConstruct>
+  <referenceConstruct object="cosmologyParametersNegativeLambda">
+   <constructor>
+    cosmologyParametersSimple(                              &amp;
+     &amp;                    OmegaMatter         =+1.50d0, &amp;
+     &amp;                    OmegaBaryon         =+0.00d0, &amp;
+     &amp;                    OmegaDarkEnergy     =-0.50d0, &amp;
+     &amp;                    temperatureCMB      =+2.78d0, &amp;
+     &amp;                    HubbleConstant      =+1.00d4  &amp;
      &amp;                   )
    </constructor>
   </referenceConstruct>
@@ -135,6 +148,15 @@ program Tests_Cosmic_Age
      &amp;                            )
    </constructor>
   </referenceConstruct>
+  <referenceConstruct object="cosmologyFunctionsDarkEnergyNegativeLambda"      >
+   <constructor>
+    cosmologyFunctionsMatterDarkEnergy(                                                                     &amp;
+     &amp;                             cosmologyParameters_       =cosmologyParametersNegativeLambda      , &amp;
+     &amp;                             darkEnergyEquationOfStateW0=-1.0d0                                 , &amp;
+     &amp;                             darkEnergyEquationOfStateW1=+0.0d0                                   &amp;
+     &amp;                            )
+   </constructor>
+  </referenceConstruct>
   <referenceConstruct object="cosmologyFunctionsDarkEnergyOmegaMinusOneThird"  >
    <constructor>
     cosmologyFunctionsMatterDarkEnergy(                                                                     &amp;
@@ -148,6 +170,18 @@ program Tests_Cosmic_Age
   ! Compute the time of maximum expansion for the Universe. In this simple, Ωₘ=10, Ω_DE=0 Universe this is analytically
   ! calculable and equals:
   timeTurnaround=(5.0d0/27.0d0)*Pi/cosmologyParametersClosed%HubbleConstant(hubbleUnitsTime)
+  ! In a flat Universe with matter and a negative cosmological constant, a³ ∝ sin²(3√|Ω_Λ|H₀t/2), so the time of maximum expansion
+  ! is π/(3√|Ω_Λ|H₀).
+  timeTurnaroundNegativeLambda=Pi/3.0d0/sqrt(-cosmologyParametersNegativeLambda%OmegaDarkEnergy())/cosmologyParametersNegativeLambda%HubbleConstant(hubbleUnitsTime)
+  ! A collapsing Universe must be recognized as such as soon as it is constructed - not only once some epoch beyond its
+  ! turnaround has been requested. These tests must therefore precede any other use of these objects. The time of turnaround is
+  ! found from the tabulated solution, in which the expansion factor varies only quadratically with time about turnaround, so it
+  ! is determined less precisely than the expansion factor itself (to about 10⁻⁴ here).
+  call Unit_Tests_Begin_Group("Matter + Dark Energy: collapse detected at construction")
+  call Assert("Big Crunch: closed"                  ,cosmologyFunctionsDarkEnergyClosed              %timeBigCrunch()        ,2.0d0*timeTurnaround              ,relTol=1.0d-4)
+  call Assert("Big Crunch: negative Λ"              ,cosmologyFunctionsDarkEnergyNegativeLambda      %timeBigCrunch()        ,2.0d0*timeTurnaroundNegativeLambda,relTol=1.0d-4)
+  call Assert("no Big Crunch: cosmological constant",cosmologyFunctionsDarkEnergyCosmologicalConstant%timeBigCrunch() < 0.0d0                                   ,.true.       )
+  call Unit_Tests_End_Group()
   ! Evaluate ages for matter + cosmological constant universes.
   call Unit_Tests_Begin_Group("Matter + Cosmological Constant")
   do iExpansion=1,size(redshift)

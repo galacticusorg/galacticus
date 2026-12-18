@@ -398,7 +398,9 @@ contains
        ! Existing property operator is a sequence operator - simply prepend our log10 and cosmological luminosity distance operators to it.
        call outputAnalysisPropertyOperator_%prepend(outputAnalysisPropertyOperatorLog10_            )
        call outputAnalysisPropertyOperator_%prepend(outputAnalysisPropertyOperatorCsmlgyLmnstyDstnc_)
-       outputAnalysisPropertyOperatorSequence_ => outputAnalysisPropertyOperator_
+       !![
+       <referenceAcquire target="outputAnalysisPropertyOperatorSequence_" source="outputAnalysisPropertyOperator_"/>
+       !!]
     class default
        allocate(propertyOperatorSequence          )
        allocate(propertyOperatorSequence%next     )
@@ -431,7 +433,9 @@ contains
        ! Existing weight property operator is a sequence operator - simply prepend our log10 operator to it.
        call outputAnalysisWeightPropertyOperator_%prepend(outputAnalysisPropertyOperatorLog10_ )
        call outputAnalysisWeightPropertyOperator_%apppend(outputAnalysisPropertyOperatorNormal_)
-       outputAnalysisWeightPropertyOperatorSequence_ => outputAnalysisWeightPropertyOperator_
+       !![
+       <referenceAcquire target="outputAnalysisWeightPropertyOperatorSequence_" source="outputAnalysisWeightPropertyOperator_"/>
+       !!]
     class default
        allocate(weightPropertyOperatorSequence          )
        allocate(weightPropertyOperatorSequence%next     )

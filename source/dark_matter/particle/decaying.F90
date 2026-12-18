@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a decaying dark matter particle class.
 !!}
@@ -33,9 +35,12 @@ Implements a decaying dark matter particle class.
      A decaying dark matter particle class.
      !!}
      private
-     class           (darkMatterParticleClass), pointer :: darkMatterParticle_ => null()
-     double precision                                   :: lifetime_                    , massSplitting_, &
+     class           (darkMatterParticleClass), pointer :: darkMatterParticle_    => null()
+     double precision                                   :: lifetime_                       , massSplitting_, &
           &                                                velocityKick_
+     ! Record whether the decay was specified by its mass splitting (or by its velocity kick), so that the descriptor gives
+     ! only the parameter that was specified.
+     logical                                            :: massSplittingSpecified
    contains
      !![
      <methods docformat="rst">
@@ -45,6 +50,7 @@ Implements a decaying dark matter particle class.
      </methods>
      !!]
      final     ::                  decayingDMDestructor
+     procedure :: descriptor    => decayingDMDescriptor
      procedure :: mass          => decayingDMMass
      procedure :: lifetime      => decayingDMLifetime
      procedure :: massSplitting => decayingDMMassSplitting
@@ -137,21 +143,26 @@ contains
     <constructorAssign variables="*darkMatterParticle_"/>
     !!]
 
+    if (.not.lifetime > 0.0d0) call Error_Report('`lifetime` must be positive'//{introspection:location})
     self%lifetime_=lifetime
     if      (present(massSplitting)) then
        if (present(velocityKick)) call Error_Report('specify `massSplitting` or `velocityKick`, not both'//{introspection:location})
-       self%massSplitting_=+massSplitting
-       self%velocityKick_ =+massSplitting &
-            &              *speedLight    &
-            &              /kilo
+       self%massSplittingSpecified=.true.
+       self%massSplitting_        =+massSplitting
+       self%velocityKick_         =+massSplitting &
+            &                      *speedLight    &
+            &                      /kilo
     else if (present(velocityKick )) then
-       self%velocityKick_ =+velocityKick
-       self%massSplitting_=+velocityKick  &
-            &              *kilo          &
-            &              /speedLight
+       self%massSplittingSpecified=.false.
+       self%velocityKick_         =+velocityKick
+       self%massSplitting_        =+velocityKick  &
+            &                      *kilo          &
+            &                      /speedLight
     else
        call Error_Report('specify one of `massSplitting` and `velocityKick`'//{introspection:location})
     end if
+    if (.not.(self%massSplitting_ >= 0.0d0 .and. self%massSplitting_ < 1.0d0)) &
+         & call Error_Report('`massSplitting` must be in the range [0,1) (equivalently, `velocityKick` must be in the range [0,c))'//{introspection:location})
     return
   end function decayingDMConstructorInternal
 
@@ -167,6 +178,35 @@ contains
     !!]
     return
   end subroutine decayingDMDestructor
+
+  subroutine decayingDMDescriptor(self,descriptor,includeClass,includeFileModificationTimes,parameterName)
+    !!{RST
+    Return an input parameter list descriptor which could be used to recreate this object. Only the one of ``[massSplitting]``
+    and ``[velocityKick]`` which was specified is described, as the constructor accepts only one of them.
+    !!}
+    use :: Input_Parameters, only : inputParameters, descriptorParameterName
+    implicit none
+    class    (darkMatterParticleDecayingDarkMatter), intent(inout)           :: self
+    type     (inputParameters                     ), intent(inout)           :: descriptor
+    logical                                        , intent(in   ), optional :: includeClass  , includeFileModificationTimes
+    character(len=*                               ), intent(in   ), optional :: parameterName
+    character(len=18                              )                          :: parameterLabel
+    type     (inputParameters                     )                          :: parameters
+
+    if (.not.present(includeClass).or.includeClass) call descriptor%addParameter(descriptorParameterName('darkMatterParticle',parameterName),'decayingDarkMatter')
+    parameters=descriptor%subparameters(descriptorParameterName('darkMatterParticle',parameterName))
+    write (parameterLabel,'(e17.10)') self%lifetime_
+    call    parameters%addParameter('lifetime'     ,trim(adjustl(parameterLabel)))
+    if (self%massSplittingSpecified) then
+       write (parameterLabel,'(e17.10)') self%massSplitting_
+       call parameters%addParameter('massSplitting',trim(adjustl(parameterLabel)))
+    else
+       write (parameterLabel,'(e17.10)') self%velocityKick_
+       call parameters%addParameter('velocityKick' ,trim(adjustl(parameterLabel)))
+    end if
+    call self%darkMatterParticle_%descriptor(parameters,includeClass=.true.,includeFileModificationTimes=includeFileModificationTimes)
+    return
+  end subroutine decayingDMDescriptor
 
   double precision function decayingDMMass(self) result(mass)
     !!{RST

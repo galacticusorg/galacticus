@@ -64,7 +64,7 @@ contains
 
   double precision function identityRateModifier(self,nodeParent,massParent,sigmaParent,sigmaChild,timeParent)
     !!{RST
-    Returns a modifier for merger tree branching rates using the :cite:t:`parkinson_generating_2008` algorithm. Return the core radius of the hot halo mass distribution.
+    Returns a modifier for merger tree branching rates using the :cite:t:`parkinson_generating_2008` algorithm.
     !!}
     implicit none
     class           (mergerTreeBranchingProbabilityModifierIdentity), intent(inout) :: self

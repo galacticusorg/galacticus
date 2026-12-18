@@ -20,17 +20,17 @@
 !+    Contributions to this file made by: Andrew Benson, Claude.
 
 !!{RST
-An implementation of the hot halo outflow stripping class using a simple estimate based on the outer radius of the :term:`CGM`.
+An implementation of the CGM outflow stripping class using a simple estimate based on the outer radius of the :term:`CGM`.
 !!}
 
   use :: Dark_Matter_Halo_Scales                   , only : darkMatterHaloScaleClass
-  use :: Circumgalactic_Medium_Mass_Distributions  , only : hotHaloMassDistributionClass
-  use :: Circumgalactic_Medium_Temperature_Profiles, only : hotHaloTemperatureProfileClass
+  use :: Circumgalactic_Medium_Mass_Distributions  , only : circumgalacticMediumMassDistributionClass
+  use :: Circumgalactic_Medium_Temperature_Profiles, only : circumgalacticMediumTemperatureProfileClass
 
   !![
-  <hotHaloOutflowStripping name="hotHaloOutflowStrippingStandard" docformat="rst">
+  <circumgalacticMediumOutflowStripping name="circumgalacticMediumOutflowStrippingStandard" docformat="rst">
    <description>
-   An implementation of the hot halo outflow stripping class using a simple estimate based on the outer radius of the :term:`CGM`,
+   An implementation of the CGM outflow stripping class using a simple estimate based on the outer radius of the :term:`CGM`,
    following the approach of :cite:t:`font_colours_2008`. For satellite nodes the fraction of outflowing material which is
    stripped from the halo is
 
@@ -40,56 +40,56 @@ An implementation of the hot halo outflow stripping class using a simple estimat
 
    where :math:`\epsilon_\mathrm{strip}=`\ ``[efficiency]``, :math:`r_\mathrm{outer}` is the current outer radius of the
    :term:`CGM` (limited to be no larger than the virial radius, :math:`r_\mathrm{virial}`), and :math:`M_\mathrm{hot}(&lt;r)` is
-   the mass enclosed within radius :math:`r` in the *untruncated* hot halo mass distribution (see
-   :galacticus-class:`hotHaloMassDistribution`), i.e. the distribution, with its current shape, that would be present had no
+   the mass enclosed within radius :math:`r` in the *untruncated* CGM mass distribution (see
+   :galacticus-class:`circumgalacticMediumMassDistribution`), i.e. the distribution, with its current shape, that would be present had no
    stripping occurred. Following :cite:t:`font_colours_2008`, the stripped fraction is therefore :math:`\epsilon_\mathrm{strip}`
-   times the fraction of that unstripped hot halo lying beyond the stripping radius, growing from zero for an unstripped halo
+   times the fraction of that unstripped CGM lying beyond the stripping radius, growing from zero for an unstripped halo
    toward :math:`\epsilon_\mathrm{strip}` as the halo is stripped down. Only the shape of the distribution matters, so this is
-   well-defined even if the hot halo is empty. Note that the shape is computed using the current properties of the node, so for
-   hot halo mass distributions whose shape depends on the current hot halo mass (e.g. through the
-   :galacticus-class:`hotHaloMassDistributionCoreRadiusGrowing` core radius) it may differ from that of the halo prior to
-   stripping. If no hot halo mass distribution is available no stripping occurs. For nodes which are not satellites no stripping
+   well-defined even if the CGM is empty. Note that the shape is computed using the current properties of the node, so for
+   CGM mass distributions whose shape depends on the current CGM mass (e.g. through the
+   :galacticus-class:`circumgalacticMediumCoreRadiusGrowing` core radius) it may differ from that of the halo prior to
+   stripping. If no CGM mass distribution is available no stripping occurs. For nodes which are not satellites no stripping
    occurs.
    </description>
-  </hotHaloOutflowStripping>
+  </circumgalacticMediumOutflowStripping>
   !!]
-  type, extends(hotHaloOutflowStrippingClass) :: hotHaloOutflowStrippingStandard
+  type, extends(circumgalacticMediumOutflowStrippingClass) :: circumgalacticMediumOutflowStrippingStandard
      !!{RST
-     An implementation of the hot halo outflow stripping class using a simple estimate based on the outer radius of the :term:`CGM`.
+     An implementation of the CGM outflow stripping class using a simple estimate based on the outer radius of the :term:`CGM`.
      !!}
      private
-     class           (darkMatterHaloScaleClass      ), pointer :: darkMatterHaloScale_       => null()
-     class           (hotHaloMassDistributionClass  ), pointer :: hotHaloMassDistribution_   => null()
-     class           (hotHaloTemperatureProfileClass), pointer :: hotHaloTemperatureProfile_ => null()
-     double precision                                          :: efficiency
+     class           (darkMatterHaloScaleClass                   ), pointer :: darkMatterHaloScale_                    => null()
+     class           (circumgalacticMediumMassDistributionClass  ), pointer :: circumgalacticMediumMassDistribution_   => null()
+     class           (circumgalacticMediumTemperatureProfileClass), pointer :: circumgalacticMediumTemperatureProfile_ => null()
+     double precision                                                       :: efficiency
    contains
      final     ::                     standardDestructor
      procedure :: neverStripped    => standardNeverStripped
      procedure :: fractionStripped => standardFractionStripped
-  end type hotHaloOutflowStrippingStandard
+  end type circumgalacticMediumOutflowStrippingStandard
 
-  interface hotHaloOutflowStrippingStandard
+  interface circumgalacticMediumOutflowStrippingStandard
      !!{RST
-     Constructors for the :galacticus-class:`hotHaloOutflowStrippingStandard` hot halo outflow stripping class.
+     Constructors for the :galacticus-class:`circumgalacticMediumOutflowStrippingStandard` CGM outflow stripping class.
      !!}
      module procedure standardConstructorParameters
      module procedure standardConstructorInternal
-  end interface hotHaloOutflowStrippingStandard
+  end interface circumgalacticMediumOutflowStrippingStandard
 
 contains
 
   function standardConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``standard`` hot halo outflow stripping class which takes a parameter set as input.
+    Default constructor for the ``standard`` CGM outflow stripping class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
-    type            (hotHaloOutflowStrippingStandard)                :: self
-    type            (inputParameters                ), intent(inout) :: parameters
-    class           (darkMatterHaloScaleClass       ), pointer       :: darkMatterHaloScale_
-    class           (hotHaloMassDistributionClass   ), pointer       :: hotHaloMassDistribution_
-    class           (hotHaloTemperatureProfileClass ), pointer       :: hotHaloTemperatureProfile_
-    double precision                                                 :: efficiency
+    type            (circumgalacticMediumOutflowStrippingStandard)                :: self
+    type            (inputParameters                             ), intent(inout) :: parameters
+    class           (darkMatterHaloScaleClass                    ), pointer       :: darkMatterHaloScale_
+    class           (circumgalacticMediumMassDistributionClass   ), pointer       :: circumgalacticMediumMassDistribution_
+    class           (circumgalacticMediumTemperatureProfileClass ), pointer       :: circumgalacticMediumTemperatureProfile_
+    double precision                                                              :: efficiency
     
     !![
     <inputParameter docformat="rst">
@@ -97,35 +97,37 @@ contains
       <source>parameters</source>
       <defaultValue>0.1d0</defaultValue>
       <description>
-      Specifies the efficiency with which outflowing gas is stripped from the hot halo, following the prescription of :cite:author:`font_colours_2008` (:cite:year:`font_colours_2008`; i.e. this is the parameter :math:`\epsilon_\mathrm{strip}` in their eqn. 6).
+      Specifies the efficiency with which outflowing gas is stripped from the CGM, following the prescription of
+      :cite:author:`font_colours_2008` (:cite:year:`font_colours_2008`; i.e. this is the parameter :math:`\epsilon_\mathrm{strip}`
+      in their eqn. 6).
       </description>
     </inputParameter>
-    <objectBuilder class="darkMatterHaloScale"       name="darkMatterHaloScale_"       source="parameters"/>
-    <objectBuilder class="hotHaloMassDistribution"   name="hotHaloMassDistribution_"   source="parameters"/>
-    <objectBuilder class="hotHaloTemperatureProfile" name="hotHaloTemperatureProfile_" source="parameters"/>
+    <objectBuilder class="darkMatterHaloScale"                    name="darkMatterHaloScale_"                    source="parameters"/>
+    <objectBuilder class="circumgalacticMediumMassDistribution"   name="circumgalacticMediumMassDistribution_"   source="parameters"/>
+    <objectBuilder class="circumgalacticMediumTemperatureProfile" name="circumgalacticMediumTemperatureProfile_" source="parameters"/>
     !!]
-    self=hotHaloOutflowStrippingStandard(efficiency,darkMatterHaloScale_,hotHaloMassDistribution_,hotHaloTemperatureProfile_)
+    self=circumgalacticMediumOutflowStrippingStandard(efficiency,darkMatterHaloScale_,circumgalacticMediumMassDistribution_,circumgalacticMediumTemperatureProfile_)
     !![
     <inputParametersValidate source="parameters"/>
-    <objectDestructor name="darkMatterHaloScale_"      />
-    <objectDestructor name="hotHaloMassDistribution_"  />
-    <objectDestructor name="hotHaloTemperatureProfile_"/>
+    <objectDestructor name="darkMatterHaloScale_"                   />
+    <objectDestructor name="circumgalacticMediumMassDistribution_"  />
+    <objectDestructor name="circumgalacticMediumTemperatureProfile_"/>
     !!]
     return
   end function standardConstructorParameters
 
-  function standardConstructorInternal(efficiency,darkMatterHaloScale_,hotHaloMassDistribution_,hotHaloTemperatureProfile_) result(self)
+  function standardConstructorInternal(efficiency,darkMatterHaloScale_,circumgalacticMediumMassDistribution_,circumgalacticMediumTemperatureProfile_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`hotHaloOutflowStrippingStandard` hot halo outflow stripping class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumOutflowStrippingStandard` CGM outflow stripping class.
     !!}
     implicit none
-    type            (hotHaloOutflowStrippingStandard)                        :: self
-    class           (darkMatterHaloScaleClass       ), intent(in   ), target :: darkMatterHaloScale_
-    class           (hotHaloMassDistributionClass   ), intent(in   ), target :: hotHaloMassDistribution_
-    class           (hotHaloTemperatureProfileClass ), intent(in   ), target :: hotHaloTemperatureProfile_
-    double precision                                 , intent(in   )         :: efficiency
+    type            (circumgalacticMediumOutflowStrippingStandard)                        :: self
+    class           (darkMatterHaloScaleClass                    ), intent(in   ), target :: darkMatterHaloScale_
+    class           (circumgalacticMediumMassDistributionClass   ), intent(in   ), target :: circumgalacticMediumMassDistribution_
+    class           (circumgalacticMediumTemperatureProfileClass ), intent(in   ), target :: circumgalacticMediumTemperatureProfile_
+    double precision                                              , intent(in   )         :: efficiency
     !![
-    <constructorAssign variables="efficiency, *darkMatterHaloScale_, *hotHaloMassDistribution_, *hotHaloTemperatureProfile_"/>
+    <constructorAssign variables="efficiency, *darkMatterHaloScale_, *circumgalacticMediumMassDistribution_, *circumgalacticMediumTemperatureProfile_"/>
     !!]
     
     return
@@ -133,26 +135,26 @@ contains
 
   subroutine standardDestructor(self)
     !!{RST
-    Destructor for the :galacticus-class:`hotHaloOutflowStrippingStandard` hot halo outflow stripping class.
+    Destructor for the :galacticus-class:`circumgalacticMediumOutflowStrippingStandard` CGM outflow stripping class.
     !!}
     implicit none
-    type(hotHaloOutflowStrippingStandard), intent(inout) :: self
+    type(circumgalacticMediumOutflowStrippingStandard), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%darkMatterHaloScale_"      />
-    <objectDestructor name="self%hotHaloMassDistribution_"  />
-    <objectDestructor name="self%hotHaloTemperatureProfile_"/>
+    <objectDestructor name="self%darkMatterHaloScale_"                   />
+    <objectDestructor name="self%circumgalacticMediumMassDistribution_"  />
+    <objectDestructor name="self%circumgalacticMediumTemperatureProfile_"/>
     !!]
     return
   end subroutine standardDestructor
 
   logical function standardNeverStripped(self,node) result(neverStripped)
     !!{RST
-    Indicate if outflowing mass is never stripped in the hot halo.
+    Indicate if outflowing mass is never stripped in the CGM.
     !!}
     implicit none
-    class(hotHaloOutflowStrippingStandard), intent(inout) :: self
-    type (treeNode                       ), intent(inout) :: node
+    class(circumgalacticMediumOutflowStrippingStandard), intent(inout) :: self
+    type (treeNode                                    ), intent(inout) :: node
     !$GLC attributes unused :: self, node
 
     neverStripped=.not.node%isSatellite()
@@ -161,33 +163,33 @@ contains
 
   double precision function standardFractionStripped(self,node) result(fractionStripped)
     !!{RST
-    Return the fraction of outflowing mass stripped in the hot halo.
+    Return the fraction of outflowing mass stripped in the CGM.
     !!}
     use :: Mass_Distributions, only : massDistributionClass, kinematicsDistributionClass
-    use :: Galacticus_Nodes  , only : nodeComponentHotHalo
+    use :: Galacticus_Nodes  , only : nodeComponentCGM
     implicit none
-    class           (hotHaloOutflowStrippingStandard), intent(inout) :: self
-    type            (treeNode                       ), intent(inout) :: node
-    class           (massDistributionClass          ), pointer       :: massDistribution_
-    class           (kinematicsDistributionClass    ), pointer       :: kinematicsDistribution_
-    class           (nodeComponentHotHalo           ), pointer       :: hotHalo
-    double precision                                                 :: massOuter              , massVirial  , &
-         &                                                              radiusOuter            , radiusVirial
+    class           (circumgalacticMediumOutflowStrippingStandard), intent(inout) :: self
+    type            (treeNode                                    ), intent(inout) :: node
+    class           (massDistributionClass                       ), pointer       :: massDistribution_
+    class           (kinematicsDistributionClass                 ), pointer       :: kinematicsDistribution_
+    class           (nodeComponentCGM                            ), pointer       :: CGM
+    double precision                                                              :: massOuter              , massVirial  , &
+         &                                                                           radiusOuter            , radiusVirial
 
     ! For non-satellite galaxies, no stripping occurs.
     fractionStripped=+0.0d0
     if (.not.node%isSatellite()) return
     ! If the outer radius is at or beyond the virial radius, no stripping has occurred.
-    hotHalo      => node                     %hotHalo     (    )
-    radiusOuter  =  hotHalo                  %outerRadius (    )
+    CGM          => node                     %CGM         (    )
+    radiusOuter  =  CGM                      %outerRadius (    )
     radiusVirial =  self%darkMatterHaloScale_%radiusVirial(node)
     if (radiusOuter >= radiusVirial) return
-    ! Get the untruncated hot halo mass distribution - i.e. the distribution as it would be had no stripping occurred. This is
-    ! obtained directly from the hot halo mass distribution class (rather than from the node) as it is not the distribution that
+    ! Get the untruncated CGM mass distribution - i.e. the distribution as it would be had no stripping occurred. This is
+    ! obtained directly from the CGM mass distribution class (rather than from the node) as it is not the distribution that
     ! is physically present in the node.
-    massDistribution_ => self%hotHaloMassDistribution_%get(node,untruncated=.true.)
+    massDistribution_ => self%circumgalacticMediumMassDistribution_%get(node,untruncated=.true.)
     if (.not.associated(massDistribution_)) return
-    kinematicsDistribution_ => self%hotHaloTemperatureProfile_%get(node)
+    kinematicsDistribution_ => self%circumgalacticMediumTemperatureProfile_%get(node)
     call massDistribution_%setKinematicsDistribution(kinematicsDistribution_)
     massOuter =massDistribution_%massEnclosedBySphere(radiusOuter )
     massVirial=massDistribution_%massEnclosedBySphere(radiusVirial)

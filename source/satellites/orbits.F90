@@ -348,8 +348,10 @@ contains
              velocity     =sqrt(2.0d0*energyKinetic)
           case (structureErrorCodeInfinite%ID)
              ! The gravitational potential is negative infinity at this radius (most likely zero
-             ! radius). Velocity is formally infinite. Return speed of light as a suitably fast
-             ! value.
+             ! radius, reached by a radial orbit in a host with a central point mass such as a black
+             ! hole). Velocity is formally infinite. Return speed of light as a suitably fast
+             ! value. Callers which use this velocity therefore receive a very large, but finite,
+             ! value in this case.
              velocity=speedLight/kilo
           case default
              call Error_Report('dark matter potential evaluation failed'//{introspection:location})

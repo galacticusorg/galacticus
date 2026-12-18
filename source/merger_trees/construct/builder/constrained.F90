@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   A merger tree builder class that enforces constraints on the merger tree built by some other builder.
   !!}
@@ -181,6 +183,7 @@ contains
     integer(c_size_t                    )                         :: trialCount        , trialCountTotal
     integer                                                       :: stage
     integer(kind_int8                   )                         :: treeIndex
+    integer(c_long                      )                         :: seed
     type   (mergerTreeWalkerAllNodes    )                         :: treeWalker
     
     call displayIndent('Begin constrained tree build',verbosityLevelWorking)
@@ -222,10 +225,13 @@ contains
           if (trialCount > self%trialCountMaximum) &
                & call Error_Report('maximum number of trials exceeded'//{introspection:location})
           ! Set tree seed and random number generator to ensure that a different random realization is made each time.
-          !$omp atomic
+          ! The shared counter is incremented and captured atomically, so that each trial (on any thread) gets a unique seed.
+          !$omp atomic capture
           constrainedSeed      =constrainedSeed+1_c_long
-          tree           %index=constrainedSeed
-          call tree%randomNumberGenerator_%seedSet(constrainedSeed,offset=.true.)
+          seed                 =constrainedSeed
+          !$omp end atomic
+          tree           %index=seed
+          call tree%randomNumberGenerator_%seedSet(seed,offset=.true.)
           ! Destroy any branches from the previous build attempt.
           nodeLeavesCurrent => nodeLeavesHead
           do while (associated(nodeLeavesCurrent))

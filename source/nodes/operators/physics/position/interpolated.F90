@@ -412,9 +412,10 @@ contains
     type            (treeNode                        ), intent(inout)  , target      :: node
     type            (treeNode                        )                 , pointer     :: nodeDescendant      , nodeHost                  , &
          &                                                                              nodeMergeTarget     , nodeMergeTargetPrevious   , &
-         &                                                                              nodeHostBeforeJump
+         &                                                                              nodeHostBeforeJump  , nodeJumpPending           , &
+         &                                                                              nodeOrphan
     class           (nodeComponentBasic              )                 , pointer     :: basic               , basicHost                 , &
-         &                                                                              basicMergeTarget
+         &                                                                              basicMergeTarget    , basicJump
     class           (nodeComponentPosition           )                 , pointer     :: position            , positionMergeTarget
     class           (nodeComponentSatellite          )                 , pointer     :: satellite
     class           (nodeEvent                       )                 , pointer     :: event               , eventPrior
@@ -484,6 +485,8 @@ contains
     ! step. We therefore apply it explicitly here, so that satellite positions are interpolated relative to the correct host
     ! from the very first step - consistent with how the merger logic follows such jumps when another branch merges onto this node.
     nullify(nodeHostBeforeJump)
+    nullify(nodeJumpPending   )
+    nullify(nodeOrphan        )
     eventPrior => node%event
     do while (associated(eventPrior))
        select type (eventPrior)
@@ -537,6 +540,9 @@ contains
           iHistory    =-1_c_size_t
           countHistory=+0_c_size_t
        end if
+       ! Record the node while it is followed as a satellite (or on a decaying orbit). If it is later orphanized and follows its
+       ! host, any branch jump of the node remains attached to this node (not to the host), so must still be searched for.
+       if (.not.associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) nodeOrphan => nodeDescendant
        ! Find any future events associated with this descendant.
        call findEvents(presentOnly=.false.)
        ! Determine any merger time for this node.
@@ -657,8 +663,18 @@ contains
        nullify(nodeHostBeforeJump)
        isOrphanReverted=.false.
        ! Move to the next step.
+       !! Case where an orphan has reached a branch jump whose destination exists only at a later time.
+       if (associated(nodeJumpPending)) then
+          ! The current step (at the time of the jump) is now in the trace, so move to the destination of the jump. Any decaying
+          ! orbit ends, and the orphan follows its new host from here.
+          nodeDescendant   => nodeJumpPending
+          nodeHost         => nodeJumpPending
+          isOrphanDecaying =  .false.
+          nullify(nodeJumpPending)
+          basic => nodeDescendant%basic()
+          time  =  basic         %time ()
        !! Case where we are following the decaying orbit of an orphan.
-       if (isOrphanDecaying) then
+       else if (isOrphanDecaying) then
           call orphanDecayStep()
           if (isOrphanReverted) cycle
           ! Update the time if the orphan has reverted to following its host.
@@ -690,6 +706,7 @@ contains
              timeMerger         =  huge(0.0d0)
              nodeMergeTarget    => null()
              isOrphanDecayEnded =  .false.
+             nullify(nodeOrphan)
           else
              ! A satellite which has reached the end of its position history may become an orphan following a decaying orbit.
              isOrphanBegun=.false.
@@ -700,8 +717,13 @@ contains
                 call orphanDecayStep()
                 if (isOrphanReverted) cycle
              else
-                ! Always move to the host's parent - this allows us to correctly handle satellites that have been orphanized.
-                if (.not.associated(nodeDescendant,nodeHost) .and. associated(nodeHost%parent) .and. nodeHost%parent%index() == nodeHost%index()) then
+                ! Always move to the host's parent - this allows us to correctly handle satellites that have been orphanized. The
+                ! exception is a host which exists only after the current time (the destination of a branch jump to a later
+                ! node), which is itself the next step.
+                basicHost => nodeHost%basic()
+                if (basicHost%time() > time) then
+                   nodeDescendant => nodeHost                     ! Host is later than the current time, use directly.
+                else if (.not.associated(nodeDescendant,nodeHost) .and. associated(nodeHost%parent) .and. nodeHost%parent%index() == nodeHost%index()) then
                    nodeDescendant => nodeHost      %parent%parent ! Parent is a clone (and descendant is a satellite), so skip over it.
                 else
                    nodeDescendant => nodeHost      %parent        ! Parent is not a clone, use directly.
@@ -766,6 +788,7 @@ contains
                 timeMerger         =  huge(0.0d0)
                 nodeMergeTarget    => null()
                 isOrphanDecayEnded =  .false.
+                nullify(nodeOrphan)
              else
                 if (orphanDecayBegin()) then
                    ! The satellite becomes an orphan following a decaying orbit. Step back to the final entry in the history, which
@@ -775,9 +798,15 @@ contains
                    if (isOrphanReverted) cycle
                 else
                    ! This descendant becomes orphanized in its parent, so move our pointer to that parent such that we will follow
-                   ! its position.
-                   nodeDescendant => nodeHost      %parent
-                   nodeHost       => nodeDescendant        ! This is always an isolated halo by construction, so must be self-hosting.
+                   ! its position - unless the host exists only after the current time (the destination of a branch jump to a
+                   ! later node), in which case it is itself the next step.
+                   basicHost => nodeHost%basic()
+                   if (basicHost%time() > time) then
+                      nodeDescendant => nodeHost
+                   else
+                      nodeDescendant => nodeHost      %parent
+                   end if
+                   nodeHost          => nodeDescendant        ! This is always an isolated halo by construction, so must be self-hosting.
                 end if
              end if
              ! Update the time if the descendant exists.
@@ -868,7 +897,8 @@ contains
           nodeMergeTarget    => null()
           isOrphanDecayEnded =  .false.
           ! We have merged - forget any pre-existing branch jumps.
-          haveBranchJump=.false.          
+          haveBranchJump=.false.
+          nullify(nodeOrphan)
        end if
        ! Check for any event associated with this node if it is a satellite. In a case where node "A" merges with node "B" at
        ! some time, t, and node "B" has a branch jump event at that same time, t, we want to follow the host node through the
@@ -880,13 +910,25 @@ contains
           call displayMessage("trace events - branch jump?, time, timeJump: "//trim(adjustl(label)))
        end if
        if (haveBranchJump .and. time == timeBranchJump) then
-          if (associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) then
-             nodeDescendant => event%node ! Orphanized, so descendant always follows the host.
+          basicJump => event%node%basic()
+          if ((associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) .and. basicJump%time() > time) then
+             ! An orphan jumps to a destination which exists only at a later time. The orphan remains with its current host (or on
+             ! its decaying orbit) at the time of the jump, so that this step is included in the trace, and moves to the
+             ! destination at the next step. Nodes of the destination's branch between these two times are intentionally not
+             ! included: the tree places the satellite in the destination only at the destination's time, so the orphan is
+             ! interpolated directly from its position at the time of the jump to the destination.
+             nodeJumpPending => event%node
+             nullify(nodeOrphan)
           else
-             call rememberIncomingHost(event%node)
+             if (associated(nodeDescendant,nodeHost) .or. isOrphanDecaying) then
+                nodeDescendant => event%node ! Orphanized, so descendant always follows the host.
+             else
+                call rememberIncomingHost(event%node)
+             end if
+             nodeHost         => event%node
+             isOrphanDecaying =  .false.
+             nullify(nodeOrphan)
           end if
-          nodeHost         => event%node
-          isOrphanDecaying =  .false.
        end if
     end do
     if (reporting) call displayUnindent("")
@@ -898,12 +940,15 @@ contains
     ! Extract the final position to use as a reference point when handling periodic boundaries.
     position => traceTail%node%position()
     if (traceTail%isSatellite) then
-       positionHistory  = position                           %positionHistory(                      )
-       positionReference=+positionHistory                    %data           (traceTail%iHistory,1:3) &
-            &            /self           %cosmologyFunctions_%expansionFactor(traceTail%time        )
+       ! The reference point is the comoving position at the final entry in the position history, so the physical position
+       ! there is divided by the expansion factor at the time of that entry. (This can differ from the time of the final step in
+       ! the trace if the trace ended on a decaying orphan orbit.)
+       positionHistory  = position                           %positionHistory(                                            )
+       positionReference=+positionHistory                    %data           (                     traceTail%iHistory ,1:3) &
+            &            /self           %cosmologyFunctions_%expansionFactor(positionHistory%time(traceTail%iHistory)    )
     else
-       positionReference=+position                           %position       (                      ) &
-            &            /self           %cosmologyFunctions_%expansionFactor(traceTail%time        )
+       positionReference=+position                           %position       (                                            ) &
+            &            /self           %cosmologyFunctions_%expansionFactor(traceTail      %time                        )
     end if
     ! Walk through the trace and compute interpolations.
     if (reporting) then
@@ -1027,12 +1072,14 @@ contains
 
     subroutine findEvents(presentOnly)
       !!{RST
-      Locate events associated with this node.
+      Locate events associated with this node. Branch jumps of any node which has been orphanized and now follows its host (see
+      ``nodeOrphan``) are also located, as they are attached to that node rather than to the host.
       !!}
       implicit none
       logical                    , intent(in   ) :: presentOnly
       class           (nodeEvent), pointer       :: event_
       double precision                           :: timeEvent
+      integer                                    :: iNode
 
       ! Find any future events associated with this descendant.
       haveBranchJump       =  .false.
@@ -1041,30 +1088,41 @@ contains
       timeBranchJump       =  huge(0.0d0)
       timeSubhaloPromotion =  huge(0.0d0)
       event                => null(     )
-      event_               => nodeDescendant%event
-      do while (associated(event_))
-         ! Only consider events that occur earlier than the currently found event time. Also, ignore the paired event in the
-         ! receiving halo.
-         if (event_%time < timeEvent .and. associated(event_%task)) then
-            ! Look for a handled event type in the future. Subhalo promotions and branch jumps are handled.
-            select type (event_)
-            type is (nodeEventSubhaloPromotion)
-               if ((.not. presentOnly .and. event_%time > time) .or. (presentOnly .and. event_%time == time)) then
-                  haveSubhaloPromotion =  .true.
-                  timeSubhaloPromotion =  event_%time
-                  event                => event_
-                  timeEvent            =  event %time
-               end if
-            type is (nodeEventBranchJump      )
-               if ((.not. presentOnly .and. event_%time > time) .or. (presentOnly .and. event_%time == time)) then
-                  haveBranchJump =  .true.
-                  timeBranchJump =  event_%time
-                  event          => event_
-                  timeEvent      =  event %time
-               end if
-            end select
+      do iNode=1,2
+         if (iNode == 1) then
+            event_ => nodeDescendant%event
+         else
+            ! Search for branch jumps of an orphan which now follows its host.
+            if (.not.associated(nodeOrphan) .or. associated(nodeOrphan,nodeDescendant)) exit
+            event_ => nodeOrphan    %event
          end if
-         event_ => event_%next
+         do while (associated(event_))
+            ! Only consider events that occur earlier than the currently found event time. Also, ignore the paired event in the
+            ! receiving halo.
+            if (event_%time < timeEvent .and. associated(event_%task)) then
+               ! Look for a handled event type in the future. Subhalo promotions and branch jumps are handled. Only the earliest
+               ! event is retained (in ``event``), so finding one clears any event of the other type found previously.
+               select type (event_)
+               type is (nodeEventSubhaloPromotion)
+                  if (iNode == 1 .and. ((.not. presentOnly .and. event_%time > time) .or. (presentOnly .and. event_%time == time))) then
+                     haveSubhaloPromotion =  .true.
+                     haveBranchJump       =  .false.
+                     timeSubhaloPromotion =  event_%time
+                     event                => event_
+                     timeEvent            =  event %time
+                  end if
+               type is (nodeEventBranchJump      )
+                  if (                 (.not. presentOnly .and. event_%time > time) .or. (presentOnly .and. event_%time == time) ) then
+                     haveBranchJump       =  .true.
+                     haveSubhaloPromotion =  .false.
+                     timeBranchJump       =  event_%time
+                     event                => event_
+                     timeEvent            =  event %time
+                  end if
+               end select
+            end if
+            event_ => event_%next
+         end do
       end do
       return
     end subroutine findEvents

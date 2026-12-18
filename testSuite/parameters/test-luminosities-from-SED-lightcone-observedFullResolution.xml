@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Changes to test-luminosities-from-SED-lightcone-perGalaxy.xml which request the attenuated SED in the observed frame at
+     full resolution. Its wavelengths are then those of the stellar population spectra shifted by the redshift of each galaxy,
+     so that both they and their number differ between galaxies in a lightcone. This must be reported as an error. -->
+<changes>
+
+  <change type="update" path="nodePropertyExtractor/nodePropertyExtractor[4]/frame"             value="observed"/>
+  <change type="update" path="nodePropertyExtractor/nodePropertyExtractor[4]/wavelengthMinimum" value="1320.0"  />
+  <change type="update" path="nodePropertyExtractor/nodePropertyExtractor[4]/wavelengthMaximum" value="1340.0"  />
+  <change type="update" path="outputFileName" value="testSuite/outputs/test-luminosities-from-SED-lightcone/galacticusObservedFullResolution.hdf5"/>
+
+</changes>

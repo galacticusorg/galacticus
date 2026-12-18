@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameter file used by tests.concentration_Diemer_Joyce_2019_branch.exe, which tests the solution of equation (30) of Diemer
+     &amp; Joyce (2019) for effective power spectrum slopes n &gt; -0.36, for which the minimum of the function G(x) lies at x &gt; 1.
+
+     The power spectrum is a pure power law with index n=0.5, so that the effective slope is the same at all masses. The upturn
+     term is excluded, and c_alpha=0, so that the concentration equals the solution, x, of equation (30). Cases for which no
+     solution exists are truncated.
+  -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="c1c085acece6581229c231ad88a6260862a297b3" time="2026-12-16T15:19:15"/>
+
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="70.0"  />
+    <OmegaMatter     value="0.3"   />
+    <OmegaDarkEnergy value="0.7"   />
+    <OmegaBaryon     value="0.0"   />
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
+  <cosmologyFunctions value="matterLambda"/>
+
+  <!-- A pure power-law power spectrum. -->
+  <powerSpectrumPrimordial value="powerLaw">
+    <index               value="0.5"  />
+    <wavenumberReference value="1.000"/>
+    <running             value="0.000"/>
+  </powerSpectrumPrimordial>
+  <powerSpectrumPrimordialTransferred value="simple"/>
+  <transferFunction value="identity"/>
+  <powerSpectrumNormalizer value="sigma8">
+    <sigma_8 value="0.8"/>
+  </powerSpectrumNormalizer>
+  <cosmologicalMassVariance value="filteredPower">
+    <tolerance value="1.0e-6"/>
+  </cosmologicalMassVariance>
+  <linearGrowth        value="collisionlessMatter"                      />
+  <criticalOverdensity value="sphericalCollapseClsnlssMttrCsmlgclCnstnt"/>
+
+  <componentBasic value="standard"/>
+
+  <darkMatterProfileConcentration value="diemerJoyce2019">
+    <cAlpha                value="0.0"  />
+    <includeUpturn         value="false"/>
+    <truncateConcentration value="true" />
+  </darkMatterProfileConcentration>
+</parameters>

@@ -375,6 +375,9 @@ contains
           u       =philoxUniformSample(self)-0.5d0
           v       =philoxUniformSample(self)
           uShifted=0.5d0-abs(u)
+          ! Reject a uniform deviate of exactly zero (each has probability 2⁻⁵³). For U=0 the shifted deviate is zero, and so would
+          ! be divided by below, while V=0 would be passed to log(). Rejecting these leaves the distribution unchanged.
+          if (uShifted <= 0.0d0 .or. v <= 0.0d0) cycle
           k       =floor((2.0d0*a/uShifted+b)*u+mean+0.43d0)
           ! Accept immediately within the squeeze region.
           if (uShifted >= 0.07d0 .and. v <= vR) exit

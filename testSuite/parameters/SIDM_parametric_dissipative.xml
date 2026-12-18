@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Changes for the dissipative variant of the parametric SIDM test. A fixed energy loss cooling curve (Roy & Nadler 2026) is   -->
+<!-- added to the SIDM node operator. Dissipation can only accelerate gravothermal core collapse, so the gravothermal time tau     -->
+<!-- should advance further than in the purely elastic model.                                                                    -->
+<changes>
+  <change type="append" path="nodeOperator/nodeOperator[@value='SIDMParametric']">
+    <coolingCurveSIDM value="fixedEnergyLoss">
+      <crossSectionDissipative value="0.05"/> <!-- Effective dissipative cross section, sigma_diss [cm^2/g]. -->
+      <velocityLoss            value="50.0"/> <!-- Cutoff velocity, v_loss [km/s].                          -->
+    </coolingCurveSIDM>
+  </change>
+  <change type="update" path="outputFileName" value="testSuite/outputs/SIDM_parametric_dissipative.hdf5"/>
+</changes>

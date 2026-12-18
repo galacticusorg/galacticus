@@ -70,9 +70,10 @@
 
   <!-- Prune halos in which no prompt cusp can form. Prompt cusp formation is, by definition, the formation event of a halo, so a
        halo for which the cusp collapse epoch would lie in its own future can not have formed. Such halos are labeled by the
-       `darkMatterProfilePromptCusps` node operator during tree initialization, and are removed from the tree here. Primary
-       progenitor status is not preserved: where the primary progenitor is pruned it is precisely because it could not have
-       formed, so the surviving progenitor is the true primary progenitor. -->
+       `darkMatterProfilePromptCusps` node operator during tree initialization, and are removed from the tree here. Where the
+       primary progenitor of a halo is pruned, every other progenitor of that halo is pruned also: the halo then formed from a
+       smooth patch of the initial density field, and so can have had no progenitors. (`preservePrimaryProgenitor` therefore
+       has no effect here.) -->
   <change type="append" path="">
     <mergerTreeOperator value="pruneByFilter">
       <preservePrimaryProgenitor value="false"/>

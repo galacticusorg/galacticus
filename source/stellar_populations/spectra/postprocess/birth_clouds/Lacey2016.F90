@@ -92,15 +92,15 @@ contains
     return
   end function birthCloudsLacey2016ConstructorInternal
 
-  double precision function birthCloudsLacey2016Multiplier(self,wavelength,age,redshift)
+  double precision function birthCloudsLacey2016Multiplier(self,wavelength,age,metallicity,redshift)
     !!{RST
     Perform an birthCloudsLacey2016 postprocessing on a spectrum.
     !!}
     implicit none
     class           (stellarPopulationSpectraPostprocessorBirthCloudsLacey2016), intent(inout) :: self
-    double precision                                                           , intent(in   ) :: age       , redshift, &
-         &                                                                                        wavelength
-    !$GLC attributes unused :: redshift, wavelength
+    double precision                                                           , intent(in   ) :: age       , redshift   , &
+         &                                                                                        wavelength, metallicity
+    !$GLC attributes unused :: redshift, wavelength, metallicity
 
     ! Implement equation (A5) of Lacey et al. (2016).
     if      (age <       self%timescale) then

@@ -123,6 +123,14 @@ for model in models:
                     # definitely-lost reports as well as possibly-lost ones.
                     if "libmpi" in obj:
                         ignore = True
+                    # Ignore possibly-lost allocations made by `pthread_create`: these are the stack and
+                    # thread-local storage of a thread which is still running when the process exits (such
+                    # as the signal-handling thread started by `signalThreadStart`, which runs for the
+                    # lifetime of the process). glibc holds only an interior pointer to that block, so
+                    # whether valgrind reports it as possibly lost depends on timing. Gated on `kind`, as
+                    # above, so a definitely-lost block is still reported.
+                    if kind == "Leak_PossiblyLost" and frame.findtext("fn", "").startswith("pthread_create"):
+                        ignore = True
 
             # `frameFinal` is the innermost frame within Galacticus itself, used to report where the
             # allocation was made. A leak whose stack contains no Galacticus frame at all — one made

@@ -27,7 +27,10 @@ spherical mass distribution is also checked against the drag computed directly f
 an isothermal distribution flagged as collisionless against the collisionless formula, whichever gaseous drag is supplied.
 For a collisional (gaseous) cylindrical distribution, with a uniform effective sound speed, the Chandrasekhar integral is
 checked against the drag computed directly from the velocity of the perturber relative to the rotating gas, while for a
-collisionless cylindrical distribution it is checked to be independent of the gaseous drag supplied.
+collisionless cylindrical distribution it is checked to be independent of the gaseous drag supplied. At very small speeds,
+where the two terms of :math:`\mathrm{erf}(X)-2X\exp(-X^2)/\sqrt{\pi}` cancel, the collisionless drag (both the Chandrasekhar
+integral of a spherical distribution and the :cite:t:`chandrasekhar_dynamical_1943` drag factor) is checked against the limit
+:math:`(4/3\sqrt{\pi}) X^3`. Finally, the Chandrasekhar integral for a perturber of zero mass is checked to be zero.
 !!}
 
 program Tests_Dynamical_Friction_Gaseous
@@ -36,6 +39,7 @@ program Tests_Dynamical_Friction_Gaseous
   use :: Events_Hooks                        , only : eventsHooksInitialize
   use :: Ideal_Gases_Thermodynamics          , only : Ideal_Gas_Sound_Speed
   use :: IO_HDF5                             , only : ioHDF5AccessInitialize
+  use :: Numerical_Constants_Math            , only : Pi
   use :: Mass_Distributions                  , only : kinematicsDistributionIsothermal         , massDistributionIsothermal        , &
   &                                                   kinematicsDistributionEffectiveSoundSpeed, kinematicsDistributionLocal       , &
   &                                                   massDistributionExponentialDisk
@@ -57,11 +61,12 @@ program Tests_Dynamical_Friction_Gaseous
        &                                                                       velocityDisk                            , velocityRelative
   double precision                                                          :: forceFactorBelow                        , forceFactorAbove                          , &
        &                                                                       soundSpeed                              , density                                   , &
-       &                                                                       speed                                   , velocityCircular
+       &                                                                       speed                                   , velocityCircular                          , &
+       &                                                                       speedSmall
   double precision                                           , parameter    :: velocityDispersion               =2.0d+2, offsetMachNumber                   =1.0d-9, &
        &                                                                       logarithmCoulomb                 =2.5d+0, machNumber                         =1.5d+0, &
        &                                                                       massPerturber                    =1.0d+9, soundSpeedISM                      =1.0d+1, &
-       &                                                                       massPerturberCompact             =1.0d+5
+       &                                                                       massPerturberCompact             =1.0d+5, xSmall                             =1.0d-7
 
   call displayVerbositySet   (verbosityLevelStandard)
   call eventsHooksInitialize (                      )
@@ -134,6 +139,20 @@ program Tests_Dynamical_Friction_Gaseous
   integral  =massDistributionHostCollisionless%chandrasekharIntegral(massDistributionHostCollisionless,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,chandrasekhar1943)
   integralVector=integral
   call Assert("Chandrasekhar integral, collisionless, Chandrasekhar (1943)",integralVector,[0.0d0,-density*chandrasekhar1943%forceFactor(speed/velocityDispersion,logarithmCoulomb)/speed**2,0.0d0],relTol=1.0d-9)
+  ! At very small speeds, X=V/√2/sigma ≪ 1, erf(X)-2X exp(-X²)/√π → (4/3√π) X³ (with relative corrections of order X²),
+  ! so the integral must be -ρ lnΛ (4/3√π) V/(√2 sigma)³ - linear in the speed. Evaluated directly, the two terms cancel,
+  ! giving a relative error of ~10⁻¹⁶/X² (~1% at X=10⁻⁷).
+  speedSmall=xSmall*sqrt(2.0d0)*velocityDispersion
+  velocity  =[0.0d0,speedSmall,0.0d0]
+  integral  =massDistributionHostCollisionless%chandrasekharIntegral(massDistributionHostCollisionless,massDistributionPerturber,massPerturber,position,velocity,logarithmCoulomb,chandrasekhar1943)
+  integralVector=integral
+  call Assert("Chandrasekhar integral, collisionless, small speed",integralVector,[0.0d0,-density*logarithmCoulomb*4.0d0/3.0d0/sqrt(Pi)*xSmall**3/speedSmall**2,0.0d0],relTol=1.0d-9)
+  call Assert("Chandrasekhar (1943): small Mach number"           ,chandrasekhar1943%forceFactor(sqrt(2.0d0)*xSmall,logarithmCoulomb),logarithmCoulomb*4.0d0/3.0d0/sqrt(Pi)*xSmall**3,relTol=1.0d-9)
+  ! A perturber of zero mass experiences no drag.
+  velocity  =[0.0d0,speed,0.0d0]
+  integral  =massDistributionHostCollisionless%chandrasekharIntegral(massDistributionHostCollisionless,massDistributionPerturber,0.0d0,position,velocity,logarithmCoulomb,chandrasekhar1943)
+  integralVector=integral
+  call Assert("Chandrasekhar integral, spherical, zero mass perturber"     ,integralVector,[0.0d0,0.0d0,0.0d0])
   ! Effective sound speed kinematics, as used for the interstellar medium.
   kinematicsDistributionISM=kinematicsDistributionEffectiveSoundSpeed(soundSpeedEffective=soundSpeedISM)
   call Assert("Effective sound speed: collisional"                     ,kinematicsDistributionISM%isCollisional                          (                                                  ),.true.                                        )
@@ -166,6 +185,9 @@ program Tests_Dynamical_Friction_Gaseous
   integralVectorChandrasekhar1943=integral
   call Assert("Chandrasekhar integral, cylindrical, collisionless"      ,integralVector,integralVectorChandrasekhar1943,relTol=1.0d-12)
   call Assert("Chandrasekhar integral, cylindrical, collisionless, drag",integralVector(3) < 0.0d0,.true.)
+  integral                       =massDistributionDiskStellar%chandrasekharIntegral(massDistributionDiskStellar,massDistributionPerturber,0.0d0,position,velocity,logarithmCoulomb,chandrasekhar1943)
+  integralVector                 =integral
+  call Assert("Chandrasekhar integral, cylindrical, zero mass perturber" ,integralVector,[0.0d0,0.0d0,0.0d0])
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
 end program Tests_Dynamical_Friction_Gaseous

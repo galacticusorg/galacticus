@@ -118,7 +118,7 @@ contains
     Perform feedback from stars in a disk.
     !!}
     use :: Abundances_Structure          , only : abundances         , zeroAbundances
-    use :: Galacticus_Nodes              , only : propertyInactive   , nodeComponentDisk, nodeComponentHotHalo
+    use :: Galacticus_Nodes              , only : propertyInactive   , nodeComponentDisk, nodeComponentCGM
     use :: Histories                     , only : history
     use :: Stellar_Luminosities_Structure, only : stellarLuminosities
     implicit none
@@ -127,8 +127,8 @@ contains
     logical                                           , intent(inout)          :: interrupt
     procedure       (interruptTask                   ), intent(inout), pointer :: functionInterrupt
     integer                                           , intent(in   )          :: propertyType
-    class           (nodeComponentDisk               )               , pointer :: disk
-    class           (nodeComponentHotHalo            )               , pointer :: hotHalo
+    class           (nodeComponentDisk            )               , pointer    :: disk
+    class           (nodeComponentCGM             )               , pointer    :: CGM
     double precision                                                           :: rateStarFormation       , massGas                   , &
          &                                                                        angularMomentum         , fractionEjected           , &
          &                                                                        rateMassStellar         , rateEnergyInput           , &
@@ -175,7 +175,7 @@ contains
     rateMassOutflowTotal=+rateMassOutflowEjected  &
          &               +rateMassOutflowExpelled
     if (rateMassOutflowTotal > 0.0d0) then
-       ! Find the fraction of material which outflows to the hot halo.
+       ! Find the fraction of material which outflows to the CGM.
        fractionEjected=+rateMassOutflowEjected &
             &          /rateMassOutflowTotal
        ! Get the total mass of the disk.
@@ -193,13 +193,13 @@ contains
        else
           rateAbundancesOutflow=zeroAbundances
        end if
-       hotHalo => node%hotHalo()
-       call hotHalo%           outflowingMassRate( rateMassOutflowTotal      *fractionEjected)
-       call disk   %                  massGasRate(-rateMassOutflowTotal                      )
-       call hotHalo%outflowingAngularMomentumRate( rateAngularMomentumOutflow*fractionEjected)
-       call disk   %          angularMomentumRate(-rateAngularMomentumOutflow                )
-       call hotHalo%     outflowingAbundancesRate( rateAbundancesOutflow     *fractionEjected)
-       call disk   %            abundancesGasRate(-rateAbundancesOutflow                     )
+       CGM => node%CGM()
+       call CGM %           outflowingMassRate( rateMassOutflowTotal      *fractionEjected)
+       call disk%                  massGasRate(-rateMassOutflowTotal                      )
+       call CGM %outflowingAngularMomentumRate( rateAngularMomentumOutflow*fractionEjected)
+       call disk%          angularMomentumRate(-rateAngularMomentumOutflow                )
+       call CGM %     outflowingAbundancesRate( rateAbundancesOutflow     *fractionEjected)
+       call disk%            abundancesGasRate(-rateAbundancesOutflow                     )
     end if
     return
   end subroutine stellarFeedbackDisksDifferentialEvolution

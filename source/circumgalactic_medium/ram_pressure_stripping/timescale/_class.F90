@@ -18,24 +18,24 @@
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
 !!{RST
-Contains a module that implements a class for calculations of ram pressure stripping timescales for hot halos.
+Contains a module that implements a class for calculations of ram pressure stripping timescales for the CGM.
 !!}
 
 module Circumgalactic_Medium_Ram_Pressure_Stripping_Timescales
   !!{RST
-  Implements a class for calculations of ram pressure stripping timescales for hot halos.
+  Implements a class for calculations of ram pressure stripping timescales for the CGM.
   !!}
   use :: Galacticus_Nodes, only : treeNode
   private
 
   !![
   <functionClass docformat="rst">
-   <name>hotHaloRamPressureTimescale</name>
-   <descriptiveName>Hot Halo Ram Pressure Timescales</descriptiveName>
+   <name>circumgalacticMediumRamPressureTimescale</name>
+   <descriptiveName>Circumgalactic Medium Ram Pressure Timescales</descriptiveName>
    <description>
    Class providing models of the ram pressure stripping timescale (in Gyr) for the hot gas atmosphere of a satellite galaxy orbiting in its host halo. Instead of computing an instantaneous stripping radius, the timescale approach allows for gradual stripping of hot gas over time, capturing the orbital history and the time required for ram pressure to overcome the satellite's self-gravity. The timescale may depend on the local ram pressure, the orbital velocity, or the halo dynamical time.
    </description>
-   <default>ramPressureAcceleration</default>
+   <default>acceleration</default>
    <method name="timescale" >
     <description>
     Return the ram pressure stripping timescale for ``node`` (in units of Gyr).

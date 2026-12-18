@@ -52,17 +52,19 @@ module Node_Component_Disk_Standard
    disk under transfer to the spheroid by bar instabilities, and is used when solving for stellar luminosities as inactive
    properties. The density profile is supplied by a dimensionless :galacticus-class:`massDistributionClass` object, which must be
    cylindrically symmetric. If a :galacticus-class:`galacticComponentTruncationClass` which truncates mass distributions is
-   selected the stars of the disk are truncated to retain a fraction :math:`\exp(-x)` of their untruncated mass, where
-   :math:`x` is the ``tidalTruncation`` meta-property of the disk (see :galacticus-class:`nodeOperatorTidalMassLossDisks`), and
-   its gas to retain a fraction :math:`\exp(-x_\mathrm{gas})`, where :math:`x_\mathrm{gas}` is its ``truncationGas``
-   meta-property (which is increased equally by tidal stripping, and also by ram pressure stripping, see
+   selected the stars of the disk are truncated to retain a fraction :math:`\exp(-x)` of their untruncated mass, where :math:`x`
+   is the ``tidalTruncation`` meta-property of the disk (see :galacticus-class:`nodeOperatorTidalMassLossDisks`), and its gas to
+   retain a fraction :math:`\exp(-x_\mathrm{gas})`, where :math:`x_\mathrm{gas}` is its ``truncationGas`` meta-property (which is
+   increased equally by tidal stripping, and also by ram pressure stripping, see
    :galacticus-class:`nodeOperatorRamPressureMassLossDisks`). Gas arriving in the disk (by cooling, inflow, or in a merger) is
    assumed to have the untruncated mass distribution, and so reduces :math:`x_\mathrm{gas}`: the untruncated mass of the gas,
    :math:`M_\mathrm{gas}/f_\mathrm{gas}`, grows by the mass of the arriving gas, such that :math:`\dot{x}_\mathrm{gas} =
-   -(\dot{M}_\mathrm{in}/M_\mathrm{gas})(1-f_\mathrm{gas})`. (Gas which arrives in a disk with negligible gas mass, below
-   ``[toleranceAbsoluteMass]``, is treated as arriving in a disk of that mass, such that the rate remains finite.) Since this is
-   applied to the net rate of change of the gas mass reported by each process, gas returned by stars is treated as arriving gas
-   only when it exceeds the gas consumed by star formation (i.e. when the net rate reported by star formation is positive). And if a
+   -(\dot{M}_\mathrm{in}/M_\mathrm{gas})(1-f_\mathrm{gas})`. (Gas which arrives in a disk with negligible gas mass, below the
+   larger of ``[toleranceAbsoluteMass]`` and :math:`10^{-6}` of the baryonic mass of the disk and spheroid, is treated as arriving
+   in a disk of that mass, such that the rate remains finite.) Stars arriving in a merger, by contrast, leave :math:`x` unchanged,
+   and so take on the truncation of the existing stars of the disk. Since this is applied to the net rate of change of the gas
+   mass reported by each process, gas returned by stars is treated as arriving gas only when it exceeds the gas consumed by star
+   formation (i.e. when the net rate reported by star formation is positive). And if a
    :galacticus-class:`galacticDiskHeatingClass` which heats disks is selected the disks of satellites are heated (see
    :galacticus-class:`massDistributionExponentialDiskTidal`). Both require that the disk mass distribution is an exponential disk.
 
@@ -156,7 +158,7 @@ module Node_Component_Disk_Standard
       <type>double</type>
       <rank>0</rank>
       <attributes isSettable="true" isGettable="true" isEvolvable="false" />
-      <output unitsInSI="kilo" unitsDescription="km/s" unitsQuantity="km/s" comment="Circular velocity of the standard disk at scale length."/>
+      <output unitsInSI="kilo" unitsDescription="km/s" unitsQuantity="km/s" comment="Circular velocity of the standard disk at the radius used by the structure solver."/>
     </property>
     <property>
       <name>luminositiesStellar</name>
@@ -201,11 +203,6 @@ module Node_Component_Disk_Standard
        &                                         toleranceRelativeMetallicity             , fractionMassImplausibleNegligible
   logical                                     :: diskNegativeAngularMomentumAllowed       , structureSolverUseCole2000Method    , &
        &                                         inactiveLuminositiesStellar              , postStepZeroNegativeMasses
-
-  ! History of trial radii used to check for oscillations in the solution when solving for the structure of the disk.
-  integer                                     :: radiusSolverIteration
-  double precision, dimension(2)              :: radiusHistory
-  !$omp threadprivate(radiusHistory,radiusSolverIteration)
 
   ! The largest and smallest angular momentum, in units of that of a circular orbit at the virial radius, considered to be
   ! physically plausible for a disk.
@@ -274,7 +271,8 @@ contains
          <name>toleranceAbsoluteMass</name>
          <defaultValue>1.0d-6</defaultValue>
          <description>
-         The mass tolerance used to judge whether the disk is physically plausible.
+         The minimum gas mass used in computing the rate of change of the truncation of the disk gas (see
+         :galacticus-class:`nodeComponentDiskStandard`).
          </description>
          <source>subParameters</source>
        </inputParameter>
@@ -931,12 +929,11 @@ contains
     use :: ISO_Varying_String              , only : operator(//)
     use :: Satellite_Merging_Mass_Movements, only : destinationMergerDisk  , destinationMergerSpheroid, enumerationDestinationMergerType, enumerationDestinationMergerDecode
     use :: Stellar_Luminosities_Structure  , only : zeroStellarLuminosities
-    use :: Kind_NUmbers                    , only : kind_int8
     implicit none
     class           (*                               ), intent(inout) :: self
     type            (treeNode                        ), intent(inout) :: node
     class           (nodeComponentDisk               ), pointer       :: diskHost               , disk
-    class           (nodeComponentSpheroid           ), pointer       :: spheroidHost           , spheroid
+    class           (nodeComponentSpheroid           ), pointer       :: spheroidHost
     type            (treeNode                        ), pointer       :: nodeHost
     type            (history                         )                :: historyHost            , historyNode
     double precision                                                  :: specificAngularMomentum
@@ -949,7 +946,6 @@ contains
     disk => node%disk()
     select type (disk)
     class is (nodeComponentDiskStandard)
-       spheroid => node    %spheroid  (                 )
        ! Find the node to merge with.
        nodeHost => node    %mergesWith(                 )
        diskHost => nodeHost%disk      (autoCreate=.true.)
@@ -1116,11 +1112,6 @@ contains
          &  ==                                                                                                                                                                     &
          &   plausibilityAngularMomentumImplausible                                                                                                                                &
          & ) node%isPhysicallyPlausible=.false.
-
-    ! Reset the record of trial radii - negative values indicate that the entries have not yet been set to physically meaningful
-    ! values.
-    radiusHistory        =-1.0d0
-    radiusSolverIteration= 0
     return
   end subroutine Node_Component_Disk_Standard_Radius_Solver_Plausibility
 
@@ -1206,7 +1197,8 @@ contains
     procedure       (Node_Component_Disk_Standard_Radius_Solve_Set), intent(  out), pointer :: Radius_Set                     , Velocity_Set
     class           (nodeComponentDisk                            )               , pointer :: disk
     double precision                                                                        :: angularMomentum                , massDisk    , &
-         &                                                                                     specificAngularMomentumMean
+         &                                                                                     specificAngularMomentumMean    , velocity    , &
+         &                                                                                     angularMomentumCorrection
 
     ! Determine if node has an active disk component supported by this module.
     componentActive         =  .false.
@@ -1234,20 +1226,38 @@ contains
              end if
              specificAngularMomentum=specificAngularMomentumMean*ratioAngularMomentumSolverRadius
              ! If using the Cole et al. (2000) method for disk radii, adjust the specific angular momentum to account for the
-             ! difference between rotation curves for thin disk and a spherical mass distribution. Trap instances where this leads to
-             ! imaginary specific angular momentum - this can happen as the radius solver explores the allowed range of radii when
-             ! seeking a solution.
-             if (structureSolverUseCole2000Method)                                                     &
-                  & specificAngularMomentum=sqrt(                                                      &
-                  &                               max(                                                 &
-                  &                                    0.0d0,                                          &
-                  &                                    specificAngularMomentum**2                      &
-                  &                                   -diskRadiusSolverFlatVsSphericalFactor           &
-                  &                                   *gravitationalConstant_internal                  &
-                  &                                   *massDisk                                        &
-                  &                                   *Node_Component_Disk_Standard_Radius_Solve(node) &
-                  &                                  )                                                 &
-                  )
+             ! difference between rotation curves for thin disk and a spherical mass distribution. The equilibrium radius, R, then
+             ! satisfies j² = R² V² + k G M R, where V is the rotation curve computed assuming a spherical mass distribution, and k
+             ! is the correction factor. The solver finds R V = j_eff, so we require j_eff² = j² - k G M R. Evaluating the
+             ! correction at the radius corresponding to j_eff, R = j_eff/V, using the current estimate of V, gives
+             ! j_eff² + (k G M/V) j_eff - j² = 0, whose positive root is used (written in the form free of cancellation for
+             ! each sign of k). At the equilibrium this is identical to evaluating the correction at the current radius, but,
+             ! unlike that approach, never results in zero specific angular momentum (which would happen whenever the current
+             ! radius exceeds j²/(k G M), freezing the radius at that value). If no velocity is yet set (in which case nor is
+             ! the radius), no correction is made, as the correction vanishes at zero radius.
+             if (structureSolverUseCole2000Method .and. specificAngularMomentum > 0.0d0) then
+                velocity=disk%velocity()
+                if (velocity > 0.0d0) then
+                   angularMomentumCorrection=+diskRadiusSolverFlatVsSphericalFactor &
+                        &                    *gravitationalConstant_internal        &
+                        &                    *massDisk                              &
+                        &                    /velocity
+                   if (angularMomentumCorrection >= 0.0d0) then
+                      specificAngularMomentum=+2.0d0                                                                 &
+                           &                  *specificAngularMomentum**2                                            &
+                           &                  /(                                                                     &
+                           &                    +angularMomentumCorrection                                           &
+                           &                    +sqrt(angularMomentumCorrection**2+4.0d0*specificAngularMomentum**2) &
+                           &                   )
+                   else
+                      specificAngularMomentum=+0.5d0                                                                 &
+                           &                  *(                                                                     &
+                           &                    -angularMomentumCorrection                                           &
+                           &                    +sqrt(angularMomentumCorrection**2+4.0d0*specificAngularMomentum**2) &
+                           &                   )
+                   end if
+                end if
+             end if
           end if
        end if
        ! Associate the pointers with the appropriate property routines.
@@ -1310,15 +1320,25 @@ contains
     Removal of gas (a negative rate) is assumed to leave the shape of the mass distribution unchanged, unless it is accounted for
     explicitly (e.g. by stripping). Since the ODE solver may overshoot :math:`x_\mathrm{gas}=0` (at which this rate vanishes),
     negative values of :math:`x_\mathrm{gas}` are treated as zero wherever it is used.
+
+    The gas mass, :math:`M`, in the denominator is limited from below to the larger of ``[toleranceAbsoluteMass]`` and a fraction
+    :math:`10^{-6}` of the baryonic mass of the disk and spheroid (the mass scale used for the gas mass in the ODE solver), such
+    that gas arriving in a disk with no gas restores the untruncated distribution rapidly, but at a finite rate. The ODE solver
+    can take the gas mass to zero or below in trial steps; with a floor of only ``[toleranceAbsoluteMass]`` the rate of
+    :math:`x_\mathrm{gas}` could then reach :math:`\sim 10^{15}\,\mathrm{Gyr}^{-1}`, and the solver's trial states could carry
+    :math:`x_\mathrm{gas}` to values at which :math:`f` underflows to zero.
     !!}
-    use :: Galacticus_Nodes                 , only : interruptTask               , nodeComponentDisk, nodeComponentDiskStandard
+    use :: Galacticus_Nodes                 , only : interruptTask               , nodeComponentDisk, nodeComponentDiskStandard, &
+         &                                           nodeComponentSpheroid
     use :: Node_Component_Disk_Standard_Data, only : galacticComponentTruncation_, truncationGasID
     implicit none
-    class           (nodeComponentDisk), intent(inout)                    :: self
-    double precision                   , intent(in   )                    :: rate
-    logical                            , intent(inout), optional          :: interrupt
-    procedure       (interruptTask    ), intent(inout), optional, pointer :: interruptProcedure
-    double precision                                                      :: fractionMassRetained
+    class           (nodeComponentDisk    ), intent(inout)                    :: self
+    double precision                       , intent(in   )                    :: rate
+    logical                                , intent(inout), optional          :: interrupt
+    procedure       (interruptTask        ), intent(inout), optional, pointer :: interruptProcedure
+    class           (nodeComponentSpheroid)                         , pointer :: spheroid
+    double precision                       , parameter                        :: fractionMassScale   =1.0d-6
+    double precision                                                          :: fractionMassRetained       , massGasMinimum
     !$GLC attributes unused :: interrupt, interruptProcedure
 
     select type (self)
@@ -1327,13 +1347,23 @@ contains
        if (rate > 0.0d0 .and. galacticComponentTruncation_%isActive()) then
           if (self%floatRank0MetaPropertyIsCreated(truncationGasID)) then
              fractionMassRetained=exp(-max(0.0d0,self%floatRank0MetaPropertyGet(truncationGasID)))
-             ! The gas mass is limited to the absolute tolerance, such that gas arriving in a disk with no gas restores the
-             ! untruncated distribution rapidly, but at a finite rate.
-             if (fractionMassRetained < 1.0d0)                                                                                         &
-                  & call self%floatRank0MetaPropertyRate(                                                                              &
-                  &                                      truncationGasID                                                             , &
-                  &                                      -rate*(1.0d0-fractionMassRetained)/max(self%massGas(),toleranceAbsoluteMass)  &
-                  &                                     )
+             if (fractionMassRetained < 1.0d0) then
+                ! Limit the gas mass from below, such that gas arriving in a disk with no gas restores the untruncated
+                ! distribution rapidly, but at a finite rate.
+                spheroid       =>  self%hostNode%spheroid()
+                massGasMinimum =  max(                                                     &
+                     &                +toleranceAbsoluteMass                             , &
+                     &                +fractionMassScale                                   &
+                     &                *(                                                   &
+                     &                  +abs(self    %massGas    ())+abs(spheroid%massGas    ()) &
+                     &                  +abs(self    %massStellar())+abs(spheroid%massStellar()) &
+                     &                 )                                                   &
+                     &               )
+                call self%floatRank0MetaPropertyRate(                                                                     &
+                     &                               truncationGasID                                                    , &
+                     &                               -rate*(1.0d0-fractionMassRetained)/max(self%massGas(),massGasMinimum)  &
+                     &                              )
+             end if
           end if
        end if
     end select

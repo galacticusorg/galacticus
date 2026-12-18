@@ -37,8 +37,8 @@ Many functions can be applied to different components or groups of components an
 ``componentTypeBlackHole``
    Only black hole components are matched.
 
-``componentTypeHotHalo``
-   Only hot halo components are matched.
+``componentTypeCGM``
+   Only :term:`CGM` components are matched.
 
 ``componentTypeDarkHalo``
    Only dark matter halo components are matched.
@@ -533,7 +533,7 @@ where ``node`` is the node to be initialized. The subroutine will be called once
 Post-step Tasks
 ^^^^^^^^^^^^^^^
 
-Additional methods for post-step tasks (i.e. things that should be done after each ODE solver step when evolving a node differentially) can be added using the ``postStepTask`` directive. For example, the standard hot halo component adds a task as follows:
+Additional methods for post-step tasks (i.e. things that should be done after each ODE solver step when evolving a node differentially) can be added using the ``postStepTask`` directive. For example, the standard CGM component adds a task as follows:
 
 .. code-block:: none
 
@@ -632,7 +632,7 @@ Simple Disk Satellites
 
 This solver, which is activated by including the :galacticus-class:`nodeOperatorDiskVerySimpleAnalyticSolver` node operator, is applicable to satellite systems in the very simple disk component. In particular, the following conditions must be met for it to be valid:
 
-* The hot halo component must be of type ``verySimple`` or ``verySimpleDelayed``;
+* The :term:`CGM` component must be of type ``verySimple`` or ``verySimpleDelayed``;
 * The satellite component must be of type ``verySimple``;
 * The disk component must be of type ``verySimple``;
 * Properties of all other components must not change for satellite galaxies (with the exception of the ``time`` property of the basic component), or else the component must be ``null``;

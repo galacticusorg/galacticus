@@ -17,8 +17,10 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
-  Implements the a black hole accretion rate model that tracks the growth of the spheroid.
+  Implements a black hole accretion rate model that tracks the star formation rate of the spheroid.
   !!}
 
   use :: Star_Formation_Rates_Spheroids, only : starFormationRateSpheroidsClass
@@ -26,7 +28,9 @@
   !![
   <blackHoleAccretionRate name="blackHoleAccretionRateSpheroidTracking" docformat="rst">
    <description>
-   A black hole accretion rate class that drives black hole growth in proportion to the stellar mass growth rate of the host spheroid. The ratio of black hole growth to spheroid stellar mass growth is set by the ``[growthRatioToStellarSpheroid]`` parameter.
+   A black hole accretion rate class that sets the rest-mass accretion rate onto a black hole in proportion to the star formation
+   rate of the host spheroid, with the ratio of the two set by the ``[growthRatioToStellarSpheroid]`` parameter. (The black hole
+   itself grows more slowly than this, as some of the accreted rest mass is lost to radiation and jets.)
    </description>
   </blackHoleAccretionRate>
   !!]
@@ -68,7 +72,7 @@ contains
       <name>growthRatioToStellarSpheroid</name>
       <defaultValue>1.0d-3</defaultValue>
       <description>
-      The ratio of the rates of black hole growth and spheroid stellar mass growth.
+      The ratio of the black hole rest-mass accretion rate to the spheroid star formation rate.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -99,18 +103,18 @@ contains
 
   subroutine spheroidTrackingDestructor(self)
     !!{RST
-    Destructor for the critical overdensity spheroidTracking set barrier class.
+    Destructor for the :galacticus-class:`blackHoleAccretionRateSpheroidTracking` black hole accretion rate class.
     !!}
     implicit none
     type(blackHoleAccretionRateSpheroidTracking), intent(inout) :: self
 
     !![
     <objectDestructor name="self%starFormationRateSpheroids_"/>
-    !!]                                                                                                                                                                                                               
+    !!]
     return
   end subroutine spheroidTrackingDestructor
 
-  subroutine spheroidTrackingRateAccretion(self,blackHole,rateMassAccretionSpheroid,rateMassAccretionHotHalo,rateMassAccretionNuclearStarCluster)
+  subroutine spheroidTrackingRateAccretion(self,blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
     !!{RST
     Compute the accretion rate onto a black hole.
     !!}
@@ -118,14 +122,14 @@ contains
     implicit none
     class           (blackHoleAccretionRateSpheroidTracking), intent(inout) :: self
     class           (nodeComponentBlackHole                ), intent(inout) :: blackHole
-    double precision                                        , intent(  out) :: rateMassAccretionSpheroid          , rateMassAccretionHotHalo, &
+    double precision                                        , intent(  out) :: rateMassAccretionSpheroid          , rateMassAccretionCGM    , &
          &                                                                     rateMassAccretionNuclearStarCluster
     type            (treeNode                              ), pointer       :: node
 
     node                                =>  blackHole                            %host                        (    )
     rateMassAccretionSpheroid           =  +self                                 %growthRatioToStellarSpheroid       &
          &                                 *self     %starFormationRateSpheroids_%rate                        (node)
-    rateMassAccretionHotHalo            =  +0.0d0
+    rateMassAccretionCGM                =  +0.0d0
     rateMassAccretionNuclearStarCluster =  +0.0d0
     return
   end subroutine spheroidTrackingRateAccretion

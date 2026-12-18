@@ -199,13 +199,13 @@ contains
     implicit none
     class(starFormationRateSurfaceDensityDisksKennicuttSchmidt), intent(inout) :: self
 
-    call calculationResetEvent%attach(self,kennicuttSchmidtCalculationReset,openMPThreadBindingAllLevels,label='starFormationRateSurfaceDensityDisksKennicutt\Schmidt')
+    call calculationResetEvent%attach(self,kennicuttSchmidtCalculationReset,openMPThreadBindingAllLevels,label='starFormationRateSurfaceDensityDisksKennicuttSchmidt')
     return
   end subroutine kennicuttSchmidtAutoHook
 
   subroutine kennicuttSchmidtDestructor(self)
     !!{RST
-    Destructor for the kennicuttSchmidt cooling radius class.
+    Destructor for the :galacticus-class:`starFormationRateSurfaceDensityDisksKennicuttSchmidt` star formation rate surface density in disks class.
     !!}
     use :: Events_Hooks, only : calculationResetEvent
     implicit none

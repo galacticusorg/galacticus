@@ -43,7 +43,6 @@ program Tests_SIDM_Kummer_Satellites
   use :: Dark_Matter_Profiles_DMO        , only : darkMatterProfileDMONFW
   use :: Display                         , only : displayVerbositySet                               , verbosityLevelStandard
   use :: Events_Hooks                    , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities      , only : Functions_Global_Set
   use :: Galactic_Structure_Options      , only : massTypeDark
   use :: Galacticus_Nodes                , only : mergerTree                                        , nodeClassHierarchyInitialize                       , nodeComponentBasic                 , nodeComponentDarkMatterProfile, &
        &                                          nodeComponentSatellite                            , treeNode                                           , nodeComponentSpheroid
@@ -103,7 +102,10 @@ program Tests_SIDM_Kummer_Satellites
   ! Set verbosity level and initialize the minimal global state needed to construct the objects.
   call displayVerbositySet  (verbosityLevelStandard)
   call eventsHooksInitialize(                      )
-  call Functions_Global_Set (                      )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   ! Initialize the node-component hierarchy. The basic and dark matter profile components supply the mass, time, and scale radius
   ! of each halo, while the orbiting satellite component carries the position and velocity of the satellite relative to its host.
   parameters=inputParameters('testSuite/parameters/nodes/nodes_SIDM_Kummer.xml')

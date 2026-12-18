@@ -566,8 +566,10 @@ contains
          &                                                                                              wavenumberFractionMode
     double precision                                         , allocatable  , dimension(:,:,:)       :: massAlternate                                          , radiusAlternate
     integer                                                  , allocatable  , dimension(:    )       :: statusFractionMode
-    ! The upper limit to halo mass used when computing cumulative mass functions.
-    double precision                                         , parameter                             :: haloMassEffectiveInfinity                     =1.0d16
+    ! The upper limit to halo mass used when computing cumulative mass functions is the larger of a minimum value and a factor
+    ! times the largest halo mass in the grid (so that it always exceeds every mass in the grid).
+    double precision                                         , parameter                             :: haloMassEffectiveInfinityMinimum              =1.0d16
+    double precision                                         , parameter                             :: haloMassEffectiveInfinityFactor               =1.0d01
     ! Largest subhalo mass (in units of host mass) for which we expect significant unevolved subhalo mass function.
     double precision                                         , parameter                             :: subhaloMassMaximum                            =1.0d02
     class           (nodeComponentBasic                     ), pointer                               :: basic
@@ -610,7 +612,8 @@ contains
          &                                                                                              massHaloMinimum                                        , massHaloMaximum              , &
          &                                                                                              massHalfModeReference                                  , slopeHalfMode                , &
          &                                                                                              slopeQuarterMode                                       , wavenumberHalfMode           , &
-         &                                                                                              wavenumberQuarterMode                                  , criticalOverdensityHalo
+         &                                                                                              wavenumberQuarterMode                                  , criticalOverdensityHalo      , &
+         &                                                                                              haloMassEffectiveInfinity
     type            (hdf5Group                              )                                        :: outputsGroup                                           , outputGroup                  , &
          &                                                                                              containerGroup                                         , powerSpectrumGroup           , &
          &                                                                                              cosmologyGroup
@@ -740,6 +743,9 @@ contains
     end if
     massHalo                   =Make_Range(massHaloMinimum,massHaloMaximum,int(massCount),rangeTypeLogarithmic)
     massHaloLogarithmicInterval=log(massHaloMaximum/massHaloMinimum)/dble(massCount-1)
+    ! Set the upper limit to halo mass used when computing cumulative mass functions. This must exceed every mass in the grid, as
+    ! otherwise the integrals run over reversed limits and give negative results.
+    haloMassEffectiveInfinity  =max(haloMassEffectiveInfinityMinimum,haloMassEffectiveInfinityFactor*maxval(massHalo))
     !$omp parallel private(iOutput,iMass,densityMean,densityCritical,basic,darkMatterProfileHalo,scaleIsSettable,shapeIsSettable,massHaloBinMinimum,massHaloBinMaximum,virialDensityContrasts,integrator_,criticalOverdensityHalo,statusIntegrated)
     allocate(haloEnvironment_                   ,mold=self%haloEnvironment_                   )
     allocate(cosmologyFunctions_                ,mold=self%cosmologyFunctions_                )

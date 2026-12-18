@@ -40,18 +40,20 @@ hook, which enforces Conventional Commits, so give the merge a message such as
 reachable with `git merge-base --is-ancestor <hash> HEAD`, and re-run a migration to confirm it fires.
 
 ## A parameter change needs a two-commit migration
-*Added 2026-09-21; verified 2026-09-21*
+*Added 2026-09-21; verified 2026-12-11*
 
 `scripts/aux/migrations.xml` keys each entry to the hash of the commit that changed the parameters, so that
 entry can only go in a *follow-up* commit. If you use the optional Claude review hook, it blocks the first
 commit for the unregistered migration: override that one commit with `SKIP_CLAUDE=1` (master's
 `d8a194faa0`/`8cd8171137` follow the same pattern), and make the second with hooks active.
 
-Parameters *removed* by a migration must also be excepted in the test fixture. CI's Test-Preprocessor job
-runs `scripts/build/parameterValidate.py` with `--exceptions testSuite/parameterValidationExceptions.json`,
-which otherwise rejects the deliberately outdated `testSuite/parameters/parameterMigration.xml`. Add one
-entry per removed parameter (file, kind `unknown`, name, reason). To reproduce locally, build the catalog
-first with `scripts/build/parameterCatalog.py`.
+Parameters *renamed or removed* by a migration must also be excepted in the test fixtures. CI's
+Test-Preprocessor job runs `scripts/build/parameterValidate.py` with
+`--exceptions testSuite/parameterValidationExceptions.json`, which otherwise rejects the old name wherever a
+deliberately outdated fixture carries it: `testSuite/parameters/parameterMigration.xml`, `strictOutdated.xml`
+or `unstrictOutdated.xml` (the bulk migration skips all three). Add one entry per old name and fixture (file,
+kind `unknown`, name, reason). PR #2092 (2026-12-10) went red because a rename was excepted in neither
+outdated fixture. Run the validator before pushing, as `AGENTS.md`'s "Before you push" shows.
 
 **Why:** the hook rejection looks like a fault in the commit, and the CI failure appears in a job that does
 not name the migration.
@@ -86,16 +88,17 @@ the warning "multiple copies of parameter ... only the first will be utilized" (
 `multiple copies`. Validate with `parameterValidate.py` (catalog and exceptions, as in `cicd.yml`) against a
 `git stash` baseline, since the regression and constraint files carry pre-existing findings.
 
-## The git hooks are slow, and the hooks repository has its own copies of some checks
-*Added 2026-07-02; verified 2026-09-13*
+## The git hooks are slow
+*Added 2026-07-02; verified 2026-12-04*
 
 - `git commit` runs `pre-commit.d/00-galacticus` (static analysis, formatting, spelling, schema checks and
   more) and, if enabled, the optional Claude review hook. A commit can take several minutes.
 - The optional Claude review hook sometimes hits its turn limit and prints a JSON error, but still allows
   the commit. That is not a finding.
-- `00-galacticus` has its *own* copy of the embedded-fragment checks, separate from
-  `scripts/aux/embeddedAnalyzer.py`, which CI runs. A change to one usually needs the same change to the
-  other, in the [`gitHooks`](https://github.com/galacticusorg/gitHooks) repository.
+- `00-galacticus` runs the repository's own `scripts/aux/embeddedAnalyzer.py`, `docBlockAudit.py --check`
+  and `convertDocstringsToRST.py --check`, as CI does (since [gitHooks PR #5](https://github.com/galacticusorg/gitHooks/pull/5), 2026-12), so a change to those
+  tools takes effect in the hook too. A gitHooks clone older than that has its own copy of the embedded-XML
+  check and lacks the other two: update it with `git pull`.
 
 **Why:** a foreground commit can hit an agent's tool timeout and leave changes staged but uncommitted, which
 looks like a hook rejection.
@@ -104,21 +107,22 @@ looks like a hook rejection.
 `git log` before retrying.
 
 ## Checks CI enforces that the hooks miss
-*Added 2026-09-17 to 2026-11-10; verified 2026-11-10*
+*Added 2026-09-17 to 2026-11-10; verified 2026-12-04*
 
-Each of these passed every local hook and then failed a PR in CI:
+Each of these passed every local hook and then failed a PR in CI. Since gitHooks PR #5 (2026-12) the hook
+catches the first two, but a commit made with an older gitHooks clone, by `git cherry-pick`, or with
+`--no-verify` still does not (see the next entry):
 
 - **A new `:cite:` key must be in `docs/Galacticus.bib`.** A key with no entry fails the
-  *Validate-Docstrings-RST* job with `unknown citation key: <key>`, while the hook's "Validate bibliography"
-  check passes (2026-09-16). Run `python3 scripts/aux/docBlockAudit.py --check` (it is not executable, so
+  *Validate-Docstrings-RST* job with `unknown citation key: <key>` (2026-09-16). Run `python3 scripts/aux/docBlockAudit.py --check` (it is not executable, so
   `./` fails with "Permission denied"); it audits every source file and the manuals in seconds. Add missing
   entries in alphabetical order by key. Entries are written `@Article{<tab>  key,`, so a hand check with
   `grep "{key,"` gives a false "missing".
 - **Every `<methods>` (and similar) directive in a new file needs `docformat="rst"`.**
   *Validate-Docstrings-RST* also runs `scripts/doc/convertDocstringsToRST.py --check source`, which fails
   ("contain old-style (LaTeX) docstrings") on any directive with descriptions but no `docformat="rst"`, e.g.
-  a bare `<methods>` block inside a type. The hook's "Residual LaTeX in docstrings" check and
-  `docBlockAudit.py --check` both pass such a file (PR #1776). Copy the new file into an empty `source/`
+  a bare `<methods>` block inside a type. `docBlockAudit.py --check` and the "Residual LaTeX" check both
+  pass such a file (PR #1776). Copy the new file into an empty `source/`
   directory somewhere temporary and run `python3 scripts/doc/convertDocstringsToRST.py --check` on that
   directory. Without `--check` it rewrites files, so never point it at the checkout.
 - **Non-ASCII characters in XML files are rejected, even in comments.** `00-galacticus` fails a commit with

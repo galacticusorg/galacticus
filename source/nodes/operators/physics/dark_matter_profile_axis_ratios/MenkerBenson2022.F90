@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that initializes halo axis ratios using the model of :cite:t:`menker_random_2022`.
   !!}
@@ -28,7 +30,12 @@
   !![
   <nodeOperator name="nodeOperatorHaloAxisRatiosMenkerBenson2022" docformat="rst">
    <description>
-   A node operator class that initializes ellipsoidal halo axis ratios by tracking the energy tensor eigenvalues along merger tree branches using the model of :cite:t:`menker_random_2022`. ``timescaleSphericalizationFractional`` sets the sphericalization timescale in units of the halo dynamical time (default from :cite:author:`menker_random_2022` :cite:year:`menker_random_2022`); ``energyBoost`` scales the orbital energy contribution (default from :cite:author:`johnson_random_2021` :cite:year:`johnson_random_2021`); ``exponentMass`` controls the mass-ratio power-law dependence of orbital angular momentum contributions.
+   A node operator class that initializes ellipsoidal halo axis ratios by tracking the energy tensor eigenvalues along merger tree
+   branches using the model of :cite:t:`menker_random_2022`. ``timescaleSphericalizationFractional`` is the dimensionless
+   coefficient, :math:`\alpha`, of the sphericalization rate (default calibrated to the same target as
+   :cite:author:`menker_random_2022` :cite:year:`menker_random_2022`); ``energyBoost`` scales the orbital energy contribution
+   (default from :cite:author:`johnson_random_2021` :cite:year:`johnson_random_2021`); ``exponentMass`` controls the mass-ratio
+   power-law dependence of orbital angular momentum contributions.
    </description>
   </nodeOperator>
   !!]
@@ -100,6 +107,9 @@ contains
     <inputParameter docformat="rst">
       <name>exponentMass</name>
       <defaultValue>1.518d0</defaultValue>
+      <defaultSource>
+      :cite:p:`johnson_random_2021`
+      </defaultSource>
       <source>parameters</source>
       <description>
       The exponent of mass ratio appearing in the orbital angular momentum term in the axis ratio model.
@@ -107,13 +117,19 @@ contains
     </inputParameter>
     <inputParameter docformat="rst">
       <name>timescaleSphericalizationFractional</name>
-      <defaultValue>1.75d-3</defaultValue>
+      <defaultValue>0.58d0</defaultValue>
       <defaultSource>
-      :cite:p:`menker_random_2022`
+      Calibrated in this implementation to reproduce a median minor-to-major axis ratio, :math:`a_3=0.53`, for halos of
+      :math:`10^{14}\mathrm{M}_\odot` at :math:`z=0`, the N-body target used by :cite:t:`menker_random_2022`. (They quote
+      :math:`\alpha=1.75` for their own calculation, which in this implementation gives a median :math:`a_3\approx 0.68`.)
       </defaultSource>
       <source>parameters</source>
       <description>
-      The timescale (in units of the halo dynamical time) for sphericalization.
+      The dimensionless coefficient, :math:`\alpha`, of the sphericalization rate :cite:p:`menker_random_2022`: between
+      mergers the deviations of the energy tensor eigenvalues from their mean decay at a rate :math:`\alpha\omega`, where
+      :math:`\omega=(1-[a_2 a_3]^{1/4})/t_\mathrm{dyn}` is the precession frequency, :math:`a_2` and :math:`a_3` are the
+      axis ratios, and :math:`t_\mathrm{dyn}` is the halo dynamical time. Despite the name of the parameter, larger values
+      give faster sphericalization.
       </description>
     </inputParameter>
     <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" source="parameters"/>

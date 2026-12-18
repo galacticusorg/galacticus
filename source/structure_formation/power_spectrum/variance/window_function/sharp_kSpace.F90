@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a sharp :math:`k`-space power spectrum window function class.
 !!}
@@ -31,7 +33,10 @@ Implements a sharp :math:`k`-space power spectrum window function class.
 
       W(k) = \left\{ \begin{array}{ll} 1 &amp; \hbox{if } k &lt; k_\mathrm{s} \\ 0 &amp; \hbox{if } k &gt; k_\mathrm{s}, \end{array} \right.
 
-   where if ``[normalization]``\ :math:`=`\ ``natural`` then :math:`k_\mathrm{s} = (6 \Pi^2 \bar{\rho} / M)^{1/3}` for a smoothing scale :math:`M` and mean matter density :math:`\bar{\rho}`. Otherwise, ``[normalization]`` must be set to a numerical value, :math:`\alpha`, in which case :math:`k_\mathrm{s} = \alpha / R_\mathrm{th}` with :math:`R_\mathrm{th}=3M/4\pi\bar{\rho}` for a smoothing scale :math:`M` and mean matter density :math:`\bar{\rho}`.
+   where if ``[normalization]``\ :math:`=`\ ``natural`` then :math:`k_\mathrm{s} = (6 \pi^2 \bar{\rho} / M)^{1/3}` for a smoothing
+   scale :math:`M` and mean matter density :math:`\bar{\rho}`. Otherwise, ``[normalization]`` must be set to a numerical value,
+   :math:`\alpha`, in which case :math:`k_\mathrm{s} = \alpha / R_\mathrm{th}` with
+   :math:`R_\mathrm{th}=(3M/4\pi\bar{\rho})^{1/3}` for a smoothing scale :math:`M` and mean matter density :math:`\bar{\rho}`.
    </description>
   </powerSpectrumWindowFunction>
   !!]

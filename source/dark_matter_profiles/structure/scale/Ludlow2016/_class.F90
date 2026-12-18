@@ -20,7 +20,7 @@
   !+    Contributions to this file made by: Claude.
 
   !!{RST
-  An implementation of dark matter halo profile concentrations using the :cite:t:`ludlow_mass-concentration-redshift_2016` algorithm.
+  An implementation of dark matter halo profile scale radii using the :cite:t:`ludlow_mass-concentration-redshift_2016` algorithm.
   !!}
 
   use :: Cosmology_Functions     , only : cosmologyFunctionsClass
@@ -39,7 +39,7 @@
   !!]
   type, extends(darkMatterProfileScaleRadiusClass) :: darkMatterProfileScaleRadiusLudlow2016
      !!{RST
-     A dark matter halo profile concentration class implementing the algorithm of :cite:t:`ludlow_mass-concentration-redshift_2016`.
+     A dark matter halo profile scale radius class implementing the algorithm of :cite:t:`ludlow_mass-concentration-redshift_2016`.
      !!}
      private
      class           (cosmologyFunctionsClass          ), pointer :: cosmologyFunctions_           => null()
@@ -92,7 +92,7 @@ contains
 
   function ludlow2016ConstructorParameters(parameters) result(self)
     !!{RST
-    Default constructor for the ``ludlow2016`` dark matter halo profile concentration class.
+    Default constructor for the ``ludlow2016`` dark matter halo profile scale radius class.
     !!}
     use :: Error           , only : Error_Report
     use :: Input_Parameters, only : inputParameter, inputParameters
@@ -131,7 +131,10 @@ contains
       <source>parameters</source>
       <defaultValue>0.0d0</defaultValue>
       <description>
-      The parameter :math:`\Delta \log t` by which the logarithm of the trial formation time is incremented when stepping through the formation history of a node to find the formation time. If set to zero (or a negative value) the cumulative mass histories of nodes are assumed to be monotonic functions of time, and the formation time is instead found by a root finding algorithm,
+      The parameter :math:`\Delta \log t` by which the logarithm of the trial formation time is incremented when stepping through
+      the formation history of a node to find the formation time. If set to zero (or a negative value) the cumulative mass
+      histories of nodes are assumed to be monotonic functions of time, and the formation time is instead found by a root finding
+      algorithm.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyFunctions"           name="cosmologyFunctions_"           source="parameters"/>
@@ -230,6 +233,7 @@ contains
          &                                                                                   radiusScalePrevious2nd       , rangeExpandFactor
     integer                                                                               :: iterationCount               , i                      , &
          &                                                                                   status
+    logical                                                                               :: formationBeforeBranch
 
     ! For halos with no progenitors, simply keep the fall-back result. Otherwise, perform our calculation
     if (self%requireBranchHistory() .and. .not.associated(node%firstChild)) then
@@ -326,18 +330,27 @@ contains
                 timeFormationLatest=max(timeFormationLatest,timeFormationEarliest)
              end if
           end if
-          ! Test if the formation time is before the earliest time in the branch.
-          if (self%requireBranchHistory() .and. self%formationTimeRoot(timeBranchEarliest) > 0.0d0) then
+          ! Test if the formation time is before the earliest time in the branch. This test is made only if the branch history is
+          ! required, as the earliest time in the branch is not otherwise known. (A separate test is used as Fortran does not
+          ! guarantee short-circuit evaluation of the ".and." operator.)
+          formationBeforeBranch=.false.
+          if (self%requireBranchHistory()) formationBeforeBranch=self%formationTimeRoot(timeBranchEarliest) > 0.0d0
+          if (formationBeforeBranch) then
              ! The characteristic halo mass is never resolved in this branch - fall though to an alternative concentration calculation.
              radiusScale        =+self%darkMatterProfileScaleRadius_%radius(node)
              ! Force convergence by setting the previous scale radius to that which we just set - since we're choosing a (possibly
              ! random) concentration from a distribution we no longer need to iterate to find a solution.
              radiusScalePrevious=+radiusScale
+             ! No formation time was found.
+             timeFormation      =-huge(0.0d0)
           else if (self%formationTimeRoot(basic%time()) < 0.0d0) then
              ! The characteristic mass exceeds that at the present time. This is possible in early iterations if the progenitor
              ! halo was assigned a very large scale radius (usually from the fall-through method). Fall through to the alternative
              ! concentration calculation, but do not force convergence.
              radiusScale        =+self%darkMatterProfileScaleRadius_%radius(node)
+             ! No formation time was found - mark it as such so that the next iteration searches the full range of formation times,
+             ! rather than beginning from a formation time found on some earlier iteration.
+             timeFormation      =-huge(0.0d0)
           else
              ! Find the time at which the mass in progenitors equals this characteristic halo mass.
              if (iterationCount > 2) then

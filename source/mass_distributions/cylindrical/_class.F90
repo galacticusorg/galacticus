@@ -125,6 +125,8 @@ contains
 
     ! Initialize the result to zero so that early returns below yield a well-defined (zero) integral.
     cylindricalChandrasekharIntegral              =  [0.0d0,0.0d0,0.0d0]
+    ! A perturber of zero mass experiences no drag (and the extended-mass suppression factor below is then undefined).
+    if (massPerturber <= 0.0d0) return
     coordinates_                                  =   coordinates
     positionCartesian                             =   coordinates_
     positionCartesianMidplane                     =  [     positionCartesian(1),positionCartesian(2),0.0d0]
