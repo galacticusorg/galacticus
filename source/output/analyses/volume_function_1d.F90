@@ -626,6 +626,7 @@ contains
     ! Count bins.
     self%binCount     =size(binCenter,kind=c_size_t)
     self%binCountTotal=self%binCount+2*bufferCount
+    if (size(outputWeight,dim=1,kind=c_size_t) /= self%binCount) call Error_Report('the first dimension of `outputWeight` must equal the number of bin centers'//{introspection:location})
     ! Determine bin minima and maxima. Allocate arrays for bins that include buffer regions.
     allocate(self%binMinimum(-bufferCount+1:-bufferCount+self%binCountTotal))
     allocate(self%binMaximum(-bufferCount+1:-bufferCount+self%binCountTotal))

@@ -16,6 +16,9 @@ likelihood estimate independently (using a profile likelihood, rather than the p
 checks the variance of each target mean: the variance of the estimated mean (from the curvature of the log-likelihood, with a
 factor N/(N-1)) plus the mean measurement variance divided by the number of measured values.
 
+The model run also checks that each analysis gives output weights for exactly its non-empty bins: the base class aborts if the
+number of weights differs from the number of bins. Previously, weights were given for all bins, including empty ones.
+
 Finally, it checks that the mass-metallicity relation, which needs iron to be tracked, reports this clearly when it is not.
 
 Andrew Benson, Claude
