@@ -6,19 +6,19 @@ window.PONOSV_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "c1c085acece6581229c231ad88a6260862a297b3",
-        "message": "Merge pull request #2152 from galacticusorg/rollup/2026-12-15\n\nchore(rollup): land #2139, #2140, #2141, #2142, #2143, #2144, #2145, #2146, #2147, #2148, #2149, #2150 and #2151\n",
-        "timestamp": "2026-12-16 15:19:15+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3"
+        "id": "4c9240a67e49cc454f33fe86f6ef97b522a5c221",
+        "message": "Merge pull request #2182 from galacticusorg/rollup/2026-12-17\n\nchore(rollup): land #2153, #2154, #2155, #2156, #2157, #2158, #2159, #2160, #2161, #2162, #2163, #2164, #2165, #2166, #2167, #2168, #2169, #2170, #2171, #2172, #2173, #2174, #2175, #2176, #2177, #2178, #2179, #2180 and #2181\n",
+        "timestamp": "2026-12-18 00:55:15+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221"
     },
     "surfaceDensity": {
-        "percentageBelow": 7.142857142857139,
-        "percentageAbove": 92.85714285714286,
+        "percentageBelow": 14.285714285714292,
+        "percentageAbove": 85.71428571428571,
         "target": 0.006
     },
     "slope": {
-        "percentageBelow": 61.111111111111114,
-        "percentageAbove": 38.888888888888886,
+        "percentageBelow": 64.70588235294117,
+        "percentageAbove": 35.294117647058826,
         "target": 0.85
     }
 }
