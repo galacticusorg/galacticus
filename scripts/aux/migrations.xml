@@ -626,6 +626,13 @@
       <remove/>
     </translation>
   </migration>
+  <migration commit="90d3678f8ec5bc7cf8bb26652fb5e0decbffcc20">
+    <!-- The unused `assumeMonotonicSurfaceDensity` parameter of the `blitz2006` class was removed from the code. Its removal      -->
+    <!-- was registered at e2cfe28923, but that migration does not reach files last modified after that commit.                    -->
+    <translation xpath="//starFormationRateSurfaceDensityDisks[@value='blitz2006']/assumeMonotonicSurfaceDensity[@value]">
+      <remove/>
+    </translation>
+  </migration>
 
   <!-- Known default values for parameters -->
   <default parameter="componentBlackHole"             value="standard"        />
