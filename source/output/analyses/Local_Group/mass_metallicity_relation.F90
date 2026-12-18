@@ -497,7 +497,7 @@ contains
     <referenceConstruct object="galacticFilter_" constructor="galacticFilterAll(filters_)"/>
     !!]
     ! Compute weights that apply to each output redshift.
-    allocate(outputWeight(binCount,outputTimes_%count()))
+    allocate(outputWeight(binCountNonZero,outputTimes_%count()))
     do i=1_c_size_t,outputTimes_%count()
        if (Values_Agree(outputTimes_%redshift(i),0.0d0,absTol=1.0d-6)) then
           outputWeight(:,i)=1.0d0

@@ -396,14 +396,16 @@ contains
       !!}
       implicit none
       type(treeNode), intent(inout), target  :: nodeTip
-      type(treeNode)               , pointer :: nodeCurrent
+      type(treeNode)               , pointer :: nodeCurrent, nodeSibling
       
       nodeCurrent => nodeTip
       do while (associated(nodeCurrent))
          if (associated(nodeCurrent%sibling)) then
-            ! Recursively convert the sibling branch.
-            !$omp task untied
-            call convertTimeBranch(nodeCurrent%sibling)
+            ! Recursively convert the sibling branch. The sibling is found here, when the task is created, and passed to the task:
+            ! the task may run only after the well-ordering check below has pruned (and so deallocated) the current node.
+            nodeSibling => nodeCurrent%sibling
+            !$omp task untied firstprivate(nodeSibling)
+            call convertTimeBranch(nodeSibling)
             !$omp end task
          end if
          ! Perform conversion and checks for this node.

@@ -4,9 +4,9 @@
 <!-- stellar iron, so its [Fe/H] is undefined. Used by test-Local-Group-metallicity-no-iron.py.                              -->
 <changes>
 
-  <!-- A single tree, at low resolution, keeps the run short while still giving tens of satellites with stellar masses in the -->
-  <!-- range of the analysis. -->
-  <change type="update" path="mergerTreeBuildMasses/treeCount"        value="1"    />
+  <!-- A single tree (at the mean of the nine Milky Way halo masses), at low resolution, keeps the run short while still giving -->
+  <!-- tens of satellites with stellar masses in the range of the analysis. -->
+  <change type="update" path="mergerTreeBuildMasses/treeCount"        value="0 0 0 0 1 0 0 0 0"/>
   <change type="update" path="mergerTreeMassResolution/massResolution" value="1.0e9"/>
 
   <!-- No dynamical friction. Dynamical friction against the disk of the host needs a tabulation (of the acceleration due to a -->

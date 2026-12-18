@@ -375,6 +375,26 @@ cases = [
         1,
     ),
     (
+        # `quickTest` samples tree masses with `sampledDistributionUniform`. The `stellarMassFunction` sampling distribution weights
+        # trees by their processing time, which the default (`null`) `metaTreeProcessingTime` class cannot estimate.
+        "stellar mass function tree mass distribution without tree processing time estimates",
+        """  <change type="replaceOrAppend" path="mergerTreeBuildMassDistribution">
+    <mergerTreeBuildMassDistribution value="stellarMassFunction">
+      <massMaximum         value="7.5857758e11"/>
+      <massMinimum         value="1.2589254e8" />
+      <constant            value="1.0e-8"      />
+      <alpha               value="-0.3"        />
+      <beta                value="0.75"        />
+      <massCharacteristic  value="5.5e10"      />
+      <normalization       value="2.0e-4"      />
+      <binWidthLogarithmic value="0.097"       />
+    </mergerTreeBuildMassDistribution>
+  </change>
+""",
+        ("rejected", ["no estimate of the tree processing time is available", "[metaTreeProcessingTime]"]),
+        1,
+    ),
+    (
         # `quickTest` uses the Eisenstein & Hu (1999) transfer function, which has no small-scale cutoff.
         "prompt cusps with no small-scale cutoff in the power spectrum",
         """  <change type="append" path="nodeOperator">

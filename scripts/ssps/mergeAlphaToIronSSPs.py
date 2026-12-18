@@ -7,6 +7,7 @@ import argparse
 import datetime
 import json
 import os
+import re
 import sys
 import numpy as np
 import h5py
@@ -162,9 +163,12 @@ def main():
             out.attrs[key] = value
         description = args.description
         if description is None:
-            description = fZero.attrs["description"]
+            description = fZero.attrs.get("description", "Simple stellar population spectra.")
             if isinstance(description, bytes):
                 description = description.decode()
+            # Remove the single-[α/Fe] clause of the input description (BPASS v2.3 files describe it as
+            # "with α-alement enhancement of Δlog₁₀(α/Fe)=+0.0"), which does not describe the merged file.
+            description = re.sub(r" with α-[ae]lement enhancement of Δlog₁₀\(α/Fe\)=[+-]?[0-9.]+", "", description)
             description += f" Merged from spectra at [α/Fe] = {', '.join(f'{a:+4.1f}' for a in alphas)}."
         out.attrs["description"] = description
         out.attrs["fileFormat"   ] = np.int64(2)

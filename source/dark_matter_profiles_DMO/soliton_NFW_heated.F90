@@ -628,9 +628,9 @@ contains
     !$omp threadprivate(finder, finderInitialized)
     double precision                                      , parameter               :: toleranceAbsolute        =0.0d0  , toleranceRelative = 1.0d-3
     double precision                                                                :: massHalo                         , expansionFactor           , &
-         &                                                                             redshift                         , concentration             , &
-         &                                                                             randomOffset                     , massCoreNormal            , &
-         &                                                                             zeta_0                           , zeta_z
+         &                                                                             concentration                    , randomOffset              , &
+         &                                                                             massCoreNormal                   , zeta_0                    , &
+         &                                                                             zeta_z
     integer                                                                         :: sampleCountMaximum       =50
     integer                                                                         :: status                           , sampleCount
     !![
@@ -650,15 +650,14 @@ contains
     ! Extract basic properties of the node.
     ! Use the expansion factor at the time when the halo was last isolated, so that the soliton core structure does not
     ! evolve solely because cosmic time advances after infall.
-    expansionFactor=+self             %cosmologyFunctions_%expansionFactor             (basic%timeLastIsolated())
-    redshift       =+self             %cosmologyFunctions_ %redshiftFromExpansionFactor(      expansionFactor  )
-    massHalo       =+basic                                 %mass                       (                       )
-    zeta_0         =+self%virialDensityContrast_%densityContrast(massHalo,expansionFactor=1.0d0                )
-    zeta_z         =+self%virialDensityContrast_%densityContrast(massHalo,expansionFactor=expansionFactor      )
-    radiusScale    =+self                                  %scaleRadiusValidated       (node                   )
-    radiusVirial   =+self             %darkMatterHaloScale_%radiusVirial               (node                   )
-    concentration  =+                                       radiusVirial                                         &
-         &          /                                       radiusScale
+    expansionFactor=+self %cosmologyFunctions_   %expansionFactor     (basic%timeLastIsolated()                )
+    massHalo       =+basic                       %mass                (                                        )
+    zeta_0         =+self %virialDensityContrast_%densityContrast     (massHalo,expansionFactor=1.0d0          )
+    zeta_z         =+self %virialDensityContrast_%densityContrast     (massHalo,expansionFactor=expansionFactor)
+    radiusScale    =+self                        %scaleRadiusValidated(node                                    )
+    radiusVirial   =+self %darkMatterHaloScale_  %radiusVirial        (node                                    )
+    concentration  =+radiusVirial &
+         &          /radiusScale
     densityScale   =+1.0d0                                    &
          &          /4.0d0                                    &
          &          /Pi                                       &

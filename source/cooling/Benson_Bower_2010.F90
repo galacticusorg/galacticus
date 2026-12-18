@@ -41,20 +41,19 @@ contains
     particles, :math:`N`, in the notional CGM. The function result is ``.false.`` (and these properties are not set) if the node
     has no CGM, if the notional CGM has no mass, or if the CGM has no mass distribution.
     !!}
-    use :: Galacticus_Nodes                  , only : treeNode                               , nodeComponentBasic         , nodeComponentCGM
-    use :: Abundances_Structure              , only : abundances
-    use :: Chemical_Abundances_Structure     , only : chemicalAbundances                     , Chemicals_Property_Count
-    use :: Chemical_Reaction_Rates_Utilities , only : Chemicals_Mass_To_Density_Conversion
-    use :: Chemical_States                   , only : chemicalStateClass
-    use :: Cooling_Functions                 , only : coolingFunctionClass
-    use :: Mass_Distributions                , only : massDistributionClass                  , kinematicsDistributionClass, massDistributionZero
-    use :: Coordinates                       , only : coordinateSpherical                    , assignment(=)
-    use :: Galactic_Structure_Options        , only : componentTypeCGMHot                    , massTypeGaseous            , massTypeGalactic
-    use :: Numerical_Constants_Astronomical  , only : megaParsec
-    use :: Numerical_Constants_Prefixes      , only : centi
-    use :: Numerical_Constants_Math          , only : Pi
-    use :: Circumgalactic_Medium_Composition , only : Hydrogen_Number_Density
-    use :: Radiation_Fields                  , only : radiationFieldCosmicMicrowaveBackground
+    use :: Galacticus_Nodes                 , only : treeNode                               , nodeComponentBasic         , nodeComponentCGM
+    use :: Abundances_Structure             , only : abundances
+    use :: Chemical_Abundances_Structure    , only : chemicalAbundances                     , Chemicals_Property_Count
+    use :: Chemical_States                  , only : chemicalStateClass
+    use :: Cooling_Functions                , only : coolingFunctionClass
+    use :: Mass_Distributions               , only : massDistributionClass                  , kinematicsDistributionClass, massDistributionZero
+    use :: Coordinates                      , only : coordinateSpherical                    , assignment(=)
+    use :: Galactic_Structure_Options       , only : componentTypeCGMHot                    , massTypeGaseous            , massTypeGalactic
+    use :: Numerical_Constants_Astronomical , only : megaParsec
+    use :: Numerical_Constants_Prefixes     , only : centi
+    use :: Numerical_Constants_Math         , only : Pi
+    use :: Circumgalactic_Medium_Composition, only : Hydrogen_Number_Density                , Circumgalactic_Medium_Gas_Composition
+    use :: Radiation_Fields                 , only : radiationFieldCosmicMicrowaveBackground
     implicit none
     type            (treeNode                               ), intent(inout) :: node
     class           (coolingFunctionClass                   ), intent(inout) :: coolingFunction_
@@ -68,10 +67,9 @@ contains
     class           (kinematicsDistributionClass            ), pointer       :: kinematicsDistribution_
     type            (coordinateSpherical                    )                :: coordinates
     double precision                                                         :: density                , temperature            , &
-         &                                                                      massToDensityConversion, numberDensityAllSpecies, &
-         &                                                                      massNotional
+         &                                                                      numberDensityAllSpecies, massNotional
     type            (abundances                             )                :: abundances_
-    type            (chemicalAbundances                     )                :: chemicalDensities_     , chemicalMasses_
+    type            (chemicalAbundances                     )                :: chemicalDensities_
 
     exists =  .false.
     CGM    => node%CGM()
@@ -113,22 +111,15 @@ contains
     <objectDestructor name="massDistribution_"      />
     <objectDestructor name="kinematicsDistribution_"/>
     !!]
-    ! Get the abundances for this node.
-    abundances_=CGM%abundances()
-    call abundances_%massToMassFraction(CGM%mass())
-    ! Get the chemicals for this node.
-    if (Chemicals_Property_Count () > 0) then
-       chemicalMasses_=CGM%chemicals()
-       ! Scale all chemical masses by their mass in atomic mass units to get a number density.
-       call chemicalMasses_%massToNumber(chemicalDensities_)
-       ! Compute factor converting mass of chemicals in (M☉/mₐ) to number density in cm⁻³.
-       if (CGM%outerRadius() > 0.0d0) then
-          massToDensityConversion=Chemicals_Mass_To_Density_Conversion(CGM%outerRadius())
-       else
-          massToDensityConversion=0.0d0
-       end if
-       ! Convert to number density.
-       chemicalDensities_=chemicalDensities_*massToDensityConversion
+    ! Get the abundances (as mass fractions) and, if any are tracked, the chemical abundances (as number densities per unit total
+    ! mass density) of the CGM gas. The notional CGM is assumed to have the composition of the CGM gas, so the number densities of
+    ! chemicals in it are found by multiplying by the density of the notional CGM. (This is consistent with the number density of
+    ! hydrogen, which is also computed from the density of the notional CGM.)
+    if (Chemicals_Property_Count() > 0) then
+       call Circumgalactic_Medium_Gas_Composition(node,abundances_,chemicalDensities_)
+       chemicalDensities_=chemicalDensities_*density
+    else
+       call Circumgalactic_Medium_Gas_Composition(node,abundances_                   )
     end if
     ! Set epoch for radiation field.
     call radiation%timeSet(basic%time())

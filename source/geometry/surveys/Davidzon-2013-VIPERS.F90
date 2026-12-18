@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements the geometry of the VIPERS survey used by :cite:t:`davidzon_vimos_2013`.
 !!}
@@ -30,20 +32,11 @@ Implements the geometry of the VIPERS survey used by :cite:t:`davidzon_vimos_201
 
    For the angular mask, we make use of ``mangle`` polygon files provided by I. Davidzon (private communication) corresponding to the VIPERS fields. The solid angle of each mask is computed using the ``mangle`` ``harmonize`` command.
 
-   To determine the depth as a function of stellar mass, we make use of the tabulated mass function, :math:`\phi`, and number of galaxies per bin, :math:`N`, supplied by I. Davidzon (private communication). The effective volume of each bin is found as :math:`V_i = N_i/f_\mathrm{complete}\phi_i\Delta\log_{10}M_\star`, where :math:`\Delta\log_{10}M_\star` is the width of the bin, and :math:`f_\mathrm{complete}` is the completeness of the survey, estimated to be approximately 40% :cite:p:`guzzo_vimos_2013`. These volumes are converted to maximum distances in each field using the survey solid angle. The resulting mass vs. distance relation in each field is fit with a :math:`1^\mathrm{st}`-order polynomial in log-log space over the range where the maximum volume is limited by the survey depth and not by the imposed upper limit to redshift. Figure :numref:`{number} &lt;fig-Davidzon2013DepthFit&gt;` shows the resulting relation between stellar mass and the maximum distance at which such a galaxy would be included in the sample. Points indicate results from VIPERS, while the lines show polynomial fits:
-
-   .. math::
-      :label: eq-DavidzonDepthPolynomial
-
-      \log_{10} \left[ {D_\mathrm{max}(M_\star) \over \hbox{Mpc}}\right] = \left\{ \begin{array}{ll} 3.207 + 0.0124m &amp; 0.5 &lt; z &lt;
-      0.6 \\ 3.148 + 0.0268m &amp; 0.6 &lt; z &lt; 0.8 \\ 3.207 + 0.0273m &amp; 0.8 &lt; z &lt; 1.0 \end{array} \right.
-
-   where :math:`m= \log_{10}(M_\star/\mathrm{M}_\odot)`. We use this polynomial fit to determine the depth of the sample as a function of stellar mass.
-
-   .. figure:: Plots/DataAnalysis/DavidzonVIPERSMassDistanceRelation.pdf
-      :name: fig-Davidzon2013DepthFit
-
-      The maximum distance at which a galaxy of given stellar mass can be detected in the sample of :cite:t:`davidzon_vimos_2013`. Points show the results obtained from data provided by Davidzon, while the lines shows a polynomial fit to these results (given in eqn. :eq:`eq-DavidzonDepthPolynomial`). Note that at high masses the distance is limited by the imposed upper limit---the polynomial fit does not consider these points.
+   The redshift bins are those of Table 1 of :cite:t:`davidzon_vimos_2013`: :math:`0.5&lt;z&lt;0.6`, :math:`0.6&lt;z&lt;0.7`,
+   :math:`0.7&lt;z&lt;0.8`, :math:`0.8&lt;z&lt;0.9`, and :math:`0.9&lt;z&lt;1.1` (``redshiftBin`` 0 to 4 respectively). The mass
+   functions in that table were found using the :math:`1/V_\mathrm{max}` estimator, which corrects for incompleteness above the
+   mass completeness limit, :math:`\mathcal{M}_\mathrm{lim}`, of each bin. Only data above that limit are used, so the depth of
+   the sample is taken to be the full redshift bin at all stellar masses.
    </description>
   </surveyGeometry>
   !!]
@@ -99,7 +92,7 @@ contains
       <name>redshiftBin</name>
       <source>parameters</source>
       <description>
-      The redshift bin (0, 1, 2) of the :cite:t:`davidzon_vimos_2013` mass function to use.
+      The redshift bin (0, 1, 2, 3, 4) of the :cite:t:`davidzon_vimos_2013` mass function to use.
       </description>
     </inputParameter>
     !!]
@@ -136,12 +129,18 @@ contains
        redshiftMaximum=0.60d0
     case(1)
        redshiftMinimum=0.60d0
-       redshiftMaximum=0.80d0
+       redshiftMaximum=0.70d0
     case(2)
+       redshiftMinimum=0.70d0
+       redshiftMaximum=0.80d0
+    case(3)
        redshiftMinimum=0.80d0
-       redshiftMaximum=1.00d0
+       redshiftMaximum=0.90d0
+    case(4)
+       redshiftMinimum=0.90d0
+       redshiftMaximum=1.10d0
     case default
-       call Error_Report('0≤redshiftBin≤3 is required'//{introspection:location})
+       call Error_Report('0≤redshiftBin≤4 is required'//{introspection:location})
     end select
     self%binDistanceMinimum                                                                 &
          & =self%cosmologyFunctions_%distanceComovingConvert(                               &
@@ -205,36 +204,18 @@ contains
     use :: Error, only : Error_Report
     implicit none
     class           (surveyGeometryDavidzon2013VIPERS), intent(inout)           :: self
-    double precision                                  , intent(in   ), optional :: mass           , magnitudeAbsolute, &
-         &                                                                         luminosity     , starFormationRate
+    double precision                                  , intent(in   ), optional :: mass      , magnitudeAbsolute, &
+         &                                                                         luminosity, starFormationRate
     integer                                           , intent(in   ), optional :: field
-    double precision                                                            :: logarithmicMass
-    !$GLC attributes unused :: field
+    !$GLC attributes unused :: mass, field
 
     ! Validate arguments.
     if (present(magnitudeAbsolute)) call Error_Report('`magnitudeAbsolute` is not supported'//{introspection:location})
     if (present(luminosity       )) call Error_Report(       '`luminosity` is not supported'//{introspection:location})
     if (present(starFormationRate)) call Error_Report('`starFormationRate` is not supported'//{introspection:location})
-    ! Find the limiting distance for this mass. (See
-    ! constraints/dataAnalysis/stellarMassFunctions_VIPERS_z0_1/massDistanceRelation.py for details.)
-    if (present(mass)) then
-       logarithmicMass=log10(mass)
-       select case (self%redshiftBin)
-       case (0)
-          davidzon2013VIPERSDistanceMaximum=3.20663737335189d0+logarithmicMass*(0.0124101908903665d0)
-       case (1)
-          davidzon2013VIPERSDistanceMaximum=3.14840402683405d0+logarithmicMass*(0.0268494389098537d0)
-       case (2)
-          davidzon2013VIPERSDistanceMaximum=3.20688538211015d0+logarithmicMass*(0.0273132827274515d0)
-       case default
-          davidzon2013VIPERSDistanceMaximum=0.0d0
-          call Error_Report('invalid redshift bin'//{introspection:location})
-       end select
-       ! Limit the maximum distance.
-       davidzon2013VIPERSDistanceMaximum=min(10.0d0**davidzon2013VIPERSDistanceMaximum,self%binDistanceMaximum)
-    else
-        davidzon2013VIPERSDistanceMaximum=                                             self%binDistanceMaximum
-    end if
+    ! The 1/Vmax mass functions are complete above the mass completeness limit, and only data above that limit are used, so
+    ! galaxies of all masses are included out to the upper limit of the redshift bin.
+    davidzon2013VIPERSDistanceMaximum=self%binDistanceMaximum
     return
   end function davidzon2013VIPERSDistanceMaximum
 

@@ -471,7 +471,7 @@ contains
              write (cambParameterFile,'(a,1x,"=",1x,a    )') 'transfer_high_precision      ','F'
              write (cambParameterFile,'(a,1x,"=",1x,e12.6)') 'transfer_kmax                ',wavenumberCAMB/cosmologyParameters_%HubbleConstant(units=hubbleUnitsLittleH)
              write (cambParameterFile,'(a,1x,"=",1x,i3   )') 'transfer_k_per_logint        ',countPerLogInterval_
-             write (cambParameterFile,'(a,1x,"=",1x,i1   )') 'transfer_num_redshifts       ',countRedshiftsUnique
+             write (cambParameterFile,'(a,1x,"=",1x,i3   )') 'transfer_num_redshifts       ',countRedshiftsUnique
              write (cambParameterFile,'(a,1x,"=",1x,a    )') 'transfer_interp_matterpower  ','T'
              do i=countRedshiftsUnique,1,-1
                 write (indexLabel,'(i4)') countRedshiftsUnique+1-i

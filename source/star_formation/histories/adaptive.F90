@@ -23,7 +23,8 @@
   Implements a star formation histories class which records star formation in adaptively sized time bins and split by metallicity.
   !!}
 
-  use :: Output_Times, only : outputTimes, outputTimesClass
+  use :: Output_Times              , only : outputTimes                  , outputTimesClass
+  use :: Stellar_Population_Spectra, only : stellarPopulationSpectraClass
 
   type :: timeIntervals
      !!{RST
@@ -45,6 +46,9 @@
    The time associated with each bin is the maximum time for which star formation will be accumulated to the bin, with the minimum time corresponding to the value associated with the previous bin (or :math:`t=0` for the first bin).
 
    The metallicity bins are arranged logarithmically in metallicity with ``[countMetallicities]`` bins between ``[metallicityMinimum]`` and ``[metallicityMaximum]`` (specified in Solar units). Note that the metallicity associated with each bin is the maximum metallicity for that bin, with the minimum metallicity corresponding to the value associated with the previous bin (or zero metallicity for the first bin). Note that a final bin, extending to infinite metallicity, is always added automatically. If ``[countMetallicities]``\ :math:`=0` is set, then the star formation history is not split by metallicity (i.e. a single metallicity bin encompassing all metallicities from zero to infinity is used). Alternatively, specific metallicity bin boundaries can be set via the ``[metallicityBoundaries]`` parameter---a final boundary corresponding to infinity is always added automatically.
+
+   If ``[trackAlphaToIron]``\ :math:`=`\ ``true``, the :math:`[\alpha/\mathrm{Fe}]` of the fuel from which stars form is also
+   tracked, as described for :galacticus-class:`starFormationHistoryMetallicitySplit`.
    </description>
    <stateStorable>
     <!-- Not stored: intervals - set by the constructor and never changed afterwards. -->
@@ -57,14 +61,22 @@
      A star formation histories class which records star formation split by metallicity.
      !!}
      private
-     class           (outputTimesClass), pointer                   :: outputTimes_          => null()
-     double precision                                              :: timeStepMinimum                , metallicityMaximum, &
-          &                                                           metallicityMinimum             , massScaleAbsolute
-     integer         (c_size_t        )                            :: countTimeStepsMaximum          , countMetallicities
-     double precision                  , allocatable, dimension(:) :: metallicityTable
-     type            (timeIntervals   ), allocatable, dimension(:) :: intervals
+     class           (outputTimesClass             ), pointer                   :: outputTimes_              => null()
+     class           (stellarPopulationSpectraClass), pointer                   :: stellarPopulationSpectra_ => null()
+     logical                                                                    :: trackAlphaToIron
+     double precision                                                           :: timeStepMinimum                    , metallicityMaximum, &
+          &                                                                        metallicityMinimum                 , massScaleAbsolute
+     integer         (c_size_t                     )                            :: countTimeStepsMaximum              , countMetallicities
+     double precision                               , allocatable, dimension(:) :: metallicityTable
+     type            (timeIntervals                ), allocatable, dimension(:) :: intervals
    contains
+     !![
+     <methods docformat="rst">
+       <method description="Return the number of columns in each history." method="countColumns" />
+     </methods>
+     !!]
      final     ::                          adaptiveDestructor
+     procedure :: countColumns          => adaptiveCountColumns
      procedure :: create                => adaptiveCreate
      procedure :: update                => adaptiveUpdate
      procedure :: rate                  => adaptiveRate
@@ -75,6 +87,9 @@
      procedure :: rangeIsSufficient     => adaptiveRangeIsSufficient
      procedure :: extend                => adaptiveExtend
      procedure :: descriptor            => adaptiveDescriptor
+     procedure :: masses                => adaptiveMasses
+     procedure :: massesAlphaToIron     => adaptiveMassesAlphaToIron
+     procedure :: tracksAlphaToIron     => adaptiveTracksAlphaToIron
   end type starFormationHistoryAdaptive
 
   interface starFormationHistoryAdaptive
@@ -96,13 +111,15 @@ contains
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
-    type            (starFormationHistoryAdaptive)                              :: self
-    type            (inputParameters             ), intent(inout)               :: parameters
-    class           (outputTimesClass            ), pointer                     :: outputTimes_
-    double precision                              , allocatable  , dimension(:) :: metallicityBoundaries
-    double precision                                                            :: timeStepMinimum      , metallicityMinimum   , &
-         &                                                                         metallicityMaximum   , massScaleAbsolute
-    integer         (c_size_t)                                                  :: countMetallicities   , countTimeStepsMaximum
+    type            (starFormationHistoryAdaptive )                              :: self
+    type            (inputParameters              ), intent(inout)               :: parameters
+    class           (outputTimesClass             ), pointer                     :: outputTimes_
+    class           (stellarPopulationSpectraClass), pointer                     :: stellarPopulationSpectra_
+    double precision                               , allocatable  , dimension(:) :: metallicityBoundaries
+    logical                                                                      :: trackAlphaToIron
+    double precision                                                             :: timeStepMinimum          , metallicityMinimum   , &
+         &                                                                          metallicityMaximum       , massScaleAbsolute
+    integer         (c_size_t)                                                   :: countMetallicities       , countTimeStepsMaximum
 
     !![
     <inputParameter docformat="rst">
@@ -129,7 +146,25 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>trackAlphaToIron</name>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, track the mass-weighted mean :math:`[\alpha/\mathrm{Fe}]` of the fuel from which stars formed in each bin of the
+      star formation history. Tracking does not change the steps taken by the ODE solver, and so does not change the evolution of
+      any other property. It is not compatible with ``[enforceNonNegativity]=true`` in
+      :galacticus-class:`mergerTreeNodeEvolverStandard`: the sums of mass times :math:`[\alpha/\mathrm{Fe}]` are stored in the star
+      formation history, all of which is then treated as non-negative, so negative sums would be clamped to zero.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     !!]
+    nullify(stellarPopulationSpectra_)
+    if (trackAlphaToIron) then
+       !![
+       <objectBuilder class="stellarPopulationSpectra" name="stellarPopulationSpectra_" source="parameters"/>
+       !!]
+    end if
     if (parameters%isPresent('metallicityBoundaries')) then
        countMetallicities=parameters%count('metallicityBoundaries')
        allocate(metallicityBoundaries(countMetallicities+1))
@@ -178,20 +213,27 @@ contains
     <objectBuilder class="outputTimes" name="outputTimes_" source="parameters"/>
     <conditionalCall>
      <call>self=starFormationHistoryAdaptive(outputTimes_,timeStepMinimum,countTimeStepsMaximum,massScaleAbsolute{conditions})</call>
-     <argument name="metallicityBoundaries" value="metallicityBoundaries" condition="     parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="countMetallicities"    value="countMetallicities"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="metallicityMinimum"    value="metallicityMinimum"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
-     <argument name="metallicityMaximum"    value="metallicityMaximum"    condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="metallicityBoundaries"     value="metallicityBoundaries"     condition="     parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="countMetallicities"        value="countMetallicities"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="metallicityMinimum"        value="metallicityMinimum"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="metallicityMaximum"        value="metallicityMaximum"        condition=".not.parameters%isPresent('metallicityBoundaries')"/>
+     <argument name="stellarPopulationSpectra_" value="stellarPopulationSpectra_" condition="trackAlphaToIron"                                  />
     </conditionalCall>
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="outputTimes_"/>
     !!]
+    if (associated(stellarPopulationSpectra_)) then
+       !![
+       <objectDestructor name="stellarPopulationSpectra_"/>
+       !!]
+    end if
     return
   end function adaptiveConstructorParameters
 
-  function adaptiveConstructorInternal(outputTimes_,timeStepMinimum,countTimeStepsMaximum,massScaleAbsolute,metallicityBoundaries,countMetallicities,metallicityMinimum,metallicityMaximum) result(self)
+  function adaptiveConstructorInternal(outputTimes_,timeStepMinimum,countTimeStepsMaximum,massScaleAbsolute,metallicityBoundaries,countMetallicities,metallicityMinimum,metallicityMaximum,stellarPopulationSpectra_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`starFormationHistoryAdaptive` star formation history class.
+    Internal constructor for the :galacticus-class:`starFormationHistoryAdaptive` star formation history class. If
+    ``stellarPopulationSpectra_`` is given, :math:`[\alpha/\mathrm{Fe}]` is tracked, as found by that object.
     !!}
     use :: Error                     , only : Error_Report
     use :: Galactic_Structure_Options, only : componentTypeMax, componentTypeMin
@@ -202,28 +244,31 @@ contains
     use :: File_Utilities            , only : File_Exists     , File_Lock           , File_Unlock, lockDescriptor, &
          &                                    Directory_Make
     implicit none
-    type            (starFormationHistoryAdaptive)                                        :: self
-    double precision                              , intent(in   ), dimension(:), optional :: metallicityBoundaries
-    double precision                              , intent(in   )              , optional :: metallicityMinimum   , metallicityMaximum
-    double precision                              , intent(in   )                         :: timeStepMinimum      , massScaleAbsolute
-    integer         (c_size_t                    ), intent(in   )                         :: countTimeStepsMaximum
-    integer         (c_size_t                    ), intent(in   )              , optional :: countMetallicities
-    class           (outputTimesClass            ), intent(in   ), target                 :: outputTimes_
-    double precision                              , allocatable  , dimension(:)           :: timesNew             , timesNewTmp
-    integer         (c_size_t                    ), allocatable  , dimension(:)           :: indexMap             , indexMapTmp
-    integer         (c_size_t                    )                                        :: iStart               , countTimesNew      , &
-         &                                                                                   iNew                 , iOutput            , &
-         &                                                                                   iInterval            , iCombine
-    double precision                                                                      :: timeStart            , timeEnd            , &
-         &                                                                                   metric               , metricChangeMinimum, &
-         &                                                                                   metricChange         , metricMinimumGlobal
-    type            (varying_string              )                                        :: fileName
-    type            (lockDescriptor              )                                        :: fileLock
-    character       (len=16                      )                                        :: name
-    integer                                                                               :: iLock
+    type            (starFormationHistoryAdaptive )                                        :: self
+    double precision                               , intent(in   ), dimension(:), optional :: metallicityBoundaries
+    double precision                               , intent(in   )              , optional :: metallicityMinimum       , metallicityMaximum
+    double precision                               , intent(in   )                         :: timeStepMinimum          , massScaleAbsolute
+    integer         (c_size_t                     ), intent(in   )                         :: countTimeStepsMaximum
+    integer         (c_size_t                     ), intent(in   )              , optional :: countMetallicities
+    class           (outputTimesClass             ), intent(in   ), target                 :: outputTimes_
+    class           (stellarPopulationSpectraClass), intent(in   ), target      , optional :: stellarPopulationSpectra_
+    double precision                               , allocatable  , dimension(:)           :: timesNew                 , timesNewTmp
+    integer         (c_size_t                     ), allocatable  , dimension(:)           :: indexMap                 , indexMapTmp
+    integer         (c_size_t                     )                                        :: iStart                   , countTimesNew      , &
+         &                                                                                    iNew                     , iOutput            , &
+         &                                                                                    iInterval                , iCombine
+    double precision                                                                       :: timeStart                , timeEnd            , &
+         &                                                                                    metric                   , metricChangeMinimum, &
+         &                                                                                    metricChange             , metricMinimumGlobal
+    type            (varying_string               )                                        :: fileName
+    type            (lockDescriptor               )                                        :: fileLock
+    character       (len=16                       )                                        :: name
+    integer                                                                                :: iLock
     !![
-    <constructorAssign variables="timeStepMinimum, countTimeStepsMaximum, metallicityMinimum, metallicityMaximum, countMetallicities, massScaleAbsolute, *outputTimes_"/>
+    <constructorAssign variables="timeStepMinimum, countTimeStepsMaximum, metallicityMinimum, metallicityMaximum, countMetallicities, massScaleAbsolute, *outputTimes_, *stellarPopulationSpectra_"/>
     !!]
+
+    self%trackAlphaToIron=present(stellarPopulationSpectra_)
 
     ! Validate metallicity argument and construct the table of metallicities.
     if (present(metallicityBoundaries)) then
@@ -408,7 +453,8 @@ contains
     type(starFormationHistoryAdaptive), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%outputTimes_"/>
+    <objectDestructor name="self%outputTimes_"             />
+    <objectDestructor name="self%stellarPopulationSpectra_"/>
     !!]
     return
   end subroutine adaptiveDestructor
@@ -418,6 +464,7 @@ contains
     Create the history required for storing star formation history.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentBasic
+    use :: Error           , only : Error_Report
     implicit none
     class           (starFormationHistoryAdaptive), intent(inout)           :: self
     type            (treeNode                    ), intent(inout), target   :: node
@@ -436,8 +483,13 @@ contains
        basic    => node             %basic   (                                                )
        timeNext =  self%outputTimes_%timeNext(timeCurrent=basic%time(),indexOutput=indexOutput)
     end if
-    ! Create the appropriate history.
-    call historyStarFormation%create(int(self%countMetallicities+1),size(self%intervals(indexOutput)%time))
+    ! Histories are tabulated on the intervals of the next output, so there must be one. (`timeNext()` gives an index of -1 if
+    ! the time is at or after the final output.)
+    if (indexOutput < 1_c_size_t .or. indexOutput > size(self%intervals,kind=c_size_t))                                                   &
+         & call Error_Report('no output follows the current time - star formation histories can not be created after the final output'//  &
+         &                   {introspection:location}                                                                                   )
+    ! Create the appropriate history. If [α/Fe] is tracked, a second set of metallicity columns holds the sums of mass times [α/Fe].
+    call historyStarFormation%create(self%countColumns(),size(self%intervals(indexOutput)%time))
     historyStarFormation%time=self%intervals(indexOutput)%time
     return
   end subroutine adaptiveCreate
@@ -483,6 +535,10 @@ contains
        end if
        ! Accumulate to the appropriate time.
        historyStarFormation%data(iHistory,iMetallicity)=rateStarFormation
+       ! Accumulate the rate times [α/Fe] to the corresponding column of the second set.
+       if (self%trackAlphaToIron)                                                                                                                          &
+            & historyStarFormation%data(iHistory,iMetallicity+self%countMetallicities+1)=+                               rateStarFormation                 &
+            &                                                                            *self%stellarPopulationSpectra_%alphaToIron      (abundancesFuel)
     else
        ! No history exists - this is acceptable only if the star formation rate is zero.
        if (rateStarFormation > 0.0d0) call Error_Report('non-zero star formation rate, but star formation history is uninitialized'//{introspection:location})
@@ -506,7 +562,7 @@ contains
 
     ! If another output exists map the existing star formation history to the time bins of the next output.
     if (historyStarFormation%exists() .and. indexOutput < size(self%intervals)) then
-       call newHistory%create(int(self%countMetallicities+1),size(self%intervals(indexOutput+1)%time))
+       call newHistory%create(self%countColumns(),size(self%intervals(indexOutput+1)%time))
        newHistory%time=self%intervals(indexOutput+1)%time
        do i=1,size(self%intervals(indexOutput+1)%indexMap)
           if (self%intervals(indexOutput+1)%indexMap(i) == 0) then
@@ -534,21 +590,28 @@ contains
     !!}
     implicit none
     class           (starFormationHistoryAdaptive), intent(inout)               :: self
-    double precision                              , intent(in   )               :: massStellar         , massGas
+    double precision                              , intent(in   )               :: massStellar                 , massGas
     type            (abundances                  ), intent(in   )               :: abundancesStellar
     type            (history                     ), intent(inout)               :: historyStarFormation
     type            (treeNode                    ), intent(inout)               :: node
     double precision                              , allocatable  , dimension(:) :: timeSteps
     integer         (c_size_t                    )                              :: iMetallicity
+    double precision                              , parameter                   :: scaleAlphaToIronFactor=1.0d10
     !$GLC attributes unused :: abundancesStellar, node
 
     if (.not.historyStarFormation%exists()) return
     call historyStarFormation%timeSteps(timeSteps)
-    forall(iMetallicity=1:self%countMetallicities+1)
+    forall(iMetallicity=1:size(historyStarFormation%data,dim=2,kind=c_size_t))
        historyStarFormation%data(:,iMetallicity)=+max(massStellar+massGas,self%massScaleAbsolute)                 &
             &                                    *                     timeSteps                                  &
             &                                    /historyStarFormation%time     (size(historyStarFormation%time))
     end forall
+    ! The sums of mass times [α/Fe], if tracked, are given scales larger by a factor so large that they never limit the size of
+    ! ODE steps. Tracking [α/Fe] therefore does not change the steps taken, and so does not change the evolution of any other
+    ! property. The sums are integrated over the same steps as the masses, which they closely follow (as [α/Fe] changes only slowly).
+    if (self%trackAlphaToIron)                                                                                              &
+         & historyStarFormation%data(:,self%countMetallicities+2:)=+scaleAlphaToIronFactor                                  &
+         &                                                         *historyStarFormation%data(:,self%countMetallicities+2:)
     deallocate(timeSteps)
     return
   end subroutine adaptiveScales
@@ -691,6 +754,78 @@ contains
        end do
        call parameters%addParameter('metallicityBoundaries',char(metallicityBoundariesLabel))
     end if
+    ! [α/Fe] tracking is added only if active, so that the descriptor is unchanged otherwise.
+    if (self%trackAlphaToIron) then
+       call parameters%addParameter('trackAlphaToIron','true')
+       call self%stellarPopulationSpectra_%descriptor(parameters,includeClass,includeFileModificationTimes)
+    end if
     call self%outputTimes_%descriptor(parameters,includeClass,includeFileModificationTimes)
     return
   end subroutine adaptiveDescriptor
+
+  integer function adaptiveCountColumns(self) result(countColumns)
+    !!{RST
+    Return the number of columns in each history: one per metallicity bin, and, if :math:`[\alpha/\mathrm{Fe}]` is tracked, a
+    second set of the same number.
+    !!}
+    implicit none
+    class(starFormationHistoryAdaptive), intent(inout) :: self
+
+    countColumns=int(self%countMetallicities+1)
+    if (self%trackAlphaToIron) countColumns=2*countColumns
+    return
+  end function adaptiveCountColumns
+
+  function adaptiveMasses(self,node,starFormationHistory,allowTruncation) result(masses)
+    !!{RST
+    Return the masses of stars formed in each bin of the history---excluding the sums of mass times :math:`[\alpha/\mathrm{Fe}]`
+    if those are tracked.
+    !!}
+    implicit none
+    double precision                              , allocatable  , dimension(:,:) :: masses
+    class           (starFormationHistoryAdaptive), intent(inout)                 :: self
+    type            (treeNode                    ), intent(inout)                 :: node
+    type            (history                     ), intent(in   )                 :: starFormationHistory
+    logical                                       , intent(in   ), optional       :: allowTruncation
+    !$GLC attributes unused :: node, allowTruncation
+
+    if (allocated(starFormationHistory%data)) then
+       masses=starFormationHistory%data(:,1:self%countMetallicities+1)
+    else
+       allocate(masses(0,0))
+    end if
+    return
+  end function adaptiveMasses
+
+  function adaptiveMassesAlphaToIron(self,node,starFormationHistory,allowTruncation) result(massesAlphaToIron)
+    !!{RST
+    Return the sums of mass times :math:`[\alpha/\mathrm{Fe}]` of stars formed in each bin of the history.
+    !!}
+    use :: Error, only : Error_Report
+    implicit none
+    double precision                              , allocatable  , dimension(:,:) :: massesAlphaToIron
+    class           (starFormationHistoryAdaptive), intent(inout)                 :: self
+    type            (treeNode                    ), intent(inout)                 :: node
+    type            (history                     ), intent(in   )                 :: starFormationHistory
+    logical                                       , intent(in   ), optional       :: allowTruncation
+    !$GLC attributes unused :: node, allowTruncation
+
+    if (.not.self%trackAlphaToIron) call Error_Report('[α/Fe] is not tracked - set [trackAlphaToIron]=true'//{introspection:location})
+    if (allocated(starFormationHistory%data)) then
+       massesAlphaToIron=starFormationHistory%data(:,self%countMetallicities+2:2*(self%countMetallicities+1))
+    else
+       allocate(massesAlphaToIron(0,0))
+    end if
+    return
+  end function adaptiveMassesAlphaToIron
+
+  logical function adaptiveTracksAlphaToIron(self) result(tracksAlphaToIron)
+    !!{RST
+    Return true if :math:`[\alpha/\mathrm{Fe}]` is tracked.
+    !!}
+    implicit none
+    class(starFormationHistoryAdaptive), intent(inout) :: self
+
+    tracksAlphaToIron=self%trackAlphaToIron
+    return
+  end function adaptiveTracksAlphaToIron

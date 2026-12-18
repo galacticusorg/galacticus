@@ -249,6 +249,12 @@
     <!-- Satellite evolution -->
     <nodeOperator value="satelliteMergingTime"/>
     <nodeOperator value="satelliteMassLoss"/>
+    <!-- Galaxy merger tree: the threaded evolver deep copies this operator once for each of its workers -->
+    <nodeOperator value="uniqueIDBranchTip"/>
+    <nodeOperator value="galaxyMergerTree">
+      <timeStep value="1000.0"/>
+      <nodePropertyExtractor value="massBasic"/>
+    </nodeOperator>
     <!-- Star formation -->
     <nodeOperator value="starFormationDisks"/>
     <nodeOperator value="starFormationSpheroids"/>
@@ -324,5 +330,9 @@
   <mergerTreeOutputter value="standard">
     <outputReferences value="false"/>
   </mergerTreeOutputter>
+  <nodePropertyExtractor value="multi">
+    <nodePropertyExtractor value="nodeIndices"/>
+    <nodePropertyExtractor value="galaxyMergerTree"/>
+  </nodePropertyExtractor>
 
 </parameters>

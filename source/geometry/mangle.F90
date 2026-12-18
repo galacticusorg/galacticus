@@ -390,11 +390,32 @@ contains
     return
   end subroutine geometryMangleBuild
 
- function geometryMangleSolidAngle(fileNames,solidAngleFileName)
+  function geometryMangleSolidAngle(fileNames,solidAngleFileName)
     !!{RST
-    Compute the solid angle of a **mangle** geometry.
+    Compute the solid angle of a **mangle** geometry, reading it from ``solidAngleFileName`` (if given) when it has already been
+    computed.
     !!}
-   use :: File_Utilities           , only : File_Exists       , File_Name_Temporary, File_Lock         , File_Unlock  , &
+    use :: ISO_Varying_String, only : varying_string
+    implicit none
+    type            (varying_string), intent(in   ), dimension(             : ) :: fileNames
+    character       (len=*         ), intent(in   ), optional                   :: solidAngleFileName
+    double precision                               , dimension(size(fileNames)) :: geometryMangleSolidAngle
+
+    ! Each OpenMP thread typically has its own copy of a survey geometry, and so may request the same solid angles. Allow only
+    ! one thread at a time to read or compute them, so that if they must be computed this is done by one thread only - the others
+    ! then find and read the stored result.
+    !$omp critical(geometryMangleSolidAngleCritical)
+    geometryMangleSolidAngle=geometryMangleSolidAngleEvaluate(fileNames,solidAngleFileName)
+    !$omp end critical(geometryMangleSolidAngleCritical)
+    return
+  end function geometryMangleSolidAngle
+
+  function geometryMangleSolidAngleEvaluate(fileNames,solidAngleFileName) result(geometryMangleSolidAngle)
+    !!{RST
+    Compute the solid angle of a **mangle** geometry, reading it from ``solidAngleFileName`` (if given) when it has already been
+    computed. This is not thread safe, so should be called only through ``geometryMangleSolidAngle()``.
+    !!}
+    use :: File_Utilities          , only : File_Exists       , File_Name_Temporary, File_Lock         , File_Unlock  , &
         &                                   lockDescriptor
     use :: Error                   , only : Error_Report
     use :: HDF5_Access             , only : hdf5Access
@@ -409,13 +430,13 @@ contains
     character       (len=*         ), intent(in   ), optional                   :: solidAngleFileName
     double precision                               , dimension(size(fileNames)) :: geometryMangleSolidAngle
     type            (varying_string), allocatable  , dimension(             : ) :: subFiles
-    integer                                                                     :: i                       , j            , &
+    integer                                                                     :: i                       , j              , &
          &                                                                         status                  , wlmFile
-    type            (varying_string)                                            :: fileName                , fileNameTmp       , &
-         &                                                                         manglePath              , mangleVersion     , &
-         &                                                                         escapedHarmonize        , escapedFileName   , &
+    type            (varying_string)                                            :: fileName                , fileNameTmp    , &
+         &                                                                         manglePath              , mangleVersion  , &
+         &                                                                         escapedHarmonize        , escapedFileName, &
          &                                                                         escapedFileNameTmp
-    double precision                                                            :: multiplier              , subSolidAngle, &
+    double precision                                                            :: multiplier              , subSolidAngle  , &
          &                                                                         w00
     type            (hdf5File      )                                            :: solidAngleFile
     type            (lockDescriptor)                                            :: fileLock
@@ -456,7 +477,7 @@ contains
           open(newUnit=wlmFile,file=char(fileNameTmp),status="old",form="formatted")
           read (wlmFile,*)
           read (wlmFile,*) w00
-          close(wlmFile)
+          close(wlmFile,status='delete')
           subSolidAngle      =2.0d0*sqrt(Pi)*w00
           geometryMangleSolidAngle(i)=geometryMangleSolidAngle(i)+multiplier*subSolidAngle
        end do
@@ -475,11 +496,33 @@ contains
        call File_Unlock(fileLock)
     end if
     return
-  end function geometryMangleSolidAngle
+  end function geometryMangleSolidAngleEvaluate
 
   function geometryMangleAngularPower(fileNames,degreeMaximum,angularPowerFileName)
     !!{RST
-    Compute the angular power spectra of a **mangle** geometry.
+    Compute the angular power spectra of a **mangle** geometry, reading them from ``angularPowerFileName`` (if given) when they
+    have already been computed.
+    !!}
+    use :: ISO_Varying_String, only : varying_string
+    implicit none
+    type            (varying_string), intent(in   ), dimension(:                                                    ) :: fileNames
+    integer                         , intent(in   )                                                                   :: degreeMaximum
+    character       (len=*         ), intent(in   ), optional                                                         :: angularPowerFileName
+    double precision                               , dimension(size(fileNames)*(size(fileNames)+1)/2,degreeMaximum+1) :: geometryMangleAngularPower
+
+    ! Each OpenMP thread typically has its own copy of a survey geometry, and so may request the same angular power spectra. Allow
+    ! only one thread at a time to read or compute them, so that if they must be computed this is done by one thread only - the
+    ! others then find and read the stored result.
+    !$omp critical(geometryMangleAngularPowerCritical)
+    geometryMangleAngularPower=geometryMangleAngularPowerEvaluate(fileNames,degreeMaximum,angularPowerFileName)
+    !$omp end critical(geometryMangleAngularPowerCritical)
+    return
+  end function geometryMangleAngularPower
+
+  function geometryMangleAngularPowerEvaluate(fileNames,degreeMaximum,angularPowerFileName) result(geometryMangleAngularPower)
+    !!{RST
+    Compute the angular power spectra of a **mangle** geometry, reading them from ``angularPowerFileName`` (if given) when they
+    have already been computed. This is not thread safe, so should be called only through ``geometryMangleAngularPower()``.
     !!}
     use :: File_Utilities    , only : File_Exists       , File_Name_Temporary, File_Lock         , File_Unlock, &
          &                            lockDescriptor
@@ -498,14 +541,14 @@ contains
     double precision                               , dimension(                                      2                                      ) :: coefficient
     double precision                               , dimension(size(fileNames)                      ,2,(degreeMaximum+1)*(degreeMaximum+2)/2) :: coefficients
     type            (varying_string), allocatable  , dimension(             :                                                               ) :: subFiles
-    type            (varying_string)                                                                                                          :: fileName                  , fileNameTmp      , &
-         &                                                                                                                                       manglePath                , mangleVersion    , &
-         &                                                                                                                                       escapedHarmonize          , escapedFileName  , &
+    type            (varying_string)                                                                                                          :: fileName                  , fileNameTmp    , &
+         &                                                                                                                                       manglePath                , mangleVersion  , &
+         &                                                                                                                                       escapedHarmonize          , escapedFileName, &
          &                                                                                                                                       escapedFileNameTmp
-    integer                                                                                                                                   :: degree                    , order        , &
-         &                                                                                                                                       status                    , wlmFile      , &
-         &                                                                                                                                       i                         , j            , &
-         &                                                                                                                                       k                         , l            , &
+    integer                                                                                                                                   :: degree                    , order          , &
+         &                                                                                                                                       status                    , wlmFile        , &
+         &                                                                                                                                       i                         , j              , &
+         &                                                                                                                                       k                         , l              , &
          &                                                                                                                                       p                         , q
     double precision                                                                                                                          :: multiplier                , weight
     type            (hdf5File      )                                                                                                          :: angularPowerFile
@@ -561,7 +604,7 @@ contains
                 coefficients(i,:,k)=coefficients(i,:,k)+multiplier*coefficient
              end do
           end do
-          close(wlmFile)
+          close(wlmFile,status='delete')
        end do
        deallocate(subFiles)
     end do
@@ -607,6 +650,6 @@ contains
        call File_Unlock(fileLock)
     end if
     return
-  end function geometryMangleAngularPower
+  end function geometryMangleAngularPowerEvaluate
 
 end module Geometry_Mangle
