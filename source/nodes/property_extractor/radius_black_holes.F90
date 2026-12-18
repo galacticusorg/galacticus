@@ -91,7 +91,7 @@ contains
 
   subroutine radiusBlackHolesDestructor(self)
     !!{RST
-    Destructor for the critical overdensity radiusBlackHoles set barrier class.
+    Destructor for the radiusBlackHoles property extractor class.
     !!}
     implicit none
     type(nodePropertyExtractorRadiusBlackHoles), intent(inout) :: self
@@ -115,7 +115,7 @@ contains
 
   function radiusBlackHolesExtract(self,node,instance) result(radius)
     !!{RST
-    Implement an output extractor for the masses of all supermassive black holes.
+    Implement an output extractor for the radii of all supermassive black holes.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentBlackHole
     implicit none

@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+    Contributions to this file made by: Niusha Ahvazi
+  !+    Contributions to this file made by: Niusha Ahvazi, Claude.
 
   !!{RST
   Implements a node operator class that maps the CDM solution to SIDM based on the parametric model of :cite:t:`yang_parametric_2024`.
@@ -32,6 +32,7 @@
   use :: Dark_Matter_Halo_Scales                  , only : darkMatterHaloScaleClass
   use :: Virial_Density_Contrast                  , only : virialDensityContrastClass
   use :: Dark_Matter_Profiles_Concentration       , only : darkMatterProfileConcentrationClass
+  use :: Cooling_Curves_SIDM                      , only : coolingCurveSIDMClass
   use :: SIDM_Parametric_Model                    , only : timescaleCollapse                        , velocityMaximumRateTau                  , radiusMaximumRateTau, radiusMaximumNFW, &
        &                                                   velocityMaximumNFW                       , radiusScaleNFW                          , densityScaleNFW     , densityScale    , &
        &                                                   radiusScale                              , radiusCore
@@ -40,6 +41,14 @@
   <nodeOperator name="nodeOperatorSIDMParametric" docformat="rst">
    <description>
    A node operator class that maps the CDM solution to SIDM based on the parametric model of :cite:t:`yang_parametric_2024`.
+
+   Weakly dissipative self-interactions, described by a :galacticus-class:`coolingCurveSIDM` object, accelerate gravothermal
+   core collapse. This is modeled by multiplying the gravothermal timescale, :math:`t_\mathrm{c}`, by the ratio,
+   :math:`\xi \le 1`, of dissipative to purely elastic collapse times from the effective model of
+   :cite:t:`roy_cooling_2026`. The ratio is evaluated using the effective cross section, :math:`\sigma_\mathrm{eff}`, and the
+   maximum circular velocity of the CDM halo at each instant, and with the thermal conductivity calibration constant,
+   :math:`\beta`, of that model set equal to ``[C]``. The default ``null`` cooling curve gives purely elastic
+   self-interactions, for which :math:`\xi=1`.
    </description>
   </nodeOperator>
   !!]
@@ -56,6 +65,7 @@
      class(darkMatterHaloScaleClass               ), pointer :: darkMatterHaloScale_                => null()
      class(virialDensityContrastClass             ), pointer :: virialDensityContrast_              => null()
      class(darkMatterProfileConcentrationClass    ), pointer :: darkMatterProfileConcentration_     => null()
+     class(coolingCurveSIDMClass                  ), pointer :: coolingCurveSIDM_                   => null()
      integer                                                 :: tauID                                        , velocityMaximumSIDMID  , &
           &                                                     radiusMaximumSIDMID                          , nodeFormationTimeSIDMID, &
           &                                                     densityScaleSIDMID                           , radiusScaleSIDMID      , &
@@ -97,6 +107,7 @@ contains
     class(darkMatterHaloScaleClass               ), pointer       :: darkMatterHaloScale_
     class(virialDensityContrastClass             ), pointer       :: virialDensityContrast_
     class(darkMatterProfileConcentrationClass    ), pointer       :: darkMatterProfileConcentration_
+    class(coolingCurveSIDMClass                  ), pointer       :: coolingCurveSIDM_
     double precision                                              :: alpha                              , C
 
     !![
@@ -124,8 +135,9 @@ contains
     <objectBuilder class="darkMatterHaloScale"                name="darkMatterHaloScale_"                source="parameters"/>
     <objectBuilder class="virialDensityContrast"              name="virialDensityContrast_"              source="parameters"/>
     <objectBuilder class="darkMatterProfileConcentration"     name="darkMatterProfileConcentration_"     source="parameters"/>
+    <objectBuilder class="coolingCurveSIDM"                   name="coolingCurveSIDM_"                   source="parameters"/>
     !!]
-    self=nodeOperatorSIDMParametric(alpha,C,darkMatterParticle_,darkMatterHaloMassAccretionHistory_,darkMatterProfileDMO_,cosmologyFunctions_,cosmologyParameters_,darkMatterHaloScale_,virialDensityContrast_,darkMatterProfileConcentration_)
+    self=nodeOperatorSIDMParametric(alpha,C,darkMatterParticle_,darkMatterHaloMassAccretionHistory_,darkMatterProfileDMO_,cosmologyFunctions_,cosmologyParameters_,darkMatterHaloScale_,virialDensityContrast_,darkMatterProfileConcentration_,coolingCurveSIDM_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterParticle_"                />
@@ -136,11 +148,12 @@ contains
     <objectDestructor name="darkMatterHaloScale_"               />
     <objectDestructor name="virialDensityContrast_"             />
     <objectDestructor name="darkMatterProfileConcentration_"    />
+    <objectDestructor name="coolingCurveSIDM_"                  />
     !!]
     return
   end function SIDMParametricConstructorParameters
 
-  function SIDMParametricConstructorInternal(alpha,C,darkMatterParticle_,darkMatterHaloMassAccretionHistory_,darkMatterProfileDMO_,cosmologyFunctions_,cosmologyParameters_,darkMatterHaloScale_,virialDensityContrast_,darkMatterProfileConcentration_) result(self)
+  function SIDMParametricConstructorInternal(alpha,C,darkMatterParticle_,darkMatterHaloMassAccretionHistory_,darkMatterProfileDMO_,cosmologyFunctions_,cosmologyParameters_,darkMatterHaloScale_,virialDensityContrast_,darkMatterProfileConcentration_,coolingCurveSIDM_) result(self)
     !!{RST
     Internal constructor for the ``SIDMParametric`` node operator class.
     !!}
@@ -156,9 +169,10 @@ contains
     class           (darkMatterHaloScaleClass               ), intent(in   ), target :: darkMatterHaloScale_
     class           (virialDensityContrastClass             ), intent(in   ), target :: virialDensityContrast_
     class           (darkMatterProfileConcentrationClass    ), intent(in   ), target :: darkMatterProfileConcentration_
+    class           (coolingCurveSIDMClass                  ), intent(in   ), target :: coolingCurveSIDM_
 
     !![
-    <constructorAssign variables="alpha, C, *darkMatterParticle_, *darkMatterHaloMassAccretionHistory_, *darkMatterProfileDMO_, *cosmologyFunctions_, *cosmologyParameters_, *darkMatterHaloScale_, *virialDensityContrast_, *darkMatterProfileConcentration_"/>
+    <constructorAssign variables="alpha, C, *darkMatterParticle_, *darkMatterHaloMassAccretionHistory_, *darkMatterProfileDMO_, *cosmologyFunctions_, *cosmologyParameters_, *darkMatterHaloScale_, *virialDensityContrast_, *darkMatterProfileConcentration_, *coolingCurveSIDM_"/>
     !!]
 
     !![
@@ -189,6 +203,7 @@ contains
     <objectDestructor name="self%darkMatterHaloScale_"               />
     <objectDestructor name="self%virialDensityContrast_"             />
     <objectDestructor name="self%darkMatterProfileConcentration_"    />
+    <objectDestructor name="self%coolingCurveSIDM_"                  />
     !!]
     return
   end subroutine SIDMParametricDestructor
@@ -345,7 +360,7 @@ contains
                   &                         +massDistribution_     %velocityRotationCurveMaximum(                          )
              ! Compute the evolution for this step.
              timeStep          =basicNew%time()-basicNewChild%time()
-             timescaleCollapse_=timescaleCollapse(self%darkMatterParticle_,self%C,massDistribution_%velocityRotationCurveMaximum(),massDistribution_%radiusRotationCurveMaximum(),velocityMaximumSIDMPrevious)
+             timescaleCollapse_=timescaleCollapse(self%darkMatterParticle_,self%C,massDistribution_%velocityRotationCurveMaximum(),massDistribution_%radiusRotationCurveMaximum(),velocityMaximumSIDMPrevious,self%coolingCurveSIDM_)
              massHalo          =basicNewChild%mass()
              rateMass          =basicNewChild%accretionRate()
              rateMassSpecific  =rateMass/massHalo
@@ -535,7 +550,7 @@ contains
     if (time > timeFormation) then
        massDistribution_   => self%darkMatterProfileDMO_%get(node)
        velocityMaximumSIDM =  darkMatterProfile%floatRank0MetaPropertyGet(self%velocityMaximumSIDMID)+massDistribution_%velocityRotationCurveMaximum()
-       timescaleCollapse_  =  timescaleCollapse(self%darkMatterParticle_,self%C,massDistribution_%velocityRotationCurveMaximum(),massDistribution_%radiusRotationCurveMaximum(),velocityMaximumSIDM)
+       timescaleCollapse_  =  timescaleCollapse(self%darkMatterParticle_,self%C,massDistribution_%velocityRotationCurveMaximum(),massDistribution_%radiusRotationCurveMaximum(),velocityMaximumSIDM,self%coolingCurveSIDM_)
        tau                 =  darkMatterProfile%floatRank0MetaPropertyGet(self%tauID)
        massHalo            =  basic%mass         ()
        rateMass            =  basic%accretionRate()

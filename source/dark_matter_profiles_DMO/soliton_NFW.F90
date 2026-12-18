@@ -17,9 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Andrew Benson, Claude.
-
-  !+    Contributions to this file made by: Yu Zhao
+!+    Contributions to this file made by: Yu Zhao, Andrew Benson, Claude.
 
   !!{RST
   An implementation of fuzzy dark matter halo profiles using the soliton and NFW mass distribution.
@@ -417,9 +415,9 @@ contains
     double precision                                , parameter     :: toleranceAbsolute =0.0d0  , toleranceRelative=1.0d-3
     integer                                                         :: sampleCountMaximum=50
     double precision                                                :: massHalo                  , expansionFactor         , &
-         &                                                             redshift                  , concentration           , &
-         &                                                             randomOffset              , massCoreNormal          , &
-         &                                                             zeta_0                    , zeta_z
+         &                                                             concentration             , randomOffset            , &
+         &                                                             massCoreNormal            , zeta_0                  , &
+         &                                                             zeta_z
     integer                                                          :: status                   , sampleCount
 
     ! Get required components.
@@ -433,8 +431,9 @@ contains
     ! soliton+NFW and NFW-only descriptions as its properties evolve, which is unphysical, and the resulting discontinuous
     ! changes in its density profile cause numerical difficulties for the ODE solver.
     ! Extract basic properties of the node.
-    expansionFactor=+self             %cosmologyFunctions_% expansionFactor            (basic%time           ())
-    redshift       =+self             %cosmologyFunctions_ %redshiftFromExpansionFactor(      expansionFactor  )
+    ! Use the expansion factor at the time when the halo was last isolated, so that the soliton core structure does not
+    ! evolve solely because cosmic time advances after infall.
+    expansionFactor=+self             %cosmologyFunctions_% expansionFactor            (basic%timeLastIsolated())
     massHalo       =+basic                                 %mass                       (                       )
     zeta_0         =+self%virialDensityContrast_%densityContrast(massHalo,expansionFactor=1.0d0                )
     zeta_z         =+self%virialDensityContrast_%densityContrast(massHalo,expansionFactor=expansionFactor      )

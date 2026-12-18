@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by:  Alex Merson.
+!+    Contributions to this file made by:  Alex Merson, Claude.
 
 !!{RST
 Contains a module that provides a class implementing stellar population spectra.
@@ -40,13 +40,47 @@ module Stellar_Population_Spectra
    <default>FSPS</default>
    <method name="luminosity" >
     <description>
-    Return the luminosity (in units of :math:`L_\odot` Hz\ :math:`^{-1}`) for a stellar population, composition ``abundances``, of the given ``age`` (in Gyr), at the specified ``wavelength`` (in Angstroms).
+    Return the luminosity (in units of :math:`L_\odot` Hz\ :math:`^{-1}`) for a stellar population, composition ``abundances``, of
+    the given ``age`` (in Gyr), at the specified ``wavelength`` (in Angstroms). If ``alphaToIron`` (:math:`[\alpha/\mathrm{Fe}]`,
+    in dex) is given it is used in place of the value derived from ``abundancesStellar`` (see ``alphaToIron``). Implementations
+    with no :math:`[\alpha/\mathrm{Fe}]` dependence ignore it.
     </description>
     <type>double precision</type>
     <pass>yes</pass>
     <argument>type            (abundances), intent(in   )           :: abundancesStellar</argument>
     <argument>double precision            , intent(in   )           :: age              , wavelength</argument>
     <argument>integer                     , intent(  out), optional :: status</argument>
+    <argument>double precision            , intent(in   ), optional :: alphaToIron</argument>
+   </method>
+   <method name="alphaToIron" >
+    <description>
+    Return the :math:`[\alpha/\mathrm{Fe}]` (in dex) which would be used for a stellar population of composition
+    ``abundancesStellar``, if no explicit value is given to ``luminosity``. Implementations with no :math:`[\alpha/\mathrm{Fe}]`
+    dependence return zero.
+    </description>
+    <type>double precision</type>
+    <pass>yes</pass>
+    <argument>type(abundances), intent(in   ) :: abundancesStellar</argument>
+    <code>
+      !$GLC attributes unused :: self, abundancesStellar
+      stellarPopulationSpectraAlphaToIron=0.0d0
+    </code>
+   </method>
+   <method name="tabulationAlphaToIron" >
+    <description>
+    Return the tabulation of :math:`[\alpha/\mathrm{Fe}]` (in dex) at which stellar spectra should be tabulated. Implementations
+    with no :math:`[\alpha/\mathrm{Fe}]` dependence return the single value zero.
+    </description>
+    <type>void</type>
+    <pass>yes</pass>
+    <argument>integer                                    , intent(  out) :: alphaToIronCount</argument>
+    <argument>double precision, allocatable, dimension(:), intent(  out) :: alphaToIron</argument>
+    <code>
+      !$GLC attributes unused :: self
+      alphaToIronCount=1
+      allocate(alphaToIron(1))
+      alphaToIron=0.0d0
+    </code>
    </method>
    <method name="tabulation" >
     <description>

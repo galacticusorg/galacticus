@@ -6,14 +6,22 @@ adds against values computed here. It covers two cases which the task has previo
 degrees, whose sign is held only by the "degrees" attribute of the sexagesimal form as "-0"; and the uncertainty of a
 heliocentric distance computed from a distance modulus.
 
+It also checks that the task changes nothing in the file but to add the new elements. The database is maintained by hand, and
+the task once wrote it back in full, which reformatted it and lost the non-ASCII character in "Bo&#246;tes". So the database
+here includes such a character reference, an apostrophe, an escaped ampersand, a comment, a long attribute value, and a tag
+closed with " />", and the test requires that the file is otherwise unchanged, and that a second run, with nothing left to add,
+leaves it exactly as it was.
+
 The task overwrites the database in place, so the real database must never be used here. The path to the temporary
 directory is passed to Galacticus explicitly, and the test also confirms that the task wrote to it.
 
 Andrew Benson, Claude
 """
 
+import difflib
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,8 +33,12 @@ toleranceDistance = 1.0e-9
 
 database = """<?xml version="1.0" encoding="UTF-8"?>
 <localGroup>
+  <compiledBy>A. N. Other &lt;nobody@example.com&gt;</compiledBy>
+  <!-- A comment, which must be kept. -->
   <galaxies>
     <galaxy name="The Galaxy">
+      <alias value="Bo&#246;tes Test"/>
+      <comment value="The galaxy's comment, with an ampersand (A &amp; B), which is long enough that a serializer might choose to wrap it at some point in the middle of the attribute value." />
       <rightAscensionDecimal value="266.0"/>
       <declinationDecimal value="-29.0"/>
       <distanceHeliocentric value="0.008" uncertainty="0.0001"/>
@@ -85,24 +97,54 @@ with open(fileDatabase, "w") as output:
 # Run the task on the temporary database.
 os.makedirs("outputs", exist_ok=True)
 environment = dict(os.environ, GALACTICUS_DATA_PATH=directoryData + "/")
-with open("outputs/test-Local-Group-database-update.log", "w") as log:
-    status = subprocess.run(
-        ["./Galacticus.exe", "parameters/localGroupDatabaseUpdate.xml"], cwd="..", env=environment, stdout=log, stderr=subprocess.STDOUT
-    )
-if status.returncode != 0:
-    print("FAILED: the localGroupDatabase task did not complete (see outputs/test-Local-Group-database-update.log)")
-    shutil.rmtree(directoryData)
-    sys.exit(0)
 
-with open(fileDatabase) as updated:
-    if updated.read() == database:
-        print("FAILED: the localGroupDatabase task did not update the temporary database")
+
+def runTask(label):
+    """Run the task on the temporary database, and return its contents afterward, or None if the task failed."""
+    fileLog = f"outputs/test-Local-Group-database-update-{label}.log"
+    with open(fileLog, "w") as log:
+        status = subprocess.run(
+            ["./Galacticus.exe", "parameters/localGroupDatabaseUpdate.xml"], cwd="..", env=environment, stdout=log, stderr=subprocess.STDOUT
+        )
+    if status.returncode != 0:
+        print(f"FAILED: the localGroupDatabase task did not complete ({label} run; see {fileLog})")
         shutil.rmtree(directoryData)
         sys.exit(0)
+    with open(fileDatabase) as updated:
+        return updated.read()
+
+
+updated = runTask("first")
+if updated == database:
+    print("FAILED: the localGroupDatabase task did not update the temporary database")
+    shutil.rmtree(directoryData)
+    sys.exit(0)
 galaxies = {galaxy.get("name"): galaxy for galaxy in ET.parse(fileDatabase).getroot().iter("galaxy")}
-shutil.rmtree(directoryData)
 
 failures = []
+
+# The file must be unchanged except for inserted lines, each a single empty element.
+linesOriginal = database.splitlines(keepends=True)
+linesUpdated = updated.splitlines(keepends=True)
+countInserted = 0
+for operation, i1, i2, j1, j2 in difflib.SequenceMatcher(None, linesOriginal, linesUpdated, autojunk=False).get_opcodes():
+    if operation == "equal":
+        continue
+    if operation != "insert":
+        for line in linesOriginal[i1:i2]:
+            failures.append(f"line changed or removed: {line.rstrip()}")
+        continue
+    for line in linesUpdated[j1:j2]:
+        countInserted += 1
+        if not re.fullmatch(r'      <[a-zA-Z][a-zA-Z0-9]*( [a-zA-Z]+="[^"<>&]*")*/>\n', line):
+            failures.append(f"inserted line is not a single element at the indentation of its galaxy: {line.rstrip()}")
+if countInserted == 0:
+    failures.append("no lines were inserted")
+
+# A second run has nothing to add, and so must leave the file exactly as it was.
+if runTask("second") != updated:
+    failures.append("a second run, with nothing to add, changed the file")
+shutil.rmtree(directoryData)
 
 
 def check(label, value, expected, tolerance):

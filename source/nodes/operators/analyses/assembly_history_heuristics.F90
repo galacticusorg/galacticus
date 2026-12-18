@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that applies heuristics to look for unphysical behavior in merger trees.
   !!}
@@ -207,13 +209,19 @@ contains
     if (foundParent) then
        basic       => node      %basic()
        basicParent => nodeParent%basic()
-       ! Find the uncertainty in the mass difference.
-       massUncertainty=+sqrt(                                                                                   &
-            &                +(self%nbodyHaloMassError_%errorFractional(node           )*basic      %mass())**2 &
-            &                +(self%nbodyHaloMassError_%errorFractional(     nodeParent)*basicParent%mass())**2 &
-            &                - self%nbodyHaloMassError_%errorFractional(node           )*basic      %mass()     &
-            &                * self%nbodyHaloMassError_%errorFractional(     nodeParent)*basicParent%mass()     &
-            &                * self%nbodyHaloMassError_%correlation    (node,nodeParent)                        &
+       ! Find the uncertainty in the mass difference. For masses with uncertainties σ₁ and σ₂ and correlation coefficient C₁₂ the
+       ! variance of their difference is σ₁² + σ₂² - 2 C₁₂ σ₁ σ₂. This is non-negative for |C₁₂| ≤ 1, but can be zero (e.g. for
+       ! equal masses with C₁₂ = 1), so is limited to zero to avoid rounding errors producing a negative value.
+       massUncertainty=+sqrt(                                                                                         &
+            &                max(                                                                                     &
+            &                    +0.0d0                                                                             , &
+            &                    +(self%nbodyHaloMassError_%errorFractional(node           )*basic      %mass())**2   &
+            &                    +(self%nbodyHaloMassError_%errorFractional(     nodeParent)*basicParent%mass())**2   &
+            &                    -2.0d0                                                                               &
+            &                    * self%nbodyHaloMassError_%errorFractional(node           )*basic      %mass()       &
+            &                    * self%nbodyHaloMassError_%errorFractional(     nodeParent)*basicParent%mass()       &
+            &                    * self%nbodyHaloMassError_%correlation    (node,nodeParent)                          &
+            &                   )                                                                                     &
             &               )
        ! If the difference in masses is below the mass uncertainty threshold, accept this halo as valid.
        if (abs(basicParent%mass()-basic%mass()) > self%sigmaThreshold*massUncertainty) then
@@ -278,12 +286,22 @@ contains
     !!{RST
     Propagate bad status into parent node on promotion.
     !!}
-    use :: Nodes_Labels, only : nodeLabelIsPresent, nodeLabelUnset    
+    use :: Nodes_Labels, only : nodeLabelIsPresent, nodeLabelUnset
     implicit none
     class(nodeOperatorAssemblyHistoryHeuristics), intent(inout) :: self
     type (treeNode                             ), intent(inout) :: node
 
-    if (.not.nodeLabelIsPresent(self%labelID,node%parent)) call nodeLabelUnset(self%labelID,node)
+    ! Labels of the node and its parent are combined (by a logical OR) on promotion. Since our label marks a node as good, the
+    ! node resulting from the promotion will be good if either node is good. Instead we want it to be bad if either node is
+    ! bad. Therefore, if either node is bad, we remove the label from both.
+    if     (                                                  &
+         &  .not.nodeLabelIsPresent(self%labelID,node       ) &
+         &  .or.                                              &
+         &  .not.nodeLabelIsPresent(self%labelID,node%parent) &
+         & ) then
+       call nodeLabelUnset(self%labelID,node       )
+       call nodeLabelUnset(self%labelID,node%parent)
+    end if
     return
   end subroutine assemblyHistoryHeuristicsNodePromote
 

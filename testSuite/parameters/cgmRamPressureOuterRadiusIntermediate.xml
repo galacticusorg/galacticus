@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Changes applied to cgmRamPressureOuterRadius.xml to test that the ram pressure stripping radius is the outermost radius at
+     which the ram pressure force equals the binding force. The node operator is made to use the same virial radius as the CGM
+     component (it is deliberately mismatched in the unchanged model), the merger tree is one in which the host CGM mass is reduced
+     so that the ram pressure force lies between the satellite's binding force at its virial radius and the peak of that binding
+     force, and the ram pressure force is output so that the test can locate the expected stripping radius. -->
+<changes>
+  <change type="remove" path="nodeOperator/nodeOperator[@value='CGMOuterRadiusRamPressureStripping']/darkMatterHaloScale"/>
+  <change type="update" path="mergerTreeConstructor/fileName" value="testSuite/outputs/cgmRamPressureOuterRadiusIntermediateTree.xml"/>
+  <change type="append" path="nodePropertyExtractor">
+    <nodePropertyExtractor value="ramPressureHistory">
+      <circumgalacticMediumRamPressureHistory value="virialOrbit"/>
+    </nodePropertyExtractor>
+  </change>
+  <change type="update" path="outputFileName" value="testSuite/outputs/cgmRamPressureOuterRadiusIntermediate.hdf5"/>
+</changes>

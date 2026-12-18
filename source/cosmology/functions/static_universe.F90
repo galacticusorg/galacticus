@@ -26,7 +26,13 @@
   !![
   <cosmologyFunctions name="cosmologyFunctionsStaticUniverse" docformat="rst">
    <description>
-   A cosmology functions class for static universes. Intended for testing purposes. Time is arbitrary (as there is no Big Bang), and expansion factor is fixed at :math:`1`. Attempts to compute time from expansion factor will cause fatal errors. Expansion rates and the Hubble constant are set to zero.
+   A cosmology functions class for static universes. Intended for testing purposes. Time is arbitrary (as there is no Big Bang),
+   and expansion factor is fixed at :math:`1`: an epoch may be specified by an expansion factor only if it is :math:`1`, and
+   attempts to compute time from expansion factor will cause fatal errors. The expansion rate, the Hubble parameter, and its rate
+   of change are zero. Density parameters, absolute times (including distances to a given time), and characteristic epochs are
+   undefined, and requests for them cause fatal errors. The matter density is the (constant) value :math:`\Omega_\mathrm{M}
+   \rho_\mathrm{crit}` computed from the cosmological parameters (so, for example, virial density contrasts defined relative to
+   the mean density remain defined), and the CMB temperature is the (constant) value given by the cosmological parameters.
    </description>
   </cosmologyFunctions>
   !!]
@@ -34,7 +40,7 @@
 
   type, extends(cosmologyFunctionsClass) :: cosmologyFunctionsStaticUniverse
      !!{RST
-     A cosmological functions class for cosmologies consisting of matter plus a cosmological constant.
+     A cosmological functions class for static universes.
      !!}
      private
      class(cosmologyParametersClass), pointer :: cosmologyParameters_ => null()
@@ -69,7 +75,7 @@
 
   interface cosmologyFunctionsStaticUniverse
      !!{RST
-     Constructors for the matter plus cosmological constant cosmological functions class.
+     Constructors for the static universe cosmological functions class.
      !!}
      module procedure staticUniverseConstructorParameters
      module procedure staticUniverseConstructorInternal
@@ -79,7 +85,7 @@ contains
 
   function staticUniverseConstructorParameters(parameters) result(self)
     !!{RST
-    Parameter-based constructor for the matter plus cosmological constant cosmological functions class.
+    Parameter-based constructor for the static universe cosmological functions class.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -100,7 +106,7 @@ contains
 
   function staticUniverseConstructorInternal(cosmologyParameters_) result(self)
     !!{RST
-    Constructor for the matter plus cosmological constant cosmological functions class.
+    Internal constructor for the static universe cosmological functions class.
     !!}
     implicit none
     type (cosmologyFunctionsStaticUniverse)               , target :: self
@@ -114,7 +120,7 @@ contains
 
   subroutine staticUniverseDestructor(self)
     !!{RST
-    Default constructor for the matter plus cosmological constant cosmological functions class.
+    Destructor for the static universe cosmological functions class.
     !!}
     implicit none
     type(cosmologyFunctionsStaticUniverse), intent(inout) :: self
@@ -139,7 +145,8 @@ contains
     !$GLC attributes unused :: self
 
     ! Check that we have a uniquely specified epoch.
-    if (present(expansionFactorIn)) call Error_Report('time can not be determined from expansion factor'      //{introspection:location})
+    if (      present(timeIn).and.present(expansionFactorIn) ) &
+         & call Error_Report('either "time" or "expansionFactor" should be specified, not both'               //{introspection:location})
     if (.not.(present(timeIn).or. present(expansionFactorIn))) &
          & call Error_Report('one of "time" or "expansionFactor" should be specified'                         //{introspection:location})
     if (      present(timeIn).and.present(collapsingIn     ) ) &

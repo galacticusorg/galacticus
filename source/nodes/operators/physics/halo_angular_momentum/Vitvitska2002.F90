@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that initializes halo angular momenta using the model of :cite:t:`vitvitska_origin_2002`.
   !!}
@@ -62,7 +64,12 @@
 
       J_\mathrm{i}(t_2) = J_\mathrm{i}(t_1) + \left[ \sigma^2 \left\{ J_\mathrm{v}^2(t_2) - J_\mathrm{v}^2(t_1) \right\} f_\mathrm{u} \right]^{1/2} N(0,1)
 
-   where :math:`J_\mathrm{v}(t) = M_\mathrm{v}(t) V_\mathrm{v}(t) R_\mathrm{v}(t)` is the characteristic virial angular momentum, :math:`M_\mathrm{v}(t)`, :math:`V_\mathrm{v}(t)`, and :math:`R_\mathrm{v}(t)` are the virial mass, velocity, and radius respectively, :math:`M_\mathrm{u}` is the unresolved mass between times :math:`t_1` and :math:`t_2` respectively\ [#]_, :math:`\sigma^2` represents the variance in angular momentum per unit increase in :math:`J_\mathrm{v}^2`, and :math:`N(0,1)` is a random variable distributed as a standard normal. The parameter :math:`\sigma=`\ ``[angularMomentumVarianceSpecific]``.
+   where :math:`J_\mathrm{v}(t) = M_\mathrm{v}(t) V_\mathrm{v}(t) R_\mathrm{v}(t)` is the characteristic virial angular momentum,
+   :math:`M_\mathrm{v}(t)`, :math:`V_\mathrm{v}(t)`, and :math:`R_\mathrm{v}(t)` are the virial mass, velocity, and radius
+   respectively, :math:`f_\mathrm{u}` is a factor, defined below, which depends on the unresolved mass, :math:`M_\mathrm{u}`,
+   accreted between times :math:`t_1` and :math:`t_2`\ [#]_, :math:`\sigma^2` represents the variance in angular momentum per unit
+   increase in :math:`J_\mathrm{v}^2`, and :math:`N(0,1)` is a random variable distributed as a standard normal. The parameter
+   :math:`\sigma^2=`\ ``[angularMomentumVarianceSpecific]``.
 
    The variance of the stochastic term is computed by one of three methods selected by ``[subresolutionAngularMomentumMethod]``.
 
@@ -74,9 +81,15 @@
 
    where :math:`\langle |j_\mathrm{orb}|^2 \rangle` is the mean squared specific orbital angular momentum drawn from the :galacticus-class:`virialOrbit` distribution (for a lump of mass :math:`M_\mathrm{r}`, the mass resolution), :math:`\delta^\prime` is the logarithmic slope of the sub-resolution mass function, and :math:`k=`\ ``[angularMomentumVarianceCorrectionFactor]`` is an :math:`\mathcal{O}(1)` correction factor (default unity). Because the variance :math:`\propto M_\mathrm{r}`, this term vanishes as the resolution is improved (:math:`M_\mathrm{r} \rightarrow 0`), making the model convergent by construction; the granularity of unresolved accretion is set by the largest unresolved objects. This form carries no free normalization that must be recalibrated with resolution.
 
-   The two legacy methods retain the earlier form, :math:`\mathrm{Var}[J_\mathrm{i}] = \sigma^2 \{ J_\mathrm{v}^2(t_2) - J_\mathrm{v}^2(t_1) \} f_\mathrm{u}`, which has no dependence on the mass resolution and so requires :math:`\sigma` to be recalibrated at each resolution. If ``[subresolutionAngularMomentumMethod]``\ =\ ``massScaled`` then :math:`f_\mathrm{u} = M_\mathrm{u}/M(t_2)`. If ``[subresolutionAngularMomentumMethod]``\ =\ ``original`` then :math:`f_\mathrm{u} = \{ (M(t_2)-M_\mathrm{u})/M(t_1) \}^2`; in this, flawed, approach the variance is, incorrectly, not proportional to the unresolved mass accretion (and also has the incorrect scaling with mass). The legacy methods are retained only for backward compatibility and should not be used for new calculations.
+   The two legacy methods retain the earlier form, :math:`\mathrm{Var}[J_\mathrm{i}] = \sigma^2 \{ J_\mathrm{v}^2(t_2) -
+   J_\mathrm{v}^2(t_1) \} f_\mathrm{u}`, which has no dependence on the mass resolution and so requires :math:`\sigma^2` to be
+   recalibrated at each resolution. If ``[subresolutionAngularMomentumMethod]``\ =\ ``massScaled`` then :math:`f_\mathrm{u} =
+   M_\mathrm{u}/M(t_2)`. If ``[subresolutionAngularMomentumMethod]``\ =\ ``original`` then :math:`f_\mathrm{u} = \{
+   (M(t_2)-M_\mathrm{u})/M(t_1) \}^2`; in this, flawed, approach the variance is, incorrectly, not proportional to the unresolved
+   mass accretion (and also has the incorrect scaling with mass). The legacy methods are retained only for backward compatibility
+   and should not be used for new calculations.
 
-   .. [#] Note that this assumes that the characteristic angular momentum scales in proportion to mass. In detail this is not correct, as there is also some dependence on the change in redshift across the timestep due to the dependence of virial densities on redshift. In practice, we ignore this dependence and absorb such effects into the parameter :math:`\sigma`.
+   .. [#] Note that this assumes that the characteristic angular momentum scales in proportion to mass. In detail this is not correct, as there is also some dependence on the change in redshift across the timestep due to the dependence of virial densities on redshift. In practice, we ignore this dependence and absorb such effects into the parameter :math:`\sigma^2`.
    </description>
   </nodeOperator>
   !!]

@@ -352,7 +352,7 @@ contains
 
   subroutine coolingEnergyRadiatedNodePromote(self,node)
     !!{RST
-    Zero the radiated energy of the CGM component of nodes about to merge.
+    Add the radiated energy of the CGM component of the parent node to that of a node about to be promoted to it.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none

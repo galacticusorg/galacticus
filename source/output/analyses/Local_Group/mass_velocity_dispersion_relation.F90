@@ -28,7 +28,22 @@
   !![
   <outputAnalysis name="outputAnalysisLocalGroupMassVelocityDispersionRelation" docformat="rst">
    <description>
-   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against observed data with stellar mass and velocity dispersion random/systematic error polynomial coefficients, binomial covariance parameters, and position-type selection.
+   Computes the stellar mass--velocity dispersion relation for Local Group satellite galaxies, comparing model predictions against
+   observed data with stellar mass random/systematic and velocity dispersion systematic error polynomial coefficients, binomial
+   covariance parameters, and position-type selection.
+
+   Stellar masses, of both model and observed galaxies, are those inferred from the :math:`V`-band luminosity under a
+   mass-to-light ratio of 1 (in Solar units), the convention under which most of the observed stellar masses in the Local Group
+   database were estimated. Model galaxies, whose old, metal-poor stellar populations have mass-to-light ratios of
+   :math:`\sim 1.5`--:math:`2`, would otherwise have stellar masses systematically larger than those of the observed galaxies with
+   which they are compared. The model masses are found using
+   :galacticus-class:`nodePropertyExtractorMassStellarFromLuminosity`, and the observed masses are estimated from the
+   :math:`V`-band absolute magnitude wherever this is available (the listed stellar mass is used otherwise).
+
+   The observed velocity dispersions are those of the stars, and are mostly global dispersions, measured from all
+   spectroscopic member stars. The model velocity dispersion is therefore weighted by stellar mass, and is the line-of-sight
+   velocity dispersion averaged over a projected aperture of radius three times the 3D stellar half-mass radius, within which
+   nearly all of the stars lie.
    </description>
   </outputAnalysis>
   !!]
@@ -189,22 +204,22 @@ contains
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisLocalGroupMassVelocityDispersionRelation` output analysis class for internal use.
     !!}
-    use :: Galactic_Filters                        , only : filterList                                          , galacticFilterAll                         , galacticFilterHaloNotIsolated         , galacticFilterHostMassRange                       , &
-         &                                                  galacticFilterSurveyGeometry                        , galacticFilterHighPass                    , enumerationPositionTypeType
+    use :: Galactic_Filters                        , only : filterList                                          , galacticFilterAll                     , galacticFilterHaloNotIsolated          , galacticFilterHostMassRange                       , &
+         &                                                  galacticFilterSurveyGeometry                        , galacticFilterHighPass                , enumerationPositionTypeType
     use :: Geometry_Surveys                        , only : surveyGeometryFullSky
     use :: Galactic_Structure_Options              , only : componentTypeAll                                    , massTypeGalactic
-    use :: Interface_Local_Group_DB                , only : comparisonEquals                                    , comparisonLessThan                        , localGroupDB                          , setOperatorIntersection                           , &
-         &                                                  setOperatorRelativeComplement                       , setOperatorUnion                          , attributeUncertainty                  , attributeLimitUpper                               , &
+    use :: Interface_Local_Group_DB                , only : comparisonEquals                                    , comparisonLessThan                    , localGroupDB                           , setOperatorIntersection                           , &
+         &                                                  setOperatorRelativeComplement                       , setOperatorUnion                      , attributeUncertainty                   , attributeLimitUpper                               , &
          &                                                  attributeLimitLower
-    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellar                    , nodePropertyExtractorVelocityDispersion   , nodePropertyExtractorScalarizer
+    use :: Node_Property_Extractors                , only : nodePropertyExtractorMassStellarFromLuminosity      , nodePropertyExtractorLuminosityStellar, nodePropertyExtractorVelocityDispersion, nodePropertyExtractorScalarizer
     use :: Numerical_Comparison                    , only : Values_Agree
-    use :: Numerical_Constants_Astronomical        , only : massSolar
+    use :: Numerical_Constants_Astronomical        , only : massSolar, magnitudeAbsoluteSolarV
     use :: Numerical_Ranges                        , only : Make_Range                                          , rangeTypeLinear
     use :: Output_Analyses_Options                 , only : outputAnalysisCovarianceModelBinomial
     use :: Output_Analysis_Distribution_Normalizers, only : outputAnalysisDistributionNormalizerIdentity
     use :: Output_Analysis_Distribution_Operators  , only : outputAnalysisDistributionOperatorRandomErrorPolynomial
     use :: Output_Analysis_Target_Data             , only : outputAnalysisTargetDataStandard
-    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10             , outputAnalysisPropertyOperatorLog10       , outputAnalysisPropertyOperatorSequence, outputAnalysisPropertyOperatorSystematicPolynomial, &
+    use :: Output_Analysis_Property_Operators      , only : outputAnalysisPropertyOperatorAntiLog10             , outputAnalysisPropertyOperatorLog10   , outputAnalysisPropertyOperatorSequence , outputAnalysisPropertyOperatorSystematicPolynomial, &
           &                                                 propertyOperatorList
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling
     use :: Output_Times                            , only : outputTimesClass
@@ -220,7 +235,8 @@ contains
     class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
     class           (darkMatterHaloScaleClass                               ), intent(in   ), target         :: darkMatterHaloScale_
     class           (cosmologyParametersClass                               ), intent(in   ), target         :: cosmologyParameters_
-    type            (nodePropertyExtractorMassStellar                       )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorMassStellarFromLuminosity         )               , pointer        :: nodePropertyExtractor_
+    type            (nodePropertyExtractorLuminosityStellar                 )               , pointer        :: nodePropertyExtractorLuminosity_
     type            (nodePropertyExtractorScalarizer                        )               , pointer        :: outputAnalysisWeightPropertyScalarizer_
     type            (nodePropertyExtractorVelocityDispersion                )               , pointer        :: outputAnalysisWeightPropertyExtractor_
     type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_         , outputAnalysisWeightPropertyOperatorSystematicPolynomial_
@@ -275,17 +291,17 @@ contains
          &         -masses(1)
     ! Construct the target distribution.
     !! Select galaxies within 300 kpc of the Milky Way, excluding the Milky Way itself, then retrieve stellar masses and
-    !! size for the selected galaxies.
+    !! velocity dispersions for the selected galaxies.
     localGroupDB_=localGroupDB()
-    call localGroupDB_%selectAll  (                                                                                                                                          )
-    call localGroupDB_%select     ('classification'           ,var_str('galaxy'    )                 ,comparisonEquals                         ,setOperatorIntersection      )
-    call localGroupDB_%select     ('distanceMilkyWay'         ,         radiusOuter                  ,comparisonLessThan                       ,setOperatorIntersection      )
-    call localGroupDB_%select     ('name'                     ,var_str('The Galaxy')                 ,comparisonEquals                         ,setOperatorRelativeComplement)
-    call localGroupDB_%getProperty('massStellar'              ,massesTarget                          ,isPresentMasses                                                        )
-    call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsTarget             ,isPresentVelocityDispersions                                           )
-    call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsUncertaintiesTarget,isPresentVelocityDispersionsUncertainties,attributeUncertainty         )
-    call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsLimitsUpperTarget  ,isPresentVelocityDispersionsLimitsUpper  ,attributeLimitUpper          )
-    call localGroupDB_%getProperty('velocityDispersionStellar',velocityDispersionsLimitsLowerTarget  ,isPresentVelocityDispersionsLimitsLower  ,attributeLimitLower          )
+    call localGroupDB_%selectAll        (                                                                                                                                          )
+    call localGroupDB_%select           ('classification'           ,var_str('galaxy'    )                 ,comparisonEquals                         ,setOperatorIntersection      )
+    call localGroupDB_%select           ('distanceMilkyWay'         ,         radiusOuter                  ,comparisonLessThan                       ,setOperatorIntersection      )
+    call localGroupDB_%select           ('name'                     ,var_str('The Galaxy')                 ,comparisonEquals                         ,setOperatorRelativeComplement)
+    call localGroupDB_%massStellarLightV(massesTarget               ,isPresentMasses                                                                                               )
+    call localGroupDB_%getProperty      ('velocityDispersionStellar',velocityDispersionsTarget             ,isPresentVelocityDispersions                                           )
+    call localGroupDB_%getProperty      ('velocityDispersionStellar',velocityDispersionsUncertaintiesTarget,isPresentVelocityDispersionsUncertainties,attributeUncertainty         )
+    call localGroupDB_%getProperty      ('velocityDispersionStellar',velocityDispersionsLimitsUpperTarget  ,isPresentVelocityDispersionsLimitsUpper  ,attributeLimitUpper          )
+    call localGroupDB_%getProperty      ('velocityDispersionStellar',velocityDispersionsLimitsLowerTarget  ,isPresentVelocityDispersionsLimitsLower  ,attributeLimitLower          )
     ! Convert velocity dispersions to logarithmic values.
     where (isPresentVelocityDispersions .and. isPresentVelocityDispersionsUncertainties)
        velocityDispersionsUncertaintiesTarget=velocityDispersionsUncertaintiesTarget/velocityDispersionsTarget/log(10.0d0)
@@ -365,16 +381,24 @@ contains
        functionValueTargetNonZero     (j  )=functionValueTarget     (i  )
        functionCovarianceTargetNonZero(j,j)=functionCovarianceTarget(i,i)
     end do
-    ! Create a stellar mass property extractor.
-    allocate(nodePropertyExtractor_                                )
+    ! Create a stellar mass property extractor. Model stellar masses are estimated from the V-band luminosity under a
+    ! mass-to-light ratio of 1 (in Solar units), the same convention under which most of the observed stellar masses were estimated.
+    allocate(nodePropertyExtractorLuminosity_)
     !![
-    <referenceConstruct object="nodePropertyExtractor_"                                 constructor="nodePropertyExtractorMassStellar               (                                                                                                 )"/>
+    <referenceConstruct object="nodePropertyExtractorLuminosity_" constructor="nodePropertyExtractorLuminosityStellar        ('Buser_V','rest',componentTypeAll,outputTimes_)"/>
+    !!]
+    allocate(nodePropertyExtractor_          )
+    !![
+    <referenceConstruct object="nodePropertyExtractor_"           constructor="nodePropertyExtractorMassStellarFromLuminosity(massToLightRatio=1.0d0,magnitudeAbsoluteSolar=magnitudeAbsoluteSolarV,nodePropertyExtractor_=nodePropertyExtractorLuminosity_)"/>
     !!]
     ! Create a velocity dispersion weight property extractor.
     allocate(outputAnalysisWeightPropertyExtractor_                )
-    radiusSpecifier(1)=var_str('stellarMassFraction{0.5}:all:galactic:lineOfSight:1.0')
+    ! The observed dispersions are stellar, and are mostly global, measured from all spectroscopic member stars. So the model
+    ! dispersion is weighted by stellar mass, and averaged over a projected aperture of three times the 3D stellar half-mass
+    ! radius, which encloses nearly all of the stars.
+    radiusSpecifier(1)=var_str('stellarMassFraction{0.5}:all:stellar:lineOfSightInteriorAverage:3.0')
     !![
-    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorVelocityDispersion        (radiusSpecifier,.false.,.false.,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_       )"/>
+    <referenceConstruct object="outputAnalysisWeightPropertyExtractor_"                 constructor="nodePropertyExtractorVelocityDispersion        (radiusSpecifier,.false.,.false.,toleranceRelative,toleranceRelativeLambdaR=1.0d-2,darkMatterHaloScale_=darkMatterHaloScale_,cosmologyParameters_=cosmologyParameters_)"/>
     !!]
     allocate(outputAnalysisWeightPropertyScalarizer_               )
     !![
@@ -429,14 +453,13 @@ contains
     <referenceConstruct object="outputAnalysisDistributionOperator_">
     <constructor>
     outputAnalysisDistributionOperatorRandomErrorPolynomial (                                  &amp;
-         &amp;                                           randomErrorMinimum              , &amp;
-         &amp;                                           randomErrorMaximum              , &amp;
-         &amp;                                           errorZeroPoint                  , &amp;
-         &amp;                                           randomErrorPolynomialCoefficient  &amp;
-         &amp;                                          )
+         &amp;                                               randomErrorMinimum              , &amp;
+         &amp;                                               randomErrorMaximum              , &amp;
+         &amp;                                               errorZeroPoint                  , &amp;
+         &amp;                                               randomErrorPolynomialCoefficient  &amp;
+         &amp;                                              )
      </constructor>
     </referenceConstruct>
-    !!]
     !!]
     ! Build survey geometry.
     !! Use a full sky geometry out to the outer radius considered (300 kpc).
@@ -489,7 +512,7 @@ contains
     <referenceConstruct object="galacticFilter_" constructor="galacticFilterAll(filters_)"/>
     !!]
     ! Compute weights that apply to each output redshift.
-    allocate(outputWeight(binCount,outputTimes_%count()))
+    allocate(outputWeight(binCountNonZero,outputTimes_%count()))
     do i=1_c_size_t,outputTimes_%count()
        if (Values_Agree(outputTimes_%redshift(i),0.0d0,absTol=1.0d-6)) then
           outputWeight(:,i)=1.0d0
@@ -557,24 +580,25 @@ contains
        !!]         
     end select
     !![
-    <objectDestructor name="nodePropertyExtractor_"                                />
-    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                />
-    <objectDestructor name="outputAnalysisWeightPropertyScalarizer_"               />
+    <objectDestructor name="nodePropertyExtractor_"                                   />
+    <objectDestructor name="nodePropertyExtractorLuminosity_"                         />
+    <objectDestructor name="outputAnalysisWeightPropertyExtractor_"                   />
+    <objectDestructor name="outputAnalysisWeightPropertyScalarizer_"                  />
     <objectDestructor name="outputAnalysisWeightPropertyOperatorSystematicPolynomial_"/>
-    <objectDestructor name="outputAnalysisWeightPropertyOperatorLog10_"            />
-    <objectDestructor name="outputAnalysisWeightPropertyOperator_"                 />
-    <objectDestructor name="outputAnalysisPropertyOperator_"                       />
-    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                  />
+    <objectDestructor name="outputAnalysisWeightPropertyOperatorLog10_"               />
+    <objectDestructor name="outputAnalysisWeightPropertyOperator_"                    />
+    <objectDestructor name="outputAnalysisPropertyOperator_"                          />
+    <objectDestructor name="outputAnalysisPropertyOperatorLog10_"                     />
     <objectDestructor name="outputAnalysisPropertyOperatorSystematicPolynomial_"      />
-    <objectDestructor name="outputAnalysisPropertyUnoperator_"                     />
-    <objectDestructor name="outputAnalysisWeightOperator_"                         />
-    <objectDestructor name="outputAnalysisDistributionOperator_"                   />
-    <objectDestructor name="galacticFilterHaloNotIsolated_"                        />
-    <objectDestructor name="galacticFilterHostMassRange_"                          />
-    <objectDestructor name="galacticFilterHighPass_"                               />
-    <objectDestructor name="galacticFilterSurveyGeometry_"                         />
-    <objectDestructor name="galacticFilter_"                                       />
-    <objectDestructor name="surveyGeometry_"                                       />
+    <objectDestructor name="outputAnalysisPropertyUnoperator_"                        />
+    <objectDestructor name="outputAnalysisWeightOperator_"                            />
+    <objectDestructor name="outputAnalysisDistributionOperator_"                      />
+    <objectDestructor name="galacticFilterHaloNotIsolated_"                           />
+    <objectDestructor name="galacticFilterHostMassRange_"                             />
+    <objectDestructor name="galacticFilterHighPass_"                                  />
+    <objectDestructor name="galacticFilterSurveyGeometry_"                            />
+    <objectDestructor name="galacticFilter_"                                          />
+    <objectDestructor name="surveyGeometry_"                                          />
     !!]
     nullify(filters_                )
     nullify(operators_              )

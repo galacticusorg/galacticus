@@ -69,11 +69,13 @@ Binney
 Biometrika
 Birnboim
 Blanc
+Blanton
 Boylan
 Bruzual
 Bugzilla
 Buser
 Butland
+C3K
 CAMB
 CCD
 CDF
@@ -231,6 +233,7 @@ SED
 SED
 SEDs
 SIDM
+SKIRTOR
 SNe
 SSPs
 Springer
@@ -254,6 +257,7 @@ Sten
 Storey
 Strömgren
 Struve
+Swanson
 Takahashi
 Tegmark
 Ting-Wen
@@ -266,6 +270,7 @@ UKIDSS
 URL
 USNO
 UltraVISTA
+VAGC
 Vega
 Venkatesan
 Vogel
@@ -467,6 +472,7 @@ f90
 fccompiler
 fcflags
 felippe
+fermion
 finalizer
 finalizers
 formulae
@@ -671,7 +677,9 @@ photoheating
 photoionization
 photoionizations
 photometric
+photospheric
 piecewise
+pointings
 pointwise
 polycyclic
 polygamma

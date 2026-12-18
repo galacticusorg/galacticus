@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 An implementation of the CGM outflow reincorporation class which uses simple scalings based on the halo maximum circular
 velocity.
@@ -40,11 +42,12 @@ velocity.
 
    .. math::
 
-      t_\mathrm{reincorporation} = \tau_\mathrm{reincorporation} \left( { V_\mathrm{max} \over 200 \hbox{km/s}}
-      \right)^{\alpha_\mathrm{reincorporation}} (1+z)^{\beta_\mathrm{reincorporation}},
+      t_\mathrm{reincorporation} = \max\left[ \tau_\mathrm{reincorporation} \left( { V_\mathrm{max} \over 200 \hbox{km/s}}
+      \right)^{\alpha_\mathrm{reincorporation}} (1+z)^{\beta_\mathrm{reincorporation}}, t_\mathrm{minimum} \right],
 
    where :math:`\tau_\mathrm{reincorporation}=`\ ``[timeScale]``, :math:`\alpha_\mathrm{reincorporation}=`\
-   ``[velocityExponent]``, and :math:`\beta_\mathrm{reincorporation}=`\ ``[redshiftExponent]``.
+   ``[velocityExponent]``, :math:`\beta_\mathrm{reincorporation}=`\ ``[redshiftExponent]``, and :math:`t_\mathrm{minimum}=`\
+   ``[timescaleMinimum]``.
    </description>
   </circumgalacticMediumOutflowReincorporation>
   !!]
@@ -124,7 +127,7 @@ contains
       <name>redshiftExponent</name>
       <defaultValue>-1.5d0</defaultValue>
       <description>
-      The exponent of redshift in the velocity maximum scaling model for outflow reincorporation.
+      The exponent of :math:`(1+z)` in the velocity maximum scaling model for outflow reincorporation.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -195,7 +198,8 @@ contains
 
   subroutine velocityMaximumDestructor(self)
     !!{RST
-    Destructor for the Galacticus format merger tree importer class.
+    Destructor for the :galacticus-class:`circumgalacticMediumOutflowReincorporationVelocityMaximum` CGM outflow reincorporation
+    class.
     !!}
     use :: Events_Hooks, only : calculationResetEvent
     implicit none
@@ -211,7 +215,7 @@ contains
 
   subroutine velocityMaximumCalculationReset(self,node,uniqueID)
     !!{RST
-    Reset the halo scales calculation.
+    Reset the stored outflow reincorporation rate calculation.
     !!}
     use :: Kind_Numbers, only : kind_int8
     implicit none
