@@ -26,7 +26,6 @@
   use :: Cooling_Times          , only : coolingTimeClass
   use :: Cooling_Times_Available, only : coolingTimeAvailableClass
   use :: Cosmology_Functions    , only : cosmologyFunctions       , cosmologyFunctionsClass
-  use :: Dark_Matter_Halo_Scales, only : darkMatterHaloScaleClass
 
   !![
   <coolingRadius name="coolingRadiusIsothermal" docformat="rst">
@@ -47,9 +46,10 @@
 
    .. math::
 
-      r_\mathrm{cool} = r_\mathrm{virial} \left( { t_\mathrm{available} \over t_\mathrm{cool,virial}} \right)^{1/2},
+      r_\mathrm{cool} = r_\mathrm{outer} \left( { t_\mathrm{available} \over t_\mathrm{cool,outer}} \right)^{1/2},
 
-   where :math:`t_\mathrm{cool,virial}` is the cooling time at the virial radius.
+   where :math:`r_\mathrm{outer}` is the outer radius of the CGM, and :math:`t_\mathrm{cool,outer}` is the cooling time at that
+   radius. The cooling radius is limited to be no larger than :math:`r_\mathrm{outer}`.
    </description>
   </coolingRadius>
   !!]
@@ -58,7 +58,6 @@
      Implementation of cooling radius class in which the cooling radius is defined as that radius at which the time available for cooling equals the cooling time.
      !!}
      private
-     class(darkMatterHaloScaleClass), pointer :: darkMatterHaloScale_ => null()
    contains
      final     ::                     isothermalDestructor
      procedure :: radius           => isothermalRadius
@@ -85,38 +84,34 @@ contains
     type (inputParameters          ), intent(inout) :: parameters
     class(coolingTimeAvailableClass), pointer       :: coolingTimeAvailable_
     class(coolingTimeClass         ), pointer       :: coolingTime_
-    class(darkMatterHaloScaleClass ), pointer       :: darkMatterHaloScale_
     class(cosmologyFunctionsClass  ), pointer       :: cosmologyFunctions_
 
     !![
     <objectBuilder class="cosmologyFunctions"   name="cosmologyFunctions_"   source="parameters"/>
-    <objectBuilder class="darkMatterHaloScale"  name="darkMatterHaloScale_"  source="parameters"/>
     <objectBuilder class="coolingTimeAvailable" name="coolingTimeAvailable_" source="parameters"/>
     <objectBuilder class="coolingTime"          name="coolingTime_"          source="parameters"/>
     !!]
-    self=coolingRadiusIsothermal(cosmologyFunctions_,darkMatterHaloScale_,coolingTimeAvailable_,coolingTime_)
+    self=coolingRadiusIsothermal(cosmologyFunctions_,coolingTimeAvailable_,coolingTime_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyFunctions_"  />
-    <objectDestructor name="darkMatterHaloScale_" />
     <objectDestructor name="coolingTimeAvailable_"/>
     <objectDestructor name="coolingTime_"         />
     !!]
     return
   end function isothermalConstructorParameters
 
-  function isothermalConstructorInternal(cosmologyFunctions_,darkMatterHaloScale_,coolingTimeAvailable_,coolingTime_) result(self)
+  function isothermalConstructorInternal(cosmologyFunctions_,coolingTimeAvailable_,coolingTime_) result(self)
     !!{RST
     Internal constructor for the isothermal cooling radius class.
     !!}
     implicit none
     type (coolingRadiusIsothermal  )                        :: self
     class(cosmologyFunctionsClass  ), intent(in   ), target :: cosmologyFunctions_
-    class(darkMatterHaloScaleClass ), intent(in   ), target :: darkMatterHaloScale_
     class(coolingTimeAvailableClass), intent(in   ), target :: coolingTimeAvailable_
     class(coolingTimeClass         ), intent(in   ), target :: coolingTime_
     !![
-    <constructorAssign variables="*cosmologyFunctions_, *darkMatterHaloScale_, *coolingTimeAvailable_, *coolingTime_"/>
+    <constructorAssign variables="*cosmologyFunctions_, *coolingTimeAvailable_, *coolingTime_"/>
     !!]
 
     ! Initialize the state shared with other cooling time-based classes.
@@ -133,7 +128,6 @@ contains
     type(coolingRadiusIsothermal), intent(inout) :: self
 
     !![
-    <objectDestructor name="self%darkMatterHaloScale_" />
     <objectDestructor name="self%coolingTimeAvailable_"/>
     <objectDestructor name="self%coolingTime_"         />
     <objectDestructor name="self%cosmologyFunctions_"  />
@@ -168,11 +162,13 @@ contains
     !!{RST
     Returns the cooling radius growth rate (in Mpc/Gyr) in the hot atmosphere.
     !!}
+    use :: Galacticus_Nodes, only : nodeComponentCGM
     implicit none
     class           (coolingRadiusIsothermal), intent(inout)           :: self
     type            (treeNode               ), intent(inout)           :: node
     double precision                         , intent(in   ), optional :: time
-    double precision                                                   :: radiusCooling, radiusVirial
+    class           (nodeComponentCGM       ), pointer                 :: CGM
+    double precision                                                   :: radiusCooling, radiusOuter
 
     ! Check if node differs from previous one for which we performed calculations.
     if (node%uniqueID() /= self%lastUniqueID) call self%calculationReset(node,node%uniqueID())
@@ -180,14 +176,15 @@ contains
     ! Check if cooling radius growth rate is already computed.
     if (.not.self%radiusGrowthRateComputed) then
       ! Get the cooling radius.
-       radiusCooling=self                     %radius      (node,time)
-       ! Get the virial radius.
-       radiusVirial =self%darkMatterHaloScale_%radiusVirial(node     )
-       ! Check if cooling radius has reached virial radius. Also, at the instant of halo formation the time available, and so
+       radiusCooling =  self%radius     (node,time)
+       ! Get the outer radius of the CGM.
+       CGM           => node%CGM        (         )
+       radiusOuter   =  CGM %outerRadius(         )
+       ! Check if cooling radius has reached the outer radius. Also, at the instant of halo formation the time available, and so
        ! the cooling radius, is zero - the growth rate (proportional to the cooling radius divided by the time available) is then
        ! taken to be zero, as the cooling rate (proportional to the square of the cooling radius times its growth rate) tends to
        ! zero there.
-       if (radiusCooling >= radiusVirial .or. radiusCooling <= 0.0d0) then
+       if (radiusCooling >= radiusOuter .or. radiusCooling <= 0.0d0) then
           self%radiusGrowthRateStored=0.0d0
        else
           ! Compute the growth rate of the cooling radius.
@@ -231,7 +228,7 @@ contains
     !!}
     use :: Abundances_Structure         , only : abundances
     use :: Chemical_Abundances_Structure, only : chemicalAbundances
-    use :: Galacticus_Nodes             , only : nodeComponentBasic   , treeNode
+    use :: Galacticus_Nodes             , only : nodeComponentBasic   , nodeComponentCGM           , treeNode
     use :: Mass_Distributions           , only : massDistributionClass, kinematicsDistributionClass
     use :: Coordinates                  , only : coordinateSpherical  , assignment(=)
     use :: Galactic_Structure_Options   , only : componentTypeCGMHot  , massTypeGaseous
@@ -240,12 +237,16 @@ contains
     type            (treeNode                   ), intent(inout), target   :: node
     double precision                             , intent(in   ), optional :: time
     class           (nodeComponentBasic         )               , pointer  :: basic
+    class           (nodeComponentCGM           )               , pointer  :: CGM
     class           (massDistributionClass      )               , pointer  :: massDistribution_
     class           (kinematicsDistributionClass)               , pointer  :: kinematicsDistribution_
     type            (coordinateSpherical        )                          :: coordinates
-    double precision                                                       :: coolingTime            , timeAvailable, &
-         &                                                                    density                , temperature  , &
-         &                                                                    radiusVirial
+    double precision                                                       :: coolingTime                   , timeAvailable, &
+         &                                                                    density                       , temperature  , &
+         &                                                                    radiusOuter
+    ! Tolerance (relative to the time available for cooling) within which the cooling time at the outer radius is treated as
+    ! equal to the time available. This matches the tolerance used by the coolingRadiusSimple class.
+    double precision                             , parameter               :: toleranceRelative      =1.0d-6
     type            (abundances                 )                          :: hotAbundances
     type            (chemicalAbundances         )                          :: chemicalFractions
 
@@ -264,27 +265,32 @@ contains
        else
           call self%radiation%timeSet(basic%time())
        end if
-       ! Get the virial radius.
-       radiusVirial=self%darkMatterHaloScale_%radiusVirial(node)
+       ! Get the outer radius of the CGM. This can be smaller than the virial radius (e.g. due to ram pressure stripping), and there
+       ! is no gas beyond it.
+       CGM         => node%CGM        ()
+       radiusOuter =  CGM %outerRadius()
        ! Get the mass distribution.
        massDistribution_       => node             %massDistribution      (componentTypeCGMHot,massTypeGaseous)
        kinematicsDistribution_ => massDistribution_%kinematicsDistribution(                                   )
        ! Compute density, temperature and abundances.
-       coordinates=[radiusVirial,0.0d0,0.0d0]
-       density    =massDistribution_                   %density    (coordinates)
-       temperature=kinematicsDistribution_             %temperature(coordinates)
+       coordinates=[radiusOuter,0.0d0,0.0d0]
+       density    =massDistribution_      %density    (coordinates)
+       temperature=kinematicsDistribution_%temperature(coordinates)
        !![
        <objectDestructor name="massDistribution_"      />
        <objectDestructor name="kinematicsDistribution_"/>
        !!]          
-       ! Compute the cooling time at the virial radius.
+       ! Compute the cooling time at the outer radius.
        coolingTime =self                  %coolingTime_%time       (node,temperature,density,hotAbundances,chemicalFractions*density,self%radiation)
-       if (coolingTime < timeAvailable) then
-          ! Cooling time available exceeds cooling time at virial radius, return virial radius.
-          self%radiusStored=radiusVirial
+       if (coolingTime-timeAvailable <= toleranceRelative*timeAvailable) then
+          ! Cooling time available reaches the cooling time at the outer radius, return the outer radius. The time available for
+          ! cooling can be limited to the cooling time at the outer radius (see the "coolingEnergyRadiated" node operator), so the
+          ! two are then equal up to rounding errors. Any difference within the tolerance is therefore treated as the outer radius
+          ! having been reached.
+          self%radiusStored=radiusOuter
        else
-          ! Cooling radius is between zero and virial radii.
-          self%radiusStored=radiusVirial*sqrt(timeAvailable/coolingTime)
+          ! Cooling radius is between zero and outer radii.
+          self%radiusStored=radiusOuter*sqrt(timeAvailable/coolingTime)
        end if
        ! Flag that cooling radius is now computed.
        self%radiusComputed=.true.
