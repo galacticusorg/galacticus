@@ -135,11 +135,9 @@
   </darkMatterProfile>
   <!-- Star formation rate options -->
   <starFormationRateDisks value="intgrtdSurfaceDensity"/>
-  <starFormationRateSurfaceDensityDisks value="krumholz2009">
-    <frequencyStarFormation value="0.385"/>
-    <clumpingFactorMolecularComplex value="5.000"/>
-    <molecularFractionFast value="true"/>
-  </starFormationRateSurfaceDensityDisks>
+  <!-- A metallicity-independent law: this model has no source of metals other than star formation, and the Krumholz et al. (2009)
+       law gives no star formation in zero-metallicity gas, so with it no stars form and the test checks nothing. -->
+  <starFormationRateSurfaceDensityDisks value="kennicuttSchmidt"/>
   <starFormationRateSpheroids value="timescale">
     <starFormationTimescale value="dynamicalTime">
       <efficiency value="0.04"/>
