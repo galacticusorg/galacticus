@@ -246,7 +246,7 @@ program Tests_Comoving_Distance
   end do
   ! The expansion factor is fixed at unity, so an epoch specified by an expansion factor of unity is valid, as is one specified by
   ! time (which maps to unit expansion factor).
-  call cosmologyFunctionsStatic%epochValidate(expansionFactorIn=1.0d0,expansionFactorOut=expansionFactor)
+  call cosmologyFunctionsStatic%epochValidate(expansionFactorIn=1.0d0,expansionFactorOut=expansionFactor             )
   call Assert("epoch validation {a=1}"   ,expansionFactor,1.0d0)
   call cosmologyFunctionsStatic%epochValidate(timeIn           =5.0d0,expansionFactorOut=expansionFactor,timeOut=time)
   call Assert("epoch validation {t=5 Gyr}",[expansionFactor,time],[1.0d0,5.0d0])

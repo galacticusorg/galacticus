@@ -26,7 +26,13 @@
   !![
   <cosmologyFunctions name="cosmologyFunctionsStaticUniverse" docformat="rst">
    <description>
-   A cosmology functions class for static universes. Intended for testing purposes. Time is arbitrary (as there is no Big Bang), and expansion factor is fixed at :math:`1`: an epoch may be specified by an expansion factor only if it is :math:`1`, and attempts to compute time from expansion factor will cause fatal errors. The expansion rate, the Hubble parameter, and its rate of change are zero. Density parameters, absolute times (including distances to a given time), and characteristic epochs are undefined, and requests for them cause fatal errors. The matter density is the (constant) value :math:`\Omega_\mathrm{M} \rho_\mathrm{crit}` computed from the cosmological parameters (so, for example, virial density contrasts defined relative to the mean density remain defined), and the CMB temperature is the (constant) value given by the cosmological parameters.
+   A cosmology functions class for static universes. Intended for testing purposes. Time is arbitrary (as there is no Big Bang),
+   and expansion factor is fixed at :math:`1`: an epoch may be specified by an expansion factor only if it is :math:`1`, and
+   attempts to compute time from expansion factor will cause fatal errors. The expansion rate, the Hubble parameter, and its rate
+   of change are zero. Density parameters, absolute times (including distances to a given time), and characteristic epochs are
+   undefined, and requests for them cause fatal errors. The matter density is the (constant) value :math:`\Omega_\mathrm{M}
+   \rho_\mathrm{crit}` computed from the cosmological parameters (so, for example, virial density contrasts defined relative to
+   the mean density remain defined), and the CMB temperature is the (constant) value given by the cosmological parameters.
    </description>
   </cosmologyFunctions>
   !!]
