@@ -36,8 +36,10 @@ An implementation of the CGM mass distribution class which uses the model of :ci
 
       b = {2 c \over 9 \Gamma} \left[ \log(1+c) - {c\over 1+c}\right]^{-1},
 
-   :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of virial and gas
-   temperatures, which is assumed to be unity. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where
+   :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of the gas temperature to
+   the temperature :math:`T` given by :math:`k T = \mu m_\mathrm{H} \mathrm{G} M_\mathrm{vir} / 3 r_\mathrm{vir}` (where
+   :math:`M_\mathrm{vir}` and :math:`r_\mathrm{vir}` are the virial mass and radius of the halo, and :math:`\mu` is the mean
+   atomic mass of the gas), which is assumed to be unity. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where
    :math:`r_\mathrm{s}` is the scale radius of the dark matter profile. The profile is normalized such that the current mass in
    the hot gas profile is contained within the outer radius of the CGM, :math:`r_\mathrm{hot, outer}`.
    </description>
@@ -144,7 +146,7 @@ contains
     logical                                                          , intent(in   ), optional :: untruncated
     class           (nodeComponentCGM                  )             , pointer                 :: CGM
     class           (nodeComponentDarkMatterProfile    )             , pointer                 :: darkMatterProfile
-    double precision                                                 , parameter               :: virialToGasTemperatureRatio=1.0d0
+    double precision                                                 , parameter               :: gasToVirialTemperatureRatio=1.0d0
     double precision                                                                           :: mass                             , radiusOuter  , &
          &                                                                                        radiusScale                      , radiusVirial , &
          &                                                                                        radiusCore                       , concentration, &
@@ -175,7 +177,7 @@ contains
          &                 +2.0d0                       &
          &                 *concentration               &
          &                 /9.0d0                       &
-         &                 /virialToGasTemperatureRatio &
+         &                 /gasToVirialTemperatureRatio &
          &                )                             &
          &               /(                             &
          &                 +log(1.0d0+concentration)    &

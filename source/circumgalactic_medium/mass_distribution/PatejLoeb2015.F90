@@ -119,8 +119,7 @@ contains
        !$omp critical(patejLoeb2015Initialized)
        if (.not.initialized) then
           !![
-          <componentPropertyAssert class="CGM"               properties="mass outerRadius" require="gettable"/>
-          <componentPropertyAssert class="darkMatterProfile" properties="scale"            require="gettable"/>
+          <componentPropertyAssert class="CGM" properties="mass outerRadius" require="gettable"/>
           !!]
           initialized=.true.
        end if
