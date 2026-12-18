@@ -34,9 +34,10 @@
 
    .. math::
 
-      r_\mathrm{cool} = r_\mathrm{virial} \left( \left[ {t_\mathrm{avail} \over t_0} - 1 \right] \left[ {t_\mathrm{virial} \over t_0} - 1 \right]^{-1} \right)^{1/2},
+      r_\mathrm{cool} = r_\mathrm{outer} \left( \left[ {t_\mathrm{avail} \over t_0} - 1 \right] \left[ {t_\mathrm{outer} \over t_0} - 1 \right]^{-1} \right)^{1/2},
 
-   where :math:`t_0`, and :math:`t_\mathrm{virial}` are the cooling times at zero radius and the virial radius respectively.
+   where :math:`r_\mathrm{outer}` is the outer radius of the :term:`CGM`, and :math:`t_0` and :math:`t_\mathrm{outer}` are the
+   cooling times at zero radius and the outer radius respectively.
    </description>
   </coolingRadius>
   !!]
@@ -242,7 +243,7 @@ contains
           ! that is just starting to grow is formally infinite, so is taken to be zero here, avoiding a division by zero.)
           self%radiusGrowthRateStored=0.0d0
        else
-          ! Cooling radius is between zero and virial radii.
+          ! Cooling radius is between zero and outer radii.
           self%radiusGrowthRateStored=+0.5d0                                                           &
                &                      *outerRadius                                                     &
                &                      /coolingTimeZero                                                 &
@@ -313,7 +314,7 @@ contains
           ! Gas at zero radius can not cool.
           self%radiusStored=0.0d0
        else
-          ! Cooling radius is between zero and virial radii.
+          ! Cooling radius is between zero and outer radii.
           self%radiusStored=+outerRadius                                    &
                &            *sqrt(                                          &
                &                  +(timeAvailable   /coolingTimeZero-1.0d0) &

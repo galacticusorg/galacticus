@@ -642,6 +642,23 @@
     <xs:anyAttribute processContents="lax"/>
    </xs:complexType>
   </xs:element>
+  <xs:element name="coolingCurveSIDM">
+   <xs:complexType mixed="true">
+    <xs:sequence>
+     <xs:any minOccurs="0" maxOccurs="unbounded" processContents="lax"/>
+    </xs:sequence>
+       <xs:attribute name="value" use="optional">
+        <xs:simpleType>
+         <xs:restriction base="xs:string">
+          <xs:enumeration value="darkFermion"/>
+          <xs:enumeration value="fixedEnergyLoss"/>
+          <xs:enumeration value="null"/>
+         </xs:restriction>
+        </xs:simpleType>
+       </xs:attribute>
+    <xs:anyAttribute processContents="lax"/>
+   </xs:complexType>
+  </xs:element>
   <xs:element name="coolingFunction">
    <xs:complexType mixed="true">
     <xs:sequence>
@@ -2847,6 +2864,7 @@
           <xs:enumeration value="massProfile"/>
           <xs:enumeration value="massProgenitorMaximum"/>
           <xs:enumeration value="massStellar"/>
+          <xs:enumeration value="massStellarFromLuminosity"/>
           <xs:enumeration value="massStellarMorphology"/>
           <xs:enumeration value="massStellarSpheroid"/>
           <xs:enumeration value="mergedSubhaloProperties"/>
@@ -4240,6 +4258,7 @@
           <xs:enumeration value="localGroupSDSS"/>
           <xs:enumeration value="mangle"/>
           <xs:enumeration value="martin2010ALFALFA"/>
+          <xs:enumeration value="moffett2016GAMAII"/>
           <xs:enumeration value="monteroDorta2009SDSS"/>
           <xs:enumeration value="moustakas2013PRIMUS"/>
           <xs:enumeration value="muzzin2013ULTRAVISTA"/>

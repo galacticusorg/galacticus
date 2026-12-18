@@ -192,7 +192,7 @@ contains
 
   subroutine multiNodesMerge(self,node)
     !!{RST
-    Act on a merger between galaxies.
+    Act on a merger between nodes.
     !!}
     implicit none
     class(nodeOperatorMulti), intent(inout) :: self

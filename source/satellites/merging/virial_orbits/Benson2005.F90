@@ -156,6 +156,8 @@ contains
     use :: Dark_Matter_Profile_Mass_Definitions, only : Dark_Matter_Profile_Mass_Definition
     use :: Error                               , only : Error_Report
     use :: Galacticus_Nodes                    , only : nodeComponentBasic                 , treeNode
+    use :: Kepler_Orbits                       , only : keplerOrbitMasses                  , keplerOrbitPhi               , keplerOrbitRadius, keplerOrbitTheta, &
+         &                                              keplerOrbitVelocityRadial          , keplerOrbitVelocityTangential
     use :: Numerical_Comparison                , only : Values_Agree
     implicit none
     type            (keplerOrbit          )                        :: benson2005Orbit
@@ -252,6 +254,9 @@ contains
           foundOrbit=.true.
           call benson2005Orbit%propagate(radiusHost  ,infalling=.true.)
           call benson2005Orbit%massesSet(basic%mass(),basicHost%mass())
+          ! The quantities derived from the orbit (energy, angular momentum, etc.) were computed with the masses under this class'
+          ! own definition. Reset them so that they are recomputed with the masses just set.
+          call benson2005Orbit%reset(keep=[keplerOrbitMasses,keplerOrbitRadius,keplerOrbitTheta,keplerOrbitPhi,keplerOrbitVelocityRadial,keplerOrbitVelocityTangential])
        else
           foundOrbit=Values_Agree(radiusHost,radiusHostSelf,relTol=toleranceRadius)
        end if

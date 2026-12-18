@@ -159,6 +159,7 @@ contains
       <defaultValue>0.38d0</defaultValue>
       <description>
       The parameter :math:`\gamma_1` appearing in the modified merger rate expression of :cite:t:`parkinson_generating_2008`.
+      Must be less than 1, as the subresolution merger fraction diverges otherwise.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -245,7 +246,9 @@ contains
     !!]
 
     ! Validate inputs.
-    if (gamma1 == 1.0d0) call Error_Report('γ₁=1 leads to divergent integrals'//{introspection:location})
+    ! The subresolution merger fraction integrates the merger rate, whose integrand varies as σ^(γ₁-2) as σ→∞, out to infinite σ.
+    ! That integral converges only for γ₁<1. For γ₁>1 its closed form remains finite, but is negative.
+    if (gamma1 >= 1.0d0) call Error_Report('γ₁≥1 leads to divergent integrals'//{introspection:location})
     ! Initialize.
     self%subresolutionHypergeometricInitialized=.false.
     self%upperBoundHypergeometricInitialized   =.false.
@@ -1232,11 +1235,11 @@ contains
        b=0.5d0-0.5d0*gamma
        c=1.5d0-0.5d0*gamma
        s=c-a-b
-       if (s <= toleranceGammaPole .and. abs(s-dble(nint(s))) < toleranceGammaPole)                                                                 &
-            & call Error_Report(                                                                                                                    &
-            &                   'γ₃-½ must not be zero or a negative integer'                                                          //char(10)// &
-            &                   displayGreen()//'HELP:'//displayReset()//' displace γ₃ slightly, or set [hypergeometricTabulate]=false'          // &
-            &                   {introspection:location}                                                                                            &
+       if (s <= toleranceGammaPole .and. abs(s-dble(nint(s))) < toleranceGammaPole)                          &
+            & call Error_Report(                                                                             &
+            &                   'γ₃-½ must not be zero or a negative integer'                   //char(10)// &
+            &                   displayGreen()//'HELP:'//displayReset()//' displace γ₃ slightly'          // &
+            &                   {introspection:location}                                                     &
             &                  )
        ! Accumulate ₂F₁(c-a,1;1+s;w). As for γ₃=0 below, the factorial in the series cancels the Pochhammer symbol of the unit
        ! parameter, leaving this ratio of successive terms.

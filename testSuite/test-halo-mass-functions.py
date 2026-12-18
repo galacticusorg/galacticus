@@ -134,3 +134,28 @@ for massFunctionType in massFunctionTypes:
         else:
             print("SUCCESS: ["+massFunctionType['label']+"] νF(ν) agrees with the analytic result")
 
+
+# Check that the cumulative mass function, the cumulative mass fraction, and the cumulative subhalo mass function are positive
+# and non-increasing for a grid of halo masses which extends above 10¹⁶M☉. (These are integrated from each mass up to an
+# effective infinity, which must exceed every mass in the grid.) The Press-Schechter parameter and transfer function files
+# written above are reused.
+parameters = ET.parse("outputs/HMFcalc/Press-Schechter.xml")
+parameters.find('./task/massHaloMinimum').set('value',"1.0e14"                                         )
+parameters.find('./task/massHaloMaximum').set('value',"1.0e17"                                         )
+parameters.find('./task/pointsPerDecade').set('value',"4"                                              )
+ET.SubElement(parameters.find('./task'),'includeUnevolvedSubhaloMassFunction').set('value',"true"      )
+parameters.find('./outputFileName'      ).set('value',"testSuite/outputs/HMFcalc/highMassCumulative.hdf5")
+parameters.write("outputs/HMFcalc/highMassCumulative.xml")
+status = subprocess.run("cd ..; ./Galacticus.exe testSuite/outputs/HMFcalc/highMassCumulative.xml",shell=True)
+if status.returncode != 0:
+    print("FAILED: Galacticus failed for the high-mass cumulative mass function")
+    sys.exit(0)
+massFunctionFile = h5py.File("outputs/HMFcalc/highMassCumulative.hdf5","r")
+mass             = massFunctionFile['Outputs/Output1/haloMass'][:]
+for datasetName in ( 'haloMassFunctionCumulative', 'haloMassFractionCumulative', 'subhaloMassFunctionCumulative' ):
+    cumulative = massFunctionFile['Outputs/Output1/'+datasetName][:]
+    if np.all(cumulative > 0.0) and np.all(np.diff(cumulative) <= 0.0):
+        print("SUCCESS: ["+datasetName+"] positive and non-increasing up to M="+f"{mass[-1]:.2e}"+"M☉")
+    else:
+        print("FAILED: [" +datasetName+"] not positive and non-increasing up to M="+f"{mass[-1]:.2e}"+"M☉: "+np.array2string(cumulative))
+massFunctionFile.close()

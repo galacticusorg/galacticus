@@ -100,7 +100,8 @@ contains
     <inputParameter docformat="rst">
       <name>lengthSimulationCube</name>
       <description>
-      The length of the simulation cube from which the target mass function was derived.
+      The length of the simulation cube from which the target mass function was derived, in comoving Mpc (not
+      :math:`h^{-1}`\ Mpc).
       </description>
       <source>parameters</source>
     </inputParameter>

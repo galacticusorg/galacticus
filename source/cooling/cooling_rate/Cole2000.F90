@@ -103,6 +103,10 @@ contains
     <constructorAssign variables="*coolingInfallRadius_"/>
     !!]
 
+    ! Check that the properties we need are gettable.
+    !![
+    <componentPropertyAssert class="CGM" properties="mass outerRadius" require="gettable"/>
+    !!]
     return
   end function cole2000ConstructorInternal
 
@@ -140,7 +144,6 @@ contains
     type            (coordinateSpherical  )                :: coordinates
     double precision                                       :: densityInfall         , radiusInfall, &
          &                                                    radiusInfallGrowthRate, radiusOuter
-    !$GLC attributes unused :: self
 
     ! Get formation node components.
     nodeFormation  => nodeFormationRequired(node,'[coolingRate]=cole2000')

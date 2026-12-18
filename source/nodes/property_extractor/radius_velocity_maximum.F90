@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a property extractor class which extracts the radius at which the maximum velocity is reached in the dark matter-only density profile.
   !!}
@@ -144,7 +146,6 @@ contains
     implicit none
     type (varying_string                            )                :: radiusVelocityMaximumName
     class(nodePropertyExtractorRadiusVelocityMaximum), intent(inout) :: self
-    !$GLC attributes unused :: self
 
     radiusVelocityMaximumName=var_str('darkMatterProfileDMO'//char(self%propertyName))
     return
@@ -184,7 +185,6 @@ contains
     implicit none
     type (unitType                                  )                :: units
     class(nodePropertyExtractorRadiusVelocityMaximum), intent(inout) :: self
-    !$GLC attributes unused :: self
 
     units=unitType(self%unitsInSI(),description='Mpc',quantity='Mpc')
     return

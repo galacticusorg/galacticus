@@ -179,6 +179,7 @@ contains
     !!{RST
     Internal constructor for the velocity maximum scaling cooling rate class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (coolingRateVelocityMaximumScaling)                        :: self
     double precision                                   , intent(in   )         :: timeScale                    , timescaleMinimum              , &
@@ -192,6 +193,10 @@ contains
     <constructorAssign variables="timeScale, timescaleMinimum, exponentRedshift, exponentVelocity, velocityCutOff, velocityCutOffExponentRedshift, widthCutOff, exponentCutOff, *cosmologyFunctions_, *darkMatterProfileDMO_"/>
     !!]
 
+    ! Validate parameters.
+    if (timeScale        <= 0.0d0) call Error_Report('[timescale] must be positive'       //{introspection:location})
+    if (timescaleMinimum <= 0.0d0) call Error_Report('[timescaleMinimum] must be positive'//{introspection:location})
+    if (widthCutOff      == 0.0d0) call Error_Report('[widthCutOff] must be non-zero'     //{introspection:location})
     ! Check that the properties we need are gettable.
     !![
     <componentPropertyAssert class="CGM"   properties="mass"      require="gettable"/>

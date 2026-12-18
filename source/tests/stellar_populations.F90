@@ -30,7 +30,6 @@ program Test_Stellar_Populations
   use :: Abundances_Structure                      , only : abundances                             , Abundances_Atomic_Index, Abundances_Names    , Abundances_Property_Count
   use :: Display                                   , only : displayVerbositySet                    , verbosityLevelWorking
   use :: Events_Hooks                              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities                , only : Functions_Global_Set
   use :: Input_Paths                               , only : inputPath                              , pathTypeDataStatic
   use :: ISO_Varying_String                        , only : char                                   , varying_string         , assignment(=)       , operator(//)
   use :: Input_Parameters                          , only : inputParameters
@@ -99,7 +98,10 @@ program Test_Stellar_Populations
   ! `Node_Components_Initialize` below. Everything else is left at its default, as it was before the file existed.
   parameterFile='testSuite/parameters/stellarPopulationElementYields.xml'
   parameters=inputParameters(parameterFile)
-  call Functions_Global_Set        (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call eventsHooksInitialize       (          )
   call nodeClassHierarchyInitialize(parameters)
   call Node_Components_Initialize  (parameters)

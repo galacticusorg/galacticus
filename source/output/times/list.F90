@@ -52,6 +52,7 @@
      procedure :: redshift     => listRedshift
      procedure :: timeNext     => listTimeNext
      procedure :: timePrevious => listTimePrevious
+     procedure :: descriptor   => listDescriptor
   end type outputTimesList
 
   interface outputTimesList
@@ -140,7 +141,7 @@ contains
 
   function listConstructorInternal(times,cosmologyFunctions_) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`outputTimesList` output times class which takes a parameter set as input.
+    Internal constructor for the :galacticus-class:`outputTimesList` output times class.
     !!}
     use :: Error, only : Error_Report
     implicit none
@@ -181,6 +182,36 @@ contains
     return
   end subroutine listDestructor
 
+  subroutine listDescriptor(self,descriptor,includeClass,includeFileModificationTimes,parameterName)
+    !!{RST
+    Return an input parameter list descriptor which could be used to recreate this object. Only the output times are described:
+    they include the outputs that were specified by redshift (and any look-back times, converted to cosmic times), so also
+    describing the redshifts would duplicate those outputs when the object is recreated.
+    !!}
+    use :: Input_Parameters  , only : inputParameters, descriptorParameterName
+    use :: ISO_Varying_String, only : varying_string , assignment(=)          , char, operator(//)
+    implicit none
+    class    (outputTimesList), intent(inout)           :: self
+    type     (inputParameters), intent(inout)           :: descriptor
+    logical                   , intent(in   ), optional :: includeClass  , includeFileModificationTimes
+    character(len=*          ), intent(in   ), optional :: parameterName
+    character(len=18         )                          :: parameterLabel
+    type     (inputParameters)                          :: parameters
+    type     (varying_string )                          :: timesLabel
+    integer                                             :: i
+
+    if (.not.present(includeClass).or.includeClass) call descriptor%addParameter(descriptorParameterName('outputTimes',parameterName),'list')
+    parameters=descriptor%subparameters(descriptorParameterName('outputTimes',parameterName))
+    timesLabel=''
+    do i=1,size(self%times)
+       write (parameterLabel,'(e17.10)') self%times(i)
+       timesLabel=timesLabel//' '//trim(adjustl(parameterLabel))
+    end do
+    if (size(self%times) > 0) call parameters%addParameter('times',trim(adjustl(char(timesLabel))))
+    call self%cosmologyFunctions_%descriptor(parameters,includeClass=.true.,includeFileModificationTimes=includeFileModificationTimes)
+    return
+  end subroutine listDescriptor
+
   function listCount(self)
     !!{RST
     Return the number of outputs.
@@ -195,7 +226,7 @@ contains
 
   double precision function listTime(self,indexOutput)
     !!{RST
-    Returns the time of the output indexed by ``iOutput``.
+    Returns the time of the output indexed by ``indexOutput``.
     !!}
     implicit none
     class  (outputTimesList), intent(inout) :: self
@@ -268,7 +299,7 @@ contains
 
   double precision function listTimeNext(self,timeCurrent,indexOutput)
     !!{RST
-    Returns the time of the next output after ``currentTime``.
+    Returns the time of the next output after ``timeCurrent``.
     !!}
     use :: Arrays_Search, only : searchArray
     implicit none
@@ -308,7 +339,7 @@ contains
        listTimePrevious=self%times(size(self%times))
        if (present(indexOutput)) indexOutput=size(self%times)
     else if (timeCurrent <= self%times(               1)) then
-       ! If the current time preceeds the first output, return an unphysical value.
+       ! If the current time precedes the first output, return an unphysical value.
        listTimePrevious=-1.0d0
        if (present(indexOutput)) indexOutput=-1
     else

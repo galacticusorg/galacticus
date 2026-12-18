@@ -62,7 +62,6 @@ program Test_Satellite_Virial_Orbit_Filamentary
   use            :: Display                     , only : displayMessage                 , displayVerbositySet                    , verbosityLevelStandard
   use            :: Error                       , only : Error_Handler_Register
   use            :: Events_Hooks                , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities  , only : Functions_Global_Set
   use            :: Galacticus_Nodes            , only : mergerTree                     , nodeClassHierarchyFinalize             , nodeClassHierarchyInitialize       , nodeComponentBasic          , &
        &                                                 nodeComponentDarkMatterProfile , nodeComponentSatellite                 , treeNode
   use            :: IO_HDF5                     , only : ioHDF5AccessInitialize
@@ -128,7 +127,10 @@ program Test_Satellite_Virial_Orbit_Filamentary
   call Unit_Tests_Begin_Group("Filamentary virial orbits")
   parameters=inputParameters('testSuite/parameters/satellites/virialOrbitFilamentary.xml')
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)

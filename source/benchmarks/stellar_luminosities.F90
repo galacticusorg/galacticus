@@ -122,7 +122,9 @@ program Benchmark_Stellar_Populations_Luminosities
        &                                                                                )
   stellarPopulationSpectra_             =stellarPopulationSpectraFile                   (                                                                                                                                                   &
        &                                                                                 forceZeroMetallicity                 =.false.                                                                                                    , &
-       &                                                                                 fileName                             =char(inputPath(pathTypeDataStatic))//'stellarPopulations/SSP_Spectra_BC2003_lowResolution_imfSalpeter.hdf5'  &
+       &                                                                                 fileName                             =char(inputPath(pathTypeDataStatic))//'stellarPopulations/SSP_Spectra_BC2003_lowResolution_imfSalpeter.hdf5', &
+       &                                                                                 alphaToIronFallback                  =0.0d0                                                                                                      , &
+       &                                                                                 alphaToIronLimit                     =1.0d0                                                                                                        &
        &                                                                                )
   stellarPopulation_                    =stellarPopulationStandard                      (                                                                                                                                                   &
        &                                                                                 instantaneousRecyclingApproximation  =.false.                                                                                                    , &

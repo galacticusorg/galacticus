@@ -1107,8 +1107,13 @@ contains
     end if
     wavenumberMaximum=min(1.0d3/topHatRadius,powerSpectrumWindowFunction_%wavenumberMaximum(smoothingMass))
     ! Split at any local minima of the transfer function. This is useful for oscillating transfer functions to allow integration
-    ! to accurately capture each oscillation.
-    call self%transferFunction_%wavenumbersLocalMinima(wavenumbersLocalMinima)
+    ! to accurately capture each oscillation. The transfer function is optional (in the internal constructor), so if it is absent
+    ! there are no minima at which to split.
+    if (associated(self%transferFunction_)) then
+       call self%transferFunction_%wavenumbersLocalMinima(wavenumbersLocalMinima)
+    else
+       allocate(wavenumbersLocalMinima(0))
+    end if
     rootVariance=Power_Spectrum_Variance_Integrate(                                                               &
          &                                         integrand                =integrand                          , &
          &                                         integrandLogarithmic     =integrandLogarithmic               , &
@@ -1536,7 +1541,8 @@ contains
     call    self%cosmologyFunctions_                        %descriptor(parameters,includeClass,includeFileModificationTimes)
     call    self%powerSpectrumPrimordialTransferred_        %descriptor(parameters,includeClass,includeFileModificationTimes)
     call    self%linearGrowth_                              %descriptor(parameters,includeClass,includeFileModificationTimes)
-    call    self%transferFunction_                          %descriptor(parameters,includeClass,includeFileModificationTimes)
+    if (associated(self%transferFunction_))                                                                                       &
+         & call self%transferFunction_                      %descriptor(parameters,includeClass,includeFileModificationTimes)
     call    self%powerSpectrumWindowFunction_               %descriptor(parameters,includeClass,includeFileModificationTimes)
     return
   end subroutine filteredPowerDescriptor

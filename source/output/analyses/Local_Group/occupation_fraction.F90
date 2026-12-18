@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements an output analysis class that computes the occupation fraction of halos by Local Group satellite galaxies.
   !!}
@@ -27,6 +29,13 @@
    Computes the fraction of dark matter halos occupied by observed Local Group satellite galaxies as a function of halo mass, with
    configurable halo mass random/systematic error polynomial coefficients, a stellar mass systematic error polynomial, binomial
    covariance matrix parameters, and position-type selection.
+
+   The halo mass of each model galaxy is its basic mass (see :galacticus-class:`nodePropertyExtractorMassBasic`): for a
+   satellite this is its mass at the time of infall, defined by the virial density contrast of the model. The target relation of
+   :cite:t:`nadler_milky_2020` is defined instead in terms of :math:`M_\mathrm{peak}`, the peak virial mass (with the virial
+   density contrast of :cite:t:`bryan_statistical_1998`) of each halo over its history. These are usually similar (a satellite
+   halo typically attains its peak mass close to infall), but are not identical, and differ if the model uses a different virial
+   density contrast.
    </description>
   </outputAnalysis>
   !!]
@@ -278,7 +287,7 @@ contains
     functionValueTarget=      fractionOccupationData
     ! Find the first bin to include in the likelihood calculation.
     self%indexBinMinimum=Output_Analysis_Bin_Minimum_Likelihood(masses,massHaloMinimum)
-    ! Create a stellar mass property extractor.
+    ! Create a halo mass property extractor.
     allocate(nodePropertyExtractor_                                )
     !![
     <referenceConstruct object="nodePropertyExtractor_"                                    constructor="nodePropertyExtractorMassBasic                   (                                                                                    )"/>
@@ -356,7 +365,6 @@ contains
          &amp;                                          )
      </constructor>
     </referenceConstruct>
-    !!]
     !!]
     ! Build survey geometry.
     !! Use a full sky geometry out to the outer radius considered (300 kpc).
