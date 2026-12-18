@@ -32,11 +32,14 @@
    :cite:t:`petts_semi-analytic_2015`. The minimum impact parameter is taken to be :math:`b_\mathrm{min} =
    \max(r_{1/2,\mathrm{sat}}, G M_\mathrm{sat} / v_\mathrm{orbital}^2)`, where :math:`r_{1/2,\mathrm{sat}}` is the half-mass
    radius of the dark matter component of the satellite, and the maximum is :math:`b_\mathrm{max} = r_\mathrm{orbital}/|\gamma|`
-   for :math:`|\gamma| &gt; 1` (where :math:`\gamma` is the logarithmic density slope of the host at the satellite position), or
-   :math:`r_\mathrm{orbital}` otherwise. The Coulomb logarithm is evaluated as :math:`\frac{1}{2}\ln(1+\Lambda^2)`, where
+   for :math:`|\gamma| &gt; 1`, or :math:`r_\mathrm{orbital}` otherwise. Here :math:`\gamma` is the logarithmic density slope at
+   the satellite position. As an approximation, it is that of the dark matter only profile of the host halo (as given by the
+   ``darkMatterProfileDMO`` object): any baryonic components of the host, and the response of the dark matter to them, are
+   ignored. The Coulomb logarithm is evaluated as :math:`\frac{1}{2}\ln(1+\Lambda^2)`, where
    :math:`\Lambda=b_\mathrm{max}/b_\mathrm{min}`, unless the ``[logarithmCoulombApproximate]`` parameter is true, in which case
    its large-:math:`\Lambda` approximation, :math:`\ln\Lambda`, is used instead (set to zero for :math:`\Lambda &lt; 1`, the form
-   used by :cite:t:`petts_semi-analytic_2015`).
+   used by :cite:t:`petts_semi-analytic_2015`). The ``[velocityDistributionInHostPotential]`` parameter has the same meaning as
+   for the :galacticus-class:`satelliteDynamicalFrictionChandrasekhar1943` class.
    </description>
   </satelliteDynamicalFriction>
   !!]
@@ -73,8 +76,8 @@ contains
     class  (darkMatterProfileDMOClass          ), pointer       :: darkMatterProfileDMO_
     class  (cosmologyParametersClass           ), pointer       :: cosmologyParameters_
     class  (dynamicalFrictionGaseousClass      ), pointer       :: dynamicalFrictionGaseous_
-    logical                                                     :: logarithmCoulombApproximate
-    
+    logical                                                     :: logarithmCoulombApproximate, velocityDistributionInHostPotential
+
     !![
     <inputParameter docformat="rst">
       <name>logarithmCoulombApproximate</name>
@@ -84,11 +87,21 @@ contains
       </description>
       <source>parameters</source>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>velocityDistributionInHostPotential</name>
+      <defaultValue>.false.</defaultValue>
+      <description>
+      If true, the velocity distribution of each component of the host is computed in the potential of the whole host, in which
+      its particles are in equilibrium. This requires a numerical solution of the Jeans equation for each spherical component, and
+      so is expensive. If false, each component is treated as self-gravitating.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     <objectBuilder class="cosmologyParameters"      name="cosmologyParameters_"      source="parameters"/>
     <objectBuilder class="darkMatterProfileDMO"     name="darkMatterProfileDMO_"     source="parameters"/>
     <objectBuilder class="dynamicalFrictionGaseous" name="dynamicalFrictionGaseous_" source="parameters"/>
     !!]
-    self=satelliteDynamicalFrictionPetts2015(logarithmCoulombApproximate,cosmologyParameters_,darkMatterProfileDMO_,dynamicalFrictionGaseous_)
+    self=satelliteDynamicalFrictionPetts2015(logarithmCoulombApproximate,velocityDistributionInHostPotential,cosmologyParameters_,darkMatterProfileDMO_,dynamicalFrictionGaseous_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="darkMatterProfileDMO_"    />
@@ -98,7 +111,7 @@ contains
     return
   end function petts2015ConstructorParameters
 
-  function petts2015ConstructorInternal(logarithmCoulombApproximate,cosmologyParameters_,darkMatterProfileDMO_,dynamicalFrictionGaseous_) result(self)
+  function petts2015ConstructorInternal(logarithmCoulombApproximate,velocityDistributionInHostPotential,cosmologyParameters_,darkMatterProfileDMO_,dynamicalFrictionGaseous_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`satelliteDynamicalFrictionPetts2015` satellite dynamical friction class.
     !!}
@@ -107,9 +120,9 @@ contains
     class  (cosmologyParametersClass           ), intent(in   ), target :: cosmologyParameters_
     class  (darkMatterProfileDMOClass          ), intent(in   ), target :: darkMatterProfileDMO_
     class  (dynamicalFrictionGaseousClass      ), intent(in   ), target :: dynamicalFrictionGaseous_
-    logical                                     , intent(in   )         :: logarithmCoulombApproximate
+    logical                                     , intent(in   )         :: logarithmCoulombApproximate, velocityDistributionInHostPotential
     !![
-    <constructorAssign variables="logarithmCoulombApproximate, *cosmologyParameters_, *darkMatterProfileDMO_, *dynamicalFrictionGaseous_"/>
+    <constructorAssign variables="logarithmCoulombApproximate, velocityDistributionInHostPotential, *cosmologyParameters_, *darkMatterProfileDMO_, *dynamicalFrictionGaseous_"/>
     !!]
 
     ! Ensure that required methods are supported.
