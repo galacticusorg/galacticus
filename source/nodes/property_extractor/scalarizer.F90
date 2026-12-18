@@ -26,7 +26,13 @@ Implements an output analysis property extractor class that scalarizes one eleme
   !![
   <nodePropertyExtractor name="nodePropertyExtractorScalarizer" docformat="rst">
    <description>
-   A property extractor that wraps an array, tuple, or multi :galacticus-class:`nodePropertyExtractorClass` and returns a single scalar value by selecting one entry from it. The ``element`` parameter specifies which element index to extract; for tuple extractors an additional ``item`` parameter selects the item (row) within the tuple. For multi extractors ``element`` indexes the flattened list of the double-precision properties emitted, each of which must be of rank zero. This allows individual components of compound property arrays (e.g. a single radial bin from a density profile, or one filter band from a magnitude tuple), or a single property of a multi extractor (e.g. the summed, attenuated luminosity emitted by :galacticus-class:`nodePropertyExtractorDustAttenuation`), to be extracted as independent scalar output datasets.
+   A property extractor that wraps an array, tuple, or multi :galacticus-class:`nodePropertyExtractorClass` and returns a single
+   scalar value by selecting one entry from it. The ``element`` parameter specifies which element index to extract; for array
+   extractors an additional ``item`` parameter selects the item (row) within the array. For multi extractors ``element`` indexes
+   the flattened list of the double-precision properties emitted, each of which must be of rank zero. This allows individual
+   components of compound property arrays (e.g. a single radial bin from a density profile, or one filter band from a magnitude
+   tuple), or a single property of a multi extractor (e.g. the summed, attenuated luminosity emitted by
+   :galacticus-class:`nodePropertyExtractorDustAttenuation`), to be extracted as independent scalar output datasets.
    </description>
   </nodePropertyExtractor>
   !!]
@@ -98,6 +104,7 @@ contains
     self=nodePropertyExtractorScalarizer(item,element,nodePropertyExtractor_)
     !![
     <inputParametersValidate source="parameters"/>
+    <objectDestructor name="nodePropertyExtractor_"/>
     !!]
     return
   end function scalarizerConstructorParameters
@@ -115,9 +122,10 @@ contains
     <constructorAssign variables="item, element, *nodePropertyExtractor_"/>
     !!]
 
+    if (element < 1) call Error_Report('element must be at least 1'//{introspection:location})
     select type (nodePropertyExtractor__ => self%nodePropertyExtractor_)
     class is (nodePropertyExtractorArray)
-       ! This is as expected.
+       if (item < 1) call Error_Report('item must be at least 1'//{introspection:location})
     class is (nodePropertyExtractorTuple)
        ! This is as expected.
     class is (nodePropertyExtractorMulti)
@@ -210,16 +218,15 @@ contains
     select type (nodePropertyExtractor__ => self%nodePropertyExtractor_)
     class is (nodePropertyExtractorArray)
        call nodePropertyExtractor__%names(                               names)
-       scalarizerName=names(self%element)
     class is (nodePropertyExtractorTuple)
        call nodePropertyExtractor__%names(                  -huge(0.0d0),names)
-       scalarizerName=names(self%element)
     class is (nodePropertyExtractorMulti)
        call nodePropertyExtractor__%names(elementTypeDouble,-huge(0.0d0),names)
-       scalarizerName=names(self%element)
     class default
        call Error_Report('class must be nodePropertyExtractorArray, nodePropertyExtractorTuple, or nodePropertyExtractorMulti'//{introspection:location})
     end select
+    call scalarizerElementCheck(self,size(names))
+    scalarizerName=names(self%element)
     return
    end function scalarizerName
 
@@ -236,16 +243,15 @@ contains
     select type (nodePropertyExtractor__ => self%nodePropertyExtractor_)
     class is (nodePropertyExtractorArray)
        call nodePropertyExtractor__%descriptions(                               descriptions)
-       scalarizerDescription=descriptions(self%element)
     class is (nodePropertyExtractorTuple)
        call nodePropertyExtractor__%descriptions(                  -huge(0.0d0),descriptions)
-       scalarizerDescription=descriptions(self%element)
     class is (nodePropertyExtractorMulti)
        call nodePropertyExtractor__%descriptions(elementTypeDouble,-huge(0.0d0),descriptions)
-       scalarizerDescription=descriptions(self%element)
     class default
        call Error_Report('class must be nodePropertyExtractorArray, nodePropertyExtractorTuple, or nodePropertyExtractorMulti'//{introspection:location})
     end select
+    call scalarizerElementCheck(self,size(descriptions))
+    scalarizerDescription=descriptions(self%element)
     return
   end function scalarizerDescription
 
@@ -286,18 +292,16 @@ contains
 
     select type (nodePropertyExtractor__ => self%nodePropertyExtractor_)
     class is (nodePropertyExtractorArray)
-       unitsInSI          =nodePropertyExtractor__%unitsInSI(                              )
-       scalarizerUnitsInSI=unitsInSI                        (self%element                  )
+       unitsInSI=nodePropertyExtractor__%unitsInSI(                              )
     class is (nodePropertyExtractorTuple)
-       unitsInSI          =nodePropertyExtractor__%unitsInSI(                  -huge(0.0d0))
-       scalarizerUnitsInSI=unitsInSI                        (self%element                  )
+       unitsInSI=nodePropertyExtractor__%unitsInSI(                  -huge(0.0d0))
     class is (nodePropertyExtractorMulti)
-       unitsInSI          =nodePropertyExtractor__%unitsInSI(elementTypeDouble,-huge(0.0d0))
-       scalarizerUnitsInSI=unitsInSI                        (self%element                  )
+       unitsInSI=nodePropertyExtractor__%unitsInSI(elementTypeDouble,-huge(0.0d0))
     class default
-       scalarizerUnitsInSI=0.0d0
        call Error_Report('class must be nodePropertyExtractorArray, nodePropertyExtractorTuple, or nodePropertyExtractorMulti'//{introspection:location})
     end select
+    call scalarizerElementCheck(self,size(unitsInSI))
+    scalarizerUnitsInSI=unitsInSI(self%element)
     return
   end function scalarizerUnitsInSI
 
@@ -314,16 +318,31 @@ contains
     select type (nodePropertyExtractor__ => self%nodePropertyExtractor_)
     class is (nodePropertyExtractorArray)
        units_=nodePropertyExtractor__%units(                              )
-       units =units_                       (                  self%element)
     class is (nodePropertyExtractorTuple)
        units_=nodePropertyExtractor__%units(                  -huge(0.0d0))
-       units =units_                       (                  self%element)
     class is (nodePropertyExtractorMulti)
        units_=nodePropertyExtractor__%units(elementTypeDouble,-huge(0.0d0))
-       units =units_                       (                  self%element)
     class default
-       units=unitType(1.0d0)
        call Error_Report('class must be nodePropertyExtractorArray, nodePropertyExtractorTuple, or nodePropertyExtractorMulti'//{introspection:location})
     end select
+    call scalarizerElementCheck(self,size(units_))
+    units=units_(self%element)
     return
   end function scalarizerUnits
+
+  subroutine scalarizerElementCheck(self,count)
+    !!{RST
+    Check that the element to be scalarized exists among the ``count`` properties described by the wrapped extractor. The
+    metadata methods are called (by the outputter) before any property is extracted, so this check can not be left to
+    ``extract``.
+    !!}
+    use :: Error             , only : Error_Report
+    use :: ISO_Varying_String, only : var_str
+    use :: String_Handling   , only : operator(//)
+    implicit none
+    class  (nodePropertyExtractorScalarizer), intent(in   ) :: self
+    integer                                 , intent(in   ) :: count
+
+    if (self%element > count) call Error_Report(var_str('element (')//self%element//') exceeds the number of properties ('//count//') of the wrapped extractor'//{introspection:location})
+    return
+  end subroutine scalarizerElementCheck

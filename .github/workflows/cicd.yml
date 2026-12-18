@@ -2163,7 +2163,8 @@ jobs:
                 test-radius-specifiers-zero.py,
                 test-density-profile-polar-angles.py,
                 test-splashback-radius.py,
-                test-tree-processing-time.py ]
+                test-tree-processing-time.py,
+                test-node-property-extractor-scalarizer.py ]
     uses: ./.github/workflows/testModel.yml
     with:
       timeoutMinutes: 360 # some of these tests run for more than three hours
