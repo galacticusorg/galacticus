@@ -65,7 +65,7 @@ contains
     return
   end function meiksin2006ConstructorParameters
 
-  double precision function meiksin2006Multiplier(self,wavelength,age,metallicity,redshift)
+  double precision function meiksin2006Multiplier(self,wavelength,age,metallicity,redshift,alphaToIron)
     !!{RST
     Suppress the Lyman continuum in a spectrum.
     !!}
@@ -73,19 +73,20 @@ contains
     use :: Gamma_Functions           , only : Gamma_Function_Incomplete_Unnormalized
     use :: Numerical_Constants_Atomic, only : lymanSeriesLimitWavelengthHydrogen_atomic
     implicit none
-    class           (stellarPopulationSpectraPostprocessorMeiksin2006), intent(inout) :: self
-    double precision                                                  , intent(in   ) :: age                                    , redshift           , &
-         &                                                                               wavelength                             , metallicity
+    class           (stellarPopulationSpectraPostprocessorMeiksin2006), intent(inout)           :: self
+    double precision                                                  , intent(in   )           :: age                                    , redshift           , &
+         &                                                                                         wavelength                             , metallicity
+    double precision                                                  , intent(in   ), optional :: alphaToIron
     ! Parameters of the Lyman-limit system distribution.
-    double precision                                                  , parameter     :: N0                              =0.25d0
-    double precision                                                  , parameter     :: beta                            =1.50d0
-    double precision                                                  , parameter     :: gamma                           =1.50d0
-    double precision                                                  , dimension(31) :: opticalDepthLymanLines                 , redshiftLymanLines
-    integer                                                                           :: iLine
-    double precision                                                                  :: nFactorial                             , opticalDepth       , &
-         &                                                                               seriesSolutionTermA                    , seriesSolutionTermB, &
-         &                                                                               wavelengthObservedLymanContinuum
-    !$GLC attributes unused :: self, age, metallicity
+    double precision                                                  , parameter               :: N0                              =0.25d0
+    double precision                                                  , parameter               :: beta                            =1.50d0
+    double precision                                                  , parameter               :: gamma                           =1.50d0
+    double precision                                                  , dimension(31)           :: opticalDepthLymanLines                 , redshiftLymanLines
+    integer                                                                                     :: iLine
+    double precision                                                                            :: nFactorial                             , opticalDepth       , &
+         &                                                                                         seriesSolutionTermA                    , seriesSolutionTermB, &
+         &                                                                                         wavelengthObservedLymanContinuum
+    !$GLC attributes unused :: self, age, metallicity, alphaToIron
 
     ! Check if this is a zero redshift case.
     if (redshift <= 0.0d0) then

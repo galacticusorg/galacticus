@@ -33,7 +33,9 @@ program Test_HII_Region_Absorption
   transmission averaged over HII regions weighted by their incident light, and interpolated in age, metallicity, and
   wavelength; and that, when coupled to birth clouds, the transmitted fraction of populations younger than the lifetime of
   birth clouds is multiplied by :math:`\exp[\tau_\mathrm{HII}(\mathrm{V}) k(\lambda)/k(\mathrm{V})]`, and that it reports
-  its treatment of dust within HII regions correctly.
+  its treatment of dust within HII regions correctly. Finally, using a synthetic tabulation with an :math:`[\alpha/\mathrm{Fe}]`
+  axis, that the transmission is interpolated linearly in the :math:`[\alpha/\mathrm{Fe}]` of the population (clamped to the
+  tabulated range, and zero if not given), including when the postprocessor is part of a sequence.
   !!}
   use :: Display                               , only : displayVerbositySet                      , verbosityLevelStandard
   use :: Dust_Attenuation_Descriptors          , only : enumerationHiiRegionDustCouplingType     , hiiRegionDustCouplingNone                                , hiiRegionDustCouplingUncoupled             , hiiRegionDustCouplingCoupled
@@ -85,7 +87,16 @@ program Test_HII_Region_Absorption
   double precision                                                                      :: factorRegionMean               , factorLinear
   integer                                                                               :: i                              , j            , &
        &                                                                                   k                              , l            , &
-       &                                                                                   m
+       &                                                                                   m                              , n
+  ! A synthetic tabulation with an [α/Fe] axis: the transmission of the tabulation above multiplied by 1-[α/Fe], tabulated at
+  ! [α/Fe]=0 and 0.4.
+  character       (len=*                                                   ), parameter :: fileNameTableAlphaToIron='testSuite/outputs/hiiRegionTransmissionAlphaToIron.hdf5'
+  double precision                                          , dimension(2)  , parameter :: alphaToIrons            =[0.0d0,0.4d0]
+  double precision                                          , dimension(2,2,2,2,2,2)    :: transmissionAlphaToIron
+  type            (stellarPopulationSpectraPostprocessorHIIRegionAbsorption), pointer   :: absorptionAlphaToIron_
+  type            (stellarPopulationSpectraPostprocessorSequence           ), pointer   :: sequenceAlphaToIron_
+  type            (postprocessorList                                       ), pointer   :: membersAlphaToIron
+  double precision                                                                      :: multiplierZero
 
   call displayVerbositySet(verbosityLevelStandard)
   allocate(hiiRegionEscapeFraction_     )
@@ -227,8 +238,61 @@ program Test_HII_Region_Absorption
   call Assert("the extinction curve is reported"                             ,char(descriptorExtinctionCurve)                                               ,char(dustExtinctionCurve_%hashedDescriptor()))
   call Unit_Tests_End_Group()
 
+  call Unit_Tests_Begin_Group("Tabulated in [alpha/Fe]")
+  ! Build the tabulation, with [α/Fe] as the fifth dimension, before wavelength.
+  do n=1,2
+     transmissionAlphaToIron(:,:,:,:,n,:)=transmission*(1.0d0-alphaToIrons(n))
+  end do
+  tableWriteAlphaToIron: block
+    type(hdf5File   ) :: file
+    type(hdf5Group  ) :: continuum
+    type(hdf5Dataset) :: dataset
+    file=hdf5File(fileNameTableAlphaToIron,overWrite=.true.,readOnly=.false.)
+    call file     %writeAttribute(2                      ,'fileFormat'                             )
+    call file     %writeDataset  (ages                   ,'age'            ,datasetReturned=dataset)
+    call dataset  %writeAttribute(0                      ,'index'                                  )
+    call file     %writeDataset  (metallicities          ,'metallicity'    ,datasetReturned=dataset)
+    call dataset  %writeAttribute(1                      ,'index'                                  )
+    call file     %writeDataset  (masses                 ,'massStellar'    ,datasetReturned=dataset)
+    call dataset  %writeAttribute(2                      ,'index'                                  )
+    call file     %writeDataset  (densities              ,'densityHydrogen',datasetReturned=dataset)
+    call dataset  %writeAttribute(3                      ,'index'                                  )
+    call file     %writeDataset  (alphaToIrons           ,'alphaToIron'    ,datasetReturned=dataset)
+    call dataset  %writeAttribute(4                      ,'index'                                  )
+    continuum=file%openGroup('continuum')
+    call continuum%writeDataset  (wavelengths            ,'wavelength'                             )
+    call continuum%writeDataset  (transmissionAlphaToIron,'transmission'                           )
+  end block tableWriteAlphaToIron
+  allocate(absorptionAlphaToIron_)
+  allocate(sequenceAlphaToIron_  )
+  allocate(membersAlphaToIron    )
+  !![
+  <referenceConstruct object="absorptionAlphaToIron_" constructor="stellarPopulationSpectraPostprocessorHIIRegionAbsorption(var_str(fileNameTableAlphaToIron),var_str('none'),hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_)"/>
+  !!]
+  membersAlphaToIron%postprocessor_ => absorptionAlphaToIron_
+  !![
+  <referenceConstruct object="sequenceAlphaToIron_" constructor="stellarPopulationSpectraPostprocessorSequence(membersAlphaToIron)"/>
+  !!]
+  ! The transmitted fraction of the light which does not escape, at [α/Fe]=0.
+  multiplierZero=(1.0d0-escapeFraction)*transmissionLinear(5.0d-3,0.5d0,3.0d3)*factorRegionMean
+  call Assert("is [alpha/Fe] dependent"                                ,absorptionAlphaToIron_%isAlphaToIronDependent(),.true. )
+  call Assert("without an [alpha/Fe] axis, is not [alpha/Fe] dependent",absorptionTabulated_  %isAlphaToIronDependent(),.false.)
+  call Assert("a sequence is [alpha/Fe] dependent if a member is"      ,sequenceAlphaToIron_  %isAlphaToIronDependent(),.true. )
+  call Assert("a sequence is not [alpha/Fe] dependent if no member is" ,sequence_             %isAlphaToIronDependent(),.false.)
+  call Assert("with no [alpha/Fe] given, [alpha/Fe]=0 is used"         ,absorptionAlphaToIron_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0                    ),absorptionTabulated_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0),relTol=1.0d-12)
+  call Assert("the transmission is interpolated linearly in [alpha/Fe]",absorptionAlphaToIron_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0,alphaToIron=+0.1d0),escapeFraction+0.9d0*multiplierZero                                         ,relTol=1.0d-09)
+  call Assert("[alpha/Fe] above the tabulated range is clamped"        ,absorptionAlphaToIron_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0,alphaToIron=+1.0d0),escapeFraction+0.6d0*multiplierZero                                         ,relTol=1.0d-09)
+  call Assert("[alpha/Fe] below the tabulated range is clamped"        ,absorptionAlphaToIron_%multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0,alphaToIron=-0.3d0),escapeFraction+1.0d0*multiplierZero                                         ,relTol=1.0d-09)
+  call Assert("ionizing light is reduced to the escape fraction"       ,absorptionAlphaToIron_%multiplier(5.0d2,5.0d-3,0.5d0*metallicitySolar,0.0d0,alphaToIron=+0.1d0),escapeFraction                                                              ,relTol=1.0d-12)
+  call Assert("a sequence passes [alpha/Fe] to its members"            ,sequenceAlphaToIron_  %multiplier(3.0d3,5.0d-3,0.5d0*metallicitySolar,0.0d0,alphaToIron=+0.1d0),escapeFraction+0.9d0*multiplierZero                                         ,relTol=1.0d-09)
+  call Assert("the redshift-independent factor depends on [alpha/Fe]"  ,sequenceAlphaToIron_  %multiplierAge(3.0d3,5.0d-3,0.5d0*metallicitySolar,alphaToIron=+0.1d0)    ,escapeFraction+0.9d0*multiplierZero                                         ,relTol=1.0d-09)
+  call Assert("the postprocessor remains separable"                    ,sequenceAlphaToIron_  %isSeparable(),.true.)
+  call Unit_Tests_End_Group()
+
   call Unit_Tests_End_Group()
   !![
+  <objectDestructor name="sequenceAlphaToIron_"         />
+  <objectDestructor name="absorptionAlphaToIron_"       />
   <objectDestructor name="absorptionCoupled_"           />
   <objectDestructor name="dustExtinctionCurve_"         />
   <objectDestructor name="absorptionTabulated_"         />

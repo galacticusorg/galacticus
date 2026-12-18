@@ -66,16 +66,17 @@ contains
     return
   end function lycSuppressConstructorParameters
 
-  double precision function lycSuppressMultiplier(self,wavelength,age,metallicity,redshift)
+  double precision function lycSuppressMultiplier(self,wavelength,age,metallicity,redshift,alphaToIron)
     !!{RST
     Suppress the Lyman continuum in a spectrum.
     !!}
     use :: Numerical_Constants_Atomic, only : lymanSeriesLimitWavelengthHydrogen_atomic
     implicit none
-    class           (stellarPopulationSpectraPostprocessorLycSuppress), intent(inout) :: self
-    double precision                                                  , intent(in   ) :: age     , metallicity, &
-         &                                                                               redshift, wavelength
-    !$GLC attributes unused :: self, age, redshift, metallicity
+    class           (stellarPopulationSpectraPostprocessorLycSuppress), intent(inout)           :: self
+    double precision                                                  , intent(in   )           :: age        , metallicity, &
+         &                                                                                         redshift   , wavelength
+    double precision                                                  , intent(in   ), optional :: alphaToIron
+    !$GLC attributes unused :: self, age, redshift, metallicity, alphaToIron
 
     if (wavelength < lymanSeriesLimitWavelengthHydrogen_atomic) then
        lycSuppressMultiplier=0.0d0

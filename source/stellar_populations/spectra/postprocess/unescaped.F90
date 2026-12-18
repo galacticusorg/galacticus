@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of a spectrum postprocessor that keeps only unescaped populations.
   !!}
@@ -91,15 +93,16 @@ contains
     return
   end function unescapedConstructorInternal
 
-  double precision function unescapedMultiplier(self,wavelength,age,metallicity,redshift)
+  double precision function unescapedMultiplier(self,wavelength,age,metallicity,redshift,alphaToIron)
     !!{RST
     Perform an unescaped postprocessing on a spectrum.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorUnescaped), intent(inout) :: self
-    double precision                                                , intent(in   ) :: age       , metallicity, redshift, &
-         &                                                                             wavelength
-    !$GLC attributes unused :: redshift, wavelength, metallicity
+    class           (stellarPopulationSpectraPostprocessorUnescaped), intent(inout)           :: self
+    double precision                                                , intent(in   )           :: age        , metallicity, redshift, &
+         &                                                                                       wavelength
+    double precision                                                , intent(in   ), optional :: alphaToIron
+    !$GLC attributes unused :: redshift, wavelength, metallicity, alphaToIron
 
     unescapedMultiplier=exp(-age/self%timescale)
     return
