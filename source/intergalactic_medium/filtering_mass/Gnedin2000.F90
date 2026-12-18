@@ -47,9 +47,7 @@
      class           (cosmologyFunctionsClass      ), pointer     :: cosmologyFunctions_       => null()
      class           (intergalacticMediumStateClass), pointer     :: intergalacticMediumState_ => null()
      class           (linearGrowthClass            ), pointer     :: linearGrowth_             => null()
-     logical                                                      :: initialized
-     integer                                                      :: countTimes
-     double precision                                             :: timeMaximum                        , timeMinimum
+     double precision                                             :: timeMinimum
      logical                                                      :: timeTooEarlyIsFatal
      class           (table1D                      ), allocatable :: table
      type            (varying_string               )              :: fileName
@@ -145,7 +143,6 @@ contains
     <constructorAssign variables="timeTooEarlyIsFatal, *cosmologyParameters_, *cosmologyFunctions_, *linearGrowth_, *intergalacticMediumState_"/>
     !!]
 
-    self%initialized=.false.
     self%fileName   =Table_Cache_File_Name(                                                                                   &
          &                                 subDirectory    ='intergalacticMedium'                                           , &
          &                                 objectType      =char(self%objectType      (                                   )), &
@@ -235,8 +232,10 @@ contains
     if (time <= timeInitial .and. self%timeTooEarlyIsFatal) call Error_Report('time is too early'//{introspection:location})
     if (.not.allocated(self%table)) allocate(table1DLogarithmicLinear :: self%table)
     ! Find the range of times to tabulate, pinned to an absolute lattice of points per decade so that the tabulation is
-    ! independent of the time at which it was first requested. The table always spans the present epoch, and is never tabulated
-    ! beyond it unless a later time is requested.
+    ! independent of the time at which it was first requested. The table is never tabulated beyond the present epoch unless a
+    ! later time is requested. The maximum of the range is snapped inward to the lattice, so the last tabulated time may fall
+    ! short of the present epoch by up to one lattice spacing (0.01 dex), over which the table is linearly extrapolated - an
+    ! error comparable to that of the interpolation itself.
     lattice=Range_Pinned(                                          &
          &                              time                     , &
          &                              tablePointsPerDecade     , &
@@ -299,16 +298,13 @@ contains
     end if
     ! Record the tabulated range.
     self%timeMinimum=self%table%lattice%minimum()
-    self%timeMaximum=self%table%lattice%maximum()
-    self%countTimes =self%table%lattice%count
-    self%initialized=.true.
     return
 
   contains
 
     integer function massFilteringODEs(time,properties,propertiesRateOfChange)
       !!{RST
-      Evaluates the ODEs controlling the evolution temperature.
+      Evaluates the ODEs controlling the evolution of the filtering mass.
       !!}
       use :: Interface_GSL                   , only : GSL_Success
       use :: Numerical_Constants_Astronomical, only : heliumByMassPrimordial, hydrogenByMassPrimordial
@@ -355,7 +351,6 @@ contains
          &               +coefficients(3)*(-log(expansionFactor))    &
          &               +coefficients(4)                            &
          &              )
-    ! Compute the
     return
   end function gnedin2000MassFilteringEarlyEpoch
 

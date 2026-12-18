@@ -550,6 +550,21 @@ def _apply_directive_requirements(entry, source_file, directives,
                 )
 
         if has_establish:
+            # An establish directive with a `modules` attribute establishes
+            # only the global functions provided by those modules, so only
+            # those modules are needed. Without one, all are needed.
+            modules_selected = set()
+            for d in directives['functionsGlobal']:
+                if d.get('type') != 'establish':
+                    continue
+                if d.get('modules') is None:
+                    modules_selected = None
+                    break
+                modules_selected.update(
+                    name.lower()
+                    for name in re.split(r'[\s,]+', str(d.get('modules')))
+                    if name
+                )
             for fg_file in fg_files:
                 module_name = _find_containing_module_memo(fg_file, fc_map)
                 if module_name is None:
@@ -557,6 +572,11 @@ def _apply_directive_requirements(entry, source_file, directives,
                         "useDependencies.py: unable to locate containing "
                         f"module for global function in file '{fg_file}'"
                     )
+                if (
+                        modules_selected is not None
+                        and module_name.lower() not in modules_selected
+                ):
+                    continue
                 entry['modulesUsed'].append(
                     work_dir + module_name.lower() + '.mod'
                 )

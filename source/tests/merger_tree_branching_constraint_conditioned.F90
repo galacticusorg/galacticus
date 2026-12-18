@@ -39,7 +39,6 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
   use            :: Events_Hooks                        , only : eventsHooksInitialize
   use            :: Excursion_Sets_Barriers             , only : excursionSetBarrierCriticalOverdensity
   use            :: Excursion_Sets_First_Crossings      , only : excursionSetFirstCrossingLinearBarrier
-  use            :: Functions_Global_Utilities          , only : Functions_Global_Set
   use            :: Galacticus_Nodes                    , only : mergerTree                                                  , &
   &                                                              treeNode
   use            :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
@@ -174,7 +173,10 @@ program Tests_Merger_Tree_Branching_Constraint_Conditioned
   call displayVerbositySet     (verbosityLevelWorking)
   call Error_Handler_Register  (                     )
   call eventsHooksInitialize   (                     )
-  call Functions_Global_Set    (                     )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   darkMatterParticle_                =darkMatterParticleCDM                         ()
   cosmologyParameters_               =cosmologyParametersSimple                     (OmegaMatter=1.0d0,OmegaBaryon=0.0d0,OmegaDarkEnergy=0.0d0,temperatureCMB=2.78d0,HubbleConstant=70.0d0)
   cosmologyFunctions_                =cosmologyFunctionsMatterLambda                (cosmologyParameters_=cosmologyParameters_)

@@ -1504,7 +1504,7 @@ contains
     class           (mergerTreeOutputterStandard   ), intent(inout)               :: self
     integer         (c_size_t                      ), intent(in   )               :: indexOutput
     double precision                                , intent(in   )               :: time
-    type            (enumerationOutputGroupTypeType), intent(in   ), optional     :: outputType
+    type            (enumerationOutputGroupTypeType), intent(in   )               :: outputType
     type            (outputGroup                   ), allocatable  , dimension(:) :: outputGroupsTemporary
     type            (varying_string                )                              :: description          , groupName
     double precision                                                              :: expansionFactor      , distanceComoving

@@ -168,6 +168,7 @@ PR_DEFERRED_ENTRIES = (
     "test-luminosities-from-SFH-lightcone.py",
     "test-transfer-functions-axion.py",
     "test-transfer-function-CAMB-cosmology.py",
+    "test-transfer-function-CAMB-redshifts.py",
     "test-power-spectrum-normalizer-amplitude-scalar.py",
     "test-luminosities-from-SED-lightcone.py",
     "test-promptCuspNFW.py",
@@ -178,6 +179,7 @@ PR_DEFERRED_ENTRIES = (
     "test-decayingDM-shell-crossing-capture.py",
     "test-treeFilterLabels.py",
     "test-SED-nebular.py",
+    "test-star-formation-history-alpha-to-iron.py",
     # Regressions
     "testSuite/regressions/preInfallEvolutionNotOnMainBranch.xml",
     "testSuite/regressions/particulate.py",
@@ -403,7 +405,14 @@ def added_entries(base, workflow):
 
 
 def entry_path(entry, repository=REPOSITORY):
-    """Return the path of a test file in the repository. Files are named relative to the root, or to `testSuite/`."""
+    """Return the path of a test file in the repository. Files are named relative to the root, or to `testSuite/`.
+
+    A unit test executable (`tests.*.exe`) is built, not part of the repository, so it has no path, even in a checkout in which it
+    has been built: otherwise `select_affected()` would read each such executable (some 300 MB) as text, and plan differently from
+    CI, whose checkout has none.
+    """
+    if entry.endswith(".exe"):
+        return None
     for candidate in (entry, "testSuite/" + entry):
         if (Path(repository) / candidate).is_file():
             return candidate

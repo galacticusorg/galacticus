@@ -70,6 +70,12 @@
    ``angularWeight``
       The mean number density of this galaxy per unit area on the sky (in degrees\ :math:`^{-2}`).
 
+   The observed position is the true position rescaled along the line of sight to the comoving distance, :math:`\chi(z_\mathrm{o})
+   = c \int_0^{z_\mathrm{o}} \mathrm{d}z^\prime/H(z^\prime)`, corresponding to the observed redshift, :math:`z_\mathrm{o}`. For a
+   nearby galaxy whose peculiar velocity towards the observer exceeds the Hubble flow, :math:`z_\mathrm{o} &lt; 0` and so
+   :math:`\chi(z_\mathrm{o}) &lt; 0`: the galaxy is reflected through the observer along its line of sight, consistent with the
+   redshift-space mapping :math:`\mathbf{s} = \mathbf{r} + v_\mathrm{los} \hat{\mathbf{r}}/(aH)`.
+
    In order to allow this output a lightcone geometry (see :galacticus-class:`geometryLightcone`) must be specified.
 
    .. [#] Note that this will not, in general, be precisely the same as the redshift corresponding to the output time.
@@ -313,20 +319,24 @@ contains
     !!{RST
     Implement a lightcone output extractor.
     !!}
-    use :: Cosmology_Functions_Options     , only : distanceTypeComoving
-    use :: Error                           , only : Error_Report
-    use :: Numerical_Constants_Astronomical, only : degreesToRadians
-    use :: Numerical_Constants_Physical    , only : speedLight
-    use :: Numerical_Constants_Prefixes    , only : kilo
-    use :: Vectors                         , only : Vector_Magnitude
+    use :: Cosmology_Functions_Options        , only : distanceTypeComoving
+    use :: Error                              , only : Error_Report
+    use :: Numerical_Constants_Astronomical   , only : degreesToRadians
+    use :: Numerical_Constants_Physical       , only : speedLight
+    use :: Numerical_Constants_Prefixes       , only : kilo
+    use :: Numerical_Quadrature_Gauss_Legendre, only : gaussLegendreRule
+    use :: Vectors                            , only : Vector_Magnitude
     implicit none
     double precision                                , dimension(:) , allocatable :: lightconeExtract
+    integer                                         , parameter                  :: countQuadratureNegativeRedshift=4
+    double precision                                , dimension(:) , allocatable :: abscissae                        , weights
+    integer                                                                      :: i
     class           (nodePropertyExtractorLightcone), intent(inout), target      :: self
     type            (treeNode                      ), intent(inout), target      :: node
     double precision                                , intent(in   )              :: time
     type            (multiCounter                  ), intent(inout), optional    :: instance
-    double precision                                                             :: velocityBeta    , redshiftObserved      , &
-         &                                                                          distanceRadial  , distanceRadialObserved
+    double precision                                                             :: velocityBeta                     , redshiftObserved      , &
+         &                                                                          distanceRadial                   , distanceRadialObserved
     !$GLC attributes unused :: time
 
     if (.not.present(instance).and..not.self%atCrossing) call Error_Report('instance is required'//{introspection:location})
@@ -384,8 +394,29 @@ contains
     end if
     if (self%includeObservedRedshift) lightconeExtract(self%redshiftObservedOffset+1)=redshiftObserved
     if (self%includeObservedPosition) then
-       distanceRadial                                                               =Vector_Magnitude(lightconeExtract(1:3)) 
-       distanceRadialObserved                                                       =self%cosmologyFunctions_%distanceComovingConvert(output=distanceTypeComoving,redshift=redshiftObserved)
+       distanceRadial=Vector_Magnitude(lightconeExtract(1:3))
+       if (redshiftObserved >= 0.0d0) then
+          distanceRadialObserved=self%cosmologyFunctions_%distanceComovingConvert(output=distanceTypeComoving,redshift=redshiftObserved)
+       else
+          ! The observed redshift is negative (a nearby galaxy with a peculiar velocity towards the observer large enough to
+          ! overcome the Hubble flow). The comoving distance-redshift relation, χ(z) = c ∫₀ᶻ dz′/H(z′), is extended to z < 0,
+          ! where it gives a negative distance, so that the galaxy is reflected through the observer along its line of
+          ! sight. This is consistent with the usual redshift-space mapping, s = r + v_los/(aH), and is continuous through
+          ! zₒ = 0. Since |zₒ| is small (≲ |β_los|), the integral is evaluated by Gauss-Legendre quadrature, with the Hubble
+          ! parameter evaluated at expansion factors a > 1. (Distance tables in cosmology classes generally do not extend
+          ! to future epochs, so distanceComovingConvert() can not be used here.)
+          call gaussLegendreRule(countQuadratureNegativeRedshift,abscissae,weights)
+          distanceRadialObserved=0.0d0
+          do i=1,countQuadratureNegativeRedshift
+             distanceRadialObserved=+distanceRadialObserved                                                                                       &
+                  &                 +weights(i)                                                                                                   &
+                  &                 /self%cosmologyFunctions_%hubbleParameterEpochal(expansionFactor=1.0d0/(1.0d0+abscissae(i)*redshiftObserved))
+          end do
+          distanceRadialObserved=+distanceRadialObserved &
+               &                 *redshiftObserved       &
+               &                 *speedLight             &
+               &                 /kilo
+       end if
        lightconeExtract(self%positionObservedOffset+1:self%positionObservedOffset+3)=+lightconeExtract      (1:3) &
             &                                                                        *distanceRadialObserved      &
             &                                                                        /distanceRadial

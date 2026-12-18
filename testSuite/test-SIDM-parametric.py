@@ -4,7 +4,8 @@ End-to-end integration test of the parametric self-interacting dark matter (SIDM
 merger trees is built and evolved, applying the reference parametric SIDM changes on top of the reference cold dark matter
 model. As we have no external reference trajectory to compare against, the test verifies that the model runs and that the
 evolved gravothermal state is internally consistent, plus the limiting behavior that the model reduces to CDM when the cross
-section is taken to zero.
+section is taken to zero, and that weakly dissipative self-interactions (Roy & Nadler 2026) accelerate the gravothermal
+evolution.
 """
 import subprocess
 import sys
@@ -123,6 +124,28 @@ else:
     else:
         print(f"FAILED: with sigma0 -> 0 the SIDM-CDM differences did not vanish (max|Vmax shift|="
               f"{np.abs(velocityMaximumShift).max():.3e} km/s, max|Rmax shift|={np.abs(radiusMaximumShift).max():.3e} Mpc)")
+        failures += 1
+
+# --- Dissipative run: dissipation can only accelerate the gravothermal evolution ----------------------------------------------
+if runModel("testSuite/parameters/SIDM_parametric_dissipative.xml") != 0:
+    print("FAILED: dissipative parametric SIDM model failed to run")
+    failures += 1
+else:
+    dissipative    = gather("outputs/SIDM_parametric_dissipative.hdf5", [tauName]+sidmNames)
+    tauDissipative = dissipative[tauName]
+    if tauDissipative.size == 0:
+        print("FAILED: dissipative parametric SIDM model produced no SIDM node data")
+        failures += 1
+    elif not all(np.all(np.isfinite(dissipative[name])) for name in [tauName]+sidmNames):
+        print("FAILED: non-finite SIDM quantities in the dissipative model")
+        failures += 1
+    elif tauDissipative.min() < -1.0e-6:
+        print(f"FAILED: negative gravothermal time tau in the dissipative model (min={tauDissipative.min():.3e})")
+        failures += 1
+    elif tauDissipative.mean() > tau.mean():
+        print(f"SUCCESS: dissipation accelerates the gravothermal evolution (mean tau = {tauDissipative.mean():.3g} versus {tau.mean():.3g} without dissipation)")
+    else:
+        print(f"FAILED: dissipation did not accelerate the gravothermal evolution (mean tau = {tauDissipative.mean():.3g} versus {tau.mean():.3g} without dissipation)")
         failures += 1
 
 # Always exit with status 0; the CI harness detects failures by scanning the output for "FAILED".

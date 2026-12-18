@@ -39,7 +39,6 @@ program Test_Dark_Matter_Profiles_Gnedin2004
   use :: File_Utilities            , only : Count_Lines_in_File
   use :: Virial_Density_Contrast   , only : virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt
   use :: Events_Hooks              , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Display                   , only : displayVerbositySet                                           , verbosityLevelStandard
   use :: Galacticus_Nodes          , only : nodeClassHierarchyFinalize                                    , nodeClassHierarchyInitialize     , nodeComponentBasic                          , nodeComponentDarkMatterProfile, &
           &                                 treeNode                                                      , nodeComponentSPheroid            , nodeComponentDisk
@@ -87,7 +86,10 @@ program Test_Dark_Matter_Profiles_Gnedin2004
   call displayVerbositySet(verbosityLevelStandard)
   ! Initialize event hooks and global functions.
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   ! Initialize node components.
   parameters=inputParameters(var_str('testSuite/parameters/darkMatterProfilesAdiabaticGnedin2004.xml'))
   call nodeClassHierarchyInitialize     (parameters)

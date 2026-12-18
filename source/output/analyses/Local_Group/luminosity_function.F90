@@ -64,7 +64,7 @@
      double precision                                                              :: covarianceBinomialMassHaloMinimum          , covarianceBinomialMassHaloMaximum             , &
           &                                                                           randomErrorMinimum                         , randomErrorMaximum                            , &
           &                                                                           negativeBinomialScatterFractional          , logLikelihoodZero                             , &
-          &                                                                           countFailures                              , radiusHalfLightRatio
+          &                                                                           countFailures                              
      type            (enumerationPositionTypeType   )                              :: positionType
    contains
      !![
@@ -107,7 +107,6 @@ contains
     double precision                                                                          :: covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum   , &
          &                                                                                       randomErrorMinimum               , randomErrorMaximum                  , &
          &                                                                                       negativeBinomialScatterFractional, logLikelihoodZero
-    double precision                                                                          :: radiusHalfLightRatio
     type            (varying_string                            )                              :: positionType
 
     ! Check and read parameters.
@@ -197,19 +196,6 @@ contains
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
-      <name>radiusHalfLightRatio</name>
-      <source>parameters</source>
-      <defaultValue>0.75d0</defaultValue>
-      <defaultSource>
-      Appropriate for a Plummer profile, for which the projected half-light radius is :math:`0.766` times the three-dimensional
-      half-mass radius.
-      </defaultSource>
-      <description>
-      The ratio of the projected, azimuthally-averaged half-light radius to the three-dimensional stellar half-mass radius, used
-      when evaluating the observational selection function.
-      </description>
-    </inputParameter>
-    <inputParameter docformat="rst">
       <name>positionType</name>
       <source>parameters</source>
       <defaultValue>var_str('orbital')</defaultValue>
@@ -227,7 +213,7 @@ contains
     </inputParameter>
     <objectBuilder class="outputTimes" name="outputTimes_" source="parameters"/>
     !!]
-    self=outputAnalysisLocalGroupLuminosityFunction(outputTimes_,enumerationPositionTypeEncode(positionType,includesPrefix=.false.),radiusHalfLightRatio,negativeBinomialScatterFractional,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,logLikelihoodZero)
+    self=outputAnalysisLocalGroupLuminosityFunction(outputTimes_,enumerationPositionTypeEncode(positionType,includesPrefix=.false.),negativeBinomialScatterFractional,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,logLikelihoodZero)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="outputTimes_"/>
@@ -235,7 +221,7 @@ contains
     return
   end function localGroupLuminosityFunctionConstructorParameters
 
-  function localGroupLuminosityFunctionConstructorInternal(outputTimes_,positionType,radiusHalfLightRatio,negativeBinomialScatterFractional,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,logLikelihoodZero) result (self)
+  function localGroupLuminosityFunctionConstructorInternal(outputTimes_,positionType,negativeBinomialScatterFractional,randomErrorMinimum,randomErrorMaximum,randomErrorPolynomialCoefficient,systematicErrorPolynomialCoefficient,covarianceBinomialBinsPerDecade,covarianceBinomialMassHaloMinimum,covarianceBinomialMassHaloMaximum,logLikelihoodZero) result (self)
     !!{RST
     Constructor for the :galacticus-class:`outputAnalysisLocalGroupLuminosityFunction` output analysis class for internal use.
     !!}
@@ -257,47 +243,46 @@ contains
     use :: Output_Analysis_Weight_Operators        , only : outputAnalysisWeightOperatorSubsampling            , outputAnalysisWeightOperatorLocalGroupDetection, outputAnalysisWeightOperatorSequence  , weightOperatorList
     use :: Output_Times                            , only : outputTimesClass
     implicit none
-    type            (outputAnalysisLocalGroupLuminosityFunction         )                                :: self
-    integer                                                              , intent(in   )                 :: covarianceBinomialBinsPerDecade
-    double precision                                                     , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                             , &
-         &                                                                                                  negativeBinomialScatterFractional                          , logLikelihoodZero
-    double precision                                                     , intent(in   )                 :: randomErrorMinimum                                         , randomErrorMaximum
-    double precision                                                     , intent(in   )                 :: radiusHalfLightRatio
-    double precision                                                     , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient
-    type            (enumerationPositionTypeType                        ), intent(in   )                 :: positionType
-    class           (outputTimesClass                                   ), intent(inout), target         :: outputTimes_
-    type            (nodePropertyExtractorLuminosityStellar             )               , pointer        :: nodePropertyExtractor_
-    type            (outputAnalysisPropertyOperatorSystematicPolynomial    )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_
-    type            (outputAnalysisPropertyOperatorMagnitude            )               , pointer        :: outputAnalysisPropertyOperatorMagnitude_
-    type            (outputAnalysisPropertyOperatorSequence             )               , pointer        :: outputAnalysisPropertyOperator_
-    type            (outputAnalysisPropertyOperatorIdentity             )               , pointer        :: outputAnalysisPropertyUnoperator_
-    type            (outputAnalysisWeightOperatorSubsampling            )               , pointer        :: outputAnalysisWeightOperatorSubsampling_
-    type            (outputAnalysisWeightOperatorLocalGroupDetection    )               , pointer        :: outputAnalysisWeightOperatorDetection_
-    type            (outputAnalysisWeightOperatorSequence               )               , pointer        :: outputAnalysisWeightOperatorSatellites_
-    type            (weightOperatorList                                 )               , pointer        :: weightOperators_
-    type            (outputAnalysisDistributionNormalizerIdentity       )               , pointer        :: outputAnalysisDistributionNormalizerCentrals_              , outputAnalysisDistributionNormalizerSatellites_
+    type            (outputAnalysisLocalGroupLuminosityFunction             )                                :: self
+    integer                                                                  , intent(in   )                 :: covarianceBinomialBinsPerDecade
+    double precision                                                         , intent(in   )                 :: covarianceBinomialMassHaloMinimum                          , covarianceBinomialMassHaloMaximum                             , &
+         &                                                                                                      negativeBinomialScatterFractional                          , logLikelihoodZero
+    double precision                                                         , intent(in   )                 :: randomErrorMinimum                                         , randomErrorMaximum
+    double precision                                                         , intent(in   ), dimension(:  ) :: randomErrorPolynomialCoefficient                           , systematicErrorPolynomialCoefficient
+    type            (enumerationPositionTypeType                            ), intent(in   )                 :: positionType
+    class           (outputTimesClass                                       ), intent(inout), target         :: outputTimes_
+    type            (nodePropertyExtractorLuminosityStellar                 )               , pointer        :: nodePropertyExtractor_
+    type            (outputAnalysisPropertyOperatorSystematicPolynomial     )               , pointer        :: outputAnalysisPropertyOperatorSystematicPolynomial_
+    type            (outputAnalysisPropertyOperatorMagnitude                )               , pointer        :: outputAnalysisPropertyOperatorMagnitude_
+    type            (outputAnalysisPropertyOperatorSequence                 )               , pointer        :: outputAnalysisPropertyOperator_
+    type            (outputAnalysisPropertyOperatorIdentity                 )               , pointer        :: outputAnalysisPropertyUnoperator_
+    type            (outputAnalysisWeightOperatorSubsampling                )               , pointer        :: outputAnalysisWeightOperatorSubsampling_
+    type            (outputAnalysisWeightOperatorLocalGroupDetection        )               , pointer        :: outputAnalysisWeightOperatorDetection_
+    type            (outputAnalysisWeightOperatorSequence                   )               , pointer        :: outputAnalysisWeightOperatorSatellites_
+    type            (weightOperatorList                                     )               , pointer        :: weightOperators_
+    type            (outputAnalysisDistributionNormalizerIdentity           )               , pointer        :: outputAnalysisDistributionNormalizerCentrals_              , outputAnalysisDistributionNormalizerSatellites_
     type            (outputAnalysisDistributionOperatorRandomErrorPolynomial)               , pointer        :: outputAnalysisDistributionOperator_
-    type            (galacticFilterHaloIsolated                         )               , pointer        :: galacticFilterHaloIsolated_
-    type            (galacticFilterHaloNotIsolated                      )               , pointer        :: galacticFilterHaloNotIsolated_
-    type            (galacticFilterHostMassRange                        )               , pointer        :: galacticFilterHostMassRange_
-    type            (galacticFilterAll                                  )               , pointer        :: galacticFilterSatellites_                                  , galacticFilterCentrals_
-    type            (filterList                                         )               , pointer        :: filtersSatellites_                                         , filtersCentrals_
-    type            (propertyOperatorList                               )               , pointer        :: operators_
-    double precision                                                     , allocatable  , dimension(:  ) :: magnitudesSatellites                                       , magnitudesCentrals                                            , &
-         &                                                                                                  magnitudesTarget
-    logical                                                              , allocatable  , dimension(:  ) :: isPresentTarget
-    double precision                                                     , allocatable  , dimension(:,:) :: outputWeightSatellites                                      , outputWeightCentrals
-    double precision                                                     , parameter                     :: bufferWidth                                    = +3.0d+0    , errorZeroPoint                                  = -5.0d0
-    integer         (c_size_t                                           ), parameter                     :: binCountSatellites                             = 20_c_size_t, binCountCentrals                                =  2_c_size_t, &
-         &                                                                                                  bufferCountMinimum                             =  5_c_size_t, bufferCountCentrals                             =  0_c_size_t
-    double precision                                                     , parameter                     :: magnitudeSatelliteMinimum                      =-19.0d+0    , magnitudeSatelliteMaximum                       = +0.0d0     , &
-         &                                                                                                  magnitudeCentralMinimum                        =-50.0d+0    , magnitudeCentralMaximum                         =+50.0d0     , &
-         &                                                                                                  radiusOuter                                    = +3.0d-1
-    integer         (c_size_t                                           )                                :: i                                                           , j                                                            , &
-         &                                                                                                  bufferCountSatellites
-    type            (localGroupDB                                       )                                :: localGroupDB_
+    type            (galacticFilterHaloIsolated                             )               , pointer        :: galacticFilterHaloIsolated_
+    type            (galacticFilterHaloNotIsolated                          )               , pointer        :: galacticFilterHaloNotIsolated_
+    type            (galacticFilterHostMassRange                            )               , pointer        :: galacticFilterHostMassRange_
+    type            (galacticFilterAll                                      )               , pointer        :: galacticFilterSatellites_                                  , galacticFilterCentrals_
+    type            (filterList                                             )               , pointer        :: filtersSatellites_                                         , filtersCentrals_
+    type            (propertyOperatorList                                   )               , pointer        :: operators_
+    double precision                                                         , allocatable  , dimension(:  ) :: magnitudesSatellites                                       , magnitudesCentrals                                            , &
+         &                                                                                                      magnitudesTarget
+    logical                                                                  , allocatable  , dimension(:  ) :: isPresentTarget
+    double precision                                                         , allocatable  , dimension(:,:) :: outputWeightSatellites                                      , outputWeightCentrals
+    double precision                                                         , parameter                     :: bufferWidth                                    = +3.0d+0    , errorZeroPoint                                  = -5.0d0
+    integer         (c_size_t                                               ), parameter                     :: binCountSatellites                             = 20_c_size_t, binCountCentrals                                =  2_c_size_t, &
+         &                                                                                                      bufferCountMinimum                             =  5_c_size_t, bufferCountCentrals                             =  0_c_size_t
+    double precision                                                         , parameter                     :: magnitudeSatelliteMinimum                      =-19.0d+0    , magnitudeSatelliteMaximum                       = +0.0d0     , &
+         &                                                                                                      magnitudeCentralMinimum                        =-50.0d+0    , magnitudeCentralMaximum                         =+50.0d0     , &
+         &                                                                                                      radiusOuter                                    = +3.0d-1
+    integer         (c_size_t                                               )                                :: i                                                           , j                                                            , &
+         &                                                                                                      bufferCountSatellites
+    type            (localGroupDB                                           )                                :: localGroupDB_
     !![
-    <constructorAssign variables="*outputTimes_, positionType, radiusHalfLightRatio, negativeBinomialScatterFractional, randomErrorMinimum, randomErrorMaximum, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, logLikelihoodZero"/>
+    <constructorAssign variables="*outputTimes_, positionType, negativeBinomialScatterFractional, randomErrorMinimum, randomErrorMaximum, randomErrorPolynomialCoefficient, systematicErrorPolynomialCoefficient, covarianceBinomialBinsPerDecade, covarianceBinomialMassHaloMinimum, covarianceBinomialMassHaloMaximum, logLikelihoodZero"/>
     !!]
 
     ! Initialize.
@@ -318,7 +303,7 @@ contains
     call localGroupDB_%select     ('classification'    ,var_str('galaxy'    ),comparisonEquals  ,setOperatorIntersection                               )
     call localGroupDB_%select     ('distanceMilkyWay'  ,         radiusOuter ,comparisonLessThan,setOperatorIntersection                               )
     call localGroupDB_%select     ('name'              ,var_str('The Galaxy'),comparisonEquals  ,setOperatorRelativeComplement                         )
-    call localGroupDB_%getProperty('magnitudeAbsoluteV',magnitudesTarget                                 ,isPresentTarget                              )
+    call localGroupDB_%getProperty('magnitudeAbsoluteV',magnitudesTarget                        ,isPresentTarget                                       )
     allocate(self%luminosityFunctionTarget(binCountSatellites))
     self%luminosityFunctionTarget=0.0d0
     do i=1,size(magnitudesTarget)
@@ -376,7 +361,6 @@ contains
        &amp;                                          var_str('Buser_V')                                                                            , &amp;
        &amp;                                          var_str('rest'   )                                                                            , &amp;
        &amp;                                          0.0d0                                                                                         , &amp;
-       &amp;                                          radiusHalfLightRatio                                                                          , &amp;
        &amp;                                          radiusOuter                                                                                   , &amp;
        &amp;                                          positionType                                                                                    &amp;
        &amp;                                         )
@@ -707,7 +691,8 @@ contains
     type            (distributionFunctionDiscrete1DNegativeBinomial)                :: distribution
     integer                                                                         :: i
     double precision                                                                :: negativeBinomialProbabilitySuccess, countEffective, &
-         &                                                                             variance
+         &                                                                             negativeBinomialProbabilityFailure, variance      , &
+         &                                                                             varianceExcess
 
     call self%finalizeAnalysis()
     localGroupLuminosityFunctionLogLikelihood=0.0d0
@@ -716,11 +701,11 @@ contains
           if (nint(self%luminosityFunctionTarget(i)) > 0) localGroupLuminosityFunctionLogLikelihood=+localGroupLuminosityFunctionLogLikelihood &
                &                                                                                    +self%logLikelihoodZero
        else
-          negativeBinomialProbabilitySuccess =+  1.0d0                                                                &
-               &                              /(                                                                      &
-               &                                +1.0d0                                                                &
-               &                                +self%negativeBinomialScatterFractional**2*self%luminosityFunction(i) &
-               &                               )
+          ! The variance in excess of Poisson, as a fraction of the Poisson variance. The failure probability, 1-p, is computed from
+          ! this directly, as subtracting p from 1 would lose precision when this excess is small.
+          varianceExcess                     =+self%negativeBinomialScatterFractional**2*self%luminosityFunction(i)
+          negativeBinomialProbabilitySuccess =+1.0d0         /(1.0d0+varianceExcess)
+          negativeBinomialProbabilityFailure =+varianceExcess/(1.0d0+varianceExcess)
           if (negativeBinomialProbabilitySuccess >= 1.0d0) then
              if (nint(self%luminosityFunctionTarget(i)) > 0) localGroupLuminosityFunctionLogLikelihood=+localGroupLuminosityFunctionLogLikelihood &
                   &                                                                                    +self%logLikelihoodZero
@@ -736,14 +721,14 @@ contains
                   &                                      +self%negativeBinomialScatterFractional**2 &
                   &                                      *     countEffective                       &
                   &                                     )
-             distribution                             = distributionFunctionDiscrete1DNegativeBinomial                (negativeBinomialProbabilitySuccess,     self%countFailures               )
-             localGroupLuminosityFunctionLogLikelihood=+localGroupLuminosityFunctionLogLikelihood                                                                                                 &
-                  &                                    +distribution                                 %massLogarithmic(                                   nint(self%luminosityFunctionTarget(i)))  &
-                  &                                    +0.5d0                                                                                                                                     &
-                  &                                    *log(                                                                                                                                      &
-                  &                                         +2.0d0                                                                                                                                &
-                  &                                         *Pi                                                                                                                                   &
-                  &                                         *variance                                                                                                                             &
+             distribution                             = distributionFunctionDiscrete1DNegativeBinomial(negativeBinomialProbabilitySuccess,self%countFailures,probabilityFailure=negativeBinomialProbabilityFailure)
+             localGroupLuminosityFunctionLogLikelihood=+localGroupLuminosityFunctionLogLikelihood                                                         &
+                  &                                    +distribution                             %massLogarithmic(nint(self%luminosityFunctionTarget(i))) &
+                  &                                    +0.5d0                                                                                             &
+                  &                                    *log(                                                                                              &
+                  &                                         +2.0d0                                                                                        &
+                  &                                         *Pi                                                                                           &
+                  &                                         *variance                                                                                     &
                   &                                        )
           end if
        end if

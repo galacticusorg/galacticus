@@ -244,12 +244,11 @@ contains
     !!}
     use :: Bondi_Hoyle_Lyttleton_Accretion , only : Bondi_Hoyle_Lyttleton_Accretion_Radius, Bondi_Hoyle_Lyttleton_Accretion_Rate
     use :: Galactic_Structure_Options      , only : componentTypeCGMCold                  , componentTypeCGMHot                 , componentTypeSpheroid, componentTypeNuclearStarCluster, &
-          &                                         coordinateSystemCylindrical           , massTypeGaseous
+          &                                         massTypeGaseous
     use :: Galacticus_Nodes                , only : nodeComponentBlackHole                , nodeComponentCGM                    , nodeComponentSpheroid, nodeComponentNSC               , &
           &                                         treeNode
     use :: Ideal_Gases_Thermodynamics      , only : Ideal_Gas_Jeans_Length                , Ideal_Gas_Sound_Speed
-    use :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr                     , gigaYear                            , megaParsec
-    use :: Numerical_Constants_Prefixes    , only : kilo
+    use :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr
     use :: Mass_Distributions              , only : massDistributionClass                 , kinematicsDistributionClass
     use :: Coordinates                     , only : coordinateSpherical                   , assignment(=)
     implicit none
@@ -287,10 +286,11 @@ contains
             &           *MpcPerKmPerSToGyr
        ! Contribution from spheroid:
        ! Get the accretion radius. We take this to be the larger of the Bondi-Hoyle radius and the current radius position of
-       ! the black hole.
-       radiusAccretion=max(                                                                                                   &
-            &               Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,self%bondiHoyleAccretionTemperatureSpheroid) &
-            &              ,blackHole%radialPosition()                                                                        &
+       ! the black hole. The Bondi-Hoyle radius must include the relative velocity, as the Bondi-Hoyle-Lyttleton rate used below
+       ! assumes the gas density at that radius, G M/(c_s²+v²).
+       radiusAccretion=max(                                                                                                                    &
+            &               Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,self%bondiHoyleAccretionTemperatureSpheroid,velocityRelative) &
+            &              ,blackHole%radialPosition()                                                                                         &
             &             )
        ! Set the position.
        coordinates               =  [radiusAccretion,0.0d0,0.0d0]
@@ -320,14 +320,15 @@ contains
                &                        +0.0d0                                                                                                                        &
                &                       )
        else
-          ! Gas density is negative - set zero accretion rate.
+          ! Gas density is below the minimum considered - set zero accretion rate.
           rateMassAccretionSpheroid=0.0d0
        end if
         ! Get the nuclear star cluster component
          nuclearStarCluster => node%NSC()
-         radiusAccretion    =  max(                                                                                                             &
-               &                   Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,self%bondiHoyleAccretionTemperatureNuclearStarCluster), &
-               &                   blackHole%radialPosition()                                                                                   &
+         ! Get the accretion radius, including the relative velocity as for the spheroid.
+         radiusAccretion    =  max(                                                                                                                              &
+               &                   Bondi_Hoyle_Lyttleton_Accretion_Radius(massBlackHole,self%bondiHoyleAccretionTemperatureNuclearStarCluster,velocityRelative), &
+               &                   blackHole%radialPosition()                                                                                                    &
                &                  )
          ! Set the position.
          coordinates                         = [radiusAccretion,0.0d0,0.0d0]
@@ -354,7 +355,7 @@ contains
                  &                                  +0.0d0                                                                                                                                  &
                  &                                 )
          else
-            ! Gas density is negative - set zero accretion rate.
+            ! Gas density is below the minimum considered - set zero accretion rate.
             rateMassAccretionNuclearStarCluster=0.0d0
          end if
        ! Contribution from CGM:

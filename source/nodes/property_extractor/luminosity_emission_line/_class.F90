@@ -31,6 +31,7 @@
   use            :: Star_Formation_Histories        , only : starFormationHistoryClass
   use            :: HII_Region_Density_Distributions, only : hiiRegionDensityDistributionClass  
   use            :: HII_Region_Escape_Fraction      , only : hiiRegionEscapeFractionClass
+  use            :: Dust_Extinction_Curves          , only : dustExtinctionCurveClass
 
   type:: emissionLineLuminosityTemplate
      !!{RST
@@ -44,7 +45,20 @@
   !![
   <nodePropertyExtractor name="nodePropertyExtractorLuminosityEmissionLine" docformat="rst">
    <description>
-   An emission line luminosity property extractor class. The luminosities of the named emission lines (given by the ``lineNames`` parameter) are computed.
+   An emission line luminosity property extractor class. The luminosities of the named emission lines (given by the ``lineNames``
+   parameter) are computed.
+
+   For the purposes of attenuation by dust, line emission is treated as arising at zero age (see the ``decompose`` method),
+   and so is attenuated by birth clouds at all ages. The tabulated luminosities may already include absorption by dust *within*
+   the HII region, depending on the tabulation, so that birth cloud attenuation risks counting that dust twice. Setting
+   ``couplingBirthCloud`` to ``true`` avoids this, by counting the dust of the HII region as part of the optical depth of the
+   birth cloud, exactly as for the nebular continuum by :galacticus-class:`nodePropertyExtractorSEDNebular`, which see. Each
+   line luminosity is then multiplied by :math:`\exp[\tau_\mathrm{HII}(\mathrm{V},t,Z) k(\lambda)/k(\mathrm{V})]`, evaluated
+   at the tabulated ages and metallicities, where :math:`\tau_\mathrm{HII}(\mathrm{V},t,Z)` is found from the
+   ``continuum/transmission`` dataset of the tabulation (which must therefore be present, as it is in Cloudy 25 tabulations),
+   and :math:`k(\lambda)/k(\mathrm{V})` is given by the ``dustExtinctionCurve`` object of this class, which must match that of
+   the birth clouds of the dust attenuation (as :galacticus-class:`nodePropertyExtractorDustAttenuation` checks). Without
+   coupling no such check is made.
    </description>
    <stateStorable>
     <!-- Not stored: templates - templates built on demand, and each records whether it has been built, so a restored object
@@ -65,6 +79,7 @@
      class           (hiiRegionMassFunctionClass       ), pointer                       :: hiiRegionMassFunction_               => null()
      class           (hiiRegionDensityDistributionClass), pointer                       :: hiiRegionDensityDistribution_        => null()
      class           (hiiRegionEscapeFractionClass     ), pointer                       :: hiiRegionEscapeFraction_             => null()
+     class           (dustExtinctionCurveClass         ), pointer                       :: dustExtinctionCurve_                 => null()
      type            (enumerationComponentTypeType     )                                :: component
      type            (varying_string                   )                                :: parametersGroupPath
      integer                                                                            :: countLines
@@ -83,7 +98,7 @@
           &                                                                                factorWavelength                             , toleranceRelative           , &
           &                                                                                ionizingLuminosityHydrogenMean               , massStellarMean
      type            (varying_string                   )                                :: cloudyTableFileName
-     logical                                                                            :: tabulatedByMass
+     logical                                                                            :: tabulatedByMass                              , couplingBirthCloud
    contains
      !![
      <methods docformat="rst">
@@ -108,6 +123,7 @@
      procedure :: quantity                => emissionLineLuminosityQuantity
      procedure :: supportsAttenuation     => emissionLineLuminositySupportsAttenuation
      procedure :: decompose               => emissionLineLuminosityDecompose
+     procedure :: hiiRegionDustCoupling   => emissionLineLuminosityHIIRegionDustCoupling
   end type nodePropertyExtractorLuminosityEmissionLine
   
   interface nodePropertyExtractorLuminosityEmissionLine
@@ -136,10 +152,12 @@ contains
     class           (hiiRegionMassFunctionClass                 ), pointer                     :: hiiRegionMassFunction_
     class           (hiiRegionDensityDistributionClass          ), pointer                     :: hiiRegionDensityDistribution_
     class           (hiiRegionEscapeFractionClass               ), pointer                     :: hiiRegionEscapeFraction_
+    class           (dustExtinctionCurveClass                   ), pointer                     :: dustExtinctionCurve_
     type            (varying_string                             ), allocatable  , dimension(:) :: lineNames
     type            (varying_string                             )                              :: component                   , cloudyTableFileName
     type            (hdf5Group                                  )                              :: parametersGroup
     double precision                                                                           :: toleranceRelative
+    logical                                                                                    :: couplingBirthCloud
     
     allocate(lineNames(parameters%count('lineNames')))
     !![
@@ -173,6 +191,17 @@ contains
       The relative tolerance used in integration over stellar population spectra.
       </description>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>couplingBirthCloud</name>
+      <defaultValue>.false.</defaultValue>
+      <source>parameters</source>
+      <description>
+      If true, absorption by dust within HII regions is counted as part of the optical depth of the birth clouds in which they
+      are embedded, as described for this class. This requires that the tabulation include the transmission through HII
+      regions, and that the dust attenuation applied to the emission include birth clouds with the same
+      ``dustExtinctionCurve``.
+      </description>
+    </inputParameter>
     <objectBuilder class="starFormationHistory"         name="starFormationHistory_"         source="parameters"/>
     <objectBuilder class="outputTimes"                  name="outputTimes_"                  source="parameters"/>
     <objectBuilder class="hiiRegionLuminosityFunction"  name="hiiRegionLuminosityFunction_"  source="parameters"/>
@@ -180,7 +209,13 @@ contains
     <objectBuilder class="hiiRegionDensityDistribution" name="hiiRegionDensityDistribution_" source="parameters"/>
     <objectBuilder class="hiiRegionEscapeFraction"      name="hiiRegionEscapeFraction_"      source="parameters"/>
     !!]
-    self=nodePropertyExtractorLuminosityEmissionLine(cloudyTableFileName,enumerationComponentTypeEncode(char(component),includesPrefix=.false.),lineNames,toleranceRelative,starFormationHistory_,outputTimes_,hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_)
+    nullify(dustExtinctionCurve_)
+    if (couplingBirthCloud) then
+       !![
+       <objectBuilder class="dustExtinctionCurve" name="dustExtinctionCurve_" source="parameters"/>
+       !!]
+    end if
+    self=nodePropertyExtractorLuminosityEmissionLine(cloudyTableFileName,enumerationComponentTypeEncode(char(component),includesPrefix=.false.),lineNames,toleranceRelative,starFormationHistory_,outputTimes_,hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_,dustExtinctionCurve_)
     parametersGroup=parameters%parametersGroup()
     self%parametersGroupPath=parametersGroup%pathTo(includeFileName=.false.)
     !![
@@ -192,13 +227,24 @@ contains
     <objectDestructor name="hiiRegionDensityDistribution_"/>
     <objectDestructor name="hiiRegionEscapeFraction_"     />
     !!]
+    if (associated(dustExtinctionCurve_)) then
+       !![
+       <objectDestructor name="dustExtinctionCurve_"/>
+       !!]
+    end if
     return
   end function emissionLineLuminosityConstructorParameters
 
-  function emissionLineLuminosityConstructorInternal(cloudyTableFileName,component,lineNames,toleranceRelative,starFormationHistory_,outputTimes_,hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_) result(self)
+  function emissionLineLuminosityConstructorInternal(cloudyTableFileName,component,lineNames,toleranceRelative,starFormationHistory_,outputTimes_,hiiRegionLuminosityFunction_,hiiRegionMassFunction_,hiiRegionDensityDistribution_,hiiRegionEscapeFraction_,dustExtinctionCurve_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine` property extractor class.
+    Internal constructor for the :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine` property extractor class. If
+    ``dustExtinctionCurve_`` is given, absorption by dust within HII regions is counted as part of the optical depth of birth
+    clouds with that extinction curve (see the description of this class).
     !!}
+    use :: Dust_Extinction_Curves          , only : wavelengthVBand
+    use :: HII_Region_Cloudy_Tabulations   , only : hiiRegionCloudyTableLocate, hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes, &
+         &                                          hiiRegionCloudyTransmissionV, hiiRegionCloudyDepthOpticalV
+    use :: ISO_Varying_String              , only : var_str
     use :: Array_Utilities                 , only : slice5Dto2D
     use :: Galactic_Structure_Options      , only : componentTypeDisk         , componentTypeSpheroid, componentTypeAll
     use :: Galacticus_Nodes                , only : nodeComponentDisk         , nodeComponentSpheroid
@@ -210,32 +256,41 @@ contains
     use :: Input_Paths                     , only : inputPath                 , pathTypeDataStatic
     use :: HII_Region_Tabulation_Weights   , only : hiiRegionTabulationWeights
     implicit none
-    type            (nodePropertyExtractorLuminosityEmissionLine)                                      :: self
-    type            (varying_string                             ), intent(in   )                       :: cloudyTableFileName
-    type            (enumerationComponentTypeType               ), intent(in   )                       :: component
-    type            (varying_string                             ), intent(in   ), dimension(:        ) :: lineNames
-    class           (starFormationHistoryClass                  ), intent(in   ), target               :: starFormationHistory_
-    class           (outputTimesClass                           ), intent(in   ), target               :: outputTimes_
-    class           (hiiRegionLuminosityFunctionClass           ), intent(in   ), target               :: hiiRegionLuminosityFunction_
-    class           (hiiRegionMassFunctionClass                 ), intent(in   ), target               :: hiiRegionMassFunction_
-    class           (hiiRegionDensityDistributionClass          ), intent(in   ), target               :: hiiRegionDensityDistribution_
-    class           (hiiRegionEscapeFractionClass               ), intent(in   ), target               :: hiiRegionEscapeFraction_
-    double precision                                             , intent(in   )                       :: toleranceRelative    
-    double precision                                                                                   :: fractionDensityTotal
-    double precision                                             , allocatable  , dimension(:        ) :: ionizingLuminosityHydrogen   , densityHydrogen      , &
-         &                                                                                                massStellar                  , fractionNormalization, &
-         &                                                                                                fractionDensity              , fractionRetained
-    integer                                                                     , dimension(5        ) :: shapeLines
-    double precision                                             , allocatable  , dimension(:,:,:,:,:) :: luminosities
-    integer         (c_size_t                                   )               , dimension(2        ) :: permutation
-    type            (hdf5File                                   )                                      :: emissionLinesFile
-    type            (hdf5Group                                  )                                      :: lines
-    type            (hdf5Dataset                                )                                      :: dataset
-    integer         (c_size_t                                   )                                      :: i                            , k                    , &
-         &                                                                                                iAge                         , indexNormalization
+    type            (nodePropertyExtractorLuminosityEmissionLine)                                                :: self
+    type            (varying_string                             ), intent(in   )                                 :: cloudyTableFileName
+    type            (enumerationComponentTypeType               ), intent(in   )                                 :: component
+    type            (varying_string                             ), intent(in   ), dimension(:        )           :: lineNames
+    class           (starFormationHistoryClass                  ), intent(in   ), target                         :: starFormationHistory_
+    class           (outputTimesClass                           ), intent(in   ), target                         :: outputTimes_
+    class           (hiiRegionLuminosityFunctionClass           ), intent(in   ), target                         :: hiiRegionLuminosityFunction_
+    class           (hiiRegionMassFunctionClass                 ), intent(in   ), target                         :: hiiRegionMassFunction_
+    class           (hiiRegionDensityDistributionClass          ), intent(in   ), target                         :: hiiRegionDensityDistribution_
+    class           (hiiRegionEscapeFractionClass               ), intent(in   ), target                         :: hiiRegionEscapeFraction_
+    class           (dustExtinctionCurveClass                   ), intent(in   ), target              , optional :: dustExtinctionCurve_
+    double precision                                             , intent(in   )                                 :: toleranceRelative    
+    double precision                                                                                             :: fractionDensityTotal
+    double precision                                             , allocatable  , dimension(:        )           :: ionizingLuminosityHydrogen   , densityHydrogen          , &
+         &                                                                                                          massStellar                  , fractionNormalization    , &
+         &                                                                                                          fractionDensity              , fractionRetained
+    integer                                                                     , dimension(5        )           :: shapeLines
+    double precision                                             , allocatable  , dimension(:,:,:,:,:)           :: luminosities
+    integer         (c_size_t                                   )               , dimension(2        )           :: permutation
+    type            (hdf5File                                   )                                                :: emissionLinesFile
+    type            (hdf5Group                                  )                                                :: lines
+    type            (hdf5Dataset                                )                                                :: dataset
+    integer         (c_size_t                                   )                                                :: i                            , k                        , &
+         &                                                                                                          iAge                         , indexNormalization
+    double precision                                             , allocatable  , dimension(:        )           :: agesTransmission             , metallicitiesTransmission, &
+         &                                                                                                          wavelengthsTransmission
+    double precision                                             , allocatable  , dimension(:,:      )           :: transmissionV
+    double precision                                             , allocatable  , dimension(:,:,:    )           :: transmission
+    character       (len=32                                     )                                                :: hashAxesV
+    integer                                                                                                      :: iMetallicity                 , iLine
+    double precision                                                                                             :: depthOpticalV
     !![
-    <constructorAssign variables="cloudyTableFileName, lineNames, component, toleranceRelative, *starFormationHistory_, *outputTimes_, *hiiRegionLuminosityFunction_, *hiiRegionMassFunction_, *hiiRegionDensityDistribution_, *hiiRegionEscapeFraction_"/>
+    <constructorAssign variables="cloudyTableFileName, lineNames, component, toleranceRelative, *starFormationHistory_, *outputTimes_, *hiiRegionLuminosityFunction_, *hiiRegionMassFunction_, *hiiRegionDensityDistribution_, *hiiRegionEscapeFraction_, *dustExtinctionCurve_"/>
     !!]
+    
     if     (                                                                                                    &
          &   component /= componentTypeDisk                                                                     &
          &  .and.                                                                                               &
@@ -380,6 +435,26 @@ contains
     ! those within the intervals (see the ``HII_Region_Tabulation_Weights`` module).
     self%luminositiesReduced=+self%luminositiesReduced  &
          &                   /     fractionDensityTotal
+    ! For coupling to birth clouds, multiply by the exponential of the V-band optical depth of the HII regions, scaled by the
+    ! extinction curve of the birth clouds at the wavelength of each line.
+    self%couplingBirthCloud=present(dustExtinctionCurve_)
+    if (self%couplingBirthCloud) then
+       call hiiRegionCloudyContinuumTabulate(hiiRegionCloudyTableLocate(self%cloudyTableFileName,var_str('none')),'transmission',.true.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,agesTransmission,metallicitiesTransmission,wavelengthsTransmission,transmission)
+       transmissionV=hiiRegionCloudyTransmissionV(wavelengthsTransmission,transmission)
+       hashAxesV    =hiiRegionCloudyTableHashAxes(agesTransmission,metallicitiesTransmission,[wavelengthVBand])
+       do iAge=1,size(self%ages,kind=c_size_t)
+          do iMetallicity=1,size(self%metallicities)
+             depthOpticalV=hiiRegionCloudyDepthOpticalV(hashAxesV,agesTransmission,metallicitiesTransmission,transmissionV,self%ages(iAge),self%metallicities(iMetallicity))
+             do iLine=1,size(lineNames)
+                self%luminositiesReduced(iAge,iMetallicity,iLine)=+self%luminositiesReduced(iAge,iMetallicity,iLine)                           &
+                     &                                            *exp(                                                                        &
+                     &                                                 +depthOpticalV                                                          &
+                     &                                                 *self%dustExtinctionCurve_%attenuationRelative(self%wavelengths(iLine)) &
+                     &                                                )
+             end do
+          end do
+       end do
+    end if
     ! Construct property names and descriptions.
     allocate(self%names_       (size(lineNames)))
     allocate(self%descriptions_(size(lineNames)))
@@ -412,6 +487,7 @@ contains
     <objectDestructor name="self%hiiRegionMassFunction_"       />
     <objectDestructor name="self%hiiRegionDensityDistribution_"/>
     <objectDestructor name="self%hiiRegionEscapeFraction_"     />
+    <objectDestructor name="self%dustExtinctionCurve_"         />
     !!]
     return
   end subroutine emissionLineLuminosityDestructor
@@ -943,12 +1019,14 @@ contains
     descriptor=inputParameters()
     call setLiveNodeLists(descriptor%document%document,.false.)
     ! Add composited object descriptors.
-    call self%starFormationHistory_        %descriptor(descriptor)
-    call self%outputTimes_                 %descriptor(descriptor)
-    call self%hiiRegionLuminosityFunction_ %descriptor(descriptor)
-    call self%hiiRegionMassFunction_       %descriptor(descriptor)
-    call self%hiiRegionDensityDistribution_%descriptor(descriptor)
-    call self%hiiRegionEscapeFraction_     %descriptor(descriptor)
+    call        self%starFormationHistory_        %descriptor(descriptor)
+    call        self%outputTimes_                 %descriptor(descriptor)
+    call        self%hiiRegionLuminosityFunction_ %descriptor(descriptor)
+    call        self%hiiRegionMassFunction_       %descriptor(descriptor)
+    call        self%hiiRegionDensityDistribution_%descriptor(descriptor)
+    call        self%hiiRegionEscapeFraction_     %descriptor(descriptor)
+    if (self%couplingBirthCloud) &
+         & call self%dustExtinctionCurve_         %descriptor(descriptor)
     ! Add descriptors for star formation history tabulation.
     values=""
     do i=1,size(self%metallicityBoundaries)
@@ -1147,3 +1225,30 @@ contains
     end do
     return
   end function emissionLineLuminosityDecompose
+
+  function emissionLineLuminosityHIIRegionDustCoupling(self,timescale,descriptorExtinctionCurve) result(coupling)
+    !!{RST
+    Return how the line luminosities account for absorption by dust within HII regions. With coupling to birth clouds this is
+    as part of their optical depth, at all ages (so a negative ``timescale`` is returned). Otherwise none is reported, although
+    the tabulated luminosities may include such absorption (see the description of this class), so that the behavior of models
+    made before coupling was available is unchanged.
+    !!}
+    use :: Dust_Attenuation_Descriptors, only : enumerationHiiRegionDustCouplingType, hiiRegionDustCouplingNone, hiiRegionDustCouplingCoupled
+    use :: ISO_Varying_String          , only : assignment(=)
+    implicit none
+    type            (enumerationHiiRegionDustCouplingType       )                :: coupling
+    class           (nodePropertyExtractorLuminosityEmissionLine), intent(inout) :: self
+    double precision                                             , intent(  out) :: timescale
+    type            (varying_string                             ), intent(  out) :: descriptorExtinctionCurve
+
+    if (self%couplingBirthCloud) then
+       coupling                 =hiiRegionDustCouplingCoupled
+       timescale                =-1.0d0
+       descriptorExtinctionCurve=self%dustExtinctionCurve_%hashedDescriptor()
+    else
+       coupling                 =hiiRegionDustCouplingNone
+       timescale                =0.0d0
+       descriptorExtinctionCurve=''
+    end if
+    return
+  end function emissionLineLuminosityHIIRegionDustCoupling

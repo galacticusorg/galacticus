@@ -87,10 +87,10 @@ module Galactic_Structure_Radii_Definitions
    <encodeFunction>yes</encodeFunction>
    <validator>yes</validator>
    <visibility>public</visibility>
-   <entry label="radial"                     description="The radial velocity dispersion is computed"                                                                  />
-   <entry label="lineOfSight"                description="The line-of-sight velocity dispersion (mass- or light-weighted) is computed"                                 />
-   <entry label="lineOfSightInteriorAverage" description="The line-of-sight velocity dispersion, averaged over all interior radii (mass- or light-weighted)"           />
-   <entry label="lambdaR"                    description="The λᵣ parameter of Ensellem et al. (2007; https://ui.adsabs.harvard.edu/abs/2007MNRAS.379..401E) is computed"/>
+   <entry label="radial"                     description="The radial velocity dispersion is computed"                                                                             />
+   <entry label="lineOfSight"                description="The line-of-sight velocity dispersion (mass- or light-weighted) is computed"                                            />
+   <entry label="lineOfSightInteriorAverage" description="The line-of-sight velocity dispersion, averaged over the projected aperture within the radius (mass- or light-weighted)"/>
+   <entry label="lambdaR"                    description="The λᵣ parameter of Ensellem et al. (2007; https://ui.adsabs.harvard.edu/abs/2007MNRAS.379..401E) is computed"          />
   </enumeration>
   !!]
 
@@ -215,10 +215,10 @@ contains
        specifiers(i)%integralWeightByIndex=weightIndexNull
        ! Detect cases which specify radius via a mass or light fraction. In either case, extract the fraction.
        extract_=extract(radiusDefinition(1),1,27)
-       if (extract_(1:22) == 'galacticLightFraction{'     ) call extractFraction(specifiers(i)%name,radiusDefinition(1),22,fractionDefinition)
-       if (extract_(1:21) == 'galacticMassFraction{'      ) call extractFraction(specifiers(i)%name,radiusDefinition(1),21,fractionDefinition)
-       if (extract_(1:27) == 'satelliteBoundMassFraction{') call extractFraction(specifiers(i)%name,radiusDefinition(1),27,fractionDefinition)
-       if (extract_(1:20) == 'stellarMassFraction{'       ) call extractFraction(specifiers(i)%name,radiusDefinition(1),20,fractionDefinition)
+       if (extract_(1:22) == 'galacticLightFraction{'     ) call extractFraction(specifiers(i)%name,radiusDefinition(1),22,2,fractionDefinition)
+       if (extract_(1:21) == 'galacticMassFraction{'      ) call extractFraction(specifiers(i)%name,radiusDefinition(1),21,1,fractionDefinition)
+       if (extract_(1:27) == 'satelliteBoundMassFraction{') call extractFraction(specifiers(i)%name,radiusDefinition(1),27,1,fractionDefinition)
+       if (extract_(1:20) == 'stellarMassFraction{'       ) call extractFraction(specifiers(i)%name,radiusDefinition(1),20,1,fractionDefinition)
        ! Parse the radius definition.
        select case (char(radiusDefinition(1)))
        case ('radius'                          )
@@ -616,22 +616,42 @@ contains
     return
   end subroutine radiusResolverReportZeroRadius
 
-  subroutine extractFraction(specifier,radiusDefinition,openAt,fractionDefinition)
+  subroutine extractFraction(specifier,radiusDefinition,openAt,countArguments,fractionDefinition)
     !!{RST
-    Parse a fractional radius definition.
+    Parse a fractional radius definition, which must have exactly ``countArguments`` brace-enclosed arguments (the fraction,
+    followed, for a light fraction, by the luminosity).
     !!}
-    use :: ISO_Varying_String, only : extract           , char, len, index, assignment(=)
-    use :: String_Handling   , only : String_Split_Words
+    use :: ISO_Varying_String, only : extract           , char              , len         , index, &
+         &                            assignment(=)     , operator(//)
+    use :: String_Handling   , only : String_Split_Words, String_Count_Words, operator(//)
     implicit none
-    type   (varying_string), intent(in   )               :: specifier
-    type   (varying_string), intent(inout)               :: radiusDefinition
-    integer                , intent(in   )               :: openAt
-    type   (varying_string), intent(  out), dimension(3) :: fractionDefinition
-    type   (varying_string)                              :: message
+    type     (varying_string), intent(in   )               :: specifier
+    type     (varying_string), intent(inout)               :: radiusDefinition
+    integer                  , intent(in   )               :: openAt            , countArguments
+    type     (varying_string), intent(  out), dimension(3) :: fractionDefinition
+    type     (varying_string)                              :: message
+    character(len=4         ), dimension(2) , parameter    :: argumentsName     =['one ','two ']
+    character(len=32        ), dimension(2) , parameter    :: argumentsSyntax   =['`{<fraction>}`              ', &
+         &                                                                        '`{<fraction>}{<luminosity>}`']
+    integer                                                :: countWords
 
-    if (index(radiusDefinition,'}') /= len(radiusDefinition)) then
+    if (index(radiusDefinition,'}',back=.true.) /= len(radiusDefinition)) then
        message='missing `}`'
        call reportSpecifierError(specifier,message,highlight=1)
+    end if
+    ! Check the number of arguments before splitting them out, as excess arguments would overflow the array which receives them.
+    ! The first "word" is the radius type itself.
+    countWords=String_Count_Words(char(radiusDefinition),'{}')
+    if (countWords /= countArguments+1) then
+       message='`'//extract(radiusDefinition,1,openAt-1)//'` takes '//trim(argumentsName(countArguments))//' argument'
+       if (countArguments > 1) message=message//'s'
+       message=message//', '//trim(argumentsSyntax(countArguments))//', but '//(countWords-1)
+       if (countWords-1 == 1) then
+          message=message//' was given'
+       else
+          message=message//' were given'
+       end if
+       call reportSpecifierError(specifier,message,highlight=1,bracketed=.true.)
     end if
     call String_Split_Words(fractionDefinition,char(radiusDefinition),'{}')
     radiusDefinition=extract(radiusDefinition,1,openAt-1)

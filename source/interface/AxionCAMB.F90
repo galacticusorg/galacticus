@@ -158,7 +158,6 @@ contains
     use               :: Numerical_Constants_Astronomical, only : heliumByMassPrimordial
     use               :: Numerical_Constants_Prefixes    , only : kilo
     use               :: Numerical_Interpolation         , only : GSL_Interp_cSpline
-    !$ use            :: OMP_Lib                         , only : OMP_Get_Thread_Num
     use               :: Sorting                         , only : sortIndex
     use               :: String_Handling                 , only : operator(//)                , String_C_To_Fortran
     use               :: System_Command                  , only : System_Command_Do           , shellEscape                      , System_Command_Failure_Report
@@ -395,8 +394,6 @@ contains
        workPath     =inputPath(pathTypeDataDynamic)//'largeScaleStructure/'
        parameterFile=File_Name_Temporary('transfer_function_parameters',char(workPath))//'.txt'
        outputRoot   =File_Name_Temporary('axionCAMB'                   ,char(workPath))
-       !$ parameterFile=parameterFile//'_'//OMP_Get_Thread_Num()
-       parameterFile=parameterFile//'.txt'
        call Directory_Make(workPath)
        open(newunit=axionCambParameterFile,file=char(parameterFile),status='unknown',form='formatted')
        write (axionCambParameterFile,'(a,1x,"=",1x,a    )') 'output_root                  ',char(outputRoot)
@@ -462,7 +459,7 @@ contains
        write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'transfer_high_precision      ','T'
        write (axionCambParameterFile,'(a,1x,"=",1x,e12.6)' ) 'transfer_kmax                ',wavenumberAxionCAMB/cosmologyParameters_%HubbleConstant(units=hubbleUnitsLittleH)
        write (axionCambParameterFile,'(a,1x,"=",1x,i5   )' ) 'transfer_k_per_logint        ',countPerLogInterval_
-       write (axionCambParameterFile,'(a,1x,"=",1x,i1   )' ) 'transfer_num_redshifts       ',countRedshiftsUnique
+       write (axionCambParameterFile,'(a,1x,"=",1x,i3   )' ) 'transfer_num_redshifts       ',countRedshiftsUnique
        write (axionCambParameterFile,'(a,1x,"=",1x,a    )' ) 'transfer_interp_matterpower  ','T'
        do i=countRedshiftsUnique,1,-1
           write (indexLabel,'(i4)') countRedshiftsUnique+1-i

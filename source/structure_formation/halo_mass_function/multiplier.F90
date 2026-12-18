@@ -17,8 +17,11 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
-Contains a module which implements a dark matter halo mass function class which modifies another mass function by multiplying it by a constant factor.
+Implements a dark matter halo mass function class which modifies another mass function by multiplying it by a (possibly
+redshift-dependent) factor.
 !!}
 
    use :: Cosmology_Functions, only : cosmologyFunctionsClass
@@ -26,14 +29,16 @@ Contains a module which implements a dark matter halo mass function class which 
   !![
   <haloMassFunction name="haloMassFunctionMultiplier" docformat="rst">
    <description>
-   The halo mass function is computed by multiplying another halo mass function by a constant factor.
+   The halo mass function is computed by multiplying another halo mass function by a factor
+   :math:`1+(m-1)(1+z)^\alpha`, where :math:`m=`\ ``[multiplier]`` and :math:`\alpha=`\ ``[exponentRedshift]``. The factor is
+   therefore :math:`m` at :math:`z=0`, and is a constant, :math:`m`, at all redshifts if :math:`\alpha=0`.
    </description>
    <forwards object="massFunction_"/>
   </haloMassFunction>
   !!]
   type, extends(haloMassFunctionClass) :: haloMassFunctionMultiplier
      !!{RST
-     A halo mass function class that modifies another mass function by multiplying it by a constant factor.
+     A halo mass function class that modifies another mass function by multiplying it by a (possibly redshift-dependent) factor.
      !!}
      private
      double precision                                   :: multiplier                   , exponentRedshift
@@ -74,14 +79,16 @@ contains
       <name>multiplier</name>
       <source>parameters</source>
       <description>
-      The factor by which to multiply the halo mass function.
+      The factor, :math:`m`, by which to multiply the halo mass function at :math:`z=0`. At other redshifts the multiplier is
+      :math:`1+(m-1)(1+z)^\alpha`, where :math:`\alpha=`\ ``[exponentRedshift]``.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
       <name>exponentRedshift</name>
       <source>parameters</source>
       <description>
-      The exponent of :math:`(1+z)` in the multiplier of the halo mass function.
+      The exponent, :math:`\alpha`, of :math:`(1+z)` in the multiplier, :math:`1+(m-1)(1+z)^\alpha`, of the halo mass function, where
+      :math:`m=`\ ``[multiplier]``. Set to zero for a constant multiplier.
       </description>
     </inputParameter>
     <objectBuilder class="cosmologyParameters" name="cosmologyParameters_" source="parameters"/>

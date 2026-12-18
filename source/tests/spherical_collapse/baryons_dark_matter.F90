@@ -29,7 +29,6 @@ program Tests_Spherical_Collapse_Baryons_Dark_Matter
   use :: Dark_Matter_Particles                , only : darkMatterParticleCDM
   use :: Display                              , only : displayVerbositySet                                       , verbosityLevelStandard
   use :: Events_Hooks                         , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities           , only : Functions_Global_Set
   use :: Intergalactic_Medium_Filtering_Masses, only : intergalacticMediumFilteringMassGnedin2000
   use :: Intergalactic_Medium_State           , only : intergalacticMediumStateSimple
   use :: Linear_Growth                        , only : componentDarkMatter                                       , linearGrowthBaryonsDarkMatter                                 , linearGrowthCollisionlessMatter
@@ -84,7 +83,10 @@ program Tests_Spherical_Collapse_Baryons_Dark_Matter
   end if
   ! Initialize event hooks.
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Open output file for z=0 results.
   if (trim(outputFractions) == "yes") then
      open(newUnit=outputFile,file='testSuite/outputs/sphericalCollapseBaryonsDarkMatter.txt',status='unknown',form='formatted')
@@ -291,6 +293,9 @@ program Tests_Spherical_Collapse_Baryons_Dark_Matter
        &                  *stepMassFractional                                                                                                    &
        &                 )
   call Assert('critical overdensity for collapse [z = 3.0]',gradientMass,gradientMassNumerical,relTol=1.0d-6)
+  ! The virial density contrast interpolates between clustered and unclustered baryon solutions using the mass-dependent fraction
+  ! of baryons accreted, so it must report itself as mass dependent (otherwise halo scales tabulate it as a function of time only).
+  call Assert('virial density contrast is mass dependent',virialDensityContrastSphrclCllpsBrynsDrkMttrDrkEnrgy_%isMassDependent(),.true.)
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
 end program Tests_Spherical_Collapse_Baryons_Dark_Matter

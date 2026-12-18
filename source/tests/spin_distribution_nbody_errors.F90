@@ -50,7 +50,6 @@ program Test_Spin_Distribution_Nbody_Errors
   !!}
   use :: Display          , only : displayVerbositySet          , verbosityLevelStandard
   use :: Events_Hooks     , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities, only : Functions_Global_Set
   use :: Galacticus_Nodes , only : nodeClassHierarchyInitialize , treeNode                          , nodeComponentBasic, nodeComponentSpin
   use :: Halo_Spin_Distributions, only : haloSpinDistributionNbodyErrors
   use :: Input_Parameters , only : inputParameters
@@ -76,7 +75,10 @@ program Test_Spin_Distribution_Nbody_Errors
 
   call displayVerbositySet  (verbosityLevelStandard)
   call eventsHooksInitialize(                      )
-  call Functions_Global_Set (                      )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   parameters=inputParameters('testSuite/parameters/spinDistributionNbodyErrors.xml')
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)

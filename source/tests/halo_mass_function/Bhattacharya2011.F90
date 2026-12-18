@@ -49,6 +49,13 @@ program Test_Halo_Mass_Function_Bhattacharya2011
   without it the mass function is too high by 8% at :math:`z=2` and 17% at :math:`z=3`. Setting the two exponents to zero must
   recover the un-evolving fit, which is checked here too, since that is how the reference parameter files are configured - the
   parameters there having been calibrated without any redshift dependence.
+
+  Finally, the generalized exponential cut-off, :math:`\exp(-\bar{c}\nu^{\prime \bar{b}}/2)`, is checked at a :math:`\sigma`
+  small enough that :math:`\nu^\prime > 1500`. The mass function was once set to zero beyond that point whatever the values of
+  :math:`\bar{b}` and :math:`\bar{c}`, which is correct only for :math:`\bar{b}=\bar{c}=1`. With :math:`\bar{b}=1.2` and
+  :math:`\bar{c}=0.05` the argument of the exponential there is only about 230, so the multiplicity function must be small but
+  non-zero, and must match the fitting function. With :math:`\bar{c}=1` instead the argument is about 4600, beyond which the
+  exponential is zero to double precision, so the multiplicity function must be exactly zero.
   !!}
   use :: Cosmological_Density_Field          , only : cosmologicalMassVarianceFilteredPower   , criticalOverdensityFixed
   use :: Cosmology_Functions                 , only : cosmologyFunctionsMatterLambda
@@ -56,9 +63,9 @@ program Test_Halo_Mass_Function_Bhattacharya2011
   use :: Dark_Matter_Particles               , only : darkMatterParticleCDM
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Halo_Mass_Functions                 , only : haloMassFunctionBhattacharya2011
   use :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
+  use :: Numerical_Constants_Math            , only : Pi
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
   use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple
   use :: Power_Spectrum_Normalizers          , only : powerSpectrumNormalizerSigma8
@@ -77,7 +84,8 @@ program Test_Halo_Mass_Function_Bhattacharya2011
   type            (powerSpectrumWindowFunctionTopHat       ), pointer        :: powerSpectrumWindowFunction_
   type            (cosmologicalMassVarianceFilteredPower   ), pointer        :: cosmologicalMassVariance_
   type            (criticalOverdensityFixed                ), pointer        :: criticalOverdensity_
-  type            (haloMassFunctionBhattacharya2011        ), pointer        :: haloMassFunction_                     , haloMassFunctionNoEvolution_
+  type            (haloMassFunctionBhattacharya2011        ), pointer        :: haloMassFunction_                     , haloMassFunctionNoEvolution_, &
+       &                                                                        haloMassFunctionCutOff_               , haloMassFunctionCutOffZero_
   ! The critical overdensity used by colossus, held fixed here so that both sides form the same ν.
   double precision                                          , parameter      :: criticalOverdensityValue  =1.68647d0
   ! Values of sigma at which the multiplicity function is compared, and the redshifts.
@@ -104,10 +112,18 @@ program Test_Halo_Mass_Function_Bhattacharya2011
        &                                                                        k
   !! The number of Newton refinements applied to the inversion of σ(M).
   integer                                                   , parameter      :: countRefinements          =4
+  ! The σ at which the generalized exponential cut-off is tested (giving ν′≈2000), and the parameters of that cut-off.
+  double precision                                          , parameter      :: sigmaCutOff               =0.0335d0 , bCutOff                  =1.20d0, &
+       &                                                                        cCutOff                   =0.05d0
+  double precision                                                           :: nuPrimeCutOff                      , multiplicityCutOff  , &
+       &                                                                        multiplicityCutOffExpected         , multiplicityCutOffZero
 
   call displayVerbositySet(verbosityLevelStandard)
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call Unit_Tests_Begin_Group("Halo mass function: Bhattacharya et al. (2011)")
   allocate(cosmologyParameters_               )
   allocate(cosmologyFunctions_                )
@@ -122,6 +138,8 @@ program Test_Halo_Mass_Function_Bhattacharya2011
   allocate(criticalOverdensity_               )
   allocate(haloMassFunction_                  )
   allocate(haloMassFunctionNoEvolution_       )
+  allocate(haloMassFunctionCutOff_            )
+  allocate(haloMassFunctionCutOffZero_        )
   cosmologyParameters_               =cosmologyParametersSimple               (OmegaMatter=0.3153d0,OmegaBaryon=0.0493d0,OmegaDarkEnergy=0.6847d0,temperatureCMB=2.72548d0,HubbleConstant=67.36d0)
   cosmologyFunctions_                =cosmologyFunctionsMatterLambda          (cosmologyParameters_=cosmologyParameters_)
   darkMatterParticle_                =darkMatterParticleCDM                   ()
@@ -144,6 +162,9 @@ program Test_Halo_Mass_Function_Bhattacharya2011
   haloMassFunction_                  =haloMassFunctionBhattacharya2011        (cosmologyParameters_=cosmologyParameters_,cosmologicalMassVariance_=cosmologicalMassVariance_,criticalOverdensity_=criticalOverdensity_,cosmologyFunctions_=cosmologyFunctions_,a=0.788d0,b=1.0d0,c=1.0d0,p=0.807d0,q=1.795d0,normalization=0.333d0,exponentRedshiftA=-0.01d0,exponentRedshiftNormalization=-0.11d0)
   ! The same fit with that evolution switched off, as the reference parameter files configure it.
   haloMassFunctionNoEvolution_       =haloMassFunctionBhattacharya2011        (cosmologyParameters_=cosmologyParameters_,cosmologicalMassVariance_=cosmologicalMassVariance_,criticalOverdensity_=criticalOverdensity_,cosmologyFunctions_=cosmologyFunctions_,a=0.788d0,b=1.0d0,c=1.0d0,p=0.807d0,q=1.795d0,normalization=0.333d0,exponentRedshiftA=+0.00d0,exponentRedshiftNormalization=+0.00d0)
+  ! The fit with a generalized exponential cut-off, and the same with c̄=1 so that the cut-off is complete at the σ tested.
+  haloMassFunctionCutOff_            =haloMassFunctionBhattacharya2011        (cosmologyParameters_=cosmologyParameters_,cosmologicalMassVariance_=cosmologicalMassVariance_,criticalOverdensity_=criticalOverdensity_,cosmologyFunctions_=cosmologyFunctions_,a=0.788d0,b=bCutOff,c=cCutOff,p=0.807d0,q=1.795d0,normalization=0.333d0,exponentRedshiftA=+0.00d0,exponentRedshiftNormalization=+0.00d0)
+  haloMassFunctionCutOffZero_        =haloMassFunctionBhattacharya2011        (cosmologyParameters_=cosmologyParameters_,cosmologicalMassVariance_=cosmologicalMassVariance_,criticalOverdensity_=criticalOverdensity_,cosmologyFunctions_=cosmologyFunctions_,a=0.788d0,b=bCutOff,c=1.0d0  ,p=0.807d0,q=1.795d0,normalization=0.333d0,exponentRedshiftA=+0.00d0,exponentRedshiftNormalization=+0.00d0)
   densityMatter                      =+cosmologyParameters_%OmegaMatter    () &
        &                              *cosmologyParameters_%densityCritical()
   do j=1,countRedshift
@@ -190,6 +211,29 @@ program Test_Halo_Mass_Function_Bhattacharya2011
   call Assert('vanishing exponents recover the z=0 fit',multiplicityNoEvolution(:,1),multiplicityReference(:,1),relTol=tolerance)
   ! The published evolution suppresses the mass function with increasing redshift.
   call Assert('the published fit is suppressed at high redshift',all(multiplicity(:,countRedshift) < multiplicityNoEvolution(:,countRedshift)),.true.)
+  ! The generalized exponential cut-off, tested at z=0. The expected multiplicity is computed directly from the fitting function
+  ! at the σ actually found, so σ(M) need not be inverted precisely here.
+  time                      =+cosmologyFunctions_%cosmicTime(1.0d0)
+  mass                      =+cosmologicalMassVariance_%mass(sigmaCutOff,time)
+  call cosmologicalMassVariance_%rootVarianceAndLogarithmicGradient(mass,time,rootVariance,rootVarianceGradient)
+  nuPrimeCutOff             =+0.788d0                                             &
+       &                     *(criticalOverdensityValue/rootVariance)**2
+  multiplicityCutOffExpected=+0.333d0                                             &
+       &                     *sqrt(2.0d0/Pi)                                      &
+       &                     *(1.0d0+nuPrimeCutOff**(-0.807d0))                   &
+       &                     *nuPrimeCutOff**(0.5d0*1.795d0)                      &
+       &                     *exp(-0.5d0*cCutOff*nuPrimeCutOff**bCutOff)
+  multiplicityCutOff        =+haloMassFunctionCutOff_    %differential(time,mass) &
+       &                     *mass                                       **2      &
+       &                     /densityMatter                                       &
+       &                     /abs(rootVarianceGradient)
+  multiplicityCutOffZero    =+haloMassFunctionCutOffZero_%differential(time,mass) &
+       &                     *mass                                       **2      &
+       &                     /densityMatter                                       &
+       &                     /abs(rootVarianceGradient)
+  call Assert('the cut-off is tested beyond ν′ = 1500'                          ,nuPrimeCutOff          > 1500.0d0,.true.                                     )
+  call Assert('generalized cut-off: non-zero beyond ν′ = 1500, matching the fit',multiplicityCutOff               ,multiplicityCutOffExpected,relTol=tolerance)
+  call Assert('generalized cut-off: zero where the exponential underflows'      ,multiplicityCutOffZero == 0.0d0  ,.true.                                     )
   call Unit_Tests_End_Group()
   call Unit_Tests_Finish   ()
 end program Test_Halo_Mass_Function_Bhattacharya2011

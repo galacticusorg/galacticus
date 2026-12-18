@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which implements a class for black hole heating of the :term:`CGM`.
 !!}
@@ -34,7 +36,11 @@ module Black_Hole_CGM_Heating
    <name>blackHoleCGMHeating</name>
    <descriptiveName>Black Hole CGM Heating</descriptiveName>
    <description>
-   Class providing models of the heating rate (in :math:`\mathrm{M}_\odot` (km/s)\ :math:`^2` Gyr\ :math:`^{-1}`) delivered by an active galactic nucleus to the :term:`CGM` of its host halo. AGN heating of the :term:`CGM` is a key mechanism for quenching star formation in massive galaxies ("radio-mode" or "maintenance-mode" feedback), counterbalancing radiative cooling of the hot gas atmosphere. Implementations may couple the jet power, the wind power, or a fixed fraction of the AGN bolometric luminosity to the surrounding hot gas.
+   Class providing models of the heating rate (in :math:`\mathrm{M}_\odot` (km/s)\ :math:`^2` Gyr\ :math:`^{-1}`) delivered by an
+   active galactic nucleus to the :term:`CGM` of its host halo. AGN heating of the :term:`CGM` is a key mechanism for quenching
+   star formation in massive galaxies ("radio-mode" or "maintenance-mode" feedback), counterbalancing radiative cooling of the hot
+   gas atmosphere. Implementations may, for example, couple a fraction of the accretion disk jet power, or of the accretion power,
+   to the surrounding hot gas.
    </description>
    <default>jetPower</default>
    <method name="heatingRate" >
