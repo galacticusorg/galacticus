@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "4c9240a67e49cc454f33fe86f6ef97b522a5c221",
-        "message": "Merge pull request #2182 from galacticusorg/rollup/2026-12-17\n\nchore(rollup): land #2153, #2154, #2155, #2156, #2157, #2158, #2159, #2160, #2161, #2162, #2163, #2164, #2165, #2166, #2167, #2168, #2169, #2170, #2171, #2172, #2173, #2174, #2175, #2176, #2177, #2178, #2179, #2180 and #2181\n",
-        "timestamp": "2026-12-18 00:55:15+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221"
+        "id": "2b3534be4504ac25b81d7a547c8ab0211852058c",
+        "message": "Merge pull request #2209 from galacticusorg/rollup/2026-12-17\n\nchore(rollup): land #2183, #2184, #2185, #2186, #2187, #2188, #2189, #2190, #2191, #2192, #2193, #2194, #2195, #2196, #2197, #2198, #2199, #2200, #2201, #2202, #2203, #2204, #2205, #2206, #2207 and #2208\n",
+        "timestamp": "2026-12-18 15:38:14+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/2b3534be4504ac25b81d7a547c8ab0211852058c"
     },
     "results": [
         {
@@ -23,7 +23,7 @@ window.ANALYSES_DATA = {
                 "comment": "Analysis of subhalo mass functions",
                 "countHostsEffective": "95.99999999999997",
                 "description": "Subhalo mass function",
-                "logLikelihood": "-2.710446957379821",
+                "logLikelihood": "-2.710446957379829",
                 "targetCountHosts": "1",
                 "type": "function1D",
                 "xDataset": "massRatio",
@@ -59,12 +59,12 @@ window.ANALYSES_DATA = {
                     67.47916666666778,
                     34.84374999999965,
                     16.729166666666732,
-                    8.864583333333307,
+                    8.864583333333309,
                     4.354166666666671,
                     2.0208333333333326,
-                    0.8854166666666665,
+                    0.8854166666666666,
                     0.5624999999999999,
-                    0.20833333333333331,
+                    0.20833333333333334,
                     0.05208333333333333,
                     0.010416666666666666,
                     0.0
@@ -95,7 +95,7 @@ window.ANALYSES_DATA = {
                     1.496560486196784,
                     0.8790392839132729,
                     0.5183788152858444,
-                    0.34476142829073203,
+                    0.3447614282907321,
                     0.22749612471897776,
                     0.1497618733409715,
                     0.09740471076966212,
@@ -160,7 +160,7 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     0.06465315152948495,
-                    0.5223074544090279,
+                    0.5223074544090278,
                     2.5649888256170916,
                     10.273867006338719,
                     43.24646699491485,
