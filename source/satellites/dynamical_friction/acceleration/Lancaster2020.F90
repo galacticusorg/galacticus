@@ -28,10 +28,11 @@
   !![
   <satelliteDynamicalFriction name="satelliteDynamicalFrictionLancaster2020" docformat="rst">
    <description>
-   A satellite dynamical friction class which computes the Coulomb logarithm following the prescription of :cite:t:`lancaster_dynamical_2020`.
-   The Coulomb logarithm is evaluated as :math:`\ln\Lambda`, with :math:`\Lambda = r_\mathrm{orbital}/l_{90}`, where :math:`l_{90}=\mathrm{G}M_\mathrm{sat}/v_\mathrm{orbital}^2`
-   is the impact parameter for an encounter causing a 90-degree deflection. Following :cite:t:`lancaster_dynamical_2020`, only
-   impact parameters greater than :math:`l_{90}` contribute, so :math:`\ln\Lambda` is set to zero for :math:`\Lambda &lt; 1`. The
+   A satellite dynamical friction class which computes the Coulomb logarithm following the prescription of
+   :cite:t:`lancaster_dynamical_2020`.  The Coulomb logarithm is evaluated as :math:`\ln\Lambda`, with :math:`\Lambda =
+   r_\mathrm{orbital}/l_{90}`, where :math:`l_{90}=\mathrm{G}M_\mathrm{sat}/v_\mathrm{orbital}^2` is the impact parameter for an
+   encounter causing a 90-degree deflection. Following :cite:t:`lancaster_dynamical_2020`, only impact parameters greater than
+   :math:`l_{90}` contribute, so :math:`\ln\Lambda` is set to zero for :math:`\Lambda &lt; 1`. The
    ``[velocityDistributionInHostPotential]`` parameter has the same meaning as for the
    :galacticus-class:`satelliteDynamicalFrictionChandrasekhar1943` class.
    </description>
