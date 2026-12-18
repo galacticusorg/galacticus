@@ -138,7 +138,8 @@ contains
          <name>massEnvironment</name>
          <source>parameters</source>
          <description>
-         The mass within the sphere used to determine the variance in the environmental density. Exactly one of ``[massEnvironment]`` and ``[radiusEnvironment]`` must be specified.
+         The mass within the sphere used to determine the variance in the environmental density. Exactly one of
+         ``[massEnvironment]`` and ``[radiusEnvironment]`` must be specified.
          </description>
        </inputParameter>
        !!]
@@ -149,7 +150,8 @@ contains
          <name>radiusEnvironment</name>
          <source>parameters</source>
          <description>
-         The radius of the sphere used to determine the variance in the environmental density. Exactly one of ``[massEnvironment]`` and ``[radiusEnvironment]`` must be specified.
+         The radius of the sphere used to determine the variance in the environmental density. Exactly one of
+         ``[massEnvironment]`` and ``[radiusEnvironment]`` must be specified.
          </description>
        </inputParameter>
        !!]
