@@ -176,9 +176,16 @@ contains
     type            (history                           )                         :: rateHistoryStarFormation        , ratePropertiesStellar
     type            (stellarLuminosities               )                         :: rateLuminositiesStellar
     
-    ! Check for a realistic spheroid, return immediately if spheroid is unphysical.
+    ! Check for a realistic spheroid, return immediately if spheroid is unphysical. The angular momentum is tested only if the
+    ! spheroid component has that property (the "verySimple" spheroid does not, and its getter returns zero).
     spheroid => node%spheroid()
-    if     (     spheroid%angularMomentum() < angularMomentumMinimum &
+    if     (     (                                                   &
+         &              spheroid%angularMomentumIsGettable()         &
+         &        .and.                                              &
+         &              spheroid%angularMomentum          ()         &
+         &         <                                                 &
+         &              angularMomentumMinimum                       &
+         &       )                                                   &
          &  .or. spheroid%radius         () <          radiusMinimum &
          &  .or. spheroid%massGas        () <            massMinimum &
          &  .or.                                                     &
