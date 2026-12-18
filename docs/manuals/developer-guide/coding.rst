@@ -1289,7 +1289,7 @@ An implementation which passes the arguments it is given on to another object of
 
 Omit ``forwards`` for an object which is always given the argument by the implementation itself.
 
-``requires`` and ``forwards`` elements follow all other elements of the directive, with every ``requires`` before any ``forwards``. From them a ``requires(method,argument)`` method is generated for every class. It returns true if the object requires that argument, and it is an error to ask about a pair which is not an optional argument of one of the class' methods. Consumers declare the arguments they never supply through the ``withholds`` attribute of the ``objectBuilder`` directive, which calls this method when the object is built. A consumer which receives an object in any other way can call ``requires`` itself in its constructor. The parameter catalog records all three markers, and ``scripts/build/parameterValidate.py`` reports a ``capability`` error for any parameter file which combines an implementation with a consumer that withholds an argument it requires. The validator follows objects inherited from enclosing parameters, ``idRef`` references, forwarding implementations and class defaults, as ``objectBuilder`` does.
+``requires`` and ``forwards`` elements follow all other elements of the directive, with every ``requires`` before any ``forwards``. From them a ``requires(method,argument)`` method is generated for every class. It returns true if the object requires that argument, and it is an error to ask about a pair which is not an optional argument of one of the class' methods. Consumers declare the arguments they never supply through the ``withholds`` attribute of the ``objectBuilder`` directive, which calls this method when the object is built. A consumer which receives an object in any other way can call ``requires`` itself in its constructor. The parameter catalog records all three markers, and ``scripts/build/parameterValidate.py`` reports a ``capability`` error for any parameter file which combines an implementation with a consumer that withholds an argument it requires. The validator follows objects inherited from enclosing parameters, ``idRef`` references, forwarding implementations, class defaults and inline ``<default>`` objects, as ``objectBuilder`` does, and includes objects built by a hand-written call and declared in ``<allowedParameters>``.
 
 .. _manual-sec-allowedParametersHeld:
 
@@ -1791,6 +1791,16 @@ Here, ``myFunction`` is the name of the function to make global, while the ``typ
 
 The supporting code is synthesized by the ``functionsGlobal`` directive, which appears exactly twice: ``<functionsGlobal type="pointers"/>`` (in the ``Functions_Global`` module) expands to the procedure pointer declarations for every ``functionGlobal`` directive in the source, while ``<functionsGlobal type="establish"/>`` (in ``Functions_Global_Utilities``) expands to the code which associates each pointer with its target function. This is internal build infrastructure---to make a function globally callable only the ``functionGlobal`` directive above is needed.
 
+Establishing a global function links in the module that provides it, together with everything that module depends on. Since global functions exist to break circular dependencies, their providers sit high in the dependency tree, and establishing all of them links almost all of Galacticus. A program which needs only some global functions (a unit test, for example) can instead establish just those provided by named modules:
+
+.. code-block:: fortran
+
+   !![
+   <functionsGlobal type="establish" modules="State"/>
+   !!]
+
+The ``modules`` attribute lists module names separated by commas or spaces; naming a module which provides no global functions is an error. A global function which is called before it has been established reports an error naming it.
+
 Galacticus Metadata
 -------------------
 
@@ -1846,7 +1856,7 @@ The directive accepts the following attributes:
    *(required)* The name of the constant.
 
 ``value``
-   The value of the constant. Alternatively, the value may be extracted automatically from a GSL header by giving ``gslSymbol`` and ``gslHeader`` attributes (or from a Linux kernel header via ``kernelSymbol`` and ``kernelHeader``)---at build time a small C program is compiled and run to extract the value, ensuring it stays synchronized with the library. For GSL enumerations, use ``type="enum"`` together with a ``members`` attribute listing the enumeration members.
+   The value of the constant. Alternatively, the value may be extracted automatically from a GSL header by giving ``gslSymbol`` and ``gslHeader`` attributes (or from a Linux kernel header via ``kernelSymbol`` and ``kernelHeader``)---at build time a small C program is compiled and run to extract the value, ensuring it stays synchronized with the library. A kernel symbol whose value is a pointer rather than an integer (such as ``SIG_IGN``, a signal handler) also needs ``kernelSymbolPointer="true"``, which gives the value of the pointer converted to an integer. For GSL enumerations, use ``type="enum"`` together with a ``members`` attribute listing the enumeration members.
 
 ``description``
    *(required)* A description of the constant, used in this documentation.

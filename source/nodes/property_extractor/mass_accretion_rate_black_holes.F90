@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   use :: Black_Hole_Accretion_Rates, only : blackHoleAccretionRateClass
 
   !![
@@ -89,7 +91,7 @@ contains
 
   subroutine massAccretionRateBlackHolesDestructor(self)
     !!{RST
-    Destructor for the critical overdensity massAccretionRateBlackHoles set barrier class.
+    Destructor for the massAccretionRateBlackHoles property extractor class.
     !!}
     implicit none
     type(nodePropertyExtractorMassAccretionRateBlackHoles), intent(inout) :: self
@@ -113,7 +115,7 @@ contains
 
   function massAccretionRateBlackHolesExtract(self,node,instance) result(massAccretionRate)
     !!{RST
-    Implement an output extractor for the radiative efficiencies of all supermassive black holes.
+    Implement an output extractor for the mass accretion rates of all supermassive black holes.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentBlackHole
     implicit none
@@ -123,7 +125,7 @@ contains
     type            (multiCounter                                    ), intent(inout) , optional    :: instance
     class           (nodeComponentBlackHole                          )                , pointer     :: blackHole
     integer                                                                                         :: i                                  , countBlackHoles
-    double precision                                                                                :: rateMassAccretionSpheroid          , rateMassAccretionHotHalo, &
+    double precision                                                                                :: rateMassAccretionSpheroid          , rateMassAccretionCGM, &
         &                                                                                              rateMassAccretionNuclearStarCluster
     !$GLC attributes unused :: instance
 
@@ -131,9 +133,9 @@ contains
     allocate(massAccretionRate(countBlackHoles,1))
     do i=1,countBlackHoles
        blackHole                =>  node%blackHole(instance=i)
-       call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionHotHalo,rateMassAccretionNuclearStarCluster)
+       call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
        massAccretionRate  (i,1) =  +rateMassAccretionSpheroid           &
-            &                      +rateMassAccretionHotHalo            &
+            &                      +rateMassAccretionCGM                &
             &                      +rateMassAccretionNuclearStarCluster  
     end do
     return

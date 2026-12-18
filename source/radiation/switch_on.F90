@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a class that switches on a radiation field at a specified time.
   !!}
@@ -40,11 +42,12 @@
      double precision                                   :: redshiftSwitchOn             , timeSwitchOn, &
           &                                                time_
    contains
-     final     ::                      switchOnDestructor
-     procedure :: flux              => switchOnFlux
-     procedure :: time              => switchOnTime
-     procedure :: timeSet           => switchOnTimeSet
-     procedure :: timeDependentOnly => switchOnTimeDependentOnly
+     final     ::                              switchOnDestructor
+     procedure :: flux                      => switchOnFlux
+     procedure :: integrateOverCrossSection => switchOnIntegrateOverCrossSection
+     procedure :: time                      => switchOnTime
+     procedure :: timeSet                   => switchOnTimeSet
+     procedure :: timeDependentOnly         => switchOnTimeDependentOnly
   end type radiationFieldSwitchOn
 
   interface radiationFieldSwitchOn
@@ -103,6 +106,7 @@ contains
     !!]
 
     self%redshiftSwitchOn=self%cosmologyFunctions_%redshiftFromExpansionFactor(self%cosmologyFunctions_%expansionFactor(timeSwitchOn))
+    self%time_           =-huge(0.0d0) ! Initialize to a time before any physical time, so that the field is off until its time is set.
     return
   end function switchOnConstructorInternal
 
@@ -137,9 +141,30 @@ contains
     return
   end function switchOnFlux
 
+  double precision function switchOnIntegrateOverCrossSection(self,wavelengthRange,crossSectionFunction,node)
+    !!{RST
+    Integrate the photon number of the radiation field over a given cross-section function. This is zero before the switch-on
+    time, and is delegated to the wrapped radiation field thereafter. Delegating (rather than integrating the flux of this field)
+    means that any tabulation of rate coefficients by the wrapped field (for a field which depends only on time) is made over
+    its own smooth flux, so the switch-on remains an exact step rather than being smeared by interpolation across it.
+    !!}
+    implicit none
+    class           (radiationFieldSwitchOn      ), intent(inout)               :: self
+    double precision                              , intent(in   ), dimension(2) :: wavelengthRange
+    procedure       (crossSectionFunctionTemplate), pointer                     :: crossSectionFunction
+    type            (treeNode                    ), intent(inout)               :: node
+
+    if (self%time_ < self%timeSwitchOn) then
+       switchOnIntegrateOverCrossSection=0.0d0
+    else
+       switchOnIntegrateOverCrossSection=self%radiationField_%integrateOverCrossSection(wavelengthRange,crossSectionFunction,node)
+    end if
+    return
+  end function switchOnIntegrateOverCrossSection
+
   double precision function switchOnTime(self)
     !!{RST
-    Set the time of the radiation field.
+    Return the time of the radiation field.
     !!}
     implicit none
     class(radiationFieldSwitchOn), intent(inout) :: self

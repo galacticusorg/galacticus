@@ -46,10 +46,15 @@ for (outputName, output) in outputs.items():
         continue
     outputIndex                            = int(match.group(1))-1
     nodes                                  = output                  ['nodeData'                         ]
-    massHydrogenMolecular                  = nodes                   ['hotHaloChemicalsMolecularHydrogen'][:]
+    massHydrogenMolecular                  = nodes                   ['CGMChemicalsMolecularHydrogen'    ][:]
     coolingFunctionMolecular               = nodes                   ['cgmMolecularCoolingFunction'      ][:]
     massesHydrogenMolecular  [outputIndex] = massHydrogenMolecular                                        [0]
     coolingFunctionsMolecular[outputIndex] = coolingFunctionMolecular                                     [0][0]
+    # Retain the atomic hydrogen, H⁺, and electron masses at z=6 (the final output), where the CGM is in ionization equilibrium.
+    if outputIndex == 3:
+        massHydrogenAtomicFinal        = nodes['CGMChemicalsAtomicHydrogen'      ][0]
+        massHydrogenCationFinal        = nodes['CGMChemicalsAtomicHydrogenCation'][0]
+        massElectronFinal              = nodes['CGMChemicalsElectron'            ][0]
 
 # Target values. Outputs are ordered by increasing cosmic time, so these correspond to z = 12, 10, 8, and 6 respectively.
 #
@@ -64,7 +69,7 @@ for (outputName, output) in outputs.items():
 # The values were updated again when the Blitz & Rosolowsky (2006) star formation rate surface density law, which this model
 # uses, was corrected: its characteristic pressure had been a factor of some 7,700 too small, and its molecular fraction was
 # min(R_mol,1) rather than R_mol/(1+R_mol). That model's disk is consequently far less molecular, its star formation rate lower,
-# and its feedback weaker, which feeds through to the hot halo. The masses fell by 2.0%, 6.4% and 8.4% at z = 12, 10 and 8, and
+# and its feedback weaker, which feeds through to the CGM. The masses fell by 2.0%, 6.4% and 8.4% at z = 12, 10 and 8, and
 # the cooling functions by 0.3%, 3.0% and 7.0%. Restoring the two superseded expressions - with the tabulation of the disk
 # integral still removed - reproduces the previous values exactly, which is what identifies the star formation law rather than
 # the removal of that tabulation as the cause.
@@ -79,8 +84,8 @@ for (outputName, output) in outputs.items():
 # 0.39% at z = 12, 10 and 8, and the cooling functions by 0.02%, 0.13% and 0.12%.
 #
 # Repeated builds of the same source give these to about one part in 10^5, so the 1% tolerance below is not tight.
-massesHydrogenMolecularTarget   = np.array([94540.86340945, 225237.12345925, 344518.22364204, 0.            ])
-coolingFunctionsMolecularTarget = np.array([2.75959645e-24, 5.40674288e-24 , 2.38717373e-24 , 0.00000000e+00])
+massesHydrogenMolecularTarget   = np.array([45333.42269690, 60972.07953852 , 823.56149690   , 0.            ])
+coolingFunctionsMolecularTarget = np.array([1.14507783e-24, 1.33211619e-24 , 5.16323025e-27 , 0.00000000e+00])
 
 # Report on status.
 massesAgree  = np.isclose(massesHydrogenMolecular  ,massesHydrogenMolecularTarget  ,rtol=1.0e-2,atol=1.0e3 )
@@ -97,3 +102,24 @@ else:
             print("     z = {0:2d}: H₂ mass          = {1:18.8f}, expected {2:18.8f} ({3:+7.2f}%)".format(redshifts[i],massesHydrogenMolecular[i],massesHydrogenMolecularTarget[i],100.0*(massesHydrogenMolecular[i]/massesHydrogenMolecularTarget[i]-1.0) if massesHydrogenMolecularTarget[i] != 0.0 else np.nan))
         if not coolingAgree[i]:
             print("     z = {0:2d}: cooling function = {1:18.8e}, expected {2:18.8e} ({3:+7.2f}%)".format(redshifts[i],coolingFunctionsMolecular[i],coolingFunctionsMolecularTarget[i],100.0*(coolingFunctionsMolecular[i]/coolingFunctionsMolecularTarget[i]-1.0) if coolingFunctionsMolecularTarget[i] != 0.0 else np.nan))
+
+# Check the ionization equilibrium at z=6. In equilibrium the neutral fraction is computed analytically, and must include the
+# clumping factor of the CGM in the collisional ionization and recombination rates, as the reaction network does. Omitting the
+# clumping factor (as was previously the case) reduces the atomic hydrogen mass here by 31%. As the neutral fraction is
+# largely set by photoionization, the atomic hydrogen mass scales roughly as the square of the CGM hydrogen density, so it is
+# sensitive to any change in the number of hydrogen nuclei in the CGM.
+massHydrogenAtomicTarget = 151158.72181705
+if np.isclose(massHydrogenAtomicFinal,massHydrogenAtomicTarget,rtol=1.0e-2):
+    print("   SUCCESS: z = 6 atomic hydrogen mass in ionization equilibrium")
+else:
+    print("   FAILED: z = 6 atomic hydrogen mass in ionization equilibrium = {0:18.8f}, expected {1:18.8f} ({2:+7.2f}%)".format(massHydrogenAtomicFinal,massHydrogenAtomicTarget,100.0*(massHydrogenAtomicFinal/massHydrogenAtomicTarget-1.0)))
+
+# Check that, in equilibrium, the number of electrons equals the number of H⁺ ions. Masses of chemicals are in units of the
+# atomic mass unit times the number of particles, with H⁺ having the mass of the ¹H atom.
+massElectron       = 5.48579909065e-4 # Electron mass in atomic mass units (CODATA 2018).
+massHydrogenAtomic = 1.0078250322     # Mass of the ¹H atom in atomic mass units.
+ratioElectronCation = (massElectronFinal/massElectron)/(massHydrogenCationFinal/massHydrogenAtomic)
+if np.isclose(ratioElectronCation,1.0,rtol=1.0e-6):
+    print("   SUCCESS: z = 6 electron number equals H⁺ number in ionization equilibrium")
+else:
+    print("   FAILED: z = 6 electron number differs from H⁺ number in ionization equilibrium by {0:+9.5f}%".format(100.0*(ratioElectronCation-1.0)))

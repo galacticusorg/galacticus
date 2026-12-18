@@ -672,11 +672,11 @@ contains
     implicit none
     class           (cosmologicalMassVarianceFilteredPower), intent(inout) :: self
     double precision                                       , intent(in   ) :: rootVariance      , time
-    double precision                                                       :: rootVarianceActual
-    double precision                                                       :: h                 , hTime     , &
+    double precision                                                       :: rootVarianceActual, rootVarianceMassMaximum
+    double precision                                                       :: h                 , hTime                  , &
          &                                                                    interpolantTime
-    integer                                                                :: i                 , iBoundLeft, &
-         &                                                                    iBoundRight       , k         , &
+    integer                                                                :: i                 , iBoundLeft             , &
+         &                                                                    iBoundRight       , k                      , &
          &                                                                    j
 
     if (self%growthIsMassDependent_) then
@@ -684,19 +684,29 @@ contains
     else
        rootVarianceActual=rootVariance/self%linearGrowth_%value(time)
     end if
-    ! If the requested root-variance is below the lowest value tabulated, attempt to tabulate to higher mass (lower
-    ! root-variance).
+    ! Ensure that the requested time is tabulated, and get interpolants in time.
     call self%retabulate(time=time)
-    do while (rootVarianceActual < self%rootVarianceTable(1)%y(-1))
-       call self%retabulate(self%rootVarianceTable(1)%x(-1)*2.0d0,time)
-    end do
-    ! Get interpolants in time.
     if (self%growthIsMassDependent_) then
        call self%interpolantsTime(time,k,hTime)
     else
        k    =1
        hTime=0.0d0
     end if
+    ! If the requested root-variance is below the lowest value tabulated, attempt to tabulate to higher mass (lower
+    ! root-variance). When the growth is mass-dependent, the tables at times k and k+1 are both used, and σ at the maximum
+    ! tabulated mass differs between them (it is largest at the later time), so the requested root-variance must lie above it in
+    ! both.
+    do
+       rootVarianceMassMaximum       =    self%rootVarianceTable(k  )%y(-1)
+       if (self%growthIsMassDependent_)                                      &
+            & rootVarianceMassMaximum=max(                                   &
+            &                             rootVarianceMassMaximum          , &
+            &                             self%rootVarianceTable(k+1)%y(-1)  &
+            &                            )
+       if (rootVarianceActual >= rootVarianceMassMaximum) exit
+       call self%retabulate(self%rootVarianceTable(k)%x(-1)*2.0d0,time)
+       if (self%growthIsMassDependent_) call self%interpolantsTime(time,k,hTime)
+    end do
     ! If σ exceeds the value at the lowest mass of the usable range of the tabulation, simply return that mass. The tabulated
     ! points below that mass are not used: returning one of them would cause any subsequent request for σ at that mass to
     ! extend the tabulation, and, where σ(M) becomes constant at low masses (e.g. for warm dark matter), the requested σ is
@@ -1097,8 +1107,13 @@ contains
     end if
     wavenumberMaximum=min(1.0d3/topHatRadius,powerSpectrumWindowFunction_%wavenumberMaximum(smoothingMass))
     ! Split at any local minima of the transfer function. This is useful for oscillating transfer functions to allow integration
-    ! to accurately capture each oscillation.
-    call self%transferFunction_%wavenumbersLocalMinima(wavenumbersLocalMinima)
+    ! to accurately capture each oscillation. The transfer function is optional (in the internal constructor), so if it is absent
+    ! there are no minima at which to split.
+    if (associated(self%transferFunction_)) then
+       call self%transferFunction_%wavenumbersLocalMinima(wavenumbersLocalMinima)
+    else
+       allocate(wavenumbersLocalMinima(0))
+    end if
     rootVariance=Power_Spectrum_Variance_Integrate(                                                               &
          &                                         integrand                =integrand                          , &
          &                                         integrandLogarithmic     =integrandLogarithmic               , &
@@ -1526,7 +1541,8 @@ contains
     call    self%cosmologyFunctions_                        %descriptor(parameters,includeClass,includeFileModificationTimes)
     call    self%powerSpectrumPrimordialTransferred_        %descriptor(parameters,includeClass,includeFileModificationTimes)
     call    self%linearGrowth_                              %descriptor(parameters,includeClass,includeFileModificationTimes)
-    call    self%transferFunction_                          %descriptor(parameters,includeClass,includeFileModificationTimes)
+    if (associated(self%transferFunction_))                                                                                       &
+         & call self%transferFunction_                      %descriptor(parameters,includeClass,includeFileModificationTimes)
     call    self%powerSpectrumWindowFunction_               %descriptor(parameters,includeClass,includeFileModificationTimes)
     return
   end subroutine filteredPowerDescriptor

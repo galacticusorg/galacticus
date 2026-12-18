@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a merger tree filter which passes if the base node in the tree passes the given galactic filter.
 !!}
@@ -26,7 +28,8 @@ Implements a merger tree filter which passes if the base node in the tree passes
   !![
   <mergerTreeFilter name="mergerTreeFilterBaseNode" docformat="rst">
    <description>
-   A merger tree filter which passes if the base node in the tree passes the given galactic filter.
+   A merger tree filter which passes if the base node in the tree passes the given galactic filter. For a forest, only the base
+   node of the first tree in the forest is examined.
    </description>
   </mergerTreeFilter>
   !!]

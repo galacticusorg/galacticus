@@ -17,20 +17,26 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
-  Implementation of a merger tree halo mass function sampling class in which the sampling rate is given by a Gaussian distribution in halo mass.
+  Implementation of a merger tree halo mass function sampling class in which the sampling rate per decade of halo mass is a
+  Gaussian function of halo mass.
   !!}
 
   !![
   <mergerTreeBuildMassDistribution name="mergerTreeBuildMassDistributionGaussian" docformat="rst">
    <description>
-   A merger tree halo mass function sampling class in which the sampling rate is given by a Gaussian distribution in halo mass.
+   A merger tree halo mass function sampling class in which the sampling rate per decade of halo mass is a Gaussian function of
+   halo mass, with mean ``[mean]`` and dispersion ``[rootVariance]``. Since the rate is per decade, the sampled halo masses are
+   distributed as :math:`G(M)/M`, where :math:`G(M)` is the Gaussian, so ``[mean]`` is not the mean of the sampled masses.
    </description>
   </mergerTreeBuildMassDistribution>
   !!]
   type, extends(mergerTreeBuildMassDistributionClass) :: mergerTreeBuildMassDistributionGaussian
      !!{RST
-     Implementation of merger tree halo mass function sampling class in which the sampling rate is given by a Gaussian distribution in halo mass.
+     Implementation of merger tree halo mass function sampling class in which the sampling rate per decade of halo mass is a
+     Gaussian function of halo mass.
      !!}
      private
      double precision :: mean, rootVariance
@@ -62,14 +68,14 @@ contains
     <inputParameter docformat="rst">
       <name>mean</name>
       <description>
-      The mean mass of halo to simulate when using a Gaussian sampling of the halo mass function.
+      The mean of the Gaussian function of halo mass giving the sampling rate per decade of halo mass.
       </description>
       <source>parameters</source>
     </inputParameter>
     <inputParameter docformat="rst">
       <name>rootVariance</name>
       <description>
-      The dispersion in mass of halo to simulate when using a Gaussian sampling of the halo mass function.
+      The dispersion of the Gaussian function of halo mass giving the sampling rate per decade of halo mass.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -97,7 +103,7 @@ contains
 
   double precision function gaussianSample(self,mass,time,massMinimum,massMaximum)
     !!{RST
-    Computes the halo mass function sampling rate using a volume-limited sampling.
+    Computes the halo mass function sampling rate per decade of halo mass, as a Gaussian function of halo mass.
     !!}
     implicit none
     class           (mergerTreeBuildMassDistributionGaussian), intent(inout) :: self

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   type, public :: outputTimesUnionList
      class(outputTimesClass    ), pointer :: outputTimes_ => null()
      type (outputTimesUnionList), pointer :: next         => null()
@@ -98,7 +100,7 @@ contains
 
   function unionConstructorInternal(outputTimesUnion_) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`outputTimesUnion` output times class which takes a parameter set as input.
+    Internal constructor for the :galacticus-class:`outputTimesUnion` output times class.
     !!}
     implicit none
     type(outputTimesUnion    )                        :: self

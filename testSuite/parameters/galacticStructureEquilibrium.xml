@@ -43,7 +43,7 @@
   -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="f88a96423e21da1fe340565b2036399633246e13" time="2026-10-22T05:48:31"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
 
   <!-- Cosmology. Planck 2018 values, matching the reference calculation. -->
   <cosmologyParameters value="simple">
@@ -83,7 +83,7 @@
   <componentBasic             value="standard"/>
   <componentDarkMatterProfile value="scale"   />
   <componentBlackHole         value="null"    />
-  <componentHotHalo           value="null"    />
+  <componentCGM value="null"/>
   <componentSatellite         value="null"    />
   <componentSpin              value="null"    />
 
@@ -100,6 +100,6 @@
     </massDistributionSpheroid>
   </componentSpheroid>
 
-  <hotHaloMassDistribution value="null"/>
+  <circumgalacticMediumMassDistribution value="null"/>
   <mergerRemnantSize       value="null"/>
 </parameters>

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a cooling function class which sums over other cooling functions.
   !!}
@@ -224,7 +226,7 @@ contains
 
   double precision function summationCoolingFunctionDensityLogSlope(self,node,numberDensityHydrogen,temperature,gasAbundances,chemicalDensities,radiation)
     !!{RST
-    Return the logarithmic gradient with respect to density of the cooling function due to Compton scattering off of :term:`CMB` photons.
+    Return the logarithmic gradient with respect to density of the cooling function summed over other cooling functions.
     !!}
     use :: Abundances_Structure         , only : abundances
     use :: Chemical_Abundances_Structure, only : chemicalAbundances
@@ -279,7 +281,7 @@ contains
 
   double precision function summationCoolingFunctionTemperatureLogSlope(self,node,numberDensityHydrogen,temperature,gasAbundances,chemicalDensities,radiation)
     !!{RST
-    Return the logarithmic gradient with respect to temperature of the cooling function due to Compton scattering off of :term:`CMB` photons.
+    Return the logarithmic gradient with respect to temperature of the cooling function summed over other cooling functions.
     !!}
     use :: Abundances_Structure         , only : abundances
     use :: Chemical_Abundances_Structure, only : chemicalAbundances

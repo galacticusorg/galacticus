@@ -168,6 +168,8 @@ contains
     use :: Display                             , only : displayIndent                      , displayVerbositySet, verbosityLevelStandard
     use :: Error                               , only : Error_Report
     use :: Galacticus_Nodes                    , only : nodeComponentBasic                 , treeNode
+    use :: Kepler_Orbits                       , only : keplerOrbitMasses                  , keplerOrbitPhi               , keplerOrbitRadius, keplerOrbitTheta, &
+         &                                              keplerOrbitVelocityRadial          , keplerOrbitVelocityTangential
     use :: ISO_Varying_String                  , only : varying_string
     implicit none
     type            (keplerOrbit       )                        :: fixedOrbit
@@ -215,6 +217,9 @@ contains
     if (fixedOrbit%radiusApocenter() >= radiusHost .and. fixedOrbit%radiusPericenter() <= radiusHost) then
        call fixedOrbit%propagate(radiusHost,infalling=.true.)
        call fixedOrbit%massesSet(min(basic%mass(),basicHost%mass()),basicHost%mass())
+       ! The quantities derived from the orbit (energy, angular momentum, etc.) were computed with the masses under this class'
+       ! own definition. Reset them so that they are recomputed with the masses just set.
+       call fixedOrbit%reset(keep=[keplerOrbitMasses,keplerOrbitRadius,keplerOrbitTheta,keplerOrbitPhi,keplerOrbitVelocityRadial,keplerOrbitVelocityTangential])
     else
        call displayVerbositySet(verbosityLevelStandard)
        call displayIndent('Satellite node')

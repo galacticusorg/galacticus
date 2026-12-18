@@ -6,8 +6,8 @@
 	"GALACTICUS_DATA_PATH": "/workspaces/datasets",
 	"DEBIAN_FRONTEND": "noninteractive",
     },
-    "onCreateCommand": "unset LD_LIBRARY_PATH && echo '#!/bin/bash\nunset LD_LIBRARY_PATH\n/usr/bin/apt $@' > /usr/local/bin/apt && chmod a+x /usr/local/bin/apt && apt-get update && apt-get install -y emacs",
+    "onCreateCommand": "unset LD_LIBRARY_PATH && echo '#!/bin/bash\nunset LD_LIBRARY_PATH\n/usr/bin/apt $@' > /usr/local/bin/apt && chmod a+x /usr/local/bin/apt && apt-get update && apt-get install -y emacs zstd",
     "updateContentCommand": "export LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu && wget -q https://github.com/galacticusorg/galacticus/releases/download/bleeding-edge/Galacticus.exe -O $GALACTICUS_EXEC_PATH/Galacticus.exe && chmod u=wrx $GALACTICUS_EXEC_PATH/Galacticus.exe",
-    "postCreateCommand": "git clone --depth 1 https://github.com/galacticusorg/datasets.git /workspaces/datasets && export LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu && wget -q https://github.com/galacticusorg/galacticus/releases/download/bleeding-edge/tools.tar.bz2 -O $GALACTICUS_DATA_PATH/tools.tar.bz2 && cd $GALACTICUS_DATA_PATH && tar xfj tools.tar.bz2 && rm tools.tar.bz2",
+    "postCreateCommand": "git clone --depth 1 https://github.com/galacticusorg/datasets.git /workspaces/datasets && export LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu && wget -q https://github.com/galacticusorg/galacticus/releases/download/bleeding-edge/tools.tar.zst -O $GALACTICUS_DATA_PATH/tools.tar.zst && cd $GALACTICUS_DATA_PATH && tar --zstd -xf tools.tar.zst && rm tools.tar.zst",
     "postStartCommand": "git -C /workspaces/datasets pull --ff-only",
 }

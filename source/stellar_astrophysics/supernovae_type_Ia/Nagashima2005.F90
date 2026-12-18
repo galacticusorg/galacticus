@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a supernovae type Ia class based on :cite:t:`nagashima_metal_2005`.
   !!}
@@ -38,11 +40,12 @@
      !!}
      private
      class(stellarAstrophysicsClass), pointer     :: stellarAstrophysics_ => null()
-     type (integrator              ), allocatable :: integrator_
-   contains    
+     type (integrator              ), allocatable :: integrator_                   , integratorMassEjected_
+   contains
      final     ::                     nagashima2005Destructor
      procedure :: massInitialRange => nagashima2005MassInitialRange
      procedure :: number           => nagashima2005Number
+     procedure :: massEjected      => nagashima2005MassEjected
   end type supernovaeTypeIaNagashima2005
 
   interface supernovaeTypeIaNagashima2005
@@ -55,8 +58,9 @@
 
   ! Sub-module-scope variables used in integration.
   class           (initialMassFunctionClass), pointer :: initialMassFunction__
-  double precision                                    :: massSecondary
-  !$omp threadprivate(initialMassFunction__,massSecondary)
+  class           (stellarAstrophysicsClass), pointer :: stellarAstrophysics__
+  double precision                                    :: massSecondary        , metallicityPrimary
+  !$omp threadprivate(initialMassFunction__,stellarAstrophysics__,massSecondary,metallicityPrimary)
 
   ! Parameters of the distribution of binaries from Nagashima et al. (2005; MNRAS; 358; 1427; eqn. 17).
   double precision, parameter :: primaryMassMaximum=6.0d0
@@ -109,8 +113,10 @@ contains
     !!]
 
     self%initialized=.false.
-    allocate(self%integrator_)
-    self%integrator_=integrator(nagashima2005NumberIntegrand,toleranceRelative=1.0d-3)
+    allocate(self%integrator_           )
+    allocate(self%integratorMassEjected_)
+    self%integrator_           =integrator(nagashima2005NumberIntegrand     ,toleranceRelative=1.0d-3)
+    self%integratorMassEjected_=integrator(nagashima2005MassEjectedIntegrand,toleranceRelative=1.0d-3)
     return
   end function nagashima2005ConstructorInternal
 
@@ -229,3 +235,66 @@ contains
     end function massFractionDistribution
 
   end function nagashima2005NumberIntegrand
+
+  double precision function nagashima2005MassEjected(self,initialMassFunction_,initialMass,age,metallicity) result(massEjected)
+    !!{RST
+    Compute the cumulative mass returned to the interstellar medium by Type Ia supernovae originating per unit interval of
+    secondary star mass with given ``initialMass`` and ``metallicity`` after a time ``age``, excluding mass already counted as
+    ejected by the evolution of single stars. In the model of :cite:t:`nagashima_metal_2005` the white dwarf formed by the primary
+    accretes material lost by the secondary. That material is already counted as ejected by the secondary (treated as a single
+    star), so the mass returned is that of the white dwarf, :math:`m_1-m_\mathrm{ej}(m_1)`, where :math:`m_\mathrm{ej}(m_1)` is
+    the mass ejected by a single star of the primary's initial mass, :math:`m_1`. As for the number of Type Ia supernovae, this
+    function is expected to be integrated over the initial mass function of secondary stars.
+    !!}
+    implicit none
+    class           (supernovaeTypeIaNagashima2005), intent(inout), target :: self
+    class           (initialMassFunctionClass     ), intent(inout), target :: initialMassFunction_
+    double precision                               , intent(in   )         :: age                         , initialMass, &
+         &                                                                    metallicity
+    double precision                                                       :: massFractionSecondaryMinimum
+
+    ! Check if the secondary has evolved off of the main sequence at this age.
+    if (initialMass > self%stellarAstrophysics_%massInitial(age,metallicity)) then
+       ! The secondary has evolved off of the main sequence. Integrate the mass of the white dwarf formed by the primary over all
+       ! possible secondary mass fractions, μ=m₂/m_b, as for the number of Type Ia supernovae.
+       initialMassFunction__        => initialMassFunction_
+       stellarAstrophysics__        => self%stellarAstrophysics_
+       massSecondary                =  initialMass
+       metallicityPrimary           =  metallicity
+       massFractionSecondaryMinimum =  +1.0d0                                  &
+            &                          /(                                      &
+            &                            +1.0d0                                &
+            &                            +initialMassFunction_%massMaximum  () &
+            &                            /                     massSecondary   &
+            &                           )
+       massEjected                  =  self%integratorMassEjected_%integrate(massFractionSecondaryMinimum,0.5d0)
+    else
+       ! Secondary has not yet evolved off of the main sequence - no SNIa occurs as yet.
+       massEjected=0.0d0
+    end if
+    return
+  end function nagashima2005MassEjected
+
+  double precision function nagashima2005MassEjectedIntegrand(massFractionSecondary) result(integrand)
+    !!{RST
+    Integrand used in computing the mass returned to the interstellar medium by Type Ia supernovae: the integrand for their
+    number, weighted by the mass of the white dwarf formed by the primary.
+    !!}
+    implicit none
+    double precision, intent(in   ) :: massFractionSecondary
+    double precision                :: massPrimary
+
+    integrand=nagashima2005NumberIntegrand(massFractionSecondary)
+    if (integrand > 0.0d0) then
+       massPrimary=+massSecondary         &
+            &      /massFractionSecondary &
+            &      -massSecondary
+       integrand  =+integrand                                                                 &
+            &      *max(                                                                      &
+            &           +massPrimary                                                          &
+            &           -stellarAstrophysics__%massEjected(massPrimary,metallicityPrimary), &
+            &           +0.0d0                                                                &
+            &          )
+    end if
+    return
+  end function nagashima2005MassEjectedIntegrand

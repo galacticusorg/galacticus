@@ -4,9 +4,9 @@
 <!-- Andrew Benson (24-October-2026)                                                                                    -->
 <parameters>
   <formatVersion>2</formatVersion>
-  <lastModified revision="433f96f86088e084bc1c78253a0bbb24aa77223d" time="2026-10-24T12:00:00"/>
+  <lastModified revision="8cdc95945b197e5a93de7487d8ed75bd9b088017" time="2026-12-10T16:56:52"/>
   <componentBasic   value="standard"/>
-  <componentHotHalo value="standard"/>
+  <componentCGM value="standard"/>
   <chemicalsToTrack value="AtomicHydrogen AtomicHydrogenCation Electron"/>
   <!-- A broad transition between the modes, so that both contribute substantially. -->
   <accretionHalo    value="coldMode">

@@ -36,7 +36,10 @@ module Cooling_Infall_Radii
    <name>coolingInfallRadius</name>
    <descriptiveName>Cooling Infall Radius</descriptiveName>
    <description>
-   Class providing models of the infall radius (in Mpc)---the radius from which gas in the hot halo actually falls in to join the galaxy disk or bulge. Different implementations take this to be, e.g., the cooling radius, the minimum of the cooling and freefall radii, or some other combination. The infall radius and its growth rate determine the angular momentum of accreting gas and hence the size of the resulting galactic disc.
+   Class providing models of the infall radius (in Mpc)---the radius from which gas in the CGM actually falls in to join the
+   galaxy disk or bulge. Different implementations take this to be, e.g., the cooling radius, the minimum of the cooling and
+   freefall radii, or some other combination. The infall radius and its growth rate determine the angular momentum of accreting
+   gas and hence the size of the resulting galactic disc.
    </description>
    <default>coolingRadius</default>
    <method name="radius" >

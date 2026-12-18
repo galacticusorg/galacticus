@@ -136,141 +136,141 @@ contains
     use :: Accretion_Halos              , only : accretionModeHot      , accretionModeTotal  , accretionModeCold
     use :: Chemical_Abundances_Structure, only : zeroChemicalAbundances
     use :: Galactic_Structure_Options   , only : componentTypeAll      , massTypeBaryonic
-    use :: Galacticus_Nodes             , only : nodeComponentBasic    , nodeComponentHotHalo, nodeComponentSpin
+    use :: Galacticus_Nodes             , only : nodeComponentBasic    , nodeComponentCGM, nodeComponentSpin
     use :: Mass_Distributions           , only : massDistributionClass
     use :: Error                        , only : Error_Report 
     implicit none
     class           (nodeOperatorCGMStarvation), intent(inout) :: self
     type            (treeNode                 ), intent(inout) :: node
     type            (treeNode                 ), pointer       :: nodeParent
-    class           (nodeComponentHotHalo     ), pointer       :: hotHaloParent      , hotHalo
+    class           (nodeComponentCGM         ), pointer       :: CGMParent          , CGM
     class           (nodeComponentBasic       ), pointer       :: basicParent        , basic
     class           (nodeComponentSpin        ), pointer       :: spinParent
     class           (massDistributionClass    ), pointer       :: massDistribution_
     double precision                                           :: baryonicMassCurrent, baryonicMassMaximum, &
          &                                                        fractionRemove     , massCGMTotal
 
-    ! Get the hot halo component.
-    hotHalo => node%hotHalo()
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! No hot halo exists - nothing to do.
+    ! Get the CGM component.
+    CGM => node%CGM()
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! No CGM exists - nothing to do.
     class default
-       ! Find the parent node and its hot halo component.
-       nodeParent    => node      %parent
-       hotHaloParent => nodeParent%hotHalo(autoCreate=.true.)
+       ! Find the parent node and its CGM component.
+       nodeParent => node      %parent
+       CGMParent  => nodeParent%CGM   (autoCreate=.true.)
        ! Get the basic components.
        basic       => node      %basic()
        basicParent => nodeParent%basic()
        spinParent  => nodeParent%spin ()
        if (                                                     .not.self%starveOutflowsOnly) then
-          call        hotHaloParent%                    massSet(                                          &
-               &                                                 hotHaloParent%mass                    () &
-               &                                                +hotHalo      %mass                    () &
-               &                                               )
-          if (hotHaloParent%    angularMomentumIsSettable())                                              &
-               & call hotHaloParent%         angularMomentumSet(                                          &
-               &                                                 hotHaloParent%angularMomentum         () &
-               &                                                +hotHalo      %mass                    () &
-               &                                                *spinParent   %angularMomentum         () &
-               &                                                /basicParent  %mass                    () &
-               &                                               )
-          if (hotHaloParent%           massColdIsSettable())                                              &
-               & call hotHaloParent%                massColdSet(                                          &
-               &                                                 hotHaloParent %massCold               () &
-               &                                                +hotHalo       %massCold               () &
-               &                                               )
-          if (hotHaloParent%angularMomentumColdIsSettable())                                              &
-               & call hotHaloParent%     angularMomentumColdSet(                                          &
-               &                                                 hotHaloParent %angularMomentumCold    () &
-               &                                                +hotHalo       %massCold               () &
-               &                                                *spinParent    %angularMomentum        () &
-               &                                                /basicParent   %mass                   () &
-               &                                               )
+          call        CGMParent%                    massSet(                                        &
+               &                                             CGMParent  %mass                    () &
+               &                                            +CGM        %mass                    () &
+               &                                           )
+          if (CGMParent%    angularMomentumIsSettable())                                            &
+               & call CGMParent%         angularMomentumSet(                                        &
+               &                                             CGMParent  %angularMomentum         () &
+               &                                            +CGM        %mass                    () &
+               &                                            *spinParent %angularMomentum         () &
+               &                                            /basicParent%mass                    () &
+               &                                           )
+          if (CGMParent%           massColdIsSettable())                                            &
+               & call CGMParent%                massColdSet(                                        &
+               &                                             CGMParent  %massCold                () &
+               &                                            +CGM        %massCold                () &
+               &                                           )
+          if (CGMParent%angularMomentumColdIsSettable())                                            &
+               & call CGMParent%     angularMomentumColdSet(                                        &
+               &                                             CGMParent  %angularMomentumCold     () &
+               &                                            +CGM        %massCold                () &
+               &                                            *spinParent %angularMomentum         () &
+               &                                            /basicParent%mass                    () &
+               &                                           )
        end if
-       if (hotHaloParent%           outflowedMassIsSettable()                                     )       &
-            & call    hotHaloParent%           outflowedMassSet(                                          &
-            &                                                    hotHaloParent%outflowedMass           () &
-            &                                                   +hotHalo      %outflowedMass           () &
-            &                                                  )
-       if (hotHaloParent%outflowedAngularMomentumIsSettable()                                     )       &
-            & call    hotHaloParent%outflowedAngularMomentumSet(                                          &
-            &                                                    hotHaloParent%outflowedAngularMomentum() &
-            &                                                   +hotHalo      %outflowedMass           () &
-            &                                                   *spinParent   %angularMomentum         () &
-            &                                                   /basicParent  %mass                    () &
-            &                                                  )
+       if (CGMParent%           outflowedMassIsSettable()                                     )     &
+            & call    CGMParent%           outflowedMassSet(                                        &
+            &                                                CGMParent  %outflowedMass           () &
+            &                                               +CGM        %outflowedMass           () &
+            &                                              )
+       if (CGMParent%outflowedAngularMomentumIsSettable()                                     )     &
+            & call    CGMParent%outflowedAngularMomentumSet(                                        &
+            &                                                CGMParent  %outflowedAngularMomentum() &
+            &                                               +CGM        %outflowedMass           () &
+            &                                               *spinParent %angularMomentum         () &
+            &                                               /basicParent%mass                    () &
+            &                                              )
        if (                                                     .not.self%starveOutflowsOnly) then
-          call        hotHalo      %                    massSet(                                          &
-               &                                                 0.0d0                                    &
-               &                                               )
-          if (hotHalo%            angularMomentumIsSettable()                                    )        &
-               & call hotHalo      %         angularMomentumSet(                                          &
-               &                                                 0.0d0                                    &
-               &                                               )
-          if (hotHalo%                   massColdIsSettable())                                            &
-               & call hotHalo      %                massColdSet(                                          &
-               &                                                 0.0d0                                    &
-               &                                               )
-          if (hotHalo%        angularMomentumColdIsSettable())                                            &
-               & call hotHalo      %     angularMomentumColdSet(                                          &
-               &                                                 0.0d0                                    &
-               &                                               )
+          call        CGM      %                    massSet(                                        &
+               &                                             0.0d0                                  &
+               &                                           )
+          if (CGM%            angularMomentumIsSettable()                                    )      &
+               & call CGM      %         angularMomentumSet(                                        &
+               &                                             0.0d0                                  &
+               &                                           )
+          if (CGM%                   massColdIsSettable())                                          &
+               & call CGM      %                massColdSet(                                        &
+               &                                             0.0d0                                  &
+               &                                           )
+          if (CGM%        angularMomentumColdIsSettable())                                          &
+               & call CGM      %     angularMomentumColdSet(                                        &
+               &                                             0.0d0                                  &
+               &                                           )
        end if
-       if (hotHalo%                  outflowedMassIsSettable()                                   )        &
-            & call    hotHalo      %           outflowedMassSet(                                          &
-            &                                                    0.0d0                                    &
-            &                                                  )
-       if (hotHalo%       outflowedAngularMomentumIsSettable()                                   )        &
-            & call    hotHalo      %outflowedAngularMomentumSet(                                          &
-            &                                                    0.0d0                                    &
-            &                                                  )
+       if (CGM%                  outflowedMassIsSettable()                                   )      &
+            & call    CGM      %           outflowedMassSet(                                        &
+            &                                                0.0d0                                  &
+            &                                              )
+       if (CGM%       outflowedAngularMomentumIsSettable()                                   )      &
+            & call    CGM      %outflowedAngularMomentumSet(                                        &
+            &                                                0.0d0                                  &
+            &                                              )
        if (                                                     .not.self%starveOutflowsOnly) then
-          call    hotHaloParent%    abundancesSet(                                 &
-               &                                   hotHaloParent%abundances     () &
-               &                                  +hotHalo      %abundances     () &
+          call        CGMParent%    abundancesSet(                             &
+               &                                   CGMParent%abundances     () &
+               &                                  +CGM      %abundances     () &
                &                                 )
-          call    hotHalo      %    abundancesSet(                                 &
-               &                                   zeroAbundances                  &
+          call        CGM      %    abundancesSet(                             &
+               &                                   zeroAbundances              &
                &                                 )
-          if (hotHalo%abundancesColdIsSettable())  then
-             call hotHaloParent%abundancesColdSet(                                 &
-                  &                                hotHaloParent %abundancesCold() &
-                  &                               +hotHalo       %abundancesCold() &
+          if (CGM%abundancesColdIsSettable())  then
+             call     CGMParent%abundancesColdSet(                             &
+                  &                                CGMParent %abundancesCold() &
+                  &                               +CGM       %abundancesCold() &
                   &                              )
-             call hotHalo      %abundancesColdSet(                                 &
-                  &                                zeroAbundances                  &
+             call     CGM      %abundancesColdSet(                             &
+                  &                                zeroAbundances              &
                   &                              )
           end if          
        end if
-       if (hotHaloParent%outflowedAbundancesIsSettable()                                    ) then
-          call hotHaloParent%     outflowedAbundancesSet(                                          &
-               &                                          hotHaloParent%outflowedAbundances     () &
-               &                                         +hotHalo      %outflowedAbundances     () &
-               &                                        )
-          call hotHalo      %     outflowedAbundancesSet(                                          &
-               &                                          zeroAbundances                           &
+       if (CGMParent%outflowedAbundancesIsSettable()                                    ) then
+          call        CGMParent%     outflowedAbundancesSet(                                     &
+               &                                             CGMParent%outflowedAbundances     () &
+               &                                            +CGM      %outflowedAbundances     () &
+               &                                           )
+          call        CGM      %     outflowedAbundancesSet(                                      &
+               &                                             zeroAbundances                       &
+               &                                           )
+       end if
+       if (CGMParent%           chemicalsIsSettable() .and. .not.self%starveOutflowsOnly) then
+          call        CGMParent%               chemicalsSet(                                      &
+               &                                             CGMParent%chemicals               () &
+               &                                            +CGM      %chemicals               () &
+               &                                           )
+          call        CGM      %               chemicalsSet(                                      &
+               &                                             zeroChemicalAbundances               &
+               &                                           )
+       end if
+       if (CGMParent% outflowedChemicalsIsSettable()                                    ) then
+          call        CGMParent%      outflowedChemicalsSet(                                      &
+               &                                             CGMParent%outflowedChemicals      () &
+               &                                            +CGM      %outflowedChemicals      () &
+               &                                           )
+          call        CGM      %      outflowedChemicalsSet(                                      &
+               &                                                zeroChemicalAbundances            &
                &                                        )
        end if
-       if (hotHaloParent%           chemicalsIsSettable() .and. .not.self%starveOutflowsOnly) then
-          call hotHaloParent%               chemicalsSet(                                          &
-               &                                          hotHaloParent%chemicals               () &
-               &                                         +hotHalo      %chemicals               () &
-               &                                        )
-          call hotHalo      %               chemicalsSet(                                          &
-               &                                          zeroChemicalAbundances                   &
-               &                                        )
-       end if
-       if (hotHaloParent% outflowedChemicalsIsSettable()                                    ) then
-          call hotHaloParent%      outflowedChemicalsSet(                                          &
-               &                                          hotHaloParent%outflowedChemicals      () &
-               &                                         +hotHalo      %outflowedChemicals      () &
-               &                                        )
-          call hotHalo      %      outflowedChemicalsSet(                                          &
-               &                                          zeroChemicalAbundances                   &
-               &                                        )
-       end if
-       ! Check if the baryon fraction in the parent hot halo exceeds the universal value. If it does, mitigate this by moving
+       ! Check if the baryon fraction in the parent CGM exceeds the universal value. If it does, mitigate this by moving
        ! some of the mass to the failed accretion reservoir.
        if (self%fractionBaryonLimitInNodeMerger) then
           ! Get the default cosmology.
@@ -279,38 +279,38 @@ contains
                &                 *self             %cosmologyParameters_%omegaBaryon     (                         ) &
                &                 /self             %cosmologyParameters_%omegaMatter     (                         )
           baryonicMassCurrent =  +massDistribution_                     %massTotal       (                         )
-          massCGMTotal        =  +hotHaloParent                         %mass            (                         ) &
-               &                 +hotHaloParent                         %massCold        (                         )
+          massCGMTotal        =  +CGMParent                             %mass            (                         ) &
+               &                 +CGMParent                             %massCold        (                         )
           !![
 	  <objectDestructor name="massDistribution_"/>
 	  !!]
-          if (baryonicMassCurrent > baryonicMassMaximum .and. hotHaloParent%mass() > 0.0d0) then
+          if (baryonicMassCurrent > baryonicMassMaximum .and. CGMParent%mass() > 0.0d0) then
              fractionRemove=min((baryonicMassCurrent-baryonicMassMaximum)/massCGMTotal,1.0d0)
-             call    hotHaloParent%      unaccretedMassSet(                                                              &
-                  &                                         hotHaloParent%unaccretedMass      ()                         &
-                  &                                        +hotHaloParent%mass                ()*       fractionRemove   &
-                  &                                       )
-             call    hotHaloParent%unaccretedAbundancesSet(                                                              &
-                  &                                         hotHaloParent%unaccretedAbundances()                         &
-                  &                                        +hotHaloParent%abundances          ()*       fractionRemove   &
-                  &                                       )
-             call    hotHaloParent%                massSet( hotHaloParent%mass                ()*(1.0d0-fractionRemove))
-             call    hotHaloParent%     angularMomentumSet( hotHaloParent%angularMomentum     ()*(1.0d0-fractionRemove))
-             call    hotHaloParent%          abundancesSet( hotHaloParent%abundances          ()*(1.0d0-fractionRemove))
-             call    hotHaloParent%          chemicalsSet ( hotHaloParent%chemicals           ()*(1.0d0-fractionRemove))
-             if (hotHaloParent%massColdIsSettable()) then
+             call    CGMParent%      unaccretedMassSet(                                                          &
+                  &                                     CGMParent%unaccretedMass      ()                         &
+                  &                                    +CGMParent%mass                ()*       fractionRemove   &
+                  &                                   )
+             call    CGMParent%unaccretedAbundancesSet(                                                          &
+                  &                                     CGMParent%unaccretedAbundances()                         &
+                  &                                    +CGMParent%abundances          ()*       fractionRemove   &
+                  &                                   )
+             call    CGMParent%                massSet( CGMParent%mass                ()*(1.0d0-fractionRemove))
+             call    CGMParent%     angularMomentumSet( CGMParent%angularMomentum     ()*(1.0d0-fractionRemove))
+             call    CGMParent%          abundancesSet( CGMParent%abundances          ()*(1.0d0-fractionRemove))
+             call    CGMParent%          chemicalsSet ( CGMParent%chemicals           ()*(1.0d0-fractionRemove))
+             if (CGMParent%massColdIsSettable()) then
                 ! The same fraction of the cold mode CGM is also moved to the unaccreted reservoir.
-                call hotHaloParent%      unaccretedMassSet(                                                              &
-                     &                                     hotHaloParent%unaccretedMass      ()                          &
-                     &                                    +hotHaloParent%massCold            ()*       fractionRemove    &
-                     &                                   )
-                call hotHaloParent%unaccretedAbundancesSet(                                                              &
-                     &                                     hotHaloParent%unaccretedAbundances()                          &
-                     &                                    +hotHaloParent%abundancesCold      ()*       fractionRemove    &
-                     &                                   )
-                call hotHaloParent%            massColdSet( hotHaloParent%massCold            ()*(1.0d0-fractionRemove))
-                call hotHaloParent% angularMomentumColdSet( hotHaloParent%angularMomentumCold ()*(1.0d0-fractionRemove))
-                call hotHaloParent%      abundancesColdSet( hotHaloParent%abundancesCold      ()*(1.0d0-fractionRemove))
+                call CGMParent%      unaccretedMassSet(                                                          &
+                     &                                  CGMParent%unaccretedMass      ()                         &
+                     &                                 +CGMParent%massCold            ()*       fractionRemove   &
+                     &                                )
+                call CGMParent%unaccretedAbundancesSet(                                                          &
+                     &                                  CGMParent%unaccretedAbundances()                         &
+                     &                                 +CGMParent%abundancesCold      ()*       fractionRemove   &
+                     &                                )
+                call CGMParent%            massColdSet( CGMParent%massCold            ()*(1.0d0-fractionRemove))
+                call CGMParent% angularMomentumColdSet( CGMParent%angularMomentumCold ()*(1.0d0-fractionRemove))
+                call CGMParent%      abundancesColdSet( CGMParent%abundancesCold      ()*(1.0d0-fractionRemove))
              end if
           end if
        end if
@@ -322,68 +322,68 @@ contains
     !!{RST
     Starve subhalos at the end of each differential evolution step.
     !!}
-    use :: Abundances_Structure                 , only : zeroAbundances
-    use :: Chemical_Abundances_Structure        , only : zeroChemicalAbundances 
-    use :: Galacticus_Nodes                     , only : nodeComponentHotHalo  , nodeComponentSpin, nodeComponentBasic
+    use :: Abundances_Structure         , only : zeroAbundances
+    use :: Chemical_Abundances_Structure, only : zeroChemicalAbundances 
+    use :: Galacticus_Nodes             , only : nodeComponentCGM      , nodeComponentSpin, nodeComponentBasic
     implicit none
     class(nodeOperatorCGMStarvation), intent(inout) :: self
     type (treeNode                 ), intent(inout) :: node
     type (treeNode                 ), pointer       :: nodeParent
     class(nodeComponentBasic       ), pointer       :: basicParent
-    class(nodeComponentHotHalo     ), pointer       :: hotHaloParent, hotHalo
+    class(nodeComponentCGM         ), pointer       :: CGMParent, CGM
     class(nodeComponentSpin        ), pointer       :: spinParent
 
     if (.not.node%isSatellite()) return
-    hotHalo => node%hotHalo(autoCreate=.true.)
-    select type (hotHalo)
-    type is (nodeComponentHotHalo)
-       ! No hot halo exists - nothing to do.
+    CGM => node%CGM(autoCreate=.true.)
+    select type (CGM)
+    type is (nodeComponentCGM)
+       ! No CGM exists - nothing to do.
     class default
-       ! Transfer any outflowed gas to the hot halo of the parent node.
+       ! Transfer any outflowed gas to the CGM of the parent node.
        nodeParent => node%parent
        do while (nodeParent%isSatellite())
           nodeParent => nodeParent%parent
        end do
-       basicParent   => nodeParent%basic  (                 )
-       hotHaloParent => nodeParent%hotHalo(autoCreate=.true.)
-       spinParent    => nodeParent%spin   (                 )
-       if (hotHaloParent%outflowedAngularMomentumIsSettable()) then
-          call hotHaloParent%outflowedAngularMomentumSet(                                           &
-               &                                          hotHaloParent %outflowedAngularMomentum() &
-               &                                         +hotHalo       %outflowedMass           () &
-               &                                         *spinParent    %angularMomentum         () &
-               &                                         /basicParent   %mass                    () &
-               &                                        )
-          call hotHalo      %outflowedAngularMomentumSet(                                           &
-               &                                          0.0d0                                     &
-               &                                        )
+       basicParent => nodeParent%basic(                 )
+       CGMParent   => nodeParent%CGM  (autoCreate=.true.)
+       spinParent  => nodeParent%spin (                 )
+       if (CGMParent%outflowedAngularMomentumIsSettable()) then
+          call CGMParent%outflowedAngularMomentumSet(                                         &
+               &                                      CGMParent   %outflowedAngularMomentum() &
+               &                                     +CGM         %outflowedMass           () &
+               &                                     *spinParent  %angularMomentum         () &
+               &                                     /basicParent %mass                    () &
+               &                                    )
+          call CGM      %outflowedAngularMomentumSet(                                         &
+               &                                      0.0d0                                   &
+               &                                    )
        end if
-       if (hotHaloParent%           outflowedMassIsSettable()) then
-          call hotHaloParent%outflowedMassSet           (                                           &
-               &                                          hotHaloParent %outflowedMass           () &
-               &                                         +hotHalo       %outflowedMass           () &
-               &                                        )
-          call hotHalo      %outflowedMassSet           (                                           &
-               &                                          0.0d0                                     &
-               &                                        )
+       if (CGMParent%           outflowedMassIsSettable()) then
+          call CGMParent%outflowedMassSet           (                                         &
+               &                                      CGMParent   %outflowedMass           () &
+               &                                     +CGM         %outflowedMass           () &
+               &                                    )
+          call CGM      %outflowedMassSet           (                                         &
+               &                                      0.0d0                                   &
+               &                                    )
        end if
-       if (hotHaloParent%     outflowedAbundancesIsSettable()) then
-          call hotHaloParent%outflowedAbundancesSet     (                                           &
-               &                                          hotHaloParent %outflowedAbundances     () &
-               &                                         +hotHalo       %outflowedAbundances     () &
-               &                                        )
-          call hotHalo      %outflowedAbundancesSet     (                                           &
-               &                                          zeroAbundances                            &
-               &                                        )
+       if (CGMParent%     outflowedAbundancesIsSettable()) then
+          call CGMParent%outflowedAbundancesSet     (                                         &
+               &                                      CGMParent   %outflowedAbundances     () &
+               &                                     +CGM         %outflowedAbundances     () &
+               &                                    )
+          call CGM      %outflowedAbundancesSet     (                                         &
+               &                                      zeroAbundances                          &
+               &                                    )
        end if
-       if (hotHaloParent%      outflowedChemicalsIsSettable()) then
-          call hotHaloParent%outflowedChemicalsSet      (                                           &
-               &                                          hotHaloParent %outflowedChemicals      () &
-               &                                         +hotHalo       %outflowedChemicals      () &
-               &                                        )
-          call hotHalo      %outflowedChemicalsSet      (                                           &
-               &                                          zeroChemicalAbundances                    &
-               &                                        )
+       if (CGMParent%      outflowedChemicalsIsSettable()) then
+          call CGMParent%outflowedChemicalsSet      (                                         &
+               &                                      CGMParent   %outflowedChemicals      () &
+               &                                     +CGM         %outflowedChemicals      () &
+               &                                    )
+          call CGM      %outflowedChemicalsSet      (                                         &
+               &                                      zeroChemicalAbundances                  &
+               &                                    )
        end if
     end select
     return

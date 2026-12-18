@@ -24,6 +24,7 @@
   !!}
   use :: Cosmology_Functions   , only : cosmologyFunctionsClass
   use :: Accretion_Disk_Spectra, only : accretionDiskSpectraClass
+  use :: Output_Times          , only : outputTimesClass
 
   !![
   <nodePropertyExtractor name="nodePropertyExtractorSEDAGN" docformat="rst">
@@ -39,6 +40,7 @@
      private
      class           (cosmologyFunctionsClass  ), pointer                   :: cosmologyFunctions_   => null()
      class           (accretionDiskSpectraClass), pointer                   :: accretionDiskSpectra_ => null()
+     class           (outputTimesClass         ), pointer                   :: outputTimes_          => null()
      integer                                                                :: countWavelengths
      double precision                           , allocatable, dimension(:) :: wavelengths_
      double precision                                                       :: wavelengthMinimum              , wavelengthMaximum, &
@@ -89,6 +91,7 @@ contains
     type            (inputParameters            ), intent(inout) :: parameters
     class           (cosmologyFunctionsClass    ), pointer       :: cosmologyFunctions_
     class           (accretionDiskSpectraClass  ), pointer       :: accretionDiskSpectra_
+    class           (outputTimesClass           ), pointer       :: outputTimes_
     type            (varying_string             )                :: frame
     double precision                                             :: wavelengthMinimum    , wavelengthMaximum, &
          &                                                          resolution
@@ -123,22 +126,27 @@ contains
       <source>parameters</source>
       <defaultValue>-1.0d0</defaultValue>
       <description>
-      The resolution, :math:`\lambda/\Delta\lambda`, at which to compute the SED. If a negative value is given the SED will be computed at the full resolution provided by the :galacticus-class:`accretionDiskSpectraClass` object.
+      The resolution, :math:`\lambda/\Delta\lambda`, at which to compute the SED. If a negative value is given the SED will be
+      computed at the full resolution provided by the :galacticus-class:`accretionDiskSpectraClass` object. In the observed frame
+      the wavelengths of a full-resolution SED depend on the time, so it can be output only at output times: lightcone and
+      trajectory output of an observed-frame SED require a positive resolution.
       </description>
     </inputParameter>
     <objectBuilder class="accretionDiskSpectra" name="accretionDiskSpectra_" source="parameters"/>
     <objectBuilder class="cosmologyFunctions"   name="cosmologyFunctions_"   source="parameters"/>
+    <objectBuilder class="outputTimes"          name="outputTimes_"          source="parameters"/>
     !!]
-    self=nodePropertyExtractorSEDAGN(enumerationFrameEncode(char(frame),includesPrefix=.false.),wavelengthMinimum,wavelengthMaximum,resolution,cosmologyFunctions_,accretionDiskSpectra_)
+    self=nodePropertyExtractorSEDAGN(enumerationFrameEncode(char(frame),includesPrefix=.false.),wavelengthMinimum,wavelengthMaximum,resolution,cosmologyFunctions_,accretionDiskSpectra_,outputTimes_)
     !![
     <inputParametersValidate source="parameters"/>
     <objectDestructor name="cosmologyFunctions_"  />
     <objectDestructor name="accretionDiskSpectra_"/>
+    <objectDestructor name="outputTimes_"         />
     !!]
     return
   end function sedAGNConstructorParameters
 
-  function sedAGNConstructorInternal(frame,wavelengthMinimum,wavelengthMaximum,resolution,cosmologyFunctions_,accretionDiskSpectra_) result(self)
+  function sedAGNConstructorInternal(frame,wavelengthMinimum,wavelengthMaximum,resolution,cosmologyFunctions_,accretionDiskSpectra_,outputTimes_) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorSEDAGN` property extractor class.
     !!}
@@ -148,10 +156,11 @@ contains
     type            (enumerationFrameType       ), intent(in   )         :: frame
     class           (accretionDiskSpectraClass  ), intent(in   ), target :: accretionDiskSpectra_
     class           (cosmologyFunctionsClass    ), intent(in   ), target :: cosmologyFunctions_
+    class           (outputTimesClass           ), intent(in   ), target :: outputTimes_
     double precision                             , intent(in   )         :: wavelengthMinimum    , wavelengthMaximum, &
          &                                                                  resolution
     !![
-    <constructorAssign variables="frame, wavelengthMinimum, wavelengthMaximum, resolution, *cosmologyFunctions_, *accretionDiskSpectra_"/>
+    <constructorAssign variables="frame, wavelengthMinimum, wavelengthMaximum, resolution, *cosmologyFunctions_, *accretionDiskSpectra_, *outputTimes_"/>
     !!]
     
     if (resolution > 0.0d0) then
@@ -174,6 +183,7 @@ contains
     !![
     <objectDestructor name="self%accretionDiskSpectra_"/>
     <objectDestructor name="self%cosmologyFunctions_"  />
+    <objectDestructor name="self%outputTimes_"         />
     !!]
     return
   end subroutine sedAGNDestructor
@@ -353,7 +363,10 @@ contains
     !!{RST
     Return column descriptions of the ``sedAGN`` property.
     !!}
-    use :: Numerical_Constants_Units, only : metersToAngstroms
+    use :: Error                         , only : Error_Report
+    use :: Numerical_Comparison          , only : Values_Agree
+    use :: Numerical_Constants_Units     , only : metersToAngstroms
+    use :: Stellar_Luminosities_Structure, only : frameObserved
     implicit none
     class           (nodePropertyExtractorSEDAGN), intent(inout)                            :: self
     double precision                             , intent(in   ), optional                  :: time
@@ -361,10 +374,22 @@ contains
     double precision                             , intent(inout), dimension(:), allocatable :: values 
     type            (varying_string             ), intent(  out)                            :: valuesDescription
     type            (unitType                   ), intent(  out)                            :: valuesUnits
-    integer         (c_size_t                   )                                           :: i
+    integer         (c_size_t                   )                                           :: i                , indexOutput
     character       (len=18                     )                                           :: label
-    !$GLC attributes unused :: self, time
 
+    ! At full resolution in the observed frame the SED is tabulated at those of the wavelengths of the accretion disk spectra
+    ! which, shifted to the observed frame, lie in the requested range. Both these wavelengths and their number therefore depend
+    ! on the time. Where nodes are output at times other than an output time (as for lightcone and trajectory output) no single
+    ! set of columns can describe every node, so this is reported as an error.
+    if (self%frame == frameObserved .and. self%resolution < 0.0d0 .and. present(time)) then
+       indexOutput=self%outputTimes_%index(time,findClosest=.true.)
+       if (.not.Values_Agree(time,self%outputTimes_%time(indexOutput),relTol=1.0d-6))                                                     &
+            & call Error_Report(                                                                                                          &
+            &                   'an observed-frame SED at full resolution can be output only at an output time, as the wavelengths at '// &
+            &                   'which it is tabulated depend on the time - for lightcone or trajectory output set a positive '        // &
+            &                   '`resolution`'//{introspection:location}                                                                  &
+            &                  )
+    end if
     allocate(descriptions(self%size(time)))
     allocate(values      (self%size(time)))
     values=self%wavelengths(time)

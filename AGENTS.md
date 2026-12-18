@@ -226,7 +226,9 @@ change that.
   `test-all.py`) only: `testSuite/test-regressions.py` (superseded by the
   `testSuite/regressions/` matrix), `testSuite/validate-concentrationConvergence.py`
   and `testSuite/validate-mergerTreeConvergence.py` (both are long validation
-  runs that submit jobs through a queue manager).
+  runs that submit jobs through a queue manager). The two convergence
+  validations are run on a cluster by `scripts/aux/convergenceValidation.sh`,
+  which also publishes their results to the `gh-pages` dashboard.
 
 ## Before you push
 
@@ -238,7 +240,16 @@ export GALACTICUS_EXEC_PATH=`pwd`
 python3 scripts/aux/docBlockAudit.py --check     # unknown :cite: keys, doc blocks
 python3 scripts/aux/auditRevisions.py --check    # lastModified stamps are real ancestors
 git diff --name-only --diff-filter=AM origin/master -- '*.xml' | xargs -r grep -nP '[^\x00-\x7F]'  # non-ASCII in XML
+python3 scripts/build/parameterCatalog.py `pwd` parameters.catalog.json && \
+  python3 scripts/build/parameterValidate.py --catalog parameters.catalog.json \
+  --exceptions testSuite/parameterValidationExceptions.json testSuite/parameters parameters parameters.xml
 ```
+
+- The **parameter-file validator** (last command) rejects unknown or misplaced
+  parameters in every bundled parameter file. After renaming or removing a
+  parameter, it also flags the old name in the deliberately outdated test
+  fixtures, which need an exception (see
+  [`docs/agents/committing.md`](docs/agents/committing.md)).
 
 - For a **new source file**, copy it into an empty `source/` directory somewhere
   temporary and run `python3 scripts/doc/convertDocstringsToRST.py --check` on

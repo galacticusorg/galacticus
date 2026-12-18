@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a simple cooling rate class.
   !!}
@@ -85,6 +87,7 @@ contains
     !!{RST
     Internal constructor for the simple cooling rate class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (coolingRateSimple)                :: self
     double precision                   , intent(in   ) :: timeScale
@@ -92,6 +95,8 @@ contains
     !![
     <constructorAssign variables="timeScale"/>
     !!]
+    ! Validate parameters.
+    if (timeScale <= 0.0d0) call Error_Report('[timeScale] must be positive'//{introspection:location})
     return
   end function simpleConstructorInternal
 
@@ -99,15 +104,15 @@ contains
     !!{RST
     Returns the cooling rate (in :math:`\mathrm{M}_\odot` Gyr\ :math:`^{-1}`) in the hot atmosphere using a simple timescale model.
     !!}
-    use :: Galacticus_Nodes, only : nodeComponentHotHalo, treeNode
+    use :: Galacticus_Nodes, only : nodeComponentCGM, treeNode
     implicit none
-    class(coolingRateSimple   ), intent(inout) :: self
-    type (treeNode            ), intent(inout) :: node
-    class(nodeComponentHotHalo), pointer       :: hotHalo
+    class(coolingRateSimple), intent(inout) :: self
+    type (treeNode         ), intent(inout) :: node
+    class(nodeComponentCGM ), pointer       :: CGM
 
-    hotHalo    =>  node   %hotHalo  ()
-    simpleRate =  +hotHalo%mass     () &
-         &        /self   %timeScale
+    CGM        =>  node%CGM   ()
+    simpleRate =  +CGM %mass  () &
+         &        /self%timeScale
     return
   end function simpleRate
 

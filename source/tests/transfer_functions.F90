@@ -33,7 +33,6 @@ program Tests_Transfer_Functions
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard
   use :: Transfer_Functions                  , only : transferFunctionEisensteinHu1999        , transferFunctionEisensteinHu1998, transferFunctionCAMB, transferFunctionTypeTotal
   use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Power_Spectrum_Normalizers          , only : powerSpectrumNormalizerIdentity
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
   use :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
@@ -101,7 +100,10 @@ program Tests_Transfer_Functions
 
   ! Set verbosity level.
   call displayVerbositySet(verbosityLevelStandard)
-  call Functions_Global_Set()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Begin unit tests.
   call Unit_Tests_Begin_Group("Transfer functions")
   ! Construct required objects.
@@ -161,7 +163,7 @@ program Tests_Transfer_Functions
        &                                                                             cosmologyFunctions_    =cosmologyFunctions_               , &
        &                                                                             transferFunctionType   =transferFunctionTypeTotal         , &
        &                                                                             redshift               =0.0d0                             , &
-       &                                                                             cambCountPerDecade     =0                                   &
+       &                                                                             cambCountPerLogInterval=0                                        &
        &                                                                            )
   ! Record the descriptor of the CAMB transfer function before it is first evaluated, for comparison with that after evaluation.
   descriptorCAMBUnevaluated=transferFunctionCAMB_%hashedDescriptor(includeSourceDigest=.true.,includeFileModificationTimes=.true.)
@@ -229,13 +231,13 @@ program Tests_Transfer_Functions
   call Unit_Tests_End_Group()
   ! Check that a CAMB transfer function which is found in the in-memory cache (since an identical one has already been computed
   ! above) has the same descriptor as the one which computed it.
-  transferFunctionCAMBCached_=transferFunctionCAMB(                                                &
-       &                                           darkMatterParticle_ =darkMatterParticle_      , &
-       &                                           cosmologyParameters_=cosmologyParameters_     , &
-       &                                           cosmologyFunctions_ =cosmologyFunctions_      , &
-       &                                           transferFunctionType=transferFunctionTypeTotal, &
-       &                                           redshift            =0.0d0                    , &
-       &                                           cambCountPerDecade  =0                          &
+  transferFunctionCAMBCached_=transferFunctionCAMB(                                                   &
+       &                                           darkMatterParticle_    =darkMatterParticle_      , &
+       &                                           cosmologyParameters_   =cosmologyParameters_     , &
+       &                                           cosmologyFunctions_    =cosmologyFunctions_      , &
+       &                                           transferFunctionType   =transferFunctionTypeTotal, &
+       &                                           redshift               =0.0d0                    , &
+       &                                           cambCountPerLogInterval=0                          &
        &                                          )
   call Unit_Tests_Begin_Group("In-memory cache")
   call Assert(                                                                                                                    &
@@ -266,13 +268,13 @@ program Tests_Transfer_Functions
   cosmologyFunctionsOpen_  =cosmologyFunctionsMatterLambda(                                                &
        &                                                   cosmologyParameters_=cosmologyParametersOpen_   &
        &                                                  )
-  transferFunctionCAMBOpen_=transferFunctionCAMB          (                                                &
-       &                                                   darkMatterParticle_ =darkMatterParticle_      , &
-       &                                                   cosmologyParameters_=cosmologyParametersOpen_ , &
-       &                                                   cosmologyFunctions_ =cosmologyFunctionsOpen_  , &
-       &                                                   transferFunctionType=transferFunctionTypeTotal, &
-       &                                                   redshift            =0.0d0                    , &
-       &                                                   cambCountPerDecade  =0                          &
+  transferFunctionCAMBOpen_=transferFunctionCAMB          (                                                   &
+       &                                                   darkMatterParticle_    =darkMatterParticle_      , &
+       &                                                   cosmologyParameters_   =cosmologyParametersOpen_ , &
+       &                                                   cosmologyFunctions_    =cosmologyFunctionsOpen_  , &
+       &                                                   transferFunctionType   =transferFunctionTypeTotal, &
+       &                                                   redshift               =0.0d0                    , &
+       &                                                   cambCountPerLogInterval=0                          &
        &                                                  )
   call Unit_Tests_Begin_Group("Curvature, Ω_k = 0.1")
   call Assert('CAMB, T(k → 0) = 1'           ,transferFunctionCAMBOpen_%value(wavenumberLargeScale),1.0d0,relTol=1.0d-6)

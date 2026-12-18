@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Changes to test-luminosities-from-SED-lightcone.xml which output an observed-frame AGN SED at full resolution for the
+     lightcone. Its wavelengths are then those of the accretion disk spectra shifted by the redshift of each galaxy, so that both
+     they and their number differ between galaxies in a lightcone. This must be reported as an error. -->
+<changes>
+
+  <change type="replace" path="nodePropertyExtractor">
+    <nodePropertyExtractor value="multi">
+      <nodePropertyExtractor value="nodeIndices"/>
+      <nodePropertyExtractor value="redshift"   />
+      <nodePropertyExtractor value="SEDAGN"     >
+        <frame             value="observed"/>
+        <wavelengthMinimum value="1000.0"  />
+        <wavelengthMaximum value="10000.0" />
+      </nodePropertyExtractor>
+    </nodePropertyExtractor>
+  </change>
+
+  <change type="append" path="">
+    <accretionDiskSpectra value="thinDisk"/>
+  </change>
+
+  <change type="update" path="outputFileName" value="testSuite/outputs/thinDiskAGNSED-lightcone-observedFullResolution.hdf5"/>
+
+</changes>

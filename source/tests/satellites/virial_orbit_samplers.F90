@@ -52,7 +52,11 @@ program Test_Satellite_Virial_Orbit_Samplers
   all use that definition), whose virial radius is about 0.8 times that of the class' own definition, so that some of the orbits
   it draws do not reach that radius and must be rejected. Every orbit returned must have been propagated to that radius, and
   carry the masses of the host and satellite nodes (defined under :math:`200\rho_\mathrm{c}`) rather than those under the class'
-  own definition.
+  own definition. The same is tested for a :galacticus-class:`virialOrbitJiang2014` object placed in a model whose virial density
+  contrast is that of spherical collapse, so that its orbits are propagated outward from :math:`200\rho_\mathrm{c}`. In both
+  cases the quantities derived from the orbit (its energy, angular momentum, eccentricity, semi-major axis and pericentric and
+  apocentric radii) are required to be those of the orbit's own position, velocity and masses, as found by recomputing them after
+  a ``reset()`` which keeps only those, rather than values left over from the masses under the class' own definition.
 
   The agreement required is statistical: each sample mean must lie within five standard errors of the reported moment, with the
   standard error estimated from the sample itself. So that this can not pass merely by being imprecise, each standard error is
@@ -66,17 +70,18 @@ program Test_Satellite_Virial_Orbit_Samplers
   use            :: Display                           , only : displayVerbositySet                              , verbosityLevelStandard           , displayMessage
   use            :: Error                             , only : Error_Handler_Register
   use            :: Events_Hooks                      , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities        , only : Functions_Global_Set
-  use            :: Galacticus_Nodes                  , only : mergerTree                                       , nodeClassHierarchyFinalize       , nodeClassHierarchyInitialize      , nodeComponentBasic          , &
+  use            :: Galacticus_Nodes                  , only : mergerTree                                       , nodeClassHierarchyFinalize       , nodeClassHierarchyInitialize                                  , nodeComponentBasic          , &
        &                                                       nodeComponentDarkMatterProfile                   , treeNode
   use            :: IO_HDF5                           , only : ioHDF5AccessInitialize
   use            :: Input_Parameters                  , only : inputParameters
-  use            :: Kepler_Orbits                     , only : keplerOrbit
-  use            :: Node_Components                   , only : Node_Components_Initialize                       , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize, Node_Components_Uninitialize
+  use            :: Kepler_Orbits                     , only : keplerOrbit                                      , keplerOrbitMasses                , keplerOrbitPhi                                                , keplerOrbitRadius           , &
+       &                                                       keplerOrbitTheta                                 , keplerOrbitVelocityRadial        , keplerOrbitVelocityTangential
+  use            :: Node_Components                   , only : Node_Components_Initialize                       , Node_Components_Thread_Initialize, Node_Components_Thread_Uninitialize                           , Node_Components_Uninitialize
+  use            :: Numerical_Comparison              , only : Values_Agree
   use            :: Numerical_Random_Numbers          , only : randomNumberGeneratorGSL
-  use            :: Unit_Tests                        , only : Assert                                           , Unit_Tests_Begin_Group           , Unit_Tests_End_Group              , Unit_Tests_Finish
+  use            :: Unit_Tests                        , only : Assert                                           , Unit_Tests_Begin_Group           , Unit_Tests_End_Group                                          , Unit_Tests_Finish
   use            :: Virial_Density_Contrast           , only : virialDensityContrastFixed                       , fixedDensityTypeCritical         , virialDensityContrastSphericalCollapseClsnlssMttrCsmlgclCnstnt
-  use            :: Virial_Orbits                     , only : virialOrbitBenson2005                            , virialOrbitJiang2014             , virialOrbitLi2020                 , virialOrbitClass
+  use            :: Virial_Orbits                     , only : virialOrbitBenson2005                            , virialOrbitJiang2014             , virialOrbitLi2020                                             , virialOrbitClass
   implicit none
   type            (inputParameters                                               )            :: parameters
   type            (cosmologyParametersSimple                                     ), pointer   :: cosmologyParameters_
@@ -87,7 +92,7 @@ program Test_Satellite_Virial_Orbit_Samplers
   type            (virialDensityContrastFixed                                    ), pointer   :: contrastJiang_
   type            (darkMatterHaloScaleVirialDensityContrastDefinition            ), pointer   :: scaleBenson_                    , scaleJiang_
   type            (virialOrbitBenson2005                                         ), pointer   :: benson2005_                     , benson2005Propagated_
-  type            (virialOrbitJiang2014                                          ), pointer   :: jiang2014_
+  type            (virialOrbitJiang2014                                          ), pointer   :: jiang2014_                      , jiang2014Propagated_
   class           (virialOrbitClass                                              ), pointer   :: virialOrbit_
   type            (mergerTree                                                    )            :: tree
   type            (treeNode                                                      ), pointer   :: host                            , satellite                               , &
@@ -107,13 +112,14 @@ program Test_Satellite_Virial_Orbit_Samplers
   ! The number of orbits drawn to test propagation to a virial radius other than that of the class' own definition. Of order
   ! 5% of them would not reach that radius, so this gives thousands of orbits which must be rejected.
   integer                                                                         , parameter :: countOrbitsPropagated   =100000
-  double precision                                                                , parameter :: toleranceRadius         =1.0d-6 , toleranceMass                    =1.0d-9
+  double precision                                                                , parameter :: toleranceRadius         =1.0d-6 , toleranceMass                    =1.0d-9, &
+       &                                                                                         toleranceDerived        =1.0d-9
   double precision                                                                            :: velocityTangentialMean          , velocityTotalRootMeanSquared            , &
        &                                                                                         errorVelocityTangential         , errorVelocityTotalRootMeanSquared       , &
        &                                                                                         radiusVirialPropagated
   type            (keplerOrbit                                                   )            :: orbitPropagated
   integer                                                                                     :: i                               , countRadiusWrong                        , &
-       &                                                                                         countMassWrong
+       &                                                                                         countMassWrong                  , countDerivedWrong
 
   call displayVerbositySet(verbosityLevelStandard)
   call Error_Handler_Register()
@@ -121,7 +127,10 @@ program Test_Satellite_Virial_Orbit_Samplers
   call Unit_Tests_Begin_Group("Virial orbit samplers")
   parameters=inputParameters('testSuite/parameters/satellites/virialOrbitSamplers.xml')
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State, Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)
@@ -151,7 +160,7 @@ program Test_Satellite_Virial_Orbit_Samplers
        &                                                                               virialDensityContrast_=contrastBenson_     , &
        &                                                                               darkMatterProfileDMO_ =darkMatterProfileDMO_ &
        &                                                                              )
-  jiang2014_           =virialOrbitJiang2014                                          (                                                                          &
+  jiang2014_           =virialOrbitJiang2014                                          (                                                     &
        &                                                                               bRatioLow             =[+0.049d0,+0.548d0,+1.229d0], &
        &                                                                               bRatioIntermediate    =[+1.044d0,+1.535d0,+3.396d0], &
        &                                                                               bRatioHigh            =[+2.878d0,+3.946d0,+2.982d0], &
@@ -185,13 +194,13 @@ program Test_Satellite_Virial_Orbit_Samplers
   ! Test each sampler in turn.
   call Unit_Tests_Begin_Group("Benson (2005)"             )
   virialOrbit_ => benson2005_
-  call sampleOrbits(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
-  call assertSample(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call sampleOrbits(satellite       ,host       ,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call assertSample(satellite       ,host       ,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
   call Unit_Tests_End_Group()
   call Unit_Tests_Begin_Group("Jiang et al. (2015)"       )
   virialOrbit_ => jiang2014_
-  call sampleOrbits(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
-  call assertSample(satellite       ,host,velocityTangentialMean       ,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call sampleOrbits(satellite       ,host       ,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
+  call assertSample(satellite       ,host       ,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
   call Unit_Tests_End_Group()
   call Unit_Tests_Begin_Group("Jiang et al. (2015), γ < 0")
   call sampleOrbits(satelliteMassive,hostMassive,velocityTangentialMean,errorVelocityTangential,velocityTotalRootMeanSquared,errorVelocityTotalRootMeanSquared)
@@ -228,6 +237,7 @@ program Test_Satellite_Virial_Orbit_Samplers
   radiusVirialPropagated=scaleJiang_%radiusVirial(host)
   countRadiusWrong      =0
   countMassWrong        =0
+  countDerivedWrong     =0
   do i=1,countOrbitsPropagated
      orbitPropagated=benson2005Propagated_%orbit(satellite,host,acceptUnboundOrbits=.false.)
      if (abs(orbitPropagated%radius()/radiusVirialPropagated-1.0d0) > toleranceRadius) countRadiusWrong=countRadiusWrong+1
@@ -236,10 +246,54 @@ program Test_Satellite_Virial_Orbit_Samplers
           &  .or.                                                                       &
           &   abs(orbitPropagated%massSatellite()/massSatellite-1.0d0) > toleranceMass  &
           & ) countMassWrong=countMassWrong+1
+     if (.not.derivedConsistent(orbitPropagated)) countDerivedWrong=countDerivedWrong+1
   end do
-  call Assert('all orbits are at the virial radius of the halo scale given',countRadiusWrong,0)
-  call Assert('all orbits carry the masses of the nodes'                   ,countMassWrong  ,0)
+  call Assert('all orbits are at the virial radius of the halo scale given',countRadiusWrong ,0)
+  call Assert('all orbits carry the masses of the nodes'                   ,countMassWrong   ,0)
+  call Assert('all orbits have derived quantities matching their state'    ,countDerivedWrong,0)
   deallocate(benson2005Propagated_)
+  call Unit_Tests_End_Group()
+  ! Test the same for orbits propagated outward, from the virial radius under the Jiang et al. (2015) definition (200ρc) to that
+  ! under spherical collapse.
+  call Unit_Tests_Begin_Group("Jiang et al. (2015) propagated to spherical collapse")
+  allocate(jiang2014Propagated_)
+  jiang2014Propagated_=virialOrbitJiang2014(                                                     &
+       &                                    bRatioLow             =[+0.049d0,+0.548d0,+1.229d0], &
+       &                                    bRatioIntermediate    =[+1.044d0,+1.535d0,+3.396d0], &
+       &                                    bRatioHigh            =[+2.878d0,+3.946d0,+2.982d0], &
+       &                                    gammaRatioLow         =[+0.109d0,+0.114d0,+0.110d0], &
+       &                                    gammaRatioIntermediate=[+0.098d0,+0.087d0,+0.050d0], &
+       &                                    gammaRatioHigh        =[+0.071d0,+0.030d0,-0.012d0], &
+       &                                    sigmaRatioLow         =[+0.077d0,+0.094d0,+0.072d0], &
+       &                                    sigmaRatioIntermediate=[+0.073d0,+0.083d0,+0.118d0], &
+       &                                    sigmaRatioHigh        =[+0.091d0,+0.139d0,+0.187d0], &
+       &                                    muRatioLow            =[+1.220d0,+1.231d0,+1.254d0], &
+       &                                    muRatioIntermediate   =[+1.181d0,+1.201d0,+1.236d0], &
+       &                                    muRatioHigh           =[+1.100d0,+1.100d0,+1.084d0], &
+       &                                    darkMatterHaloScale_  =scaleBenson_                , &
+       &                                    cosmologyParameters_  =cosmologyParameters_        , &
+       &                                    cosmologyFunctions_   =cosmologyFunctions_         , &
+       &                                    virialDensityContrast_=contrastBenson_             , &
+       &                                    darkMatterProfileDMO_ =darkMatterProfileDMO_         &
+       &                                   )
+  radiusVirialPropagated=scaleBenson_%radiusVirial(host)
+  countRadiusWrong      =0
+  countMassWrong        =0
+  countDerivedWrong     =0
+  do i=1,countOrbitsPropagated
+     orbitPropagated=jiang2014Propagated_%orbit(satellite,host,acceptUnboundOrbits=.false.)
+     if (abs(orbitPropagated%radius()/radiusVirialPropagated-1.0d0) > toleranceRadius) countRadiusWrong=countRadiusWrong+1
+     if     (                                                                           &
+          &   abs(orbitPropagated%massHost     ()/massHost     -1.0d0) > toleranceMass  &
+          &  .or.                                                                       &
+          &   abs(orbitPropagated%massSatellite()/massSatellite-1.0d0) > toleranceMass  &
+          & ) countMassWrong=countMassWrong+1
+     if (.not.derivedConsistent(orbitPropagated)) countDerivedWrong=countDerivedWrong+1
+  end do
+  call Assert('all orbits are at the virial radius of the halo scale given',countRadiusWrong ,0)
+  call Assert('all orbits carry the masses of the nodes'                   ,countMassWrong   ,0)
+  call Assert('all orbits have derived quantities matching their state'    ,countDerivedWrong,0)
+  deallocate(jiang2014Propagated_)
   call Unit_Tests_End_Group()
   ! Clean up.
   call host            %destroy()
@@ -253,6 +307,35 @@ program Test_Satellite_Virial_Orbit_Samplers
   call Unit_Tests_Finish                  ()
 
 contains
+
+  logical function derivedConsistent(orbit)
+    !!{RST
+    Return true if the quantities derived from the given orbit (its energy, angular momentum, eccentricity, semi-major axis, and
+    pericentric and apocentric radii) agree with those recomputed from its position, velocity and masses alone.
+    !!}
+    implicit none
+    type(keplerOrbit), intent(inout) :: orbit
+    type(keplerOrbit)                :: orbitRecomputed
+
+    orbitRecomputed=orbit
+    call orbitRecomputed%reset(                                     &
+         &                     keep=[                               &
+         &                           keplerOrbitMasses            , &
+         &                           keplerOrbitRadius            , &
+         &                           keplerOrbitTheta             , &
+         &                           keplerOrbitPhi               , &
+         &                           keplerOrbitVelocityRadial    , &
+         &                           keplerOrbitVelocityTangential  &
+         &                          ]                               &
+         &                    )
+    derivedConsistent=     Values_Agree(orbit%energy          (),orbitRecomputed%energy          (),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%angularMomentum (),orbitRecomputed%angularMomentum (),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%eccentricity    (),orbitRecomputed%eccentricity    (),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%semiMajorAxis   (),orbitRecomputed%semiMajorAxis   (),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%radiusPericenter(),orbitRecomputed%radiusPericenter(),relTol=toleranceDerived) &
+         &            .and.Values_Agree(orbit%radiusApocenter (),orbitRecomputed%radiusApocenter (),relTol=toleranceDerived)
+    return
+  end function derivedConsistent
 
   subroutine sampleOrbits(satellite_,host_,velocityTangentialMean_,errorVelocityTangential_,velocityTotalRootMeanSquared_,errorVelocityTotalRootMeanSquared_)
     !!{RST

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of a simple infall torque calculation in which a fixed fraction of angular momentum is lost during infall.
   !!}
@@ -79,6 +81,7 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`coolingInfallTorqueFixed` class.
     !!}
+    use :: Error, only : Error_Report
     implicit none
     type            (coolingInfallTorqueFixed)                :: self
     double precision                          , intent(in   ) :: fractionLossAngularMomentum
@@ -86,6 +89,10 @@ contains
     <constructorAssign variables="fractionLossAngularMomentum"/>
     !!]
 
+    ! Validate parameters. A fraction of one or more would give a non-positive angular momentum inflow (and the standard CGM
+    ! component divides by one minus this fraction).
+    if (fractionLossAngularMomentum < 0.0d0 .or. fractionLossAngularMomentum >= 1.0d0) &
+         & call Error_Report('[fractionLossAngularMomentum] must be in the range [0,1)'//{introspection:location})
     return
   end function fixedConstructorInternal
 

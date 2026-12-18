@@ -31,7 +31,7 @@ Usage:
 With `--check` the script exits with a non-zero status if any problem is found,
 so that it may be used as a lint.
 
-Andrew Benson (2026).
+Andrew Benson, Claude (2026).
 """
 
 import argparse
@@ -56,7 +56,7 @@ DOC_FORMAT = re.compile(r'^[ \t]*(?:RST|latex)[ \t]*\n')
 
 # Markup scanned for in documentation text.
 PARAMETER_REFERENCE = re.compile(r'``\[([^\]`]+)\]``')
-CITE_REFERENCE = re.compile(r':cite:[a-z]*:`([^`]+)`')
+CITE_REFERENCE = re.compile(r':cite:(?:[a-z]+:)?`([^`]+)`')
 CLASS_REFERENCE = re.compile(r':galacticus-class:`([^`]+)`')
 # The custom roles, and their registration in `docs/conf.py`. A role which is not
 # registered is reported by Sphinx as an error, and its text rendered verbatim.

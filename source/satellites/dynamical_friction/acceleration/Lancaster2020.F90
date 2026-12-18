@@ -117,6 +117,12 @@ contains
     velocity                =   satellite%velocity  (        )
     radiusOrbital           =   Vector_Magnitude    (position)
     speedOrbital            =   Vector_Magnitude    (velocity)
+    ! For zero speed the 90° deflection impact parameter is infinite, so Λ=1 and the Coulomb logarithm is zero. For zero mass the
+    ! Coulomb logarithm diverges, but the drag (proportional to the mass) is zero, so return zero.
+    if (speedOrbital <= 0.0d0 .or. massSatellite <= 0.0d0) then
+       coulombLogarithm=0.0d0
+       return
+    end if
     impactParameter90Degree =  +gravitationalConstant_internal    &
          &                     *massSatellite                     &
          &                     /speedOrbital                  **2

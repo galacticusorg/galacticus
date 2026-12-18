@@ -51,10 +51,11 @@ program Test_Mergers_Instabilities_Physics
   drive no torque. For an isolated node (which experiences no tidal field) the class must reproduce the timescale of the
   :galacticus-class:`galacticDynamicsBarInstabilityEfstathiou1982` class.
   !!}
+  use :: Dark_Matter_Halo_Scales                , only : darkMatterHaloScale                              , &
+       &                                                 darkMatterHaloScaleClass
   use :: Display                                , only : displayVerbositySet                              , &
        &                                                 verbosityLevelStandard
   use :: Events_Hooks                           , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities             , only : Functions_Global_Set
   use :: Galactic_Dynamics_Bar_Instabilities    , only : galacticDynamicsBarInstabilityEfstathiou1982     , &
        &                                                 galacticDynamicsBarInstabilityEfstathiou1982Tidal
   use :: Galacticus_Nodes                       , only : nodeClassHierarchyInitialize                     , &
@@ -65,6 +66,7 @@ program Test_Mergers_Instabilities_Physics
   use :: ISO_Varying_String                     , only : assignment(=)                                    , &
        &                                                 varying_string
   use :: Input_Parameters                       , only : inputParameters
+  use :: Nodes_Operators                        , only : nodeOperatorTidalHeatingSpheroids
   use :: Node_Components                        , only : Node_Components_Initialize                       , &
        &                                                 Node_Components_Thread_Initialize                , &
        &                                                 Node_Components_Thread_Uninitialize              , &
@@ -72,7 +74,9 @@ program Test_Mergers_Instabilities_Physics
   use :: Satellite_Merging_Mass_Movements       , only : destinationMergerSpheroid                        , &
        &                                                 mergerMassMovementsSimple
   use :: Satellite_Merging_Progenitor_Properties, only : mergerProgenitorPropertiesStandard
-  use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCole2000
+  use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCole2000                        , &
+       &                                                 mergerRemnantSizeNull                            , &
+       &                                                 remnantNoChange
   use :: Numerical_Constants_Astronomical       , only : MpcPerKmPerSToGyr                                , &
        &                                                 gravitationalConstant_internal
   use :: Test_Bar_Instability_Tidal_Field       , only : satelliteTidalFieldFixedRadial
@@ -115,10 +119,17 @@ program Test_Mergers_Instabilities_Physics
        &                                                                          timescaleTidalReference
   double precision                                                             :: stabilityThreshold                                                                        , &
        &                                                                          timescaleIsolated
+  ! Objects used in testing tidal heating of spheroids.
+  class           (darkMatterHaloScaleClass                    ), pointer      :: darkMatterHaloScale_
+  type            (nodeOperatorTidalHeatingSpheroids           )               :: nodeOperatorTidalHeatingSpheroids_
+  double precision                                                             :: torqueSpheroid                                                                            , &
+       &                                                                          torqueSpheroidCompressive                                                                 , &
+       &                                                                          torqueSpheroidReference
   ! Objects and nodes used in testing merger remnant sizes.
   type            (mergerMassMovementsSimple                   )               :: mergerMassMovements_
   type            (mergerProgenitorPropertiesStandard          )               :: mergerProgenitorProperties_
   type            (mergerRemnantSizeCole2000                   )               :: mergerRemnantSize_
+  type            (mergerRemnantSizeNull                       )               :: mergerRemnantSizeNull_
   type            (treeNode                                    ), pointer      :: nodeHost                                                                                  , &
        &                                                                          nodeSatellite
   class           (nodeComponentSpheroid                       ), pointer      :: spheroidHost                                                                              , &
@@ -139,7 +150,10 @@ program Test_Mergers_Instabilities_Physics
   parameterFile='testSuite/parameters/diskSpheroidComponents.xml'
   parameters=inputParameters(parameterFile)
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)
@@ -240,6 +254,32 @@ program Test_Mergers_Instabilities_Physics
   call Assert("bar formation timescale {isolated node}",timescaleIsolated,timescale(2),relTol=1.0d-12)
   call Unit_Tests_End_Group()
 
+  ! Tidal heating of spheroids. The satellite above is given a spheroid of mass 5×10⁹M☉ and radius 10⁻³ Mpc. The torque is
+  ! |F| M r_spheroid², converted from M☉ (km/s)² to M☉ Mpc km/s/Gyr by the factor 1 km/s Gyr/Mpc=1.0227121650e-3 (as for the
+  ! bar instability torque above). The tidal field is left compressive by the test above; the torque depends only on its
+  ! magnitude, so is evaluated for both signs.
+  !![
+  <objectBuilder class="darkMatterHaloScale" name="darkMatterHaloScale_" source="parameters"/>
+  <referenceConstruct object="nodeOperatorTidalHeatingSpheroids_">
+   <constructor>
+    nodeOperatorTidalHeatingSpheroids(darkMatterHaloScale_=darkMatterHaloScale_,satelliteTidalField_=satelliteTidalField_)
+   </constructor>
+  </referenceConstruct>
+  !!]
+  call spheroidSatelliteTidal%massGasSet    (1.0d9)
+  call spheroidSatelliteTidal%massStellarSet(4.0d9)
+  call Unit_Tests_Begin_Group("tidal heating of spheroids")
+  torqueSpheroidCompressive                  =+nodeOperatorTidalHeatingSpheroids_%torque(nodeSatelliteTidal)
+  satelliteTidalField_%tidalTensorRadialFixed=-satelliteTidalField_%tidalTensorRadialFixed
+  torqueSpheroid                             =+nodeOperatorTidalHeatingSpheroids_%torque(nodeSatelliteTidal)
+  torqueSpheroidReference                    =+satelliteTidalField_%tidalTensorRadialFixed &
+       &                                      *5.0d9                                       &
+       &                                      *1.0d-3**2                                   &
+       &                                      *1.0227121650d-3
+  call Assert("tidal torque"                          ,torqueSpheroid           ,torqueSpheroidReference,relTol=1.0d-4)
+  call Assert("tidal torque {compressive tidal field}",torqueSpheroidCompressive,torqueSpheroidReference,relTol=1.0d-4)
+  call Unit_Tests_End_Group()
+
   ! Cole et al. (2000) merger remnant sizes. Each galaxy is a Hernquist spheroid with no disk mass, and no dark matter profile
   ! component is active, so the dark matter terms in the algorithm vanish and the remnant half mass radius is given exactly by
   ! eqn. (4.19) of that paper. Both mergers tested here are major (mass ratios of 1.0 and 0.3 exceed the 0.25 threshold), so all
@@ -301,6 +341,19 @@ program Test_Mergers_Instabilities_Physics
   call mergerRemnantSize_%get(nodeSatellite,radiusRemnant,velocityRemnant,angularMomentumSpecificRemnant)
   call Assert("remnant radius {unequal mass}"           ,radiusRemnant  ,2.5822917218d-3,relTol=1.0d-8)
   call Assert("remnant circular velocity {unequal mass}",velocityRemnant,1.4714637550d+2,relTol=1.0d-4)
+  call Unit_Tests_End_Group()
+  ! The null remnant size class must report that there is no change to the remnant, as callers (e.g. the standard spheroid
+  ! component) act on any other value. Set the outputs to other values first, so that the test does not depend on what was left in
+  ! them.
+  call Unit_Tests_Begin_Group("Null merger remnant sizes")
+  mergerRemnantSizeNull_        =mergerRemnantSizeNull()
+  radiusRemnant                 =1.0d0
+  velocityRemnant               =1.0d0
+  angularMomentumSpecificRemnant=1.0d0
+  call mergerRemnantSizeNull_%get(nodeSatellite,radiusRemnant,velocityRemnant,angularMomentumSpecificRemnant)
+  call Assert("remnant radius is unchanged"                   ,radiusRemnant                 ,remnantNoChange)
+  call Assert("remnant circular velocity is unchanged"        ,velocityRemnant               ,remnantNoChange)
+  call Assert("remnant specific angular momentum is unchanged",angularMomentumSpecificRemnant,remnantNoChange)
   call Unit_Tests_End_Group()
 
   ! End unit tests.

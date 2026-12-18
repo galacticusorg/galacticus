@@ -55,7 +55,7 @@ Contains a module which implements a self-interacting dark matter particle class
      !![
      <methods docformat="rst">
        <method method="crossSectionSelfInteraction"                 description="Return the self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                                    />
-       <method method="crossSectionSelfInteractionDifferential"     description="Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\Omega`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}` ster\ :math:`^{-1}`."/>
+       <method method="crossSectionSelfInteractionDifferential"     description="Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}` rad\ :math:`^{-1}`." />
        <method method="crossSectionSelfInteractionMomentumTransfer" description="Return the momentum transfer self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                  />
        <method method="crossSectionSelfInteractionViscosity"        description="Return the viscosity self-interaction cross section, :math:`\sigma`, of the dark matter particle in units of cm\ :math:`^2` g\ :math:`^{-1}`."                                          />
        <method method="velocityCharacteristic"                      description="Return the characteristic velocity scale, :math:`v_\mathrm{c}`, of the velocity-dependent cross section, in units of km s\ :math:`^{-1}`."                                       />
@@ -73,7 +73,7 @@ Contains a module which implements a self-interacting dark matter particle class
 
   interface darkMatterParticleSIDMVelocityDependent
      !!{RST
-     Constructors for the "``selfInteractingDarkMatter``" dark matter particle class.
+     Constructors for the "``SIDMVelocityDependent``" dark matter particle class.
      !!}
      module procedure sidmVelocityDependentConstructorParameters
      module procedure sidmVelocityDependentConstructorInternal
@@ -83,7 +83,7 @@ contains
 
   function sidmVelocityDependentConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the "``selfInteractingDarkMatter``" dark matter particle class which takes a parameter set as input.
+    Constructor for the "``SIDMVelocityDependent``" dark matter particle class which takes a parameter set as input.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -121,7 +121,7 @@ contains
 
   function sidmVelocityDependentConstructorInternal(velocityCharacteristic,sigma0,darkMatterParticle_) result(self)
     !!{RST
-    Internal constructor for the "``selfInteractingDarkMatter``" dark matter particle class.
+    Internal constructor for the "``SIDMVelocityDependent``" dark matter particle class.
     !!}
     implicit none
     type            (darkMatterParticleSIDMVelocityDependent)                        :: self
@@ -136,7 +136,7 @@ contains
 
   subroutine sidmVelocityDependentDestructor(self)
     !!{RST
-    Destructor for the ``selfInteractingDarkMatter`` dark matter particle class.
+    Destructor for the ``SIDMVelocityDependent`` dark matter particle class.
     !!}
     implicit none
     type(darkMatterParticleSIDMVelocityDependent), intent(inout) :: self
@@ -188,7 +188,7 @@ contains
 
   double precision function sidmVelocityDependentCrossSectionSelfInteractionDifferential(self,theta,velocityRelative) result(crossSection)
     !!{RST
-    Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, in units of cm\ :math:`^2` g\ :math:`^{-1}` ster\ :math:`^{-1}`, of a self-interacting dark matter particle.
+    Return the differential self-interaction cross section, :math:`\mathrm{d}\sigma/\mathrm{d}\theta`, in units of cm\ :math:`^2` g\ :math:`^{-1}` rad\ :math:`^{-1}`, of a self-interacting dark matter particle.
     !!}
     implicit none
     class           (darkMatterParticleSIDMVelocityDependent), intent(inout) :: self

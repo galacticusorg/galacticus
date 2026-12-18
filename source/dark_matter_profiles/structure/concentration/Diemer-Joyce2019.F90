@@ -62,8 +62,7 @@
           &                                                          a0                                        , a1           , &
           &                                                          b0                                        , b1           , &
           &                                                          cAlpha                                    , timePrevious , &
-          &                                                          concentrationMeanPrevious                 , massPrevious , &
-          &                                                          GTildePrevious
+          &                                                          concentrationMeanPrevious                 , massPrevious
      integer         (kind_int8                    )              :: uniqueIDPrevious
      logical                                                      :: truncateConcentration                     , includeUpturn, &
           &                                                          truncateUpturn
@@ -172,7 +171,11 @@ contains
       <source>parameters</source>
       <defaultValue>.false.</defaultValue>
       <description>
-      If false, solutions to equation (30) of :cite:t:`diemer_accurate_2019` requiring :math:`x&lt;1` will cause a fatal error. If true, such cases are simply truncated to :math:`x=1`.
+      Solutions to equation (30) of :cite:t:`diemer_accurate_2019` are sought for :math:`x \ge x_\mathrm{min}`, where
+      :math:`x_\mathrm{min}` is the greater of :math:`1` and the position of the minimum of the function :math:`G(x)` on the
+      left-hand side of that equation (so that :math:`G(x)` increases monotonically for :math:`x \ge x_\mathrm{min}`, and any
+      solution is unique). If false, cases with no solution in this range will cause a fatal error. If true, such cases are simply
+      truncated to :math:`x=x_\mathrm{min}`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -237,7 +240,6 @@ contains
     self%timePrevious             =-1.0d0
     self%massPrevious             =-1.0d0
     self%concentrationMeanPrevious=-1.0d0
-    self%GTildePrevious           =-1.0d0
     self%uniqueIDPrevious         =-1_kind_int8
     self%finder                   =rootFinder(                                                             &
          &                                    rootFunction                 =GRoot                        , &
@@ -331,17 +333,21 @@ contains
     !!{RST
     Return the mean concentration of the dark matter halo profile of ``node`` using the :cite:t:`diemer_accurate_2019` algorithm.
     !!}
-    use :: Galacticus_Nodes        , only : nodeComponentBasic, treeNode
+    use :: Galacticus_Nodes        , only : nodeComponentBasic       , treeNode
     use :: Math_Exponentiation     , only : cubeRoot
     use :: Numerical_Constants_Math, only : Pi
+    use :: Root_Finder             , only : rangeExpandMultiplicative, rangeExpandSignExpectPositive
     implicit none
     class           (darkMatterProfileConcentrationDiemerJoyce2019), intent(inout)          :: self
     type            (treeNode                                     ), intent(inout), target  :: node
     class           (nodeComponentBasic                           )               , pointer :: basic
-    double precision                                                                        :: peakHeight    , massHalo  , &
-         &                                                                                     alphaEffective, A         , &
-         &                                                                                     B             , C         , &
-         &                                                                                     GTilde        , termUpturn
+    double precision                                                                        :: peakHeight          , massHalo  , &
+         &                                                                                     alphaEffective      , A         , &
+         &                                                                                     B                   , C         , &
+         &                                                                                     GTilde              , termUpturn, &
+         &                                                                                     GTildeMinimum
+    double precision                                               , parameter              :: GTildeGuess   =5.0d0
+    type            (rootFinder                                   )                         :: finderMinimum
 
     basic => node%basic()
     ! The critical overdensity may depend on the node (e.g. on its environment), so the node is included in the memoization key.
@@ -388,19 +394,40 @@ contains
             & ) then
           GRoot_         =+2.0d0*A/sqrt(B)
        end if
-       ! Initial guess of the concentration.
-       if (self%GTildePrevious < 0.0d0) self%GTildePrevious=5.0d0
-       ! Solve for the concentration.
-       if (self%truncateConcentration .and. GRoot(1.0d0) <= 0.0d0) then
-          GTilde=1.0d0
+       ! Find the lower limit, x_min, of the range in which to seek the solution. The function G(x)=x/μ(x)^{(5+n)/6} on the
+       ! left-hand side of equation (30) of Diemer & Joyce (2019) has a minimum. As in the implementation of Diemer & Joyce in
+       ! COLOSSUS, solutions are sought only above this minimum, where G(x) increases monotonically (so that any solution is
+       ! unique), and are further limited to x ≥ 1. For n ≲ -0.36 the minimum lies at x < 1, so x_min = 1. Otherwise, x_min is the
+       ! position of the minimum.
+       if (GSlope(1.0d0) >= 0.0d0) then
+          GTildeMinimum=1.0d0
        else
-          GTilde=self%finder%find(rootGuess=self%GTildePrevious)
+          finderMinimum=rootFinder(                                                           &
+               &                   rootFunction               =GSlope                       , &
+               &                   rangeExpandUpward          =2.0d0                        , &
+               &                   rangeExpandUpwardSignExpect=rangeExpandSignExpectPositive, &
+               &                   rangeExpandType            =rangeExpandMultiplicative    , &
+               &                   toleranceAbsolute          =0.0d0                        , &
+               &                   toleranceRelative          =1.0d-6                         &
+               &                  )
+          GTildeMinimum=finderMinimum%find(rootGuess=1.0d0)
        end if
-       self%GTildePrevious              =   GTilde
-       self%concentrationMeanPrevious   = C*GTilde
-       self%massPrevious                = basic%mass()
-       self%timePrevious                = basic%time()
-       self%uniqueIDPrevious            = node %uniqueID()
+       ! Solve for the concentration. The initial guess of the concentration is fixed (rather than taken from the previous solution)
+       ! so that the solution, which is found only to within the tolerance of the root finder, depends only on the node, and not on
+       ! the history of earlier calls (which differs between threads).
+       if (self%truncateConcentration .and. GRoot(GTildeMinimum) <= 0.0d0) then
+          GTilde=GTildeMinimum
+       else if (GTildeMinimum == 1.0d0) then
+          GTilde=self%finder%find(rootGuess=GTildeGuess)
+       else
+          ! The lower limit of the range is above x=1 - bracket the solution from this limit, so that it is not sought below the
+          ! minimum of G(x).
+          GTilde=self%finder%find(rootRange=[GTildeMinimum,max(GTildeMinimum,GTildeGuess)])
+       end if
+       self%concentrationMeanPrevious=C*GTilde
+       self%massPrevious             =basic%mass    ()
+       self%timePrevious             =basic%time    ()
+       self%uniqueIDPrevious         =node %uniqueID()
     end if
     diemerJoyce2019ConcentrationMean=self%concentrationMeanPrevious
     return
@@ -445,3 +472,22 @@ contains
           &   )**((5.0d0+powerSpectrumSlope)/6.0d0)
      return
   end function GRoot
+
+  double precision function GSlope(concentration)
+     !!{RST
+     Root function used to find the minimum of the function :math:`G(x)=x/\mu(x)^{(5+n)/6}`. Returns the logarithmic slope,
+     :math:`\mathrm{d}\log G/\mathrm{d}\log x = 1-[(5+n)/6] x^2/[(1+x)^2 \mu(x)]`, where :math:`\mu(x)=\log(1+x)-x/(1+x)`.
+     !!}
+     implicit none
+     double precision, intent(in   ) :: concentration
+
+     GSlope=+1.0d0                                    &
+          & -(5.0d0+powerSpectrumSlope)/6.0d0         &
+          & *       concentration **2                 &
+          & /(1.0d0+concentration)**2                 &
+          & /(                                        &
+          &   +              log(1.0d0+concentration) &
+          &   -concentration/   (1.0d0+concentration) &
+          &  )
+     return
+  end function GSlope

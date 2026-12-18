@@ -315,10 +315,16 @@ def git_last_modified_hash(filename):
 
 
 def git_ancestry(hash_from, hash_to):
-    """Get the ancestry path between two commits (oldest first)."""
+    """Get the commits in the history of `hash_to` which are not in the history of `hash_from` (oldest first).
+
+    These are the commits whose migrations a parameter file last modified at `hash_from` has not had. This is deliberately not
+    `--ancestry-path`, which keeps only the commits that descend from `hash_from`: a migration committed on a branch that split
+    from master before `hash_from`, and was merged after it, does not descend from `hash_from` (only the merge commit does), and so
+    would be skipped, while the file was restamped as up to date.
+    """
     try:
         result = subprocess.run(
-            ["git", "rev-list", "--ancestry-path", f"{hash_from}..{hash_to}"],
+            ["git", "rev-list", "--topo-order", f"{hash_from}..{hash_to}"],
             capture_output=True,
             text=True,
             check=True,
@@ -2275,6 +2281,135 @@ def power_spectrum_normalizer(input_doc, parameters, is_grid):
                 seen[key] = True
 
 
+# Parameters renamed from `hotHalo` to circumgalactic medium (issue #52).
+_CIRCUMGALACTIC_MEDIUM_NAMES = {
+    "componentHotHalo":                  "componentCGM",
+    "hotHaloMassDistributionCoreRadius": "circumgalacticMediumCoreRadius",
+    "hotHaloMassDistribution":           "circumgalacticMediumMassDistribution",
+    "hotHaloTemperatureProfile":         "circumgalacticMediumTemperatureProfile",
+    "hotHaloColdModeMassDistribution":   "circumgalacticMediumColdModeMassDistribution",
+    "hotHaloColdModeCoreRadii":          "circumgalacticMediumColdModeCoreRadius",
+    "hotHaloOutflowReincorporation":     "circumgalacticMediumOutflowReincorporation",
+    "hotHaloOutflowStripping":           "circumgalacticMediumOutflowStripping",
+    "hotHaloRamPressureForce":           "circumgalacticMediumRamPressureForce",
+    "hotHaloRamPressureStripping":       "circumgalacticMediumRamPressureStripping",
+    "hotHaloRamPressureTimescale":       "circumgalacticMediumRamPressureTimescale",
+    "hotHaloRamPressureHistory":         "circumgalacticMediumRamPressureHistory",
+}
+# Implementations renamed at the same time, as the literal translation of their names would be too long for Fortran.
+_CIRCUMGALACTIC_MEDIUM_VALUES = {
+    "circumgalacticMediumOutflowReincorporation": ("velocityMaximumScaling" , "velocityMaximum"),
+    "circumgalacticMediumRamPressureTimescale":   ("ramPressureAcceleration", "acceleration"   ),
+}
+_CIRCUMGALACTIC_MEDIUM_COMPONENT_TYPES = {"hotHalo": "CGM", "coldHalo": "CGMCold"}
+
+
+def hot_halo_to_circumgalactic_medium(input_doc, parameters, is_grid):
+    """Rename `hotHalo` parameters and labels to their circumgalactic medium equivalents.
+
+    Handles parameter names; references to those names within values (e.g. `modelParameter` names, and evaluated parameters)
+    and `active` attributes; the two implementations whose names were shortened; and the labels used by `componentType`
+    parameters and in radius specifiers. All changes are idempotent.
+    """
+    pattern = re.compile(
+        r"(?<![A-Za-z0-9_])(" + "|".join(sorted(_CIRCUMGALACTIC_MEDIUM_NAMES, key=len, reverse=True)) + r")(?![A-Za-z0-9_])"
+    )
+
+    def rename_names(text):
+        text = pattern.sub(lambda m: _CIRCUMGALACTIC_MEDIUM_NAMES[m.group(1)], text)
+        # Implementations named in path predicates, e.g. `name[@value='implementation']/parameter`.
+        for name, (old, new) in _CIRCUMGALACTIC_MEDIUM_VALUES.items():
+            text = re.sub(rf"({name}\[@value=)(['\"]){old}\2", rf"\1\2{new}\2", text)
+        return text
+
+    def rename_specifier(match):
+        # A radius specifier: `unit:component:mass[:...]:radius`.
+        fields = match.group(0).split(":")
+        if fields[0] == "hotHaloOuterRadius":
+            fields[0] = "CGMOuterRadius"
+        # The component is the first field following the unit - which may itself contain colons within braces.
+        depth = fields[0].count("{") - fields[0].count("}")
+        i = 1
+        while depth > 0 and i < len(fields):
+            depth += fields[i].count("{") - fields[i].count("}")
+            i += 1
+        if i < len(fields):
+            fields[i] = _CIRCUMGALACTIC_MEDIUM_COMPONENT_TYPES.get(fields[i], fields[i])
+        return ":".join(fields)
+
+    def rename_value(element, text):
+        text = rename_names(text)
+        if element.tag in _CIRCUMGALACTIC_MEDIUM_VALUES:
+            old, new = _CIRCUMGALACTIC_MEDIUM_VALUES[element.tag]
+            text = re.sub(rf"(?<!\S){old}(?!\S)", new, text)
+        elif element.tag == "componentType":
+            text = re.sub(r"\S+", lambda m: _CIRCUMGALACTIC_MEDIUM_COMPONENT_TYPES.get(m.group(0), m.group(0)), text)
+        elif element.tag == "radiusSpecifiers":
+            text = re.sub(r"\S+", rename_specifier, text)
+        return text
+
+    for element in parameters.iter(etree.Element):
+        tag = rename_names(element.tag)
+        if tag != element.tag:
+            print(f"   translate parameter name: {element.tag} --> {tag}")
+            element.tag = tag
+        for name, text in element.attrib.items():
+            text_new = rename_value(element, text) if name == "value" else rename_names(text)
+            if text_new != text:
+                print(f"   translate '{name}' of '{element.tag}': {text} --> {text_new}")
+                element.set(name, text_new)
+        for value in element.findall("value"):
+            if value.text is not None and rename_value(element, value.text) != value.text:
+                text_new = rename_value(element, value.text)
+                print(f"   translate value of '{element.tag}': {value.text} --> {text_new}")
+                value.text = text_new
+
+
+def circumgalactic_medium_hot_component_type(input_doc, parameters, is_grid):
+    """Rename the `CGM` component type label to `CGMHot`.
+
+    The label selects only the hot phase of the circumgalactic medium (the cold mode being `CGMCold`). It is renamed in the
+    values of `componentType` and `component` parameters, and in the component field of radius specifiers. Only the exact
+    label is renamed (so `CGMCold`, and the `CGMOuterRadius` radius unit, are unaffected), and the change is idempotent.
+    """
+    def rename_label(text):
+        return re.sub(r"(?<!\S)CGM(?!\S)", "CGMHot", text)
+
+    def rename_specifier(match):
+        # A radius specifier: `unit:component:mass[:...]:radius`. The component is the first field following the unit -
+        # which may itself contain colons within braces.
+        fields = match.group(0).split(":")
+        depth = fields[0].count("{") - fields[0].count("}")
+        i = 1
+        while depth > 0 and i < len(fields):
+            depth += fields[i].count("{") - fields[i].count("}")
+            i += 1
+        if i < len(fields) and fields[i] == "CGM":
+            fields[i] = "CGMHot"
+        return ":".join(fields)
+
+    def rename_value(element, text):
+        if element.tag in ("componentType", "component"):
+            return rename_label(text)
+        if element.tag == "radiusSpecifiers":
+            return re.sub(r"\S+", rename_specifier, text)
+        return text
+
+    for element in parameters.iter(etree.Element):
+        text = element.get("value")
+        if text is not None:
+            text_new = rename_value(element, text)
+            if text_new != text:
+                print(f"   translate 'value' of '{element.tag}': {text} --> {text_new}")
+                element.set("value", text_new)
+        for value in element.findall("value"):
+            if value.text is not None:
+                text_new = rename_value(element, value.text)
+                if text_new != value.text:
+                    print(f"   translate value of '{element.tag}': {value.text} --> {text_new}")
+                    value.text = text_new
+
+
 def supernovae_type_ii_mass_stellar_astrophysics(input_doc, parameters, is_grid):
     """Move `initialMassForSupernovaeTypeII` from the standard stellar feedback class to the stellar astrophysics class.
 
@@ -2393,6 +2528,8 @@ SPECIAL_FUNCTIONS = {
     "power_spectrum_normalizer": power_spectrum_normalizer,
     "supernovae_type_ii_mass_stellar_astrophysics": supernovae_type_ii_mass_stellar_astrophysics,
     "nuclear_star_cluster_star_formation_timescale": nuclear_star_cluster_star_formation_timescale,
+    "hot_halo_to_circumgalactic_medium": hot_halo_to_circumgalactic_medium,
+    "circumgalactic_medium_hot_component_type": circumgalactic_medium_hot_component_type,
 }
 
 

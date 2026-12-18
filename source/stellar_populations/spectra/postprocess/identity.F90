@@ -66,14 +66,15 @@ contains
     return
   end function identityConstructorParameters
 
-  double precision function identityMultiplier(self,wavelength,age,redshift)
+  double precision function identityMultiplier(self,wavelength,age,metallicity,redshift)
     !!{RST
     Perform an identity postprocessing on a spectrum.
     !!}
     implicit none
     class           (stellarPopulationSpectraPostprocessorIdentity), intent(inout) :: self
-    double precision                                               , intent(in   ) :: age , redshift, wavelength
-    !$GLC attributes unused :: self, age, redshift, wavelength
+    double precision                                               , intent(in   ) :: age     , metallicity, &
+         &                                                                            redshift, wavelength
+    !$GLC attributes unused :: self, age, redshift, wavelength, metallicity
 
     identityMultiplier=1.0d0
     return

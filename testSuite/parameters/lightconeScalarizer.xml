@@ -1,0 +1,109 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameters for test-lightcone-scalarizer.py: a lightcone output in which nodes appear in more than one replicant. The test
+     script runs this model once with the lightcone tuple property extractor, and once with a scalarizer of one of its elements,
+     and checks that the two give the same entries. -->
+
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="c1c085acece6581229c231ad88a6260862a297b3" time="2026-12-16T15:19:15"/>
+
+  <!-- Include required parameters -->
+  <xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="../../parameters/reference/simulationUNIT.xml"                xpointer="xpointer(parameters/*)" />
+  <xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="../../parameters/reference/darkMatterParticleCDM.xml"         xpointer="xpointer(parameters/*)" />
+  <xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="../../parameters/reference/cosmologyUNIT.xml"                 xpointer="xpointer(parameters/*)" />
+  <xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="../../parameters/reference/powerSpectrumUNIT.xml"             xpointer="xpointer(parameters/*)" />
+  <xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="../../parameters/reference/structureFormation.xml"            xpointer="xpointer(parameters/*)" />
+  <xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="../../parameters/reference/darkMatterHalosProfile.xml"        xpointer="xpointer(parameters/*)" />
+  <xi:include xmlns:xi="http://www.w3.org/2001/XInclude" href="../../parameters/reference/darkMatterHalosStructureNBody.xml" xpointer="xpointer(parameters/*)" />
+
+  <verbosityLevel value="standard"/>
+
+  <task value="evolveForests"/>
+
+  <!-- Dark matter only evolution, with positions read from the merger trees -->
+  <componentBasic             value="standard" />
+  <componentBlackHole         value="null"     />
+  <componentDarkMatterProfile value="scale"    />
+  <componentDisk              value="null"     />
+  <componentCGM               value="null"     />
+  <componentNSC               value="null"     />
+  <componentPosition          value="cartesian"/>
+  <componentSatellite         value="preset"   />
+  <componentSpheroid          value="null"     />
+  <componentSpin              value="null"     />
+  <nodeOperator value="multi">
+    <nodeOperator value="cosmicTime"                       />
+    <nodeOperator value="DMOInterpolate"                   />
+    <nodeOperator value="darkMatterProfileScaleInterpolate"/>
+    <nodeOperator value="positionInterpolated"              >
+      <!-- Do not wrap interpolated positions back into the box - this is not needed as we replicate the box. -->
+      <wrapPeriodic value="false"/>
+      <lengthBox    value="=[geometryLightcone/lengthReplication]*(([cosmologyParameters/HubbleConstant]/100.0)^[geometryLightcone/lengthHubbleExponent])*([geometryLightcone/lengthUnitsInSI]/3.08567758e+22)"/>
+    </nodeOperator>
+  </nodeOperator>
+  <mergerTreeEvolveTimestep value="multi">
+    <mergerTreeEvolveTimestep value="simple">
+      <timeStepAbsolute value="1.000"/>
+      <timeStepRelative value="0.100"/>
+    </mergerTreeEvolveTimestep>
+    <mergerTreeEvolveTimestep value="satellite">
+      <timeOffsetMaximumAbsolute value="0.0"/>
+      <timeOffsetMaximumRelative value="0.0"/>
+    </mergerTreeEvolveTimestep>
+  </mergerTreeEvolveTimestep>
+
+  <!-- Merger tree options -->
+  <mergerTreeConstructor value="read">
+    <fileNames                            value="testSuite/data/treeUNIT.hdf5"/>
+    <outputTimeSnapTolerance              value="0.001"/>
+    <missingHostsAreFatal                 value="true" />
+    <allowSubhaloPromotions               value="true" />
+    <allowBranchJumps                     value="true" />
+    <alwaysPromoteMostMassive             value="true" />
+    <presetSubhaloIndices                 value="true" />
+    <presetMergerTimes                    value="true" />
+    <presetMergerNodes                    value="true" />
+    <presetOrbits                         value="true" />
+    <presetOrbitsSetAll                   value="true" />
+    <presetOrbitsAssertAllSet             value="true" />
+    <presetOrbitsBoundOnly                value="true" />
+    <presetSubhaloMasses                  value="true" />
+    <presetScaleRadii                     value="true" />
+    <presetScaleRadiiConcentrationMinimum value=" 3"   />
+    <presetScaleRadiiConcentrationMaximum value="60"   />
+    <presetAngularMomenta                 value="false"/>
+    <scaleRadiiFailureIsFatal             value="false"/>
+    <presetPositions                      value="true" />
+  </mergerTreeConstructor>
+
+  <!-- Lightcone geometry. The replication length is short compared to the width of the lightcone at the output redshifts, so
+       that nodes appear in more than one replicant. -->
+  <geometryLightcone           value="square">
+    <lengthReplication         value="200"           />
+    <lengthHubbleExponent      value="-1"            />
+    <lengthUnitsInSI           value="3.08567758e+22"/>
+    <timeEvolvesAlongLightcone value="true"          />
+    <angularSize               value="10.0"          />
+    <origin                    value=" 0.0 0.0 0.0"  />
+    <unitVector1               value=" 1   0   0  "  />
+    <unitVector2               value=" 0   1   0  "  />
+    <unitVector3               value=" 0   0   1  "  />
+  </geometryLightcone>
+
+  <!-- Output properties. The test script replaces the lightcone extractor by a scalarizer of one of its elements. -->
+  <nodePropertyExtractor value="multi">
+    <nodePropertyExtractor value="nodeIndices"/>
+    <nodePropertyExtractor value="lightcone">
+      <failIfNotInLightcone value="false"/>
+    </nodePropertyExtractor>
+  </nodePropertyExtractor>
+
+  <!-- Output epochs -->
+  <outputTimes value="list">
+    <redshifts value="0.901141 0.000000"/>
+  </outputTimes>
+
+  <!-- Output file -->
+  <outputFileName value="testSuite/outputs/lightconeScalarizer.hdf5"/>
+
+</parameters>
