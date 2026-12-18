@@ -57,9 +57,9 @@ program Tests_Satellites_Tidal_Host
   <functionsGlobal type="establish" modules="State"/>
   !!]
   parameters=inputParameters()
-  call nodeClassHierarchyInitialize     (parameters            )
-  call Node_Components_Initialize       (parameters            )
-  call Node_Components_Thread_Initialize(parameters            )
+  call nodeClassHierarchyInitialize     (parameters)
+  call Node_Components_Initialize       (parameters)
+  call Node_Components_Thread_Initialize(parameters)
   call Unit_Tests_Begin_Group("Host halos for satellite tidal effects")
   ! Build the tree:
   !
@@ -73,8 +73,8 @@ program Tests_Satellites_Tidal_Host
      nodes(i)%node => treeNode()
      call nodes(i)%node%indexSet(i)
      basic => nodes(i)%node%basic(autoCreate=.true.)
-     call basic%timeSet(times(i)         )
-     call basic%massSet(1.0d12/10.0d0**i )
+     call basic%timeSet(times(i)        )
+     call basic%massSet(1.0d12/10.0d0**i)
   end do
   tree%nodeBase                  => nodes( 1)%node
   tree%event                     => null()
@@ -97,20 +97,20 @@ program Tests_Satellites_Tidal_Host
   nodes( 9)%node%sibling         => nodes(10)%node
   nodes(10)%node%parent          => nodes( 2)%node
   ! Test nodes which are not yet satellites, evolving them through the lifetimes of successive nodes on the host branch.
-  call Assert('primary progenitor, before the earliest host'            ,indexHost( 7,0.5d0), 4_kind_int8)
-  call Assert('primary progenitor, at the time of the earliest host'    ,indexHost( 7,1.0d0), 4_kind_int8)
-  call Assert('primary progenitor, between two hosts'                   ,indexHost( 7,1.9d0), 4_kind_int8)
-  call Assert('primary progenitor, at the time of a later host'         ,indexHost( 7,2.0d0), 3_kind_int8)
-  call Assert('primary progenitor, after the time of a later host'      ,indexHost( 7,2.4d0), 3_kind_int8)
-  call Assert('descendant, before the time of the latest host'          ,indexHost( 6,2.9d0), 3_kind_int8)
-  call Assert('descendant, after the time of the latest host'           ,indexHost( 6,3.5d0), 2_kind_int8)
-  call Assert('final node prior to infall'                              ,indexHost( 5,4.5d0), 2_kind_int8)
-  call Assert('branch falling into a non-main branch, at an early time' ,indexHost( 8,1.0d0), 7_kind_int8)
-  call Assert('branch falling into a non-main branch, at a late time'   ,indexHost( 8,3.0d0), 6_kind_int8)
+  call Assert('primary progenitor, before the earliest host'           ,indexHost( 7,0.5d0), 4_kind_int8)
+  call Assert('primary progenitor, at the time of the earliest host'   ,indexHost( 7,1.0d0), 4_kind_int8)
+  call Assert('primary progenitor, between two hosts'                  ,indexHost( 7,1.9d0), 4_kind_int8)
+  call Assert('primary progenitor, at the time of a later host'        ,indexHost( 7,2.0d0), 3_kind_int8)
+  call Assert('primary progenitor, after the time of a later host'     ,indexHost( 7,2.4d0), 3_kind_int8)
+  call Assert('descendant, before the time of the latest host'         ,indexHost( 6,2.9d0), 3_kind_int8)
+  call Assert('descendant, after the time of the latest host'          ,indexHost( 6,3.5d0), 2_kind_int8)
+  call Assert('final node prior to infall'                             ,indexHost( 5,4.5d0), 2_kind_int8)
+  call Assert('branch falling into a non-main branch, at an early time',indexHost( 8,1.0d0), 7_kind_int8)
+  call Assert('branch falling into a non-main branch, at a late time'  ,indexHost( 8,3.0d0), 6_kind_int8)
   ! Test satellites, with and without a specific merge target.
-  call Assert('satellite'                                               ,indexHost( 9,3.0d0), 2_kind_int8)
+  call Assert('satellite'                                              ,indexHost( 9,3.0d0), 2_kind_int8)
   nodes(9)%node%mergeTarget => nodes(10)%node
-  call Assert('satellite with a merge target'                           ,indexHost( 9,3.0d0),10_kind_int8)
+  call Assert('satellite with a merge target'                          ,indexHost( 9,3.0d0),10_kind_int8)
   nodes(9)%node%mergeTarget => null()
   ! Clean up.
   call tree%destroy()
