@@ -50,7 +50,6 @@ program Test_Power_Spectrum_Nonlinear_Smith2003
   use :: Dark_Matter_Particles               , only : darkMatterParticleCDM
   use :: Display                             , only : displayVerbositySet                     , verbosityLevelStandard   , displayMessage
   use :: Events_Hooks                        , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Linear_Growth                       , only : linearGrowthCollisionlessMatter
   use :: Power_Spectra                       , only : powerSpectrumStandard
   use :: Power_Spectra_Nonlinear             , only : powerSpectrumNonlinearSmith2003
@@ -113,7 +112,10 @@ program Test_Power_Spectrum_Nonlinear_Smith2003
 
   call displayVerbositySet(verbosityLevelStandard)
   call eventsHooksInitialize()
-  call Functions_Global_Set ()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call Unit_Tests_Begin_Group("Nonlinear power spectrum: Smith et al. (2003)")
   allocate(cosmologyParameters_               )
   allocate(cosmologyFunctions_                )

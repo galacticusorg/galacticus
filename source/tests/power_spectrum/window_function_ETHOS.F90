@@ -42,7 +42,6 @@ program Tests_Power_Spectrum_Window_Function_ETHOS
   use :: Numerical_Constants_Math            , only : Pi
   use :: Power_Spectra_Primordial            , only : powerSpectrumPrimordialPowerLaw
   use :: Power_Spectra_Primordial_Transferred, only : powerSpectrumPrimordialTransferredSimple
-  use :: Functions_Global_Utilities          , only : Functions_Global_Set
   use :: Power_Spectrum_Normalizers          , only : powerSpectrumNormalizerIdentity
   use :: Power_Spectrum_Window_Functions     , only : powerSpectrumWindowFunctionETHOS        , powerSpectrumWindowFunctionETHOSExtended
   use :: Transfer_Functions                  , only : transferFunctionIdentity
@@ -77,7 +76,10 @@ program Tests_Power_Spectrum_Window_Function_ETHOS
   integer                                                                  :: i
 
   call displayVerbositySet(verbosityLevelStandard)
-  call Functions_Global_Set()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   call Unit_Tests_Begin_Group("Power spectrum window functions: ETHOS and extended ETHOS")
   !![
   <referenceConstruct object="cosmologyParameters_"           >

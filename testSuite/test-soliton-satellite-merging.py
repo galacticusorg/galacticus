@@ -13,7 +13,8 @@ Three properties of the model make this checkable from the outputs:
   the analytic core-halo mass relation of Chan et al. (2022; MNRAS; 511; 943; equation 15). So the difference between the
   host's normalized core mass and that relation is constant between merging events, and changes only at a merger.
 * The core mass of a satellite is not evolved, so the satellite's values at the last output before the merger are those
-  which the merger uses.
+  which the merger uses. Nor is its core structure, so the ratio of virial density contrasts at which it is evaluated
+  (solitonZetazOverZeta0, taken at the time at which the satellite was last isolated) must not change either.
 * The time of the merger is recorded in the host's merged subhalo properties.
 
 The host's core mass (solitonMassCore) is recomputed only when its density profile is evaluated, so the value which it held
@@ -83,6 +84,7 @@ def testCoreMerger(pathParameters,pathOutputModel,pathOutputLog,mergerMajor):
         expansionFactor      = np.zeros(len(outputs))
         massCoreNormalSatellite = np.full(len(outputs),np.nan)
         massCoreSatellite       = np.full(len(outputs),np.nan)
+        zetaSatellite           = np.full(len(outputs),np.nan)
         timesMerger          = []
         for i, output in enumerate(outputs):
             nodes      = output['nodeData']
@@ -101,6 +103,7 @@ def testCoreMerger(pathParameters,pathOutputModel,pathOutputLog,mergerMajor):
                 satellite = np.flatnonzero(~isIsolated)[0]
                 massCoreNormalSatellite[i] = nodes['solitonMassCoreNormal'][satellite]
                 massCoreSatellite      [i] = nodes['solitonMassCore'      ][satellite]
+                zetaSatellite          [i] = nodes['solitonZetazOverZeta0'][satellite]
         # The final output is at z=0, and provides the virial density contrast at the present day needed by the analytic relation.
         if abs(expansionFactor[-1]-1.0) > 1.0e-6:
             print("FAILED: the final output is not at z=0")
@@ -130,15 +133,15 @@ def testCoreMerger(pathParameters,pathOutputModel,pathOutputLog,mergerMajor):
         sys.exit(0)
     print(f"SUCCESS: the satellite merged at t = {timeMerger:.4f} Gyr, triggered by the satelliteMergingSoliton operator")
 
-    # The satellite's core is not evolved, so its properties must be unchanged throughout. (Its core mass is zero until first
-    # computed, so only computed values are compared.)
+    # The satellite's core is not evolved, so its properties must be unchanged throughout. (Its core mass, and the density contrast
+    # ratio, are zero until first computed, so only computed values are compared.)
     massCoreComputed = premerger & (massCoreSatellite > 0.0)
     if not np.any(massCoreComputed):
         print("FAILED: the satellite's core mass was never computed")
         sys.exit(0)
     massCoreNormalSatelliteMerger = massCoreNormalSatellite[premerger       ][-1]
     massCoreSatelliteMerger       = massCoreSatellite      [massCoreComputed][-1]
-    if np.ptp(massCoreNormalSatellite[premerger]) > 0.0 or np.ptp(massCoreSatellite[massCoreComputed]) > 0.0:
+    if np.ptp(massCoreNormalSatellite[premerger]) > 0.0 or np.ptp(massCoreSatellite[massCoreComputed]) > 0.0 or np.ptp(zetaSatellite[massCoreComputed]) > 0.0:
         print("FAILED: the satellite's core properties changed while it was a satellite")
     else:
         print("SUCCESS: the satellite's core properties were unchanged while it was a satellite")

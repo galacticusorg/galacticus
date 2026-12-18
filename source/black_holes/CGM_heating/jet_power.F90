@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a black hole CGM heating class using the accretion disk jet power.
   !!}
@@ -46,7 +48,7 @@
   
   interface blackHoleCGMHeatingJetPower
      !!{RST
-     Constructors for the :galacticus-class:`blackHoleCGMHeatingJetPower` black hole winds class.
+     Constructors for the :galacticus-class:`blackHoleCGMHeatingJetPower` black hole CGM heating class.
      !!}
      module procedure jetPowerConstructorParameters
      module procedure jetPowerConstructorInternal
@@ -56,7 +58,8 @@ contains
 
   function jetPowerConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`blackHoleCGMHeatingJetPower` black hole winds class which takes a parameter list as input.
+    Constructor for the :galacticus-class:`blackHoleCGMHeatingJetPower` black hole CGM heating class which takes a parameter list
+    as input.
     !!}
     use :: Input_Parameters, only : inputParameters
     implicit none
@@ -89,7 +92,7 @@ contains
 
   function jetPowerConstructorInternal(efficiencyRadioMode,blackHoleAccretionRate_,accretionDisks_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`blackHoleCGMHeatingJetPower` black hole winds class.
+    Internal constructor for the :galacticus-class:`blackHoleCGMHeatingJetPower` black hole CGM heating class.
     !!}
     implicit none
     type            (blackHoleCGMHeatingJetPower)                        :: self

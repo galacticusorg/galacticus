@@ -40,18 +40,20 @@ hook, which enforces Conventional Commits, so give the merge a message such as
 reachable with `git merge-base --is-ancestor <hash> HEAD`, and re-run a migration to confirm it fires.
 
 ## A parameter change needs a two-commit migration
-*Added 2026-09-21; verified 2026-09-21*
+*Added 2026-09-21; verified 2026-12-11*
 
 `scripts/aux/migrations.xml` keys each entry to the hash of the commit that changed the parameters, so that
 entry can only go in a *follow-up* commit. If you use the optional Claude review hook, it blocks the first
 commit for the unregistered migration: override that one commit with `SKIP_CLAUDE=1` (master's
 `d8a194faa0`/`8cd8171137` follow the same pattern), and make the second with hooks active.
 
-Parameters *removed* by a migration must also be excepted in the test fixture. CI's Test-Preprocessor job
-runs `scripts/build/parameterValidate.py` with `--exceptions testSuite/parameterValidationExceptions.json`,
-which otherwise rejects the deliberately outdated `testSuite/parameters/parameterMigration.xml`. Add one
-entry per removed parameter (file, kind `unknown`, name, reason). To reproduce locally, build the catalog
-first with `scripts/build/parameterCatalog.py`.
+Parameters *renamed or removed* by a migration must also be excepted in the test fixtures. CI's
+Test-Preprocessor job runs `scripts/build/parameterValidate.py` with
+`--exceptions testSuite/parameterValidationExceptions.json`, which otherwise rejects the old name wherever a
+deliberately outdated fixture carries it: `testSuite/parameters/parameterMigration.xml`, `strictOutdated.xml`
+or `unstrictOutdated.xml` (the bulk migration skips all three). Add one entry per old name and fixture (file,
+kind `unknown`, name, reason). PR #2092 (2026-12-10) went red because a rename was excepted in neither
+outdated fixture. Run the validator before pushing, as `AGENTS.md`'s "Before you push" shows.
 
 **Why:** the hook rejection looks like a fault in the commit, and the CI failure appears in a job that does
 not name the migration.

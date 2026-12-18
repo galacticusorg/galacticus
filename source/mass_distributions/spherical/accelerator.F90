@@ -90,7 +90,8 @@ contains
       <defaultValue>3.0d0</defaultValue>
       <source>parameters</source>
       <description>
-      The maximum factor by which to interpolate in radius.
+      The maximum factor in radius over which to interpolate: each of the cached radii bracketing the requested radius must lie
+      within a factor :math:`\sqrt{F}`, where :math:`F` is this parameter, of the requested radius.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">

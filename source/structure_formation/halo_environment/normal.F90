@@ -34,7 +34,18 @@ Implements a normally-distributed halo environment.
   !![
   <haloEnvironment name="haloEnvironmentNormal" docformat="rst">
    <description>
-   Implements a halo environment in which the large-scale overdensity follows a Gaussian (normal) probability distribution, modeling the statistical distribution of cosmic large-scale density fields around dark matter halos. The filtering scale and redshift at which the environment is defined are set by ``[massEnvironment]`` or ``[radiusEnvironment]`` and ``[redshift]``.
+   Implements a halo environment in which the large-scale overdensity follows a Gaussian (normal) probability distribution,
+   modeling the statistical distribution of cosmic large-scale density fields around dark matter halos. The filtering scale and
+   redshift at which the environment is defined are set by ``[massEnvironment]`` or ``[radiusEnvironment]`` and ``[redshift]``.
+
+   The overdensity of each tree is drawn conditioned on the mass of its base halo. For a tree less massive than the environment it
+   is drawn from the distribution of overdensities on the scale of the environment for trajectories which have not crossed the
+   collapse threshold on any larger scale (eqn. 9 of :cite:t:`mo_analytic_1996`), weighted by the probability that the trajectory
+   first crosses the threshold for collapse of the base halo at the variance of that halo. Overdensities are therefore
+   halo-weighted: trees of mass above :math:`M_\star` preferentially occupy overdense environments. For a tree more massive than
+   the environment the overdensity is drawn from a normal distribution about the collapse threshold, with variance equal to the
+   difference in variance between the two scales. The :term:`PDF` and :term:`CDF` methods return the volume-weighted distribution,
+   :math:`p_\mathrm{nc}(\delta_\mathrm{e})`.
    </description>
    <deepCopy>
     <functionClass variables="sphericalCollapseSolver_, distributionOverdensity, distributionOverdensityMassive"/>
@@ -326,16 +337,16 @@ contains
           basic    => node%hostTree%nodeBase        %basic       (                      )
           variance =  self%cosmologicalMassVariance_%rootVariance(basic%mass(),self%time)**2
           if (variance > self%variance) then
-             ! The variance on the mass scale of the tree exceeds that of the environment. Therefore, the overdensity is
-             ! drawn from the distribution expected for the background scale given that it has not collapsed to become a halo on
-             ! any larger scale.
-             self%overdensityPrevious=+self%distributionOverdensity       %sample   (                                                             &
-                  &                                                                  randomNumberGenerator_=node%hostTree%randomNumberGenerator_  &
-                  &                                                                 )
+             ! The variance on the mass scale of the tree exceeds that of the environment. Therefore, the overdensity is drawn
+             ! from the distribution expected for the background scale given that it has not collapsed to become a halo on any
+             ! larger scale, and that the base halo of the tree collapsed with mass Mₜ.
+             self%overdensityPrevious=normalOverdensityConditionalSample(self,basic%mass(),basic%time(),variance,node%hostTree%randomNumberGenerator_%uniformSample())
           else
              ! The variance on the mass scale of the tree is less than that of the background. Given that the base halo of the tree
-             ! collapsed into a halo of mass Mₜ>Mₑ, the distribution of overdensities on the scale of Mₑ is just a Gaussian, with
-             ! mean of δ_c, and variance equal to the difference in variance between the two scales.
+             ! collapsed into a halo of mass Mₜ>Mₑ at the time, tₜ, of that base halo, the distribution of overdensities on the scale
+             ! of Mₑ is just a Gaussian, with mean equal to the overdensity on the scale of Mₜ, and variance equal to the difference
+             ! in variance between the two scales. All overdensities and variances here are linear theory values at the time of the
+             ! environment, tₑ, so the mean is δ_c(tₜ,Mₜ) D(tₑ)/D(tₜ).
              self%overdensityPrevious=+self%distributionOverdensityMassive%sample   (                                                             &
                   &                                                                  randomNumberGenerator_=node%hostTree%randomNumberGenerator_  &
                   &                                                                 )                                                             &
@@ -343,7 +354,9 @@ contains
                   &                         +self                          %variance                                                              &
                   &                         -                               variance                                                              &
                   &                        )                                                                                                      &
-                  &                   +      self%criticalOverdensity_      %value  (time=self%time,mass=self%massEnvironment)
+                  &                   +      self%criticalOverdensity_      %value  (time=basic%time(),mass=basic%mass())                         &
+                  &                   *      self%linearGrowth_             %value  (time=self %time                    )                         &
+                  &                   /      self%linearGrowth_             %value  (time=basic%time()                  )
           end if
           call node%hostTree%properties%set(self%propertyName,self%overdensityPrevious)
        end if
@@ -360,6 +373,112 @@ contains
     end if
     return
   end function normalOverdensityLinear
+
+  double precision function normalOverdensityConditionalSample(self,massTree,timeTree,varianceTree,uniformDeviate) result(overdensity)
+    !!{RST
+    Sample the environmental linear overdensity of a tree whose base halo, of mass ``massTree`` at time ``timeTree``, is less
+    massive than the environment. In the excursion set picture the trajectory must not cross the collapse threshold on any
+    scale larger than that of the environment (giving the distribution, :math:`p_\mathrm{nc}(\delta_\mathrm{e})`, of eqn. 9 of
+    :cite:t:`mo_analytic_1996`), and must then first cross the threshold, :math:`B_\mathrm{t}`, for collapse of the base halo
+    at its variance, :math:`S_\mathrm{t}`. The distribution of the environmental overdensity is therefore
+
+    .. math::
+
+       p(\delta_\mathrm{e}|M_\mathrm{t}) \propto p_\mathrm{nc}(\delta_\mathrm{e}) (B_\mathrm{t}-\delta_\mathrm{e}) \exp\left[
+       -{(B_\mathrm{t}-\delta_\mathrm{e})^2 \over 2 (S_\mathrm{t}-S_\mathrm{e})} \right],
+
+    where the second and third factors are the (unnormalized) first crossing distribution for a constant threshold, and
+    :math:`S_\mathrm{e}` is the variance on the scale of the environment. This distribution is tabulated and sampled by
+    inversion of its cumulative distribution, using the given ``uniformDeviate``.
+    !!}
+    use :: Error                          , only : Error_Report
+    use :: Numerical_Integration_Tabulated, only : integrateTrapezoidal
+    implicit none
+    class           (haloEnvironmentNormal), intent(inout)         :: self
+    double precision                       , intent(in   )         :: massTree                 , timeTree          , &
+         &                                                            varianceTree             , uniformDeviate
+    integer                                , parameter             :: countTable        =1000
+    ! Range (in units of the root-variance of the environment) below zero spanned by the tabulation, matching that of the
+    ! peak-background split distribution.
+    double precision                       , parameter             :: rangeTable        =7.0d0
+    ! Range (in units of the width of the first crossing factor) spanned by the tabulation below the maximum overdensity.
+    double precision                       , parameter             :: rangeCrossing     =40.0d0
+    double precision                       , dimension(countTable) :: overdensityTable         , densityLogarithmic, &
+         &                                                            density                  , cumulative
+    logical                                , dimension(countTable) :: isPositive
+    double precision                                               :: threshold                , varianceDifference, &
+         &                                                            overdensityMinimum       , overdensityMaximum, &
+         &                                                            separation               , widthCrossing     , &
+         &                                                            densityNoCrossing        , cumulativeTarget  , &
+         &                                                            fraction
+    integer                                                        :: i
+
+    ! Find the threshold for collapse of the base halo of the tree. The ratio of this threshold to that for collapse on the
+    ! scale of the environment is independent of the normalization of the linear density field, so the threshold is expressed
+    ! relative to that of the environment.
+    threshold         =+self%environmentalOverdensityMaximum                                      &
+         &             *self%criticalOverdensity_%value(time=timeTree ,mass=massTree            ) &
+         &             /self%criticalOverdensity_%value(time=self%time,mass=self%massEnvironment)
+    varianceDifference=+     varianceTree                                                         &
+         &             -self%variance
+    ! Find the range of overdensities to tabulate. The first crossing factor confines the distribution to within a width of
+    ! order √(Sₜ-Sₑ) below the threshold or, if the threshold lies above the maximum environmental overdensity by an amount Δ,
+    ! within a width of order (Sₜ-Sₑ)/Δ below that maximum.
+    overdensityMaximum=min(self%environmentalOverdensityMaximum,threshold)
+    separation        =threshold-overdensityMaximum
+    widthCrossing     =sqrt(varianceDifference)
+    if (separation > widthCrossing) widthCrossing=varianceDifference/separation
+    overdensityMinimum=max(                                                 &
+         &                 -rangeTable*sqrt(self%variance)                , &
+         &                 +overdensityMaximum-rangeCrossing*widthCrossing  &
+         &                )
+    ! Tabulate the logarithm of the (unnormalized) density.
+    do i=1,countTable
+       overdensityTable(i)=+overdensityMinimum                      &
+            &              +(overdensityMaximum-overdensityMinimum) &
+            &              *dble(i         -1)                      &
+            &              /dble(countTable-1)
+       densityNoCrossing  =self%distributionOverdensity%density(overdensityTable(i))
+       isPositive      (i)=densityNoCrossing > 0.0d0 .and. threshold > overdensityTable(i)
+       if (isPositive(i)) then
+          densityLogarithmic(i)=+log(densityNoCrossing            )    &
+               &                +log(threshold-overdensityTable(i))    &
+               &                -   (threshold-overdensityTable(i))**2 &
+               &                /2.0d0                                 &
+               &                /varianceDifference
+       else
+          densityLogarithmic(i)=0.0d0
+       end if
+    end do
+    if (.not.any(isPositive)) call Error_Report('environmental overdensity distribution is everywhere zero'//{introspection:location})
+    ! Find the cumulative distribution by trapezoidal integration, after scaling the density to a maximum of unity to avoid
+    ! underflow.
+    where (isPositive)
+       density=exp(densityLogarithmic-maxval(densityLogarithmic,mask=isPositive))
+    elsewhere
+       density=0.0d0
+    end where
+    cumulative(1)=0.0d0
+    do i=2,countTable
+       cumulative(i)=+cumulative(i-1)                                              &
+            &        +integrateTrapezoidal(overdensityTable(i-1:i),density(i-1:i))
+    end do
+    ! Invert the cumulative distribution.
+    cumulativeTarget=uniformDeviate*cumulative(countTable)
+    do i=2,countTable
+       if (cumulative(i) >= cumulativeTarget) exit
+    end do
+    i=min(i,countTable)
+    if (cumulative(i) > cumulative(i-1)) then
+       fraction=+(cumulativeTarget   -cumulative(i-1)) &
+            &   /(cumulative      (i)-cumulative(i-1))
+    else
+       fraction=+0.0d0
+    end if
+    overdensity=+                     overdensityTable(i-1)           &
+         &      +(overdensityTable(i)-overdensityTable(i-1))*fraction
+    return
+  end function normalOverdensityConditionalSample
 
   double precision function normalOverdensityLinearGradientTime(self,node,time,expansionFactor)
     !!{RST

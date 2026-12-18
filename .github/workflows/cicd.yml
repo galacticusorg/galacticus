@@ -1684,6 +1684,7 @@ jobs:
         tests.concentration.Correa2015.exe
         tests.concentration.Gao2008.exe
         tests.concentrations.exe
+        tests.concentration_Diemer_Joyce_2019_branch.exe
         tests.biases.exe
         tests.kepler_orbits.exe
         tests.abundances.exe
@@ -1702,8 +1703,10 @@ jobs:
         tests.cooling_chain.exe
         tests.cooling_radius_simple_instances.exe
         tests.cooling_energy_radiated_cap.exe
+        tests.cooling_Benson_Bower_2010_chemicals.exe
         tests.circumgalactic_medium_outflow_stripping.exe
         tests.circumgalactic_medium_cold_mode_mass_distribution.exe
+        tests.circumgalactic_medium_chemistry.exe
         tests.bett2007_spin_distribution.exe
         tests.bug745815.exe
         tests.gaunt_factors.exe
@@ -1759,6 +1762,7 @@ jobs:
         tests.recombination_cooling.Hummer.exe
         tests.intergalactic_medium_state.exe
         tests.radiation_fields.exe
+        tests.subhalo_counts_likelihood.exe
         tests.conditional_mass_functions.exe
         tests.locks.exe
         tests.warnings.exe
@@ -1766,6 +1770,7 @@ jobs:
         tests.initial_mass_functions.exe
         tests.stellar_populations.exe
         tests.stellar_populations.luminosities.exe
+        tests.stellar_astrophysics_lifetimes.exe
         tests.output_analyses.IMF_conversion.exe
         tests.merger_tree_branching_CDM.exe
         tests.merger_tree_branching_WDM.exe
@@ -1982,9 +1987,12 @@ jobs:
         file: [ test-bar-instability.py,
                 test-Local-Group-database-update.py,
                 test-Local-Group-target-binning.py,
+                test-Local-Group-metallicity-no-iron.py,
                 test-bar-instability-binding-energy.py,
                 test-transfer-functions-axion.py,
                 test-transfer-function-CAMB-cosmology.py,
+                test-transfer-function-CAMB-redshifts.py,
+                test-transfer-function-file-read-only.py,
                 test-emission-lines-Panuzzo2003.py,
                 test-mass-definitions.py,
                 test-cooling-rate-Cole2000.py,
@@ -2018,6 +2026,7 @@ jobs:
                 test-interoutput-star-formation-rate.py,
                 test-mass-host-maximum.py,
                 test-noninstantaneous-recycling.py,
+                test-alphaFe-closedBox.py,
                 test-satellite-distance-minimum.py,
                 test-treeFilterLabels.py,
                 test-output.py,
@@ -2044,17 +2053,21 @@ jobs:
                 test-star-formation-histories-inSitu.py,
                 test-star-formation-histories-fixedAge.py,
                 test-postprocess-outputs.py,
+                test-star-formation-history-alpha-to-iron.py,
                 test-luminosities-from-SED-lightcone.py,
                 test-luminosities-from-SFH-lightcone.py,
                 test-mostMassiveProgenitorIsSubhalo.py,
                 test-merger-tree-prune-clones.py,
                 test-mergerTreeBranchingVariance.py,
                 test-mergerTreeBranchingMoments.py,
+                test-PCH-parameter-validation.py,
                 test-merger-tree-pre-initialization-once.py,
                 test-molecular-cooling.py,
                 test-lightcone-crossing.py,
+                test-lightcone-scalarizer.py,
                 test-massProfileSatelliteBoundMass.py,
                 test-satellite-bound-mass-fraction-radii.py,
+                test-velocity-dispersion-weighting.py,
                 test-UniverseMachine.py,
                 test-spheroid-power-law.py,
                 test-power-spectrum-normalizer-amplitude-scalar.py,
@@ -2081,12 +2094,14 @@ jobs:
                 test-transferFunctionHalfModeSlope.py,
                 test-transfer-function-negative-baryons.py,
                 test-galacticStructureStateDeallocateBug.py,
+                test-radius-specifier-light-fraction.py,
                 test-inactiveNumerics.py,
                 test-impulsiveHeating.py,
                 test-modelFacts.py,
                 test-haloTriaxiality.py,
                 test-parallelTreeBuild.py,
                 test-merger-tree-build-seeds.py,
+                test-merger-tree-build-well-ordering-prune.py,
                 test-duplicatedOutputPropertyName.py,
                 test-fullySpecifiedTreeMalformedProperty.py,
                 test-regridTimesSnap.py,
@@ -2098,9 +2113,13 @@ jobs:
                 test-decayingDM-shell-crossing-capture.py,
                 test-enforceNonNegativity.py,
                 test-pruneLightcone.py,
+                test-lightcone-negative-observed-redshift.py,
                 test-position-interpolated-branch-jump.py,
                 test-position-interpolated-orphan-decay.py,
                 test-orphan-velocity-dispersion.py,
+                test-velocity-dispersion-tolerances.py,
+                test-velocity-dispersion-interior-average.py,
+                test-velocity-dispersion-aperture-average.py,
                 test-soliton-coremass.py,
                 test-soliton-satellite-merging.py,
                 test-promptCuspNFW.py,
@@ -2114,10 +2133,12 @@ jobs:
                 test-formationTimeDistribution.py,
                 test-single-epoch-survey-volume.py,
                 test-stellar-half-mass-radii.py,
+                test-velocity-dispersion-lambdaR.py,
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
                 test-black-hole-Eddington-limit.py,
                 test-critical-overdensity-tree-dependent.py,
+                test-halo-environment-mass-conditioned.py,
                 test-SIDM-parametric.py,
                 test-decaying-dark-matter-halo-mass-function.py,
                 test-objectBuilder-recursion.py,
@@ -2125,6 +2146,8 @@ jobs:
                 test-parameter-fuzzing-regressions.py,
                 test-library-interfaces.py,
                 test-merger-tree-read-ties.py,
+                test-assembly-history-heuristics.py,
+                test-merger-tree-read-subresolution-host.py,
                 test-node-trajectory.py,
                 test-virial-orbit-loss-cone.py,
                 test-CGM-ram-pressure-outer-radius.py,
@@ -2135,12 +2158,15 @@ jobs:
                 test-parametersGraphCheck.py,
                 test-prompt-cusps-unformed.py,
                 test-halo-mass-function-massive-halos.py,
+                test-halo-mass-function-error-convolved.py,
                 test-galaxy-merger-tree-star-formation.py,
                 test-radius-specifiers-soliton.py,
                 test-radius-specifiers-zero.py,
                 test-density-profile-polar-angles.py,
                 test-splashback-radius.py,
-                test-tree-processing-time.py ]
+                test-tree-processing-time.py,
+                test-node-property-extractor-scalarizer.py,
+                test-black-hole-radiative-efficiency-zero-mass.py ]
     uses: ./.github/workflows/testModel.yml
     with:
       timeoutMinutes: 360 # some of these tests run for more than three hours
@@ -2349,6 +2375,9 @@ jobs:
                 testSuite/regressions/adaptiveSFHLengths.py,
                 testSuite/regressions/mergerTreeBoxSizeWeight.py,
                 testSuite/regressions/satellitePresetBoundMassNonZero.py,
+                testSuite/regressions/satellitePresetMergeTime.py,
+                testSuite/regressions/initialSatelliteOrbitEpoch.py,
+                testSuite/regressions/mergerTreeReadBeginAt.py,
                 testSuite/regressions/cosmicEmu.py,
                 testSuite/regressions/euclidEmulator2.py,
                 testSuite/regressions/nGenHalofit.py,

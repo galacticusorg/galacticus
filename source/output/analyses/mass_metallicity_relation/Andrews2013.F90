@@ -241,7 +241,12 @@ contains
     !$ call hdf5Access%unset()
     ! Convert masses fro logarithmic.
     masses=10.0d0**masses
-    ! Construct survey geometry. Use a lower redshift limit than actually used by Andrews et al. to ensure that low mass bins have non-zero weight.
+    ! Construct survey geometry. Andrews & Martini (2013) select galaxies with 0.027 < z < 0.25. We use no lower limit on redshift,
+    ! because the Li & White (2009) depth (r < 17.6) gives a maximum redshift below z = 0.027 for stellar masses between about
+    ! 10^8.1 and 10^9.2 M☉ (as low as z ≈ 0.023 at 10^8.7 M☉), i.e. for 11 of the 29 bins (10^8.15 to 10^9.15 M☉). With the
+    ! observed lower limit those bins would have no survey volume, so no output time would receive any weight (which is a fatal
+    ! error). The lower limit affects only the weighting of output times, and the mass–metallicity relation evolves negligibly over
+    ! 0 < z < 0.027.
     allocate(surveyGeometry_)
     !![
     <referenceConstruct object="surveyGeometry_" constructor="surveyGeometryLiWhite2009SDSS(redshiftMinimum=0.0d0,redshiftMaximum=0.25d0,cosmologyFunctions_=cosmologyFunctions_)"/>

@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a model of ram pressure stripping of the CGM based on the methods of :cite:t:`font_colours_2008`.
   !!}
@@ -34,6 +36,11 @@
 
    where :math:`\rho_\mathrm{hot, host}(r)` is the CGM density profile of the node's host halo, :math:`v(r)` is the orbital
    velocity of the node in that host, and :math:`r_\mathrm{peri}` is the pericentric radius of the node's orbit.
+
+   For an exactly radial orbit :math:`r_\mathrm{peri}=0`. If the host has a central black hole, the potential, and so the orbital
+   velocity, diverge there; the speed of light is then used in place of the infinite velocity. The resulting ram pressure force
+   is large enough to strip the satellite's CGM to the smallest radius that the stripping model allows, which is the result that
+   the formally infinite ram pressure force implies.
    </description>
   </circumgalacticMediumRamPressureForce>
   !!]

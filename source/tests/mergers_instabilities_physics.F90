@@ -56,7 +56,6 @@ program Test_Mergers_Instabilities_Physics
   use :: Display                                , only : displayVerbositySet                              , &
        &                                                 verbosityLevelStandard
   use :: Events_Hooks                           , only : eventsHooksInitialize
-  use :: Functions_Global_Utilities             , only : Functions_Global_Set
   use :: Galactic_Dynamics_Bar_Instabilities    , only : galacticDynamicsBarInstabilityEfstathiou1982     , &
        &                                                 galacticDynamicsBarInstabilityEfstathiou1982Tidal
   use :: Galacticus_Nodes                       , only : nodeClassHierarchyInitialize                     , &
@@ -75,7 +74,9 @@ program Test_Mergers_Instabilities_Physics
   use :: Satellite_Merging_Mass_Movements       , only : destinationMergerSpheroid                        , &
        &                                                 mergerMassMovementsSimple
   use :: Satellite_Merging_Progenitor_Properties, only : mergerProgenitorPropertiesStandard
-  use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCole2000
+  use :: Satellite_Merging_Remnant_Sizes        , only : mergerRemnantSizeCole2000                        , &
+       &                                                 mergerRemnantSizeNull                            , &
+       &                                                 remnantNoChange
   use :: Numerical_Constants_Astronomical       , only : MpcPerKmPerSToGyr                                , &
        &                                                 gravitationalConstant_internal
   use :: Test_Bar_Instability_Tidal_Field       , only : satelliteTidalFieldFixedRadial
@@ -128,6 +129,7 @@ program Test_Mergers_Instabilities_Physics
   type            (mergerMassMovementsSimple                   )               :: mergerMassMovements_
   type            (mergerProgenitorPropertiesStandard          )               :: mergerProgenitorProperties_
   type            (mergerRemnantSizeCole2000                   )               :: mergerRemnantSize_
+  type            (mergerRemnantSizeNull                       )               :: mergerRemnantSizeNull_
   type            (treeNode                                    ), pointer      :: nodeHost                                                                                  , &
        &                                                                          nodeSatellite
   class           (nodeComponentSpheroid                       ), pointer      :: spheroidHost                                                                              , &
@@ -148,7 +150,10 @@ program Test_Mergers_Instabilities_Physics
   parameterFile='testSuite/parameters/diskSpheroidComponents.xml'
   parameters=inputParameters(parameterFile)
   call eventsHooksInitialize            (          )
-  call Functions_Global_Set             (          )
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="State"/>
+  !!]
   call nodeClassHierarchyInitialize     (parameters)
   call Node_Components_Initialize       (parameters)
   call Node_Components_Thread_Initialize(parameters)
@@ -336,6 +341,19 @@ program Test_Mergers_Instabilities_Physics
   call mergerRemnantSize_%get(nodeSatellite,radiusRemnant,velocityRemnant,angularMomentumSpecificRemnant)
   call Assert("remnant radius {unequal mass}"           ,radiusRemnant  ,2.5822917218d-3,relTol=1.0d-8)
   call Assert("remnant circular velocity {unequal mass}",velocityRemnant,1.4714637550d+2,relTol=1.0d-4)
+  call Unit_Tests_End_Group()
+  ! The null remnant size class must report that there is no change to the remnant, as callers (e.g. the standard spheroid
+  ! component) act on any other value. Set the outputs to other values first, so that the test does not depend on what was left in
+  ! them.
+  call Unit_Tests_Begin_Group("Null merger remnant sizes")
+  mergerRemnantSizeNull_        =mergerRemnantSizeNull()
+  radiusRemnant                 =1.0d0
+  velocityRemnant               =1.0d0
+  angularMomentumSpecificRemnant=1.0d0
+  call mergerRemnantSizeNull_%get(nodeSatellite,radiusRemnant,velocityRemnant,angularMomentumSpecificRemnant)
+  call Assert("remnant radius is unchanged"                   ,radiusRemnant                 ,remnantNoChange)
+  call Assert("remnant circular velocity is unchanged"        ,velocityRemnant               ,remnantNoChange)
+  call Assert("remnant specific angular momentum is unchanged",angularMomentumSpecificRemnant,remnantNoChange)
   call Unit_Tests_End_Group()
 
   ! End unit tests.

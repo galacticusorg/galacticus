@@ -29,7 +29,6 @@ program Tests_Merger_Tree_Branching
   use            :: Dark_Matter_Particles               , only : darkMatterParticleCDM
   use            :: Display                             , only : displayVerbositySet                                    , verbosityLevelWorking
   use            :: Events_Hooks                        , only : eventsHooksInitialize
-  use            :: Functions_Global_Utilities          , only : Functions_Global_Set
   use            :: Excursion_Sets_Barriers             , only : excursionSetBarrierCriticalOverdensity
   use            :: Excursion_Sets_First_Crossings      , only : excursionSetFirstCrossingFarahiMidpoint                , excursionSetFirstCrossingFarahiMidpointBrownianBridge       , excursionSetFirstCrossingLinearBarrier, excursionSetFirstCrossingLinearBarrierBrownianBridge
   use            :: Galacticus_Nodes                    , only : treeNode
@@ -189,7 +188,10 @@ program Tests_Merger_Tree_Branching
   call Error_Handler_Register()
   ! Initialize event hooks.
   call eventsHooksInitialize()
-  call Functions_Global_Set()
+  ! Establish only the global functions needed - establishing all of them would link in almost all of Galacticus.
+  !![
+  <functionsGlobal type="establish" modules="Power_Spectrum_Normalizer_Utilities"/>
+  !!]
   ! Build all objects needed for these tests.
   darkMatterParticleCDM_                                        =darkMatterParticleCDM                                        (                                                                                                        &
        &                                                                                                                      )
