@@ -42,6 +42,8 @@
    :cite:year:`cappellari_sauron_2007`)---in the latter three cases ``{&lt;luminosity&gt;}`` specifies which band should be used
    to weight the velocity dispersion, alternatively setting ``{&lt;luminosity&gt;}``\ :math:`=`\ ``mass`` (or just leaving off
    this specifier entirely) will use mass weighting instead.
+   For ``lambdaR`` the radius specifier must select the ``spheroid`` component and ``stellar`` mass type: the stellar spheroid is
+   treated as the dispersion-supported component, and the stellar disk (always included) as the rotating component.
    </description>
    <stateStorable>
     <!-- Not stored: radii - radius definitions, set by the constructor and never changed afterwards. -->
@@ -169,6 +171,10 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorVelocityDispersion` property extractor class.
     !!}
+    use :: Display                             , only : displayGreen         , displayReset
+    use :: Error                               , only : Error_Report
+    use :: Galactic_Structure_Options          , only : componentTypeSpheroid, massTypeStellar
+    use :: Galactic_Structure_Radii_Definitions, only : directionLambdaR
     implicit none
     type            (nodePropertyExtractorVelocityDispersion)                              :: self
     type            (varying_string                         ), intent(in   ), dimension(:) :: radiusSpecifiers
@@ -193,6 +199,25 @@ contains
          &                    -self%cosmologyParameters_%OmegaBaryon() &
          &                   )                                         &
          &                  /  self%cosmologyParameters_%OmegaMatter()
+    ! The λ_R statistic treats the selected component as the dispersion-supported one, and adds the stellar disk as the rotating
+    ! one. So the selected component must be the stellar spheroid - any other choice would count the disk twice, or include gas.
+    if     (                                                                                                                   &
+         &  any(                                                                                                               &
+         &            self%radii%specifiers%direction%ID == directionLambdaR     %ID                                           &
+         &      .and.                                                                                                          &
+         &       (                                                                                                             &
+         &            self%radii%specifiers%component%ID /= componentTypeSpheroid%ID                                           &
+         &        .or.                                                                                                         &
+         &            self%radii%specifiers%mass     %ID /= massTypeStellar      %ID                                           &
+         &       )                                                                                                             &
+         &     )                                                                                                               &
+         & )                                                                                                                   &
+         & call Error_Report(                                                                                                  &
+         &                   '"lambdaR" velocity dispersions require the "spheroid" component and "stellar" mass type'//       &
+         &                   char(10)//displayGreen()//'HELP:'//displayReset()//                                               &
+         &                   ' use a radius specifier of the form "<radius>:spheroid:stellar:lambdaR{<luminosity>}:<value>"'// &
+         &                   {introspection:location}                                                                          &
+         &                  )
     return
   end function velocityDispersionConstructorInternal
 
@@ -497,19 +522,24 @@ contains
        call velocityDispersionIntegrationStatusCheck(statusDensity,errorStatusSuccess,'lambdaR')
        densityDisk                   =massDistributionStellarDisk_%surfaceDensity(coordinates                                                                                             )
        velocityDisk                  =massDistributionTotal_      %rotationCurve (radius                                                                                                  )
+       ! The integrals over the line of sight run from the plane of the sky to the outer radius, and so cover only half of the
+       ! line of sight. Double them to obtain the projected surface density (and its product with the line-of-sight velocity
+       ! dispersion squared) of the spheroid.
+       densitySpheroid               =2.0d0*densitySpheroid
        ! Test if the spheroid density is significant....
        if (densitySpheroid < fractionSmall*densityDisk) then
           ! ...it is not, so we can avoid computing the spheroid velocity dispersion.
-          velocityDispersionLambdaRIntegrand1=+2.0d0         &
-               &                               *Pi           &
-               &                               *radius       &
-               &                               *densityDisk  &
-               &                               *velocityDisk
+          velocityDispersionLambdaRIntegrand1=+2.0d0        &
+               &                              *Pi           &
+               &                              *radius       &
+               &                              *densityDisk  &
+               &                              *velocityDisk
        else
           ! ...it is, so we must do the full calculation.
           integratorVelocityDensity             =integrator                         (velocityDispersionVelocityDensityIntegrand,toleranceRelative=self_%toleranceRelativeLambdaR                             )
           sigmaLineOfSightSquaredSpheroidDensity=integratorVelocityDensity%integrate(radius                                    ,radiusOuter_                                    ,status=statusVelocityDensity)
           call velocityDispersionIntegrationStatusCheck(statusVelocityDensity,errorStatusSuccess,'lambdaR')
+          sigmaLineOfSightSquaredSpheroidDensity=2.0d0*sigmaLineOfSightSquaredSpheroidDensity
           velocityMean                       =+densityDisk                              &
                &                              *velocityDisk                             &
                &                              /(densityDisk+densitySpheroid)
