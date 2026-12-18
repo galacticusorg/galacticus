@@ -35,9 +35,9 @@ module Display_Banner
   ! that pixel in ``palette``. Generated from ``docs/New_Logo_Galaxy_192_Transparent.png`` by ``scripts/aux/bannerLogo.py`` - do
   ! not edit by hand.
   ! BEGIN BANNER IMAGE
-  integer         , parameter                         :: imageWidth=80, imageHeight=58, paletteSize=73
+  integer          , parameter                         :: imageWidth   =80, imageHeight=58, paletteSize=73
   character(len=73), parameter                         :: paletteGlyphs='.0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-*/=_,;?@'
-  character(len=6 ), parameter, dimension(paletteSize) :: palette=[ &
+  character(len=6 ), parameter, dimension(paletteSize) :: palette      =[                                                         &
        &  '000000', '050504', '0c0b09', '13120e', '1b1a14', '22211b', '2b2920', '343124', '3d3a2b', '3b3b3a', '4b4730', '464439', &
        &  '484849', '524e3e', '57564f', '655b41', '4d5867', '696550', '776d3b', '62615d', '69696b', '7a7252', '5f6c7f', '757267', &
        &  '867b51', '747474', '6a788e', '938856', '8d7f66', '858275', '818184', '998d6c', 'a49760', '8a8b90', '939186', 'b7a55a', &
@@ -283,23 +283,23 @@ contains
     integer, intent(inout), dimension(3,imageWidth,imageHeight) :: pixels
     ! Rows of the image containing the galaxy (below this is the name), and the range of brightness of pixels in which a supernova
     ! may occur. This excludes the sky, and the center of the bulge (against which a supernova would not be visible).
-    integer, parameter                                          :: rowMaximum    =50, brightnessMinimum=80, &
+    integer, parameter                                          :: rowMaximum    =50, brightnessMinimum= 80, &
          &                                                         brightnessHost=60, brightnessMaximum=205
     ! The color of the supernova, and the opacity of its glare as a function of offset from its center.
     integer, parameter    , dimension(3      )                  :: color         =[225,240,255]
-    real   , parameter    , dimension(0:3,0:3)                  :: opacity       =reshape(                 &
-         &                                                                                [                &
-         &                                                                                 1.0,0.9,0.6,0.3,&
-         &                                                                                 0.9,0.5,0.1,0.0,&
-         &                                                                                 0.6,0.1,0.0,0.0,&
-         &                                                                                 0.3,0.0,0.0,0.0 &
-         &                                                                                ],               &
-         &                                                                                [4,4]            &
+    real   , parameter    , dimension(0:3,0:3)                  :: opacity       =reshape(                   &
+         &                                                                                [                  &
+         &                                                                                 1.0,0.9,0.6,0.3,  &
+         &                                                                                 0.9,0.5,0.1,0.0,  &
+         &                                                                                 0.6,0.1,0.0,0.0,  &
+         &                                                                                 0.3,0.0,0.0,0.0   &
+         &                                                                                ],                 &
+         &                                                                                [4,4]              &
          &                                                                               )
     integer               , dimension(imageWidth,imageHeight)   :: brightness
     logical               , dimension(imageWidth,imageHeight)   :: isHost
-    integer                                                     :: i                , j                 , &
-         &                                                         iCenter          , jCenter           , &
+    integer                                                     :: i                , j                    , &
+         &                                                         iCenter          , jCenter              , &
          &                                                         countHost        , selected
 
     ! Find pixels in which the supernova may occur. Neighboring pixels must also be bright, which excludes background stars.
@@ -307,8 +307,8 @@ contains
     isHost    =.false.
     do j=4,rowMaximum
        do i=4,imageWidth-3
-          isHost(i,j)= brightness(i,j) >= brightnessMinimum .and. brightness(i,j) <= brightnessMaximum                                       &
-               &      .and.                                                                                                                  &
+          isHost(i,j)= brightness(i,j) >= brightnessMinimum .and. brightness(i,j) <= brightnessMaximum                &
+               &      .and.                                                                                           &
                &       min(brightness(i-1,j),brightness(i+1,j),brightness(i,j-1),brightness(i,j+1)) >= brightnessHost
        end do
     end do

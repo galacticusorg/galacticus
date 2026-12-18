@@ -127,9 +127,9 @@ def fortran(palette, index):
     colors = [f'{r:02x}{g:02x}{b:02x}' for r, g, b in palette]
     colors = [', '.join(f"'{c}'" for c in colors[i:i+12]) for i in range(0, len(colors), 12)]
     return '\n'.join([
-        f"  integer         , parameter                         :: imageWidth={WIDTH}, imageHeight={HEIGHT}, paletteSize={len(palette)}",
+        f"  integer          , parameter                         :: imageWidth   ={WIDTH}, imageHeight={HEIGHT}, paletteSize={len(palette)}",
         f"  character(len={len(palette)}), parameter                         :: paletteGlyphs='{GLYPHS}'",
-        "  character(len=6 ), parameter, dimension(paletteSize) :: palette=[ &",
+        "  character(len=6 ), parameter, dimension(paletteSize) :: palette      =["+' '*57+"&",
         ', &\n'.join(f'       &  {c}' for c in colors)+' &',
         "       & ]",
         "  character(len=imageWidth), parameter, dimension(imageHeight) :: image=[ &",
