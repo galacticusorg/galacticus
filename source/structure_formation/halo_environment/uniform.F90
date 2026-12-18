@@ -176,7 +176,7 @@ contains
 
   subroutine uniformOverdensityLinearSet(self,node,overdensity)
     !!{RST
-    Return the CDF of the environmental overdensity.
+    Set the linear overdensity of the environment (not supported by this class).
     !!}
     use :: Error, only : Error_Report
     implicit none

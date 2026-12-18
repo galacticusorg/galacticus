@@ -131,22 +131,32 @@ contains
     <objectBuilder class="cosmologicalMassVariance" name="cosmologicalMassVariance_" source="parameters"/>
     <objectBuilder class="linearGrowth"             name="linearGrowth_"             source="parameters"/>
     <objectBuilder class="criticalOverdensity"      name="criticalOverdensity_"      source="parameters"/>
-    <inputParameter docformat="rst">
-      <name>massEnvironment</name>
-      <source>parameters</source>
-      <defaultValue>1.0d15</defaultValue>
-      <description>
-      The mass within the sphere sphere used to determine the variance in the environmental density.
-      </description>
-    </inputParameter>
-    <inputParameter docformat="rst">
-      <name>radiusEnvironment</name>
-      <source>parameters</source>
-      <defaultValue>7.0d0</defaultValue>
-      <description>
-      The radius of the sphere used to determine the variance in the environmental density.
-      </description>
-    </inputParameter>
+    !!]
+    if (parameters%isPresent('massEnvironment')) then
+       !![
+       <inputParameter docformat="rst">
+         <name>massEnvironment</name>
+         <source>parameters</source>
+         <description>
+         The mass within the sphere used to determine the variance in the environmental density. Exactly one of
+         ``[massEnvironment]`` and ``[radiusEnvironment]`` must be specified.
+         </description>
+       </inputParameter>
+       !!]
+    end if
+    if (parameters%isPresent('radiusEnvironment')) then
+       !![
+       <inputParameter docformat="rst">
+         <name>radiusEnvironment</name>
+         <source>parameters</source>
+         <description>
+         The radius of the sphere used to determine the variance in the environmental density. Exactly one of
+         ``[massEnvironment]`` and ``[radiusEnvironment]`` must be specified.
+         </description>
+       </inputParameter>
+       !!]
+    end if
+    !![
     <inputParameter docformat="rst">
       <name>redshift</name>
       <source>parameters</source>
