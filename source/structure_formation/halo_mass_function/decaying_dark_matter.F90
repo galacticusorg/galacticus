@@ -226,7 +226,7 @@ contains
     increasing and can be used to build an interpolator for the inverse mapping.
     !!}
     use :: Decaying_Dark_Matter_Spherical_Collapse, only : decayingDarkMatterMassCollapsed
-    use :: Numerical_Interpolation                , only : GSL_Interp_Linear
+    use :: Numerical_Interpolation                , only : GSL_Interp_CSpline
     use :: Numerical_Ranges                       , only : Range_Pinned                   , gridSchemePerDecade
     use :: Table_Labels                           , only : extrapolationTypeExtrapolate
     implicit none
@@ -279,8 +279,12 @@ contains
     do i=1,countTable
        self%logMassCollapsedTable(i)=+log(decayingDarkMatterMassCollapsed(exp(self%logMass0Table(i)),time,self%lifetime,self%velocityKick))
     end do
-    ! Build an interpolator for the inverse mapping, log(M₀) as a function of log(M_coll).
-    self%interpolator_       =interpolator(self%logMassCollapsedTable,self%logMass0Table,interpolationType=GSL_Interp_Linear,extrapolationType=extrapolationTypeExtrapolate)
+    ! Build an interpolator for the inverse mapping, log(M₀) as a function of log(M_coll). A cubic spline is used (rather than
+    ! linear interpolation) so that the derivative d ln M₀ / d ln M_coll, which enters the Jacobian of the mass function, is
+    ! continuous. With linear interpolation that derivative is piecewise constant, jumping at every tabulated point, and
+    ! integrals of the mass function over wide mass ranges (e.g. cumulative mass fractions to high masses) can then fail to
+    ! converge.
+    self%interpolator_       =interpolator(self%logMassCollapsedTable,self%logMass0Table,interpolationType=GSL_Interp_CSpline,extrapolationType=extrapolationTypeExtrapolate)
     self%massCollapsedMinimum=exp(self%logMassCollapsedTable(         1))
     self%massCollapsedMaximum=exp(self%logMassCollapsedTable(countTable))
     self%timeTabulated       =time
