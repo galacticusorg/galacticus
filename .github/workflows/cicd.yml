@@ -2069,6 +2069,7 @@ jobs:
                 test-velocity-dispersion-weighting.py,
                 test-UniverseMachine.py,
                 test-spheroid-power-law.py,
+                test-spheroid-very-simple-star-formation.py,
                 test-power-spectrum-normalizer-amplitude-scalar.py,
                 test-CLASS-multi-epoch.py,
                 test-stateRestore.py,
