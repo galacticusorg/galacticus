@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Implements a stellar mass function output analysis class for the VIPERS survey of :cite:t:`davidzon_vimos_2013`.
 !!}
@@ -30,8 +32,11 @@ Implements a stellar mass function output analysis class for the VIPERS survey o
   !![
   <outputAnalysis name="outputAnalysisMassFunctionStellarVIPERS" docformat="rst">
    <description>
-   A VIPERS stellar mass function output analysis class, for :math:`0.5 &lt; z&lt; 1.0` galaxies measured by
-   :cite:t:`davidzon_vimos_2013`.
+   A VIPERS stellar mass function output analysis class, for :math:`0.5 &lt; z&lt; 1.1` galaxies measured by
+   :cite:t:`davidzon_vimos_2013`. The data are the :math:`1/V_\mathrm{max}` mass functions of their Table 1, in the redshift
+   intervals :math:`0.5&lt;z&lt;0.6`, :math:`0.6&lt;z&lt;0.7`, :math:`0.7&lt;z&lt;0.8`, :math:`0.8&lt;z&lt;0.9`, and
+   :math:`0.9&lt;z&lt;1.1` (``[redshiftInterval]`` 0 to 4 respectively), restricted to bins at or above the mass completeness
+   limit of each interval.
 
    Given a Galacticus model, total stellar masses of model galaxies are adjusted using:
 
@@ -128,7 +133,7 @@ contains
       <source>parameters</source>
       <variable>redshiftInterval</variable>
       <description>
-      The redshift interval (0-2) to use.
+      The redshift interval (0-4) to use: :math:`0.5&lt;z&lt;0.6`, :math:`0.6&lt;z&lt;0.7`, :math:`0.7&lt;z&lt;0.8`, :math:`0.8&lt;z&lt;0.9`, or :math:`0.9&lt;z&lt;1.1`.
       </description>
     </inputParameter>
     <inputParameter docformat="rst">
@@ -309,13 +314,19 @@ contains
        fileName     ='Stellar_Mass_Function_VIPERS_2013_z0.55.hdf5'
        massThreshold=10.0d0**8.9d0
     case (1)
-       fileName     ='Stellar_Mass_Function_VIPERS_2013_z0.70.hdf5'
+       fileName     ='Stellar_Mass_Function_VIPERS_2013_z0.65.hdf5'
        massThreshold=10.0d0**9.1d0
     case (2)
-       fileName     ='Stellar_Mass_Function_VIPERS_2013_z0.90.hdf5'
+       fileName     ='Stellar_Mass_Function_VIPERS_2013_z0.75.hdf5'
+       massThreshold=10.0d0**9.3d0
+    case (3)
+       fileName     ='Stellar_Mass_Function_VIPERS_2013_z0.85.hdf5'
+       massThreshold=10.0d0**9.7d0
+    case (4)
+       fileName     ='Stellar_Mass_Function_VIPERS_2013_z1.00.hdf5'
        massThreshold=10.0d0**9.7d0
     case default
-       call Error_Report('0 ≤ redshiftInterval ≤ 2 is required'//{introspection:location})
+       call Error_Report('0 ≤ redshiftInterval ≤ 4 is required'//{introspection:location})
     end select
     ! Build a filter which select galaxies with stellar mass above a threshold.
     allocate(galacticFilter_)

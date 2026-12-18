@@ -77,33 +77,36 @@ contains
     integer                                                                                                               :: i
     !$GLC attributes unused :: outputIndex, propertyType
 
+    ! Values of ±huge indicate an undefined property (e.g. the magnitude of a galaxy with no luminosity, or the logarithm of a
+    ! zero mass), which contribute to no bin. Test for these before evaluating the root variance, which may overflow for
+    ! such values (e.g. for a polynomial root variance of second or higher order).
+    if     (                               &
+         &   propertyValue == +huge(0.0d0) &
+         &  .or.                           &
+         &   propertyValue == -huge(0.0d0) &
+         & ) then
+       randomErrorOperateScalar=+0.0d0
+       return
+    end if
     rootVariance=self%rootVariance(propertyValue,node)
     if (rootVariance > 0.0d0) then
-       if     (                               &
-            &   propertyValue == +huge(0.0d0) &
-            &  .or.                           &
-            &   propertyValue == -huge(0.0d0) &
-            & ) then
-          randomErrorOperateScalar=+0.0d0
-       else
-          do i=1,size(propertyValueMinimum)
-             argumentMinimum=(propertyValueMinimum(i)-propertyValue)/rootVariance/sqrt(2.0d0)
-             argumentMaximum=(propertyValueMaximum(i)-propertyValue)/rootVariance/sqrt(2.0d0)
-             ! Choose the form which avoids taking the difference of two nearly equal values. For a bin far into either tail of
-             ! the distribution erf() is within rounding error of ±1 at both bin edges, so the difference of erf() values loses all
-             ! precision (and becomes exactly zero beyond about 8σ). The difference of erfc() values is accurate there.
-             if      (argumentMinimum >= 0.0d0) then
-                ! Bin lies entirely above the property value.
-                randomErrorOperateScalar(i)=+0.5d0*(+erfc(+argumentMinimum)-erfc(+argumentMaximum))
-             else if (argumentMaximum <= 0.0d0) then
-                ! Bin lies entirely below the property value.
-                randomErrorOperateScalar(i)=+0.5d0*(+erfc(-argumentMaximum)-erfc(-argumentMinimum))
-             else
-                ! Bin straddles the property value - the two erf() values have opposite signs, so no precision is lost.
-                randomErrorOperateScalar(i)=+0.5d0*(+erf (+argumentMaximum)-erf (+argumentMinimum))
-             end if
-          end do
-       end if
+       do i=1,size(propertyValueMinimum)
+          argumentMinimum=(propertyValueMinimum(i)-propertyValue)/rootVariance/sqrt(2.0d0)
+          argumentMaximum=(propertyValueMaximum(i)-propertyValue)/rootVariance/sqrt(2.0d0)
+          ! Choose the form which avoids taking the difference of two nearly equal values. For a bin far into either tail of
+          ! the distribution erf() is within rounding error of ±1 at both bin edges, so the difference of erf() values loses all
+          ! precision (and becomes exactly zero beyond about 8σ). The difference of erfc() values is accurate there.
+          if      (argumentMinimum >= 0.0d0) then
+             ! Bin lies entirely above the property value.
+             randomErrorOperateScalar(i)=+0.5d0*(+erfc(+argumentMinimum)-erfc(+argumentMaximum))
+          else if (argumentMaximum <= 0.0d0) then
+             ! Bin lies entirely below the property value.
+             randomErrorOperateScalar(i)=+0.5d0*(+erfc(-argumentMaximum)-erfc(-argumentMinimum))
+          else
+             ! Bin straddles the property value - the two erf() values have opposite signs, so no precision is lost.
+             randomErrorOperateScalar(i)=+0.5d0*(+erf (+argumentMaximum)-erf (+argumentMinimum))
+          end if
+       end do
     else
        ! Zero variance - treat as an identity operator.
        randomErrorOperateScalar=self%identity%operateScalar(propertyValue,propertyType,propertyValueMinimum,propertyValueMaximum,outputIndex,node)

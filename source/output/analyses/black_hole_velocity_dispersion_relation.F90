@@ -322,7 +322,7 @@ contains
     includeRadii                =.false.
     integrationFailureIsFatal   =.false.
     !![
-    <referenceConstruct object="nodePropertyExtractorVelocityDispersion_"         constructor="nodePropertyExtractorVelocityDispersion       (radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,darkMatterHaloScale_,cosmologyParameters_)"/>
+    <referenceConstruct object="nodePropertyExtractorVelocityDispersion_"         constructor="nodePropertyExtractorVelocityDispersion       (radiusSpecifiers,includeRadii,integrationFailureIsFatal,toleranceRelative,toleranceRelativeLambdaR=1.0d-2,darkMatterHaloScale_=darkMatterHaloScale_,cosmologyParameters_=cosmologyParameters_)"/>
     !!]
     allocate(nodePropertyExtractor_                                )
     !![

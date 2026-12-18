@@ -1,0 +1,46 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameter file used by tests.cooling_Benson_Bower_2010_chemicals.exe, which tests that the chemical densities in the notional
+     CGM of the Benson &amp; Bower (2010) cooling model are consistent with its hydrogen density.
+
+     The virial density contrast is pinned to a fixed value, so that the test does not also depend on the spherical collapse
+     solver. The cooling function is that of molecular hydrogen alone, which depends on the chemical densities.
+  -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="c1c085acece6581229c231ad88a6260862a297b3" time="2026-12-16T15:19:15"/>
+
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="67.36"  />
+    <OmegaMatter     value="0.3153" />
+    <OmegaDarkEnergy value="0.6847" />
+    <OmegaBaryon     value="0.0493" />
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
+  <cosmologyFunctions value="matterLambda"/>
+
+  <virialDensityContrast value="fixed">
+    <densityContrastValue value="200.0"/>
+    <densityType          value="mean" />
+  </virialDensityContrast>
+  <darkMatterHaloScale value="virialDensityContrastDefinition"/>
+
+  <!-- Node components. Only the basic and CGM components are needed. -->
+  <componentBasic value="standard"/>
+  <componentCGM   value="standard"/>
+
+  <!-- Chemicals needed by the molecular hydrogen cooling function. -->
+  <chemicalsToTrack value="AtomicHydrogen MolecularHydrogen MolecularHydrogenCation Electron"/>
+
+  <!-- The CGM. -->
+  <circumgalacticMediumMassDistribution value="betaProfile">
+    <beta value="0.666666666666666667"/>
+  </circumgalacticMediumMassDistribution>
+  <circumgalacticMediumCoreRadius value="virialFraction">
+    <coreRadiusOverVirialRadius value="0.3"/>
+  </circumgalacticMediumCoreRadius>
+  <circumgalacticMediumTemperatureProfile value="virial"/>
+
+  <!-- Cooling. -->
+  <coolingFunction value="molecularHydrogenGalliPalla"/>
+  <chemicalState   value="atomicCIECloudy"           />
+</parameters>
