@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+    Contributions to this file made by: Andrew Benson, Xiaolong Du.
+  !+    Contributions to this file made by: Andrew Benson, Xiaolong Du, Claude.
 
   !!{RST
   Implements a node operator class that propagates satellite halos along their orbits.
@@ -43,7 +43,13 @@
 
    where :math:`\mathbf{a}_\mathrm{host}` is the gravitational acceleration due to the host mass distribution. The factor :math:`(1+M_\mathrm{sat}/M_\mathrm{host})=M_\mathrm{sat}/\mu` (where :math:`\mu` is the reduced mass) converts from the two-body problem of satellite and host orbiting their common center of mass to the equivalent one-body problem, since the motion is solved for relative to the center of the host, which is held fixed. The mass ratio is clamped to a limited range for numerical stability, and the enclosed satellite mass is limited to its bound mass. Further accelerations---dynamical friction, for example---are contributed by other node operators (see :galacticus-class:`nodeOperatorSatelliteDynamicalFriction`).
 
-   ``trackPreInfallOrbit`` enables approximate orbit integration before formal infall, which is useful for modeling pre-infall tidal effects and environmental processes; in this case a kick-drift approach is used, so the velocity remains constant between kicks. ``acceptUnboundOrbits`` controls whether unbound virial orbits are accepted or rejected, and ``initializeOnly`` allows orbits to be initialized but not evolved.
+   ``trackPreInfallOrbit`` enables approximate orbit integration before formal infall, which is useful for modeling pre-infall
+   tidal effects and environmental processes; in this case a kick-drift approach is used, so the velocity remains constant between
+   kicks. The bound mass of the halo then also changes as the mass of its branch of the merger tree changes: where that mass
+   grows, mass is added at a constant rate, and where it falls, the bound mass is reduced by the same fraction (so that it remains
+   positive even if much of it has already been stripped by tides). In the absence of tidal stripping the bound mass then matches
+   that of each node along the branch. ``acceptUnboundOrbits`` controls whether unbound virial orbits are accepted or rejected,
+   and ``initializeOnly`` allows orbits to be initialized but not evolved.
    </description>
   </nodeOperator>
   !!]
@@ -54,9 +60,9 @@
      private
      class  (virialOrbitClass                   ), pointer :: virialOrbit_                   => null()
      class  (satelliteMassBoundInitializorClass ), pointer :: satelliteMassBoundInitializor_ => null()
-     logical                                               :: trackPreInfallOrbit                     , acceptUnboundOrbits, &
+     logical                                               :: trackPreInfallOrbit                     , acceptUnboundOrbits             , &
           &                                                   initializeOnly
-     integer                                               :: rateGrowthMassBoundID
+     integer                                               :: rateGrowthMassBoundID                   , rateGrowthLogarithmicMassBoundID
    contains
      final     ::                          satelliteOrbitDestructor
      procedure :: autoHook              => satelliteOrbitAutoHook
@@ -157,7 +163,8 @@ contains
     ! Add pre-infall properties if needed.
     if (self%trackPreInfallOrbit) then
        !![
-       <addMetaProperty component="satellite" name="rateGrowthMassBound" id="self%rateGrowthMassBoundID" isEvolvable="no" isCreator="yes"/>
+       <addMetaProperty component="satellite" name="rateGrowthMassBound"            id="self%rateGrowthMassBoundID"            isEvolvable="no" isCreator="yes"/>
+       <addMetaProperty component="satellite" name="rateGrowthLogarithmicMassBound" id="self%rateGrowthLogarithmicMassBoundID" isEvolvable="no" isCreator="yes"/>
        !!]
     end if
     return
@@ -277,16 +284,17 @@ contains
     class           (nodeOperatorSatelliteOrbit), intent(inout), target  :: self
     type            (treeNode                  ), intent(inout), target  :: node
     type            (treeNode                  )               , pointer :: nodeHost
-    class           (nodeComponentBasic        )               , pointer :: basicHost            , basicProgenitor
-    class           (nodeComponentSatellite    )               , pointer :: satellite            , satelliteProgenitor
-    double precision                            , dimension(3)           :: positionProgenitor   , velocityProgenitor, &
-         &                                                                  positionDescendent   , velocityEffective
+    class           (nodeComponentBasic        )               , pointer :: basicHost                     , basicProgenitor
+    class           (nodeComponentSatellite    )               , pointer :: satellite                     , satelliteProgenitor
+    double precision                            , dimension(3)           :: positionProgenitor            , velocityProgenitor , &
+         &                                                                  positionDescendent            , velocityEffective
     double precision                            , dimension(6)           :: phaseSpaceCoordinates
     type            (odeSolver                 )                         :: solver
     type            (keplerOrbit               )                         :: orbit
-    double precision                                                     :: time                 , timeProgenitor     , &
-         &                                                                  timeDescendent       , massBoundDescendent, &
-         &                                                                  massBound            , rateGrowthMassBound
+    double precision                                                     :: time                          , timeProgenitor     , &
+         &                                                                  timeDescendent                , massBoundDescendent, &
+         &                                                                  massBound                     , rateGrowthMassBound, &
+         &                                                                  rateGrowthLogarithmicMassBound
     !$GLC attributes unused :: self
 
     ! Compute the pre-infall orbit only for leaf nodes not on the main branch.
@@ -324,19 +332,27 @@ contains
        velocityEffective=+(+positionDescendent-positionProgenitor) &
             &            /(+    timeDescendent-    timeProgenitor) &
             &            *MpcPerKmPerSToGyr
-       ! Compute the bound mass growth rate.
-       massBound=satelliteProgenitor%boundMass()
+       ! Compute the bound mass growth rate. If the mass grows, add mass at a constant rate. If it falls, use a constant
+       ! logarithmic rate instead, such that the bound mass is reduced by the same fraction as the mass of the branch. The bound
+       ! mass may have been reduced by tidal stripping, and so subtracting the full decrease in mass could make it negative.
+       massBound                     =satelliteProgenitor%boundMass()
+       rateGrowthMassBound           =+0.0d0
+       rateGrowthLogarithmicMassBound=+0.0d0
        if (nodeProgenitor%isPrimaryProgenitor()) then
-          rateGrowthMassBound=+(+massBoundDescendent-massBound     ) &
-               &              /(+timeDescendent     -timeProgenitor)
-       else
-          rateGrowthMassBound=+0.0d0
+          if (massBoundDescendent < massBound .and. massBoundDescendent > 0.0d0) then
+             rateGrowthLogarithmicMassBound=+log(+massBoundDescendent/massBound     ) &
+                  &                         /   (+timeDescendent     -timeProgenitor)
+          else
+             rateGrowthMassBound           =+   (+massBoundDescendent-massBound     ) &
+                  &                         /   (+timeDescendent     -timeProgenitor)
+          end if
        end if
        ! Set all properties.
-       call satelliteProgenitor%           virialOrbitSet(                           satellite%virialOrbit        ())
-       call satelliteProgenitor%              positionSet(                                     positionProgenitor   )
-       call satelliteProgenitor%              velocitySet(                                     velocityEffective    )
-       call satelliteProgenitor%floatRank0MetaPropertySet(self%rateGrowthMassBoundID,          rateGrowthMassBound  )
+       call satelliteProgenitor%           virialOrbitSet(                                      satellite%virialOrbit                   ())
+       call satelliteProgenitor%              positionSet(                                                positionProgenitor              )
+       call satelliteProgenitor%              velocitySet(                                                velocityEffective               )
+       call satelliteProgenitor%floatRank0MetaPropertySet(self%rateGrowthMassBoundID           ,          rateGrowthMassBound             )
+       call satelliteProgenitor%floatRank0MetaPropertySet(self%rateGrowthLogarithmicMassBoundID,          rateGrowthLogarithmicMassBound  )
        ! Move to the next progenitor.
        time           =  timeProgenitor
        nodeProgenitor => nodeProgenitor%firstChild
@@ -455,10 +471,10 @@ contains
     if (     self%initializeOnly       ) return
     satellite       => node       %satellite()
     satelliteParent => node%parent%satellite()   
-    call        satellite%              positionSet(                           satelliteParent%position                 (                          ))
-    call        satellite%              velocitySet(                           satelliteParent%velocity                 (                          ))
-    if (self%trackPreInfallOrbit) &
-         & call satellite%floatRank0MetaPropertySet(self%rateGrowthMassBoundID,satelliteParent%floatRank0MetaPropertyGet(self%rateGrowthMassBoundID))
+    call satellite%              positionSet(                                      satelliteParent%position                 (                                     ))
+    call satellite%              velocitySet(                                      satelliteParent%velocity                 (                                     ))
+    call satellite%floatRank0MetaPropertySet(self%rateGrowthMassBoundID           ,satelliteParent%floatRank0MetaPropertyGet(self%rateGrowthMassBoundID           ))
+    call satellite%floatRank0MetaPropertySet(self%rateGrowthLogarithmicMassBoundID,satelliteParent%floatRank0MetaPropertyGet(self%rateGrowthLogarithmicMassBoundID))
     return
   end subroutine satelliteOrbitNodePromote
 
@@ -525,8 +541,12 @@ contains
          &                      /megaParsec &
          &                      *velocity   &
          &                     )
-    if (self%trackPreInfallOrbit)                                                                        &
-         & call satellite%boundMassRate(satellite%floatRank0MetaPropertyGet(self%rateGrowthMassBoundID))
+    if (self%trackPreInfallOrbit)                                                                                   &
+         & call satellite%boundMassRate(                                                                            &
+         &                              +satellite%floatRank0MetaPropertyGet(self%rateGrowthMassBoundID           ) &
+         &                              +satellite%floatRank0MetaPropertyGet(self%rateGrowthLogarithmicMassBoundID) &
+         &                              *satellite%boundMass                (                                     ) &
+         &                             )
     ! If the node is not a satellite, we assume no acceleration (if tracking pre-infall orbits we are using a kick-drift approach,
     ! so the velocity remains constant between kicks).
     if (.not.node%isSatellite()) return

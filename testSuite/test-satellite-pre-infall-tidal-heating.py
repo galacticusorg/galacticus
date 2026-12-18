@@ -13,6 +13,10 @@ import numpy as np
 # decrease along a branch. Until December 2026 the (never evolved) satellite component of the parent replaced the evolved
 # component of the progenitor at each promotion, so that the tidal heating, bound mass, and integrated tidal tensor accumulated
 # before infall were discarded, and the tidal heating returned to zero at every promotion.
+#
+# Masses in the tree are perturbed, such that the mass of a branch can fall with time, as can happen in trees from N-body
+# simulations. The bound mass before infall then falls too, by the same fraction as the mass of the branch. It must remain
+# positive, even in halos which have already lost most of their mass to tidal stripping.
 
 # Ensure output directory exists.
 subprocess.run("mkdir -p outputs", shell=True)
@@ -26,6 +30,10 @@ redshifts = " ".join(f"{z:.2f}" for z in np.arange(0.0, 3.01, 0.05))
 root.find("outputTimes").find("redshifts").set("value", redshifts)
 ET.SubElement(root.find("nodeOperator"         ), "nodeOperator"         , value="indexBranchTip")
 ET.SubElement(root.find("nodePropertyExtractor"), "nodePropertyExtractor", value="indexBranchTip")
+# Perturb masses using the errors expected for a spherical overdensity halo finder with (unrealistically) massive particles.
+treeOperator = ET.SubElement(root        , "mergerTreeOperator", value="perturbMasses")
+massError    = ET.SubElement(treeOperator, "nbodyHaloMassError", value="SOHaloFinder" )
+ET.SubElement(massError, "massParticle", value="5.0e7")
 tree.write("outputs/satellitePreInfallTidalHeating.xml")
 
 # Run the model.
@@ -39,8 +47,10 @@ if status.returncode != 0:
     sys.exit(0)
 print("SUCCESS: model run (pre-infall tidal heating)")
 
-# Collect the normalized tidal heating of each isolated branch at each output.
-histories = {}
+# Collect the normalized tidal heating and mass of each isolated branch at each output. Count nodes with negative bound masses.
+histories     = {}
+countNodes    = 0
+countNegative = 0
 with h5py.File("outputs/satellitePreInfallTidalHeating.hdf5", "r") as model:
     for outputName, output in model["Outputs"].items():
         time       = output.attrs["outputTime"]
@@ -49,19 +59,26 @@ with h5py.File("outputs/satellitePreInfallTidalHeating.hdf5", "r") as model:
         indexTip   = nodeData["nodeIndexBranchTip"             ][:]
         nodeIndex  = nodeData["nodeIndex"                      ][:]
         heating    = nodeData["satelliteTidalHeatingNormalized"][:]
+        massBasic  = nodeData["basicMass"                      ][:]
+        massBound  = nodeData["satelliteBoundMass"             ][:]
+        countNodes    += len(massBound)
+        countNegative += np.count_nonzero(massBound < 0.0)
         for i in np.where(isIsolated == 1)[0]:
-            histories.setdefault(indexTip[i], []).append((time, heating[i], nodeIndex[i]))
+            histories.setdefault(indexTip[i], []).append((time, heating[i], nodeIndex[i], massBasic[i]))
 
 # Check that the normalized tidal heating never decreases along a branch. Count the pairs of consecutive outputs across which
 # the branch was promoted (its node index changed): these are the pairs that test the transfer of the satellite component.
 countChecked  = 0
 countPromoted = 0
 countFailed   = 0
+countFalling  = 0
 toleranceRelative = 1.0e-3
 for indexTip, history in histories.items():
     history.sort()
-    for (time1, heating1, index1), (time2, heating2, index2) in zip(history[:-1], history[1:]):
+    for (time1, heating1, index1, mass1), (time2, heating2, index2, mass2) in zip(history[:-1], history[1:]):
         countChecked += 1
+        if mass2 < mass1*(1.0-toleranceRelative):
+            countFalling += 1
         if index2 != index1 and heating1 > 0.0:
             countPromoted += 1
         if heating2 < heating1*(1.0-toleranceRelative):
@@ -75,4 +92,13 @@ elif countFailed > 0:
     print("FAILED: pre-infall tidal heating decreases along a branch")
 else:
     print("SUCCESS: pre-infall tidal heating never decreases along a branch")
+
+# Check that no bound mass is negative.
+print(f"Checked bound masses of {countNodes} nodes; {countNegative} are negative (the mass of the branch falls across {countFalling} pairs of consecutive outputs)")
+if countFalling == 0:
+    print("FAILED: no branch has a falling mass, so the test of bound masses checks nothing")
+elif countNegative > 0:
+    print("FAILED: negative bound masses")
+else:
+    print("SUCCESS: bound masses are never negative")
 sys.exit(0)
