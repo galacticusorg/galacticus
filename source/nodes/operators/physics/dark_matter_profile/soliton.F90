@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+    Contributions to this file made by: Yu Zhao
+  !+    Contributions to this file made by: Yu Zhao, Andrew Benson, Claude.
 
   !!{RST
   Implements a node operator class that evaluates the :term:`FDM` solitonic core–halo relation, following Equation (15) of :cite:t:`chan_diversity_2022`. The core mass is initialized to this relation, and subsequently evolved differentially following the time derivative of this equation (thereby allowing other contributions to the evolution of the core mass to be applied).
@@ -249,7 +249,8 @@ contains
 
   subroutine darkMatterProfileSolitonNodeTreeInitialize(self,node)
     !!{RST
-    Initialize solitonic core properties for a tree node. Computes the initial core mass using the analytic core–halo relation, records it as the minimum core mass for tolerance scaling, and stores the value in the meta-property database of the node.
+    Initialize solitonic core properties for a tree node. Computes the initial core mass using the analytic core–halo relation,
+    and stores the value in the meta-property database of the node.
     !!}
     use :: Galacticus_Nodes, only : treeNode, nodeComponentBasic, nodeComponentDarkMatterProfile
     implicit none
