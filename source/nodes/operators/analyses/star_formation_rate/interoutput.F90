@@ -241,7 +241,7 @@ contains
     class           (nodeComponentDisk                       ), pointer                :: disk
     class           (nodeComponentSpheroid                   ), pointer                :: spheroid
     class           (nodeComponentNSC                        ), pointer                :: nuclearStarCluster
-    double precision                                                                   :: timeInterval, timeNext
+    double precision                                                                   :: timeInterval      , timeNext
     
     ! Return immediately if inactive variables are requested.
     if (propertyInactive(propertyType)) return
@@ -255,7 +255,7 @@ contains
     ! following interval. Beyond the next output time (i.e. after the final output) there is no interval.
     timeNext=basic%floatRank0MetaPropertyGet(self%starFormationRateInterOutputNextID)
     if (basic%time() > timeNext) return
-    timeInterval=+          timeNext                                 &
+    timeInterval=+          timeNext                                  &
          &       -max(0.0d0,self%outputTimes_%timePrevious(timeNext))
     if (timeInterval <= 0.0d0) return
     ! Accumulate rates.
