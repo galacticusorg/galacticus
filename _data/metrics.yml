@@ -66,11 +66,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalos/
   valid_path: dev/valid/darkMatterOnlySubhalos/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437917899
-  last_ts_iso: '2026-12-16T16:18:37.899000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563165238
+  last_ts_iso: '2026-12-18T03:06:05.238000+00:00'
   status: fail
   status_detail: '2/3 fail: subhaloMassFunction, subhaloRadialDistribution'
   status_value: null
@@ -83,13 +83,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosSymphonyCDMMilkyWayX1/
   valid_path: dev/valid/darkMatterOnlySubhalosSymphonyCDMMilkyWayX1/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437924408
-  last_ts_iso: '2026-12-16T16:18:44.408000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563171990
+  last_ts_iso: '2026-12-18T03:06:11.990000+00:00'
   status: fail
-  status_detail: '2/3 fail: subhaloMassFunction, subhaloRadialDistribution'
+  status_detail: '3/3 fail: subhaloMassFunction, subhaloRadialDistribution…'
   status_value: null
 - suffix: darkMatterOnlySubhalosSymphonyCDMMilkyWayX64
   group: symphonyCDM
@@ -100,13 +100,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosSymphonyCDMMilkyWayX64/
   valid_path: dev/valid/darkMatterOnlySubhalosSymphonyCDMMilkyWayX64/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437937561
-  last_ts_iso: '2026-12-16T16:18:57.561000+00:00'
-  status: ok
-  status_detail: all 3 thresholded analyses pass
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563185050
+  last_ts_iso: '2026-12-18T03:06:25.050000+00:00'
+  status: fail
+  status_detail: '1/3 fail: subhaloVelocityMaximumMean'
   status_value: null
 - suffix: darkMatterOnlySubhalosSymphonyCDMMilkyWayX8
   group: symphonyCDM
@@ -117,13 +117,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosSymphonyCDMMilkyWayX8/
   valid_path: dev/valid/darkMatterOnlySubhalosSymphonyCDMMilkyWayX8/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437931652
-  last_ts_iso: '2026-12-16T16:18:51.652000+00:00'
-  status: ok
-  status_detail: all 3 thresholded analyses pass
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563178635
+  last_ts_iso: '2026-12-18T03:06:18.635000+00:00'
+  status: fail
+  status_detail: '1/3 fail: subhaloVelocityMaximumMean'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM10keVMilkyWayX1
   group: cozmicWDM
@@ -134,13 +134,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM10keVMilkyWayX1/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM10keVMilkyWayX1/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437975110
-  last_ts_iso: '2026-12-16T16:19:35.110000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563221273
+  last_ts_iso: '2026-12-18T03:07:01.273000+00:00'
   status: fail
-  status_detail: '2/3 fail: subhaloMassFunction, subhaloRadialDistribution'
+  status_detail: '3/3 fail: subhaloMassFunction, subhaloRadialDistribution…'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM3keVMilkyWayX1
   group: cozmicWDM
@@ -151,13 +151,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM3keVMilkyWayX1/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM3keVMilkyWayX1/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437943626
-  last_ts_iso: '2026-12-16T16:19:03.626000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563191079
+  last_ts_iso: '2026-12-18T03:06:31.079000+00:00'
   status: fail
-  status_detail: '2/3 fail: subhaloMassFunction, subhaloRadialDistribution'
+  status_detail: '3/3 fail: subhaloMassFunction, subhaloRadialDistribution…'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM4keVMilkyWayX1
   group: cozmicWDM
@@ -168,13 +168,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM4keVMilkyWayX1/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM4keVMilkyWayX1/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437949683
-  last_ts_iso: '2026-12-16T16:19:09.683000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563197324
+  last_ts_iso: '2026-12-18T03:06:37.324000+00:00'
   status: fail
-  status_detail: '2/3 fail: subhaloMassFunction, subhaloRadialDistribution'
+  status_detail: '3/3 fail: subhaloMassFunction, subhaloRadialDistribution…'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM5keVMilkyWayX1
   group: cozmicWDM
@@ -185,13 +185,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM5keVMilkyWayX1/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM5keVMilkyWayX1/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437955983
-  last_ts_iso: '2026-12-16T16:19:15.983000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563202953
+  last_ts_iso: '2026-12-18T03:06:42.953000+00:00'
   status: fail
-  status_detail: '2/3 fail: subhaloMassFunction, subhaloRadialDistribution'
+  status_detail: '3/3 fail: subhaloMassFunction, subhaloRadialDistribution…'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM6keVMilkyWayX1
   group: cozmicWDM
@@ -202,13 +202,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM6keVMilkyWayX1/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM6keVMilkyWayX1/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437962111
-  last_ts_iso: '2026-12-16T16:19:22.111000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563208871
+  last_ts_iso: '2026-12-18T03:06:48.871000+00:00'
   status: fail
-  status_detail: '2/3 fail: subhaloMassFunction, subhaloRadialDistribution'
+  status_detail: '3/3 fail: subhaloMassFunction, subhaloRadialDistribution…'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM6.5keVMilkyWayX1
   group: cozmicWDM
@@ -219,13 +219,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM6.5keVMilkyWayX1/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM6.5keVMilkyWayX1/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437968584
-  last_ts_iso: '2026-12-16T16:19:28.584000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563214783
+  last_ts_iso: '2026-12-18T03:06:54.783000+00:00'
   status: fail
-  status_detail: '2/3 fail: subhaloMassFunction, subhaloRadialDistribution'
+  status_detail: '3/3 fail: subhaloMassFunction, subhaloRadialDistribution…'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM10keVMilkyWayX8
   group: cozmicWDM
@@ -236,13 +236,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM10keVMilkyWayX8/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM10keVMilkyWayX8/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438014635
-  last_ts_iso: '2026-12-16T16:20:14.635000+00:00'
-  status: ok
-  status_detail: all 3 thresholded analyses pass
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563259267
+  last_ts_iso: '2026-12-18T03:07:39.267000+00:00'
+  status: fail
+  status_detail: '1/3 fail: subhaloVelocityMaximumMean'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM3keVMilkyWayX8
   group: cozmicWDM
@@ -253,11 +253,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM3keVMilkyWayX8/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM3keVMilkyWayX8/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437981368
-  last_ts_iso: '2026-12-16T16:19:41.368000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563228023
+  last_ts_iso: '2026-12-18T03:07:08.023000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -270,13 +270,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM4keVMilkyWayX8/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM4keVMilkyWayX8/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437987846
-  last_ts_iso: '2026-12-16T16:19:47.846000+00:00'
-  status: ok
-  status_detail: all 3 thresholded analyses pass
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563233932
+  last_ts_iso: '2026-12-18T03:07:13.932000+00:00'
+  status: fail
+  status_detail: '1/3 fail: subhaloVelocityMaximumMean'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM5keVMilkyWayX8
   group: cozmicWDM
@@ -287,13 +287,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM5keVMilkyWayX8/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM5keVMilkyWayX8/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797437994085
-  last_ts_iso: '2026-12-16T16:19:54.085000+00:00'
-  status: ok
-  status_detail: all 3 thresholded analyses pass
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563240017
+  last_ts_iso: '2026-12-18T03:07:20.017000+00:00'
+  status: warn
+  status_detail: '1/3 warn: subhaloVelocityMaximumMean'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM6keVMilkyWayX8
   group: cozmicWDM
@@ -304,13 +304,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM6keVMilkyWayX8/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM6keVMilkyWayX8/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438000516
-  last_ts_iso: '2026-12-16T16:20:00.516000+00:00'
-  status: ok
-  status_detail: all 3 thresholded analyses pass
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563246154
+  last_ts_iso: '2026-12-18T03:07:26.154000+00:00'
+  status: warn
+  status_detail: '1/3 warn: subhaloVelocityMaximumMean'
   status_value: null
 - suffix: darkMatterOnlySubhalosCOZMICWDM6.5keVMilkyWayX8
   group: cozmicWDM
@@ -321,13 +321,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalosCOZMICWDM6.5keVMilkyWayX8/
   valid_path: dev/valid/darkMatterOnlySubhalosCOZMICWDM6.5keVMilkyWayX8/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438007817
-  last_ts_iso: '2026-12-16T16:20:07.817000+00:00'
-  status: ok
-  status_detail: all 3 thresholded analyses pass
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563252825
+  last_ts_iso: '2026-12-18T03:07:32.825000+00:00'
+  status: fail
+  status_detail: '1/3 fail: subhaloVelocityMaximumMean'
   status_value: null
 - suffix: darkMatterOnlySubhalos_decayingDarkMatter_lifetime10.0_velocityKick20.0
   group: decayingDM
@@ -338,11 +338,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalos_decayingDarkMatter_lifetime10.0_velocityKick20.0/
   valid_path: dev/valid/darkMatterOnlySubhalos_decayingDarkMatter_lifetime10.0_velocityKick20.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438078964
-  last_ts_iso: '2026-12-16T16:21:18.964000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563320997
+  last_ts_iso: '2026-12-18T03:08:40.997000+00:00'
   status: ok
   status_detail: all 2 thresholded analyses pass
   status_value: null
@@ -355,11 +355,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalos_decayingDarkMatter_lifetime20.0_velocityKick20.0/
   valid_path: dev/valid/darkMatterOnlySubhalos_decayingDarkMatter_lifetime20.0_velocityKick20.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438085273
-  last_ts_iso: '2026-12-16T16:21:25.273000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563327292
+  last_ts_iso: '2026-12-18T03:08:47.292000+00:00'
   status: ok
   status_detail: all 2 thresholded analyses pass
   status_value: null
@@ -372,11 +372,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalos_decayingDarkMatter_lifetime20.0_velocityKick40.0/
   valid_path: dev/valid/darkMatterOnlySubhalos_decayingDarkMatter_lifetime20.0_velocityKick40.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438091701
-  last_ts_iso: '2026-12-16T16:21:31.701000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563333214
+  last_ts_iso: '2026-12-18T03:08:53.214000+00:00'
   status: ok
   status_detail: all 2 thresholded analyses pass
   status_value: null
@@ -389,11 +389,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalos_decayingDarkMatter_lifetime40.0_velocityKick20.0/
   valid_path: dev/valid/darkMatterOnlySubhalos_decayingDarkMatter_lifetime40.0_velocityKick20.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438097863
-  last_ts_iso: '2026-12-16T16:21:37.863000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563339644
+  last_ts_iso: '2026-12-18T03:08:59.644000+00:00'
   status: fail
   status_detail: '1/2 fail: radialCumulativeDistribution'
   status_value: null
@@ -406,11 +406,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalos_decayingDarkMatter_lifetime40.0_velocityKick40.0/
   valid_path: dev/valid/darkMatterOnlySubhalos_decayingDarkMatter_lifetime40.0_velocityKick40.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438104637
-  last_ts_iso: '2026-12-16T16:21:44.637000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563346125
+  last_ts_iso: '2026-12-18T03:09:06.125000+00:00'
   status: ok
   status_detail: all 2 thresholded analyses pass
   status_value: null
@@ -423,11 +423,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/darkMatterOnlySubhalos_decayingDarkMatter_lifetime80.0_velocityKick40.0/
   valid_path: dev/valid/darkMatterOnlySubhalos_decayingDarkMatter_lifetime80.0_velocityKick40.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438111371
-  last_ts_iso: '2026-12-16T16:21:51.371000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563352540
+  last_ts_iso: '2026-12-18T03:09:12.540000+00:00'
   status: fail
   status_detail: '1/2 fail: radialCumulativeDistribution'
   status_value: null
@@ -440,11 +440,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/idealizedSubhaloSimulation_rpra0.005_gamma1.5/
   valid_path: dev/valid/idealizedSubhaloSimulation_rpra0.005_gamma1.5/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438027243
-  last_ts_iso: '2026-12-16T16:20:27.243000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563270971
+  last_ts_iso: '2026-12-18T03:07:50.971000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -457,11 +457,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/idealizedSubhaloSimulation_rpra0.01_gamma1.5/
   valid_path: dev/valid/idealizedSubhaloSimulation_rpra0.01_gamma1.5/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438033652
-  last_ts_iso: '2026-12-16T16:20:33.652000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563277091
+  last_ts_iso: '2026-12-18T03:07:57.091000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -474,11 +474,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/idealizedSubhaloSimulation_rpra0.05_gamma0.5/
   valid_path: dev/valid/idealizedSubhaloSimulation_rpra0.05_gamma0.5/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438040819
-  last_ts_iso: '2026-12-16T16:20:40.819000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563283227
+  last_ts_iso: '2026-12-18T03:08:03.227000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -491,11 +491,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/idealizedSubhaloSimulation_rpra0.05_gamma1.0/
   valid_path: dev/valid/idealizedSubhaloSimulation_rpra0.05_gamma1.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438047064
-  last_ts_iso: '2026-12-16T16:20:47.064000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563289724
+  last_ts_iso: '2026-12-18T03:08:09.724000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -508,11 +508,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/idealizedSubhaloSimulation_rpra0.2_gamma0.0/
   valid_path: dev/valid/idealizedSubhaloSimulation_rpra0.2_gamma0.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438053672
-  last_ts_iso: '2026-12-16T16:20:53.672000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563296422
+  last_ts_iso: '2026-12-18T03:08:16.422000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -525,11 +525,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/idealizedSubhaloSimulation_rpra0.2_gamma0.5/
   valid_path: dev/valid/idealizedSubhaloSimulation_rpra0.2_gamma0.5/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438059935
-  last_ts_iso: '2026-12-16T16:20:59.935000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563302320
+  last_ts_iso: '2026-12-18T03:08:22.320000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -542,11 +542,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/idealizedSubhaloSimulation_rpra0.2_gamma1.0/
   valid_path: dev/valid/idealizedSubhaloSimulation_rpra0.2_gamma1.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438066155
-  last_ts_iso: '2026-12-16T16:21:06.155000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563308360
+  last_ts_iso: '2026-12-18T03:08:28.360000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -559,11 +559,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/idealizedSubhaloSimulation_rpra0.4_gamma0.0/
   valid_path: dev/valid/idealizedSubhaloSimulation_rpra0.4_gamma0.0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438072680
-  last_ts_iso: '2026-12-16T16:21:12.680000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563314283
+  last_ts_iso: '2026-12-18T03:08:34.283000+00:00'
   status: ok
   status_detail: all 3 thresholded analyses pass
   status_value: null
@@ -576,11 +576,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/haloMassFunctionMDPL/
   valid_path: dev/valid/haloMassFunctionMDPL/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438117902
-  last_ts_iso: '2026-12-16T16:21:57.902000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563358657
+  last_ts_iso: '2026-12-18T03:09:18.657000+00:00'
   status: ok
   status_detail: all 9 thresholded analyses pass
   status_value: null
@@ -593,11 +593,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/haloMassFunctionSymphonyLMC/
   valid_path: dev/valid/haloMassFunctionSymphonyLMC/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438124705
-  last_ts_iso: '2026-12-16T16:22:04.705000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563365163
+  last_ts_iso: '2026-12-18T03:09:25.163000+00:00'
   status: ok
   status_detail: all 1 thresholded analyses pass
   status_value: null
@@ -610,11 +610,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/haloMassFunctionSymphonyMilkyWayZ0/
   valid_path: dev/valid/haloMassFunctionSymphonyMilkyWayZ0/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438137908
-  last_ts_iso: '2026-12-16T16:22:17.908000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563377370
+  last_ts_iso: '2026-12-18T03:09:37.370000+00:00'
   status: ok
   status_detail: all 2 thresholded analyses pass
   status_value: null
@@ -627,11 +627,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/haloMassFunctionSymphonyMilkyWayZ1/
   valid_path: dev/valid/haloMassFunctionSymphonyMilkyWayZ1/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438144401
-  last_ts_iso: '2026-12-16T16:22:24.401000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563382907
+  last_ts_iso: '2026-12-18T03:09:42.907000+00:00'
   status: ok
   status_detail: all 1 thresholded analyses pass
   status_value: null
@@ -644,11 +644,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/haloMassFunctionSymphonyMilkyWayZ4/
   valid_path: dev/valid/haloMassFunctionSymphonyMilkyWayZ4/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438150919
-  last_ts_iso: '2026-12-16T16:22:30.919000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563388906
+  last_ts_iso: '2026-12-18T03:09:48.906000+00:00'
   status: ok
   status_detail: all 1 thresholded analyses pass
   status_value: null
@@ -661,11 +661,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/haloMassFunctionSymphonyMilkyWayEnvironments/
   valid_path: dev/valid/haloMassFunctionSymphonyMilkyWayEnvironments/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438157164
-  last_ts_iso: '2026-12-16T16:22:37.164000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563394903
+  last_ts_iso: '2026-12-18T03:09:54.903000+00:00'
   status: ok
   status_detail: all 1 thresholded analyses pass
   status_value: null
@@ -678,11 +678,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/haloMassFunctionSymphonyGroup/
   valid_path: dev/valid/haloMassFunctionSymphonyGroup/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438131439
-  last_ts_iso: '2026-12-16T16:22:11.439000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563371492
+  last_ts_iso: '2026-12-18T03:09:31.492000+00:00'
   status: ok
   status_detail: all 1 thresholded analyses pass
   status_value: null
@@ -695,11 +695,11 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/haloMassFunctionCOZMIC/
   valid_path: dev/valid/haloMassFunctionCOZMIC/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438163807
-  last_ts_iso: '2026-12-16T16:22:43.807000+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563401025
+  last_ts_iso: '2026-12-18T03:10:01.025000+00:00'
   status: ok
   status_detail: all 5 thresholded analyses pass
   status_value: null
@@ -712,13 +712,13 @@ metrics:
   direct_path: ''
   bench_path: dev/bench/milkyWayModel/
   valid_path: dev/valid/milkyWayModel/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797438020909
-  last_ts_iso: '2026-12-16T16:20:20.909000+00:00'
-  status: ok
-  status_detail: all 7 thresholded analyses pass
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797563264890
+  last_ts_iso: '2026-12-18T03:07:44.890000+00:00'
+  status: warn
+  status_detail: '1/7 warn: localGroupMassVelocityDispersionRelation'
   status_value: null
 - suffix: concentrationConvergence
   group: convergence
@@ -763,14 +763,14 @@ metrics:
   direct_path: ''
   bench_path: ''
   valid_path: dev/valid/strongLensing/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797434355000
-  last_ts_iso: '2026-12-16 15:19:15+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797555315000
+  last_ts_iso: '2026-12-18 00:55:15+00:00'
   status: ok
-  status_detail: min realization fraction = 7.1%
-  status_value: 7.142857142857139
+  status_detail: min realization fraction = 14.3%
+  status_value: 14.285714285714292
 - suffix: baryonicSuppression
   group: baryonicSuppression
   display_name: Halo mass function ratio
@@ -780,11 +780,11 @@ metrics:
   direct_path: ''
   bench_path: ''
   valid_path: dev/valid/baryonicSuppression/
-  last_commit_id: c1c085acece6581229c231ad88a6260862a297b3
-  last_commit_short: c1c085a
-  last_commit_url: https://github.com/galacticusorg/galacticus/commit/c1c085acece6581229c231ad88a6260862a297b3
-  last_ts: 1797434355000
-  last_ts_iso: '2026-12-16 15:19:15+00:00'
+  last_commit_id: 4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_commit_short: 4c9240a
+  last_commit_url: https://github.com/galacticusorg/galacticus/commit/4c9240a67e49cc454f33fe86f6ef97b522a5c221
+  last_ts: 1797555315000
+  last_ts_iso: '2026-12-18 00:55:15+00:00'
   status: unknown
   status_detail: bespoke schema
   status_value: null
@@ -822,4 +822,4 @@ metrics:
   status: ok
   status_detail: static artifact
   status_value: null
-generated_at: '2026-12-16T16:23:01.910463+00:00'
+generated_at: '2026-12-18T03:10:19.009903+00:00'
