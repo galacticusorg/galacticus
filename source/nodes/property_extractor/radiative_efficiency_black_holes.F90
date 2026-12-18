@@ -139,9 +139,15 @@ contains
     countBlackHoles=node%blackHoleCount()
     allocate(radiativeEfficiency(countBlackHoles,1))
     do i=1,countBlackHoles
-       blackHole                => node     %blackHole(instance=i)
-       call  self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
-       radiativeEfficiency(i,1) =  self%accretionDisks_%efficiencyRadiative(blackHole,rateMassAccretionSpheroid+rateMassAccretionCGM+rateMassAccretionNuclearStarCluster)
+       blackHole => node%blackHole(instance=i)
+       if (blackHole%mass() > 0.0d0) then
+          call self%blackHoleAccretionRate_%rateAccretion(blackHole,rateMassAccretionSpheroid,rateMassAccretionCGM,rateMassAccretionNuclearStarCluster)
+          radiativeEfficiency(i,1)=self%accretionDisks_%efficiencyRadiative(blackHole,rateMassAccretionSpheroid+rateMassAccretionCGM+rateMassAccretionNuclearStarCluster)
+       else
+          ! A black hole of zero mass accretes without radiative losses (see `nodeOperatorBlackHolesAccretion`), as the accretion
+          ! disk models are undefined for it.
+          radiativeEfficiency(i,1)=0.0d0
+       end if
     end do
     return
   end function radiativeEfficiencyBlackHolesExtract

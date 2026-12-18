@@ -244,12 +244,11 @@ contains
     !!}
     use :: Bondi_Hoyle_Lyttleton_Accretion , only : Bondi_Hoyle_Lyttleton_Accretion_Radius, Bondi_Hoyle_Lyttleton_Accretion_Rate
     use :: Galactic_Structure_Options      , only : componentTypeCGMCold                  , componentTypeCGMHot                 , componentTypeSpheroid, componentTypeNuclearStarCluster, &
-          &                                         coordinateSystemCylindrical           , massTypeGaseous
+          &                                         massTypeGaseous
     use :: Galacticus_Nodes                , only : nodeComponentBlackHole                , nodeComponentCGM                    , nodeComponentSpheroid, nodeComponentNSC               , &
           &                                         treeNode
     use :: Ideal_Gases_Thermodynamics      , only : Ideal_Gas_Jeans_Length                , Ideal_Gas_Sound_Speed
-    use :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr                     , gigaYear                            , megaParsec
-    use :: Numerical_Constants_Prefixes    , only : kilo
+    use :: Numerical_Constants_Astronomical, only : MpcPerKmPerSToGyr
     use :: Mass_Distributions              , only : massDistributionClass                 , kinematicsDistributionClass
     use :: Coordinates                     , only : coordinateSpherical                   , assignment(=)
     implicit none
@@ -321,7 +320,7 @@ contains
                &                        +0.0d0                                                                                                                        &
                &                       )
        else
-          ! Gas density is negative - set zero accretion rate.
+          ! Gas density is below the minimum considered - set zero accretion rate.
           rateMassAccretionSpheroid=0.0d0
        end if
         ! Get the nuclear star cluster component
@@ -356,7 +355,7 @@ contains
                  &                                  +0.0d0                                                                                                                                  &
                  &                                 )
          else
-            ! Gas density is negative - set zero accretion rate.
+            ! Gas density is below the minimum considered - set zero accretion rate.
             rateMassAccretionNuclearStarCluster=0.0d0
          end if
        ! Contribution from CGM:
