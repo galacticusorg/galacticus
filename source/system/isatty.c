@@ -17,12 +17,21 @@
 //    You should have received a copy of the GNU General Public License
 //    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-//% Implements Fortran-callable wrappers around the POSIX isatty() function.
+//% Implements Fortran-callable wrappers around functions which query the terminal attached to stdout.
 
 #include <unistd.h>
+#include <sys/ioctl.h>
 #include <stdio.h>
 
 int stdOutIsATTY_() {
   //% Fortran-callable wrapper around the isatty() function to determine if stdout is a TTY.
   return isatty(fileno(stdout));
+}
+
+int stdOutColumns_() {
+  //% Fortran-callable function to determine the width, in columns, of the terminal attached to stdout. Returns 0 if the width is
+  //% unknown.
+  struct winsize size;
+  if (ioctl(fileno(stdout),TIOCGWINSZ,&size) != 0) return 0;
+  return size.ws_col;
 }
