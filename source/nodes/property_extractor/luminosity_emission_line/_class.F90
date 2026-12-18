@@ -32,14 +32,15 @@
   use            :: HII_Region_Density_Distributions, only : hiiRegionDensityDistributionClass  
   use            :: HII_Region_Escape_Fraction      , only : hiiRegionEscapeFractionClass
   use            :: Dust_Extinction_Curves          , only : dustExtinctionCurveClass
+  use            :: Abundances_Structure            , only : alphaToIronReference
 
   type:: emissionLineLuminosityTemplate
      !!{RST
      Type used to store luminosity templates for emission lines.
      !!}
      private
-     integer         (c_size_t)                                :: countLines            =-1_c_size_t
-     double precision          , allocatable, dimension(:,:,:) :: emissionLineLuminosity
+     integer         (c_size_t)                                  :: countLines            =-1_c_size_t
+     double precision          , allocatable, dimension(:,:,:,:) :: emissionLineLuminosity
   end type emissionLineLuminosityTemplate
 
   !![
@@ -59,11 +60,25 @@
    and :math:`k(\lambda)/k(\mathrm{V})` is given by the ``dustExtinctionCurve`` object of this class, which must match that of
    the birth clouds of the dust attenuation (as :galacticus-class:`nodePropertyExtractorDustAttenuation` checks). Without
    coupling no such check is made.
+
+   If the tabulation has an :math:`[\alpha/\mathrm{Fe}]` axis (see the ``HII_Region_Cloudy_Tabulations`` module), templates are
+   computed at each tabulated :math:`[\alpha/\mathrm{Fe}]`, and the stars formed in each bin of the star formation history are
+   given the line luminosities interpolated linearly to the mass-weighted mean :math:`[\alpha/\mathrm{Fe}]` of that bin
+   (clamped to the tabulated range), as for stellar spectra in :galacticus-class:`nodePropertyExtractorSED`. As line
+   luminosities are linear in the tabulated luminosities, and are interpolated linearly in :math:`[\alpha/\mathrm{Fe}]`, this
+   is exact if all of the stars in a bin fall within one interval of the tabulation. This :math:`[\alpha/\mathrm{Fe}]`, tracked
+   by the star formation history (see, for example, :galacticus-class:`starFormationHistoryAdaptive`), is measured relative to
+   the zero point of the stellar population spectra used by the star formation history, which should therefore match the
+   stellar zero point of the tabulation (its ``stellarReference*`` attributes). If the history does not track
+   :math:`[\alpha/\mathrm{Fe}]`, the :math:`[\alpha/\mathrm{Fe}]` of the gas of each component (measured relative to the zero
+   point of the gas of the tabulation) is used for all of the stars of that component, and a message is given. As the
+   :math:`[\alpha/\mathrm{Fe}]` of the gas can be found only if iron and some :math:`\alpha` elements are tracked (see
+   ``[elementsToTrack]``), it is otherwise taken to be zero.
    </description>
    <stateStorable>
     <!-- Not stored: templates - templates built on demand, and each records whether it has been built, so a restored object
-         rebuilds them when needed. -->
-    <exclude variables="templates"/>
+         rebuilds them when needed; referenceGas - set by the constructor, and never changed. -->
+    <exclude variables="templates, referenceGas"/>
    </stateStorable>
    <runTimeFileDependencies paths="cloudyTableFileName"/>
   </nodePropertyExtractor>
@@ -88,10 +103,15 @@
           &                                                                                indexMassStellar
      type            (varying_string                   ), allocatable, dimension(:    ) :: lineNames                                    , names_                      , &
           &                                                                                descriptions_
-     double precision                                   , allocatable, dimension(:    ) :: metallicityBoundaries                        , metallicities               , &
-          &                                                                                ages                                         , wavelengths
-     double precision                                   , allocatable, dimension(:,:,:) :: luminositiesReduced
-     double precision                                   , allocatable, dimension(:,:  ) :: ionizingLuminosityHydrogenNormalized
+     double precision                                   , allocatable, dimension(:      ) :: metallicityBoundaries                      , metallicities               , &
+          &                                                                                  ages                                       , wavelengths                 , &
+          &                                                                                  alphaToIron
+     double precision                                   , allocatable, dimension(:,:,:,:) :: luminositiesReduced
+     double precision                                   , allocatable, dimension(:,:,:  ) :: ionizingLuminosityHydrogenNormalized
+     ! The zero point of [α/Fe] of the gas of the tabulation.
+     type            (alphaToIronReference             )                                  :: referenceGas
+     ! Set once it has been reported that [α/Fe] is not tracked by the star formation history.
+     logical                                                                              :: warnedAlphaToIron                          =.false.
      type            (emissionLineLuminosityTemplate   ), allocatable, dimension(:    ) :: templates
      double precision                                                                   :: metallicityPopulationMinimum                 , metallicityPopulationMaximum, &
           &                                                                                agePopulationMaximum                         , resolution                  , &
@@ -106,6 +126,7 @@
        <method description="Compute the mean luminosity of the stellar population in the given bin of the star formation history."                       method="luminosityMean"         />
        <method description="Return the index of the template time to use."                                                                               method="indexTemplateTime"      />
        <method description="Return the index of the template luminosities to use."                                                                       method="indexTemplateNode"      />
+       <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]."        method="massesAlphaToIron"      />
      </methods>
      !!]
      final     ::                            emissionLineLuminosityDestructor
@@ -124,6 +145,7 @@
      procedure :: supportsAttenuation     => emissionLineLuminositySupportsAttenuation
      procedure :: decompose               => emissionLineLuminosityDecompose
      procedure :: hiiRegionDustCoupling   => emissionLineLuminosityHIIRegionDustCoupling
+     procedure :: massesAlphaToIron       => emissionLineLuminosityMassesAlphaToIron
   end type nodePropertyExtractorLuminosityEmissionLine
   
   interface nodePropertyExtractorLuminosityEmissionLine
@@ -242,10 +264,9 @@ contains
     clouds with that extinction curve (see the description of this class).
     !!}
     use :: Dust_Extinction_Curves          , only : wavelengthVBand
-    use :: HII_Region_Cloudy_Tabulations   , only : hiiRegionCloudyTableLocate, hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes, &
-         &                                          hiiRegionCloudyTransmissionV, hiiRegionCloudyDepthOpticalV
+    use :: HII_Region_Cloudy_Tabulations   , only : hiiRegionCloudyTableLocate  , hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes   , &
+         &                                          hiiRegionCloudyTransmissionV, hiiRegionCloudyDepthOpticalV    , hiiRegionCloudyTableAlphaToIron
     use :: ISO_Varying_String              , only : var_str
-    use :: Array_Utilities                 , only : slice5Dto2D
     use :: Galactic_Structure_Options      , only : componentTypeDisk         , componentTypeSpheroid, componentTypeAll
     use :: Galacticus_Nodes                , only : nodeComponentDisk         , nodeComponentSpheroid
     use :: Error                           , only : Error_Report
@@ -272,20 +293,23 @@ contains
     double precision                                             , allocatable  , dimension(:        )           :: ionizingLuminosityHydrogen   , densityHydrogen          , &
          &                                                                                                          massStellar                  , fractionNormalization    , &
          &                                                                                                          fractionDensity              , fractionRetained
-    integer                                                                     , dimension(5        )           :: shapeLines
-    double precision                                             , allocatable  , dimension(:,:,:,:,:)           :: luminosities
-    integer         (c_size_t                                   )               , dimension(2        )           :: permutation
+    integer                                                                     , dimension(6          )         :: shapeLines
+    double precision                                             , allocatable  , dimension(:,:,:,:,:,:)         :: luminosities
+    double precision                                             , allocatable  , dimension(:,:          )         :: ionizingLuminosityHydrogenNormalized2D
+    integer         (c_size_t                                   )               , dimension(5          )         :: indexTable
     type            (hdf5File                                   )                                                :: emissionLinesFile
     type            (hdf5Group                                  )                                                :: lines
     type            (hdf5Dataset                                )                                                :: dataset
     integer         (c_size_t                                   )                                                :: i                            , k                        , &
-         &                                                                                                          iAge                         , indexNormalization
-    double precision                                             , allocatable  , dimension(:        )           :: agesTransmission             , metallicitiesTransmission, &
-         &                                                                                                          wavelengthsTransmission
-    double precision                                             , allocatable  , dimension(:,:      )           :: transmissionV
-    double precision                                             , allocatable  , dimension(:,:,:    )           :: transmission
+         &                                                                                                          iAge                         , indexNormalization       , &
+         &                                                                                                          iMetallicity                 , iAlphaToIron
+    double precision                                             , allocatable  , dimension(:          )         :: agesTransmission             , metallicitiesTransmission, &
+         &                                                                                                          wavelengthsTransmission      , alphaToIronTransmission
+    double precision                                             , allocatable  , dimension(:,:,:      )         :: transmissionV
+    double precision                                             , allocatable  , dimension(:,:,:,:    )         :: transmission
     character       (len=32                                     )                                                :: hashAxesV
-    integer                                                                                                      :: iMetallicity                 , iLine
+    integer                                                                                                      :: iLine                        , indexAlphaToIron
+    logical                                                                                                      :: hasAxisAlphaToIron
     double precision                                                                                             :: depthOpticalV
     !![
     <constructorAssign variables="cloudyTableFileName, lineNames, component, toleranceRelative, *starFormationHistory_, *outputTimes_, *hiiRegionLuminosityFunction_, *hiiRegionMassFunction_, *hiiRegionDensityDistribution_, *hiiRegionEscapeFraction_, *dustExtinctionCurve_"/>
@@ -308,6 +332,8 @@ contains
     do i=1,size(lineNames)
        if (.not.lines%hasDataset(char(self%lineNames(i)))) call Error_Report('line "'//char(self%lineNames(i))//'" not found'//{introspection:location})
     end do
+    ! Read the [α/Fe] axis (if any) of the tabulation.
+    call hiiRegionCloudyTableAlphaToIron(emissionLinesFile,self%alphaToIron,indexAlphaToIron,self%referenceGas)
     ! Detect if the tabulation is by Qₕ or M⭑.
     if      (emissionLinesFile%hasDataset('ionizingLuminosityHydrogen')) then
        self%tabulatedByMass=.false.
@@ -317,7 +343,14 @@ contains
        self%tabulatedByMass=.false.
        call Error_Report('expected to find either `ionizingLuminosityHydrogen` or `massStellar` in the tabulation'//{introspection:location})
     end if
-    call    emissionLinesFile%readDataset('ionizingLuminosityHydrogenNormalized',self%ionizingLuminosityHydrogenNormalized)
+    ! The ionizing luminosity per unit mass is ordered as (age, metallicity), with [α/Fe] as a final index if the tabulation has
+    ! an [α/Fe] axis.
+    if (indexAlphaToIron > 0) then
+       call emissionLinesFile%readDataset('ionizingLuminosityHydrogenNormalized',self%ionizingLuminosityHydrogenNormalized)
+    else
+       call emissionLinesFile%readDataset('ionizingLuminosityHydrogenNormalized',     ionizingLuminosityHydrogenNormalized2D)
+       self%ionizingLuminosityHydrogenNormalized=reshape(ionizingLuminosityHydrogenNormalized2D,[shape(ionizingLuminosityHydrogenNormalized2D),1])
+    end if
     call    emissionLinesFile%readDataset('metallicity'                         ,self%metallicities                       )
     call    emissionLinesFile%readDataset('age'                                 ,self%ages                                )
     call    emissionLinesFile%readDataset('densityHydrogen'                     ,     densityHydrogen                     )
@@ -348,7 +381,11 @@ contains
     self%indexIonizingLuminosityHydrogen=self%indexIonizingLuminosityHydrogen+1
     self%indexMassStellar               =self%indexMassStellar               +1
     self%indexDensityHydrogen           =self%indexDensityHydrogen           +1
-    ! Establish arrays.
+    ! Establish arrays. The line luminosities are read into an array ordered as (age, metallicity, mass or ionizing luminosity,
+    ! and density, in the order given by the `index` attributes, then [α/Fe], then line). For a tabulation with no [α/Fe] axis
+    ! the [α/Fe] dimension is the fifth, with size one.
+    hasAxisAlphaToIron=indexAlphaToIron > 0
+    if (.not.hasAxisAlphaToIron) indexAlphaToIron=5
     self%metallicityPopulationMinimum=minval(self%metallicities)
     self%metallicityPopulationMaximum=maxval(self%metallicities)
     self%agePopulationMaximum        =maxval(self%ages         )
@@ -356,20 +393,22 @@ contains
     shapeLines   (self%indexAge                       )=size(self%ages                      )
     if (self%tabulatedByMass) then
        shapeLines(self%indexMassStellar               )=size(     massStellar               )
+       indexNormalization                              =self%indexMassStellar
     else
        shapeLines(self%indexIonizingLuminosityHydrogen)=size(     ionizingLuminosityHydrogen)
+       indexNormalization                              =self%indexIonizingLuminosityHydrogen
     end if
     shapeLines   (self%indexDensityHydrogen           )=size(     densityHydrogen           )
-    shapeLines   (     5                              )=size(     lineNames                 )
-    !![
-    <allocate variable="luminosities" shape="shapeLines"/>
-    !!]
+    shapeLines   (     indexAlphaToIron               )=size(self%alphaToIron               )
+    shapeLines   (     6                              )=size(     lineNames                 )
+    allocate(luminosities(shapeLines(1),shapeLines(2),shapeLines(3),shapeLines(4),shapeLines(5),shapeLines(6)))
     allocate(                                        &
          &   self%luminositiesReduced                &
          &   (                                       &
          &    size(self%ages                      ), &
          &    size(self%metallicities             ), &
-         &    size(     lineNames                 )  &
+         &    size(     lineNames                 ), &
+         &    size(self%alphaToIron               )  &
          &   )                                       &
          &  )
     allocate(                                        &
@@ -381,49 +420,49 @@ contains
     self%luminositiesReduced=0.0d0
     do i=1,size(lineNames)
        dataset=lines%openDataset(char(lineNames(i)))
-       call dataset%readAttribute    ('wavelength'      ,self%wavelengths (        i))
-       call lines  %readDatasetStatic(char(lineNames(i)),     luminosities(:,:,:,:,i))
+       call dataset%readAttribute    ('wavelength'      ,self%wavelengths (          i))
+       if (hasAxisAlphaToIron) then
+          call lines%readDatasetStatic(char(lineNames(i)),     luminosities(:,:,:,:,:,i))
+       else
+          call lines%readDatasetStatic(char(lineNames(i)),     luminosities(:,:,:,:,1,i))
+       end if
     end do
     !$ call hdf5Access%unset()
-    ! Calculate emission line luminosities as a function of age and metallicity by averaging over the distribution of HII region
-    ! luminosities/masses. Account for any needed permutation in the indexing needed to get our final array to be
-    ! (age,metallicity,line) ordered.
+    ! Calculate emission line luminosities as a function of age, metallicity, and [α/Fe] by averaging over the distribution of HII
+    ! region luminosities/masses, giving an array ordered as (age,metallicity,line,[α/Fe]).
     !! Find the weights of each Qₕ/M⭑ and nₕ bin, and the fraction of ionizing photons retained at each age.
     if (self%tabulatedByMass) then
        call hiiRegionTabulationWeights(self%tabulatedByMass,massStellar               ,densityHydrogen,self%ages,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,fractionNormalization,fractionDensity,fractionRetained,fractionDensityTotal,self%massStellarMean               )
     else
        call hiiRegionTabulationWeights(self%tabulatedByMass,ionizingLuminosityHydrogen,densityHydrogen,self%ages,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,fractionNormalization,fractionDensity,fractionRetained,fractionDensityTotal,self%ionizingLuminosityHydrogenMean)
     end if
-    !! Construct the permutation needed to convert the table read from file into the ordering needed internally.
-    permutation(1)=self%indexMetallicity
-    permutation(2)=     2
-    if (self%tabulatedByMass) then
-       if (self%indexMassStellar                < self%indexMetallicity) permutation(1)=permutation(1)-1_c_size_t
-       indexNormalization=self%indexMassStellar
-    else
-       if (self%indexIonizingLuminosityHydrogen < self%indexMetallicity) permutation(1)=permutation(1)-1_c_size_t
-       indexNormalization=self%indexIonizingLuminosityHydrogen
-    end if
-    if    (self%indexDensityHydrogen            < self%indexMetallicity) permutation(1)=permutation(1)-1_c_size_t
-    if    (self%indexAge                        < self%indexMetallicity) permutation(1)=permutation(1)-1_c_size_t
-    do i=1,size(fractionNormalization,kind=c_size_t)
-       do k=1,size(densityHydrogen,kind=c_size_t)
-          do iAge=1,size(self%ages,kind=c_size_t)
-             ! Accumulate the luminosity weighted by the fractions of HII regions in this luminosity (or mass) and density
-             ! interval, and by the fraction of ionizing photons retained.
-             self%luminositiesReduced(iAge,:,:)=+self%luminositiesReduced  (iAge,:,:)                                                          &
-                  &                             +     fractionRetained     (iAge    )                                                          &
-                  &                             *     fractionNormalization(i       )                                                          &
-                  &                             *     fractionDensity      (k       )                                                          &
-                  &                             *reshape(                                                                                      &
-                  &                                      slice5Dto2D(                                                                          &
-                  &                                                   luminosities                                                           , &
-                  &                                                   [indexNormalization,self%indexDensityHydrogen,self%indexAge]           , &
-                  &                                                   [i                 ,     k                   ,     iAge    ]             &
-                  &                                                  )                                                                       , &
-                  &                                                   [size(luminosities,dim=self%indexMetallicity),size(luminosities,dim=5)], &
-                  &                                       order=permutation                                                                    &
-                  &                                      )
+    !! Accumulate the luminosity weighted by the fractions of HII regions in each luminosity (or mass) and density interval,
+    !! and by the fraction of ionizing photons retained. The `indexTable` array gives the index into each of the first five
+    !! dimensions of the table read from file, which are ordered as given by the `index` attributes.
+    do iAlphaToIron=1,size(self%alphaToIron,kind=c_size_t)
+       indexTable(indexAlphaToIron)=iAlphaToIron
+       do i=1,size(fractionNormalization,kind=c_size_t)
+          indexTable(indexNormalization)=i
+          do k=1,size(densityHydrogen,kind=c_size_t)
+             indexTable(self%indexDensityHydrogen)=k
+             do iMetallicity=1,size(self%metallicities,kind=c_size_t)
+                indexTable(self%indexMetallicity)=iMetallicity
+                do iAge=1,size(self%ages,kind=c_size_t)
+                   indexTable(self%indexAge)=iAge
+                   self%luminositiesReduced(iAge,iMetallicity,:,iAlphaToIron)=+self%luminositiesReduced  (iAge,iMetallicity,:,iAlphaToIron)  &
+                        &                                                     +     fractionRetained     (iAge                            )  &
+                        &                                                     *     fractionNormalization(i                               )  &
+                        &                                                     *     fractionDensity      (k                               )  &
+                        &                                                     *     luminosities         (                                   &
+                        &                                                                                 indexTable(1)                    , &
+                        &                                                                                 indexTable(2)                    , &
+                        &                                                                                 indexTable(3)                    , &
+                        &                                                                                 indexTable(4)                    , &
+                        &                                                                                 indexTable(5)                    , &
+                        &                                                                                 :                                  &
+                        &                                                                                )
+                end do
+             end do
           end do
        end do
     end do
@@ -439,18 +478,20 @@ contains
     ! extinction curve of the birth clouds at the wavelength of each line.
     self%couplingBirthCloud=present(dustExtinctionCurve_)
     if (self%couplingBirthCloud) then
-       call hiiRegionCloudyContinuumTabulate(hiiRegionCloudyTableLocate(self%cloudyTableFileName,var_str('none')),'transmission',.true.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,agesTransmission,metallicitiesTransmission,wavelengthsTransmission,transmission)
+       call hiiRegionCloudyContinuumTabulate(hiiRegionCloudyTableLocate(self%cloudyTableFileName,var_str('none')),'transmission',.true.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,agesTransmission,metallicitiesTransmission,wavelengthsTransmission,alphaToIronTransmission,transmission)
        transmissionV=hiiRegionCloudyTransmissionV(wavelengthsTransmission,transmission)
-       hashAxesV    =hiiRegionCloudyTableHashAxes(agesTransmission,metallicitiesTransmission,[wavelengthVBand])
-       do iAge=1,size(self%ages,kind=c_size_t)
-          do iMetallicity=1,size(self%metallicities)
-             depthOpticalV=hiiRegionCloudyDepthOpticalV(hashAxesV,agesTransmission,metallicitiesTransmission,transmissionV,self%ages(iAge),self%metallicities(iMetallicity))
-             do iLine=1,size(lineNames)
-                self%luminositiesReduced(iAge,iMetallicity,iLine)=+self%luminositiesReduced(iAge,iMetallicity,iLine)                           &
-                     &                                            *exp(                                                                        &
-                     &                                                 +depthOpticalV                                                          &
-                     &                                                 *self%dustExtinctionCurve_%attenuationRelative(self%wavelengths(iLine)) &
-                     &                                                )
+       hashAxesV    =hiiRegionCloudyTableHashAxes(agesTransmission,metallicitiesTransmission,[wavelengthVBand],alphaToIronTransmission)
+       do iAlphaToIron=1,size(self%alphaToIron,kind=c_size_t)
+          do iAge=1,size(self%ages,kind=c_size_t)
+             do iMetallicity=1,size(self%metallicities,kind=c_size_t)
+                depthOpticalV=hiiRegionCloudyDepthOpticalV(hashAxesV,agesTransmission,metallicitiesTransmission,alphaToIronTransmission,transmissionV,self%ages(iAge),self%metallicities(iMetallicity),self%alphaToIron(iAlphaToIron))
+                do iLine=1,size(lineNames)
+                   self%luminositiesReduced(iAge,iMetallicity,iLine,iAlphaToIron)=+self%luminositiesReduced(iAge,iMetallicity,iLine,iAlphaToIron)              &
+                        &                                                         *exp(                                                                        &
+                        &                                                              +depthOpticalV                                                          &
+                        &                                                              *self%dustExtinctionCurve_%attenuationRelative(self%wavelengths(iLine)) &
+                        &                                                             )
+                end do
              end do
           end do
        end do
@@ -520,13 +561,14 @@ contains
     type            (multiCounter                               ), intent(inout)   , optional              :: instance
     class           (nodeComponentDisk                          )                  , pointer               :: disk
     class           (nodeComponentSpheroid                      )                  , pointer               :: spheroid
-    double precision                                             , dimension(:,:,:), pointer               :: luminosityTemplate_
-    double precision                                             , dimension(:,:,:), target  , allocatable :: luminosityTemplate
-    double precision                                             , dimension(  :,:)          , allocatable :: masses
-    type            (history                                    )                                          :: starFormationHistory
-    integer(c_size_t)                                                                                      :: indexTemplate      
-    logical                                                                                                :: parallelize
-    integer                                                                                                :: iLines              , i
+    double precision                                             , dimension(:,:,:,:), pointer               :: luminosityTemplate_
+    double precision                                             , dimension(:,:,:,:), target  , allocatable :: luminosityTemplate
+    double precision                                             , dimension(  :,:,:)          , allocatable :: masses
+    type            (history                                    )                                            :: starFormationHistory
+    type            (enumerationComponentTypeType               )                                            :: componentType
+    integer(c_size_t)                                                                                        :: indexTemplate
+    logical                                                                                                  :: parallelize
+    integer                                                                                                  :: iLines              , i
     !$GLC attributes unused :: instance
 
     allocate(luminosity(self%countLines))
@@ -536,10 +578,12 @@ contains
        select case (i)
        case (1)
           if (self%component == componentTypeSpheroid) cycle
+          componentType        =  componentTypeDisk
           disk                 => node    %disk                ()
           starFormationHistory =  disk    %starFormationHistory()
        case (2)
           if (self%component == componentTypeDisk) cycle
+          componentType        =  componentTypeSpheroid
           spheroid             => node    %spheroid            ()
           starFormationHistory =  spheroid%starFormationHistory()
        end select
@@ -554,9 +598,9 @@ contains
           luminosityTemplate  =  self%luminosityMean(time,node,indexTemplate,starFormationHistory,parallelize)
           luminosityTemplate_ => luminosityTemplate
        end if
-       masses=self%starFormationHistory_%masses(node,starFormationHistory,allowTruncation=.false.)
+       masses=self%massesAlphaToIron(node,starFormationHistory,componentType)
        do iLines=1,size(luminosity,dim=1)
-          luminosity(iLines)=luminosity(iLines)+sum(luminosityTemplate_(iLines,:,:)*masses(:,:))
+          luminosity(iLines)=luminosity(iLines)+sum(luminosityTemplate_(iLines,:,:,:)*masses(:,:,:))
        end do
     end do
     return
@@ -767,6 +811,7 @@ contains
             call    file%writeDataset(self %lineNames                                                         ,'lineNames'         ,'The names of the emission lines'                                        )
             call    file%writeDataset(self %wavelengths                                                       ,'wavelengths'       ,'The wavelengths of the emission lines [Å]'                              )
             call    file%writeDataset(self %metallicityBoundaries                                             ,'metallicity'       ,'The metallicities at which the star formation history is tabulated [Z☉]')
+            call    file%writeDataset(self %alphaToIron                                                       ,'alphaToIron'       ,'The values of [α/Fe] at which the templates are tabulated [dex]'        )
             if (self%starFormationHistory_%ageDistribution() == starFormationHistoryAgesFixed) then
                call file%writeDataset(basic%time                  (             )                       -times,'ages'              ,'The ages at which the star formation history is tabulated [Gyr]'        )
             else
@@ -795,7 +840,7 @@ contains
     use :: Numerical_Interpolation , only : interpolator
     use :: Star_Formation_Histories, only : starFormationHistoryAgesFixedPerOutput
     implicit none
-    double precision                                             , dimension(:,:,:)                            , allocatable :: luminosityMean
+    double precision                                             , dimension(:,:,:,:)                          , allocatable :: luminosityMean
     class           (nodePropertyExtractorLuminosityEmissionLine), intent(inout)                                             :: self
     double precision                                             , intent(in   )                                             :: time
     type            (treeNode                                   ), intent(inout)                                             :: node
@@ -811,7 +856,7 @@ contains
     integer         (c_size_t                                   )                                                            :: iTime                     , iMetallicity           , &
          &                                                                                                                      counter                   , counterMaximum         , &
          &                                                                                                                      iterator
-    integer         (c_size_t                                   ), save                                                      :: iLine
+    integer         (c_size_t                                   ), save                                                      :: iLine                     , iAlphaToIron
     double precision                                                                                                         :: metallicityMinimum        , metallicityMaximum     , &
          &                                                                                                                      timeStart
     double precision                                             , save                                                      :: timeMinimum               , timeMaximum            , &
@@ -819,7 +864,7 @@ contains
     character       (len=12                                     )                                                            :: label
     type            (multiCounter                               )                                                            :: state
     type            (ompLock                                    )                                                            :: stateLock
-    !$omp threadprivate(iLine,integratorTime,integratorMetallicity,interpolatorTime,interpolatorMetallicity,timeMinimum,timeMaximum,age,metallicity_)
+    !$omp threadprivate(iLine,iAlphaToIron,integratorTime,integratorMetallicity,interpolatorTime,interpolatorMetallicity,timeMinimum,timeMaximum,age,metallicity_)
     !$GLC attributes initialized :: masses
     !![
     <optionalArgument name="parallelize" defaultsTo=".false." />
@@ -838,10 +883,10 @@ contains
     ! such as "inSitu", which store more than one history.)
     if (size(masses,dim=2) /= size(self%metallicityBoundaries)) call Error_Report('the number of columns in the star formation history does not match the number of metallicity bins - the star formation history class may not be supported'//{introspection:location})
     if (present(times_)) times_=times
-    allocate(luminosityMean(self%countLines,size(masses,dim=1),size(masses,dim=2)))
+    allocate(luminosityMean(self%countLines,size(masses,dim=1),size(masses,dim=2),size(self%alphaToIron)))
     counter       =-1
-    counterMaximum=product     ([size(luminosityMean,dim=1              ),size(masses,dim=1              ),size(masses,dim=2              )])
-    state         =multiCounter([size(luminosityMean,dim=1,kind=c_size_t),size(masses,dim=1,kind=c_size_t),size(masses,dim=2,kind=c_size_t)])
+    counterMaximum=product     ([size(luminosityMean,dim=1              ),size(masses,dim=1              ),size(masses,dim=2              ),size(luminosityMean,dim=4              )])
+    state         =multiCounter([size(luminosityMean,dim=1,kind=c_size_t),size(masses,dim=1,kind=c_size_t),size(masses,dim=2,kind=c_size_t),size(luminosityMean,dim=4,kind=c_size_t)])
     stateLock     =ompLock ()
     !$omp parallel private (iTime,iMetallicity,metallicityMinimum,metallicityMaximum)
     allocate(integratorTime       )
@@ -864,7 +909,7 @@ contains
        call displayIndent("computing template emission line luminosities for time "//trim(adjustl(label))//" Gyr",verbosityLevelWorking)
     end if
     !$omp end masked
-    ! Iterate over (time,metallicity).
+    ! Iterate over (line,time,metallicity,[α/Fe]).
     !$omp do
     do iterator=0,counterMaximum-1
        call stateLock%  set()
@@ -872,10 +917,12 @@ contains
           iLine       =state%state(1_c_size_t)
           iTime       =state%state(2_c_size_t)
           iMetallicity=state%state(3_c_size_t)
+          iAlphaToIron=state%state(4_c_size_t)
        else
           iLine       =0_c_size_t
           iTime       =0_c_size_t
           iMetallicity=0_c_size_t
+          iAlphaToIron=0_c_size_t
           call Error_Report('unable to increment counter'//{introspection:location})
        end if
        call stateLock%unset()
@@ -892,7 +939,7 @@ contains
        end if
        timeMaximum   =min(times(iTime  ),time)
        if (timeMaximum <= timeMinimum) then
-          luminosityMean(iLine,iTime,iMetallicity)=0.0d0
+          luminosityMean(iLine,iTime,iMetallicity,iAlphaToIron)=0.0d0
           cycle
        end if
        ! Determine metallicities.
@@ -903,13 +950,13 @@ contains
        end if
        metallicityMaximum   =min(max(self%metallicityBoundaries(iMetallicity  ),self%metallicityPopulationMinimum),self%metallicityPopulationMaximum)
        if (metallicityMaximum > metallicityMinimum) then
-          luminosityMean(iLine,iTime,iMetallicity)=+integratorMetallicity%integrate(metallicityMinimum,metallicityMaximum) &
-               &                                            /                      (timeMaximum       -timeMinimum       ) &
-               &                                            /                      (metallicityMaximum-metallicityMinimum)
+          luminosityMean(iLine,iTime,iMetallicity,iAlphaToIron)=+integratorMetallicity%integrate(metallicityMinimum,metallicityMaximum) &
+               &                                                /                      (timeMaximum       -timeMinimum       ) &
+               &                                                /                      (metallicityMaximum-metallicityMinimum)
        else
-          metallicity_                            =metallicityMinimum
-          luminosityMean(iLine,iTime,iMetallicity)=+integratorTime       %integrate(timeMinimum       ,timeMaximum       ) &
-               &                                            /                      (timeMaximum       -timeMinimum       )
+          metallicity_                                         =metallicityMinimum
+          luminosityMean(iLine,iTime,iMetallicity,iAlphaToIron)=+integratorTime       %integrate(timeMinimum       ,timeMaximum       ) &
+               &                                                /                      (timeMaximum       -timeMinimum       )
        end if
     end do
     !$omp end do
@@ -967,13 +1014,13 @@ contains
                massStellarNormalization=+1.0d0                                                                                                            &
                     &                   /self%massStellarMean
             else
-               massStellarNormalization=+self%ionizingLuminosityHydrogenNormalized(interpolateIndexTime(iTime),interpolateIndexMetallicity(iMetallicity)) &
+               massStellarNormalization=+self%ionizingLuminosityHydrogenNormalized(interpolateIndexTime(iTime),interpolateIndexMetallicity(iMetallicity),iAlphaToIron) &
                     &                   /self%ionizingLuminosityHydrogenMean
             end if
-            integrand=+integrand                                                                                                     &
-                 &   +self%luminositiesReduced         (interpolateIndexTime(iTime),interpolateIndexMetallicity(iMetallicity),iLine) &
-                 &   *     massStellarNormalization                                                                                  &
-                 &   *     interpolateFactorTime                            (iTime)                                                  &
+            integrand=+integrand                                                                                                                  &
+                 &   +self%luminositiesReduced         (interpolateIndexTime(iTime),interpolateIndexMetallicity(iMetallicity),iLine,iAlphaToIron) &
+                 &   *     massStellarNormalization                                                                                               &
+                 &   *     interpolateFactorTime                            (iTime)                                                               &
                  &   *     interpolateFactorMetallicity                                                        (iMetallicity)
          end do
       end do
@@ -1162,9 +1209,9 @@ contains
     type            (decompositionRequest                       ), intent(in   )                          :: request
     class           (nodeComponentDisk                          )                               , pointer :: disk
     class           (nodeComponentSpheroid                      )                               , pointer :: spheroid
-    double precision                                             , dimension(:,:,:)             , pointer :: luminosityTemplate_
-    double precision                                             , dimension(:,:,:), allocatable, target  :: luminosityTemplate
-    double precision                                             , dimension(:,:  ), allocatable          :: masses
+    double precision                                             , dimension(:,:,:,:)             , pointer :: luminosityTemplate_
+    double precision                                             , dimension(:,:,:,:), allocatable, target  :: luminosityTemplate
+    double precision                                             , dimension(:,:,:  ), allocatable          :: masses
     type            (history                                    )                                         :: starFormationHistory
     type            (enumerationComponentTypeType               )                                         :: componentType
     integer         (c_size_t                                   )                                         :: indexTemplate
@@ -1211,10 +1258,10 @@ contains
           luminosityTemplate  =  self%luminosityMean(time,node,indexTemplate,starFormationHistory,.false.)
           luminosityTemplate_ => luminosityTemplate
        end if
-       masses=self%starFormationHistory_%masses(node,starFormationHistory,allowTruncation=.false.)
+       masses=self%massesAlphaToIron(node,starFormationHistory,componentType)
        do iLine=1,self%countLines
           indexParcel=indexParcel+1
-          decomposition%luminosities(indexParcel)              =sum(luminosityTemplate_(iLine,:,:)*masses(:,:))
+          decomposition%luminosities(indexParcel)              =sum(luminosityTemplate_(iLine,:,:,:)*masses(:,:,:))
           decomposition%elementIndex(indexParcel)              =iLine
           decomposition%descriptors (indexParcel)%wavelength   =self%wavelengths(iLine)
           decomposition%descriptors (indexParcel)%componentType=componentType
@@ -1252,3 +1299,60 @@ contains
     end if
     return
   end function emissionLineLuminosityHIIRegionDustCoupling
+
+  function emissionLineLuminosityMassesAlphaToIron(self,node,starFormationHistory,componentType) result(masses)
+    !!{RST
+    Return the masses of stars formed in each bin (of time and metallicity) of ``starFormationHistory``, the history of the
+    component of type ``componentType``, divided between the tabulated values of :math:`[\alpha/\mathrm{Fe}]` (the third
+    index) such that summing the templates weighted by these masses interpolates them linearly to the mean
+    :math:`[\alpha/\mathrm{Fe}]` of each bin. If the star formation history does not track :math:`[\alpha/\mathrm{Fe}]`, that of
+    the gas of the component is used for all bins (see the description of this class). With no tabulation in
+    :math:`[\alpha/\mathrm{Fe}]` this is simply the masses.
+    !!}
+    use :: Abundances_Structure                       , only : abundances
+    use :: Display                                    , only : displayMessage         , verbosityLevelStandard
+    use :: Error                                      , only : Error_Report
+    use :: Galactic_Structure_Options                 , only : componentTypeDisk      , componentTypeSpheroid
+    use :: Galacticus_Nodes                           , only : nodeComponentDisk      , nodeComponentSpheroid
+    use :: Histories                                  , only : history
+    use :: Stellar_Population_Alpha_To_Iron_Statistics, only : alphaToIronMassesDivide
+    implicit none
+    double precision                                             , dimension(:,:,:), allocatable :: masses
+    class           (nodePropertyExtractorLuminosityEmissionLine), intent(inout)                 :: self
+    type            (treeNode                                   ), intent(inout)                 :: node
+    type            (history                                    ), intent(in   )                 :: starFormationHistory
+    type            (enumerationComponentTypeType               ), intent(in   )                 :: componentType
+    double precision                                             , dimension(:,:  ), allocatable :: massesTotal         , massesAlphaToIron
+    class           (nodeComponentDisk                          ), pointer                       :: disk
+    class           (nodeComponentSpheroid                      ), pointer                       :: spheroid
+    type            (abundances                                 )                                :: abundancesGas
+
+    massesTotal=self%starFormationHistory_%masses(node,starFormationHistory,allowTruncation=.false.)
+    if (size(self%alphaToIron) == 1) then
+       allocate(masses(size(massesTotal,dim=1),size(massesTotal,dim=2),1))
+       masses(:,:,1)=massesTotal
+       return
+    end if
+    ! Get the sums of mass times [α/Fe]. If these are not tracked, the [α/Fe] of the gas of the component is used.
+    if (self%starFormationHistory_%tracksAlphaToIron()) then
+       massesAlphaToIron=self%starFormationHistory_%massesAlphaToIron(node,starFormationHistory,allowTruncation=.false.)
+    else
+       if      (componentType == componentTypeDisk    ) then
+          disk          => node    %disk         ()
+          abundancesGas =  disk    %abundancesGas()
+       else if (componentType == componentTypeSpheroid) then
+          spheroid      => node    %spheroid     ()
+          abundancesGas =  spheroid%abundancesGas()
+       else
+          call Error_Report('unsupported component'//{introspection:location})
+       end if
+       massesAlphaToIron=+massesTotal                                          &
+            &            *abundancesGas%ratioAlphaToIron(self%referenceGas)
+       if (.not.self%warnedAlphaToIron) then
+          self%warnedAlphaToIron=.true.
+          call displayMessage('the emission line luminosities are tabulated in [α/Fe], but the star formation history does not track [α/Fe] — the [α/Fe] of the gas of each component is used for all of its stars; set [trackAlphaToIron]=true for the star formation history to use the [α/Fe] of each population',verbosityLevelStandard)
+       end if
+    end if
+    masses=alphaToIronMassesDivide(massesTotal,massesAlphaToIron,self%alphaToIron)
+    return
+  end function emissionLineLuminosityMassesAlphaToIron

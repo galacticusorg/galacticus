@@ -873,7 +873,7 @@ contains
       wavelengthRedshifted=wavelength/(1.0d0+redshift_)
       integrandFilteredLuminosity=+filterResponse_                        %interpolate(wavelength                                                             ) &
            &                      *stellarPopulationSpectra__             %luminosity (abundances_         ,age_,wavelengthRedshifted,alphaToIron=alphaToIron_) &
-           &                      *stellarPopulationSpectraPostprocessor__%multiplier (wavelengthRedshifted,age_,abundances_%metallicity(),redshift_          ) &
+           &                      *stellarPopulationSpectraPostprocessor__%multiplier (wavelengthRedshifted,age_,abundances_%metallicity(),redshift_,alphaToIron=alphaToIron_) &
            &                      /                                                    wavelength
       return
     end function integrandFilteredLuminosity

@@ -114,6 +114,7 @@
        <method description="Return the redshift-dependent factor of the postprocessing of the SED."                                                              method="multiplierRedshift"        />
        <method description="Return the SED, optionally computed with only the redshift-independent factor of its postprocessing applied."                        method="extractSED"                />
        <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]."               method="massesAlphaToIron"           />
+       <method description="Return the [α/Fe] assumed for all stars if the star formation history does not track [α/Fe]."                                        method="alphaToIronUntracked"        />
      </methods>
      !!]
      final     ::                               sedDestructor
@@ -141,6 +142,7 @@
      procedure :: multiplierRedshift         => sedMultiplierRedshift
      procedure :: extractSED                 => sedExtractSED
      procedure :: massesAlphaToIron          => sedMassesAlphaToIron
+     procedure :: alphaToIronUntracked       => sedAlphaToIronUntracked
   end type nodePropertyExtractorSED
   
   interface nodePropertyExtractorSED
@@ -495,7 +497,6 @@ contains
     weighted by these masses interpolates them linearly to the mean :math:`[\alpha/\mathrm{Fe}]` of each bin. With no
     tabulation in :math:`[\alpha/\mathrm{Fe}]` this is simply the masses.
     !!}
-    use :: Display                                    , only : displayMessage         , verbosityLevelWarn
     use :: Histories                                  , only : history
     use :: Stellar_Population_Alpha_To_Iron_Statistics, only : alphaToIronMassesDivide
     implicit none
@@ -511,20 +512,36 @@ contains
        masses(:,:,1)=massesTotal
        return
     end if
-    ! Get the sums of mass times [α/Fe]. If these are not tracked, [α/Fe]=0 is assumed.
+    ! Get the sums of mass times [α/Fe]. If these are not tracked, a single [α/Fe] is assumed for all stars (see
+    ! `alphaToIronUntracked`).
     if (self%starFormationHistory_%tracksAlphaToIron()) then
        massesAlphaToIron=self%starFormationHistory_%massesAlphaToIron(node,starFormationHistory,allowTruncation=.false.)
     else
-       allocate(massesAlphaToIron,mold=massesTotal)
-       massesAlphaToIron=0.0d0
-       if (.not.self%warnedAlphaToIron) then
-          self%warnedAlphaToIron=.true.
-          call displayMessage('WARNING: the stellar population spectra are tabulated in [α/Fe], but the star formation history does not track [α/Fe] — [α/Fe]=0 is assumed for all stars; set [trackAlphaToIron]=true for the star formation history to use the [α/Fe] of each population',verbosityLevelWarn)
-       end if
+       massesAlphaToIron=+massesTotal                         &
+            &            *self%alphaToIronUntracked(node)
     end if
     masses=alphaToIronMassesDivide(massesTotal,massesAlphaToIron,self%alphaToIron_)
     return
   end function sedMassesAlphaToIron
+
+  double precision function sedAlphaToIronUntracked(self,node) result(alphaToIron)
+    !!{RST
+    Return the :math:`[\alpha/\mathrm{Fe}]` assumed for all stars of ``node`` if the star formation history does not track
+    :math:`[\alpha/\mathrm{Fe}]`. Here this is zero, and a warning is given (once).
+    !!}
+    use :: Display, only : displayMessage, verbosityLevelWarn
+    implicit none
+    class(nodePropertyExtractorSED), intent(inout) :: self
+    type (treeNode                ), intent(inout) :: node
+    !$GLC attributes unused :: node
+
+    alphaToIron=0.0d0
+    if (.not.self%warnedAlphaToIron) then
+       self%warnedAlphaToIron=.true.
+       call displayMessage('WARNING: the stellar population spectra are tabulated in [α/Fe], but the star formation history does not track [α/Fe] — [α/Fe]=0 is assumed for all stars; set [trackAlphaToIron]=true for the star formation history to use the [α/Fe] of each population',verbosityLevelWarn)
+    end if
+    return
+  end function sedAlphaToIronUntracked
 
   subroutine sedNames(self,names,time)
     !!{RST
@@ -1292,9 +1309,9 @@ contains
 
     double precision function sedMultiplier(wavelength,age_)
       !!{RST
-      Return the postprocessing multiplier for the stellar population at the given age (and the current metallicity), and the
-      redshift at which the SED is being computed---or, if only the redshift-independent factor is to be applied, that factor
-      alone.
+      Return the postprocessing multiplier for the stellar population at the given age (and the current metallicity and
+      :math:`[\alpha/\mathrm{Fe}]`), and the redshift at which the SED is being computed---or, if only the redshift-independent
+      factor is to be applied, that factor alone.
       !!}
       implicit none
       double precision, intent(in   ) :: wavelength , age_
@@ -1303,15 +1320,15 @@ contains
       metallicity=abundancesStellar%metallicity()
       if (parallelize_) then
          if (redshiftIndependent_) then
-            sedMultiplier=     stellarPopulationSpectraPostprocessor_%multiplierAge(wavelength,age_,metallicity         )
+            sedMultiplier=     stellarPopulationSpectraPostprocessor_%multiplierAge(wavelength,age_,metallicity         ,alphaToIron=alphaToIron)
          else
-            sedMultiplier=     stellarPopulationSpectraPostprocessor_%multiplier   (wavelength,age_,metallicity,redshift)
+            sedMultiplier=     stellarPopulationSpectraPostprocessor_%multiplier   (wavelength,age_,metallicity,redshift,alphaToIron=alphaToIron)
          end if
       else
          if (redshiftIndependent_) then
-            sedMultiplier=self%stellarPopulationSpectraPostprocessor_%multiplierAge(wavelength,age_,metallicity         )
+            sedMultiplier=self%stellarPopulationSpectraPostprocessor_%multiplierAge(wavelength,age_,metallicity         ,alphaToIron=alphaToIron)
          else
-            sedMultiplier=self%stellarPopulationSpectraPostprocessor_%multiplier   (wavelength,age_,metallicity,redshift)
+            sedMultiplier=self%stellarPopulationSpectraPostprocessor_%multiplier   (wavelength,age_,metallicity,redshift,alphaToIron=alphaToIron)
          end if
       end if
       return

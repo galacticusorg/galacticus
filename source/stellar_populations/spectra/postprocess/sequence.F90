@@ -50,6 +50,7 @@ Implements a stellar population spectra postprocessor class which applies a sequ
      procedure :: isRedshiftDependent    => sequenceIsRedshiftDependent
      procedure :: isAgeDependent         => sequenceIsAgeDependent
      procedure :: isMetallicityDependent => sequenceIsMetallicityDependent
+     procedure :: isAlphaToIronDependent => sequenceIsAlphaToIronDependent
      procedure :: isSeparable            => sequenceIsSeparable
      procedure :: multiplierAge          => sequenceMultiplierAge
      procedure :: multiplierRedshift     => sequenceMultiplierRedshift
@@ -139,21 +140,22 @@ contains
     return
   end subroutine sequenceDestructor
 
-  double precision function sequenceMultiplier(self,wavelength,age,metallicity,redshift)
+  double precision function sequenceMultiplier(self,wavelength,age,metallicity,redshift,alphaToIron)
     !!{RST
     Implement an sequence stellar population spectra postprocessor.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorSequence), intent(inout) :: self
-    double precision                                               , intent(in   ) :: age           , metallicity, &
-         &                                                                            redshift      , wavelength
-    type            (postprocessorList                            ), pointer       :: postprocessor_
+    class           (stellarPopulationSpectraPostprocessorSequence), intent(inout)           :: self
+    double precision                                               , intent(in   )           :: age           , metallicity, &
+         &                                                                                      redshift      , wavelength
+    double precision                                               , intent(in   ), optional :: alphaToIron
+    type            (postprocessorList                            ), pointer                 :: postprocessor_
 
     sequenceMultiplier =  1.0d0
     postprocessor_     => self%postprocessors
     do while (associated(postprocessor_))
-       sequenceMultiplier =  +sequenceMultiplier                                                            &
-            &                *postprocessor_%postprocessor_%multiplier(wavelength,age,metallicity,redshift)
+       sequenceMultiplier =  +sequenceMultiplier                                                                                &
+            &                *postprocessor_%postprocessor_%multiplier(wavelength,age,metallicity,redshift,alphaToIron=alphaToIron)
        postprocessor_     =>  postprocessor_%next
     end do
     return
@@ -219,6 +221,26 @@ contains
     return
   end function sequenceIsMetallicityDependent
 
+  logical function sequenceIsAlphaToIronDependent(self) result(isAlphaToIronDependent)
+    !!{RST
+    Return true if any member of the sequence depends on the :math:`[\alpha/\mathrm{Fe}]` of the stellar population.
+    !!}
+    implicit none
+    class(stellarPopulationSpectraPostprocessorSequence), intent(inout) :: self
+    type (postprocessorList                            ), pointer       :: postprocessor_
+
+    isAlphaToIronDependent =  .false.
+    postprocessor_         => self%postprocessors
+    do while (associated(postprocessor_))
+       if (postprocessor_%postprocessor_%isAlphaToIronDependent()) then
+          isAlphaToIronDependent=.true.
+          return
+       end if
+       postprocessor_ => postprocessor_%next
+    end do
+    return
+  end function sequenceIsAlphaToIronDependent
+
   logical function sequenceIsSeparable(self) result(isSeparable)
     !!{RST
     Return true if every member of the sequence is separable. The multiplier of the sequence is then the product of those of
@@ -241,21 +263,22 @@ contains
     return
   end function sequenceIsSeparable
 
-  double precision function sequenceMultiplierAge(self,wavelength,age,metallicity) result(multiplier)
+  double precision function sequenceMultiplierAge(self,wavelength,age,metallicity,alphaToIron) result(multiplier)
     !!{RST
     Return the redshift-independent factor of the multiplier of the sequence, which is the product of those of its members.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorSequence), intent(inout) :: self
-    double precision                                               , intent(in   ) :: wavelength    , age, &
-         &                                                                            metallicity
-    type            (postprocessorList                            ), pointer       :: postprocessor_
+    class           (stellarPopulationSpectraPostprocessorSequence), intent(inout)           :: self
+    double precision                                               , intent(in   )           :: wavelength    , age, &
+         &                                                                                      metallicity
+    double precision                                               , intent(in   ), optional :: alphaToIron
+    type            (postprocessorList                            ), pointer                 :: postprocessor_
 
     multiplier     =  1.0d0
     postprocessor_ => self%postprocessors
     do while (associated(postprocessor_))
-       multiplier     =  +multiplier                                                              &
-            &            *postprocessor_%postprocessor_%multiplierAge(wavelength,age,metallicity)
+       multiplier     =  +multiplier                                                                                  &
+            &            *postprocessor_%postprocessor_%multiplierAge(wavelength,age,metallicity,alphaToIron=alphaToIron)
        postprocessor_ =>  postprocessor_%next
     end do
     return
@@ -263,7 +286,8 @@ contains
 
   double precision function sequenceMultiplierRedshift(self,wavelength,redshift) result(multiplier)
     !!{RST
-    Return the age- and metallicity-independent factor of the multiplier of the sequence, which is the product of those of its members.
+    Return the age-, metallicity-, and :math:`[\alpha/\mathrm{Fe}]`-independent factor of the multiplier of the sequence, which is
+    the product of those of its members.
     !!}
     implicit none
     class           (stellarPopulationSpectraPostprocessorSequence), intent(inout) :: self

@@ -55,7 +55,12 @@
    is interpolated linearly in wavelength, age, and metallicity, taking the values at the nearest tabulated point outside of
    the tabulated ranges---in particular, the transmission at the longest tabulated wavelength (approximately 3 μm) is used at
    all longer wavelengths. It is limited to be no greater than unity. If ``cloudyTableFileName`` is ``none`` the transmission
-   is taken to be unity, so only hydrogen-ionizing light is removed.
+   is taken to be unity, so only hydrogen-ionizing light is removed. If the tabulation has an :math:`[\alpha/\mathrm{Fe}]` axis
+   (see the ``HII_Region_Cloudy_Tabulations`` module) the transmission is also interpolated linearly in the
+   :math:`[\alpha/\mathrm{Fe}]` of the stellar population (as passed to the ``multiplier`` method, and clamped to the tabulated
+   range), which is measured relative to the zero point of the stellar population spectra, which should therefore match the
+   stellar zero point of the tabulation (its ``stellarReference*`` attributes). If no :math:`[\alpha/\mathrm{Fe}]` is passed,
+   :math:`[\alpha/\mathrm{Fe}]=0` is used.
 
    The light which does not escape is absorbed and re-emitted as nebular emission:
    :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine` and :galacticus-class:`nodePropertyExtractorSEDNebular`
@@ -137,10 +142,10 @@
      type            (varying_string                   )                                :: cloudyTableFileName                    , url
      logical                                                                            :: includeTransmission                    , couplingBirthCloud
      double precision                                                                   :: timescaleBirthCloud
-     double precision                                   , allocatable, dimension(:    ) :: ages                                   , metallicities, &
-          &                                                                                wavelengths
-     double precision                                   , allocatable, dimension(:,:  ) :: transmissionV
-     double precision                                   , allocatable, dimension(:,:,:) :: transmission
+     double precision                                   , allocatable, dimension(:      ) :: ages                                   , metallicities, &
+          &                                                                                  wavelengths                            , alphaToIron
+     double precision                                   , allocatable, dimension(:,:,:  ) :: transmissionV
+     double precision                                   , allocatable, dimension(:,:,:,:) :: transmission
      ! Hashes of the tabulated ages, metallicities, and wavelengths (and of the ages and metallicities of the V-band
      ! transmission), used to determine if interpolators built for these axes can be reused (see the
      ! `HII_Region_Cloudy_Tabulations` module).
@@ -150,6 +155,7 @@
      procedure :: multiplier             => hiiRegionAbsorptionMultiplier
      procedure :: isRedshiftDependent    => hiiRegionAbsorptionIsRedshiftDependent
      procedure :: isMetallicityDependent => hiiRegionAbsorptionIsMetallicityDependent
+     procedure :: isAlphaToIronDependent => hiiRegionAbsorptionIsAlphaToIronDependent
      procedure :: ageWindowIsSharp       => hiiRegionAbsorptionAgeWindowIsSharp
      procedure :: hiiRegionDustCoupling  => hiiRegionAbsorptionHIIRegionDustCoupling
   end type stellarPopulationSpectraPostprocessorHIIRegionAbsorption
@@ -286,14 +292,14 @@ contains
        ! Locate the tabulation, downloading it if we do not already have it.
        pathFile=hiiRegionCloudyTableLocate(self%cloudyTableFileName,self%url)
        ! Read the transmission, averaged over the population of HII regions.
-       call hiiRegionCloudyContinuumTabulate(pathFile,'transmission',.true.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,self%ages,self%metallicities,self%wavelengths,self%transmission)
+       call hiiRegionCloudyContinuumTabulate(pathFile,'transmission',.true.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,self%ages,self%metallicities,self%wavelengths,self%alphaToIron,self%transmission)
        ! Limit the transmission to be no greater than unity (Cloudy can return values very slightly in excess of unity).
        self%transmission=min(self%transmission,1.0d0)
-       self%hashAxes    =hiiRegionCloudyTableHashAxes(self%ages,self%metallicities,self%wavelengths)
+       self%hashAxes    =hiiRegionCloudyTableHashAxes(self%ages,self%metallicities,self%wavelengths,self%alphaToIron)
        ! Find the transmission in the V-band, needed for coupling to birth clouds.
        if (self%couplingBirthCloud) then
           self%transmissionV=hiiRegionCloudyTransmissionV(self%wavelengths,self%transmission)
-          self%hashAxesV    =hiiRegionCloudyTableHashAxes(self%ages,self%metallicities,[wavelengthVBand])
+          self%hashAxesV    =hiiRegionCloudyTableHashAxes(self%ages,self%metallicities,[wavelengthVBand],self%alphaToIron)
        else
           self%hashAxesV    =''
        end if
@@ -322,10 +328,11 @@ contains
     return
   end subroutine hiiRegionAbsorptionDestructor
 
-  double precision function hiiRegionAbsorptionMultiplier(self,wavelength,age,metallicity,redshift) result(multiplier)
+  double precision function hiiRegionAbsorptionMultiplier(self,wavelength,age,metallicity,redshift,alphaToIron) result(multiplier)
     !!{RST
-    Return the fraction of the light at the given ``wavelength`` (in Å) from a population of the given ``age`` (in Gyr) and
-    ``metallicity`` (by mass) which escapes its HII regions: the escape fraction shortward of the Lyman limit and, longward of
+    Return the fraction of the light at the given ``wavelength`` (in Å) from a population of the given ``age`` (in Gyr),
+    ``metallicity`` (by mass), and :math:`[\alpha/\mathrm{Fe}]`, ``alphaToIron`` (zero if not given), which escapes its HII
+    regions: the escape fraction shortward of the Lyman limit and, longward of
     it, the escape fraction plus the transmitted fraction of the light which does not escape. With coupling to birth clouds the
     transmitted fraction of populations younger than the lifetime of birth clouds is multiplied by
     :math:`\exp[\tau_\mathrm{HII}(\mathrm{V}) k(\lambda)/k(\mathrm{V})]` (see the description of this class).
@@ -335,11 +342,15 @@ contains
     use :: Numerical_Constants_Atomic      , only : lymanSeriesLimitWavelengthHydrogen_atomic
     implicit none
     class           (stellarPopulationSpectraPostprocessorHIIRegionAbsorption), intent(inout) :: self
-    double precision                                                          , intent(in   ) :: wavelength    , age         , &
-         &                                                                                       metallicity   , redshift
-    double precision                                                                          :: escapeFraction, transmission, &
-         &                                                                                       depthOpticalV
+    double precision                                                          , intent(in   )           :: wavelength    , age         , &
+         &                                                                                                 metallicity   , redshift
+    double precision                                                          , intent(in   ), optional :: alphaToIron
+    double precision                                                                                    :: escapeFraction, transmission, &
+         &                                                                                                 depthOpticalV
     !$GLC attributes unused :: redshift
+    !![
+    <optionalArgument name="alphaToIron" defaultsTo="0.0d0" />
+    !!]
 
     escapeFraction=self%hiiRegionEscapeFraction_%escapeFraction(age)
     if (wavelength < lymanSeriesLimitWavelengthHydrogen_atomic) then
@@ -347,9 +358,9 @@ contains
     else if (.not.self%includeTransmission .or. escapeFraction >= 1.0d0) then
        multiplier=1.0d0
     else
-       transmission=hiiRegionCloudyTableInterpolate(self%hashAxes,self%ages,self%metallicities,self%wavelengths,self%transmission,age,metallicity/metallicitySolar,wavelength)
+       transmission=hiiRegionCloudyTableInterpolate(self%hashAxes,self%ages,self%metallicities,self%wavelengths,self%alphaToIron,self%transmission,age,metallicity/metallicitySolar,wavelength,alphaToIron_)
        if (self%couplingBirthCloud .and. age < self%timescaleBirthCloud) then
-          depthOpticalV=hiiRegionCloudyDepthOpticalV(self%hashAxesV,self%ages,self%metallicities,self%transmissionV,age,metallicity/metallicitySolar)
+          depthOpticalV=hiiRegionCloudyDepthOpticalV(self%hashAxesV,self%ages,self%metallicities,self%alphaToIron,self%transmissionV,age,metallicity/metallicitySolar,alphaToIron_)
           transmission =+transmission                                                   &
                &        *exp(                                                           &
                &             +depthOpticalV                                             &
@@ -384,6 +395,18 @@ contains
     isMetallicityDependent=self%includeTransmission
     return
   end function hiiRegionAbsorptionIsMetallicityDependent
+
+  logical function hiiRegionAbsorptionIsAlphaToIronDependent(self) result(isAlphaToIronDependent)
+    !!{RST
+    Return true if the transmission through HII regions is included, and is tabulated in :math:`[\alpha/\mathrm{Fe}]`.
+    !!}
+    implicit none
+    class(stellarPopulationSpectraPostprocessorHIIRegionAbsorption), intent(inout) :: self
+
+    isAlphaToIronDependent=.false.
+    if (self%includeTransmission) isAlphaToIronDependent=size(self%alphaToIron) > 1
+    return
+  end function hiiRegionAbsorptionIsAlphaToIronDependent
 
   logical function hiiRegionAbsorptionAgeWindowIsSharp(self) result(ageWindowIsSharp)
     !!{RST

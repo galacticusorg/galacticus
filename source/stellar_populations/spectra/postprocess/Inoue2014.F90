@@ -155,7 +155,7 @@ contains
     return
   end function inoue2014ConstructorParameters
 
-  double precision function inoue2014Multiplier(self,wavelength,age,metallicity,redshift)
+  double precision function inoue2014Multiplier(self,wavelength,age,metallicity,redshift,alphaToIron)
     !!{RST
     Apply the :cite:t:`inoue_updated_2014` calculation of the attenuation of spectra by the intergalactic medium.
     !!}
@@ -164,11 +164,12 @@ contains
     class           (stellarPopulationSpectraPostprocessorInoue2014), intent(inout) :: self
     double precision                                                , intent(in   ) :: age                      , metallicity                     , &
          &                                                                             wavelength               , redshift
+    double precision                                                , intent(in   ), optional :: alphaToIron
     double precision                                                , parameter     :: redshiftZero       =0.0d0
     integer                                                                         :: i
     double precision                                                                :: opticalDepth             , wavelengthObservedLymanContinuum, &
          &                                                                             wavelengthLymanLine      , wavelengthScaled
-    !$GLC attributes unused :: self, age, metallicity
+    !$GLC attributes unused :: self, age, metallicity, alphaToIron
 
     ! Return if this is a zero redshift case.
     inoue2014Multiplier=1.0d0

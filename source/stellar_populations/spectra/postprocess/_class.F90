@@ -44,11 +44,14 @@ module Stellar_Population_Spectra_Postprocess
     <description>
     Return the multiplicative correction factor (between 0 and 1) to apply to the stellar population spectrum at the given
     wavelength (Å), stellar population age (Gyr), metallicity (by mass, i.e. :math:`Z`, not relative to Solar), and source
-    redshift, accounting for effects such as absorption within HII regions or IGM absorption.
+    redshift, accounting for effects such as absorption within HII regions or IGM absorption. If given, ``alphaToIron`` is the
+    :math:`[\alpha/\mathrm{Fe}]` (in dex) of the stellar population, measured relative to the zero point of the stellar
+    population spectra; if it is not given, :math:`[\alpha/\mathrm{Fe}]=0` is assumed.
     </description>
     <type>double precision</type>
     <pass>yes</pass>
-    <argument>double precision, intent(in   ) :: wavelength, age, metallicity, redshift</argument>
+    <argument>double precision, intent(in   )           :: wavelength , age, metallicity, redshift</argument>
+    <argument>double precision, intent(in   ), optional :: alphaToIron                           </argument>
    </method>
    <method name="ageRange" >
     <description>
@@ -128,6 +131,19 @@ module Stellar_Population_Spectra_Postprocess
       stellarPopulationSpectraPostprocessorIsMetallicityDependent=.false.
     </code>
    </method>
+   <method name="isAlphaToIronDependent" >
+    <description>
+    Return true if this postprocessor's correction factor depends on the :math:`[\alpha/\mathrm{Fe}]` of the stellar
+    population. The default is false, as few postprocessors depend on :math:`[\alpha/\mathrm{Fe}]`; those which do must
+    override it. Consumers use this to decide whether the postprocessor is separable (see ``isSeparable``).
+    </description>
+    <type>logical</type>
+    <pass>yes</pass>
+    <code>
+      !$GLC attributes unused :: self
+      stellarPopulationSpectraPostprocessorIsAlphaToIronDependent=.false.
+    </code>
+   </method>
    <method name="hiiRegionDustCoupling" >
     <description>
     Return how this postprocessor accounts for absorption by dust within HII regions (see
@@ -156,35 +172,38 @@ module Stellar_Population_Spectra_Postprocess
 
     .. math::
 
-       M(\lambda,\tau,Z,z) = M_\tau(\lambda,\tau,Z) M_z(\lambda,z),
+       M(\lambda,\tau,Z,[\alpha/\mathrm{Fe}],z) = M_\tau(\lambda,\tau,Z,[\alpha/\mathrm{Fe}]) M_z(\lambda,z),
 
-    where :math:`\tau` and :math:`Z` are the age and metallicity of the stellar population, the two factors being returned by
-    ``multiplierAge`` and ``multiplierRedshift`` respectively.
+    where :math:`\tau`, :math:`Z`, and :math:`[\alpha/\mathrm{Fe}]` are the age, metallicity, and :math:`[\alpha/\mathrm{Fe}]`
+    of the stellar population, the two factors being returned by ``multiplierAge`` and ``multiplierRedshift`` respectively.
 
     This allows the redshift-dependent factor to be applied after the stellar population has been integrated over its star
     formation history, so that a single template spectrum, built with only the redshift-independent factor, can serve
-    galaxies at all redshifts. A postprocessor is separable unless it depends on both redshift and either age or metallicity. A
+    galaxies at all redshifts. A postprocessor is separable unless it depends on both redshift and any of age, metallicity, and
+    :math:`[\alpha/\mathrm{Fe}]`. A
     :galacticus-class:`stellarPopulationSpectraPostprocessorSequence` is separable if each of its members is, even though it
     may depend on both.
     </description>
     <type>logical</type>
     <pass>yes</pass>
     <code>
-      stellarPopulationSpectraPostprocessorIsSeparable=.not.(self%isRedshiftDependent().and.(self%isAgeDependent().or.self%isMetallicityDependent()))
+      stellarPopulationSpectraPostprocessorIsSeparable=.not.(self%isRedshiftDependent().and.(self%isAgeDependent().or.self%isMetallicityDependent().or.self%isAlphaToIronDependent()))
     </code>
    </method>
    <method name="multiplierAge" >
     <description>
-    Return the redshift-independent factor, :math:`M_\tau(\lambda,\tau,Z)`, of the multiplier of a separable postprocessor
-    (see ``isSeparable``) at the given wavelength (Å), stellar population age (Gyr), and metallicity (by mass).
+    Return the redshift-independent factor, :math:`M_\tau(\lambda,\tau,Z,[\alpha/\mathrm{Fe}])`, of the multiplier of a
+    separable postprocessor (see ``isSeparable``) at the given wavelength (Å), stellar population age (Gyr), metallicity (by
+    mass), and, optionally, :math:`[\alpha/\mathrm{Fe}]` (in dex; zero if not given).
     </description>
     <type>double precision</type>
     <pass>yes</pass>
     <modules>Error</modules>
-    <argument>double precision, intent(in   ) :: wavelength, age, metallicity</argument>
+    <argument>double precision, intent(in   )           :: wavelength , age, metallicity</argument>
+    <argument>double precision, intent(in   ), optional :: alphaToIron                 </argument>
     <code>
       if (self%isRedshiftDependent()) then
-         if (self%isAgeDependent().or.self%isMetallicityDependent()) then
+         if (self%isAgeDependent().or.self%isMetallicityDependent().or.self%isAlphaToIronDependent()) then
             stellarPopulationSpectraPostprocessorMultiplierAge=0.0d0
             call Error_Report('postprocessor is not separable'//{introspection:location})
          else
@@ -192,14 +211,15 @@ module Stellar_Population_Spectra_Postprocess
          end if
       else
          ! The multiplier is independent of redshift, so any redshift may be passed.
-         stellarPopulationSpectraPostprocessorMultiplierAge=self%multiplier(wavelength,age,metallicity,redshift=0.0d0)
+         stellarPopulationSpectraPostprocessorMultiplierAge=self%multiplier(wavelength,age,metallicity,redshift=0.0d0,alphaToIron=alphaToIron)
       end if
     </code>
    </method>
    <method name="multiplierRedshift" >
     <description>
-    Return the age- and metallicity-independent factor, :math:`M_z(\lambda,z)`, of the multiplier of a separable postprocessor (see
-    ``isSeparable``) at the given wavelength (Å, in the rest frame of the source) and source redshift.
+    Return the age-, metallicity-, and :math:`[\alpha/\mathrm{Fe}]`-independent factor, :math:`M_z(\lambda,z)`, of the multiplier
+    of a separable postprocessor (see ``isSeparable``) at the given wavelength (Å, in the rest frame of the source) and source
+    redshift.
     </description>
     <type>double precision</type>
     <pass>yes</pass>
@@ -207,11 +227,12 @@ module Stellar_Population_Spectra_Postprocess
     <argument>double precision, intent(in   ) :: wavelength, redshift</argument>
     <code>
       if (self%isRedshiftDependent()) then
-         if (self%isAgeDependent().or.self%isMetallicityDependent()) then
+         if (self%isAgeDependent().or.self%isMetallicityDependent().or.self%isAlphaToIronDependent()) then
             stellarPopulationSpectraPostprocessorMultiplierRedshift=0.0d0
             call Error_Report('postprocessor is not separable'//{introspection:location})
          else
-            ! The multiplier is independent of age and metallicity, so any age and metallicity may be passed.
+            ! The multiplier is independent of age, metallicity, and [α/Fe], so any age and metallicity may be passed (and [α/Fe]
+            ! omitted).
             stellarPopulationSpectraPostprocessorMultiplierRedshift=self%multiplier(wavelength,age=0.0d0,metallicity=0.0d0,redshift=redshift)
          end if
       else
