@@ -41,7 +41,7 @@
      private
      class(intergalacticMediumStateClass), pointer :: intergalacticMediumState_ => null()
    contains
-     final     ::                                metallicityAstraeusVDestructor
+     final     ::                                   metallicityAstraeusVDestructor
      procedure :: electronFraction               => metallicityAstraeusVElectronFraction
      procedure :: temperature                    => metallicityAstraeusVTemperature
      procedure :: neutralHydrogenFraction        => metallicityAstraeusVNeutralHydrogenFraction
@@ -240,4 +240,3 @@ contains
     metallicityAstraeusVElectronScatteringTime=self%intergalacticMediumState_%electronScatteringTime(opticalDepth,assumeFullyIonized)
     return
   end function metallicityAstraeusVElectronScatteringTime
-

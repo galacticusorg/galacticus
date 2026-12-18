@@ -36,10 +36,10 @@
      coefficients ``[coefficients]``.
      !!}
      private
-     class           (intergalacticMediumStateClass), pointer :: intergalacticMediumState_ => null()
-     double precision, allocatable, dimension(:)              :: coefficients
+     class           (intergalacticMediumStateClass), pointer                   :: intergalacticMediumState_ => null()
+     double precision                               , allocatable, dimension(:) :: coefficients
    contains
-     final     ::                                metallicityPolynomialDestructor
+     final     ::                                  metallicityPolynomialDestructor
      procedure :: electronFraction               => metallicityPolynomialElectronFraction
      procedure :: temperature                    => metallicityPolynomialTemperature
      procedure :: neutralHydrogenFraction        => metallicityPolynomialNeutralHydrogenFraction
@@ -68,10 +68,10 @@ contains
     use :: Input_Parameters                , only : inputParameter  , inputParameters
     implicit none
     type            (intergalacticMediumStateMetallicityPolynomial)                :: self
-    type            (inputParameters                         ), intent(inout) :: parameters
-    class(cosmologyFunctionsClass                     ), pointer :: cosmologyFunctions_
-    class           (intergalacticMediumStateClass           ), pointer       :: intergalacticMediumState_
-    double precision, allocatable, dimension(:)                               :: coefficients
+    type            (inputParameters                              ), intent(inout) :: parameters
+    class           (cosmologyFunctionsClass                      ), pointer       :: cosmologyFunctions_
+    class           (intergalacticMediumStateClass                ), pointer       :: intergalacticMediumState_
+    double precision, allocatable, dimension(:)                                    :: coefficients
 
     ! Check and read parameters.
     allocate(coefficients(parameters%count('coefficients')))
@@ -101,10 +101,10 @@ contains
     Constructor for the :galacticus-class:`intergalacticMediumStateMetallicityPolynomial` :term:`IGM` state class.
     !!}
     implicit none
-    type            (intergalacticMediumStateMetallicityPolynomial)                        :: self
-    double precision                               , intent(in   ), dimension(:)          :: coefficients
-    class(cosmologyFunctionsClass), intent(inout), target :: cosmologyFunctions_
-    class           (intergalacticMediumStateClass           ), intent(inout), target :: intergalacticMediumState_
+    type            (intergalacticMediumStateMetallicityPolynomial)                              :: self
+    double precision                                               , intent(in   ), dimension(:) :: coefficients
+    class           (cosmologyFunctionsClass                      ), intent(inout), target       :: cosmologyFunctions_
+    class           (intergalacticMediumStateClass                ), intent(inout), target       :: intergalacticMediumState_
     !![
     <constructorAssign variables="coefficients,*cosmologyFunctions_,*intergalacticMediumState_"/>
     !!]
@@ -250,4 +250,3 @@ contains
     metallicityPolynomialElectronScatteringTime=self%intergalacticMediumState_%electronScatteringTime(opticalDepth,assumeFullyIonized)
     return
   end function metallicityPolynomialElectronScatteringTime
-

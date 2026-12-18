@@ -38,7 +38,7 @@
      class           (intergalacticMediumStateClass), pointer :: intergalacticMediumState_ => null()
      double precision                                         :: metallicity_
    contains
-     final     ::                                metallicityFixedDestructor
+     final     ::                                   metallicityFixedDestructor
      procedure :: electronFraction               => metallicityFixedElectronFraction
      procedure :: temperature                    => metallicityFixedTemperature
      procedure :: neutralHydrogenFraction        => metallicityFixedNeutralHydrogenFraction
@@ -235,4 +235,3 @@ contains
     metallicityFixedElectronScatteringTime=self%intergalacticMediumState_%electronScatteringTime(opticalDepth,assumeFullyIonized)
     return
   end function metallicityFixedElectronScatteringTime
-
