@@ -100,22 +100,30 @@ contains
       The fixed linear overdensity :math:`\delta` of the large-scale environment assigned uniformly to all halos; a positive value places halos in an overdense region, while negative values simulate voids.
       </description>
     </inputParameter>
-    <inputParameter docformat="rst">
-      <name>radiusEnvironment</name>
-      <source>parameters</source>
-      <defaultValue>0.0d0</defaultValue>
-      <description>
-      The radius of the sphere used to determine the variance in the environmental density.
-      </description>
-    </inputParameter>
-    <inputParameter docformat="rst">
-      <name>massEnvironment</name>
-      <source>parameters</source>
-      <defaultValue>1.0d15</defaultValue>
-      <description>
-      The mass within the sphere sphere used to determine the variance in the environmental density.
-      </description>
-    </inputParameter>
+    !!]
+    if (parameters%isPresent('radiusEnvironment')) then
+       !![
+       <inputParameter docformat="rst">
+         <name>radiusEnvironment</name>
+         <source>parameters</source>
+         <description>
+         The radius of the sphere used to determine the variance in the environmental density. Exactly one of ``[massEnvironment]`` and ``[radiusEnvironment]`` must be specified.
+         </description>
+       </inputParameter>
+       !!]
+    end if
+    if (parameters%isPresent('massEnvironment')) then
+       !![
+       <inputParameter docformat="rst">
+         <name>massEnvironment</name>
+         <source>parameters</source>
+         <description>
+         The mass within the sphere used to determine the variance in the environmental density. Exactly one of ``[massEnvironment]`` and ``[radiusEnvironment]`` must be specified.
+         </description>
+       </inputParameter>
+       !!]
+    end if
+    !![
     <objectBuilder class="cosmologyFunctions" name="cosmologyFunctions_" source="parameters"/>
     <objectBuilder class="linearGrowth"       name="linearGrowth_"       source="parameters"/>
     <conditionalCall>
@@ -311,7 +319,7 @@ contains
     double precision                      , intent(in   ) :: overdensity
     !$GLC attributes unused :: self
 
-    if (overdensity > self%overdensity) then
+    if (overdensity >= self%overdensity) then
        fixedHECDF=1.0d0
     else
        fixedHECDF=0.0d0
