@@ -50,7 +50,8 @@
      private
      double precision :: radiusScale          , radiusOuter                 , &
           &              mass                 , normalizationDensity_
-     logical          :: truncateAtOuterRadius, normalizationDensityComputed
+     logical          :: truncateAtOuterRadius, normalizationDensityComputed, &
+          &              truncateDensity
    contains
      !![
      <methods docformat="rst">
@@ -60,6 +61,7 @@
      procedure :: normalizationDensity  => enzoHydrostaticNormalizationDensity
      procedure :: density               => enzoHydrostaticDensity
      procedure :: densityGradientRadial => enzoHydrostaticDensityGradientRadial
+     procedure :: massEnclosedBySphere  => enzoHydrostaticMassEnclosedBySphere
   end type massDistributionEnzoHydrostatic
 
   interface massDistributionEnzoHydrostatic
@@ -160,6 +162,7 @@ contains
     ! This distribution profile is never dimensionless.
     self%dimensionless               =.false.
     self%truncateAtOuterRadius       =truncateAtOuterRadius_
+    self%truncateDensity             =truncateAtOuterRadius_
     self%normalizationDensityComputed=.false.
     self%normalizationDensity_       =-huge(0.0d0)
     return
@@ -180,7 +183,7 @@ contains
             &  .or.                       &
             &   self%radiusOuter <= 0.0d0 &
             & ) then
-          normalizationDensity=+0.0d0
+          self%normalizationDensity_=+0.0d0
        else
           ! Compute the normalization. Initially set this to 1, then compute the enclosed mass, then compute the multiplicative
           ! factor needed to get the required mass.
@@ -188,6 +191,8 @@ contains
           massEnclosed              =+self%massEnclosedBySphere(self%radiusOuter)
           self%normalizationDensity_=+self%mass                                   &
                &                     /     massEnclosed
+          ! Discard the tabulation of enclosed mass built above, as it was computed for a normalization of 1.
+          call self%tabulationReset()
        end if
     end if
     normalizationDensity=self%normalizationDensity_
@@ -205,10 +210,10 @@ contains
     type            (coordinateSpherical            )                :: coordinatesEffective
     double precision                                                 :: radiusEffective
 
+    density=0.0d0
+    if (self%truncateDensity .and. coordinates%rSpherical() > self%radiusOuter) return
     radiusEffective     = max(coordinates%rSpherical(),self%radiusScale)
-    coordinatesEffective= coordinates                   &
-         &               *            radiusEffective   &
-         &               /coordinates%rSpherical     ()
+    coordinatesEffective= [radiusEffective,0.0d0,0.0d0]
     density             =+self                        %normalizationDensity(                    )    &
          &               /self%kinematicsDistribution_%temperature         (coordinatesEffective)    &
          &               /radiusEffective                                                        **3
@@ -228,6 +233,8 @@ contains
     <optionalArgument name="logarithmic" defaultsTo=".false."/>
     !!]
 
+    densityGradientRadial=0.0d0
+    if (self%truncateDensity .and. coordinates%rSpherical() > self%radiusOuter) return
     if (coordinates%rSpherical() > self%radiusScale) then
        densityGradientRadial                       =-self       %kinematicsDistribution_%temperatureGradientLogarithmic(coordinates) &
             &                                       -3.0d0
@@ -239,3 +246,26 @@ contains
     end if    
     return
   end function enzoHydrostaticDensityGradientRadial
+
+  double precision function enzoHydrostaticMassEnclosedBySphere(self,radius) result(mass)
+    !!{RST
+    Return the mass enclosed within a sphere of the given ``radius`` in an Enzo hydrostatic mass distribution.
+
+    The enclosed mass is found by interpolating in a tabulation of the integral of the density. Truncation is therefore applied to
+    ``radius``, and the profile is tabulated without truncation. Otherwise, the interpolation would be inaccurate in the interval
+    containing the outer radius.
+    !!}
+    implicit none
+    class           (massDistributionEnzoHydrostatic), intent(inout), target :: self
+    double precision                                 , intent(in   )         :: radius
+    double precision                                                         :: radius_
+    logical                                                                  :: truncateDensity
+
+    radius_=radius
+    if (self%truncateAtOuterRadius) radius_=min(radius_,self%radiusOuter)
+    truncateDensity     =self%truncateDensity
+    self%truncateDensity=.false.
+    mass                =self%massEnclosedBySphereNumerical(radius_)
+    self%truncateDensity=truncateDensity
+    return
+  end function enzoHydrostaticMassEnclosedBySphere
