@@ -151,10 +151,10 @@ contains
     class           (nodeComponentCGM                  )             , pointer                 :: CGM
     class           (nodeComponentDarkMatterProfile    )             , pointer                 :: darkMatterProfile
     double precision                                                 , parameter               :: gasToVirialTemperatureMakinoRatio=1.0d0
-    double precision                                                                           :: mass                             , radiusOuter  , &
-         &                                                                                        radiusScale                      , radiusVirial , &
-         &                                                                                        radiusCore                       , concentration, &
-         &                                                                                        b                                , beta
+    double precision                                                                           :: mass                                   , radiusOuter  , &
+         &                                                                                        radiusScale                            , radiusVirial , &
+         &                                                                                        radiusCore                             , concentration, &
+         &                                                                                        b                                      , beta
     !![
     <optionalArgument name="weightBy"    defaultsTo="weightByMass" />
     <optionalArgument name="untruncated" defaultsTo=".false."      />
@@ -186,10 +186,7 @@ contains
          &               /(                                   &
          &                 +log(1.0d0+concentration)          &
          &                 -          concentration           &
-         &                 /(                                 &
-         &                   +1.0d0                           &
-         &                   +concentration                   &
-         &                  )                                 &
+         &                 /   (1.0d0+concentration)          &
          &                )
     beta              =  +0.90d0      &
          &               *b

@@ -63,7 +63,8 @@ contains
 
   function enzoHydrostaticConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileEnzoHydrostatic` CGM temperature profile class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileEnzoHydrostatic` CGM temperature profile class
+    which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -84,7 +85,8 @@ contains
 
   function enzoHydrostaticConstructorInternal(darkMatterProfileDMO_) result(self)
     !!{RST
-    Internal constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileEnzoHydrostatic` CGM temperature profile class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileEnzoHydrostatic` CGM temperature profile
+    class.
     !!}
     implicit none
     type (circumgalacticMediumTemperatureProfileEnzoHydrostatic)                        :: self

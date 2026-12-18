@@ -56,7 +56,8 @@ contains
 
   function virialConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileVirial` CGM temperature profile class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileVirial` CGM temperature profile class which
+    builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
