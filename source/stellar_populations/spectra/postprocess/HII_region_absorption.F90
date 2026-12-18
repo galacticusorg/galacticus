@@ -134,22 +134,22 @@
      A stellar population spectra postprocessor which removes light absorbed within HII regions.
      !!}
      private
-     class           (hiiRegionLuminosityFunctionClass ), pointer                       :: hiiRegionLuminosityFunction_  => null()
-     class           (hiiRegionMassFunctionClass       ), pointer                       :: hiiRegionMassFunction_        => null()
-     class           (hiiRegionDensityDistributionClass), pointer                       :: hiiRegionDensityDistribution_ => null()
-     class           (hiiRegionEscapeFractionClass     ), pointer                       :: hiiRegionEscapeFraction_      => null()
-     class           (dustExtinctionCurveClass         ), pointer                       :: dustExtinctionCurve_          => null()
-     type            (varying_string                   )                                :: cloudyTableFileName                    , url
-     logical                                                                            :: includeTransmission                    , couplingBirthCloud
-     double precision                                                                   :: timescaleBirthCloud
-     double precision                                   , allocatable, dimension(:      ) :: ages                                   , metallicities, &
+     class           (hiiRegionLuminosityFunctionClass ), pointer                         :: hiiRegionLuminosityFunction_  => null()
+     class           (hiiRegionMassFunctionClass       ), pointer                         :: hiiRegionMassFunction_        => null()
+     class           (hiiRegionDensityDistributionClass), pointer                         :: hiiRegionDensityDistribution_ => null()
+     class           (hiiRegionEscapeFractionClass     ), pointer                         :: hiiRegionEscapeFraction_      => null()
+     class           (dustExtinctionCurveClass         ), pointer                         :: dustExtinctionCurve_          => null()
+     type            (varying_string                   )                                  :: cloudyTableFileName                    , url
+     logical                                                                              :: includeTransmission                    , couplingBirthCloud
+     double precision                                                                     :: timescaleBirthCloud
+     double precision                                   , allocatable, dimension(:      ) :: ages                                   , metallicities     , &
           &                                                                                  wavelengths                            , alphaToIron
      double precision                                   , allocatable, dimension(:,:,:  ) :: transmissionV
      double precision                                   , allocatable, dimension(:,:,:,:) :: transmission
      ! Hashes of the tabulated ages, metallicities, and wavelengths (and of the ages and metallicities of the V-band
      ! transmission), used to determine if interpolators built for these axes can be reused (see the
      ! `HII_Region_Cloudy_Tabulations` module).
-     character       (len=32                           )                                :: hashAxes                               , hashAxesV
+     character       (len=32                           )                                  :: hashAxes                               , hashAxesV
    contains
      final     ::                           hiiRegionAbsorptionDestructor
      procedure :: multiplier             => hiiRegionAbsorptionMultiplier
@@ -341,7 +341,7 @@ contains
     use :: Numerical_Constants_Astronomical, only : metallicitySolar
     use :: Numerical_Constants_Atomic      , only : lymanSeriesLimitWavelengthHydrogen_atomic
     implicit none
-    class           (stellarPopulationSpectraPostprocessorHIIRegionAbsorption), intent(inout) :: self
+    class           (stellarPopulationSpectraPostprocessorHIIRegionAbsorption), intent(inout)           :: self
     double precision                                                          , intent(in   )           :: wavelength    , age         , &
          &                                                                                                 metallicity   , redshift
     double precision                                                          , intent(in   ), optional :: alphaToIron
@@ -358,9 +358,9 @@ contains
     else if (.not.self%includeTransmission .or. escapeFraction >= 1.0d0) then
        multiplier=1.0d0
     else
-       transmission=hiiRegionCloudyTableInterpolate(self%hashAxes,self%ages,self%metallicities,self%wavelengths,self%alphaToIron,self%transmission,age,metallicity/metallicitySolar,wavelength,alphaToIron_)
+       transmission    =hiiRegionCloudyTableInterpolate(self%hashAxes ,self%ages,self%metallicities,self%wavelengths,self%alphaToIron,self%transmission ,age,metallicity/metallicitySolar,wavelength,alphaToIron_)
        if (self%couplingBirthCloud .and. age < self%timescaleBirthCloud) then
-          depthOpticalV=hiiRegionCloudyDepthOpticalV(self%hashAxesV,self%ages,self%metallicities,self%alphaToIron,self%transmissionV,age,metallicity/metallicitySolar,alphaToIron_)
+          depthOpticalV=hiiRegionCloudyDepthOpticalV   (self%hashAxesV,self%ages,self%metallicities                 ,self%alphaToIron,self%transmissionV,age,metallicity/metallicitySolar           ,alphaToIron_)
           transmission =+transmission                                                   &
                &        *exp(                                                           &
                &             +depthOpticalV                                             &

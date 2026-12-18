@@ -55,24 +55,24 @@
      A stellar luminosity output analysis property extractor class.
      !!}
      private
-     class           (accretionDisksClass                  ), pointer                           :: accretionDisks_                   => null()
-     class           (blackHoleAccretionRateClass          ), pointer                           :: blackHoleAccretionRate_           => null()
-     class           (atomicRecombinationRateRadiativeClass), pointer                           :: atomicRecombinationRateRadiative_ => null()
-     type            (varying_string                       ), allocatable, dimension(:        ) :: lineNames                                  , names_                  , &
-          &                                                                                        descriptions_
-     integer                                                                                    :: countLines
-     integer         (c_size_t                             )                                    :: indexDensityHydrogen                       , indexIonizationParameter, &
-          &                                                                                        indexMetallicity                           , indexSpectralIndex
+     class           (accretionDisksClass                  ), pointer                             :: accretionDisks_                   => null()
+     class           (blackHoleAccretionRateClass          ), pointer                             :: blackHoleAccretionRate_           => null()
+     class           (atomicRecombinationRateRadiativeClass), pointer                             :: atomicRecombinationRateRadiative_ => null()
+     type            (varying_string                       ), allocatable, dimension(:          ) :: lineNames                                  , names_                  , &
+          &                                                                                          descriptions_
+     integer                                                                                      :: countLines
+     integer         (c_size_t                             )                                      :: indexDensityHydrogen                       , indexIonizationParameter, &
+          &                                                                                          indexMetallicity                           , indexSpectralIndex
      double precision                                       , allocatable, dimension(:          ) :: metallicity                                , densityHydrogen         , &
           &                                                                                          spectralIndex                              , ionizationParameter     , &
           &                                                                                          wavelengths                                , alphaToIron
      double precision                                       , allocatable, dimension(:,:,:,:,:,:) :: luminosity
      ! The zero point of [α/Fe] of the gas of the tabulation.
      type            (alphaToIronReference                 )                                      :: referenceGas
-     type            (interpolator                         ), allocatable, dimension(:        ) :: interpolator_
-     double precision                                                                           :: indexSpectralShortWavelength               , factorFillingVolume     , &
-          &                                                                                        densityHydrogen_                           , temperature
-     type            (varying_string                       )                                    :: cloudyTableFileName
+     type            (interpolator                         ), allocatable, dimension(:          ) :: interpolator_
+     double precision                                                                             :: indexSpectralShortWavelength               , factorFillingVolume     , &
+          &                                                                                          densityHydrogen_                           , temperature
+     type            (varying_string                       )                                      :: cloudyTableFileName
    contains
      final     ::                        luminosityEmissionLineAGNDestructor
      procedure :: elementCount        => luminosityEmissionLineAGNElementCount
@@ -193,17 +193,17 @@ contains
     !!{RST
     Internal constructor for the :galacticus-class:`nodePropertyExtractorLuminosityEmissionLineAGN` property extractor class.
     !!}
-    use            :: Array_Utilities    , only : Array_Is_Monotonic    , Array_Reverse     , directionDecreasing, directionIncreasing
-    use            :: Error              , only : Error_Report
-    use            :: Input_Paths        , only : inputPath             , pathTypeDataStatic
-    use            :: HDF5_Access        , only : hdf5Access
-    use            :: IO_HDF5            , only : hdf5File              , hdf5Group         , hdf5Dataset
-    use, intrinsic :: ISO_C_Binding      , only : c_size_t
-    use            :: Instruments_Filters, only : Filter_Extent         , Filter_Get_Index
-    use            :: String_Handling    , only : String_Join           , char
-    use            :: Galacticus_Nodes   , only : nodeComponentBlackHole
+    use            :: Array_Utilities              , only : Array_Is_Monotonic             , Array_Reverse     , directionDecreasing, directionIncreasing
+    use            :: Error                        , only : Error_Report
+    use            :: Input_Paths                  , only : inputPath                      , pathTypeDataStatic
+    use            :: HDF5_Access                  , only : hdf5Access
+    use            :: IO_HDF5                      , only : hdf5File                       , hdf5Group         , hdf5Dataset
+    use, intrinsic :: ISO_C_Binding                , only : c_size_t
+    use            :: Instruments_Filters          , only : Filter_Extent                  , Filter_Get_Index
+    use            :: String_Handling              , only : String_Join                    , char
+    use            :: Galacticus_Nodes             , only : nodeComponentBlackHole
     use            :: HII_Region_Cloudy_Tabulations, only : hiiRegionCloudyTableAlphaToIron
-     use           :: Table_Labels       , only : extrapolationTypeFix
+    use            :: Table_Labels                 , only : extrapolationTypeFix
     implicit none
     type            (nodePropertyExtractorLuminosityEmissionLineAGN)                                                :: self
     type            (varying_string                                ), intent(in   )                                 :: cloudyTableFileName
@@ -291,13 +291,13 @@ contains
          &   )                                &
          &  )
     !! Construct a permutation - giving, for each dimension of our internal table, the corresponding dimension in the file.
-    permutation=[                               &
-         &       self%indexSpectralIndex      , &
-         &       self%indexMetallicity        , &
-         &       self%indexIonizationParameter, &
-         &       self%indexDensityHydrogen    , &
+    permutation=[                                &
+         &       self%indexSpectralIndex       , &
+         &       self%indexMetallicity         , &
+         &       self%indexIonizationParameter , &
+         &       self%indexDensityHydrogen     , &
          &       int(indexAlphaToIron,c_size_t), &
-         &       6_c_size_t                     &
+         &       6_c_size_t                      &
          &      ]
     !! Reorder the table read from file into our internal table. The "order" argument of "reshape()" gives, for each dimension
     !! of the source (i.e. the table read from file), the corresponding dimension of the result (i.e. our internal table). This
@@ -376,13 +376,13 @@ contains
     use            :: Atomic_Rates_Recombination_Radiative, only : recombinationCaseB
     use            :: HII_Region_Cloudy_Tabulations       , only : hiiRegionCloudyAlphaToIronFactors
     use            :: Abundances_Structure                , only : abundances                               , metallicityTypeLogarithmicByMassSolar
-    use            :: Galacticus_Nodes                    , only : nodeComponentDisk                        , nodeComponentSpheroid                    , nodeComponentBlackHole, treeNode
+    use            :: Galacticus_Nodes                    , only : nodeComponentDisk                        , nodeComponentSpheroid                , nodeComponentBlackHole, treeNode
     use, intrinsic :: ISO_C_Binding                       , only : c_size_t
     use            :: Numerical_Constants_Astronomical    , only : massSolar                                , gigaYear
     use            :: Numerical_Constants_Atomic          , only : lymanSeriesLimitWavelengthHydrogen_atomic
     use            :: Numerical_Constants_Math            , only : Pi
     use            :: Numerical_Constants_Physical        , only : plancksConstant                          , speedLight
-    use            :: Numerical_Constants_Prefixes        , only : hecto                                    , mega                                     , micro
+    use            :: Numerical_Constants_Prefixes        , only : hecto                                    , mega                                 , micro
     use            :: Numerical_Constants_Units           , only : metersToAngstroms
     implicit none
     double precision                                                , dimension(:) , allocatable :: luminosityEmissionLineAGNExtract
@@ -541,7 +541,7 @@ contains
     if (size(self%alphaToIron) > 1) then
        call hiiRegionCloudyAlphaToIronFactors(self%alphaToIron,abundancesGas%ratioAlphaToIron(self%referenceGas),indexAlphaToIron,factorAlphaToIron)
     else
-       call hiiRegionCloudyAlphaToIronFactors(self%alphaToIron,0.0d0                                             ,indexAlphaToIron,factorAlphaToIron)
+       call hiiRegionCloudyAlphaToIronFactors(self%alphaToIron,0.0d0                                            ,indexAlphaToIron,factorAlphaToIron)
     end if
     ! Iterate over lines.
     do line=1,size(self%luminosity,dim=6)

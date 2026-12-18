@@ -99,9 +99,9 @@ contains
     Perform an birthCloudsLacey2016 postprocessing on a spectrum.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorBirthCloudsLacey2016), intent(inout) :: self
-    double precision                                                           , intent(in   ) :: age       , redshift   , &
-         &                                                                                        wavelength, metallicity
+    class           (stellarPopulationSpectraPostprocessorBirthCloudsLacey2016), intent(inout)           :: self
+    double precision                                                           , intent(in   )           :: age        , redshift   , &
+         &                                                                                                  wavelength , metallicity
     double precision                                                           , intent(in   ), optional :: alphaToIron
     !$GLC attributes unused :: redshift, wavelength, metallicity, alphaToIron
 

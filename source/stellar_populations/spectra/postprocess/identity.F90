@@ -71,9 +71,9 @@ contains
     Perform an identity postprocessing on a spectrum.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorIdentity), intent(inout) :: self
-    double precision                                               , intent(in   ) :: age     , metallicity, &
-         &                                                                            redshift, wavelength
+    class           (stellarPopulationSpectraPostprocessorIdentity), intent(inout)           :: self
+    double precision                                               , intent(in   )           :: age        , metallicity, &
+         &                                                                                      redshift   , wavelength
     double precision                                               , intent(in   ), optional :: alphaToIron
     !$GLC attributes unused :: self, age, redshift, wavelength, metallicity, alphaToIron
 

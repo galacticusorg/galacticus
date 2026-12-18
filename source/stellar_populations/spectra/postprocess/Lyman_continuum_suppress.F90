@@ -72,9 +72,9 @@ contains
     !!}
     use :: Numerical_Constants_Atomic, only : lymanSeriesLimitWavelengthHydrogen_atomic
     implicit none
-    class           (stellarPopulationSpectraPostprocessorLycSuppress), intent(inout) :: self
-    double precision                                                  , intent(in   ) :: age     , metallicity, &
-         &                                                                               redshift, wavelength
+    class           (stellarPopulationSpectraPostprocessorLycSuppress), intent(inout)           :: self
+    double precision                                                  , intent(in   )           :: age        , metallicity, &
+         &                                                                                         redshift   , wavelength
     double precision                                                  , intent(in   ), optional :: alphaToIron
     !$GLC attributes unused :: self, age, redshift, metallicity, alphaToIron
 

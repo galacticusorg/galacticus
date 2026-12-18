@@ -71,8 +71,8 @@ module HII_Region_Cloudy_Tabulations
   to it.
   !!}
   private
-  public :: hiiRegionCloudyTableLocate     , hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes        , &
-       &    hiiRegionCloudyTableInterpolate, hiiRegionCloudyTransmissionV    , hiiRegionCloudyDepthOpticalV        , &
+  public :: hiiRegionCloudyTableLocate     , hiiRegionCloudyContinuumTabulate , hiiRegionCloudyTableHashAxes, &
+       &    hiiRegionCloudyTableInterpolate, hiiRegionCloudyTransmissionV     , hiiRegionCloudyDepthOpticalV, &
        &    hiiRegionCloudyTableAlphaToIron, hiiRegionCloudyAlphaToIronFactors
 
   ! File format versions.
@@ -143,8 +143,8 @@ contains
     integer                               , intent(  out)                            :: indexAlphaToIron
     type            (alphaToIronReference), intent(  out), optional                  :: reference
     type            (hdf5Dataset         )                                           :: dataset
-    type            (varying_string      )              , allocatable, dimension(:) :: alphaElements      , referenceElements
-    double precision                                    , allocatable, dimension(:) :: referenceAbundances
+    type            (varying_string      )               , allocatable, dimension(:) :: alphaElements      , referenceElements
+    double precision                                     , allocatable, dimension(:) :: referenceAbundances
     integer                                                                          :: fileFormat         , i
 
     ! Check the file format.
@@ -153,14 +153,14 @@ contains
     else
        fileFormat=fileFormatVersionCurrent
     end if
-    if     (                                                                                                                           &
-         &   fileFormat /= fileFormatVersionCurrent                                                                                    &
-         &  .and.                                                                                                                      &
-         &   fileFormat /= fileFormatVersionAlphaToIron                                                                                &
+    if     (                                                                                                                          &
+         &   fileFormat /= fileFormatVersionCurrent                                                                                   &
+         &  .and.                                                                                                                     &
+         &   fileFormat /= fileFormatVersionAlphaToIron                                                                               &
          & ) call Error_Report('the format of the Cloudy tabulation is not supported - a newer version of Galacticus may be needed'// &
-         &                     {introspection:location}                                                                                &
+         &                     {introspection:location}                                                                               &
          &                    )
-    if (fileFormat == fileFormatVersionAlphaToIron .neqv. emissionLinesFile%hasDataset('alphaToIron'))                     &
+    if (fileFormat == fileFormatVersionAlphaToIron .neqv. emissionLinesFile%hasDataset('alphaToIron'))                  &
          & call Error_Report('a Cloudy tabulation has an `alphaToIron` dataset if, and only if, its file format is 2'// &
          &                   {introspection:location}                                                                   &
          &                  )
@@ -306,7 +306,7 @@ contains
     ! [α/Fe] as a final index if the tabulation has an [α/Fe] axis.
     if      (emissionLinesFile%hasDataset('ionizingLuminosityHydrogen')) then
        tabulatedByMass=.false.
-       call emissionLinesFile%readDataset('ionizingLuminosityHydrogen'          ,normalizationHII                      )
+       call    emissionLinesFile%readDataset('ionizingLuminosityHydrogen'          ,normalizationHII                      )
        if (indexAlphaToIron > 0) then
           call emissionLinesFile%readDataset('ionizingLuminosityHydrogenNormalized',ionizingLuminosityHydrogenNormalized  )
        else
@@ -316,7 +316,7 @@ contains
        dataset=emissionLinesFile%openDataset('ionizingLuminosityHydrogen')
     else if (emissionLinesFile%hasDataset('massStellar'               )) then
        tabulatedByMass=.true.
-       call emissionLinesFile%readDataset('massStellar'                         ,normalizationHII                    )
+       call    emissionLinesFile%readDataset('massStellar'                         ,normalizationHII                      )
        dataset=emissionLinesFile%openDataset('massStellar'               )
     else
        tabulatedByMass=.false.
@@ -402,13 +402,13 @@ contains
              if (isTransmission) then
                 ! Weight by the incident luminosity, which (at fixed age and metallicity) is proportional to the mass (or ionizing
                 ! luminosity) of the HII region.
-                weight                         =+fractionNormalization(i)                  &
-                     &                          *normalizationHII     (i)                  &
-                     &                          *fractionDensity      (k)
-                weightTotal                    =+weightTotal                               &
+                weight                         =+fractionNormalization(i                    ) &
+                     &                          *normalizationHII     (i                    ) &
+                     &                          *fractionDensity      (k                    )
+                weightTotal                    =+weightTotal                                  &
                      &                          +weight
-                table(:,:,:,iAlphaToIron)      =+table                (:,:,:,iAlphaToIron) &
-                     &                          +weight                                    &
+                table(:,:,:,iAlphaToIron)      =+table                (:   ,:,:,iAlphaToIron) &
+                     &                          +weight                                       &
                      &                          *slice
              else
                 do iAge=1,countAges
@@ -553,8 +553,8 @@ contains
                      &+table            (indexAge+i,indexMetallicity+j,indexWavelength+k,indexAlphaToIron+l) &
                      &*factorAge        (         i                                                        ) &
                      &*factorMetallicity(                            j                                     ) &
-                     &*factorWavelength (                                             k                    ) &
-                     &*factorAlphaToIron(                                                                l )
+                     &*factorWavelength (                                              k                   ) &
+                     &*factorAlphaToIron(                                                                 l)
              end do
           end do
        end do
@@ -573,11 +573,11 @@ contains
     use :: Dust_Extinction_Curves, only : wavelengthVBand
     use :: Error                 , only : Error_Report
     implicit none
-    double precision, intent(in   ), dimension(:      )                                                                                 :: wavelengths
-    double precision, intent(in   ), dimension(:,:,:,:)                                                                                 :: transmission
-    double precision               , dimension(size(transmission,dim=1),size(transmission,dim=2),size(transmission,dim=4))              :: transmissionV
-    integer                                                                                                                             :: i
-    double precision                                                                                                                    :: factor
+    double precision, intent(in   ), dimension(:      )                                                                    :: wavelengths
+    double precision, intent(in   ), dimension(:,:,:,:)                                                                    :: transmission
+    double precision               , dimension(size(transmission,dim=1),size(transmission,dim=2),size(transmission,dim=4)) :: transmissionV
+    integer                                                                                                                :: i
+    double precision                                                                                                       :: factor
 
     if (wavelengthVBand < wavelengths(1) .or. wavelengthVBand > wavelengths(size(wavelengths))) &
          & call Error_Report('the tabulation does not span the V-band'//{introspection:location})
@@ -612,20 +612,20 @@ contains
     use, intrinsic :: ISO_C_Binding          , only : c_size_t
     implicit none
     character       (len=32      ), intent(in   )                   :: hashAxes
-    double precision              , intent(in   ), dimension(:    ) :: ages                    , metallicities    , &
+    double precision              , intent(in   ), dimension(:    ) :: ages                    , metallicities          , &
          &                                                             alphaToIron
     double precision              , intent(in   ), dimension(:,:,:) :: transmissionV
-    double precision              , intent(in   )                   :: age                     , metallicity      , &
+    double precision              , intent(in   )                   :: age                     , metallicity            , &
          &                                                             alphaToIronValue
     type            (interpolator), allocatable  , save             :: interpolatorAge         , interpolatorMetallicity
     character       (len=32      )               , save             :: hashAxesInterpolators=''
     !$omp threadprivate(interpolatorAge,interpolatorMetallicity,hashAxesInterpolators)
     integer         (c_size_t    )                                  :: indexAge                , indexMetallicity
     integer                                                         :: indexAlphaToIron
-    double precision                             , dimension(0:1)   :: factorAge               , factorMetallicity, &
+    double precision                             , dimension(0:1)   :: factorAge               , factorMetallicity      , &
          &                                                             factorAlphaToIron
     double precision                                                :: transmission
-    integer                                                         :: i                       , j                , &
+    integer                                                         :: i                       , j                      , &
          &                                                             l
 
     ! Build interpolators for this thread if necessary.

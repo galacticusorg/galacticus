@@ -51,7 +51,7 @@ module Stellar_Population_Spectra_Postprocess
     <type>double precision</type>
     <pass>yes</pass>
     <argument>double precision, intent(in   )           :: wavelength , age, metallicity, redshift</argument>
-    <argument>double precision, intent(in   ), optional :: alphaToIron                           </argument>
+    <argument>double precision, intent(in   ), optional :: alphaToIron                            </argument>
    </method>
    <method name="ageRange" >
     <description>

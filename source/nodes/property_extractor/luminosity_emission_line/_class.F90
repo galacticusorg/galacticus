@@ -88,37 +88,37 @@
      A property extractor class for the emission line luminosity of a component.
      !!}
      private
-     class           (starFormationHistoryClass        ), pointer                       :: starFormationHistory_                => null()
-     class           (outputTimesClass                 ), pointer                       :: outputTimes_                         => null()
-     class           (hiiRegionLuminosityFunctionClass ), pointer                       :: hiiRegionLuminosityFunction_         => null()
-     class           (hiiRegionMassFunctionClass       ), pointer                       :: hiiRegionMassFunction_               => null()
-     class           (hiiRegionDensityDistributionClass), pointer                       :: hiiRegionDensityDistribution_        => null()
-     class           (hiiRegionEscapeFractionClass     ), pointer                       :: hiiRegionEscapeFraction_             => null()
-     class           (dustExtinctionCurveClass         ), pointer                       :: dustExtinctionCurve_                 => null()
-     type            (enumerationComponentTypeType     )                                :: component
-     type            (varying_string                   )                                :: parametersGroupPath
-     integer                                                                            :: countLines
-     integer         (c_size_t                         )                                :: indexAge                                     , indexMetallicity            , &
-          &                                                                                indexIonizingLuminosityHydrogen              , indexDensityHydrogen        , &
-          &                                                                                indexMassStellar
-     type            (varying_string                   ), allocatable, dimension(:    ) :: lineNames                                    , names_                      , &
-          &                                                                                descriptions_
-     double precision                                   , allocatable, dimension(:      ) :: metallicityBoundaries                      , metallicities               , &
-          &                                                                                  ages                                       , wavelengths                 , &
+     class           (starFormationHistoryClass        ), pointer                         :: starFormationHistory_                => null()
+     class           (outputTimesClass                 ), pointer                         :: outputTimes_                         => null()
+     class           (hiiRegionLuminosityFunctionClass ), pointer                         :: hiiRegionLuminosityFunction_         => null()
+     class           (hiiRegionMassFunctionClass       ), pointer                         :: hiiRegionMassFunction_               => null()
+     class           (hiiRegionDensityDistributionClass), pointer                         :: hiiRegionDensityDistribution_        => null()
+     class           (hiiRegionEscapeFractionClass     ), pointer                         :: hiiRegionEscapeFraction_             => null()
+     class           (dustExtinctionCurveClass         ), pointer                         :: dustExtinctionCurve_                 => null()
+     type            (enumerationComponentTypeType     )                                  :: component
+     type            (varying_string                   )                                  :: parametersGroupPath
+     integer                                                                              :: countLines
+     integer         (c_size_t                         )                                  :: indexAge                                       , indexMetallicity            , &
+          &                                                                                  indexIonizingLuminosityHydrogen                , indexDensityHydrogen        , &
+          &                                                                                  indexMassStellar
+     type            (varying_string                   ), allocatable, dimension(:      ) :: lineNames                                      , names_                      , &
+          &                                                                                  descriptions_
+     double precision                                   , allocatable, dimension(:      ) :: metallicityBoundaries                          , metallicities               , &
+          &                                                                                  ages                                           , wavelengths                 , &
           &                                                                                  alphaToIron
      double precision                                   , allocatable, dimension(:,:,:,:) :: luminositiesReduced
      double precision                                   , allocatable, dimension(:,:,:  ) :: ionizingLuminosityHydrogenNormalized
      ! The zero point of [α/Fe] of the gas of the tabulation.
      type            (alphaToIronReference             )                                  :: referenceGas
      ! Set once it has been reported that [α/Fe] is not tracked by the star formation history.
-     logical                                                                              :: warnedAlphaToIron                          =.false.
-     type            (emissionLineLuminosityTemplate   ), allocatable, dimension(:    ) :: templates
-     double precision                                                                   :: metallicityPopulationMinimum                 , metallicityPopulationMaximum, &
-          &                                                                                agePopulationMaximum                         , resolution                  , &
-          &                                                                                factorWavelength                             , toleranceRelative           , &
-          &                                                                                ionizingLuminosityHydrogenMean               , massStellarMean
-     type            (varying_string                   )                                :: cloudyTableFileName
-     logical                                                                            :: tabulatedByMass                              , couplingBirthCloud
+     logical                                                                              :: warnedAlphaToIron                    =  .false.
+     type            (emissionLineLuminosityTemplate   ), allocatable, dimension(:      ) :: templates
+     double precision                                                                     :: metallicityPopulationMinimum                   , metallicityPopulationMaximum, &
+          &                                                                                  agePopulationMaximum                           , resolution                  , &
+          &                                                                                  factorWavelength                               , toleranceRelative           , &
+          &                                                                                  ionizingLuminosityHydrogenMean                 , massStellarMean
+     type            (varying_string                   )                                  :: cloudyTableFileName
+     logical                                                                              :: tabulatedByMass                                , couplingBirthCloud
    contains
      !![
      <methods docformat="rst">
@@ -126,7 +126,7 @@
        <method description="Compute the mean luminosity of the stellar population in the given bin of the star formation history."                       method="luminosityMean"         />
        <method description="Return the index of the template time to use."                                                                               method="indexTemplateTime"      />
        <method description="Return the index of the template luminosities to use."                                                                       method="indexTemplateNode"      />
-       <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]."        method="massesAlphaToIron"      />
+       <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]."         method="massesAlphaToIron"      />
      </methods>
      !!]
      final     ::                            emissionLineLuminosityDestructor
@@ -267,14 +267,14 @@ contains
     use :: HII_Region_Cloudy_Tabulations   , only : hiiRegionCloudyTableLocate  , hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes   , &
          &                                          hiiRegionCloudyTransmissionV, hiiRegionCloudyDepthOpticalV    , hiiRegionCloudyTableAlphaToIron
     use :: ISO_Varying_String              , only : var_str
-    use :: Galactic_Structure_Options      , only : componentTypeDisk         , componentTypeSpheroid, componentTypeAll
-    use :: Galacticus_Nodes                , only : nodeComponentDisk         , nodeComponentSpheroid
+    use :: Galactic_Structure_Options      , only : componentTypeDisk           , componentTypeSpheroid           , componentTypeAll
+    use :: Galacticus_Nodes                , only : nodeComponentDisk           , nodeComponentSpheroid
     use :: Error                           , only : Error_Report
     use :: Numerical_Constants_Astronomical, only : metallicitySolar
     use :: HDF5_Access                     , only : hdf5Access
-    use :: IO_HDF5                         , only : hdf5File                  , hdf5Group            , hdf5Dataset
+    use :: IO_HDF5                         , only : hdf5File                    , hdf5Group                       , hdf5Dataset
     use :: Error                           , only : Error_Report
-    use :: Input_Paths                     , only : inputPath                 , pathTypeDataStatic
+    use :: Input_Paths                     , only : inputPath                   , pathTypeDataStatic
     use :: HII_Region_Tabulation_Weights   , only : hiiRegionTabulationWeights
     implicit none
     type            (nodePropertyExtractorLuminosityEmissionLine)                                                :: self
@@ -290,25 +290,25 @@ contains
     class           (dustExtinctionCurveClass                   ), intent(in   ), target              , optional :: dustExtinctionCurve_
     double precision                                             , intent(in   )                                 :: toleranceRelative    
     double precision                                                                                             :: fractionDensityTotal
-    double precision                                             , allocatable  , dimension(:        )           :: ionizingLuminosityHydrogen   , densityHydrogen          , &
-         &                                                                                                          massStellar                  , fractionNormalization    , &
-         &                                                                                                          fractionDensity              , fractionRetained
+    double precision                                             , allocatable  , dimension(:        )           :: ionizingLuminosityHydrogen            , densityHydrogen          , &
+         &                                                                                                          massStellar                           , fractionNormalization    , &
+         &                                                                                                          fractionDensity                       , fractionRetained
     integer                                                                     , dimension(6          )         :: shapeLines
     double precision                                             , allocatable  , dimension(:,:,:,:,:,:)         :: luminosities
-    double precision                                             , allocatable  , dimension(:,:          )         :: ionizingLuminosityHydrogenNormalized2D
+    double precision                                             , allocatable  , dimension(:,:        )         :: ionizingLuminosityHydrogenNormalized2D
     integer         (c_size_t                                   )               , dimension(5          )         :: indexTable
     type            (hdf5File                                   )                                                :: emissionLinesFile
     type            (hdf5Group                                  )                                                :: lines
     type            (hdf5Dataset                                )                                                :: dataset
-    integer         (c_size_t                                   )                                                :: i                            , k                        , &
-         &                                                                                                          iAge                         , indexNormalization       , &
-         &                                                                                                          iMetallicity                 , iAlphaToIron
-    double precision                                             , allocatable  , dimension(:          )         :: agesTransmission             , metallicitiesTransmission, &
-         &                                                                                                          wavelengthsTransmission      , alphaToIronTransmission
+    integer         (c_size_t                                   )                                                :: i                                     , k                        , &
+         &                                                                                                          iAge                                  , indexNormalization       , &
+         &                                                                                                          iMetallicity                          , iAlphaToIron
+    double precision                                             , allocatable  , dimension(:          )         :: agesTransmission                      , metallicitiesTransmission, &
+         &                                                                                                          wavelengthsTransmission               , alphaToIronTransmission
     double precision                                             , allocatable  , dimension(:,:,:      )         :: transmissionV
     double precision                                             , allocatable  , dimension(:,:,:,:    )         :: transmission
     character       (len=32                                     )                                                :: hashAxesV
-    integer                                                                                                      :: iLine                        , indexAlphaToIron
+    integer                                                                                                      :: iLine                                 , indexAlphaToIron
     logical                                                                                                      :: hasAxisAlphaToIron
     double precision                                                                                             :: depthOpticalV
     !![
@@ -346,7 +346,7 @@ contains
     ! The ionizing luminosity per unit mass is ordered as (age, metallicity), with [α/Fe] as a final index if the tabulation has
     ! an [α/Fe] axis.
     if (indexAlphaToIron > 0) then
-       call emissionLinesFile%readDataset('ionizingLuminosityHydrogenNormalized',self%ionizingLuminosityHydrogenNormalized)
+       call emissionLinesFile%readDataset('ionizingLuminosityHydrogenNormalized',self%ionizingLuminosityHydrogenNormalized  )
     else
        call emissionLinesFile%readDataset('ionizingLuminosityHydrogenNormalized',     ionizingLuminosityHydrogenNormalized2D)
        self%ionizingLuminosityHydrogenNormalized=reshape(ionizingLuminosityHydrogenNormalized2D,[shape(ionizingLuminosityHydrogenNormalized2D),1])
@@ -422,9 +422,9 @@ contains
        dataset=lines%openDataset(char(lineNames(i)))
        call dataset%readAttribute    ('wavelength'      ,self%wavelengths (          i))
        if (hasAxisAlphaToIron) then
-          call lines%readDatasetStatic(char(lineNames(i)),     luminosities(:,:,:,:,:,i))
+          call lines%readDatasetStatic(char(lineNames(i)),    luminosities(:,:,:,:,:,i))
        else
-          call lines%readDatasetStatic(char(lineNames(i)),     luminosities(:,:,:,:,1,i))
+          call lines%readDatasetStatic(char(lineNames(i)),    luminosities(:,:,:,:,1,i))
        end if
     end do
     !$ call hdf5Access%unset()
@@ -554,13 +554,13 @@ contains
     use :: Galactic_Structure_Options, only : componentTypeDisk, componentTypeSpheroid, componentTypeAll
     use :: Histories                 , only : history
     implicit none
-    double precision                                             , dimension(:  )            , allocatable :: luminosity
-    class           (nodePropertyExtractorLuminosityEmissionLine), intent(inout)   , target                :: self
-    type            (treeNode                                   ), intent(inout)   , target                :: node
-    double precision                                             , intent(in   )                           :: time
-    type            (multiCounter                               ), intent(inout)   , optional              :: instance
-    class           (nodeComponentDisk                          )                  , pointer               :: disk
-    class           (nodeComponentSpheroid                      )                  , pointer               :: spheroid
+    double precision                                             , dimension(:      )          , allocatable :: luminosity
+    class           (nodePropertyExtractorLuminosityEmissionLine), intent(inout)     , target                :: self
+    type            (treeNode                                   ), intent(inout)     , target                :: node
+    double precision                                             , intent(in   )                             :: time
+    type            (multiCounter                               ), intent(inout)     , optional              :: instance
+    class           (nodeComponentDisk                          )                    , pointer               :: disk
+    class           (nodeComponentSpheroid                      )                    , pointer               :: spheroid
     double precision                                             , dimension(:,:,:,:), pointer               :: luminosityTemplate_
     double precision                                             , dimension(:,:,:,:), target  , allocatable :: luminosityTemplate
     double precision                                             , dimension(  :,:,:)          , allocatable :: masses
@@ -850,17 +850,17 @@ contains
     double precision                                             , intent(  out)   , optional, dimension(:    ), allocatable :: times_
     double precision                                             , dimension(:    )                            , allocatable :: times
     double precision                                             , dimension(  :,:)                            , allocatable :: masses
-    type            (integrator                                 ), save                                        , allocatable :: integratorTime            , integratorMetallicity
-    type            (interpolator                               ), save                                        , allocatable :: interpolatorTime          , interpolatorMetallicity
+    type            (integrator                                 ), save                                        , allocatable :: integratorTime       , integratorMetallicity
+    type            (interpolator                               ), save                                        , allocatable :: interpolatorTime     , interpolatorMetallicity
     type            (enumerationExtrapolationTypeType           ), dimension(2    )                                          :: extrapolationTime
-    integer         (c_size_t                                   )                                                            :: iTime                     , iMetallicity           , &
-         &                                                                                                                      counter                   , counterMaximum         , &
+    integer         (c_size_t                                   )                                                            :: iTime                , iMetallicity           , &
+         &                                                                                                                      counter              , counterMaximum         , &
          &                                                                                                                      iterator
-    integer         (c_size_t                                   ), save                                                      :: iLine                     , iAlphaToIron
-    double precision                                                                                                         :: metallicityMinimum        , metallicityMaximum     , &
+    integer         (c_size_t                                   ), save                                                      :: iLine                , iAlphaToIron
+    double precision                                                                                                         :: metallicityMinimum   , metallicityMaximum     , &
          &                                                                                                                      timeStart
-    double precision                                             , save                                                      :: timeMinimum               , timeMaximum            , &
-         &                                                                                                                      age                       , metallicity_
+    double precision                                             , save                                                      :: timeMinimum          , timeMaximum            , &
+         &                                                                                                                      age                  , metallicity_
     character       (len=12                                     )                                                            :: label
     type            (multiCounter                               )                                                            :: state
     type            (ompLock                                    )                                                            :: stateLock
@@ -1011,7 +1011,7 @@ contains
       do iTime=0,1
          do iMetallicity=0,1
             if (self%tabulatedByMass) then
-               massStellarNormalization=+1.0d0                                                                                                            &
+               massStellarNormalization=+1.0d0                                                                                                                         &
                     &                   /self%massStellarMean
             else
                massStellarNormalization=+self%ionizingLuminosityHydrogenNormalized(interpolateIndexTime(iTime),interpolateIndexMetallicity(iMetallicity),iAlphaToIron) &
@@ -1202,22 +1202,22 @@ contains
     use :: Galacticus_Nodes            , only : nodeComponentDisk    , nodeComponentSpheroid
     use :: Histories                   , only : history
     implicit none
-    type            (luminosityDecomposition                    )                                         :: decomposition
-    class           (nodePropertyExtractorLuminosityEmissionLine), intent(inout)                , target  :: self
-    type            (treeNode                                   ), intent(inout)                , target  :: node
-    double precision                                             , intent(in   )                          :: time
-    type            (decompositionRequest                       ), intent(in   )                          :: request
-    class           (nodeComponentDisk                          )                               , pointer :: disk
-    class           (nodeComponentSpheroid                      )                               , pointer :: spheroid
+    type            (luminosityDecomposition                    )                                           :: decomposition
+    class           (nodePropertyExtractorLuminosityEmissionLine), intent(inout)                  , target  :: self
+    type            (treeNode                                   ), intent(inout)                  , target  :: node
+    double precision                                             , intent(in   )                            :: time
+    type            (decompositionRequest                       ), intent(in   )                            :: request
+    class           (nodeComponentDisk                          )                                 , pointer :: disk
+    class           (nodeComponentSpheroid                      )                                 , pointer :: spheroid
     double precision                                             , dimension(:,:,:,:)             , pointer :: luminosityTemplate_
     double precision                                             , dimension(:,:,:,:), allocatable, target  :: luminosityTemplate
     double precision                                             , dimension(:,:,:  ), allocatable          :: masses
-    type            (history                                    )                                         :: starFormationHistory
-    type            (enumerationComponentTypeType               )                                         :: componentType
-    integer         (c_size_t                                   )                                         :: indexTemplate
-    integer                                                                                               :: i                   , iLine       , &
-         &                                                                                                   indexParcel         , countParcels
-    logical                                                      , dimension(2    )                       :: contributes
+    type            (history                                    )                                           :: starFormationHistory
+    type            (enumerationComponentTypeType               )                                           :: componentType
+    integer         (c_size_t                                   )                                           :: indexTemplate
+    integer                                                                                                 :: i                   , iLine       , &
+         &                                                                                                     indexParcel         , countParcels
+    logical                                                      , dimension(2      )                       :: contributes
     !$GLC attributes unused :: request
 
     ! Establish which components contribute, so that the number of parcels is known before any is built.
@@ -1346,7 +1346,7 @@ contains
        else
           call Error_Report('unsupported component'//{introspection:location})
        end if
-       massesAlphaToIron=+massesTotal                                          &
+       massesAlphaToIron=+massesTotal                                       &
             &            *abundancesGas%ratioAlphaToIron(self%referenceGas)
        if (.not.self%warnedAlphaToIron) then
           self%warnedAlphaToIron=.true.

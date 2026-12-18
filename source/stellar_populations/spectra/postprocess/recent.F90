@@ -98,9 +98,9 @@ contains
     Perform a recent postprocessing on a spectrum.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorRecent), intent(inout) :: self
-    double precision                                             , intent(in   ) :: age       , redshift   , &
-         &                                                                          wavelength, metallicity
+    class           (stellarPopulationSpectraPostprocessorRecent), intent(inout)           :: self
+    double precision                                             , intent(in   )           :: age        , redshift   , &
+         &                                                                                    wavelength , metallicity
     double precision                                             , intent(in   ), optional :: alphaToIron
     !$GLC attributes unused :: redshift, wavelength, metallicity, alphaToIron
 

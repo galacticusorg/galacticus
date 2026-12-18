@@ -71,15 +71,15 @@ contains
     !!}
     use :: Numerical_Constants_Atomic, only : lymanSeriesLimitWavelengthHydrogen_atomic
     implicit none
-    class           (stellarPopulationSpectraPostprocessorMadau1995), intent(inout)           :: self
-    double precision                                                , intent(in   )           :: age                                                                                                                           , metallicity                     , &
-         &                                                                                       wavelength                                                                                                                    , redshift
-    double precision                                                , intent(in   ), optional :: alphaToIron
-    double precision                                                , dimension(9), parameter :: opticalDepthLymanLinesCoefficients=[0.00360d0,0.00170d0,0.00120d0,0.00093d0,0.00093d0,0.00093d0,0.00093d0,0.00093d0,0.00093d0]
-    double precision                                                , dimension(9)            :: opticalDepthLymanLines
-    integer                                                                                   :: iLine
-    double precision                                                                          :: continuumFactor                                                                                                               , emissionFactor                  , &
-         &                                                                                       opticalDepth                                                                                                                  , wavelengthObservedLymanContinuum
+    class           (stellarPopulationSpectraPostprocessorMadau1995), intent(inout)            :: self
+    double precision                                                , intent(in   )            :: age                                                                                                                           , metallicity                     , &
+         &                                                                                        wavelength                                                                                                                    , redshift
+    double precision                                                , intent(in   ), optional  :: alphaToIron
+    double precision                                                , dimension(9) , parameter :: opticalDepthLymanLinesCoefficients=[0.00360d0,0.00170d0,0.00120d0,0.00093d0,0.00093d0,0.00093d0,0.00093d0,0.00093d0,0.00093d0]
+    double precision                                                , dimension(9)             :: opticalDepthLymanLines
+    integer                                                                                    :: iLine
+    double precision                                                                           :: continuumFactor                                                                                                               , emissionFactor                  , &
+         &                                                                                        opticalDepth                                                                                                                  , wavelengthObservedLymanContinuum
     !$GLC attributes unused :: self, age, metallicity, alphaToIron
 
     ! Check if this is a zero redshift case.

@@ -154,7 +154,7 @@ contains
     sequenceMultiplier =  1.0d0
     postprocessor_     => self%postprocessors
     do while (associated(postprocessor_))
-       sequenceMultiplier =  +sequenceMultiplier                                                                                &
+       sequenceMultiplier =  +sequenceMultiplier                                                                                    &
             &                *postprocessor_%postprocessor_%multiplier(wavelength,age,metallicity,redshift,alphaToIron=alphaToIron)
        postprocessor_     =>  postprocessor_%next
     end do
@@ -277,7 +277,7 @@ contains
     multiplier     =  1.0d0
     postprocessor_ => self%postprocessors
     do while (associated(postprocessor_))
-       multiplier     =  +multiplier                                                                                  &
+       multiplier     =  +multiplier                                                                                      &
             &            *postprocessor_%postprocessor_%multiplierAge(wavelength,age,metallicity,alphaToIron=alphaToIron)
        postprocessor_ =>  postprocessor_%next
     end do

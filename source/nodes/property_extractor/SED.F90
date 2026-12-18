@@ -113,8 +113,8 @@
        <method description="Return the SED computed with only the redshift-independent factor of its postprocessing applied."                                    method="extractRedshiftIndependent"/>
        <method description="Return the redshift-dependent factor of the postprocessing of the SED."                                                              method="multiplierRedshift"        />
        <method description="Return the SED, optionally computed with only the redshift-independent factor of its postprocessing applied."                        method="extractSED"                />
-       <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]."               method="massesAlphaToIron"           />
-       <method description="Return the [α/Fe] assumed for all stars if the star formation history does not track [α/Fe]."                                        method="alphaToIronUntracked"        />
+       <method description="Return the masses formed in each bin of the star formation history, divided between the tabulated values of [α/Fe]."                 method="massesAlphaToIron"         />
+       <method description="Return the [α/Fe] assumed for all stars if the star formation history does not track [α/Fe]."                                        method="alphaToIronUntracked"      />
      </methods>
      !!]
      final     ::                               sedDestructor
@@ -517,7 +517,7 @@ contains
     if (self%starFormationHistory_%tracksAlphaToIron()) then
        massesAlphaToIron=self%starFormationHistory_%massesAlphaToIron(node,starFormationHistory,allowTruncation=.false.)
     else
-       massesAlphaToIron=+massesTotal                         &
+       massesAlphaToIron=+massesTotal                     &
             &            *self%alphaToIronUntracked(node)
     end if
     masses=alphaToIronMassesDivide(massesTotal,massesAlphaToIron,self%alphaToIron_)

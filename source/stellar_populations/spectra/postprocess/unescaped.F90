@@ -98,9 +98,9 @@ contains
     Perform an unescaped postprocessing on a spectrum.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorUnescaped), intent(inout) :: self
-    double precision                                                , intent(in   ) :: age       , metallicity, redshift, &
-         &                                                                             wavelength
+    class           (stellarPopulationSpectraPostprocessorUnescaped), intent(inout)           :: self
+    double precision                                                , intent(in   )           :: age        , metallicity, redshift, &
+         &                                                                                       wavelength
     double precision                                                , intent(in   ), optional :: alphaToIron
     !$GLC attributes unused :: redshift, wavelength, metallicity, alphaToIron
 

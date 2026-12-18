@@ -161,14 +161,14 @@ contains
     !!}
     use :: Numerical_Constants_Atomic, only : lymanSeriesLimitWavelengthHydrogen_atomic
     implicit none
-    class           (stellarPopulationSpectraPostprocessorInoue2014), intent(inout) :: self
-    double precision                                                , intent(in   ) :: age                      , metallicity                     , &
-         &                                                                             wavelength               , redshift
+    class           (stellarPopulationSpectraPostprocessorInoue2014), intent(inout)           :: self
+    double precision                                                , intent(in   )           :: age                      , metallicity                     , &
+         &                                                                                       wavelength               , redshift
     double precision                                                , intent(in   ), optional :: alphaToIron
-    double precision                                                , parameter     :: redshiftZero       =0.0d0
-    integer                                                                         :: i
-    double precision                                                                :: opticalDepth             , wavelengthObservedLymanContinuum, &
-         &                                                                             wavelengthLymanLine      , wavelengthScaled
+    double precision                                                , parameter               :: redshiftZero       =0.0d0
+    integer                                                                                   :: i
+    double precision                                                                          :: opticalDepth             , wavelengthObservedLymanContinuum, &
+         &                                                                                       wavelengthLymanLine      , wavelengthScaled
     !$GLC attributes unused :: self, age, metallicity, alphaToIron
 
     ! Return if this is a zero redshift case.

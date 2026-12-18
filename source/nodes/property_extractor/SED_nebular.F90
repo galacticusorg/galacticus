@@ -608,8 +608,8 @@ contains
     !!}
     use :: Abundances_Structure      , only : abundances
     use :: Display                   , only : displayMessage   , verbosityLevelStandard
-    use :: Galactic_Structure_Options, only : componentTypeDisk, componentTypeSpheroid, componentTypeNuclearStarCluster
-    use :: Galacticus_Nodes          , only : nodeComponentDisk, nodeComponentSpheroid, nodeComponentNSC
+    use :: Galactic_Structure_Options, only : componentTypeDisk, componentTypeSpheroid , componentTypeNuclearStarCluster
+    use :: Galacticus_Nodes          , only : nodeComponentDisk, nodeComponentSpheroid , nodeComponentNSC
     implicit none
     class(nodePropertyExtractorSEDNebular), intent(inout) :: self
     type (treeNode                       ), intent(inout) :: node
