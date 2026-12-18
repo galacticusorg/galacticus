@@ -2051,6 +2051,7 @@ jobs:
                 test-star-formation-histories-inSitu.py,
                 test-star-formation-histories-fixedAge.py,
                 test-postprocess-outputs.py,
+                test-star-formation-history-alpha-to-iron.py,
                 test-luminosities-from-SED-lightcone.py,
                 test-luminosities-from-SFH-lightcone.py,
                 test-mostMassiveProgenitorIsSubhalo.py,
