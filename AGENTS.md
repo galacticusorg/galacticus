@@ -50,11 +50,15 @@ files.
    first** (stale module lists, dependency files or objects; see
    [`docs/agents/building.md`](docs/agents/building.md)), and include
    `mv: cannot stat` in every build-failure grep.
-7. **Don't run `scripts/aux/formatModuleUses.py` or
-   `scripts/aux/formatDeclarations.py`.** This is current project policy: the
-   formatters are not yet considered ready, and the maintainer runs them when
-   needed. Match the surrounding alignment by hand. The hook and CI formatting
-   checks are advisory, and follow-up `style(...)` alignment commits are normal.
+7. **Run `scripts/aux/formatModuleUses.py` and
+   `scripts/aux/formatDeclarations.py` only with `--base`** (e.g.
+   `--base origin/master --no-backup FILE`), which formats just the `use`
+   statements and declarations that your change touches. Without it they rewrite
+   the whole file, which only the maintainer does. Check the result with
+   `git diff`, and align everything else (calls, expressions) by hand to match
+   the surrounding code. The hook and CI formatting checks look at whole files
+   and are advisory, so ignore what they report about lines you did not change;
+   follow-up `style(...)` alignment commits are normal.
 
 ## Environment setup
 
