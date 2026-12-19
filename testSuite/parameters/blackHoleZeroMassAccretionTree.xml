@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two isolated halos, each with a black hole of zero mass, for testing accretion onto such black holes. The first has a gas-rich
+     spheroid, which forms stars, so that its black hole grows. The second has too little mass to accrete gas after reionization, so
+     it never has a spheroid, and its black hole remains at zero mass. -->
+<!-- Andrew Benson, Claude (18-December-2026) -->
+<trees>
+  <tree>
+    <node>
+      <index>1</index>
+      <parent>2</parent>
+      <firstChild>-1</firstChild>
+      <sibling>-1</sibling>
+      <basic>
+        <time>3.0</time>
+        <timeLastIsolated>3.0</timeLastIsolated>
+        <mass>1.0e12</mass>
+      </basic>
+      <spheroid>
+        <massStellar>0.0</massStellar>
+        <massGas>1.0e10</massGas>
+        <angularMomentum>6.0e9</angularMomentum>
+      </spheroid>
+      <blackHole>
+        <mass>0.0</mass>
+        <spin>0.0</spin>
+      </blackHole>
+    </node>
+    <node>
+      <index>2</index>
+      <parent>-1</parent>
+      <firstChild>1</firstChild>
+      <sibling>-1</sibling>
+      <basic>
+        <time>4.0</time>
+        <timeLastIsolated>4.0</timeLastIsolated>
+        <mass>1.0e12</mass>
+      </basic>
+    </node>
+  </tree>
+  <tree>
+    <node>
+      <index>1</index>
+      <parent>2</parent>
+      <firstChild>-1</firstChild>
+      <sibling>-1</sibling>
+      <basic>
+        <time>3.0</time>
+        <timeLastIsolated>3.0</timeLastIsolated>
+        <mass>1.0e8</mass>
+      </basic>
+      <blackHole>
+        <mass>0.0</mass>
+        <spin>0.0</spin>
+      </blackHole>
+    </node>
+    <node>
+      <index>2</index>
+      <parent>-1</parent>
+      <firstChild>1</firstChild>
+      <sibling>-1</sibling>
+      <basic>
+        <time>4.0</time>
+        <timeLastIsolated>4.0</timeLastIsolated>
+        <mass>1.0e8</mass>
+      </basic>
+    </node>
+  </tree>
+</trees>

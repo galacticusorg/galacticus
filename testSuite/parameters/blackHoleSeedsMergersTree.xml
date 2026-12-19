@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Merger tree for testSuite/test-black-hole-seeds-mergers.py: a single satellite (node 4) becomes a subhalo of its host (nodes 3
+     and 2, with root node 1) at a time of 1.5 Gyr, before a black hole seed has formed in either of them. -->
+<trees>
+ <tree>
+  <node>
+    <index>4</index>
+    <parent>2</parent>
+    <firstChild>-1</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>1.0</time>
+      <timeLastIsolated>1.0</timeLastIsolated>
+      <mass>1.0e9</mass>
+    </basic>
+  </node>
+  <node>
+    <index>3</index>
+    <parent>2</parent>
+    <firstChild>-1</firstChild>
+    <sibling>4</sibling>
+    <basic>
+      <time>1.0</time>
+      <timeLastIsolated>1.0</timeLastIsolated>
+      <mass>8.0e9</mass>
+    </basic>
+  </node>
+  <node>
+    <index>2</index>
+    <parent>1</parent>
+    <firstChild>3</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>1.5</time>
+      <timeLastIsolated>1.5</timeLastIsolated>
+      <mass>1.0e10</mass>
+    </basic>
+  </node>
+  <node>
+    <index>1</index>
+    <parent>-1</parent>
+    <firstChild>2</firstChild>
+    <sibling>-1</sibling>
+    <basic>
+      <time>13.5</time>
+      <timeLastIsolated>13.5</timeLastIsolated>
+      <mass>2.5e10</mass>
+    </basic>
+  </node>
+ </tree>
+</trees>
