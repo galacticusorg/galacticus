@@ -6,12 +6,11 @@ are zero), so `nodeOperatorBlackHolesAccretion` grows such a black hole at the f
 efficiencies. The `radiativeEfficiencyBlackHoles` property extractor must report the efficiency used in the evolution, so it
 must also give zero for these black holes. (It used to report the accretion disk's efficiency for them regardless.)
 
-The `blackHoleZeroMassAccretion` regression model, in which black holes are seeded with zero mass and accrete in proportion to
-the spheroid star formation rate (which does not depend on black hole mass), is run with black hole masses and radiative
-efficiencies output. (A black hole is created, with zero mass, in the host of each galaxy merger, and grows only while the host's
-spheroid forms stars, so some remain of zero mass.) More trees are run than in the regression, so that the output contains
-black holes of zero mass. Black holes of zero mass must have zero radiative efficiency, and those of non-zero mass a positive
-one.
+The `blackHoleZeroMassAccretion` regression model is run with black hole masses and radiative efficiencies output. In this model
+black holes accrete in proportion to the spheroid star formation rate (which does not depend on black hole mass), and each of two
+isolated halos is given a black hole of zero mass in the merger tree file. One halo has a star-forming spheroid, so its black hole
+grows, while the other never has a spheroid, so its black hole remains at zero mass. Black holes of zero mass must have zero
+radiative efficiency, and those of non-zero mass a positive one.
 
 Andrew Benson, Claude
 """
@@ -32,7 +31,6 @@ fileLog        = os.path.join(pathOutputDirectory, "blackHoleRadiativeEfficiency
 with open("regressions/blackHoleZeroMassAccretion.xml") as fileIn:
     parameters = fileIn.read()
 parameters = parameters.replace("testSuite/outputs/regressions/blackHoleZeroMassAccretion.hdf5", fileOutput)
-parameters = parameters.replace('<treesPerDecade value="2"/>', '<treesPerDecade value="20"/>')
 parameters = parameters.replace(
     "</parameters>",
     """  <nodePropertyExtractor value="multi">
