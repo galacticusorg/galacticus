@@ -97,8 +97,7 @@
      !!}
      private
      integer         (kind_int8            )          :: lastUniqueID
-     logical                                          :: factorsComputed                         , assumeMonotonicSurfaceDensity               , &
-          &                                              isExponentialDisk
+     logical                                          :: factorsComputed                         , isExponentialDisk
      double precision                                 :: heightToRadialScaleDisk                 , pressureCharacteristic                      , &
           &                                              pressureExponent                        , starFormationFrequencyNormalization         , &
           &                                              surfaceDensityCritical                  , surfaceDensityExponent                      , &
@@ -159,7 +158,6 @@ contains
          &                                                                            surfaceDensityCritical             , surfaceDensityExponent , &
          &                                                                            starFormationFrequencyNormalization, pressureCharacteristic , &
          &                                                                            pressureExponent
-    logical                                                                        :: assumeMonotonicSurfaceDensity
 
     !![
     <inputParameter docformat="rst">
@@ -240,23 +238,15 @@ contains
       <source>parameters</source>
       <minimum>0.0</minimum>
     </inputParameter>
-    <inputParameter docformat="rst">
-      <name>assumeMonotonicSurfaceDensity</name>
-      <defaultValue>.false.</defaultValue>
-      <description>
-      If true, assume that the surface density in disks is always monotonically decreasing.
-      </description>
-      <source>parameters</source>
-    </inputParameter>
     !!]
-    self=starFormationRateSurfaceDensityDisksBlitz2006(velocityDispersionDiskGas,heightToRadialScaleDisk,surfaceDensityCritical,surfaceDensityExponent,starFormationFrequencyNormalization,pressureCharacteristic,pressureExponent,assumeMonotonicSurfaceDensity)
+    self=starFormationRateSurfaceDensityDisksBlitz2006(velocityDispersionDiskGas,heightToRadialScaleDisk,surfaceDensityCritical,surfaceDensityExponent,starFormationFrequencyNormalization,pressureCharacteristic,pressureExponent)
     !![
     <inputParametersValidate source="parameters"/>
     !!]
     return
   end function blitz2006ConstructorParameters
 
-  function blitz2006ConstructorInternal(velocityDispersionDiskGas,heightToRadialScaleDisk,surfaceDensityCritical,surfaceDensityExponent,starFormationFrequencyNormalization,pressureCharacteristic,pressureExponent,assumeMonotonicSurfaceDensity) result(self)
+  function blitz2006ConstructorInternal(velocityDispersionDiskGas,heightToRadialScaleDisk,surfaceDensityCritical,surfaceDensityExponent,starFormationFrequencyNormalization,pressureCharacteristic,pressureExponent) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`starFormationRateSurfaceDensityDisksBlitz2006` star formation surface density rate in disks class.
     !!}
@@ -271,9 +261,8 @@ contains
          &                                                                            surfaceDensityCritical             , surfaceDensityExponent , &
          &                                                                            starFormationFrequencyNormalization, pressureCharacteristic , &
          &                                                                            pressureExponent
-    logical                                                        , intent(in   ) :: assumeMonotonicSurfaceDensity
     !![
-    <constructorAssign variables="velocityDispersionDiskGas, heightToRadialScaleDisk, surfaceDensityCritical, surfaceDensityExponent, starFormationFrequencyNormalization, pressureCharacteristic, pressureExponent, assumeMonotonicSurfaceDensity"/>
+    <constructorAssign variables="velocityDispersionDiskGas, heightToRadialScaleDisk, surfaceDensityCritical, surfaceDensityExponent, starFormationFrequencyNormalization, pressureCharacteristic, pressureExponent"/>
     !!]
 
     self%lastUniqueID   =-1_kind_int8
@@ -283,7 +272,7 @@ contains
     ! Convert parameters to internal units.
     self%surfaceDensityCritical             =self%surfaceDensityCritical*(mega**2)                                                    ! Convert to M☉/Mpc².
     self%starFormationFrequencyNormalization=self%starFormationFrequencyNormalization*giga                                            ! Convert to Gyr⁻¹.
-    self%pressureCharacteristic             =self%pressureCharacteristic*boltzmannsConstant*((hecto*megaParsec)**3)/massSolar/kilo**2 ! Convert to M☉(km/s)²/Mpc.
+    self%pressureCharacteristic             =self%pressureCharacteristic*boltzmannsConstant*((hecto*megaParsec)**3)/massSolar/kilo**2 ! Convert to M☉(km/s)²/Mpc³.
     ! Build fast exponentiator. The table is linearly interpolated, which is accurate (to 4×10⁻⁶ for α=0.92 at a spacing of
     ! 10⁻³) only well away from zero, where P^α has unbounded derivative. It therefore begins at a pressure ratio of 0.05 -
     ! smaller ratios, like those above unity, are computed exactly by the exponentiator. A table beginning at zero gave
