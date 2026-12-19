@@ -79,6 +79,7 @@
      procedure :: densityGradientRadialNumerical      => sphericalDensityGradientRadialNumerical
      procedure :: massEnclosedBySphere                => sphericalMassEnclosedBySphere
      procedure :: massEnclosedBySphereNumerical       => sphericalMassEnclosedBySphereNumerical
+     procedure :: massEnclosedByCylinder              => sphericalMassEnclosedByCylinder
      procedure :: radiusEnclosingMassNumerical        => sphericalRadiusEnclosingMassNumerical
      procedure :: densityRadialMoment                 => sphericalDensityRadialMoment
      procedure :: densityRadialMomentNumerical        => sphericalDensityRadialMomentNumerical
@@ -116,8 +117,9 @@
 
   ! Submodule-scope pointers used in integrand functions and root finding.
   type :: massSolverSpherical
-     class           (massDistributionSpherical), pointer :: self => null()
-     double precision                                     :: time          , radiusFreefall
+     class           (massDistributionSpherical), pointer :: self              => null()
+     double precision                                     :: time                       , radiusFreefall, &
+          &                                                  radiusCylindrical
   end type massSolverSpherical
   type   (massSolverSpherical), allocatable, dimension(:) :: massSphericalSolvers
   integer                     , parameter                 :: massSphericalSolversIncrement=10
@@ -451,6 +453,75 @@ contains
     end if
     return
   end function sphericalMassEnclosedBySphereIntegrand
+
+  double precision function sphericalMassEnclosedByCylinder(self,radius) result(mass)
+    !!{RST
+    Computes the mass enclosed within a cylinder of given ``radius`` for spherically-symmetric mass distributions using numerical
+    integration. The projected mass is the mass enclosed by the sphere of the same radius plus, for each shell outside of it, the
+    fraction of the shell's mass lying inside the cylinder:
+
+    .. math::
+
+       M_\mathrm{cylinder}(R) = M_\mathrm{sphere}(R) + \int_R^\infty 4 \pi r^2 \rho(r) \left[ 1 - \sqrt{1-\frac{R^2}{r^2}} \right] \mathrm{d}r.
+
+    Writing :math:`r=R/u` maps the integral onto :math:`u \in (0,1]`, and :math:`1-\sqrt{1-u^2}=u^2/(1+\sqrt{1-u^2})` avoids
+    cancellation at large :math:`r`, giving
+
+    .. math::
+
+       M_\mathrm{cylinder}(R) = M_\mathrm{sphere}(R) + 4 \pi R^3 \int_0^1 \frac{\rho(R/u)}{u^2 \left(1+\sqrt{1-u^2}\right)} \mathrm{d}u,
+
+    which converges for any density profile that falls off faster than :math:`r^{-1}`.
+    !!}
+    use :: Numerical_Constants_Math, only : Pi
+    use :: Numerical_Integration   , only : integrator
+    implicit none
+    class           (massDistributionSpherical), intent(inout), target :: self
+    double precision                           , intent(in   )         :: radius
+    type            (integrator               )                        :: integrator_
+
+    if (radius <= 0.0d0) then
+       mass=0.0d0
+       return
+    end if
+    ! Mass within the sphere - computed before the solver pointers are set, as it may itself make use of them.
+    mass=self%massEnclosedBySphere(radius)
+    ! Add the mass from shells outside of the sphere which lies within the cylinder.
+    call self%solverSphericalSet(0.0d0)
+    massSphericalSolvers(massSphericalSolversCount)%radiusCylindrical=radius
+    integrator_=integrator(sphericalMassEnclosedByCylinderIntegrand,toleranceRelative=1.0d-6)
+    mass       =+mass                               &
+         &      +4.0d0                              &
+         &      *Pi                                 &
+         &      *radius**3                          &
+         &      *integrator_%integrate(0.0d0,1.0d0)
+    call self%solverSphericalUnset()
+    return
+  end function sphericalMassEnclosedByCylinder
+
+  double precision function sphericalMassEnclosedByCylinderIntegrand(u) result(integrand)
+    !!{RST
+    Integrand for the mass outside of a sphere but inside a cylinder of the same radius, :math:`R`, in spherical mass
+    distributions, written in terms of :math:`u=R/r`.
+    !!}
+    use :: Coordinates, only : assignment(=), coordinateSpherical
+    implicit none
+    double precision                     , intent(in   ) :: u
+    type            (coordinateSpherical)                :: position
+
+    if (u > 0.0d0) then
+       position =[massSphericalSolvers(massSphericalSolversCount)%radiusCylindrical/u,0.0d0,0.0d0]
+       integrand=+massSphericalSolvers(massSphericalSolversCount)%self%density(position) &
+            &    /u**2                                                                   &
+            &    /(                                                                      &
+            &      +1.0d0                                                                &
+            &      +sqrt(1.0d0-u**2)                                                     &
+            &     )
+    else
+       integrand=+0.0d0
+    end if
+    return
+  end function sphericalMassEnclosedByCylinderIntegrand
 
   double precision function sphericalRadiusEnclosingMassNumerical(self,mass,massFractional) result(radius)
     !!{RST
