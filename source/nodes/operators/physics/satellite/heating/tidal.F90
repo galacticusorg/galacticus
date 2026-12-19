@@ -156,11 +156,12 @@ contains
     Compute the rate of tidal heating of a satellite.
     !!}
     use :: Coordinates                     , only : coordinateCartesian   , assignment(=)
-    use :: Galacticus_Nodes                , only : nodeComponentSatellite, nodeComponentBasic
+    use :: Galacticus_Nodes                , only : nodeComponentSatellite
     use :: Mass_Distributions              , only : massDistributionClass
     use :: Numerical_Constants_Astronomical, only : gigaYear              , megaParsec
     use :: Numerical_Constants_Math        , only : Pi
     use :: Numerical_Constants_Prefixes    , only : kilo
+    use :: Satellite_Tidal_Hosts           , only : Satellite_Tidal_Host
     use :: Tensors                         , only : assignment(=)         , operator(*)   , tensorRank2Dimension3Symmetric
     use :: Vectors                         , only : Vector_Magnitude      , Vector_Product
     implicit none
@@ -169,7 +170,6 @@ contains
     logical                                            , intent(inout)          :: interrupt
     procedure       (interruptTask                    ), intent(inout), pointer :: functionInterrupt
     integer                                            , intent(in   )          :: propertyType
-    class           (nodeComponentBasic               )               , pointer :: basic                         , basicHost
     class           (nodeComponentSatellite           )               , pointer :: satellite
     type            (treeNode                         )               , pointer :: nodeHost
     double precision                                   , dimension(3)           :: position                      , velocity
@@ -189,26 +189,8 @@ contains
          &     .not.node%isSatellite        () &
          &   )                                 &
          & ) return
-    ! Find the host node.
-    if (node%isSatellite()) then
-       nodeHost => node%mergesWith()
-    else
-       ! Walk up the branch to find the node with which this node will merge.
-       nodeHost => node
-       do while (nodeHost%isPrimaryProgenitor())
-          nodeHost => nodeHost%parent
-       end do
-       nodeHost  => nodeHost%parent%firstChild
-       ! Follow that node back through descendants until we find the node at the corresponding time.
-       basic     => node    %basic()
-       basicHost => nodeHost%basic()
-       do while (basicHost%time() > basic%time())
-          if (.not.associated(nodeHost%firstChild)) exit
-          nodeHost  => nodeHost%firstChild
-          basicHost => nodeHost%basic     ()
-       end do
-    end if
     ! Get required quantities from satellite and host nodes.
+    nodeHost                  => Satellite_Tidal_Host               (node    )
     satellite                 => node     %satellite                (        )
     position                  =  satellite%position                 (        )
     velocity                  =  satellite%velocity                 (        )
