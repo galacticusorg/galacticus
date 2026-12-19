@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of a spectrum postprocessor that keeps only recent populations.
   !!}
@@ -91,15 +93,16 @@ contains
     return
   end function recentConstructorInternal
 
-  double precision function recentMultiplier(self,wavelength,age,metallicity,redshift)
+  double precision function recentMultiplier(self,wavelength,age,metallicity,redshift,alphaToIron)
     !!{RST
     Perform a recent postprocessing on a spectrum.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorRecent), intent(inout) :: self
-    double precision                                             , intent(in   ) :: age       , redshift   , &
-         &                                                                          wavelength, metallicity
-    !$GLC attributes unused :: redshift, wavelength, metallicity
+    class           (stellarPopulationSpectraPostprocessorRecent), intent(inout)           :: self
+    double precision                                             , intent(in   )           :: age        , redshift   , &
+         &                                                                                    wavelength , metallicity
+    double precision                                             , intent(in   ), optional :: alphaToIron
+    !$GLC attributes unused :: redshift, wavelength, metallicity, alphaToIron
 
     if (age > self%timeLimit) then
        recentMultiplier=0.0d0

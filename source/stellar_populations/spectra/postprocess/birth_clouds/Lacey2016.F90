@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of a spectrum postprocessor that keeps only populations which remain in their birth clouds according to the model of :cite:t:`lacey_unified_2016`.
   !!}
@@ -92,15 +94,16 @@ contains
     return
   end function birthCloudsLacey2016ConstructorInternal
 
-  double precision function birthCloudsLacey2016Multiplier(self,wavelength,age,metallicity,redshift)
+  double precision function birthCloudsLacey2016Multiplier(self,wavelength,age,metallicity,redshift,alphaToIron)
     !!{RST
     Perform an birthCloudsLacey2016 postprocessing on a spectrum.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorBirthCloudsLacey2016), intent(inout) :: self
-    double precision                                                           , intent(in   ) :: age       , redshift   , &
-         &                                                                                        wavelength, metallicity
-    !$GLC attributes unused :: redshift, wavelength, metallicity
+    class           (stellarPopulationSpectraPostprocessorBirthCloudsLacey2016), intent(inout)           :: self
+    double precision                                                           , intent(in   )           :: age        , redshift   , &
+         &                                                                                                  wavelength , metallicity
+    double precision                                                           , intent(in   ), optional :: alphaToIron
+    !$GLC attributes unused :: redshift, wavelength, metallicity, alphaToIron
 
     ! Implement equation (A5) of Lacey et al. (2016).
     if      (age <       self%timescale) then

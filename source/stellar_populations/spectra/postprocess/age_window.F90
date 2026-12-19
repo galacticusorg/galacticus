@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   An implementation of a spectrum postprocessor that keeps only populations in a specified age window.
   !!}
@@ -96,15 +98,16 @@ contains
     return
   end function ageWindowConstructorInternal
 
-  double precision function ageWindowMultiplier(self,wavelength,age,metallicity,redshift)
+  double precision function ageWindowMultiplier(self,wavelength,age,metallicity,redshift,alphaToIron)
     !!{RST
     Perform a ageWindow postprocessing on a spectrum.
     !!}
     implicit none
-    class           (stellarPopulationSpectraPostprocessorAgeWindow), intent(inout) :: self
-    double precision                                                , intent(in   ) :: age       , redshift   , &
-         &                                                                             wavelength, metallicity
-    !$GLC attributes unused :: redshift, wavelength, metallicity
+    class           (stellarPopulationSpectraPostprocessorAgeWindow), intent(inout)           :: self
+    double precision                                                , intent(in   )           :: age        , redshift   , &
+         &                                                                                       wavelength , metallicity
+    double precision                                                , intent(in   ), optional :: alphaToIron
+    !$GLC attributes unused :: redshift, wavelength, metallicity, alphaToIron
 
     if     (                        &
          &   age >= self%ageMinimum &
