@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 An implementation of the CGM temperature class which uses an isothermal virial temperature.
 !!}
@@ -54,7 +56,8 @@ contains
 
   function virialConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the virial cooling rate class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileVirial` CGM temperature profile class which
+    builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -75,7 +78,7 @@ contains
 
   function virialConstructorInternal(darkMatterHaloScale_) result(self)
     !!{RST
-    Internal constructor for the virial cooling rate class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileVirial` CGM temperature profile class.
     !!}
     implicit none
     type (circumgalacticMediumTemperatureProfileVirial)                        :: self

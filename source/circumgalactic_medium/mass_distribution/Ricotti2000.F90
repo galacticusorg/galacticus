@@ -36,8 +36,14 @@ An implementation of the CGM mass distribution class which uses the model of :ci
 
       b = {2 c \over 9 \Gamma} \left[ \log(1+c) - {c\over 1+c}\right]^{-1},
 
-   :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of virial and gas
-   temperatures, which is assumed to be unity. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where
+   :math:`c` is the concentration parameter of the dark matter halo, and :math:`\Gamma` is the ratio of the gas temperature to
+   the virial temperature as defined by :cite:t:`makino_x-ray_1998`, :math:`k T_\mathrm{vir} = \mu m_\mathrm{H} \mathrm{G}
+   M_\mathrm{vir} / 3 r_\mathrm{vir}` (where :math:`M_\mathrm{vir}` and :math:`r_\mathrm{vir}` are the virial mass and radius of
+   the halo, and :math:`\mu` is the mean atomic mass of the gas), from whose solution for isothermal gas in an :term:`NFW` halo
+   this expression for :math:`b` is taken. :math:`\Gamma` is assumed to be unity, as by :cite:t:`ricotti_feedback_2000` (who
+   describe it as the ratio of virial to gas temperatures, but use it as above). Note that this virial temperature is
+   :math:`2/3` of that used elsewhere in Galacticus, :math:`k T_\mathrm{vir} = \mu m_\mathrm{H} \mathrm{G} M_\mathrm{vir} / 2
+   r_\mathrm{vir}`. The core radius is :math:`r_\mathrm{core} = 0.22 r_\mathrm{s}` where
    :math:`r_\mathrm{s}` is the scale radius of the dark matter profile. The profile is normalized such that the current mass in
    the hot gas profile is contained within the outer radius of the CGM, :math:`r_\mathrm{hot, outer}`.
    </description>
@@ -144,11 +150,11 @@ contains
     logical                                                          , intent(in   ), optional :: untruncated
     class           (nodeComponentCGM                  )             , pointer                 :: CGM
     class           (nodeComponentDarkMatterProfile    )             , pointer                 :: darkMatterProfile
-    double precision                                                 , parameter               :: virialToGasTemperatureRatio=1.0d0
-    double precision                                                                           :: mass                             , radiusOuter  , &
-         &                                                                                        radiusScale                      , radiusVirial , &
-         &                                                                                        radiusCore                       , concentration, &
-         &                                                                                        b                                , beta
+    double precision                                                 , parameter               :: gasToVirialTemperatureMakinoRatio=1.0d0
+    double precision                                                                           :: mass                                   , radiusOuter  , &
+         &                                                                                        radiusScale                            , radiusVirial , &
+         &                                                                                        radiusCore                             , concentration, &
+         &                                                                                        b                                      , beta
     !![
     <optionalArgument name="weightBy"    defaultsTo="weightByMass" />
     <optionalArgument name="untruncated" defaultsTo=".false."      />
@@ -171,19 +177,16 @@ contains
     radiusVirial      =   self   %darkMatterHaloScale_%radiusVirial     (node)
     concentration     =  +radiusVirial                  &
          &               /radiusScale
-    b                 =  +(                             &
-         &                 +2.0d0                       &
-         &                 *concentration               &
-         &                 /9.0d0                       &
-         &                 /virialToGasTemperatureRatio &
-         &                )                             &
-         &               /(                             &
-         &                 +log(1.0d0+concentration)    &
-         &                 -          concentration     &
-         &                 /(                           &
-         &                   +1.0d0                     &
-         &                   +concentration             &
-         &                  )                           &
+    b                 =  +(                                   &
+         &                 +2.0d0                             &
+         &                 *concentration                     &
+         &                 /9.0d0                             &
+         &                 /gasToVirialTemperatureMakinoRatio &
+         &                )                                   &
+         &               /(                                   &
+         &                 +log(1.0d0+concentration)          &
+         &                 -          concentration           &
+         &                 /   (1.0d0+concentration)          &
          &                )
     beta              =  +0.90d0      &
          &               *b
