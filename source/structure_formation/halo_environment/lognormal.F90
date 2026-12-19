@@ -319,7 +319,7 @@ contains
 
   subroutine logNormalOverdensityLinearSet(self,node,overdensity)
     !!{RST
-    Return the CDF of the environmental overdensity.
+    Set the linear overdensity of the environment (not supported by this class).
     !!}
     use :: Error, only : Error_Report
     implicit none
@@ -347,7 +347,7 @@ contains
 
   logical function logNormalIsTreeDependent(self)
     !!{RST
-    Return false as the environment is dependent on the tree.
+    Return true as the environment is dependent on the tree.
     !!}
     implicit none
     class(haloEnvironmentLogNormal), intent(inout) :: self

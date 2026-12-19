@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+  !+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implements a node operator class that tracks the mean star formation rate between successive outputs.
   !!}
@@ -239,7 +241,7 @@ contains
     class           (nodeComponentDisk                       ), pointer                :: disk
     class           (nodeComponentSpheroid                   ), pointer                :: spheroid
     class           (nodeComponentNSC                        ), pointer                :: nuclearStarCluster
-    double precision                                                                   :: timeInterval
+    double precision                                                                   :: timeInterval      , timeNext
     
     ! Return immediately if inactive variables are requested.
     if (propertyInactive(propertyType)) return
@@ -248,9 +250,13 @@ contains
     disk               => node%disk    ()
     spheroid           => node%spheroid()
     nuclearStarCluster => node%NSC     ()
-    ! Find the time interval for this inter-output.
-    timeInterval=+          basic%floatRank0MetaPropertyGet             (self %starFormationRateInterOutputNextID  )  &
-         &       -max(0.0d0,self %outputTimes_             %timePrevious(basic%time                              ()))
+    ! Find the time interval for this inter-output. This is the interval ending at the next output time, so it is found from that
+    ! output time rather than from the current time: when the current time is precisely an output time it is the start of the
+    ! following interval. Beyond the next output time (i.e. after the final output) there is no interval.
+    timeNext=basic%floatRank0MetaPropertyGet(self%starFormationRateInterOutputNextID)
+    if (basic%time() > timeNext) return
+    timeInterval=+          timeNext                                  &
+         &       -max(0.0d0,self%outputTimes_%timePrevious(timeNext))
     if (timeInterval <= 0.0d0) return
     ! Accumulate rates.
     select type (disk              )

@@ -1,8 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<!-- Regression test for accretion onto black holes of zero mass. Black holes are seeded with zero mass, and grow at a rate
-     proportional to the spheroid star formation rate (spheroidTracking), which does not depend on black hole mass, through a
-     Shakura-Sunyaev accretion disk. Previously the accretion disk jet power and spin-up rate were evaluated for these zero-mass
-     black holes, dividing by their (zero) Eddington accretion rate and mass, causing a floating point exception. -->
+<!-- Regression test for accretion onto black holes of zero mass. Black holes are given zero mass in the (fully-specified) merger
+     trees, and grow at a rate proportional to the spheroid star formation rate (spheroidTracking), which does not depend on black
+     hole mass, through a Shakura-Sunyaev accretion disk. Previously the accretion disk jet power and spin-up rate were evaluated
+     for these zero-mass black holes, dividing by their (zero) Eddington accretion rate and mass, causing a floating point
+     exception. -->
 <!-- Default parameters for Galacticus v0.9.4 -->
 
 <!-- 30-October-2011                          -->
@@ -69,22 +70,9 @@
 
   <!-- Merger tree building options -->
   <mergerTreeSeeds value="random"/>
-  <mergerTreeConstructor value="build"/>
-  <mergerTreeBuilder value="cole2000">
-    <accretionLimit value="0.1"/>
-    <mergeProbability value="0.1"/>
-  </mergerTreeBuilder>
-  <mergerTreeBranchingProbability value="parkinsonColeHelly">
-    <G0 value="+0.57"/>
-    <gamma1 value="+0.38"/>
-    <gamma2 value="-0.01"/>
-    <accuracyFirstOrder value="+0.10"/>
-  </mergerTreeBranchingProbability>
-  <mergerTreeBuildMasses value="sampledDistributionUniform">
-    <massTreeMinimum value="1.0e10"/>
-    <massTreeMaximum value="1.0e13"/>
-    <treesPerDecade value="2"/>
-  </mergerTreeBuildMasses>
+  <mergerTreeConstructor value="fullySpecified">
+    <fileName value="testSuite/parameters/blackHoleZeroMassAccretionTree.xml"/>
+  </mergerTreeConstructor>
   <!-- Substructure hierarchy options -->
   <mergerTreeNodeMerger value="singleLevelHierarchy"/>
 
@@ -291,6 +279,9 @@
   </mergerTreeEvolver>
 
   <!-- Output options -->
+  <outputTimes value="list">
+    <times value="3.5 4.0"/>
+  </outputTimes>
   <mergerTreeOutputter value="standard">
     <outputReferences value="false"/>
   </mergerTreeOutputter>

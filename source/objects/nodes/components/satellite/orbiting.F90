@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by:  Anthony Pullen, Andrew Benson.
+!+    Contributions to this file made by:  Anthony Pullen, Andrew Benson, Claude.
 
 !!{RST
 Contains a module of satellite orbit tree node methods.
@@ -260,7 +260,9 @@ contains
   
   subroutine nodePromotion(self,node)
     !!{RST
-    Ensure that ``node`` is ready for promotion to its parent. In this case, we simply copy any preexisting satellite orbit from the parent.
+    Ensure that ``node`` is ready for promotion to its parent. In this case, we copy any preexisting satellite orbit from the
+    parent, except that, if ``node`` holds a satellite component with the same orbit (which may have been evolved), that
+    component is kept, taking from the parent its position, velocity, and times of merging and destruction.
     !!}
     use :: Error           , only : Error_Report
     use :: Galacticus_Nodes, only : treeNode    , nodeComponentSatellite, nodeComponentSatelliteOrbiting
@@ -282,6 +284,18 @@ contains
           orbitParent=satelliteParent%virialOrbit()
           orbit      =satellite      %virialOrbit()
           if (.not. orbit == orbitParent) call Error_Report('multiple satellite components defined on branch have differnt orbits'//{introspection:location})
+          ! Both components carry the same orbit. This arises when pre-infall orbits are tracked (every node on a branch off the
+          ! main branch is given the orbit when the branch is initialized), and when orbits are assigned by copying the
+          ! component of a primary progenitor (the "assignOrbits" merger tree operator). The component of this node may have
+          ! been evolved (bound mass, tidal heating, integrated tidal tensor, and any meta-properties), while that of the parent
+          ! holds only the values set before evolution. Keep the component of this node - it is moved to the parent along with
+          ! the other components of this node - taking from the parent its position and velocity, and its scheduled times of
+          ! merging and destruction.
+          call satellite%       positionSet(satelliteParent%position       ())
+          call satellite%       velocitySet(satelliteParent%velocity       ())
+          call satellite%  timeOfMergingSet(satelliteParent%timeOfMerging  ())
+          call satellite%destructionTimeSet(satelliteParent%destructionTime())
+          return
        class default
           call Error_Report('multiple satellite components defined on branch'//{introspection:location})
        end select

@@ -1,0 +1,16 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameter file used by tests.property_extractor_black_hole_formation_channel to check that the black hole formation -->
+<!-- channel property extractor reports the channel recorded by the black hole seeding operator.                          -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="06cac97d1276d2bef46fe7ed0be78827c82c22bf" time="2026-12-12T02:30:00"/>
+
+  <componentBasic             value="standard"/>
+  <componentBlackHole         value="standard"/>
+  <componentDisk              value="null"    />
+  <componentSpheroid          value="null"    />
+  <componentDarkMatterProfile value="null"    />
+  <componentCGM               value="null"    />
+  <componentSatellite         value="null"    />
+  <componentSpin              value="null"    />
+</parameters>

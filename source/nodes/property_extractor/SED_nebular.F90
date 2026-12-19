@@ -22,6 +22,7 @@
   !!{RST
   Implements a property extractor class for the SED of the nebular continuum emission of a component.
   !!}
+  use :: Abundances_Structure            , only : alphaToIronReference
   use :: Dust_Extinction_Curves          , only : dustExtinctionCurveClass
   use :: HII_Region_Luminosity_Functions , only : hiiRegionLuminosityFunctionClass
   use :: HII_Region_Mass_Functions       , only : hiiRegionMassFunctionClass
@@ -53,6 +54,18 @@
    requested. Within the range the continuum is interpolated linearly in wavelength (and in age and metallicity). At full
    resolution (a negative ``resolution``) the SED is computed at the wavelengths of the tabulation.
 
+   If the tabulation has an :math:`[\alpha/\mathrm{Fe}]` axis (see the ``HII_Region_Cloudy_Tabulations`` module), templates are
+   computed at each tabulated :math:`[\alpha/\mathrm{Fe}]`, and the stars formed in each bin of the star formation history are
+   given the continuum interpolated linearly to the mass-weighted mean :math:`[\alpha/\mathrm{Fe}]` of that bin (clamped to the
+   tabulated range), exactly as are stellar spectra by :galacticus-class:`nodePropertyExtractorSED`. This
+   :math:`[\alpha/\mathrm{Fe}]`, tracked by the star formation history (see, for example,
+   :galacticus-class:`starFormationHistoryAdaptive`), is measured relative to the zero point of the stellar population spectra
+   used by the star formation history, which should therefore match the stellar zero point of the tabulation (its
+   ``stellarReference*`` attributes). If the history does not track :math:`[\alpha/\mathrm{Fe}]`, the
+   :math:`[\alpha/\mathrm{Fe}]` of the gas of the component (measured relative to the zero point of the gas of the
+   tabulation) is used for all stars, and a message is given. As the :math:`[\alpha/\mathrm{Fe}]` of the gas can be found only
+   if iron and some :math:`\alpha` elements are tracked (see ``[elementsToTrack]``), it is otherwise taken to be zero.
+
    For the purposes of attenuation by dust the nebular continuum is treated as arising from emission at zero age---as is line
    emission in :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine`---since HII regions are embedded in the
    clouds from which their stars formed. The tabulated continuum may already include the effect of dust *within* the HII
@@ -76,7 +89,7 @@
    <stateStorable>
     <!-- Not stored: templates - templates built on demand, and each records whether it has been built, so a restored object
          rebuilds them when needed. -->
-    <exclude variables="templates"/>
+    <exclude variables="templates, referenceGas"/>
    </stateStorable>
    <runTimeFileDependencies paths="cloudyTableFileName"/>
   </nodePropertyExtractor>
@@ -93,9 +106,11 @@
      class           (dustExtinctionCurveClass         ), pointer                       :: dustExtinctionCurve_          => null()
      type            (varying_string                   )                                :: cloudyTableFileName                    , url
      logical                                                                            :: couplingBirthCloud
-     double precision                                   , allocatable, dimension(:    ) :: agesNebular                            , metallicitiesNebular
-     double precision                                   , allocatable, dimension(:,:  ) :: transmissionV
-     double precision                                   , allocatable, dimension(:,:,:) :: luminosityNebular
+     double precision                                   , allocatable, dimension(:      ) :: agesNebular                            , metallicitiesNebular
+     double precision                                   , allocatable, dimension(:,:,:  ) :: transmissionV
+     double precision                                   , allocatable, dimension(:,:,:,:) :: luminosityNebular
+     ! The zero point of [α/Fe] of the gas of the tabulation.
+     type            (alphaToIronReference             )                                  :: referenceGas
      ! Hashes of the tabulated ages, metallicities, and wavelengths (and of the ages and metallicities of the V-band
      ! transmission), used to determine if interpolators built for these axes can be reused (see
      ! `sedNebularLuminositySpectral`).
@@ -108,6 +123,7 @@
      procedure :: descriptions            => sedNebularDescriptions
      procedure :: decompose               => sedNebularDecompose
      procedure :: hiiRegionDustCoupling   => sedNebularHIIRegionDustCoupling
+     procedure :: alphaToIronUntracked    => sedNebularAlphaToIronUntracked
   end type nodePropertyExtractorSEDNebular
 
   interface nodePropertyExtractorSEDNebular
@@ -282,8 +298,10 @@ contains
     use :: Dust_Extinction_Curves          , only : wavelengthVBand
     use :: Error                           , only : Error_Report
     use :: Galactic_Structure_Options      , only : componentTypeDisk         , componentTypeSpheroid           , componentTypeNuclearStarCluster
+    use :: HDF5_Access                     , only : hdf5Access
     use :: HII_Region_Cloudy_Tabulations   , only : hiiRegionCloudyTableLocate, hiiRegionCloudyContinuumTabulate, hiiRegionCloudyTableHashAxes   , &
-         &                                          hiiRegionCloudyTransmissionV
+         &                                          hiiRegionCloudyTransmissionV, hiiRegionCloudyTableAlphaToIron
+    use :: IO_HDF5                         , only : hdf5File
     use :: Numerical_Constants_Astronomical, only : luminositySolar
     use :: Numerical_Constants_Units       , only : ergs
     implicit none
@@ -302,11 +320,14 @@ contains
     class           (hiiRegionDensityDistributionClass         ), intent(in   ), target :: hiiRegionDensityDistribution_
     class           (hiiRegionEscapeFractionClass              ), intent(in   ), target           :: hiiRegionEscapeFraction_
     class           (dustExtinctionCurveClass                  ), intent(in   ), target, optional :: dustExtinctionCurve_
-    type            (varying_string                            )                                  :: pathFile                 , descriptorExtinctionCurve
-    double precision                                            , allocatable  , dimension(:    ) :: agesTransmission         , metallicitiesTransmission, &
-         &                                                                                           wavelengthsTransmission
-    double precision                                            , allocatable  , dimension(:,:,:) :: transmission
-    double precision                                                                              :: timescale
+    type            (varying_string                            )                                    :: pathFile                 , descriptorExtinctionCurve
+    double precision                                            , allocatable  , dimension(:      ) :: agesTransmission         , metallicitiesTransmission, &
+         &                                                                                             wavelengthsTransmission  , alphaToIronTransmission  , &
+         &                                                                                             alphaToIron
+    double precision                                            , allocatable  , dimension(:,:,:,:) :: transmission
+    double precision                                                                                :: timescale
+    type            (hdf5File                                  )                                    :: emissionLinesFile
+    integer                                                                                         :: indexAlphaToIron
     !![
     <constructorAssign variables="cloudyTableFileName, url, component, frame, wavelengthMinimum, wavelengthMaximum, resolution, toleranceRelative, *stellarPopulationSpectraPostprocessor_, *starFormationHistory_, *outputTimes_, *cosmologyFunctions_, *hiiRegionLuminosityFunction_, *hiiRegionMassFunction_, *hiiRegionDensityDistribution_, *hiiRegionEscapeFraction_, *dustExtinctionCurve_"/>
     !!]
@@ -334,24 +355,34 @@ contains
     pathFile=hiiRegionCloudyTableLocate(self%cloudyTableFileName,self%url)
     ! Read the nebular continuum, averaged over the population of HII regions (see the ``HII_Region_Cloudy_Tabulations``
     ! module).
-    call hiiRegionCloudyContinuumTabulate(pathFile,'luminosity',.false.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,self%agesNebular,self%metallicitiesNebular,self%wavelengths_,self%luminosityNebular)
-    ! Set the properties of the tabulation needed by our parent class.
+    call hiiRegionCloudyContinuumTabulate(pathFile,'luminosity',.false.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,self%agesNebular,self%metallicitiesNebular,self%wavelengths_,alphaToIron,self%luminosityNebular)
+    ! Read the zero point of [α/Fe] of the gas, if the tabulation has an [α/Fe] axis.
+    !$ call hdf5Access%set()
+    emissionLinesFile=hdf5File(pathFile,readOnly=.true.)
+    call hiiRegionCloudyTableAlphaToIron(emissionLinesFile,alphaToIron,indexAlphaToIron,self%referenceGas)
+    !$ call hdf5Access%unset()
+    ! Set the properties of the tabulation needed by our parent class. Templates are computed at each tabulated [α/Fe] (see
+    ! `sedNebularLuminositySpectral`).
     self%countWavelengths            =size  (self%wavelengths_        )
     self%agePopulationMaximum        =maxval(self%agesNebular         )
     self%metallicityPopulationMinimum=minval(self%metallicitiesNebular)
     self%metallicityPopulationMaximum=maxval(self%metallicitiesNebular)
+    self%alphaToIronCount            =size  (alphaToIron              )
+    self%alphaToIron_                =       alphaToIron
     ! Compute a hash of the tabulated axes.
-    self%hashAxes=hiiRegionCloudyTableHashAxes(self%agesNebular,self%metallicitiesNebular,self%wavelengths_)
+    self%hashAxes=hiiRegionCloudyTableHashAxes(self%agesNebular,self%metallicitiesNebular,self%wavelengths_,self%alphaToIron_)
     ! For coupling to birth clouds, read the transmission through the HII regions, and find it in the V-band. The transmission
     ! is tabulated on the same axes as the nebular continuum.
     if (self%couplingBirthCloud) then
-       call hiiRegionCloudyContinuumTabulate(pathFile,'transmission',.true.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,agesTransmission,metallicitiesTransmission,wavelengthsTransmission,transmission)
+       call hiiRegionCloudyContinuumTabulate(pathFile,'transmission',.true.,self%hiiRegionLuminosityFunction_,self%hiiRegionMassFunction_,self%hiiRegionDensityDistribution_,self%hiiRegionEscapeFraction_,agesTransmission,metallicitiesTransmission,wavelengthsTransmission,alphaToIronTransmission,transmission)
        self%transmissionV=hiiRegionCloudyTransmissionV(wavelengthsTransmission,transmission)
-       self%hashAxesV    =hiiRegionCloudyTableHashAxes(agesTransmission,metallicitiesTransmission,[wavelengthVBand])
+       self%hashAxesV    =hiiRegionCloudyTableHashAxes(agesTransmission,metallicitiesTransmission,[wavelengthVBand],alphaToIronTransmission)
        if     (                                                                                                 &
             &   any(agesTransmission          /= self%agesNebular         )                                     &
             &  .or.                                                                                             &
             &   any(metallicitiesTransmission /= self%metallicitiesNebular)                                     &
+            &  .or.                                                                                             &
+            &   any(alphaToIronTransmission   /= self%alphaToIron_        )                                     &
             & ) call Error_Report('the transmission and nebular continuum must be tabulated on the same axes'// &
             &                     {introspection:location}                                                      &
             &                    )
@@ -386,9 +417,10 @@ contains
     !!{RST
     Return the spectral luminosity, :math:`L_\nu` (in units of :math:`\mathrm{L}_\odot` Hz\ :math:`^{-1}` per
     :math:`\mathrm{M}_\odot` of stars formed), of the nebular continuum emitted by a stellar population with the given abundances
-    and age (in Gyr) at the given wavelength (in Å), interpolated linearly in age, metallicity, and wavelength from the reduced
-    tabulation. Ages and metallicities outside of the tabulated range are clamped to the range. The continuum is zero outside
-    of the tabulated range of wavelengths. With coupling to birth clouds the continuum is multiplied by
+    and age (in Gyr) at the given wavelength (in Å) and :math:`[\alpha/\mathrm{Fe}]`, interpolated linearly in age,
+    metallicity, wavelength, and :math:`[\alpha/\mathrm{Fe}]` from the reduced tabulation. Ages, metallicities, and
+    :math:`[\alpha/\mathrm{Fe}]` outside of the tabulated range are clamped to the range. The continuum is zero outside of the
+    tabulated range of wavelengths. With coupling to birth clouds the continuum is multiplied by
     :math:`\exp[\tau_\mathrm{HII}(\mathrm{V},t,Z) k(\lambda)/k(\mathrm{V})]` (see the description of this class).
 
     This function is called concurrently by multiple threads (from the integrands of
@@ -404,7 +436,7 @@ contains
     double precision                                 , intent(in   )          :: age                      , wavelength, &
          &                                                                       alphaToIron
     double precision                                                          :: metallicity              , depthOpticalV
-    !$GLC attributes unused :: stellarPopulationSpectra_, alphaToIron
+    !$GLC attributes unused :: stellarPopulationSpectra_
 
     if (wavelength < self%wavelengths_(1) .or. wavelength > self%wavelengths_(self%countWavelengths)) then
        luminosity=0.0d0
@@ -415,13 +447,15 @@ contains
             &                                      self%agesNebular         , &
             &                                      self%metallicitiesNebular, &
             &                                      self%wavelengths_        , &
+            &                                      self%alphaToIron_        , &
             &                                      self%luminosityNebular   , &
             &                                      age                      , &
             &                                      metallicity              , &
-            &                                      wavelength                 &
+            &                                      wavelength               , &
+            &                                      alphaToIron                &
             &                                     )
        if (self%couplingBirthCloud) then
-          depthOpticalV=hiiRegionCloudyDepthOpticalV(self%hashAxesV,self%agesNebular,self%metallicitiesNebular,self%transmissionV,age,metallicity)
+          depthOpticalV=hiiRegionCloudyDepthOpticalV(self%hashAxesV,self%agesNebular,self%metallicitiesNebular,self%alphaToIron_,self%transmissionV,age,metallicity,alphaToIron)
           luminosity   =+luminosity                                                     &
                &        *exp(                                                           &
                &             +depthOpticalV                                             &
@@ -565,3 +599,40 @@ contains
     end if
     return
   end function sedNebularHIIRegionDustCoupling
+
+  double precision function sedNebularAlphaToIronUntracked(self,node) result(alphaToIron)
+    !!{RST
+    Return the :math:`[\alpha/\mathrm{Fe}]` assumed for all stars of ``node`` if the star formation history does not track
+    :math:`[\alpha/\mathrm{Fe}]`: that of the gas of the component, relative to the zero point of the gas of the tabulation
+    (see the description of this class). A message is given (once).
+    !!}
+    use :: Abundances_Structure      , only : abundances
+    use :: Display                   , only : displayMessage   , verbosityLevelStandard
+    use :: Galactic_Structure_Options, only : componentTypeDisk, componentTypeSpheroid , componentTypeNuclearStarCluster
+    use :: Galacticus_Nodes          , only : nodeComponentDisk, nodeComponentSpheroid , nodeComponentNSC
+    implicit none
+    class(nodePropertyExtractorSEDNebular), intent(inout) :: self
+    type (treeNode                       ), intent(inout) :: node
+    class(nodeComponentDisk              ), pointer       :: disk
+    class(nodeComponentSpheroid          ), pointer       :: spheroid
+    class(nodeComponentNSC               ), pointer       :: nuclearStarCluster
+    type (abundances                     )                :: abundancesGas
+
+    select case (self%component%ID)
+    case (componentTypeDisk              %ID)
+       disk               => node              %disk         ()
+       abundancesGas      =  disk              %abundancesGas()
+    case (componentTypeSpheroid          %ID)
+       spheroid           => node              %spheroid     ()
+       abundancesGas      =  spheroid          %abundancesGas()
+    case (componentTypeNuclearStarCluster%ID)
+       nuclearStarCluster => node              %NSC          ()
+       abundancesGas      =  nuclearStarCluster%abundancesGas()
+    end select
+    alphaToIron=abundancesGas%ratioAlphaToIron(self%referenceGas)
+    if (.not.self%warnedAlphaToIron) then
+       self%warnedAlphaToIron=.true.
+       call displayMessage('the nebular continuum is tabulated in [α/Fe], but the star formation history does not track [α/Fe] — the [α/Fe] of the gas of the component is used for all stars; set [trackAlphaToIron]=true for the star formation history to use the [α/Fe] of each population',verbosityLevelStandard)
+    end if
+    return
+  end function sedNebularAlphaToIronUntracked

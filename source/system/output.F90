@@ -28,7 +28,7 @@ module System_Output
   use, intrinsic :: ISO_C_Binding, only : c_int
   implicit none
   private
-  public :: stdOutIsATTY
+  public :: stdOutIsATTY, stdOutColumns
 
   interface
      function stdOutIsATTY_() bind(c,name='stdOutIsATTY_')
@@ -38,6 +38,13 @@ module System_Output
        import
        integer(c_int) :: stdOutIsATTY_
      end function stdOutIsATTY_
+     function stdOutColumns_() bind(c,name='stdOutColumns_')
+       !!{RST
+       Template for a C function that determines the width of the terminal attached to stdout.
+       !!}
+       import
+       integer(c_int) :: stdOutColumns_
+     end function stdOutColumns_
   end interface
 
 contains
@@ -51,5 +58,15 @@ contains
     stdOutIsATTY=stdOutIsATTY_() == 1_c_int
     return
   end function stdOutIsATTY
-  
+
+  integer function stdOutColumns()
+    !!{RST
+    Return the width (in columns) of the terminal attached to stdout, or zero if this is unknown.
+    !!}
+    implicit none
+
+    stdOutColumns=int(stdOutColumns_())
+    return
+  end function stdOutColumns
+
 end module System_Output

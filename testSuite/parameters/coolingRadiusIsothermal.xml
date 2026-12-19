@@ -1,0 +1,43 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Parameter file used by tests.cooling_radius_isothermal.exe, which checks the isothermal cooling radius class for halos in which
+     the CGM extends to the virial radius, and for halos in which it has been stripped to a smaller outer radius. -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="2b3534be4504ac25b81d7a547c8ab0211852058c" time="2026-12-18T15:38:14"/>
+
+  <cosmologyParameters value="simple">
+    <HubbleConstant  value="67.36"  />
+    <OmegaMatter     value="0.3153" />
+    <OmegaDarkEnergy value="0.6847" />
+    <OmegaBaryon     value="0.0493" />
+    <temperatureCMB  value="2.72548"/>
+  </cosmologyParameters>
+  <cosmologyFunctions value="matterLambda"/>
+
+  <virialDensityContrast value="fixed">
+    <densityContrastValue value="200.0"/>
+    <densityType          value="mean" />
+  </virialDensityContrast>
+  <darkMatterHaloScale value="virialDensityContrastDefinition"/>
+
+  <componentBasic   value="standard"/>
+  <componentCGM value="standard">
+    <circumgalacticMediumMassDistribution value="betaProfile">
+      <beta value="0.666666666666666667"/>
+      <circumgalacticMediumCoreRadius value="virialFraction">
+        <coreRadiusOverVirialRadius value="0.3"/>
+      </circumgalacticMediumCoreRadius>
+    </circumgalacticMediumMassDistribution>
+    <circumgalacticMediumTemperatureProfile value="virial"/>
+  </componentCGM>
+
+  <coolingFunction value="atomicCIECloudy"/>
+  <chemicalState   value="atomicCIECloudy"/>
+  <coolingTime     value="simple">
+    <degreesOfFreedom value="3.0"/>
+  </coolingTime>
+  <coolingTimeAvailable value="whiteFrenk1991">
+    <ageFactor value="0.0"/>
+  </coolingTimeAvailable>
+  <coolingRadius   value="isothermal"/>
+</parameters>

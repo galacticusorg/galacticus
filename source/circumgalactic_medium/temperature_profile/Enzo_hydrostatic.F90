@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 An implementation of the CGM temperature class which uses the "hydrostatic" solution from the Enzo code.
 !!}
@@ -57,13 +59,12 @@ An implementation of the CGM temperature class which uses the "hydrostatic" solu
      module procedure enzoHydrostaticConstructorInternal
   end interface circumgalacticMediumTemperatureProfileEnzoHydrostatic
 
-  double precision, parameter :: temperatureMinimum=1.0d2
-
 contains
 
   function enzoHydrostaticConstructorParameters(parameters) result(self)
     !!{RST
-    Constructor for the enzoHydrostatic cooling rate class which builds the object from a parameter set.
+    Constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileEnzoHydrostatic` CGM temperature profile class
+    which builds the object from a parameter set.
     !!}
     use :: Input_Parameters, only : inputParameter, inputParameters
     implicit none
@@ -84,7 +85,8 @@ contains
 
   function enzoHydrostaticConstructorInternal(darkMatterProfileDMO_) result(self)
     !!{RST
-    Internal constructor for the enzoHydrostatic cooling rate class.
+    Internal constructor for the :galacticus-class:`circumgalacticMediumTemperatureProfileEnzoHydrostatic` CGM temperature profile
+    class.
     !!}
     implicit none
     type (circumgalacticMediumTemperatureProfileEnzoHydrostatic)                        :: self
@@ -111,7 +113,7 @@ contains
 
   function enzoHydrostaticGet(self,node) result(kinematicsDistribution_)
     !!{RST
-    Return the virial CGM temperature distribution for the given ``node``.
+    Return the hydrostatic CGM temperature distribution for the given ``node``.
     !!}
     use :: Mass_Distributions, only : massDistributionClass, kinematicsDistributionEnzoHydrostatic
     implicit none
@@ -120,7 +122,7 @@ contains
     type (treeNode                                             ), intent(inout) :: node
     class(massDistributionClass                                ), pointer       :: massDistribution_
     
-    ! Create an isothermal kinematics distribution.
+    ! Create a hydrostatic kinematics distribution.
     allocate(kinematicsDistributionEnzoHydrostatic :: kinematicsDistribution_)
     select type(kinematicsDistribution_)
     type is (kinematicsDistributionEnzoHydrostatic)
