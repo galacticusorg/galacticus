@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
 !!{RST
 Contains a module which implements the simple black hole node component.
 !!}
@@ -165,10 +167,15 @@ contains
     double precision                                        :: massBlackHoleNew, spinBlackHoleNew
     !$GLC attributes unused :: self
     
+    ! Nothing to do if the satellite has no black hole of non-zero mass. In that case the host's black hole must not be created
+    ! here: a massless black hole would be left in the host, and the existence of a black hole component prevents a seed black hole
+    ! from ever forming in the host.
+    if (node%blackHoleCount() == 0) return
+    blackHole     => node    %blackHole (                 )
+    if (blackHole%mass() <= 0.0d0) return
     ! Find the node to merge with.
     nodeHost      => node    %mergesWith(                 )
-    ! Get the black holes.
-    blackHole     => node    %blackHole (autoCreate=.true.)
+    ! Get the black hole of the host.
     blackHoleHost => nodeHost%blackHole (autoCreate=.true.)
     ! Compute the effects of the merger.
     call blackHoleBinaryMerger_%merge(blackHole    %mass(), &
