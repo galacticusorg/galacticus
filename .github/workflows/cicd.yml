@@ -2124,6 +2124,7 @@ jobs:
                 test-velocity-dispersion-tolerances.py,
                 test-velocity-dispersion-interior-average.py,
                 test-velocity-dispersion-aperture-average.py,
+                test-dynamical-friction-host-potential.py,
                 test-soliton-coremass.py,
                 test-soliton-satellite-merging.py,
                 test-promptCuspNFW.py,
