@@ -12,9 +12,10 @@ from Galacticus.Build.FortranUtils import get_fortran_line
 
 # Formatting rules for emitted `use` statements.  `SYMBOLS_PER_ROW_MAX` is the
 # usual number of `only` symbols per row; `LINE_LENGTH_MAX` is the column
-# beyond which `update_uses()` drops to fewer symbols per row.  132 is the
-# Fortran free-form standard limit — not enforced here (the build passes
-# `-ffree-line-length-none`) but kept as the house style.
+# beyond which `update_uses()` drops to fewer symbols per row in generated
+# code.  132 is the Fortran free-form standard limit — not enforced here (the
+# build passes `-ffree-line-length-none`).  Source files have a larger limit,
+# which `scripts/aux/formatModuleUses.py` passes to `update_uses()`.
 SYMBOLS_PER_ROW_MAX = 4
 LINE_LENGTH_MAX     = 132
 
@@ -451,10 +452,12 @@ def parse_module_uses(tree):
         replace_node(old_node, new_node_list)
 
 
-def update_uses(uses_node):
+def update_uses(uses_node, line_length_max=LINE_LENGTH_MAX, continuation_indent=0):
     """Regenerate formatted Fortran 'use' statements from structured node data.
 
-    Rewrites uses_node['firstChild']['content'] in place.
+    Rewrites uses_node['firstChild']['content'] in place.  Rows longer than
+    `line_length_max` are avoided where possible, and the leading ampersand of
+    a continuation line is `continuation_indent` columns in from the block.
     """
     from Galacticus.Build.FortranUtils import get_fortran_line
 
@@ -565,6 +568,7 @@ def update_uses(uses_node):
                             cont_prefix = indent + "!$ "
                         else:
                             cont_prefix = indent
+                        cont_prefix = cont_prefix.ljust(len(indent) + continuation_indent)
                         use_line += cont_prefix + "&" + " " * (offset_len - len(cont_prefix) - 1)
 
         use_line += "\n"
@@ -584,7 +588,7 @@ def update_uses(uses_node):
         return text
 
     # Use as many symbols per row as fit: SYMBOLS_PER_ROW_MAX normally, fewer
-    # when the resulting rows would run past LINE_LENGTH_MAX.  The count is
+    # when the resulting rows would run past `line_length_max`.  The count is
     # chosen once for the whole block rather than per statement, because the
     # column widths are shared across the block — varying it per statement
     # would destroy the alignment the widths exist to produce.
@@ -596,7 +600,7 @@ def update_uses(uses_node):
     for symbols_per_row in range(SYMBOLS_PER_ROW_MAX, 0, -1):
         content = _emit_block(symbols_per_row)
         if max((len(line) for line in content.splitlines()),
-               default=0) <= LINE_LENGTH_MAX:
+               default=0) <= line_length_max:
             break
 
     if uses_node.get('firstChild') is None:
