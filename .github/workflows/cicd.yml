@@ -1703,6 +1703,7 @@ jobs:
         tests.cooling_chain.exe
         tests.cooling_radius_simple_instances.exe
         tests.cooling_energy_radiated_cap.exe
+        tests.cooling_radius_isothermal.exe
         tests.cooling_Benson_Bower_2010_chemicals.exe
         tests.circumgalactic_medium_outflow_stripping.exe
         tests.circumgalactic_medium_cold_mode_mass_distribution.exe
@@ -1743,6 +1744,7 @@ jobs:
         tests.mass_distributions.cusp_soliton_NFW_limits.exe
         tests.mass_distributions.soliton_NFW_parameters.exe
         tests.mass_distributions.SIDM_isothermal_baryons.exe
+        tests.mass_distributions.Enzo_hydrostatic.exe
         tests.dark_matter_profiles.fuzzy_dark_matter.exe
         tests.satellites.tidal_stripping.radius.soliton_limited.exe
         tests.satellites.tidal_stripping.radius.King1962.exe
