@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "2b3534be4504ac25b81d7a547c8ab0211852058c",
-        "message": "Merge pull request #2209 from galacticusorg/rollup/2026-12-17\n\nchore(rollup): land #2183, #2184, #2185, #2186, #2187, #2188, #2189, #2190, #2191, #2192, #2193, #2194, #2195, #2196, #2197, #2198, #2199, #2200, #2201, #2202, #2203, #2204, #2205, #2206, #2207 and #2208\n",
-        "timestamp": "2026-12-18 15:38:14+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/2b3534be4504ac25b81d7a547c8ab0211852058c"
+        "id": "5919de2fe73e6e79ef558108cf5b44f16028bb8c",
+        "message": "Merge pull request #2228 from galacticusorg/rollup/2026-12-18\n\nchore(rollup): land #2210, #2211, #2212, #2213, #2214, #2215, #2216, #2217, #2218, #2219, #2220, #2221, #2222, #2223, #2224, #2225, #2226 and #2227\n",
+        "timestamp": "2026-12-19 17:09:38+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/5919de2fe73e6e79ef558108cf5b44f16028bb8c"
     },
     "results": [
         {
@@ -203,7 +203,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Symphony (Nadler et al. 2023)",
                 "comment": "Subhalo mean maximum velocity vs. bound mass relation",
                 "description": "Subhalo mean maximum velocity vs. bound mass relation",
-                "logLikelihood": "-116.89691486201079",
+                "logLikelihood": "-116.89691486201096",
                 "type": "function1D",
                 "xDataset": "massBound",
                 "yCovariance": "velocityMaximumMeanCovariance",
@@ -238,15 +238,15 @@ window.ANALYSES_DATA = {
                     7903620644623.275
                 ],
                 "yDataset": [
-                    17.664602667311193,
+                    17.664602667311197,
                     20.02988189625241,
                     23.83379201487897,
                     27.363753176458623,
-                    31.544330056562767,
-                    38.578521038102096,
+                    31.544330056562774,
+                    38.5785210381021,
                     44.688429658982095,
                     47.413814661246555,
-                    54.641324643837784,
+                    54.64132464383778,
                     74.1339655536334,
                     82.29294205948791,
                     80.61814071283655,
@@ -288,15 +288,15 @@ window.ANALYSES_DATA = {
                     0.0
                 ],
                 "yError": [
-                    0.22889135049209935,
+                    0.22889135049209763,
                     0.33941719966420725,
                     0.4351908710863216,
                     0.6982858284738137,
-                    0.9400532413722262,
-                    1.3987331336141582,
-                    2.1698989989046478,
-                    1.307315454470482,
-                    3.849345488170618,
+                    0.9400532413722216,
+                    1.3987331336141486,
+                    2.169898998904641,
+                    1.3073154544704915,
+                    3.849345488170624,
                     6.222016483815462,
                     7.846106968901864,
                     0.0,

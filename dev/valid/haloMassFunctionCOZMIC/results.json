@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "2b3534be4504ac25b81d7a547c8ab0211852058c",
-        "message": "Merge pull request #2209 from galacticusorg/rollup/2026-12-17\n\nchore(rollup): land #2183, #2184, #2185, #2186, #2187, #2188, #2189, #2190, #2191, #2192, #2193, #2194, #2195, #2196, #2197, #2198, #2199, #2200, #2201, #2202, #2203, #2204, #2205, #2206, #2207 and #2208\n",
-        "timestamp": "2026-12-18 15:38:14+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/2b3534be4504ac25b81d7a547c8ab0211852058c"
+        "id": "5919de2fe73e6e79ef558108cf5b44f16028bb8c",
+        "message": "Merge pull request #2228 from galacticusorg/rollup/2026-12-18\n\nchore(rollup): land #2210, #2211, #2212, #2213, #2214, #2215, #2216, #2217, #2218, #2219, #2220, #2221, #2222, #2223, #2224, #2225, #2226 and #2227\n",
+        "timestamp": "2026-12-19 17:09:38+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/5919de2fe73e6e79ef558108cf5b44f16028bb8c"
     },
     "results": [
         {
@@ -80,7 +80,7 @@ window.ANALYSES_DATA = {
         {
             "attributes": {
                 "name": "COZMIC MilkyWay IDM:1e-4GeV:envelope resolutionX8 z=0.000",
-                "logLikelihood": "-60.93180033952376",
+                "logLikelihood": "-60.93180033952371",
                 "xAxisLabel": "Mₕₐₗₒ [M☉]",
                 "yAxisLabel": "dn/dlnM [Mpc⁻³]",
                 "xAxisIsLog": "1",
@@ -110,7 +110,7 @@ window.ANALYSES_DATA = {
                     2.4095101008711386,
                     2.0572383426954697,
                     1.6542581030004242,
-                    1.263593211662252
+                    1.2635932116622521
                 ],
                 "yError": [
                     0.6022764059119223,
@@ -122,7 +122,7 @@ window.ANALYSES_DATA = {
                     0.3118020881544995,
                     0.2783310216750336,
                     0.23913921805514377,
-                    0.1997262175919181
+                    0.19972621759191814
                 ],
                 "yDatasetTarget": [
                     4.054807462704631,
