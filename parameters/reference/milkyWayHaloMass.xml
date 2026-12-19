@@ -18,11 +18,14 @@
           - it is given as, or can be converted to, M200c;
           - it models or corrects for the LMC;
           - it is published, or on arXiv with its methods described in full.
-          Stream and halo-star estimates (e.g. Vasiliev et al. 2021, Koposov et al. 2023, Roche et al. 2024; about 0.6-0.8e12 Msun)
-          are excluded for now, by decision of the maintainer (2026-12-16), as they disagree with the satellite and DESI estimates
-          by more than their quoted uncertainties.
+          Some stream and halo-star estimates are excluded for now, by decision of the maintainer: Vasiliev et al. 2021, Koposov et
+          al. 2023 and Roche et al. 2024 (about 0.6-0.8e12 Msun; decided 2026-12-16), and Brooks et al. 2026 (about 0.52-0.54e12
+          Msun; decided 2026-12-18). They disagree with the satellite estimate, and with the DESI halo-star estimate, by more than
+          their quoted uncertainties. The exclusion is of these estimates by name, not of the halo-star class: the DESI estimate
+          remains the halo-star estimate used. Each new low estimate is considered individually, and is recorded below.
        2. One estimate per tracer class (e.g. satellite kinematics, halo stars). Within a class, use only the most recent
-          analysis: successive analyses share most of their tracers, so they are not independent.
+          analysis that is not excluded under rule 1: successive analyses share most of their tracers, so they are not
+          independent.
        3. Combination. Take the inverse-variance weighted mean of the estimates from different classes (symmetrizing asymmetric
           uncertainties). If they disagree by more than their uncertainties (chi^2 per degree of freedom > 1), multiply the
           uncertainty of the mean by sqrt(chi^2 per degree of freedom). Round the mean and uncertainty to 0.01e12 Msun.
@@ -38,6 +41,14 @@
        - Satellite kinematics: 1.24+/-0.19, including the intrinsic scatter of the estimator, from 48 dwarf galaxies within
          300 kpc with Gaia DR4 proper motions (Kravtsov 2026; https://arxiv.org/abs/2612.23194). Used. Supersedes earlier
          satellite estimates (Callingham et al. 2019, Li et al. 2020, Kravtsov and Winney 2024).
+       - Halo stars: simulation-based inference of the Milky Way-LMC system from 1.6-2.8 thousand halo stars at 30-160 kpc
+         (H3, SEGUE, MagE, SDSS-V and DESI DR1 BHB radial velocities; Gaia DR4 proper motions), 0.541(+0.042/-0.033),
+         0.519(+0.041/-0.030) and 0.523(+0.045/-0.036) for three Sagittarius selections (16th-84th percentiles) (Brooks et al.
+         2026; https://arxiv.org/abs/2612.27403). Not used: excluded under rule 1 (2026-12-18). It assumes a two-parameter NFW
+         halo normalized to a circular velocity of about 235 km/s at the Sun, a fixed disk and bulge, and rigid, time-independent
+         potentials; the authors note that the result "may be overconfident" given the NFW profile. Had it replaced the DESI
+         estimate under rule 2, its small uncertainty would dominate the combination, giving about 0.57+/-0.13 (chi^2 per degree
+         of freedom about 13). It shares the DESI DR1 BHB stars with the DESI estimate.
        - Previously adopted (until 2026-11-06): M(<262 kpc)=1.52e12 (Slizewski et al. 2022). Not used.
 
        ADOPTED DISTRIBUTION (2026-12-16)
