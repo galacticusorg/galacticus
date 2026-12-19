@@ -174,6 +174,7 @@ PR_DEFERRED_ENTRIES = (
     "test-promptCuspNFW.py",
     "test-pruneLightcone.py",
     "test-satellite-distance-minimum.py",
+    "test-satellite-pre-infall-tidal-heating.py",
     "test-postprocess-outputs.py",
     "test-massProfileSatelliteBoundMass.py",
     "test-decayingDM-shell-crossing-capture.py",
