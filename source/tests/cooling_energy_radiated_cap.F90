@@ -37,12 +37,12 @@ program Test_Cooling_Energy_Radiated_Cap
   from the :galacticus-class:`coolingTime` class using the density and temperature of the CGM at that radius. The radiated
   energy is then set to half of its limited value, and the test checks that the limiter leaves it, and the node state, unchanged.
 
-  Since the limited time available for cooling equals the cooling time at the outer radius, the entire CGM is able to cool,
-  so the test also checks that the :galacticus-class:`coolingRadiusSimple` and :galacticus-class:`coolingRadiusBetaProfile`
-  cooling radii equal the outer radius in the limited state, and that their growth rates are zero. This includes halos with
-  almost no hot gas at high redshift, in which Compton cooling off the cosmic microwave background dominates, so that the cooling
-  time is independent of density and therefore of radius. The root function used to find the cooling radius is then zero (up to
-  rounding errors) at all radii, and the cooling times at zero and outer radii, used by the
+  Since the limited time available for cooling equals the cooling time at the outer radius, the entire CGM is able to cool, so the
+  test also checks that the :galacticus-class:`coolingRadiusSimple`, :galacticus-class:`coolingRadiusBetaProfile`, and
+  :galacticus-class:`coolingRadiusIsothermal` cooling radii equal the outer radius in the limited state, and that their growth
+  rates are zero. This includes halos with almost no hot gas at high redshift, in which Compton cooling off the cosmic microwave
+  background dominates, so that the cooling time is independent of density and therefore of radius. The root function used to find
+  the cooling radius is then zero (up to rounding errors) at all radii, and the cooling times at zero and outer radii, used by the
   :galacticus-class:`coolingRadiusBetaProfile` class, are equal. Such a state (a satellite with 1.4×10⁻²⁰ M☉ of hot gas at
   :math:`z \approx 2.4`) caused the failure to find the cooling radius reported in issue #1780, as measured in a rerun of the
   model of that issue with the failing node's state reported.
@@ -50,7 +50,7 @@ program Test_Cooling_Energy_Radiated_Cap
   use :: Abundances_Structure         , only : zeroAbundances                         , abundances
   use :: Chemical_Abundances_Structure, only : chemicalAbundances
   use :: Cooling_Radii                , only : coolingRadius                          , coolingRadiusClass               , &
-       &                                       coolingRadiusBetaProfile
+       &                                       coolingRadiusBetaProfile               , coolingRadiusIsothermal
   use :: Cooling_Times                , only : coolingTime                            , coolingTimeClass
   use :: Cooling_Times_Available      , only : coolingTimeAvailable                   , coolingTimeAvailableClass
   use :: Coordinates                  , only : coordinateSpherical                    , assignment(=)
@@ -80,6 +80,7 @@ program Test_Cooling_Energy_Radiated_Cap
   class           (coolingTimeAvailableClass              ), pointer               :: coolingTimeAvailable_
   class           (coolingRadiusClass                     ), pointer               :: coolingRadius_
   type            (coolingRadiusBetaProfile               ), pointer               :: coolingRadiusBetaProfile_
+  type            (coolingRadiusIsothermal                ), pointer               :: coolingRadiusIsothermal_
   class           (nodeOperatorClass                      ), pointer               :: nodeOperator_
   class           (massDistributionClass                  ), pointer               :: massDistribution_
   class           (kinematicsDistributionClass            ), pointer               :: kinematicsDistribution_
@@ -102,16 +103,17 @@ program Test_Cooling_Energy_Radiated_Cap
   double precision                                         , dimension(countCases) :: massHalo               =[1.0d11,1.0d12,1.0d12,1.0d13,1.0d11,1.0d12,1.0d12] , &
        &                                                                              redshift               =[0.0d00,0.0d00,1.0d00,0.0d00,2.3d00,2.3d00,4.0d00] , &
        &                                                                              massHotFraction        =[1.0d-1,1.0d-1,1.0d-1,1.0d-1,1.0d-31,1.0d-32,1.0d-32]
-  double precision                                         , dimension(countCases) :: timeAvailableLimited          , timeCoolingOuter       , &
-       &                                                                              energyRadiatedUnlimited       , energyRadiatedHalf     , &
-       &                                                                              radiusCoolingLimited          , radiusOuterCase        , &
-       &                                                                              radiusCoolingBetaLimited      , radiusGrowthRateLimited, &
-       &                                                                              radiusGrowthRateBetaLimited
-  logical                                                  , dimension(countCases) :: limitedStateChanged           , unlimitedStateChanged
-  integer                                                                          :: energyRadiatedID              , status                 , &
+  double precision                                         , dimension(countCases) :: timeAvailableLimited             , timeCoolingOuter                 , &
+       &                                                                              energyRadiatedUnlimited          , energyRadiatedHalf               , &
+       &                                                                              radiusCoolingLimited             , radiusOuterCase                  , &
+       &                                                                              radiusCoolingBetaLimited         , radiusGrowthRateLimited          , &
+       &                                                                              radiusGrowthRateBetaLimited      , radiusCoolingIsothermalLimited   , &
+       &                                                                              radiusGrowthRateIsothermalLimited
+  logical                                                  , dimension(countCases) :: limitedStateChanged              , unlimitedStateChanged
+  integer                                                                          :: energyRadiatedID                 , status                           , &
        &                                                                              i
-  double precision                                                                 :: time                          , radiusOuter            , &
-       &                                                                              density                       , temperature
+  double precision                                                                 :: time                             , radiusOuter                      , &
+       &                                                                              density                          , temperature
 
   ! Establish error handlers, so that errors reported by the GSL are trapped rather than aborting.
   call Error_Handler_Register()
@@ -150,6 +152,10 @@ program Test_Cooling_Energy_Radiated_Cap
   !![
   <referenceConstruct object="coolingRadiusBetaProfile_" constructor="coolingRadiusBetaProfile(cosmologyFunctions_,coolingTimeAvailable_,coolingTime_)"/>
   !!]
+  allocate(coolingRadiusIsothermal_)
+  !![
+  <referenceConstruct object="coolingRadiusIsothermal_" constructor="coolingRadiusIsothermal(cosmologyFunctions_,coolingTimeAvailable_,coolingTime_)"/>
+  !!]
   ! Build a halo with a hot atmosphere at each test mass and redshift.
   do i=1,countCases
      time  =  cosmologyFunctions_%cosmicTime(cosmologyFunctions_%expansionFactorFromRedshift(redshift(i)))
@@ -181,12 +187,14 @@ program Test_Cooling_Energy_Radiated_Cap
      call CGM%floatRank0MetaPropertySet(energyRadiatedID,energyRadiatedExcessive)
      status=GSL_Success
      call nodeOperator_%differentialEvolutionPostStep(node,status)
-     limitedStateChanged    (i)=status == GSL_Failure
-     timeAvailableLimited   (i)=coolingTimeAvailable_%timeAvailable(node)
-     radiusCoolingLimited       (i)=coolingRadius_           %radius          (node)
-     radiusGrowthRateLimited    (i)=coolingRadius_           %radiusGrowthRate(node)
-     radiusCoolingBetaLimited   (i)=coolingRadiusBetaProfile_%radius          (node)
-     radiusGrowthRateBetaLimited(i)=coolingRadiusBetaProfile_%radiusGrowthRate(node)
+     limitedStateChanged              (i)=status == GSL_Failure
+     timeAvailableLimited             (i)=coolingTimeAvailable_    %timeAvailable   (node)
+     radiusCoolingLimited             (i)=coolingRadius_           %radius          (node)
+     radiusGrowthRateLimited          (i)=coolingRadius_           %radiusGrowthRate(node)
+     radiusCoolingBetaLimited         (i)=coolingRadiusBetaProfile_%radius          (node)
+     radiusGrowthRateBetaLimited      (i)=coolingRadiusBetaProfile_%radiusGrowthRate(node)
+     radiusCoolingIsothermalLimited   (i)=coolingRadiusIsothermal_%radius           (node)
+     radiusGrowthRateIsothermalLimited(i)=coolingRadiusIsothermal_%radiusGrowthRate (node)
      radiusOuterCase            (i)=radiusOuter
      ! Set a radiated energy below the limit, and apply the limiter.
      energyRadiatedHalf     (i)=0.5d0*CGM%floatRank0MetaPropertyGet(energyRadiatedID)
@@ -198,14 +206,16 @@ program Test_Cooling_Energy_Radiated_Cap
      call node%destroy()
      deallocate(node)
   end do
-  call Assert("limiter changes the node state"               ,all(limitedStateChanged)   ,.true.                                   )
-  call Assert("limited time available = t_cool(r_outer)"     ,timeAvailableLimited       ,timeCoolingOuter          ,relTol=1.0d-06)
-  call Assert("no change to the node state below limit"      ,any(unlimitedStateChanged) ,.false.                                  )
-  call Assert("radiated energy unchanged below limit"        ,energyRadiatedUnlimited    ,energyRadiatedHalf        ,relTol=1.0d-12)
-  call Assert("limited cooling radius = r_outer"             ,radiusCoolingLimited       ,radiusOuterCase                          )
-  call Assert("limited cooling radius growth rate = 0"       ,radiusGrowthRateLimited    ,spread(0.0d0,1,countCases)               )
-  call Assert("limited beta-profile cooling radius = r_outer",radiusCoolingBetaLimited   ,radiusOuterCase                          )
-  call Assert("limited beta-profile growth rate = 0"         ,radiusGrowthRateBetaLimited,spread(0.0d0,1,countCases)               )
+  call Assert("limiter changes the node state"               ,all(limitedStateChanged)         ,.true.                                   )
+  call Assert("limited time available = t_cool(r_outer)"     ,timeAvailableLimited             ,timeCoolingOuter          ,relTol=1.0d-06)
+  call Assert("no change to the node state below limit"      ,any(unlimitedStateChanged)       ,.false.                                  )
+  call Assert("radiated energy unchanged below limit"        ,energyRadiatedUnlimited          ,energyRadiatedHalf        ,relTol=1.0d-12)
+  call Assert("limited cooling radius = r_outer"             ,radiusCoolingLimited             ,radiusOuterCase                          )
+  call Assert("limited cooling radius growth rate = 0"       ,radiusGrowthRateLimited          ,spread(0.0d0,1,countCases)               )
+  call Assert("limited beta-profile cooling radius = r_outer",radiusCoolingBetaLimited         ,radiusOuterCase                          )
+  call Assert("limited beta-profile growth rate = 0"         ,radiusGrowthRateBetaLimited      ,spread(0.0d0,1,countCases)               )
+  call Assert("limited isothermal cooling radius = r_outer"  ,radiusCoolingIsothermalLimited   ,radiusOuterCase                          )
+  call Assert("limited isothermal growth rate = 0"           ,radiusGrowthRateIsothermalLimited,spread(0.0d0,1,countCases)               )
   ! End unit tests.
   call Unit_Tests_End_Group               ()
   call Unit_Tests_Finish                  ()
@@ -218,6 +228,7 @@ program Test_Cooling_Energy_Radiated_Cap
   <objectDestructor name="coolingTimeAvailable_"    />
   <objectDestructor name="coolingRadius_"           />
   <objectDestructor name="coolingRadiusBetaProfile_"/>
+  <objectDestructor name="coolingRadiusIsothermal_" />
   <objectDestructor name="nodeOperator_"            />
   <objectDestructor name="radiation"                />
   !!]

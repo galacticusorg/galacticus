@@ -141,8 +141,8 @@ program Test_Satellite_Orbit_Rates
   ! The Lancaster et al. (2020) Coulomb logarithm depends only on the satellite's bound mass, position and velocity, so it can be
   ! tested on an object constructed here.
   allocate(dynamicalFrictionGaseous_)
-  dynamicalFrictionGaseous_           =dynamicalFrictionGaseousChandrasekhar1943(                         )
-  satelliteDynamicalFrictionLancaster_=satelliteDynamicalFrictionLancaster2020  (dynamicalFrictionGaseous_)
+  dynamicalFrictionGaseous_           =dynamicalFrictionGaseousChandrasekhar1943(                                 )
+  satelliteDynamicalFrictionLancaster_=satelliteDynamicalFrictionLancaster2020  (.false.,dynamicalFrictionGaseous_)
   call Unit_Tests_Begin_Group("Satellite orbital evolution rates")
   differenceMaximum=0.0d0
   do iConfiguration=1,countConfigurations

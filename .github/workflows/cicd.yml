@@ -1703,6 +1703,7 @@ jobs:
         tests.cooling_chain.exe
         tests.cooling_radius_simple_instances.exe
         tests.cooling_energy_radiated_cap.exe
+        tests.cooling_radius_isothermal.exe
         tests.cooling_Benson_Bower_2010_chemicals.exe
         tests.circumgalactic_medium_outflow_stripping.exe
         tests.circumgalactic_medium_cold_mode_mass_distribution.exe
@@ -1726,6 +1727,7 @@ jobs:
         tests.satellite_merging_timescale_Poulton2021.exe
         tests.satellites.merging_timescale_random.exe
         tests.satellite_tidal_heating_rate.exe
+        tests.satellites.tidal_host.exe
         tests.dark_matter_profiles.heated.exe
         tests.dark_matter_profiles.heated_tidal_NFW.exe
         tests.dark_matter_profiles.heated_unbound_center.exe
@@ -1743,6 +1745,7 @@ jobs:
         tests.mass_distributions.cusp_soliton_NFW_limits.exe
         tests.mass_distributions.soliton_NFW_parameters.exe
         tests.mass_distributions.SIDM_isothermal_baryons.exe
+        tests.mass_distributions.Enzo_hydrostatic.exe
         tests.dark_matter_profiles.fuzzy_dark_matter.exe
         tests.satellites.tidal_stripping.radius.soliton_limited.exe
         tests.satellites.tidal_stripping.radius.King1962.exe
@@ -1786,6 +1789,7 @@ jobs:
         tests.stellar_feedback_outflows_Creasey2013.exe
         tests.orbits.exe
         tests.black_hole_seeds_Vergara2023.exe
+        tests.property_extractor_black_hole_formation_channel.exe
         tests.debugging.exe
         tests.accretion_halo_isocurvature.exe
         tests.accretion_halo_cold_mode_chemicals.exe
@@ -2013,6 +2017,7 @@ jobs:
                 test-emission-line-extractors.py,
                 test-emission-line-template-cache.py,
                 test-SED-nebular.py,
+                test-emission-lines-alpha-to-iron.py,
                 test-dust-analyses-SDSS.py,
                 test-outputAnalysisLikelihoods.py,
                 test-progenitorMassFunctionLikelihood.py,
@@ -2027,6 +2032,7 @@ jobs:
                 test-noninstantaneous-recycling.py,
                 test-alphaFe-closedBox.py,
                 test-satellite-distance-minimum.py,
+                test-satellite-pre-infall-tidal-heating.py,
                 test-treeFilterLabels.py,
                 test-output.py,
                 test-output-references.py,
@@ -2069,6 +2075,7 @@ jobs:
                 test-velocity-dispersion-weighting.py,
                 test-UniverseMachine.py,
                 test-spheroid-power-law.py,
+                test-spheroid-very-simple-star-formation.py,
                 test-power-spectrum-normalizer-amplitude-scalar.py,
                 test-CLASS-multi-epoch.py,
                 test-stateRestore.py,
@@ -2089,6 +2096,7 @@ jobs:
                 test-satellite-tidal-heating-evolution.py,
                 test-satellite-granule.py,
                 test-satellite-tidal-mass-loss-soliton-order.py,
+                test-satellite-tidal-heating-pre-infall-host.py,
                 test-satellite-tidal-mass-loss-soliton-destruction.py,
                 test-transferFunctionHalfModeSlope.py,
                 test-transfer-function-negative-baryons.py,
@@ -2119,6 +2127,7 @@ jobs:
                 test-velocity-dispersion-tolerances.py,
                 test-velocity-dispersion-interior-average.py,
                 test-velocity-dispersion-aperture-average.py,
+                test-dynamical-friction-host-potential.py,
                 test-soliton-coremass.py,
                 test-soliton-satellite-merging.py,
                 test-promptCuspNFW.py,
@@ -2136,6 +2145,7 @@ jobs:
                 test-merger-tree-export-structure.py,
                 test-black-hole-jet-efficiency.py,
                 test-black-hole-Eddington-limit.py,
+                test-black-hole-seeds-mergers.py,
                 test-critical-overdensity-tree-dependent.py,
                 test-halo-environment-mass-conditioned.py,
                 test-SIDM-parametric.py,
@@ -2410,6 +2420,7 @@ jobs:
                 testSuite/regressions/lightconeCrossingAtCurrentTime.xml,
                 testSuite/regressions/constrainedTreeImpossible.py,
                 testSuite/regressions/ignoreWellOrdering.xml,
+                testSuite/regressions/nullStructureSolverJacobian.xml,
                 testSuite/regressions/johnson2021CorrelatedDeviatesWithRegrid.xml,
                 testSuite/regressions/kaur2018StallingCoredHost.xml,
                 testSuite/regressions/starFormationHistoryOutputStateAdvance.xml ]

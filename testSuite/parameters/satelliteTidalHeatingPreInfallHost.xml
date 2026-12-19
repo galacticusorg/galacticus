@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Parameter file used to test that the tidal heating rate of a satellite before infall is computed in the field of the halo
+     into which it will fall, not in that of its own descendant (see testSuite/test-satellite-tidal-heating-pre-infall-host.py). -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="5dfb369a96b783bac19c9c17bf6ae3021f367c1a" time="2026-12-05T15:22:18"/>
+
+
+  <cosmologyParameters value="simple">
+    <HubbleConstant value="67.36" />
+    <OmegaMatter value="0.3153" />
+    <OmegaDarkEnergy value="0.6847" />
+    <OmegaBaryon value="0.0493" />
+    <temperatureCMB value="2.72548" />
+  </cosmologyParameters>
+
+  <cosmologyFunctions value="staticUniverse" />
+
+  <virialDensityContrast value="fixed">
+    <densityContrastValue value="200.0" />
+    <densityType value="mean" />
+  </virialDensityContrast>
+  <darkMatterHaloScale value="virialDensityContrastDefinition" />
+
+  <darkMatterProfileDMO value="NFW" />
+  <darkMatterProfile value="darkMatterOnly" />
+
+
+  <virialOrbit value="isotropic">
+    <virialOrbit value="fixed"><velocityRadial value="-0.90" /><velocityTangential value="0.75" /><virialDensityContrastDefinition value="fixed"><densityContrastValue value="200.0" /><densityType value="mean" /></virialDensityContrastDefinition></virialOrbit></virialOrbit>
+
+
+  <satelliteTidalField value="standard" />
+  <satelliteTidalHeatingRate value="gnedin1999">
+    <epsilon value="3.0" />
+    <gamma value="0.0" />
+  </satelliteTidalHeatingRate>
+
+
+  <componentBasic value="standard" />
+  <componentDarkMatterProfile value="scale" />
+  <componentSatellite value="orbiting" />
+  <componentBlackHole value="null" />
+  <componentDisk value="null" />
+  <componentHotHalo value="null" />
+  <componentSpheroid value="null" />
+  <componentSpin value="null" />
+  <hotHaloMassDistribution value="null" />
+  <mergerRemnantSize value="null" />
+
+
+  <mergerTreeConstructor value="fullySpecified">
+    <fileName value="testSuite/parameters/satelliteTidalHeatingPreInfallHostTree.xml" />
+  </mergerTreeConstructor>
+
+
+  <nodeOperator value="multi">
+    
+    <nodeOperator value="cosmicTime" />
+    
+    <nodeOperator value="DMOInterpolate" />
+    <nodeOperator value="darkMatterProfileScaleInterpolate" />
+    
+    <nodeOperator value="satelliteOrbit"><trackPreInfallOrbit value="true" /></nodeOperator>
+    <nodeOperator value="satelliteTidalHeating">
+      <efficiencyDecay value="1.0" />
+      <applyPreInfall value="true" />
+    </nodeOperator>
+  </nodeOperator>
+
+
+  <mergerTreeNodeEvolver value="standard">
+    <odeToleranceAbsolute value="1.0e-8" />
+    <odeToleranceRelative value="1.0e-8" />
+    <reuseODEStepSize value="false" />
+  </mergerTreeNodeEvolver>
+  <mergerTreeEvolver value="standard">
+    <timestepHostAbsolute value="1.00" />
+    <timestepHostRelative value="0.00" />
+    <fractionTimestepSatelliteMinimum value="0.75" />
+    <backtrackToSatellites value="true" />
+  </mergerTreeEvolver>
+
+
+  <mergerTreeEvolveTimestep value="multi">
+    
+    <mergerTreeEvolveTimestep value="simple">
+      <timeStepAbsolute value="1.000" />
+      <timeStepRelative value="0.000" />
+    </mergerTreeEvolveTimestep>
+    <mergerTreeEvolveTimestep value="satellite">
+      <timeOffsetMaximumAbsolute value="0.010" />
+      <timeOffsetMaximumRelative value="0.001" />
+    </mergerTreeEvolveTimestep>
+  </mergerTreeEvolveTimestep>
+
+
+  <outputTimes value="list">
+    <times value="8.5 8.9" />
+  </outputTimes>
+  <nodePropertyExtractor value="multi">
+    <nodePropertyExtractor value="nodeIndices" />
+    <nodePropertyExtractor value="radiusOrbital" />
+    <nodePropertyExtractor value="positionOrbital" />
+  </nodePropertyExtractor>
+  <mergerTreeOutputter value="standard">
+    <outputReferences value="false" />
+  </mergerTreeOutputter>
+  <outputFileName value="testSuite/outputs/satelliteTidalHeatingPreInfallHost.hdf5" />
+
+</parameters>

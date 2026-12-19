@@ -37,6 +37,7 @@
      private
      double precision :: radiusCore, densitySolitonCentral
    contains
+     procedure :: massTotal                       => solitonMassTotal
      procedure :: massEnclosedBySphere            => solitonMassEnclosedBySphere
      procedure :: density                         => solitonDensity
      procedure :: densityGradientRadial           => solitonDensityGradientRadial
@@ -253,6 +254,26 @@
      end if
      return
    end function solitonMassEnclosedBySphere
+
+   double precision function solitonMassTotal(self) result(mass)
+     !!{RST
+     Return the total mass in a soliton mass distribution. This is the :math:`r \rightarrow \infty` limit of the analytic
+     solution used in ``massEnclosedBySphere()``, :math:`M = 33 \pi^2 \rho_\mathrm{c} r_\mathrm{c}^3 / (1024 c^{3/2})`, where
+     :math:`c` is the coefficient of the dimensionless radius in the profile.
+     !!}
+     use :: Mass_Distribution_Soliton_Schive2014, only : coefficientCore
+     use :: Numerical_Constants_Math            , only : Pi
+     implicit none
+     class(massDistributionSoliton), intent(inout) :: self
+
+     mass=+33.0d0                       &
+          & *Pi**2                      &
+          & *self%densitySolitonCentral &
+          & *self%radiusCore**3         &
+          & /1024.0d0                   &
+          & /coefficientCore**1.5d0
+     return
+   end function solitonMassTotal
    
    double precision function solitonDensity(self,coordinates) result(density)
      !!{RST

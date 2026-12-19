@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Niusha Ahvazi
+!+    Contributions to this file made by: Niusha Ahvazi, Claude.
   
   !!{RST
   An intergalactic medium state decorator class which provides a fixed metallicity for the :term:`IGM`.
@@ -38,13 +38,16 @@
      class           (intergalacticMediumStateClass), pointer :: intergalacticMediumState_ => null()
      double precision                                         :: metallicity_
    contains
-     final     ::                                metallicityFixedDestructor
-     procedure :: electronFraction            => metallicityFixedElectronFraction
-     procedure :: temperature                 => metallicityFixedTemperature
-     procedure :: neutralHydrogenFraction     => metallicityFixedNeutralHydrogenFraction
-     procedure :: neutralHeliumFraction       => metallicityFixedNeutralHeliumFraction
-     procedure :: singlyIonizedHeliumFraction => metallicityFixedSinglyIonizedHeliumFraction
-     procedure :: metallicity                 => metallicityFixedMetallicity
+     final     ::                                   metallicityFixedDestructor
+     procedure :: electronFraction               => metallicityFixedElectronFraction
+     procedure :: temperature                    => metallicityFixedTemperature
+     procedure :: neutralHydrogenFraction        => metallicityFixedNeutralHydrogenFraction
+     procedure :: neutralHeliumFraction          => metallicityFixedNeutralHeliumFraction
+     procedure :: singlyIonizedHeliumFraction    => metallicityFixedSinglyIonizedHeliumFraction
+     procedure :: metallicity                    => metallicityFixedMetallicity
+     procedure :: massJeans                      => metallicityFixedMassJeans
+     procedure :: electronScatteringOpticalDepth => metallicityFixedElectronScatteringOpticalDepth
+     procedure :: electronScatteringTime         => metallicityFixedElectronScatteringTime
   end type intergalacticMediumStateMetallicityFixed
 
   interface intergalacticMediumStateMetallicityFixed
@@ -192,3 +195,43 @@ contains
     metallicityFixedMetallicity=self%metallicity_
     return
   end function metallicityFixedMetallicity
+
+  double precision function metallicityFixedMassJeans(self,time)
+    !!{RST
+    Return the Jeans mass of the :term:`IGM`, which is unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityFixed), intent(inout) :: self
+    double precision                                          , intent(in   ) :: time
+
+    metallicityFixedMassJeans=self%intergalacticMediumState_%massJeans(time)
+    return
+  end function metallicityFixedMassJeans
+
+  double precision function metallicityFixedElectronScatteringOpticalDepth(self,time,assumeFullyIonized)
+    !!{RST
+    Return the electron scattering optical depth from the present day back to the given ``time`` in the :term:`IGM`. This is
+    unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityFixed), intent(inout)           :: self
+    double precision                                          , intent(in   )           :: time
+    logical                                                   , intent(in   ), optional :: assumeFullyIonized
+
+    metallicityFixedElectronScatteringOpticalDepth=self%intergalacticMediumState_%electronScatteringOpticalDepth(time,assumeFullyIonized)
+    return
+  end function metallicityFixedElectronScatteringOpticalDepth
+
+  double precision function metallicityFixedElectronScatteringTime(self,opticalDepth,assumeFullyIonized)
+    !!{RST
+    Return the cosmological time at which the given electron scattering ``opticalDepth`` is reached (integrating from the present
+    day) in the :term:`IGM`. This is unaffected by the metallicity, so is taken from the decorated state.
+    !!}
+    implicit none
+    class           (intergalacticMediumStateMetallicityFixed), intent(inout)           :: self
+    double precision                                          , intent(in   )           :: opticalDepth
+    logical                                                   , intent(in   ), optional :: assumeFullyIonized
+
+    metallicityFixedElectronScatteringTime=self%intergalacticMediumState_%electronScatteringTime(opticalDepth,assumeFullyIonized)
+    return
+  end function metallicityFixedElectronScatteringTime

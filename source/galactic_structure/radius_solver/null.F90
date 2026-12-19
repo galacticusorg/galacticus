@@ -17,6 +17,8 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
+!+    Contributions to this file made by: Andrew Benson, Claude.
+
   !!{RST
   Implementation of an "null" solver for galactic structure.
   !!}
@@ -34,8 +36,9 @@
      !!}
      private
    contains
-     final     ::          nullDestructor
-     procedure :: solve => nullSolve
+     final     ::           nullDestructor
+     procedure :: solve  => nullSolve
+     procedure :: revert => nullRevert
   end type galacticStructureSolverNull
 
   interface galacticStructureSolverNull
@@ -90,3 +93,15 @@ contains
     call radiusSolverPlausibilities(node)
     return
   end subroutine nullSolve
+
+  subroutine nullRevert(self,node)
+    !!{RST
+    Revert radii for the null galactic structure solve. Not necessary for this algorithm, as no radii are solved for.
+    !!}
+    implicit none
+    class(galacticStructureSolverNull), intent(inout) :: self
+    type (treeNode                   ), intent(inout) :: node
+    !$GLC attributes unused :: self, node
+
+    return
+  end subroutine nullRevert

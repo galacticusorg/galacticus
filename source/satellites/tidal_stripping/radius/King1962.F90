@@ -160,17 +160,17 @@ contains
     Return the tidal radius using the formulation of :cite:t:`king_structure_1962`.
     !!}
     use :: Galactic_Structure_Options      , only : massTypeDark
-    use :: Galacticus_Nodes                , only : nodeComponentSatellite, nodeComponentBasic            , treeNode
+    use :: Galacticus_Nodes                , only : nodeComponentSatellite, treeNode
     use :: Mass_Distributions              , only : massDistributionClass
     use :: Numerical_Constants_Astronomical, only : gigaYear              , gravitationalConstant_internal, megaParsec
     use :: Numerical_Constants_Math        , only : Pi
     use :: Numerical_Constants_Prefixes    , only : kilo
+    use :: Satellite_Tidal_Hosts           , only : Satellite_Tidal_Host
     use :: Vectors                         , only : Vector_Magnitude      , Vector_Product
     implicit none
     class           (satelliteTidalStrippingRadiusKing1962), intent(inout), target :: self
     type            (treeNode                             ), intent(inout), target :: node
     type            (treeNode                             ), pointer               :: nodeHost
-    class           (nodeComponentBasic                   ), pointer               :: basic                         , basicHost
     class           (nodeComponentSatellite               ), pointer               :: satellite
     class           (massDistributionClass                ), pointer               :: massDistribution_             , massDistributionDark
     double precision                                       , dimension(3  )        :: position                      , velocity
@@ -180,31 +180,13 @@ contains
          &                                                                            radiusGuess                   , densityTidal        , &
          &                                                                            tidalPull                     , radiusDownwardLimit
 
-    ! Find the host node.
     if (node%isOnMainBranch().or.(.not.self%applyPreInfall.and..not.node%isSatellite())) then
        ! For nodes on the main branch, always return the virial radius.
        king1962Radius=self%darkMatterHaloScale_%radiusVirial(node)
        return
-    else if (node%isSatellite()) then
-       ! For satellites, use the node with which they will merge.
-       nodeHost => node%mergesWith()
-    else
-       ! Walk up the branch to find the node with which this node will merge.
-       nodeHost => node
-       do while (nodeHost%isPrimaryProgenitor())
-          nodeHost => nodeHost%parent
-       end do
-       nodeHost  => nodeHost%parent%firstChild
-       ! Follow that node back through descendants until we find the node at the corresponding time.
-       basic     => node    %basic()
-       basicHost => nodeHost%basic()
-       do while (basicHost%time() > basic%time())
-          if (.not.associated(nodeHost%firstChild)) exit
-          nodeHost  => nodeHost%firstChild
-          basicHost => nodeHost%basic     ()
-       end do
     end if
     ! Get required quantities from satellite and host nodes.
+    nodeHost          => Satellite_Tidal_Host(node    )
     satellite         => node     %satellite (        )
     massSatellite     =  satellite%boundMass (        )
     position          =  satellite%position  (        )
