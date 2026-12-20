@@ -2158,6 +2158,7 @@ jobs:
                 test-merger-tree-read-ties.py,
                 test-assembly-history-heuristics.py,
                 test-merger-tree-read-subresolution-host.py,
+                test-satellite-pre-infall-read-trees.py,
                 test-node-trajectory.py,
                 test-virial-orbit-loss-cone.py,
                 test-CGM-ram-pressure-outer-radius.py,
