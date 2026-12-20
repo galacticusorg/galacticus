@@ -115,7 +115,9 @@ for orbitsPreset in (True, False):
     with open(os.path.join("..", fileLog), "w") as log:
         status = subprocess.run(f"cd ..; ./Galacticus.exe {fileParameters}", shell=True, stdout=log, stderr=subprocess.STDOUT)
     if status.returncode != 0 or not os.path.exists(os.path.join("..", fileModel)):
-        print(f"FAILED: model did not complete ({label}; return code {status.returncode}); see {fileLog}")
+        print(f"FAILED: model did not complete ({label}; return code {status.returncode})")
+        with open(os.path.join("..", fileLog)) as log:
+            print(log.read())
         continue
     # Check the properties of the satellite at each output.
     with h5py.File(os.path.join("..", fileModel), "r") as model:
