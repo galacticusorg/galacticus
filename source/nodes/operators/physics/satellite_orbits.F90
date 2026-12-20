@@ -298,8 +298,9 @@ contains
          &                                                                  rateGrowthLogarithmicMassBound
     !$GLC attributes unused :: self
 
-    ! Compute the pre-infall orbit only for leaf nodes not on the main branch.
-    if (.not.self%trackPreInfallOrbit .or. node%isOnMainBranch() .or. associated(node%firstChild)) return
+    ! Compute the pre-infall orbit only for leaf nodes not on the main branch. Nodes which are satellites from the outset have no
+    ! pre-infall orbit - their orbits are set when the tree is initialized.
+    if (.not.self%trackPreInfallOrbit .or. node%isOnMainBranch() .or. node%isSatellite() .or. associated(node%firstChild)) return
     ! Extract the position, velocity, and time at infall.
     nodeProgenitor => node
     do while (nodeProgenitor%isPrimaryProgenitor())
