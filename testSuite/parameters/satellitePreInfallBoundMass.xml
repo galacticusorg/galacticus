@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Parameters for testSuite/test-satellite-pre-infall-bound-mass.py: orbits of halos are tracked before infall, with no physics
+     which changes the bound mass other than the change in mass of the branch of the merger tree. -->
+<parameters>
+  <formatVersion>2</formatVersion>
+  <lastModified revision="5919de2fe73e6e79ef558108cf5b44f16028bb8c" time="2026-12-19T17:09:38"/>
+  <verbosityLevel value="standard"/>
+
+  <!-- Component selection -->
+  <componentBasic value="standard"/>
+  <componentBlackHole value="null"/>
+  <componentCGM value="null"/>
+  <componentDarkMatterProfile value="scale"/>
+  <componentDisk value="null"/>
+  <componentSatellite value="orbiting"/>
+  <componentSpheroid value="null"/>
+  <componentSpin value="null"/>
+
+  <!-- Cosmology and structure formation -->
+  <cosmologyFunctions value="matterLambda"/>
+  <cosmologyParameters value="simple">
+    <HubbleConstant value="67.36"/>
+    <OmegaMatter value="0.3153"/>
+    <OmegaDarkEnergy value="0.6847"/>
+    <OmegaBaryon value="0.0493"/>
+    <temperatureCMB value="2.72548"/>
+  </cosmologyParameters>
+
+  <!-- Dark matter halos -->
+  <virialDensityContrast value="fixed">
+    <densityContrastValue value="200.0"/>
+    <densityType value="mean"/>
+  </virialDensityContrast>
+  <darkMatterHaloScale value="virialDensityContrastDefinition"/>
+  <darkMatterProfileDMO value="NFW"/>
+  <darkMatterProfile value="darkMatterOnly"/>
+
+  <!-- Orbits -->
+  <virialOrbit value="isotropic">
+    <virialOrbit value="fixed">
+      <velocityRadial value="-0.90"/>
+      <velocityTangential value="0.75"/>
+      <virialDensityContrastDefinition value="fixed">
+        <densityContrastValue value="200.0"/>
+        <densityType value="mean"/>
+      </virialDensityContrastDefinition>
+    </virialOrbit>
+  </virialOrbit>
+
+  <!-- Baryonic physics is switched off -->
+  <accretionHalo value="zero"/>
+  <circumgalacticMediumMassDistribution value="null"/>
+  <galacticStructureSolver value="null"/>
+  <mergerRemnantSize value="null"/>
+
+  <!-- Merger trees -->
+  <mergerTreeConstructor value="fullySpecified">
+    <fileName value="testSuite/parameters/satellitePreInfallBoundMassTree.xml"/>
+  </mergerTreeConstructor>
+
+  <!-- Evolution -->
+  <nodeOperator value="multi">
+    <nodeOperator value="cosmicTime"/>
+    <nodeOperator value="DMOInterpolate"/>
+    <nodeOperator value="darkMatterProfileScaleInterpolate"/>
+    <nodeOperator value="satelliteOrbit">
+      <trackPreInfallOrbit value="true"/>
+      <initializeOnly value="true"/>
+    </nodeOperator>
+  </nodeOperator>
+
+  <!-- Output: two times before the mass of the branch begins to fall, and two after infall -->
+  <outputTimes value="list">
+    <times value="6.5 6.9 11.0 12.5"/>
+  </outputTimes>
+  <mergerTreeOutputter value="standard">
+    <outputReferences value="false"/>
+  </mergerTreeOutputter>
+  <outputFileName value="testSuite/outputs/satellitePreInfallBoundMass.hdf5"/>
+</parameters>

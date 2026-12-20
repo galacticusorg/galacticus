@@ -2093,6 +2093,7 @@ jobs:
                 test-tidalTracks.py,
                 test-tidal-stripping-disk-angular-momentum.py,
                 test-satellite-orbit-evolution.py,
+                test-satellite-pre-infall-bound-mass.py,
                 test-satellite-tidal-heating-evolution.py,
                 test-satellite-granule.py,
                 test-satellite-tidal-mass-loss-soliton-order.py,
