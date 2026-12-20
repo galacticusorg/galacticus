@@ -103,13 +103,38 @@ leaves the ``!$`` sentinels untouched.
 
 .. important::
 
-   **Current policy: do not run** ``formatModuleUses.py`` **or**
-   ``formatDeclarations.py`` **yourself.** The two formatters described below
-   are not yet considered ready for general use, and the maintainers run them
-   when needed. Align ``use`` and declaration blocks by hand, matching the
-   surrounding code. The formatting checks in the pre-commit hook and on pull
-   requests are advisory (see :ref:`manual-sec-formattingAdoption`), and a
-   follow-up ``style(...)`` commit that realigns a file you changed is normal.
+   **Current policy: run** ``formatModuleUses.py`` **and**
+   ``formatDeclarations.py`` **only with the** ``--base`` **option**, which
+   formats just the statements that your change touches (see
+   :ref:`manual-sec-formatChangedLines`). Without it they rewrite the whole
+   file, which only the maintainers do, when needed. Check the result with
+   ``git diff``, and adjust it by hand where another layout reads better. The
+   formatting checks in the pre-commit hook and on pull requests are advisory
+   (see :ref:`manual-sec-formattingAdoption`), and a follow-up ``style(...)``
+   commit that realigns a file you changed is normal.
+
+.. _manual-sec-formatChangedLines:
+
+Formatting only what a change touches
+-------------------------------------
+
+Both formatters rewrite a whole file by default, which buries a small change among unrelated ones. With ``--base``, they format
+only the statements that contain a changed line:
+
+.. code-block:: bash
+
+   ./scripts/aux/formatModuleUses.py   --base origin/master --no-backup source/path/to/file.F90
+   ./scripts/aux/formatDeclarations.py --base origin/master --no-backup source/path/to/file.F90
+
+A line is changed if it differs, by more than its spacing, from the merge base of the given commit and ``HEAD``. Uncommitted
+changes count, as does every line of a file which git does not track. Changed statements are fitted into the columns that the rest
+of their block already uses, whatever layout that is. If something does not fit, its column is widened and the other lines of that
+block are shifted to match, by adding spaces only. Nothing outside of the block changes. Runs of statements separated only by
+comments, blank lines or preprocessor directives are one block if they are laid out in the same way. A block in which every
+statement is new is laid out as described in :ref:`manual-sec-styleConventions`.
+
+Statements with a trailing comment, with an initializer that spans several lines, or with a generic programming placeholder are not
+rewritten, only shifted with their block. The ``--check`` option works in this mode too, and the same safety checks apply.
 
 .. _manual-sec-formatModuleUses:
 
@@ -131,9 +156,9 @@ suppress the backup with ``--no-backup``). Pass ``--check`` to report whether a
 file would be reformatted without modifying it; it exits with status 1 if so,
 which makes it usable as a pre-commit or continuous-integration check.
 
-Once the formatters are in general use, run it after any edit that adds,
-removes, or renames imported symbols, rather than realigning the columns by
-hand. For now, see :ref:`the formatter policy <manual-sec-formatterPolicy>`.
+Run it with ``--base`` after any edit that adds, removes, or renames imported
+symbols, rather than realigning the columns by hand. Only the maintainers run it
+on a whole file (see :ref:`the formatter policy <manual-sec-formatterPolicy>`).
 
 The script refuses to write unless three conditions hold: parsing the file and
 writing it straight back out reproduces it exactly; re-parsing its own output
@@ -202,9 +227,10 @@ Both are **advisory** — neither blocks a commit or fails a pull request. Since
 most files still predate the formatters, blocking would force the first change
 to any of them to carry a whole-file reformat in the same commit, mixed in with
 the substantive change. Reporting instead leaves the choice of when to reformat
-with you.
+with the maintainers. Both checks look at the whole file, so they also report
+lines which you did not change: you can ignore those.
 
-A reformat (currently made by the maintainers; see
+A reformat of a whole file (made only by the maintainers; see
 :ref:`the formatter policy <manual-sec-formatterPolicy>`) is a commit of its own, so that reviewers can
 read the reformatting and the substantive change apart:
 

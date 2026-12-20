@@ -117,12 +117,13 @@ Like ``use`` blocks, a run of declarations is laid out as a table so that it can
 
 * The intrinsic type, its parenthetical (kind specifier, type name, ``len=``), the ``::`` and the variables each occupy a column, whose width is shared by every declaration in the run. A declaration with no parenthetical still leaves room for one, so its ``::`` lines up with the rest.
 * The intrinsic is padded before the bracket opens — ``double precision``, ``type            (treeNode)`` — rather than the padding going inside the brackets.
-* Attributes occupy positional columns: whichever attribute comes first on a row sits in the first attribute column, so one column may hold ``pointer`` on one row and ``intent(inout)`` on the next, sized to the wider.
+* In a new block, attributes occupy positional columns: whichever attribute comes first on a row sits in the first attribute column, so one column may hold ``pointer`` on one row and ``intent(inout)`` on the next, sized to the wider. In an existing block, follow the layout which it already has. Many blocks give ``intent``, for example, a column of its own, which is left blank by declarations that have none.
 * Attributes are written in a canonical order — ``intent``, ``pointer``, ``allocatable``, ``dimension``, ``target``, ``optional``, ``parameter``, ``save``, ``value``, ``public``, ``private``, then anything else alphabetically. Fortran attaches no meaning to the order; fixing one is what lets a given attribute reliably land in the same column.
 * The argument of ``intent`` is padded to the width of the longest spelling, so that ``intent(in   )``, ``intent(inout)`` and ``intent(  out)`` form one column.
 * At most two variables per row, aligned in columns, with any ``=`` or ``=>`` initializer aligned down each column. Continuation rows carry ``&`` five columns in from the block indent.
 * A declaration needed only under OpenMP carries the ``!$`` sentinel; unconditional declarations in the same run are indented three further columns so the intrinsic types still line up.
-* Rows hold fewer variables where two would push the line past 132 columns.
+* Padding inside the brackets of ``dimension`` depends on context, and is added by hand where it is useful: ``dimension(:,:  )`` beside a ``dimension(:,:,:)`` shows that the two arrays share their first two indices.
+* Rows hold fewer variables where two would push the line past 220 columns, which is about what can be read on a monitor 1920 pixels wide. This applies to all code. Documentation is wrapped at 132 columns.
 
 For example:
 
@@ -137,7 +138,7 @@ For example:
     !$ integer                                                              :: threadCount
        logical                                                              :: converged  =.false., iterating     =.true.
 
-A comment or a ``#ifdef`` between two runs of declarations does not break the alignment — the columns span it. These conventions can be applied automatically by :ref:`manual-sec-formatDeclarations`, but for now align declarations by hand (see :ref:`the formatter policy <manual-sec-formatterPolicy>`).
+A comment or a ``#ifdef`` between two runs of declarations does not break the alignment — the columns span it. Align only the declarations which you add or change, and the rest of their block if it must move to make room: realigning other code hides a change among unrelated ones. To do this automatically, run ``formatDeclarations.py`` with ``--base`` (see :ref:`manual-sec-formatChangedLines`).
 
 Module ``use`` statements
 ~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -146,7 +147,7 @@ Blocks of ``use`` statements are laid out as a table, so that the module names a
 
 * Every ``use`` carries an explicit ``::`` and an ``only`` clause naming the symbols imported. One statement per module.
 * Within a block, the ``use``, ``::`` and ``, only :`` tokens are vertically aligned, which means module names are padded to the width of the longest.
-* At most four symbols per row, using continuation lines for more — but fewer per row where four would push the line past 132 columns. The count is chosen once for the whole block, so the symbol columns stay aligned between statements.
+* At most four symbols per row, using continuation lines for more — but fewer per row where four would push the line past 220 columns. Continuation rows carry ``&`` five columns in from the block indent.
 * Symbols are sorted alphabetically and aligned in columns whose widths are shared across the entire block. The sort is case-sensitive, which groups ``Capitalized_With_Underscores`` procedure names ahead of ``camelCase`` types and variables.
 * Modules imported with the ``intrinsic`` attribute come first, keeping their order relative to one another.
 * A ``use`` needed only under OpenMP carries the ``!$`` sentinel. Every statement still begins at the block's own indent, so the sentinel sits out to the left of the ``use`` keyword; the three columns it occupies are made up after the module attributes, keeping the ``::`` column aligned across the block.
@@ -159,14 +160,14 @@ For example:
     use, intrinsic    :: ISO_C_Binding     , only : c_size_t
     use               :: Error             , only : Error_Report
     use               :: Display           , only : displayIndent         , displayMessage, displayUnindent, displayVerbositySet, &
-    &                                               verbosityLevelStandard
+         &                                          verbosityLevelStandard
     use               :: ISO_Varying_String, only : assignment(=)         , varying_string
    #ifdef USEMPI
     use               :: MPI_Utilities     , only : mpiBarrier            , mpiSelf
    #endif
     !$ use            :: OMP_Lib           , only : OMP_Get_Max_Threads
 
-These conventions can be applied automatically by :ref:`manual-sec-formatModuleUses`, but for now align ``use`` blocks by hand (see :ref:`the formatter policy <manual-sec-formatterPolicy>`).
+As with declarations, align and sort only the statements which you add or change. To do this automatically, run ``formatModuleUses.py`` with ``--base`` (see :ref:`manual-sec-formatChangedLines`).
 
 Constants
 ~~~~~~~~~

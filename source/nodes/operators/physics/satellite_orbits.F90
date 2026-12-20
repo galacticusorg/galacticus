@@ -49,7 +49,8 @@
    grows, mass is added at a constant rate, and where it falls, the bound mass is reduced by the same fraction (so that it remains
    positive even if much of it has already been stripped by tides). In the absence of tidal stripping the bound mass then matches
    that of each node along the branch. ``acceptUnboundOrbits`` controls whether unbound virial orbits are accepted or rejected,
-   and ``initializeOnly`` allows orbits to be initialized but not evolved.
+   and ``initializeOnly`` allows orbits to be initialized but not evolved (if pre-infall orbits are tracked, the bound mass still
+   changes with the mass of the branch, as described above).
    </description>
   </nodeOperator>
   !!]
@@ -125,7 +126,7 @@ contains
       <name>initializeOnly</name>
       <defaultValue>.false.</defaultValue>
       <description>
-      If true, orbits are initialized, but not evolved.
+      If true, orbits are initialized, but not evolved. (The bound mass still follows the mass of the branch if ``trackPreInfallOrbit`` is true.)
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -297,8 +298,9 @@ contains
          &                                                                  rateGrowthLogarithmicMassBound
     !$GLC attributes unused :: self
 
-    ! Compute the pre-infall orbit only for leaf nodes not on the main branch.
-    if (.not.self%trackPreInfallOrbit .or. node%isOnMainBranch() .or. associated(node%firstChild)) return
+    ! Compute the pre-infall orbit only for leaf nodes not on the main branch. Nodes which are satellites from the outset have no
+    ! pre-infall orbit - their orbits are set when the tree is initialized.
+    if (.not.self%trackPreInfallOrbit .or. node%isOnMainBranch() .or. node%isSatellite() .or. associated(node%firstChild)) return
     ! Extract the position, velocity, and time at infall.
     nodeProgenitor => node
     do while (nodeProgenitor%isPrimaryProgenitor())
@@ -458,7 +460,7 @@ contains
 
   subroutine satelliteOrbitNodePromote(self,node)
     !!{RST
-    Act on promotion of a node. Set the position and velocity to those of the parent.
+    Act on promotion of a node. Set the position, velocity, and rates of change of the bound mass to those of the parent.
     !!}
     use :: Galacticus_Nodes, only : nodeComponentSatellite
     implicit none
@@ -468,9 +470,14 @@ contains
 
     if (.not.self%trackPreInfallOrbit  ) return
     if (     node%isOnMainBranch     ()) return
-    if (     self%initializeOnly       ) return
     satellite       => node       %satellite()
     satelliteParent => node%parent%satellite()   
+    ! A subhalo being promoted to an isolated halo has already had its satellite component removed. There is nothing to set in that
+    ! case - the component of the parent will be used.
+    select type (satellite)
+    type is (nodeComponentSatellite)
+       return
+    end select
     call satellite%              positionSet(                                      satelliteParent%position                 (                                     ))
     call satellite%              velocitySet(                                      satelliteParent%velocity                 (                                     ))
     call satellite%floatRank0MetaPropertySet(self%rateGrowthMassBoundID           ,satelliteParent%floatRank0MetaPropertyGet(self%rateGrowthMassBoundID           ))
@@ -521,16 +528,24 @@ contains
     if     (                                   &
          &          node%isOnMainBranch     () &
          &  .or.                               &
-         &          self%initializeOnly        &
-         &  .or.                               &
          &   (                                 &
          &     .not.self%trackPreInfallOrbit   &
          &    .and.                            &
          &     .not.node%isSatellite        () &
          &   )                                 &
          & ) return
+    satellite => node%satellite()
+    ! If tracking pre-infall orbits, the bound mass follows the mass of the branch. This is not part of the orbit, so is done even if
+    ! orbits are not to be evolved - otherwise the bound mass would remain that of the earliest progenitor.
+    if (self%trackPreInfallOrbit)                                                                                   &
+         & call satellite%boundMassRate(                                                                            &
+         &                              +satellite%floatRank0MetaPropertyGet(self%rateGrowthMassBoundID           ) &
+         &                              +satellite%floatRank0MetaPropertyGet(self%rateGrowthLogarithmicMassBoundID) &
+         &                              *satellite%boundMass                (                                     ) &
+         &                             )
+    ! Do not evolve the orbit if it is only to be initialized.
+    if (self%initializeOnly) return
     ! Extract satellite properties and set the rate of change of position to equal the velocity.
-    satellite => node     %satellite (        )
     nodeHost  => node     %mergesWith(        )
     position  =  satellite%position  (        )
     velocity  =  satellite%velocity  (        )
@@ -541,12 +556,6 @@ contains
          &                      /megaParsec &
          &                      *velocity   &
          &                     )
-    if (self%trackPreInfallOrbit)                                                                                   &
-         & call satellite%boundMassRate(                                                                            &
-         &                              +satellite%floatRank0MetaPropertyGet(self%rateGrowthMassBoundID           ) &
-         &                              +satellite%floatRank0MetaPropertyGet(self%rateGrowthLogarithmicMassBoundID) &
-         &                              *satellite%boundMass                (                                     ) &
-         &                             )
     ! If the node is not a satellite, we assume no acceleration (if tracking pre-infall orbits we are using a kick-drift approach,
     ! so the velocity remains constant between kicks).
     if (.not.node%isSatellite()) return

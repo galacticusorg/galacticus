@@ -15,6 +15,7 @@ from Galacticus.Build.SourceTree import (
     walk_tree,
 )
 from Galacticus.Build.SourceTree.Parse.ModuleUses import update_uses
+from Galacticus.SourceFormat.ChangedLines import CONTINUATION_INDENT, LINE_LENGTH_MAX, changed_lines, format_text
 
 parser = argparse.ArgumentParser(description='Format module use sections of Fortran source files')
 parser.add_argument('infile', help='Input Fortran source file')
@@ -24,6 +25,10 @@ parser.add_argument('--check', action='store_true',
                          'exit status 1 if it would change')
 parser.add_argument('--no-backup', action='store_true',
                     help='Overwrite the input file without leaving a backup')
+parser.add_argument('--base', metavar='COMMIT',
+                    help='Format only statements with a line that differs (by more than spacing) from the '
+                         'merge base of this commit and HEAD, fitting them into the layout of the block '
+                         'around them. Use this to format a change, e.g. --base origin/master')
 args = parser.parse_args()
 
 
@@ -72,11 +77,13 @@ if unmodified != original:
 
 before = module_use_summary(tree)
 
-for node in walk_tree(tree):
-    if node.get('type') == 'moduleUse':
-        update_uses(node)
-
-content = serialize_for_format(tree['firstChild'])
+if args.base:
+    content = format_text(original, changed_lines(args.infile, args.base), 'use')
+else:
+    for node in walk_tree(tree):
+        if node.get('type') == 'moduleUse':
+            update_uses(node, line_length_max=LINE_LENGTH_MAX, continuation_indent=CONTINUATION_INDENT)
+    content = serialize_for_format(tree['firstChild'])
 
 # Safety check 2 — reformatting must not change which symbols are imported
 # from which modules under which preprocessor conditions.  This re-parses the

@@ -16,6 +16,7 @@ from Galacticus.Build.SourceTree import (
     walk_tree,
 )
 from Galacticus.Build.SourceTree.Parse.Declarations import format_declarations_tree
+from Galacticus.SourceFormat.ChangedLines import changed_lines, format_text
 
 parser = argparse.ArgumentParser(
     description='Format variable declaration blocks of Fortran source files')
@@ -29,6 +30,10 @@ parser.add_argument('--no-backup', action='store_true',
 parser.add_argument('--include-external', action='store_true',
                     help='Also format files under source/external/ (vendored third-party '
                          'code, skipped by default)')
+parser.add_argument('--base', metavar='COMMIT',
+                    help='Format only statements with a line that differs (by more than spacing) from the '
+                         'merge base of this commit and HEAD, fitting them into the layout of the block '
+                         'around them. Use this to format a change, e.g. --base origin/master')
 args = parser.parse_args()
 
 
@@ -97,8 +102,11 @@ if unmodified != original:
 
 before = declaration_summary(tree)
 
-format_declarations_tree(tree)
-content = serialize_for_format(tree['firstChild'])
+if args.base:
+    content = format_text(original, changed_lines(args.infile, args.base), 'declaration')
+else:
+    format_declarations_tree(tree)
+    content = serialize_for_format(tree['firstChild'])
 
 # Safety check 2 — reformatting must not change what is declared.  This
 # re-parses the formatted text rather than trusting the tree it came from, so a

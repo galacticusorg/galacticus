@@ -467,3 +467,15 @@ def test_declaration_formatting_is_idempotent_tree_wide():
         if once(first, path) != first:
             failures.append(path)
     assert not failures, '\n'.join(failures[:20])
+
+
+def test_dimension_padding_is_kept():
+    """Padding inside `dimension(...)` shows which indices arrays share, so formatting must not remove it."""
+    source = (
+        "  subroutine s\n"
+        "    implicit none\n"
+        "    double precision, dimension(:,:,:) :: table\n"
+        "    double precision, dimension(:,:  ) :: slice\n"
+        "  end subroutine s\n"
+    )
+    assert _format(source) == source
