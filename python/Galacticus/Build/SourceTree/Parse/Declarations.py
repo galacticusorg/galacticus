@@ -368,8 +368,10 @@ def declaration_exists(node, variable_name):
 # ---------------------------------------------------------------------------
 
 # Line width beyond which the emitter packs fewer variables per row, and the
-# usual maximum number of variables on one row.
-LINE_LENGTH_MAX      = 132
+# usual maximum number of variables on one row.  Code may be longer than
+# documentation (which is wrapped at 132 columns): the limit is about what can
+# be read on a monitor 1920 pixels wide.
+LINE_LENGTH_MAX      = 220
 VARIABLES_PER_ROW_MAX = 2
 
 # Canonical ordering of declaration attributes.
@@ -429,6 +431,25 @@ def _normalize_attribute(attribute):
     return attribute
 
 
+def _as_written(attribute, declaration):
+    """Restore any padding inside the brackets of a `dimension` attribute.
+
+    Parsing drops it, but it can carry meaning: `dimension(:,:  )` beside a
+    `dimension(:,:,:)` shows that the two arrays share their first two indices.
+    """
+    if _attribute_name(attribute) != 'dimension':
+        return attribute
+    raw = declaration.get('rawText') or ''
+    match = re.search(r'\bdimension\s*(?=\()', raw.split('::', 1)[0], re.IGNORECASE)
+    if match is None:
+        return attribute
+    written = 'dimension' + (extract_bracketed(raw[match.end():], brackets='()')[0] or '')
+    squeeze = lambda text: re.sub(r'\s+', '', text).lower()
+    if '\n' in written or squeeze(written) != squeeze(attribute):
+        return attribute
+    return written
+
+
 def _ordered_attributes(declaration):
     """Attributes of `declaration`, canonically ordered and spelled.
 
@@ -439,7 +460,7 @@ def _ordered_attributes(declaration):
     source = (declaration.get('attributesOriginal')
               or declaration.get('attributes')
               or [])
-    attributes = [_normalize_attribute(a) for a in source]
+    attributes = [_normalize_attribute(_as_written(a, declaration)) for a in source]
     return sorted(
         attributes,
         key=lambda a: (_ATTRIBUTE_RANK.get(_attribute_name(a), len(ATTRIBUTE_ORDER)),
