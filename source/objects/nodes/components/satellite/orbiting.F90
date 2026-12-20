@@ -283,7 +283,6 @@ contains
        type is (nodeComponentSatelliteOrbiting)
           orbitParent=satelliteParent%virialOrbit()
           orbit      =satellite      %virialOrbit()
-          if (.not. orbit == orbitParent) call Error_Report('multiple satellite components defined on branch have differnt orbits'//{introspection:location})
           ! If both components carry the same, defined orbit then keep the component of this node. This arises when pre-infall
           ! orbits are tracked (every node on a branch off the main branch is given the orbit when the branch is initialized), and
           ! when orbits are assigned by copying the component of a primary progenitor (the "assignOrbits" merger tree operator). The
@@ -292,10 +291,11 @@ contains
           ! moved to the parent along with the other components of this node, taking from the parent its position and velocity, and
           ! its scheduled times of merging and destruction.
           !
-          ! If either orbit is undefined (which compares equal to any other orbit) the component of the parent is used instead. This
+          ! If either orbit is undefined (such that the two can not be compared) the component of the parent is used instead. This
           ! arises for merger trees read from file, for which the primary progenitors of an infalling halo are given components
           ! only to hold the time of merging, while the orbit and the correct bound mass are held by the infalling halo itself.
           if (orbit%isDefined() .and. orbitParent%isDefined()) then
+             if (.not. orbit == orbitParent) call Error_Report('multiple satellite components defined on branch have different orbits'//{introspection:location})
              call satellite%       positionSet(satelliteParent%position       ())
              call satellite%       velocitySet(satelliteParent%velocity       ())
              call satellite%  timeOfMergingSet(satelliteParent%timeOfMerging  ())
