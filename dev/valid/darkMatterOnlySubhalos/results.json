@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "5919de2fe73e6e79ef558108cf5b44f16028bb8c",
-        "message": "Merge pull request #2228 from galacticusorg/rollup/2026-12-18\n\nchore(rollup): land #2210, #2211, #2212, #2213, #2214, #2215, #2216, #2217, #2218, #2219, #2220, #2221, #2222, #2223, #2224, #2225, #2226 and #2227\n",
-        "timestamp": "2026-12-19 17:09:38+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/5919de2fe73e6e79ef558108cf5b44f16028bb8c"
+        "id": "0b1e66b962e2c83b040b632ba33fc5714d71caa0",
+        "message": "Merge pull request #2235 from galacticusorg/rollup/2026-12-19\n\nchore(rollup): land #2229, #2230, #2231, #2232, #2233 and #2234\n",
+        "timestamp": "2026-12-20 16:37:04+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/0b1e66b962e2c83b040b632ba33fc5714d71caa0"
     },
     "results": [
         {
@@ -57,7 +57,7 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     4257.51713042083,
-                    2249.024588076737,
+                    2249.0245880767366,
                     1127.962356777731,
                     533.8153082314717,
                     248.00333362887318,
@@ -156,7 +156,7 @@ window.ANALYSES_DATA = {
                 "comment": "Analysis of subhalo radial distributions",
                 "countHostsEffective": "280.0",
                 "description": "Subhalo radial distribution",
-                "logLikelihood": "-30.764772237548293",
+                "logLikelihood": "-30.76477223754818",
                 "targetCountHosts": "34",
                 "type": "function1D",
                 "xDataset": "radiusFractional",
@@ -207,7 +207,7 @@ window.ANALYSES_DATA = {
                     12.083614589374816,
                     16.20311570413238,
                     20.73131168091208,
-                    25.44769906112461,
+                    25.447699061124606,
                     28.262101384848542
                 ],
                 "yDatasetTarget": [
@@ -247,11 +247,11 @@ window.ANALYSES_DATA = {
                     0.08442843135660225,
                     0.12082325864446788,
                     0.16178053818478977,
-                    0.22733167615549116,
+                    0.22733167615549119,
                     0.301852696888648,
                     0.371081084016187,
                     0.4524122605185124,
-                    0.5419454928537134,
+                    0.5419454928537133,
                     0.6004881198346401
                 ],
                 "yErrorTarget": [
@@ -288,7 +288,7 @@ window.ANALYSES_DATA = {
                 "targetLabel": "Caterpillar (Griffen et al. 2016)",
                 "comment": "Subhalo mean maximum velocity vs. bound mass relation",
                 "description": "Subhalo mean maximum velocity vs. bound mass relation",
-                "logLikelihood": "-10396.679381212101",
+                "logLikelihood": "-10396.679381212096",
                 "type": "function1D",
                 "xDataset": "massBound",
                 "yCovariance": "velocityMaximumMeanCovariance",
@@ -319,23 +319,23 @@ window.ANALYSES_DATA = {
                 ],
                 "yDataset": [
                     5.31724873313684,
-                    6.34343560124477,
+                    6.343435601244771,
                     7.574318581763854,
                     9.14818081083655,
                     11.091864363748314,
-                    13.62345309894122,
-                    16.725908942740677,
-                    20.72312607981665,
-                    25.846251228906247,
+                    13.623453098941225,
+                    16.725908942740674,
+                    20.723126079816655,
+                    25.84625122890625,
                     32.5982572779987,
                     40.99303404456555,
                     51.040866217816756,
-                    63.666210283212074,
+                    63.66621028321207,
                     76.80718466368516,
-                    93.60810509106207,
-                    114.88054667702563,
+                    93.60810509106206,
+                    114.88054667702566,
                     127.8805465527758,
-                    152.05652191879767
+                    152.0565219187977
                 ],
                 "yDatasetTarget": [
                     8.291174731182798,
@@ -363,19 +363,19 @@ window.ANALYSES_DATA = {
                     0.02026731093688653,
                     0.023133765254535758,
                     0.029685918035545465,
-                    0.03700546238402892,
-                    0.05013937074000094,
-                    0.07226988369635003,
+                    0.03700546238402907,
+                    0.05013937074000135,
+                    0.0722698836963496,
                     0.11451407049665727,
                     0.1826922465527342,
                     0.2776275768107022,
                     0.4575977463342467,
-                    0.7988593473695408,
+                    0.798859347369544,
                     1.1016137569921,
-                    2.0223003129808195,
-                    3.080310917812021,
-                    3.984810988423742,
-                    4.524316363930258
+                    2.0223003129808332,
+                    3.080310917811988,
+                    3.9848109884237872,
+                    4.524316363930128
                 ],
                 "yErrorTarget": [
                     0.032263694032715826,
