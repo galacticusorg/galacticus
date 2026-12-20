@@ -261,7 +261,7 @@ contains
   subroutine nodePromotion(self,node)
     !!{RST
     Ensure that ``node`` is ready for promotion to its parent. In this case, we copy any preexisting satellite orbit from the
-    parent, except that, if ``node`` holds a satellite component with the same orbit (which may have been evolved), that
+    parent, except that, if ``node`` holds a satellite component with the same, defined orbit (which may have been evolved), that
     component is kept, taking from the parent its position, velocity, and times of merging and destruction.
     !!}
     use :: Error           , only : Error_Report
@@ -284,18 +284,24 @@ contains
           orbitParent=satelliteParent%virialOrbit()
           orbit      =satellite      %virialOrbit()
           if (.not. orbit == orbitParent) call Error_Report('multiple satellite components defined on branch have differnt orbits'//{introspection:location})
-          ! Both components carry the same orbit. This arises when pre-infall orbits are tracked (every node on a branch off the
-          ! main branch is given the orbit when the branch is initialized), and when orbits are assigned by copying the
-          ! component of a primary progenitor (the "assignOrbits" merger tree operator). The component of this node may have
-          ! been evolved (bound mass, tidal heating, integrated tidal tensor, and any meta-properties), while that of the parent
-          ! holds only the values set before evolution. Keep the component of this node - it is moved to the parent along with
-          ! the other components of this node - taking from the parent its position and velocity, and its scheduled times of
-          ! merging and destruction.
-          call satellite%       positionSet(satelliteParent%position       ())
-          call satellite%       velocitySet(satelliteParent%velocity       ())
-          call satellite%  timeOfMergingSet(satelliteParent%timeOfMerging  ())
-          call satellite%destructionTimeSet(satelliteParent%destructionTime())
-          return
+          ! If both components carry the same, defined orbit then keep the component of this node. This arises when pre-infall
+          ! orbits are tracked (every node on a branch off the main branch is given the orbit when the branch is initialized), and
+          ! when orbits are assigned by copying the component of a primary progenitor (the "assignOrbits" merger tree operator). The
+          ! component of this node may have been evolved (bound mass, tidal heating, integrated tidal tensor, and any
+          ! meta-properties), while that of the parent holds only the values set before evolution. The component of this node is
+          ! moved to the parent along with the other components of this node, taking from the parent its position and velocity, and
+          ! its scheduled times of merging and destruction.
+          !
+          ! If either orbit is undefined (which compares equal to any other orbit) the component of the parent is used instead. This
+          ! arises for merger trees read from file, for which the primary progenitors of an infalling halo are given components
+          ! only to hold the time of merging, while the orbit and the correct bound mass are held by the infalling halo itself.
+          if (orbit%isDefined() .and. orbitParent%isDefined()) then
+             call satellite%       positionSet(satelliteParent%position       ())
+             call satellite%       velocitySet(satelliteParent%velocity       ())
+             call satellite%  timeOfMergingSet(satelliteParent%timeOfMerging  ())
+             call satellite%destructionTimeSet(satelliteParent%destructionTime())
+             return
+          end if
        class default
           call Error_Report('multiple satellite components defined on branch'//{introspection:location})
        end select
