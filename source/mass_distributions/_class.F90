@@ -1172,7 +1172,7 @@ module Mass_Distributions
   ! reference counting, which is safe here as a newly-constructed root finder holds no managed resources (its GSL objects are
   ! created on first use).
   !![
-  <workaround type="gfortran" PR="128833" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=128833" docformat="rst">
+  <workaround type="gfortran" PR="128833" issue="2236" url="https:&#x2F;&#x2F;gcc.gnu.org&#x2F;bugzilla&#x2F;show_bug.cgi?id=128833" docformat="rst">
   <description>
   Intrinsic assignment of a constructor result to a scalar pointer of this type writes through a null pointer (the
   compiler-generated temporary copy of the old value is itself a pointer that is never allocated), so
