@@ -452,7 +452,10 @@ jobs:
           # it the documentation build aborts on the first notebook.  Kept in step
           # with the list in .readthedocs.yaml.
           sudo apt install -y enchant-2 aspell aspell-en poppler-utils pandoc
-          pip install -r docs/requirements.txt sphinxcontrib-spelling pyenchant
+          # sphinxcontrib-spelling is pinned: 9.2.0 also checks the text of references, emphasis and strong text, so it
+          # flags every author name in a :cite: citation, and URLs, file names and class names used as link text. Adopting
+          # it needs a filter in docs/conf.py which skips citation and URL references.
+          pip install -r docs/requirements.txt sphinxcontrib-spelling==9.1.0 pyenchant
       - name: Build documentation and spell-check
         run: |
           PYTHONPATH=$GITHUB_WORKSPACE/python python scripts/doc/extractDocsRST.py source docs
