@@ -1,42 +1,8 @@
 window.BENCHMARK_DATA = {
-  "lastUpdate": 1797787363834,
+  "lastUpdate": 1798413728620,
   "repoUrl": "https://github.com/galacticusorg/galacticus",
   "entries": {
     "Decaying dark matter-only subhalos benchmarks (τ=40 Gyr; vₖ=40 km/s)": [
-      {
-        "commit": {
-          "author": {
-            "email": "abensonca@gmail.com",
-            "name": "Andrew Benson",
-            "username": "abensonca"
-          },
-          "committer": {
-            "email": "noreply@github.com",
-            "name": "GitHub",
-            "username": "web-flow"
-          },
-          "distinct": true,
-          "id": "424d751addbf51f843ee3f815e4ff83fdfd1d83a",
-          "message": "Merge pull request #776 from galacticusorg/featDocConstants\n\nAutomate listing of defined in-code constants in the documentation",
-          "timestamp": "2025-02-01T15:40:14Z",
-          "tree_id": "929fd4a36489e407a17813d747f577e31a301f08",
-          "url": "https://github.com/galacticusorg/galacticus/commit/424d751addbf51f843ee3f815e4ff83fdfd1d83a"
-        },
-        "date": 1738447711062,
-        "tool": "customSmallerIsBetter",
-        "benches": [
-          {
-            "name": " (τ=40.0 Gyr; vₖ=40.0 km/s) - Likelihood - mass function",
-            "value": "44.25948962637108",
-            "unit": "-logℒ"
-          },
-          {
-            "name": " (τ=40.0 Gyr; vₖ=40.0 km/s) - Likelihood - orbital radius function",
-            "value": "84.24693499414825",
-            "unit": "-logℒ"
-          }
-        ]
-      },
       {
         "commit": {
           "author": {
@@ -8667,6 +8633,40 @@ window.BENCHMARK_DATA = {
           "url": "https://github.com/galacticusorg/galacticus/commit/0b1e66b962e2c83b040b632ba33fc5714d71caa0"
         },
         "date": 1797787362877,
+        "tool": "customSmallerIsBetter",
+        "benches": [
+          {
+            "name": " (τ=40.0 Gyr; vₖ=40.0 km/s) - Likelihood - mass function",
+            "value": 9.681038762614174,
+            "unit": "-logℒ"
+          },
+          {
+            "name": " (τ=40.0 Gyr; vₖ=40.0 km/s) - Likelihood - orbital radius function",
+            "value": 58.41513059183431,
+            "unit": "-logℒ"
+          }
+        ]
+      },
+      {
+        "commit": {
+          "author": {
+            "email": "abensonca@gmail.com",
+            "name": "Andrew Benson",
+            "username": "abensonca"
+          },
+          "committer": {
+            "email": "noreply@github.com",
+            "name": "GitHub",
+            "username": "web-flow"
+          },
+          "distinct": true,
+          "id": "16e8b24928fda9f4e8d78da89e03ddf6d2d49d2c",
+          "message": "Merge pull request #2242 from galacticusorg/rollup/2026-12-27\n\nchore(rollup): land #2237, #2239, #2240 and #2241",
+          "timestamp": "2026-12-27T22:30:45Z",
+          "tree_id": "f12f848acbfbd0bac01e2b26532dc80663e14f3e",
+          "url": "https://github.com/galacticusorg/galacticus/commit/16e8b24928fda9f4e8d78da89e03ddf6d2d49d2c"
+        },
+        "date": 1798413727704,
         "tool": "customSmallerIsBetter",
         "benches": [
           {
