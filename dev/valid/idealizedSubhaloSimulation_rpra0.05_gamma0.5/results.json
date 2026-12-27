@@ -6,10 +6,10 @@ window.ANALYSES_DATA = {
             "name": "Andrew Benson",
             "email": "abensonca@gmail.com"
         },
-        "id": "0b1e66b962e2c83b040b632ba33fc5714d71caa0",
-        "message": "Merge pull request #2235 from galacticusorg/rollup/2026-12-19\n\nchore(rollup): land #2229, #2230, #2231, #2232, #2233 and #2234\n",
-        "timestamp": "2026-12-20 16:37:04+00:00",
-        "url": "https://github.com/galacticusorg/galacticus/commit/0b1e66b962e2c83b040b632ba33fc5714d71caa0"
+        "id": "16e8b24928fda9f4e8d78da89e03ddf6d2d49d2c",
+        "message": "Merge pull request #2242 from galacticusorg/rollup/2026-12-27\n\nchore(rollup): land #2237, #2239, #2240 and #2241\n",
+        "timestamp": "2026-12-27 22:30:45+00:00",
+        "url": "https://github.com/galacticusorg/galacticus/commit/16e8b24928fda9f4e8d78da89e03ddf6d2d49d2c"
     },
     "results": [
         {
