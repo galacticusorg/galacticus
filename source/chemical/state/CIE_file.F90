@@ -731,12 +731,13 @@ contains
     self%metallicityMaximum=self%metallicities(self%metallicityCount)
     self%temperatureMinimum=self%temperatures (                    1)
     self%temperatureMaximum=self%temperatures (self%temperatureCount)
-    ! Decide whether or not to make the tables logarithmic.
-    self%logarithmicTable=  all(self%densityElectron       > 0.0d0)                                   &
-         &                .and.                                                                       &
-         &                 (all(self%densityHydrogenAtomic > 0.0d0) .or. .not.self%gotHydrogenAtomic) &
-         &                .and.                                                                       &
-         &                 (all(self%densityHydrogenCation > 0.0d0) .or. .not.self%gotHydrogenCation)
+    ! Decide whether or not to make the tables logarithmic. The hydrogen tables are optional, so must not be tested unless they were
+    ! read. (This can not be done in a single expression, as Fortran does not guarantee that evaluation will be short-circuited.)
+    self%logarithmicTable   =all(self%densityElectron       > 0.0d0)
+    if (self%logarithmicTable.and.self%gotHydrogenAtomic) &
+         & self%logarithmicTable=all(self%densityHydrogenAtomic > 0.0d0)
+    if (self%logarithmicTable.and.self%gotHydrogenCation) &
+         & self%logarithmicTable=all(self%densityHydrogenCation > 0.0d0)
     if (self%logarithmicTable) then
        self%firstMetallicityIsZero=(self%metallicities(1) == 0.0d0)
        if (self%firstMetallicityIsZero) self%firstNonZeroMetallicity=self%metallicities(2)
