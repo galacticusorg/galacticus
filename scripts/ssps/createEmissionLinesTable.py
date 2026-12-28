@@ -1708,6 +1708,8 @@ def outputAGN(grid,args):
     datasetMetallicity        .attrs['description'] = "Metallicity relative to Solar."
     datasetIonizationParameter.attrs['description'] = "Ionization parameter."
     datasetDensityHydrogen    .attrs['description'] = "Hydrogen density."
+    # Record the mass fraction of metals to which the metallicities are relative, so that Galacticus can match them to those of its gas.
+    datasetMetallicity.attrs['metallicityReference'] = hiiAbundances.metallicityReference(abundancesReference)
     writeUnitsAttribute(datasetDensityHydrogen, mega, description="cm\u00af\u00b3", quantity="cm\u00af\u00b3")
     writeAlphaToIron(tableFile,grid,args)
     # Write index in the tables for each iterable.

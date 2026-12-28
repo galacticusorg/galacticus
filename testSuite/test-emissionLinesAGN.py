@@ -11,6 +11,8 @@ The model here uses a tiny volume filling factor, which makes U fall below the s
 extractor then evaluates the table at that smallest U, U₀, and scales it by U/U₀, so that L = Q T(α,Z,U₀,n)/(U₀ n c). This test
 computes Q from the output black hole accretion rates and radiative efficiencies, and T by interpolating the table directly (in
 metallicity and spectral index; the density used is a table node), and compares the result with the model's luminosities.
+The metallicities of the table are relative to the mass fraction of metals of the abundances with which it was made, not to the Solar
+metallicity used elsewhere in Galacticus, so the two are matched here using the mass fraction of metals.
 It does so for each spectral index tabulated, which checks that the extractor reads the table at the spectral index requested.
 
 Andrew Benson
@@ -38,7 +40,6 @@ gigaYear = 3.15581497635456e16  # s
 rydberg = 2.17987197e-18  # J
 massElectron = 9.10938188e-31  # kg
 massHydrogenAtom = 1.00794 * 1.660538782e-27  # kg
-metallicitySolar = 0.0188
 
 execPath = os.environ["GALACTICUS_EXEC_PATH"]
 dataPath = os.environ["GALACTICUS_DATA_PATH"]
@@ -48,6 +49,9 @@ os.makedirs(os.path.join(execPath, "testSuite", "outputs"), exist_ok=True)
 with h5py.File(os.path.join(dataPath, "static", tableFileName), "r") as table:
     tableSpectralIndex = table["spectralIndex"][:]
     tableMetallicity = table["metallicity"][:]
+    # The mass fraction of metals to which the metallicities of the table are relative. The default is that of the abundances of
+    # Gutkin, Charlot & Bruzual (2016).
+    metallicityReference = table["metallicity"].attrs.get("metallicityReference", 0.015082007)
     tableIonizationParameter = table["ionizationParameter"][:]
     tableDensityHydrogen = table["densityHydrogen"][:]
     tableLines = {name: table["lines"][name][:] for name in lineNames}  # Indexed as [density, U, metallicity, spectral index].
@@ -155,7 +159,7 @@ for alpha in spectralIndices:
     # Gas with non-positive metal mass (which roundoff can make slightly negative) has zero metallicity, as in the model, which
     # the clamping below takes to the lowest metallicity in the table.
     with np.errstate(divide="ignore"):
-        metallicityLogarithmic = np.log10(np.maximum(massMetals[select], 0.0) / massGas[select] / metallicitySolar)
+        metallicityLogarithmic = np.log10(np.maximum(massMetals[select], 0.0) / massGas[select] / metallicityReference)
     # The table is interpolated linearly in log metallicity, clamped at its ends, at the smallest ionization parameter.
     logTableMetallicity = np.log10(tableMetallicity)
     metallicityLogarithmic = np.clip(metallicityLogarithmic, logTableMetallicity[0], logTableMetallicity[-1])

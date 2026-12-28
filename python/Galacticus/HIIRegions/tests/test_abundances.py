@@ -17,6 +17,7 @@ from Galacticus.HIIRegions.abundances import (
     adjustAbundances,
     alphaElements,
     alphaToIronReference,
+    metallicityReference,
     ratioAlphaToIron,
 )
 
@@ -128,3 +129,11 @@ def test_add_atomic_data(tmp_path):
     # Cloudy uses the British spelling.
     assert abundances['S']['name'      ] == "Sulphur"
     assert 'U' not in abundances
+
+
+@pytest.mark.parametrize("metallicity", [0.01, 1.0, 2.0])
+def test_metallicity_reference(reference, metallicity):
+    # The metallicities of tabulations are relative to this mass fraction of metals, which is not that of Asplund et al. or Allen.
+    assert metallicityReference(reference) == pytest.approx(0.01508, abs=1.0e-5)
+    _, abundances = adjustAbundances(reference, metallicity, DUST_TO_METALS)
+    assert metallicityOf(abundances) == pytest.approx(metallicity*metallicityReference(reference), rel=1.0e-6)

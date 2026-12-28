@@ -23,6 +23,7 @@ __all__ = [
     'abundancesReferenceGutkin2016',
     'addAtomicData',
     'adjustAbundances',
+    'metallicityReference',
     'alphaToIronReference',
     'ratioAlphaToIron',
 ]
@@ -133,6 +134,12 @@ def addAtomicData(abundances, atomicDataFileName):
             # Store the name and atomic mass for this element.
             abundances[shortLabel.text]['atomicMass'] = float(atomicMass.text)
             abundances[shortLabel.text]['name'      ] = nameBritish
+
+
+def metallicityReference(abundancesReference):
+    """Return the mass fraction of metals in the reference abundances, to which the metallicities of tabulations are relative."""
+    abundancesByMass = {element: properties['atomicMass']*10.0**properties['logAbundanceByNumber'] for element, properties in abundancesReference.items()}
+    return sum(mass for element, mass in abundancesByMass.items() if abundancesReference[element]['atomicNumber'] > 2)/sum(abundancesByMass.values())
 
 
 def adjustAbundances(abundancesReference, metallicity, dustToMetalsRatio, abundanceAdjust=(), abundanceAdjustAlpha=0.0, alphaToIron=0.0):
