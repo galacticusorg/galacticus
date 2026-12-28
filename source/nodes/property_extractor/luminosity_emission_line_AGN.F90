@@ -38,7 +38,7 @@
     narrow line region, and so has zero emission line luminosities.
 
     The metallicity axis of the tabulation is relative to the metallicity (as a mass fraction) of the reference abundances with which
-    the tabulation was made. That is given by the ``metallicityReference`` attribute of the ``metallicity`` dataset of the tabulation.
+    the tabulation was made. That is given by the ``metallicitySolar`` attribute of the ``metallicity`` dataset of the tabulation.
     If the attribute is not present the value for the abundances of :cite:t:`gutkin_modelling_2016`, 0.01508, is assumed. The
     tabulation is evaluated at the metallicity which has the same mass fraction of metals as the gas of the host galaxy.
 
@@ -77,7 +77,7 @@
      type            (interpolator                         ), allocatable, dimension(:          ) :: interpolator_
      double precision                                                                             :: indexSpectralShortWavelength               , factorFillingVolume     , &
           &                                                                                          densityHydrogen_                           , temperature             , &
-          &                                                                                          metallicityReference
+          &                                                                                          metallicitySolarTable
      type            (varying_string                       )                                      :: cloudyTableFileName
    contains
      final     ::                        luminosityEmissionLineAGNDestructor
@@ -116,8 +116,8 @@
   </enumeration>
   !!]
   ! The mass fraction of metals in the reference abundances of Gutkin, Charlot & Bruzual (2016; MNRAS; 462; 1757), assumed for
-  ! tabulations which do not give the reference metallicity.
-  double precision, parameter :: metallicityReferenceGutkin2016=0.015082007d0
+  ! tabulations which do not give the metallicity to which theirs are relative.
+  double precision, parameter :: metallicitySolarGutkin2016=0.015082007d0
 
 contains
   function luminosityEmissionLineAGNConstructorParameters(parameters) result(self)
@@ -260,10 +260,10 @@ contains
     dataset=emissionLinesFile%openDataset('metallicity'        )
     call dataset%readAttribute('index',self%indexMetallicity        )
     ! Get the mass fraction of metals to which the metallicities of the tabulation are relative.
-    if (dataset%hasAttribute('metallicityReference')) then
-       call dataset%readAttribute('metallicityReference',self%metallicityReference)
+    if (dataset%hasAttribute('metallicitySolar')) then
+       call dataset%readAttribute('metallicitySolar',self%metallicitySolarTable)
     else
-       self%metallicityReference=metallicityReferenceGutkin2016
+       self%metallicitySolarTable=metallicitySolarGutkin2016
     end if
     dataset=emissionLinesFile%openDataset('spectralIndex'      )
     call dataset%readAttribute('index',self%indexSpectralIndex      )
@@ -453,13 +453,13 @@ contains
          &     .and.                         &
          &      radiusGalaxy > radiusMinimum
     if (.not.isPhysical) return
-    ! Compute the logarithmic metallicity of the gas, relative to the reference metallicity of the tabulation (which differs from the
-    ! Solar metallicity used elsewhere in Galacticus).
+    ! Compute the logarithmic metallicity of the gas, relative to the Solar metallicity of the tabulation (which differs from that
+    ! used elsewhere in Galacticus).
     call abundancesGas%massToMassFraction(massGas)
-    metallicityGas=+abundancesGas%metallicity         (metallicityTypeLogarithmicByMassSolar) &
-         &         +log10(                                                                    &
-         &                +               metallicitySolar                                    &
-         &                /self          %metallicityReference                                &
+    metallicityGas=+abundancesGas%metallicity(metallicityTypeLogarithmicByMassSolar) &
+         &         +log10(                                                           &
+         &                +     metallicitySolar                                     &
+         &                /self%metallicitySolarTable                                &
          &               )
     ! Compute the integral over all frequencies of the unnormalized AGN spectrum. The spectrum is taken from Feltre, Gutkin &
     ! Charlot (2016; MNRAS; 456; 3354; https://ui.adsabs.harvard.edu/abs/2016MNRAS.456.3354F), their equation 5.

@@ -1705,11 +1705,11 @@ def outputAGN(grid,args):
     datasetIonizationParameter = tableFile.create_dataset('ionizationParameter',data=10.0**grid['logIonizationParameters'])
     datasetDensityHydrogen     = tableFile.create_dataset('densityHydrogen'    ,data=10.0**grid['logHydrogenDensities'   ])
     datasetSpectralIndex      .attrs['description'] = "Spectral index at optical/UV wavelength population."
-    datasetMetallicity        .attrs['description'] = "Metallicity relative to Solar."
+    datasetMetallicity        .attrs['description'] = "Metallicity (mass fraction of metals) of the gas, divided by that of the reference abundances of Gutkin, Charlot & Bruzual (2016), which is given by the `metallicitySolar` attribute."
     datasetIonizationParameter.attrs['description'] = "Ionization parameter."
     datasetDensityHydrogen    .attrs['description'] = "Hydrogen density."
     # Record the mass fraction of metals to which the metallicities are relative, so that Galacticus can match them to those of its gas.
-    datasetMetallicity.attrs['metallicityReference'] = hiiAbundances.metallicityReference(abundancesReference)
+    datasetMetallicity.attrs['metallicitySolar'] = hiiAbundances.metallicityReference(abundancesReference)
     writeUnitsAttribute(datasetDensityHydrogen, mega, description="cm\u00af\u00b3", quantity="cm\u00af\u00b3")
     writeAlphaToIron(tableFile,grid,args)
     # Write index in the tables for each iterable.

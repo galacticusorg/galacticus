@@ -51,7 +51,7 @@ with h5py.File(os.path.join(dataPath, "static", tableFileName), "r") as table:
     tableMetallicity = table["metallicity"][:]
     # The mass fraction of metals to which the metallicities of the table are relative. The default is that of the abundances of
     # Gutkin, Charlot & Bruzual (2016).
-    metallicityReference = table["metallicity"].attrs.get("metallicityReference", 0.015082007)
+    metallicitySolarTable = table["metallicity"].attrs.get("metallicitySolar", 0.015082007)
     tableIonizationParameter = table["ionizationParameter"][:]
     tableDensityHydrogen = table["densityHydrogen"][:]
     tableLines = {name: table["lines"][name][:] for name in lineNames}  # Indexed as [density, U, metallicity, spectral index].
@@ -159,7 +159,7 @@ for alpha in spectralIndices:
     # Gas with non-positive metal mass (which roundoff can make slightly negative) has zero metallicity, as in the model, which
     # the clamping below takes to the lowest metallicity in the table.
     with np.errstate(divide="ignore"):
-        metallicityLogarithmic = np.log10(np.maximum(massMetals[select], 0.0) / massGas[select] / metallicityReference)
+        metallicityLogarithmic = np.log10(np.maximum(massMetals[select], 0.0) / massGas[select] / metallicitySolarTable)
     # The table is interpolated linearly in log metallicity, clamped at its ends, at the smallest ionization parameter.
     logTableMetallicity = np.log10(tableMetallicity)
     metallicityLogarithmic = np.clip(metallicityLogarithmic, logTableMetallicity[0], logTableMetallicity[-1])
