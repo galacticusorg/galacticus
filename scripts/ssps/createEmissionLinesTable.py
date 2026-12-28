@@ -824,8 +824,9 @@ def generateJobSSP(grid,args):
     else:
         sys.exit("Expected `normalization` of `ionizingLuminosity` or `massStellar`")
     # Get abundances for this metallicity and [α/Fe].
-    ## Compute metallicity relative to Solar.
-    metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]
+    ## Compute metallicity relative to the reference abundance pattern, such that the gas has the same absolute metallicity as
+    ## the stars (whose metallicity is relative to `metallicitySolar`).
+    metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]*metallicitySolar/metallicityReferenceAbundances
     ## Get the dust-to-metals ratio and adjust abundances appropriately.
     dustToMetals                                   = args.dustToMetalsRatio
     (dustToMetalsBoostLogarithmic, abundances)     = adjustAbundances(metallicity,dustToMetals,alphaToIron,args)
@@ -1257,7 +1258,7 @@ def validateSSP(grid,args):
         # Select model based on a distance metric.
         densityHydrogenStandard                =  100.0
         ionizationParameterLogarithmicStandard = -3.4
-        metallicityStandard                    =  0.014/0.01524 # Convert to relative to Solar using Solar metallicity from Gutkin, Charlot & Bruzual (2016).
+        metallicityStandard                    =  0.014/metallicitySolar # Convert to relative to the Solar metallicity to which the metallicity axis is referred.
         radiiStromgrenLogarithmic              = (grid['logHydrogenLuminosities']+np.log10(3.0/4.0/np.pi/densityHydrogenStandard**2/coefficientRecombinationCaseB))/3.0
         ionizationParameterLogarithmic         =  grid['logHydrogenLuminosities']-np.log10(4.0*np.pi*(hecto*speedOfLight))-np.log10(densityHydrogenStandard)-2.0*radiiStromgrenLogarithmic
         distanceMetals                         = (grid['logMetallicities'       ]-np.log10(metallicityStandard                   ))**2
@@ -1637,8 +1638,9 @@ def outputSSP(grid,args):
     datasetDensityHydrogen = tableFile.create_dataset('densityHydrogen'           ,data=10.0**grid['logHydrogenDensities'   ])
     datasetAge            .attrs['description'] = "Age of the stellar population."
     writeUnitsAttribute(datasetAge            , secondsPerGyr  , description="Gyr"              , quantity="Gyr"              )
-    datasetMetallicity    .attrs['description'] = "Metallicity relative to Solar."
-    datasetDensityHydrogen.attrs['description'] = "Hydrogen density."
+    datasetMetallicity    .attrs['description'     ] = "Metallicity relative to Solar (see the metallicitySolar attribute), of both the stellar population and the gas."
+    datasetMetallicity    .attrs['metallicitySolar'] = metallicitySolar
+    datasetDensityHydrogen.attrs['description'     ] = "Hydrogen density."
     writeUnitsAttribute(datasetDensityHydrogen, mega           , description="cm\u00af\u00b3"   , quantity="cm\u00af\u00b3"   )
     if args.normalization == "ionizingLuminosity":
         datasetIonizationLuminosityHydrogen = tableFile.create_dataset('ionizingLuminosityHydrogen',data=10.0**grid['logHydrogenLuminosities'])
@@ -1846,6 +1848,13 @@ unitsIntensity                = joulesPerErg*hecto**2
 # data file.
 abundancesReference = hiiAbundances.abundancesReferenceGutkin2016()
 hiiAbundances.addAtomicData(abundancesReference,os.environ['GALACTICUS_DATA_PATH']+"/static/abundances/Atomic_Data.xml")
+
+# The metallicities of stellar populations are tabulated relative to the Solar metallicity of Galacticus (`metallicitySolar` in
+# `source/numerical/constants/astronomical.F90`), and Galacticus reads the metallicity axis of tables made from them as relative
+# to that same value. The reference abundance pattern has a different metallicity (0.01508), so, for SSP models, the gas
+# metallicity relative to that pattern is scaled such that the gas has the same absolute metallicity as the stars.
+metallicitySolar               = 0.0188
+metallicityReferenceAbundances = hiiAbundances.metallicityMassFraction(abundancesReference)
         
 # Define the list of lines to extract. The following dictionary contains keys which match the line names in the Cloudy emission
 # lines output file, and values which are our internal names for these lines.

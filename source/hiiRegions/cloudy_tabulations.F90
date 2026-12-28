@@ -69,6 +69,16 @@ module HII_Region_Cloudy_Tabulations
   format 1, or no ``fileFormat`` attribute) is treated as having an :math:`[\alpha/\mathrm{Fe}]` axis with the single value
   zero. Tables are interpolated linearly in :math:`[\alpha/\mathrm{Fe}]`, and values beyond the tabulated range are clamped
   to it.
+
+  The metallicity axis, :math:`Z`, of a tabulation made from stellar populations is that of the stellar population files,
+  relative to the Solar metallicity of Galacticus, :math:`\mathrm{Z}_\odot=0.0188`, and is read as such. In tabulations which
+  record that value (in the ``metallicitySolar`` attribute of their ``metallicity`` dataset) the gas of the HII regions has
+  the same absolute metallicity as the stars. Older tabulations (including, at present, the default tabulation of
+  :galacticus-class:`nodePropertyExtractorSEDNebular`) do not: their gas has the abundance pattern of Gutkin, Charlot &
+  Bruzual (2016) scaled by :math:`Z/\mathrm{Z}_\odot`, and so a metallicity of :math:`0.01508 Z/\mathrm{Z}_\odot`, only 0.80
+  of that of the stars (or less, if the stellar population file refers its metallicities to a larger Solar value). The effect
+  of this on the emission is not known. It can not be corrected by reading such a tabulation differently, since the same axis
+  sets the metallicity of the stars which ionize the gas.
   !!}
   private
   public :: hiiRegionCloudyTableLocate     , hiiRegionCloudyContinuumTabulate , hiiRegionCloudyTableHashAxes, &
