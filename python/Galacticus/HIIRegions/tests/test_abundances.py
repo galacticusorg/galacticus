@@ -146,3 +146,11 @@ def test_absolute_metallicity(reference, metallicityAbsolute, alphaToIron):
     _, abundances = adjustAbundances(reference, metallicityAbsolute/metallicityMassFraction(reference), DUST_TO_METALS, alphaToIron=alphaToIron)
     assert metallicityOf          (abundances) == pytest.approx(metallicityAbsolute, rel=1.0e-12)
     assert metallicityMassFraction(abundances) == pytest.approx(metallicityAbsolute, rel=1.0e-12)
+
+
+@pytest.mark.parametrize("metallicity", [0.01, 1.0, 2.0])
+def test_metallicity_relative_to_reference(reference, metallicity):
+    # The metallicities of tabulations are relative to this mass fraction of metals, which is not that of Asplund et al. or Allen.
+    assert metallicityMassFraction(reference) == pytest.approx(0.01508, abs=1.0e-5)
+    _, abundances = adjustAbundances(reference, metallicity, DUST_TO_METALS)
+    assert metallicityOf(abundances) == pytest.approx(metallicity*metallicityMassFraction(reference), rel=1.0e-6)
