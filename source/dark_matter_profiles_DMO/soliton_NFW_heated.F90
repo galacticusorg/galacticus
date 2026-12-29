@@ -17,7 +17,7 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-!+    Contributions to this file made by: Yu Zhao, Andrew Benson, Claude.
+!+    Contributions to this file made by: Yu Zhao, Andrew Benson, Claude, ChatGPT.
 
   !!{RST
   An implementation of fuzzy dark matter halo profiles using the soliton and NFW mass distribution.
@@ -603,12 +603,14 @@ contains
   end function solitonNFWHeatedGet
 
   subroutine solitonNFWHeatedComputeProperties(self,node,radiusVirial,radiusScale,radiusCore,radiusSoliton,densityCore,densityScale,massCore,weightBy,weightIndex)
-    use :: Galacticus_Nodes                    , only : treeNode                       , nodeComponentBasic          , nodeComponentDarkMatterProfile
-    use :: Galactic_Structure_Options          , only : componentTypeDarkHalo          , massTypeDark                , weightByMass
-    use :: Mass_Distribution_Soliton_Schive2014, only : coefficientMassCore            , massTotalPerMassCore
-    use :: Numerical_Constants_Math            , only : Pi
-    use :: Root_Finder                         , only : rootFinder                     , rangeExpandMultiplicative   , rangeExpandSignExpectPositive , rangeExpandSignExpectNegative
-    use :: Mass_Distributions                  , only : massDistributionSphericalHeated, kinematicsDistributionHeated, massDistributionSpherical     , massDistributionHeatingClass
+    use, intrinsic :: ISO_C_Binding                       , only : c_int64_t                      , c_long
+    use            :: Numerical_Random_Numbers            , only : randomNumberGeneratorClass     , randomNumberGeneratorPhilox
+    use            :: Galacticus_Nodes                    , only : treeNode                       , nodeComponentBasic          , nodeComponentDarkMatterProfile
+    use            :: Galactic_Structure_Options          , only : componentTypeDarkHalo          , massTypeDark                , weightByMass
+    use            :: Mass_Distribution_Soliton_Schive2014, only : coefficientMassCore            , massTotalPerMassCore
+    use            :: Numerical_Constants_Math            , only : Pi
+    use            :: Root_Finder                         , only : rootFinder                     , rangeExpandMultiplicative   , rangeExpandSignExpectPositive , rangeExpandSignExpectNegative
+    use            :: Mass_Distributions                  , only : massDistributionSphericalHeated, kinematicsDistributionHeated, massDistributionSpherical     , massDistributionHeatingClass
     implicit none
     class           (darkMatterProfileDMOSolitonNFWHeated), intent(inout), target   :: self
     type            (treeNode                            ), intent(inout)           :: node
@@ -633,6 +635,10 @@ contains
          &                                                                             zeta_z
     integer                                                                         :: sampleCountMaximum       =50
     integer                                                                         :: status                           , sampleCount
+    ! Give each tree node a reproducible core-scatter candidate stream.
+    type            (randomNumberGeneratorPhilox         )               , target   :: coreScatterGenerator
+    class           (randomNumberGeneratorClass          ), pointer                 :: coreScatterRandom_
+
     !![
     <optionalArgument name="weightBy" defaultsTo="weightByMass" />
     !!]
@@ -714,14 +720,25 @@ contains
             &           )
        finderInitialized=.true.
     end if
+    ! Restart the node-specific candidate stream without advancing the merger-tree RNG.
+    ! Repeated evaluations reuse the candidates; an existing offset is tried first.
+    ! Counter label 17 separates core scatter from granule seed and mode streams.
+    coreScatterGenerator=randomNumberGeneratorPhilox(219_c_long)
+    call coreScatterGenerator%counterSet([ &
+         & int(node%hostTree%index,kind=c_int64_t), &
+         & int(node%index()       ,kind=c_int64_t), &
+         & 17_c_int64_t                            &
+         &                                   ])
+    coreScatterRandom_ => coreScatterGenerator
+
     do sampleCount=1,sampleCountMaximum
        ! Find the random offset in the core mass.
        if (sampleCount == 1) then
           randomOffset       =darkMatterProfile%floatRank0MetaPropertyGet(self%randomOffsetID)
           if (randomOffset == 0.0d0) &
-               & randomOffset=self%massCoreScatter%sample(randomNumberGenerator_=node%hostTree%randomNumberGenerator_)
+               & randomOffset=self%massCoreScatter%sample(randomNumberGenerator_=coreScatterRandom_)
        else
-          randomOffset       =self%massCoreScatter%sample(randomNumberGenerator_=node%hostTree%randomNumberGenerator_)
+          randomOffset       =self%massCoreScatter%sample(randomNumberGenerator_=coreScatterRandom_)
        end if
        ! Find the core mass, including the random offset.
        massCore           =+massCoreNormal       &
