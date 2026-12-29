@@ -12,6 +12,7 @@ import lxml.etree as ET
 import queueManager
 import cloudy
 from Galacticus.HIIRegions import abundances as hiiAbundances
+from Galacticus.HIIRegions import continuum as hiiContinuum
 import subprocess
 import time
 import datetime
@@ -79,6 +80,23 @@ def establishGridSSP(grid,args):
     stellarPopulations          = h5py.File(args.sspFileName,'r')
     ages                        = stellarPopulations['ages'         ][:]
     logMetallicities            = stellarPopulations['metallicities'][:]
+    ## Find the Solar metallicity to which the metallicities of the stellar population file are referred. This is taken from the
+    ## `metallicitySolar` attribute of the `metallicities` dataset if present, otherwise from the `--metallicitySolarSSP` option,
+    ## otherwise it is assumed to be the Solar metallicity of Galacticus. Galacticus reads the metallicity axis of both the
+    ## stellar population file and the table as relative to its own Solar metallicity, but the gas must be given the absolute
+    ## metallicity of the stars of the Cloudy models, which is set by the Solar metallicity of the stellar population file.
+    if 'metallicitySolar' in stellarPopulations['metallicities'].attrs:
+        grid['metallicitySolar'] = float(stellarPopulations['metallicities'].attrs['metallicitySolar'])
+        source                   = "the `metallicitySolar` attribute of the stellar population file"
+        if args.metallicitySolarSSP is not None and args.metallicitySolarSSP != grid['metallicitySolar']:
+            sys.exit(f"`--metallicitySolarSSP` ({args.metallicitySolarSSP}) differs from the `metallicitySolar` attribute of the stellar population file ({grid['metallicitySolar']})")
+    elif args.metallicitySolarSSP is not None:
+        grid['metallicitySolar'] = args.metallicitySolarSSP
+        source                   = "the `--metallicitySolarSSP` option"
+    else:
+        grid['metallicitySolar'] = metallicitySolarGalacticus
+        source                   = "the Solar metallicity of Galacticus, as the stellar population file records none and `--metallicitySolarSSP` was not given"
+    print(f"Metallicities of the stellar population file are taken to be relative to Z☉ = {grid['metallicitySolar']} (from {source}).")
     wavelength                  = stellarPopulations['wavelengths'  ][:]
     ## Read the [α/Fe] axis if present (in files of format 2, as made by `scripts/ssps/mergeAlphaToIronSSPs.py`), in which case
     ## the spectra are ordered as (α/Fe, metallicity, age, wavelength). Spectra are always stored here with a leading [α/Fe] axis,
@@ -407,8 +425,9 @@ def linesParse(job):
             os.remove(job['linesFullFileName'   ])
             os.remove(job['continuumFileName'   ])
             os.remove(job['linesGrainFileName'  ])
-            if job['reflectedFileName'] is not None:
-                os.remove(job['reflectedFileName'])
+            os.remove(job['continuumRawFileName'])
+            if job['opticalDepthFileName'] is not None:
+                os.remove(job['opticalDepthFileName'])
             if job.get('fineTransmissionFileName') is not None:
                 os.remove(job['fineTransmissionFileName'])
             os.remove(job['launchFile'          ])
@@ -573,6 +592,7 @@ def establishContinuumGrid(grid,energy):
         "luminosityAbsorbedIonizing"   : np.zeros(dimensions                         ),
         "luminosityAbsorbedNonIonizing": np.zeros(dimensions                         ),
         "luminosityAbsorbedLines"      : np.zeros(dimensions                         ),
+        "luminosityScatteredLost"      : np.zeros(dimensions                         ),
         "luminosityGrains"             : np.zeros(dimensions                         ),
         "luminosityLines"              : np.zeros(dimensions                         ),
         "luminosityLinesPumped"        : np.zeros(dimensions                         ),
@@ -594,7 +614,7 @@ def continuumParse(job,attemptsMaximum):
         print("FAIL [unable to read Cloudy output continuum file]: "+label+" see "+job['logOutput'])
         grid['lineData']['status'][indices] = 5
         return
-    energy, incident, transmitted, diffuseOutward, _, reflected, _, linesReflected, linesOutward = np.transpose(continuum)
+    energy, incident, transmitted, diffuseOutward, _, reflected, _, _, _ = np.transpose(continuum)
     # Establish the continuum grid if necessary, otherwise check that this model used the same energy mesh.
     if not 'continuumEnergy' in grid:
         establishContinuumGrid(grid,energy)
@@ -602,23 +622,28 @@ def continuumParse(job,attemptsMaximum):
         print("FAIL [Cloudy continuum energy mesh differs from that of other models]: "+label+" see "+job['logOutput'])
         grid['lineData']['status'][indices] = 5
         return
-    # The nebular continuum is the diffuse outward emission with the line emission removed. Thermal emission from grains is
-    # included in this, but is negligible (less than 0.4% in tests) at the wavelengths that we store (λ ≤ 3 μm).
-    continuumNebular = diffuseOutward-linesOutward
-    linesTotal       = linesOutward
-    scattered        = np.zeros(energy.size)
-    if job['reflectedFileName'] is not None:
-        # In an open geometry, emission directed back towards the source also escapes. The reflected continuum contains this
-        # emission, but also incident light scattered back towards the source, which is not nebular emission. Remove this using
-        # the albedo (the ratio of the reflected incident continuum to the incident continuum; column 5).
-        reflection = readCloudyTable(job['reflectedFileName'],5,attemptsMaximum)
-        if reflection is None or reflection.shape[0] != energy.size:
-            print("FAIL [unable to read Cloudy output reflected continuum file]: "+label+" see "+job['logOutput'])
+    # Find the nebular continuum, which is the emission with that in lines, and any reflected incident light, removed. The fraction
+    # of the light in each component is found from the raw continuum, as the values in the continuum file are not precise enough to
+    # allow strong lines to be subtracted. Thermal emission from grains is included in the nebular continuum, but is negligible (less
+    # than 0.4% in tests) at the wavelengths that we store (λ ≤ 3 μm). In an open geometry, emission directed back towards the
+    # source also escapes, and is included.
+    continuumRaw = readCloudyTable(job['continuumRawFileName'],11,attemptsMaximum)
+    if continuumRaw is None or continuumRaw.shape[0] != energy.size:
+        print("FAIL [unable to read Cloudy output raw continuum file]: "+label+" see "+job['logOutput'])
+        grid['lineData']['status'][indices] = 5
+        return
+    continuumNebular, linesTotal, scattered = hiiContinuum.nebularContinuum(diffuseOutward,reflected,continuumRaw)
+    # In an open geometry some of the incident light scattered by the cloud is lost: Cloudy neither transmits, reflects, nor absorbs
+    # it. Estimate this, so that it is not counted as absorbed.
+    scatteredLost = np.zeros(energy.size)
+    if job['opticalDepthFileName'] is not None:
+        # Columns are: energy, and total, absorption, and scattering optical depths.
+        opticalDepth = readCloudyTable(job['opticalDepthFileName'],4,attemptsMaximum)
+        if opticalDepth is None or opticalDepth.shape[0] != energy.size:
+            print("FAIL [unable to read Cloudy output optical depth file]: "+label+" see "+job['logOutput'])
             grid['lineData']['status'][indices] = 5
             return
-        scattered         = reflection[:,4]*incident
-        continuumNebular += reflected-linesReflected-scattered
-        linesTotal        = linesTotal+linesReflected
+        scatteredLost = hiiContinuum.scatteredUnreflected(incident,scattered,opticalDepth[:,2],opticalDepth[:,3])
     # Read the grain luminosity.
     luminosityGrains = readGrainLuminosity(job['linesGrainFileName'],attemptsMaximum)
     if luminosityGrains is None:
@@ -628,10 +653,11 @@ def continuumParse(job,attemptsMaximum):
     # Compute integrated luminosities. Since all quantities are νLν, integrate over ln(ν).
     logEnergyInterval = grid['continuumLogEnergyInterval']
     ionizing          = wavelengthRydberg/energy < wavelengthLymanContinuum
-    absorbed          = incident-transmitted-scattered
+    absorbed          = incident-transmitted-scattered-scatteredLost
     data              = grid['continuumData']
     data['luminosityAbsorbedIonizing'   ][indices] = np.sum((absorbed        *logEnergyInterval)[ ionizing])
     data['luminosityAbsorbedNonIonizing'][indices] = np.sum((absorbed        *logEnergyInterval)[~ionizing])
+    data['luminosityScatteredLost'      ][indices] = np.sum( scatteredLost   *logEnergyInterval            )
     # Absorption in lines, measured from the transmission on Cloudy's fine energy mesh (needed only for spherical geometry, in which
     # Cloudy's coarse transmitted continuum omits it). The light absorbed in each fine cell is the transmitted continuum
     # (interpolated in log-log onto the fine mesh) times (1-T), where T is the fine-mesh transmission. This is summed onto the
@@ -740,7 +766,8 @@ def reprocessModels(grid,args,isSSP):
                 "linesFullFileName":        args.workspace+"linesFull"       +str(jobNumber)+".out"   ,
                 "continuumFileName":        args.workspace+"continuum"       +str(jobNumber)+".out"   ,
                 "linesGrainFileName":       args.workspace+"linesGrain"      +str(jobNumber)+".out"   ,
-                "reflectedFileName":        None if isSSP else args.workspace+"reflected"+str(jobNumber)+".out"       ,
+                "continuumRawFileName":     args.workspace+"continuumRaw"    +str(jobNumber)+".out"   ,
+                "opticalDepthFileName":     None if isSSP else args.workspace+"opticalDepth"+str(jobNumber)+".out"    ,
                 "fineTransmissionFileName": args.workspace+"fineTransmission"+str(jobNumber)+".out" if isSSP else None,
                 "indices":                  indices
             }
@@ -824,8 +851,9 @@ def generateJobSSP(grid,args):
     else:
         sys.exit("Expected `normalization` of `ionizingLuminosity` or `massStellar`")
     # Get abundances for this metallicity and [α/Fe].
-    ## Compute metallicity relative to Solar.
-    metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]
+    ## Compute metallicity relative to the reference abundance pattern, such that the gas has the same absolute metallicity as
+    ## the stars (whose metallicity is relative to the Solar metallicity of the stellar population file).
+    metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]*grid['metallicitySolar']/metallicityReferenceAbundances
     ## Get the dust-to-metals ratio and adjust abundances appropriately.
     dustToMetals                                   = args.dustToMetalsRatio
     (dustToMetalsBoostLogarithmic, abundances)     = adjustAbundances(metallicity,dustToMetals,alphaToIron,args)
@@ -929,6 +957,8 @@ def generateJobSSP(grid,args):
     ## Output the continuum, for the final iteration only (without `last` one block is written per iteration). This provides the
     ## nebular continuum, and the transmission of the incident continuum through the cloud.
     cloudyScript += "save continuum last \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the raw continuum, which gives line and continuum emission (and reflected incident light) separately.
+    cloudyScript += "save raw continuum last \"continuumRaw"+str(jobNumber)+".out\"\n"
     ## Output the transmission on Cloudy's fine energy mesh, which includes absorption of the incident continuum in lines. With
     ## `sphere` Cloudy omits this from the transmitted continuum written by `save continuum` (it folds the fine opacity into the
     ## coarse transmission only when scattering is on, and `sphere` turns scattering off), but the absorbed light is re-emitted
@@ -965,7 +995,8 @@ def generateJobSSP(grid,args):
  	"linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
  	"continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
  	"linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
- 	"reflectedFileName":    None                                                ,
+ 	"continuumRawFileName": args.workspace+"continuumRaw" +str(jobNumber)+".out",
+ 	"opticalDepthFileName": None                                                ,
  	"fineTransmissionFileName": args.workspace+"fineTransmission"+str(jobNumber)+".out",
  	"indices":      	indices                                             ,
         "command":              "cd "+args.workspace+"; ulimit -c 0\n"+cloudyPath+"/source/cloudy.exe < "+cloudyScriptFileName+"\n"+"if [ $? != 0 ]; then\necho CLOUDY FAILED\nfi\n"
@@ -1061,11 +1092,13 @@ def generateJobAGN(grid,args):
     ## Output the continuum, for the final iteration only (without `last` one block is written per iteration). This provides the
     ## nebular continuum, and the transmission of the incident continuum through the cloud.
     cloudyScript += "save continuum last \"continuum"+str(jobNumber)+".out\"\n"
+    ## Output the raw continuum, which gives line and continuum emission (and reflected incident light) separately.
+    cloudyScript += "save raw continuum last \"continuumRaw"+str(jobNumber)+".out\"\n"
     ## Output the total heating of grains (the "GraT" line), which, in equilibrium, is equal to the luminosity emitted by grains.
     cloudyScript += "save lines list \"linesGrain"+str(jobNumber)+".out\" \"lineListGrain.txt\" column last absolute\n"
-    ## Output the reflected continuum. In the open geometry of these models the reflected continuum includes incident light
-    ## scattered back towards the source, which is not nebular emission. The albedo given in this file allows us to remove it.
-    cloudyScript += "save reflected continuum last \"reflected"+str(jobNumber)+".out\"\n"
+    ## Output the absorption and scattering optical depths, needed to find how much of the light scattered in the open geometry of
+    ## these models Cloudy does not count as reflected.
+    cloudyScript += "save optical depths last \"opticalDepth"+str(jobNumber)+".out\"\n"
     ## Set line output options.
     cloudyScript += "print lines faint _off\n"
     cloudyScript += "save lines array \"linesFull"+str(jobNumber)+".out\" units angstrom last \n"
@@ -1092,7 +1125,8 @@ def generateJobAGN(grid,args):
  	"linesFullFileName":    args.workspace+"linesFull"    +str(jobNumber)+".out",
  	"continuumFileName":    args.workspace+"continuum"    +str(jobNumber)+".out",
  	"linesGrainFileName":   args.workspace+"linesGrain"   +str(jobNumber)+".out",
- 	"reflectedFileName":    args.workspace+"reflected"    +str(jobNumber)+".out",
+ 	"continuumRawFileName": args.workspace+"continuumRaw" +str(jobNumber)+".out",
+ 	"opticalDepthFileName": args.workspace+"opticalDepth" +str(jobNumber)+".out",
  	"indices":      	indices                                             ,
         "command":              "cd "+args.workspace+"; ulimit -c 0\n"+cloudyPath+"/source/cloudy.exe < "+cloudyScriptFileName+"\n"+"if [ $? != 0 ]; then\necho CLOUDY FAILED\nfi\n"
     }
@@ -1257,7 +1291,7 @@ def validateSSP(grid,args):
         # Select model based on a distance metric.
         densityHydrogenStandard                =  100.0
         ionizationParameterLogarithmicStandard = -3.4
-        metallicityStandard                    =  0.014/0.01524 # Convert to relative to Solar using Solar metallicity from Gutkin, Charlot & Bruzual (2016).
+        metallicityStandard                    =  0.014/grid['metallicitySolar'] # Convert to relative to the Solar metallicity to which the metallicity axis is referred.
         radiiStromgrenLogarithmic              = (grid['logHydrogenLuminosities']+np.log10(3.0/4.0/np.pi/densityHydrogenStandard**2/coefficientRecombinationCaseB))/3.0
         ionizationParameterLogarithmic         =  grid['logHydrogenLuminosities']-np.log10(4.0*np.pi*(hecto*speedOfLight))-np.log10(densityHydrogenStandard)-2.0*radiiStromgrenLogarithmic
         distanceMetals                         = (grid['logMetallicities'       ]-np.log10(metallicityStandard                   ))**2
@@ -1472,6 +1506,11 @@ def validateEnergyBudget(grid):
         print("   outer radius cuts the cloud off before its ionization front; most prominent in young, massive, low-density, low-")
         print("   metallicity models). In these, the outward recombination continuum at ionizing energies written by Cloudy's `save")
         print("   continuum` also counts emission that its radiative transfer treats as absorbed on the spot.")
+    if np.any(data['luminosityScatteredLost'][select] > 0.0):
+        # Open geometry, in which some scattered light is lost.
+        lost = data['luminosityScatteredLost'][select][hasAbsorption]/(absorbed[hasAbsorption]+data['luminosityScatteredLost'][select][hasAbsorption])
+        print(f"   Note: light scattered (mostly by grains) that Cloudy neither reflects nor absorbs is not counted as absorbed. It is up")
+        print(f"   to {np.max(lost):.1%} of the light removed from the beam and not reflected. This is estimated from the optical depths of the cloud.")
     print("")
 
 def validateAGN(grid,args):
@@ -1568,6 +1607,12 @@ def writeContinuum(tableFile,grid,unitsLuminosity,unitsLabel,isPerArea):
             "pumping rate of these lines using an approximate continuum shielding function, independent of the absorption computed "
             "on its fine continuum mesh."
         ),
+        "luminosityScatteredLost"      : (
+            "Luminosity"+perArea+" of the incident continuum that is scattered out of the transmitted beam, but that Cloudy counts "
+            "neither as reflected nor as absorbed. This is not included in the absorbed luminosities. It is estimated from the "
+            "absorption and scattering optical depths through the cloud. Zero for spherical geometries, for which Cloudy does not "
+            "remove scattered light from the beam."
+        ),
         "luminosityGrains"             : "Luminosity"+perArea+" emitted by grains (equal to the total heating of grains, Cloudy's \"GraT\" line).",
         "luminosityLines"              : "Luminosity"+perArea+" emitted in all lines (including luminosityLinesPumped).",
         "luminosityLinesPumped"        : (
@@ -1637,8 +1682,9 @@ def outputSSP(grid,args):
     datasetDensityHydrogen = tableFile.create_dataset('densityHydrogen'           ,data=10.0**grid['logHydrogenDensities'   ])
     datasetAge            .attrs['description'] = "Age of the stellar population."
     writeUnitsAttribute(datasetAge            , secondsPerGyr  , description="Gyr"              , quantity="Gyr"              )
-    datasetMetallicity    .attrs['description'] = "Metallicity relative to Solar."
-    datasetDensityHydrogen.attrs['description'] = "Hydrogen density."
+    datasetMetallicity    .attrs['description'     ] = "Metallicity relative to Solar (see the metallicitySolar attribute, the Solar metallicity of the stellar population file), of both the stellar population and the gas."
+    datasetMetallicity    .attrs['metallicitySolar'] = grid['metallicitySolar']
+    datasetDensityHydrogen.attrs['description'     ] = "Hydrogen density."
     writeUnitsAttribute(datasetDensityHydrogen, mega           , description="cm\u00af\u00b3"   , quantity="cm\u00af\u00b3"   )
     if args.normalization == "ionizingLuminosity":
         datasetIonizationLuminosityHydrogen = tableFile.create_dataset('ionizingLuminosityHydrogen',data=10.0**grid['logHydrogenLuminosities'])
@@ -1705,9 +1751,11 @@ def outputAGN(grid,args):
     datasetIonizationParameter = tableFile.create_dataset('ionizationParameter',data=10.0**grid['logIonizationParameters'])
     datasetDensityHydrogen     = tableFile.create_dataset('densityHydrogen'    ,data=10.0**grid['logHydrogenDensities'   ])
     datasetSpectralIndex      .attrs['description'] = "Spectral index at optical/UV wavelength population."
-    datasetMetallicity        .attrs['description'] = "Metallicity relative to Solar."
+    datasetMetallicity        .attrs['description'] = "Metallicity (mass fraction of metals) of the gas, divided by that of the reference abundances of Gutkin, Charlot & Bruzual (2016), which is given by the `metallicitySolar` attribute."
     datasetIonizationParameter.attrs['description'] = "Ionization parameter."
     datasetDensityHydrogen    .attrs['description'] = "Hydrogen density."
+    # Record the mass fraction of metals to which the metallicities are relative, so that Galacticus can match them to those of its gas.
+    datasetMetallicity.attrs['metallicitySolar'] = hiiAbundances.metallicityMassFraction(abundancesReference)
     writeUnitsAttribute(datasetDensityHydrogen, mega, description="cm\u00af\u00b3", quantity="cm\u00af\u00b3")
     writeAlphaToIron(tableFile,grid,args)
     # Write index in the tables for each iterable.
@@ -1751,9 +1799,10 @@ parser.add_argument('--overview'                                            ,act
 parser.add_argument('--noClean'                                             ,action='store_true'                       ,help='do not clean up temporary files'                                                                                      )
 parser.add_argument('--noGrains'                                            ,action='store_true'                       ,help='do not include dust grains in the models'                                                                             )
 parser.add_argument('--normalization'        ,default='ionizingLuminosity'  ,action='store'                            ,help='specify how the spectrum is to be normalized (`ionizingLuminosity` or `massStellar`)'                                 )
-parser.add_argument('--factorMorphology'     ,default='1.0'                 ,action='store'      ,type=restricted_float,help='set the morphology factor (f=R_{in}/R_{Strömgren}; https://ui.adsabs.harvard.edu/abs/2016A%2526A...594A..37M)'        )
+parser.add_argument('--factorMorphology'     ,default='1.0'                 ,action='store'      ,type=restricted_float,help='set the morphology factor (f=R_{in}/R_{Strömgren}; https://ui.adsabs.harvard.edu/abs/2016A%%26A...594A..37M)'         )
 parser.add_argument('--metallicitySupersample',default='2'                  ,action='store'      ,type=restricted_int  ,help='the factor by which to supersample stellar metallicities)'                                                            )
 parser.add_argument('--ageSubsample'          ,default='1'                  ,action='store'      ,type=restricted_int  ,help='the factor by which to subsample stellar ages)'                                                                       )
+parser.add_argument('--metallicitySolarSSP' ,default=None                  ,action='store'      ,type=restricted_float,help='the Solar metallicity to which the metallicities of the SSP file are referred, used to give the gas of the HII regions the same absolute metallicity as the stars. Used only if the `metallicities` dataset of the SSP file has no `metallicitySolar` attribute; if neither is given, the Solar metallicity of Galacticus (0.0188) is assumed. Files made by `convertBPASSv2.2.1SSPsToGalacticus.py` and `convertBPASSv2.3SSPsToGalacticus.py` (and those merged from them by `mergeAlphaToIronSSPs.py`) need 0.02. Applies to SSP models only.')
 parser.add_argument('--stellarSpectrumMetallicity',default=None            ,action='store'      ,type=restricted_float,help='if set (as a metallicity, Z/Z☉, linear and relative to Solar), use the stellar spectrum from the closest grid point to this metallicity for all Cloudy models (as a function of age), while the HII region gas metallicity still follows the metallicity of each grid point. Applies to SSP models only.')
 #  Dust-to-metals ratio. Defaults to 0.401 corresponding to the dust-to-metals ratio for the reference model of Gutkin, Charlot &
 #  Bruzual (2016; https://ui.adsabs.harvard.edu/abs/2016MNRAS.462.1757G; table 1). This differs slightly from their stated value,
@@ -1784,6 +1833,10 @@ if args.outputFileName is None:
     sys.exit("An output file name must be specified via the `--outputFileName` option")
 if args.sspFileName is not None and args.agnModel is not None:
     sys.exit("Can not specify both  `--sspFileName` and `--agnModel`")
+if args.metallicitySolarSSP is not None and args.sspFileName is None:
+    sys.exit("`--metallicitySolarSSP` can only be used with SSP models (i.e. with `--sspFileName`)")
+if args.metallicitySolarSSP is not None and args.metallicitySolarSSP <= 0.0:
+    sys.exit("`--metallicitySolarSSP` must be a positive metallicity (an absolute mass fraction)")
 if args.stellarSpectrumMetallicity is not None and args.sspFileName is None:
     sys.exit("`--stellarSpectrumMetallicity` can only be used with SSP models (i.e. with `--sspFileName`)")
 if args.stellarSpectrumMetallicity is not None and args.stellarSpectrumMetallicity <= 0.0:
@@ -1846,6 +1899,14 @@ unitsIntensity                = joulesPerErg*hecto**2
 # data file.
 abundancesReference = hiiAbundances.abundancesReferenceGutkin2016()
 hiiAbundances.addAtomicData(abundancesReference,os.environ['GALACTICUS_DATA_PATH']+"/static/abundances/Atomic_Data.xml")
+
+# Galacticus reads the metallicities of stellar population files, and the metallicity axis of tables made from them, as relative
+# to its own Solar metallicity (`metallicitySolar` in `source/numerical/constants/astronomical.F90`). Most stellar population
+# files are tabulated relative to that value, but some are not (e.g. those of BPASS v2.2.1 and v2.3, which use 0.02; see
+# `establishGridSSP()`). The reference abundance pattern has a different metallicity again (0.01508), so, for SSP models, the
+# gas metallicity relative to that pattern is scaled such that the gas has the same absolute metallicity as the stars.
+metallicitySolarGalacticus     = 0.0188
+metallicityReferenceAbundances = hiiAbundances.metallicityMassFraction(abundancesReference)
         
 # Define the list of lines to extract. The following dictionary contains keys which match the line names in the Cloudy emission
 # lines output file, and values which are our internal names for these lines.

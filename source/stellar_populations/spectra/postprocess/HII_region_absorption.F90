@@ -60,7 +60,9 @@
    :math:`[\alpha/\mathrm{Fe}]` of the stellar population (as passed to the ``multiplier`` method, and clamped to the tabulated
    range), which is measured relative to the zero point of the stellar population spectra, which should therefore match the
    stellar zero point of the tabulation (its ``stellarReference*`` attributes). If no :math:`[\alpha/\mathrm{Fe}]` is passed,
-   :math:`[\alpha/\mathrm{Fe}]=0` is used.
+   :math:`[\alpha/\mathrm{Fe}]=0` is used. In older tabulations, including at present the default tabulation, the gas of the HII
+   regions has a lower metallicity (by a factor of 0.80) than the stars whose light it transmits (see the
+   ``HII_Region_Cloudy_Tabulations`` module).
 
    The light which does not escape is absorbed and re-emitted as nebular emission:
    :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine` and :galacticus-class:`nodePropertyExtractorSEDNebular`
