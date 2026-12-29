@@ -3,7 +3,8 @@
 These check that an [α/Fe] adjustment (as used for tables with an [α/Fe] axis; see
 https://github.com/galacticusorg/galacticus/issues/1571) does what the table convention requires: total metallicity is
 conserved, [α/Fe] changes by exactly the requested amount, the α elements move together relative to the other metals, C and
-N fall with Fe, He is unchanged, and [α/Fe] = 0 reproduces the abundances found without the adjustment.
+N fall with Fe, He is unchanged, and [α/Fe] = 0 reproduces the abundances found without the adjustment. They also check the
+metallicity of the reference pattern, which is needed to put the gas at the absolute metallicity of the stars.
 
 Andrew Benson, Claude (17-December-2026)
 """
@@ -17,6 +18,7 @@ from Galacticus.HIIRegions.abundances import (
     adjustAbundances,
     alphaElements,
     alphaToIronReference,
+    metallicityMassFraction,
     ratioAlphaToIron,
 )
 
@@ -128,3 +130,19 @@ def test_add_atomic_data(tmp_path):
     # Cloudy uses the British spelling.
     assert abundances['S']['name'      ] == "Sulphur"
     assert 'U' not in abundances
+
+
+def test_metallicity_of_reference(reference):
+    # The reference pattern of Gutkin, Charlot & Bruzual (2016), as encoded here, has a metallicity of 0.01508 (Gutkin et al.
+    # quote 0.01524 for the present-day Solar metallicity). The value depends slightly on the atomic masses.
+    assert metallicityMassFraction(reference) == pytest.approx(0.01508, rel=2.0e-3)
+
+
+@pytest.mark.parametrize("metallicityAbsolute", [1.0e-4, 0.0188, 0.04])
+@pytest.mark.parametrize("alphaToIron", [0.0, 0.4])
+def test_absolute_metallicity(reference, metallicityAbsolute, alphaToIron):
+    # Scaling the metallicity relative to the reference pattern by the metallicity of that pattern gives gas of the requested
+    # absolute metallicity, as needed to match the gas to the stars in tables of emission lines from stellar populations.
+    _, abundances = adjustAbundances(reference, metallicityAbsolute/metallicityMassFraction(reference), DUST_TO_METALS, alphaToIron=alphaToIron)
+    assert metallicityOf          (abundances) == pytest.approx(metallicityAbsolute, rel=1.0e-12)
+    assert metallicityMassFraction(abundances) == pytest.approx(metallicityAbsolute, rel=1.0e-12)

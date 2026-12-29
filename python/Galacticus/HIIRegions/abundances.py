@@ -23,6 +23,7 @@ __all__ = [
     'abundancesReferenceGutkin2016',
     'addAtomicData',
     'adjustAbundances',
+    'metallicityMassFraction',
     'alphaToIronReference',
     'ratioAlphaToIron',
 ]
@@ -133,6 +134,19 @@ def addAtomicData(abundances, atomicDataFileName):
             # Store the name and atomic mass for this element.
             abundances[shortLabel.text]['atomicMass'] = float(atomicMass.text)
             abundances[shortLabel.text]['name'      ] = nameBritish
+
+
+def metallicityMassFraction(abundances):
+    """Return the metallicity (the mass fraction of elements heavier than helium) of `abundances`.
+
+    Atomic masses must have been added (see `addAtomicData`). For the reference pattern of Gutkin, Charlot & Bruzual (2016)
+    this is 0.01508, which differs from the Solar metallicity of 0.0188 to which Galacticus refers the metallicities of
+    stellar populations (and so the metallicity axis of tabulations of their emission lines).
+    """
+    elements         = sorted(abundances,key=lambda x: abundances[x]['atomicNumber'])
+    isMetal          = np.array(list(map(lambda x: abundances[x]['atomicNumber'] > 2,elements)))
+    abundancesByMass = np.array(list(map(lambda x: abundances[x]['atomicMass']*10.0**abundances[x]['logAbundanceByNumber'],elements)))
+    return np.sum(abundancesByMass[isMetal])/np.sum(abundancesByMass)
 
 
 def adjustAbundances(abundancesReference, metallicity, dustToMetalsRatio, abundanceAdjust=(), abundanceAdjustAlpha=0.0, alphaToIron=0.0):

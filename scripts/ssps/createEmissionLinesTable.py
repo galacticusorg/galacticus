@@ -79,6 +79,23 @@ def establishGridSSP(grid,args):
     stellarPopulations          = h5py.File(args.sspFileName,'r')
     ages                        = stellarPopulations['ages'         ][:]
     logMetallicities            = stellarPopulations['metallicities'][:]
+    ## Find the Solar metallicity to which the metallicities of the stellar population file are referred. This is taken from the
+    ## `metallicitySolar` attribute of the `metallicities` dataset if present, otherwise from the `--metallicitySolarSSP` option,
+    ## otherwise it is assumed to be the Solar metallicity of Galacticus. Galacticus reads the metallicity axis of both the
+    ## stellar population file and the table as relative to its own Solar metallicity, but the gas must be given the absolute
+    ## metallicity of the stars of the Cloudy models, which is set by the Solar metallicity of the stellar population file.
+    if 'metallicitySolar' in stellarPopulations['metallicities'].attrs:
+        grid['metallicitySolar'] = float(stellarPopulations['metallicities'].attrs['metallicitySolar'])
+        source                   = "the `metallicitySolar` attribute of the stellar population file"
+        if args.metallicitySolarSSP is not None and args.metallicitySolarSSP != grid['metallicitySolar']:
+            sys.exit(f"`--metallicitySolarSSP` ({args.metallicitySolarSSP}) differs from the `metallicitySolar` attribute of the stellar population file ({grid['metallicitySolar']})")
+    elif args.metallicitySolarSSP is not None:
+        grid['metallicitySolar'] = args.metallicitySolarSSP
+        source                   = "the `--metallicitySolarSSP` option"
+    else:
+        grid['metallicitySolar'] = metallicitySolarGalacticus
+        source                   = "the Solar metallicity of Galacticus, as the stellar population file records none and `--metallicitySolarSSP` was not given"
+    print(f"Metallicities of the stellar population file are taken to be relative to Z☉ = {grid['metallicitySolar']} (from {source}).")
     wavelength                  = stellarPopulations['wavelengths'  ][:]
     ## Read the [α/Fe] axis if present (in files of format 2, as made by `scripts/ssps/mergeAlphaToIronSSPs.py`), in which case
     ## the spectra are ordered as (α/Fe, metallicity, age, wavelength). Spectra are always stored here with a leading [α/Fe] axis,
@@ -824,8 +841,9 @@ def generateJobSSP(grid,args):
     else:
         sys.exit("Expected `normalization` of `ionizingLuminosity` or `massStellar`")
     # Get abundances for this metallicity and [α/Fe].
-    ## Compute metallicity relative to Solar.
-    metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]
+    ## Compute metallicity relative to the reference abundance pattern, such that the gas has the same absolute metallicity as
+    ## the stars (whose metallicity is relative to the Solar metallicity of the stellar population file).
+    metallicity                                    = 10.0**grid['logMetallicities'][iMetallicity]*grid['metallicitySolar']/metallicityReferenceAbundances
     ## Get the dust-to-metals ratio and adjust abundances appropriately.
     dustToMetals                                   = args.dustToMetalsRatio
     (dustToMetalsBoostLogarithmic, abundances)     = adjustAbundances(metallicity,dustToMetals,alphaToIron,args)
@@ -1257,7 +1275,7 @@ def validateSSP(grid,args):
         # Select model based on a distance metric.
         densityHydrogenStandard                =  100.0
         ionizationParameterLogarithmicStandard = -3.4
-        metallicityStandard                    =  0.014/0.01524 # Convert to relative to Solar using Solar metallicity from Gutkin, Charlot & Bruzual (2016).
+        metallicityStandard                    =  0.014/grid['metallicitySolar'] # Convert to relative to the Solar metallicity to which the metallicity axis is referred.
         radiiStromgrenLogarithmic              = (grid['logHydrogenLuminosities']+np.log10(3.0/4.0/np.pi/densityHydrogenStandard**2/coefficientRecombinationCaseB))/3.0
         ionizationParameterLogarithmic         =  grid['logHydrogenLuminosities']-np.log10(4.0*np.pi*(hecto*speedOfLight))-np.log10(densityHydrogenStandard)-2.0*radiiStromgrenLogarithmic
         distanceMetals                         = (grid['logMetallicities'       ]-np.log10(metallicityStandard                   ))**2
@@ -1637,8 +1655,9 @@ def outputSSP(grid,args):
     datasetDensityHydrogen = tableFile.create_dataset('densityHydrogen'           ,data=10.0**grid['logHydrogenDensities'   ])
     datasetAge            .attrs['description'] = "Age of the stellar population."
     writeUnitsAttribute(datasetAge            , secondsPerGyr  , description="Gyr"              , quantity="Gyr"              )
-    datasetMetallicity    .attrs['description'] = "Metallicity relative to Solar."
-    datasetDensityHydrogen.attrs['description'] = "Hydrogen density."
+    datasetMetallicity    .attrs['description'     ] = "Metallicity relative to Solar (see the metallicitySolar attribute, the Solar metallicity of the stellar population file), of both the stellar population and the gas."
+    datasetMetallicity    .attrs['metallicitySolar'] = grid['metallicitySolar']
+    datasetDensityHydrogen.attrs['description'     ] = "Hydrogen density."
     writeUnitsAttribute(datasetDensityHydrogen, mega           , description="cm\u00af\u00b3"   , quantity="cm\u00af\u00b3"   )
     if args.normalization == "ionizingLuminosity":
         datasetIonizationLuminosityHydrogen = tableFile.create_dataset('ionizingLuminosityHydrogen',data=10.0**grid['logHydrogenLuminosities'])
@@ -1751,9 +1770,10 @@ parser.add_argument('--overview'                                            ,act
 parser.add_argument('--noClean'                                             ,action='store_true'                       ,help='do not clean up temporary files'                                                                                      )
 parser.add_argument('--noGrains'                                            ,action='store_true'                       ,help='do not include dust grains in the models'                                                                             )
 parser.add_argument('--normalization'        ,default='ionizingLuminosity'  ,action='store'                            ,help='specify how the spectrum is to be normalized (`ionizingLuminosity` or `massStellar`)'                                 )
-parser.add_argument('--factorMorphology'     ,default='1.0'                 ,action='store'      ,type=restricted_float,help='set the morphology factor (f=R_{in}/R_{Strömgren}; https://ui.adsabs.harvard.edu/abs/2016A%2526A...594A..37M)'        )
+parser.add_argument('--factorMorphology'     ,default='1.0'                 ,action='store'      ,type=restricted_float,help='set the morphology factor (f=R_{in}/R_{Strömgren}; https://ui.adsabs.harvard.edu/abs/2016A%%26A...594A..37M)'         )
 parser.add_argument('--metallicitySupersample',default='2'                  ,action='store'      ,type=restricted_int  ,help='the factor by which to supersample stellar metallicities)'                                                            )
 parser.add_argument('--ageSubsample'          ,default='1'                  ,action='store'      ,type=restricted_int  ,help='the factor by which to subsample stellar ages)'                                                                       )
+parser.add_argument('--metallicitySolarSSP' ,default=None                  ,action='store'      ,type=restricted_float,help='the Solar metallicity to which the metallicities of the SSP file are referred, used to give the gas of the HII regions the same absolute metallicity as the stars. Used only if the `metallicities` dataset of the SSP file has no `metallicitySolar` attribute; if neither is given, the Solar metallicity of Galacticus (0.0188) is assumed. Files made by `convertBPASSv2.2.1SSPsToGalacticus.py` and `convertBPASSv2.3SSPsToGalacticus.py` (and those merged from them by `mergeAlphaToIronSSPs.py`) need 0.02. Applies to SSP models only.')
 parser.add_argument('--stellarSpectrumMetallicity',default=None            ,action='store'      ,type=restricted_float,help='if set (as a metallicity, Z/Z☉, linear and relative to Solar), use the stellar spectrum from the closest grid point to this metallicity for all Cloudy models (as a function of age), while the HII region gas metallicity still follows the metallicity of each grid point. Applies to SSP models only.')
 #  Dust-to-metals ratio. Defaults to 0.401 corresponding to the dust-to-metals ratio for the reference model of Gutkin, Charlot &
 #  Bruzual (2016; https://ui.adsabs.harvard.edu/abs/2016MNRAS.462.1757G; table 1). This differs slightly from their stated value,
@@ -1784,6 +1804,10 @@ if args.outputFileName is None:
     sys.exit("An output file name must be specified via the `--outputFileName` option")
 if args.sspFileName is not None and args.agnModel is not None:
     sys.exit("Can not specify both  `--sspFileName` and `--agnModel`")
+if args.metallicitySolarSSP is not None and args.sspFileName is None:
+    sys.exit("`--metallicitySolarSSP` can only be used with SSP models (i.e. with `--sspFileName`)")
+if args.metallicitySolarSSP is not None and args.metallicitySolarSSP <= 0.0:
+    sys.exit("`--metallicitySolarSSP` must be a positive metallicity (an absolute mass fraction)")
 if args.stellarSpectrumMetallicity is not None and args.sspFileName is None:
     sys.exit("`--stellarSpectrumMetallicity` can only be used with SSP models (i.e. with `--sspFileName`)")
 if args.stellarSpectrumMetallicity is not None and args.stellarSpectrumMetallicity <= 0.0:
@@ -1846,6 +1870,14 @@ unitsIntensity                = joulesPerErg*hecto**2
 # data file.
 abundancesReference = hiiAbundances.abundancesReferenceGutkin2016()
 hiiAbundances.addAtomicData(abundancesReference,os.environ['GALACTICUS_DATA_PATH']+"/static/abundances/Atomic_Data.xml")
+
+# Galacticus reads the metallicities of stellar population files, and the metallicity axis of tables made from them, as relative
+# to its own Solar metallicity (`metallicitySolar` in `source/numerical/constants/astronomical.F90`). Most stellar population
+# files are tabulated relative to that value, but some are not (e.g. those of BPASS v2.2.1 and v2.3, which use 0.02; see
+# `establishGridSSP()`). The reference abundance pattern has a different metallicity again (0.01508), so, for SSP models, the
+# gas metallicity relative to that pattern is scaled such that the gas has the same absolute metallicity as the stars.
+metallicitySolarGalacticus     = 0.0188
+metallicityReferenceAbundances = hiiAbundances.metallicityMassFraction(abundancesReference)
         
 # Define the list of lines to extract. The following dictionary contains keys which match the line names in the Cloudy emission
 # lines output file, and values which are our internal names for these lines.
