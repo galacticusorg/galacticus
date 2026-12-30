@@ -327,7 +327,8 @@ contains
       <name>randomSeed</name>
       <defaultValue>219_c_long</defaultValue>
       <description>
-      Independent seed for granule realizations. Does not advance the merger-tree random number generator.
+      Additional seed for granule realizations, combined with the tree seed using bitwise exclusive OR.
+      Changing either seed changes the realization stream without advancing the merger-tree random number generator.
       </description>
       <source>parameters</source>
     </inputParameter>
@@ -640,7 +641,8 @@ contains
        call basic%longIntegerRank0MetaPropertySet(self%seedIndexID,indexSeed)
     end if
     countRealizations=basic%longIntegerRank0MetaPropertyGet(self%realizationCountID)
-    seedGenerator    =randomNumberGeneratorPhilox(int(self%randomSeed,kind=c_long))
+    ! Combine the tree seed and configurable seed without advancing the tree RNG.
+    seedGenerator=randomNumberGeneratorPhilox(ieor(node%hostTree%randomNumberGenerator_%seed(),self%randomSeed))
     ! Negative counter labels separate realization seeds from Fourier modes (0)
     ! and core-scatter candidates (17).
     call seedGenerator%counterSet([ &

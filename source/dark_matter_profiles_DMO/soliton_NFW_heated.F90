@@ -603,7 +603,7 @@ contains
   end function solitonNFWHeatedGet
 
   subroutine solitonNFWHeatedComputeProperties(self,node,radiusVirial,radiusScale,radiusCore,radiusSoliton,densityCore,densityScale,massCore,weightBy,weightIndex)
-    use, intrinsic :: ISO_C_Binding                       , only : c_int64_t                      , c_long
+    use, intrinsic :: ISO_C_Binding                       , only : c_int64_t
     use            :: Numerical_Random_Numbers            , only : randomNumberGeneratorClass     , randomNumberGeneratorPhilox
     use            :: Galacticus_Nodes                    , only : treeNode                       , nodeComponentBasic          , nodeComponentDarkMatterProfile
     use            :: Galactic_Structure_Options          , only : componentTypeDarkHalo          , massTypeDark                , weightByMass
@@ -720,10 +720,10 @@ contains
             &           )
        finderInitialized=.true.
     end if
-    ! Restart the node-specific candidate stream without advancing the merger-tree RNG.
+    ! Restart the node-specific candidate stream using the tree seed without advancing its RNG.
     ! Repeated evaluations reuse the candidates; an existing offset is tried first.
     ! Counter label 17 separates core scatter from granule seed and mode streams.
-    coreScatterGenerator=randomNumberGeneratorPhilox(219_c_long)
+    coreScatterGenerator=randomNumberGeneratorPhilox(node%hostTree%randomNumberGenerator_%seed())
     call coreScatterGenerator%counterSet([ &
          & int(node%hostTree%index,kind=c_int64_t), &
          & int(node%index()       ,kind=c_int64_t), &
@@ -739,6 +739,8 @@ contains
                & randomOffset=self%massCoreScatter%sample(randomNumberGenerator_=coreScatterRandom_)
        else
           randomOffset       =self%massCoreScatter%sample(randomNumberGenerator_=coreScatterRandom_)
+          ! The stored offset has already failed under the current conditions.
+          if (randomOffset == darkMatterProfile%floatRank0MetaPropertyGet(self%randomOffsetID)) cycle
        end if
        ! Find the core mass, including the random offset.
        massCore           =+massCoreNormal       &

@@ -17,7 +17,7 @@
      and which of the core and outer granule contributions act on each satellite. -->
 <trees>
 
-<!-- Soliton+NFW host (core radius 0.44 kpc, soliton radius 1.34 kpc), with satellites inside the core radius, between the core and
+<!-- Soliton+NFW host (core radius 1.03 kpc, soliton radius 1.74 kpc), with satellites inside the core radius, between the core and
      soliton radii, and outside the soliton radius. -->
 <tree>
   <node>
@@ -103,14 +103,14 @@
     </darkMatterProfile>
     <satellite>
       <boundMass>1.0e7</boundMass>
-      <position>8.0e-4</position>
+      <position>1.35e-3</position>
       <position>0.0</position>
       <position>0.0</position>
       <velocity>0.0</velocity>
       <velocity>28.0</velocity>
       <velocity>0.0</velocity>
       <virialOrbit>
-        <radius>8.0e-4</radius>
+        <radius>1.35e-3</radius>
         <velocityRadial>0.0</velocityRadial>
         <velocityTangential>28.0</velocityTangential>
         <massHost>1.0e10</massHost>
