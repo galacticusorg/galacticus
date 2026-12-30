@@ -327,7 +327,7 @@ contains
       <name>randomSeed</name>
       <defaultValue>219_c_long</defaultValue>
       <description>
-      Additional seed for granule realizations, combined with the tree seed using bitwise exclusive OR.
+      Additional seed for granule realizations, combined with the tree seed using an exclusive OR operation.
       Changing either seed changes the realization stream without advancing the merger-tree random number generator.
       </description>
       <source>parameters</source>
