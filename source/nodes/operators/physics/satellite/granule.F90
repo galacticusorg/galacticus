@@ -645,11 +645,11 @@ contains
     seedGenerator=randomNumberGeneratorPhilox(ieor(node%hostTree%randomNumberGenerator_%seed(),self%randomSeed))
     ! Negative counter labels separate realization seeds from Fourier modes (0)
     ! and core-scatter candidates (17).
-    call seedGenerator%counterSet([ &
-         & int(node%hostTree%index,kind=c_int64_t), &
-         & indexSeed                            , &
-         & -1_c_int64_t-countRealizations          &
-         &                            ])
+    call seedGenerator%counterSet([                                             &
+         &                         int(node%hostTree%index    ,kind=c_int64_t), &
+         &                                           indexSeed                , &
+         &                         -1_c_int64_t-countRealizations               &
+         &                        ])
     call basic%longIntegerRank0MetaPropertySet(self%seedID              ,int(seedGenerator%sample(),kind=c_int64_t))
     call basic%longIntegerRank0MetaPropertySet(self%realizationCountID  ,countRealizations+1_c_int64_t            )
     ! Record the host, and its soliton status, for which this realization is drawn, so that a new realization can be drawn if
