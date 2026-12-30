@@ -10,11 +10,10 @@ import numpy as np
 # Yu Zhao (10-November-2026)
 #
 # The model is run three times: with both the core and outer granule contributions, with only the outer contribution
-# (alphaCore=0), and with neither (alphaCore=alphaOuter=0). Switching a contribution off by setting its amplitude to zero, rather
-# than by removing the operator, keeps the sequence of random numbers drawn unchanged, so that the host halos are identical in all
-# three runs. Comparing the satellite velocities between runs then shows which contributions acted on each satellite. The test
-# also checks that each host halo is in its intended state, since that state is determined by the dark matter profile, not by the
-# merger tree file.
+# (alphaCore=0), and with neither (alphaCore=alphaOuter=0). All three runs retain the operator and use the same seeds.
+# Granule realization seeds are generated without advancing the merger-tree RNG. Comparing satellite velocities between runs
+# shows which contributions acted on each satellite. The test also checks that each host halo is in its intended state, since
+# that state is determined by the dark matter profile, not by the merger tree file.
 #
 # The comparison is made over the interval between the two outputs, by which time every host has reached its final state. A
 # satellite is evolved through its first timestep before its host is, so a satellite of the soliton-only host feels the outer
