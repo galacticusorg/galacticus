@@ -17,15 +17,16 @@
 !!    You should have received a copy of the GNU General Public License
 !!    along with Galacticus.  If not, see <http://www.gnu.org/licenses/>.
 
-  !+    Contributions to this file made by: Yu Zhao, Claude.
+  !+    Contributions to this file made by: Yu Zhao, Claude, ChatGPT.
 
   !!{RST
   Implements a node operator class that applies stochastic gravitational acceleration from fuzzy-dark-matter granules to orbiting
   satellite halos.
   !!}
 
-  use :: Dark_Matter_Particles   , only : darkMatterParticleClass
-  use :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOClass
+  use, intrinsic :: ISO_C_Binding           , only : c_long
+  use            :: Dark_Matter_Particles   , only : darkMatterParticleClass
+  use            :: Dark_Matter_Profiles_DMO, only : darkMatterProfileDMOClass
 
   !![
   <nodeOperator name="nodeOperatorSatelliteGranule" docformat="rst">
@@ -92,10 +93,11 @@
       a_i = a_\mathrm{eff}\left[ \sin(\pi s)\, X_{i,k}(s) + \cos(\pi s)\, X_{i,k-1}(s+1/2) \right].
 
    The coefficients :math:`A_{i,k,n}` are drawn from a counter-based random number generator
-   (:galacticus-class:`randomNumberGeneratorPhilox`), keyed by a seed drawn for each realization, with a counter set by the
+   (:galacticus-class:`randomNumberGeneratorPhilox`), keyed by a seed generated independently for each realization, with a counter set by the
    segment and the component. They are therefore a fixed function of :math:`(k,i,n)`, and the same values are regenerated
-   whenever a segment is evaluated. Only the seed and the phase are stored for each satellite, and the work per evaluation,
-   :math:`\propto N`, does not depend on :math:`f_\mathrm{core}` or :math:`t_\mathrm{max}`.
+   whenever a segment is evaluated. The realization state is stored for each satellite, while Fourier coefficients are
+   regenerated as needed. The work per evaluation, :math:`\propto N`, does not depend on :math:`f_\mathrm{core}` or
+   :math:`t_\mathrm{max}`.
 
    **Equivalence to the single series.** Both constructions are zero-mean Gaussian processes, which are fully described by
    their covariance, so they are statistically equivalent if their covariances agree. Expanding the product of cosines, the
@@ -214,6 +216,8 @@
     granules to an orbiting satellite, following the model of :cite:`zhao_granule_2025`.
     !!}
      private
+     integer         (c_long                   )          :: randomSeed
+     integer                                              :: seedIndexID                         , realizationCountID
      double precision                                     :: massParticleSI
      class           (darkMatterParticleClass  ), pointer :: darkMatterParticle_        => null()
      class           (darkMatterProfileDMOClass), pointer :: darkMatterProfileDMO_      => null()
@@ -271,13 +275,15 @@ contains
     Constructor for the :galacticus-class:`nodeOperatorSatelliteGranule` node operator class which builds the object from a
     parameter set.
     !!}
-    use :: Input_Parameters, only : inputParameters
+    use            :: Input_Parameters, only : inputParameters
+    use, intrinsic :: ISO_C_Binding   , only : c_long
     implicit none
     type            (nodeOperatorSatelliteGranule)                       :: self
     type            (inputParameters             ), intent(inout)        :: parameters
     class           (darkMatterParticleClass     ),              pointer :: darkMatterParticle_
     class           (darkMatterProfileDMOClass   ),              pointer :: darkMatterProfileDMO_
     double precision                                                     :: alphaCore            , alphaOuter
+    integer         (c_long                      )                       :: randomSeed
     integer                                                              :: countCyclesPerSegment
     logical                                                              :: applyFiniteSize
 
@@ -317,6 +323,15 @@ contains
       the fluctuations, about :math:`1/4` of a cycle; the statistics converge for :math:`N \gtrsim 4`.
       </description>
     </inputParameter>
+    <inputParameter docformat="rst">
+      <name>randomSeed</name>
+      <defaultValue>219_c_long</defaultValue>
+      <description>
+      Additional seed for granule realizations, combined with the tree seed by an exclusive OR of their bits.
+      Changing either seed changes the realization stream without advancing the merger-tree random number generator.
+      </description>
+      <source>parameters</source>
+    </inputParameter>
     <objectBuilder class="darkMatterParticle"   name="darkMatterParticle_"   source="parameters"/>
     <objectBuilder class="darkMatterProfileDMO" name="darkMatterProfileDMO_" source="parameters"/>
     !!]
@@ -326,7 +341,8 @@ contains
          &                            alphaCore            , &
          &                            alphaOuter           , &
          &                            countCyclesPerSegment, &
-         &                            applyFiniteSize        &
+         &                            applyFiniteSize      , &
+         &                            randomSeed             &
          &                           )
     !![
     <inputParametersValidate source="parameters"/>
@@ -335,23 +351,27 @@ contains
     !!]
   end function satelliteGranuleConstructorParameters
 
-  function satelliteGranuleConstructorInternal(darkMatterParticle_,darkMatterProfileDMO_,alphaCore,alphaOuter,countCyclesPerSegment,applyFiniteSize) result(self)
+  function satelliteGranuleConstructorInternal(darkMatterParticle_,darkMatterProfileDMO_,alphaCore,alphaOuter,countCyclesPerSegment,applyFiniteSize,randomSeed) result(self)
     !!{RST
     Internal constructor for the :galacticus-class:`nodeOperatorSatelliteGranule` node operator class.
     !!}
-    use :: Dark_Matter_Particles       , only : darkMatterParticleFuzzyDarkMatter
-    use :: Numerical_Constants_Prefixes, only : kilo
-    use :: Numerical_Constants_Physical, only : speedLight
-    use :: Numerical_Constants_Units   , only : electronVolt
+    use, intrinsic :: ISO_C_Binding               , only : c_long
+    use            :: Dark_Matter_Particles       , only : darkMatterParticleFuzzyDarkMatter
+    use            :: Numerical_Constants_Prefixes, only : kilo
+    use            :: Numerical_Constants_Physical, only : speedLight
+    use            :: Numerical_Constants_Units   , only : electronVolt
     implicit none
-    type            (nodeOperatorSatelliteGranule)                     :: self
-    class           (darkMatterParticleClass     ), intent(in), target :: darkMatterParticle_
-    class           (darkMatterProfileDMOClass   ), intent(in), target :: darkMatterProfileDMO_
-    double precision                              , intent(in)         :: alphaCore            , alphaOuter
-    integer                                       , intent(in)         :: countCyclesPerSegment
-    logical                                       , intent(in)         :: applyFiniteSize
+    type            (nodeOperatorSatelliteGranule)                          :: self
+    class           (darkMatterParticleClass     ), intent(in)   , target   :: darkMatterParticle_
+    class           (darkMatterProfileDMOClass   ), intent(in)   , target   :: darkMatterProfileDMO_
+    double precision                              , intent(in)              :: alphaCore            , alphaOuter
+    integer                                       , intent(in)              :: countCyclesPerSegment
+    logical                                       , intent(in)              :: applyFiniteSize
+    integer         (c_long                      ), intent(in   ), optional :: randomSeed
     !![
     <constructorAssign variables="*darkMatterParticle_,*darkMatterProfileDMO_,alphaCore,alphaOuter,countCyclesPerSegment,applyFiniteSize"/>
+    <addMetaProperty component="basic"             name="granuleSeedIndex"                id="self%seedIndexID"                type="longInteger" isCreator="yes"/>
+    <addMetaProperty component="basic"             name="granuleRealizationCount"         id="self%realizationCountID"         type="longInteger" isCreator="yes"/>
     <addMetaProperty component="basic"             name="granulePhase"                    id="self%phaseID"                    isEvolvable="yes"  isCreator="yes"/>
     <addMetaProperty component="basic"             name="granuleFrequencyReference"       id="self%frequencyReferenceID"       isEvolvable="no"   isCreator="yes"/>
     <addMetaProperty component="basic"             name="granuleSeed"                     id="self%seedID"                     type="longInteger" isCreator="yes"/>
@@ -364,6 +384,9 @@ contains
     <addMetaProperty component="darkMatterProfile" name="solitonRadiusSoliton"            id="self%radiusSolitonID"            isEvolvable="no"   isCreator="no" />
     <addMetaProperty component="darkMatterProfile" name="solitonStatus"                   id="self%solitonStatusID"            type="integer"     isCreator="no" />
     !!]
+
+    self%randomSeed=219_c_long
+    if (present(randomSeed)) self%randomSeed=randomSeed
 
     ! Number of Fourier modes in each segment (eq. 11, with t_max replaced by the segment duration N/f_core).
     self%countModesPerSegment=countModesPerCycle*countCyclesPerSegment
@@ -429,6 +452,10 @@ contains
     type      (enumerationSolitonStatusType)                           :: solitonStatus
     double precision                          , dimension(3)           :: acceleration
     !$GLC attributes unused :: propertyType
+
+    ! Skip granule differential evolution when both amplitudes are zero.
+    ! Retain realization initialization for consistent profile requests in paired runs.
+    if (self%alphaCore == 0.0d0 .and. self%alphaOuter == 0.0d0) return
 
     ! Non-satellites experience no acceleration from granules.
     if (.not.node%isSatellite()) return
@@ -540,12 +567,14 @@ contains
     Initialize the stochastic granule state of a satellite. Reset the phase, store the reference fluctuation frequency, and
     draw the seed from which the Fourier coefficients of the core and outer stochastic fields are generated.
     !!}
-    use :: Coordinates                        , only : coordinateSpherical         , assignment(=)
-    use :: Dark_Matter_Profiles_Soliton_Status, only : enumerationSolitonStatusType, solitonStatusNfwOnly          , solitonStatusSolitonNFW, &
-         &                                             solitonStatusSolitonOnly
-    use :: Error                              , only : Error_Report
-    use :: Galacticus_Nodes                   , only : nodeComponentBasic          , nodeComponentDarkMatterProfile, treeNode
-    use :: Mass_Distributions                 , only : massDistributionClass       , kinematicsDistributionClass
+    use, intrinsic :: ISO_C_Binding                      , only : c_int64_t                   , c_long
+    use            :: Numerical_Random_Numbers           , only : randomNumberGeneratorPhilox
+    use            :: Coordinates                        , only : coordinateSpherical         , assignment(=)
+    use            :: Dark_Matter_Profiles_Soliton_Status, only : enumerationSolitonStatusType, solitonStatusNfwOnly          , solitonStatusSolitonNFW, &
+         &                                                        solitonStatusSolitonOnly
+    use            :: Error                              , only : Error_Report
+    use            :: Galacticus_Nodes                   , only : nodeComponentBasic          , nodeComponentDarkMatterProfile, treeNode
+    use            :: Mass_Distributions                 , only : massDistributionClass       , kinematicsDistributionClass
     implicit none
     class            (nodeOperatorSatelliteGranule  ), intent(inout), target  :: self
     type             (treeNode                      ), intent(inout), target  :: node
@@ -558,6 +587,9 @@ contains
     type             (enumerationSolitonStatusType  )                         :: solitonStatus
     double precision                                                          :: densityCore            , frequencyReference, &
                      &                                                           velocityDispersionJeans
+
+    type             (randomNumberGeneratorPhilox   )                         :: seedGenerator
+    integer          (c_int64_t                     )                         :: indexSeed              , countRealizations
 
     ! Initialize current satellites and secondary progenitors that can become satellites after a merger; skip primary or
     ! parentless central nodes.
@@ -598,12 +630,28 @@ contains
     !![
     <objectDestructor name="massDistributionHost_"/>
     !!]
-    ! Store the state of the realization. The phase starts at zero, and the seed, from which all Fourier coefficients of the
-    ! realization are generated, is drawn from the random number generator of the tree.
+    ! Generate a realization seed without advancing the merger-tree RNG.
+    ! Store the first node index so that promotion along the branch retains the label.
     basic => node%basic()
     call basic%floatRank0MetaPropertySet      (self%phaseID             ,0.0d0                                        )
     call basic%floatRank0MetaPropertySet      (self%frequencyReferenceID,frequencyReference                           )
-    call basic%longIntegerRank0MetaPropertySet(self%seedID              ,node%hostTree%randomNumberGenerator_%sample())
+    indexSeed=basic%longIntegerRank0MetaPropertyGet(self%seedIndexID)
+    if (indexSeed <= 0_c_int64_t) then
+       indexSeed=int(node%index(),kind=c_int64_t)
+       call basic%longIntegerRank0MetaPropertySet(self%seedIndexID,indexSeed)
+    end if
+    countRealizations=basic%longIntegerRank0MetaPropertyGet(self%realizationCountID)
+    ! Combine the tree seed and configurable seed without advancing the tree RNG.
+    seedGenerator=randomNumberGeneratorPhilox(ieor(node%hostTree%randomNumberGenerator_%seed(),self%randomSeed))
+    ! Negative counter labels separate realization seeds from Fourier modes (0)
+    ! and core-scatter candidates (17).
+    call seedGenerator%counterSet([                                             &
+         &                         int(node%hostTree%index    ,kind=c_int64_t), &
+         &                                           indexSeed                , &
+         &                         -1_c_int64_t-countRealizations               &
+         &                        ])
+    call basic%longIntegerRank0MetaPropertySet(self%seedID              ,int(seedGenerator%sample(),kind=c_int64_t))
+    call basic%longIntegerRank0MetaPropertySet(self%realizationCountID  ,countRealizations+1_c_int64_t            )
     ! Record the host, and its soliton status, for which this realization is drawn, so that a new realization can be drawn if
     ! either changes.
     call basic%integerRank0MetaPropertySet    (self%solitonStatusRealizationID,solitonStatus%ID                           )

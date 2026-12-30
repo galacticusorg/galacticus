@@ -29,6 +29,8 @@
   <darkMatterHaloScale value="virialDensityContrastDefinition"/>
 
   <darkMatterProfileDMO value="solitonNFWHeated">
+    <!-- Keep the core scatter small so that the test satellites remain in their intended radial regions. -->
+    <scatterFractional value="1.0e-6"/>
     <nonAnalyticSolver value="numerical"/>
     <toleranceRelativeVelocityDispersionMaximum value="0.1"/>
   </darkMatterProfileDMO>
