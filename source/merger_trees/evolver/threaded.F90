@@ -45,7 +45,10 @@
   !![
   <mergerTreeEvolver name="mergerTreeEvolverThreaded" docformat="rst">
    <description>
-   An OpenMP threaded merger tree evolver. This class extends the :galacticus-class:`mergerTreeEvolverStandard` merger tree evolver class. To evolve the tree, a list of evolvable nodes is constructed and then a set of parallel threads is spawned which take nodes from that list, evolve them, and add them to a second list for postprocessing. This repeats until tree evolution is completed.
+   An OpenMP threaded merger tree evolver. This class extends the :galacticus-class:`mergerTreeEvolverStandard` merger tree
+   evolver class. To evolve the tree, a list of evolvable nodes is constructed and then a set of parallel threads is spawned which
+   take nodes from that list, evolve them, and add them to a second list for postprocessing. This repeats until tree evolution is
+   completed.
 
    With more than one thread, nodes are evolved in order of the wall time taken to evolve them previously, and results can depend on
    this order, so are not precisely reproducible. With a single thread, nodes are evolved in the order in which they are found in the
