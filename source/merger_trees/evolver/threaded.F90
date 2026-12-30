@@ -45,7 +45,14 @@
   !![
   <mergerTreeEvolver name="mergerTreeEvolverThreaded" docformat="rst">
    <description>
-   An OpenMP threaded merger tree evolver. This class extends the :galacticus-class:`mergerTreeEvolverStandard` merger tree evolver class. To evolve the tree, a list of evolvable nodes is constructed and then a set of parallel threads is spawned which take nodes from that list, evolve them, and add them to a second list for postprocessing. This repeats until tree evolution is completed.
+   An OpenMP threaded merger tree evolver. This class extends the :galacticus-class:`mergerTreeEvolverStandard` merger tree
+   evolver class. To evolve the tree, a list of evolvable nodes is constructed and then a set of parallel threads is spawned which
+   take nodes from that list, evolve them, and add them to a second list for postprocessing. This repeats until tree evolution is
+   completed.
+
+   With more than one thread, nodes are evolved in order of the wall time taken to evolve them previously, and results can depend on
+   this order, so are not precisely reproducible. With a single thread, nodes are evolved in the order in which they are found in the
+   tree, and results are reproducible.
    </description>
    <stateStorable>
     <!-- Not stored: workers, workersInitialized - per-thread workers, created on first use: the workers are not state-storable,
@@ -567,7 +574,15 @@ contains
                          end if
                       end if
                    end do
-                   evolveListOrder(1:countEvolve)=sortIndex(evolveListCost(1:countEvolve))
+                   ! With several threads, nodes are evolved in order of decreasing cost (the wall time taken to evolve them previously) to
+                   ! balance the load between threads. That order differs from run to run, and results can depend on it. With just one
+                   ! thread there is nothing to gain, so evolve nodes in the order of the tree walk, such that results are reproducible.
+                   ! (The list is read from its end.)
+                   if (countWorkers > 1) then
+                      evolveListOrder(1:countEvolve)=sortIndex(evolveListCost(1:countEvolve))
+                   else
+                      evolveListOrder(1:countEvolve)=[(countEvolve+1-iEvolve,iEvolve=1,countEvolve)]
+                   end if
                    iEvolve                       =0
                    countPostProcess              =0
                    evolutionFailed               =.false.
