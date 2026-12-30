@@ -47,7 +47,9 @@
    exactly as for emission lines in :galacticus-class:`nodePropertyExtractorLuminosityEmissionLine`. The same tabulation, and
    the same ``hiiRegion*`` classes, should therefore be used for both if line and continuum emission are to be consistent.
    Note that the nebular continuum, like the line emission, does not depend on the ``stellarPopulationSpectra`` class used
-   elsewhere in the model, but on the spectra of the stellar populations used to make the Cloudy tabulation.
+   elsewhere in the model, but on the spectra of the stellar populations used to make the Cloudy tabulation. In older
+   tabulations, including at present the default tabulation, the gas of the HII regions has a lower metallicity (by a factor
+   of 0.80) than the stars which ionize it (see the ``HII_Region_Cloudy_Tabulations`` module).
 
    The continuum is tabulated only over the range of wavelengths of the tabulation (from the Lyman limit, 912 Å, to
    approximately 3 μm). Outside of this range it is taken to be zero, so wavelengths outside of this range should not be

@@ -74,6 +74,9 @@
    point of the gas of the tabulation) is used for all of the stars of that component, and a message is given. As the
    :math:`[\alpha/\mathrm{Fe}]` of the gas can be found only if iron and some :math:`\alpha` elements are tracked (see
    ``[elementsToTrack]``), it is otherwise taken to be zero.
+
+   In older tabulations the gas of the HII regions has a lower metallicity than the stars which ionize it (see the
+   ``HII_Region_Cloudy_Tabulations`` module).
    </description>
    <stateStorable>
     <!-- Not stored: templates - templates built on demand, and each records whether it has been built, so a restored object
