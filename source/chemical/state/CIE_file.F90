@@ -733,7 +733,7 @@ contains
     self%temperatureMaximum=self%temperatures (self%temperatureCount)
     ! Decide whether or not to make the tables logarithmic. The hydrogen tables are optional, so must not be tested unless they were
     ! read. (This can not be done in a single expression, as Fortran does not guarantee that evaluation will be short-circuited.)
-    self%logarithmicTable   =all(self%densityElectron       > 0.0d0)
+    self       %logarithmicTable   =all(self%densityElectron    > 0.0d0)
     if (self%logarithmicTable.and.self%gotHydrogenAtomic) &
          & self%logarithmicTable=all(self%densityHydrogenAtomic > 0.0d0)
     if (self%logarithmicTable.and.self%gotHydrogenCation) &
