@@ -724,11 +724,11 @@ contains
     ! Repeated evaluations reuse the candidates; an existing offset is tried first.
     ! Counter label 17 separates core scatter from granule seed and mode streams.
     coreScatterGenerator=randomNumberGeneratorPhilox(node%hostTree%randomNumberGenerator_%seed())
-    call coreScatterGenerator%counterSet([ &
-         & int(node%hostTree%index,kind=c_int64_t), &
-         & int(node%index()       ,kind=c_int64_t), &
-         & 17_c_int64_t                            &
-         &                                   ])
+    call coreScatterGenerator%counterSet([                                           &
+         &                                int(node%hostTree%index  ,kind=c_int64_t), &
+         &                                int(node         %index(),kind=c_int64_t), &
+         &                                17_c_int64_t                               &
+         &                               ])
     coreScatterRandom_ => coreScatterGenerator
 
     do sampleCount=1,sampleCountMaximum
