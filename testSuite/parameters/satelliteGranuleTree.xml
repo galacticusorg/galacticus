@@ -17,7 +17,7 @@
      and which of the core and outer granule contributions act on each satellite. -->
 <trees>
 
-<!-- Soliton+NFW host (core radius 1.03 kpc, soliton radius 1.74 kpc), with satellites inside the core radius, between the core and
+<!-- Soliton+NFW host, with satellites inside the core radius, between the core and
      soliton radii, and outside the soliton radius. -->
 <tree>
   <node>
@@ -65,14 +65,14 @@
     </darkMatterProfile>
     <satellite>
       <boundMass>1.0e7</boundMass>
-      <position>2.0e-4</position>
+      <position>1.601303142558e-04</position>
       <position>0.0</position>
       <position>0.0</position>
       <velocity>0.0</velocity>
       <velocity>20.0</velocity>
       <velocity>0.0</velocity>
       <virialOrbit>
-        <radius>2.0e-4</radius>
+        <radius>1.601303142558e-04</radius>
         <velocityRadial>0.0</velocityRadial>
         <velocityTangential>20.0</velocityTangential>
         <massHost>1.0e10</massHost>
@@ -103,14 +103,14 @@
     </darkMatterProfile>
     <satellite>
       <boundMass>1.0e7</boundMass>
-      <position>1.35e-3</position>
+      <position>1.016127487805e-03</position>
       <position>0.0</position>
       <position>0.0</position>
       <velocity>0.0</velocity>
       <velocity>28.0</velocity>
       <velocity>0.0</velocity>
       <virialOrbit>
-        <radius>1.35e-3</radius>
+        <radius>1.016127487805e-03</radius>
         <velocityRadial>0.0</velocityRadial>
         <velocityTangential>28.0</velocityTangential>
         <massHost>1.0e10</massHost>
@@ -141,14 +141,14 @@
     </darkMatterProfile>
     <satellite>
       <boundMass>1.0e7</boundMass>
-      <position>3.0e-3</position>
+      <position>3.223983779311e-03</position>
       <position>0.0</position>
       <position>0.0</position>
       <velocity>0.0</velocity>
       <velocity>20.0</velocity>
       <velocity>0.0</velocity>
       <virialOrbit>
-        <radius>3.0e-3</radius>
+        <radius>3.223983779311e-03</radius>
         <velocityRadial>0.0</velocityRadial>
         <velocityTangential>20.0</velocityTangential>
         <massHost>1.0e10</massHost>
@@ -165,7 +165,7 @@
   </node>
 </tree>
 
-<!-- Soliton-only host: satellite 203 is stripped to its soliton (core radius 5.6 kpc), and satellite 204 orbits within its core. -->
+<!-- Soliton-only host: satellite 203 is stripped to its soliton, and satellite 204 orbits within its core. -->
 <tree>
   <node>
     <index>201</index>
@@ -196,8 +196,8 @@
       <scale>6.7e-3</scale>
     </darkMatterProfile>
   </node>
-  <!-- Stripped to its soliton by the host. The bound mass is just below the total mass of its soliton (6.3e7, for the core mass
-       offset drawn with this seed), so that it enters the soliton-only state at once with a compact core enclosing satellite 204. -->
+  <!-- Stripped to its soliton by the host. The bound mass is chosen to trigger the soliton-only transition.
+       Satellite 204 is placed within the resulting core. -->
   <node>
     <index>203</index>
     <parent>201</parent>
@@ -252,14 +252,14 @@
     </darkMatterProfile>
     <satellite>
       <boundMass>1.0e6</boundMass>
-      <position>1.0e-3</position>
+      <position>1.489001731786e-03</position>
       <position>0.0</position>
       <position>0.0</position>
       <velocity>0.0</velocity>
       <velocity>1.5</velocity>
       <velocity>0.0</velocity>
       <virialOrbit>
-        <radius>1.0e-3</radius>
+        <radius>1.489001731786e-03</radius>
         <velocityRadial>0.0</velocityRadial>
         <velocityTangential>1.5</velocityTangential>
         <massHost>1.0e8</massHost>

@@ -29,6 +29,7 @@
   <darkMatterHaloScale value="virialDensityContrastDefinition"/>
 
   <darkMatterProfileDMO value="solitonNFWHeated">
+    <scatterFractional value="1.0e-6"/>
     <nonAnalyticSolver value="numerical"/>
     <toleranceRelativeVelocityDispersionMaximum value="0.1"/>
   </darkMatterProfileDMO>
