@@ -378,6 +378,7 @@ date it was last verified. Read the matching file before the task:
 | [`committing.md`](docs/agents/committing.md) | committing, updating a branch, changing a parameter, pushing |
 | [`testing.md`](docs/agents/testing.md) | writing or trusting a test; comparing model outputs; benchmarking or profiling |
 | [`ci.md`](docs/agents/ci.md) | diagnosing a CI failure; judging what a green PR proves; adding a test or job to CI; landing a PR or building a rollup; editing a workflow; working with stacked PRs |
+| [`data-services.md`](docs/agents/data-services.md) | fetching from an astronomy archive, catalog or literature service, or writing a script that does |
 
 A knowledge entry records what was true when it was written: if it names a
 file, flag or command, check that it still exists before relying on it.

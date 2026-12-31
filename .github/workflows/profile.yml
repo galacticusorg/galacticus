@@ -78,7 +78,7 @@ jobs:
                 echo '## :warning: `linux-tools` is missing - remainder of job will be skipped :warning:' >> $GITHUB_STEP_SUMMARY
                 echo 'Kernel version is: '`uname -r` >> $GITHUB_STEP_SUMMARY
                 echo 'Available `linux-tools` versions are:' >> $GITHUB_STEP_SUMMARY
-                apt list | grep -P linux\-tools\-[0-9\.\-]+\-azure >> $GITHUB_STEP_SUMMARY
+                apt list | grep -P linux\-tools\-[0-9\.\-]+\-$(uname -r | sed 's/.*-//') >> $GITHUB_STEP_SUMMARY || true
                 # Create a dummy file here so that we have something to upload.
                 mkdir -p ./testSuite/outputs
                 echo "perf tests disabled due to missing linux-tools" > ./testSuite/outputs/${{ inputs.name }}.${{ format('{0}',inputs.profiler) == 'perf' && 'perf.bz2' || 'gprof.bz2' }}
@@ -90,9 +90,9 @@ jobs:
       - name: Install packages
         if: ${{ steps.detector.outputs.detected == 'true' }}
         run: |
-          echo Installing linux-tools packages: ${{ format('{0}',inputs.profiler) == 'perf' && 'linux-tools-$(uname -r) linux-cloud-tools-$(uname -r) linux-tools-generic' || '' }}
+          echo Installing linux-tools packages: ${{ format('{0}',inputs.profiler) == 'perf' && 'linux-tools-$(uname -r) linux-tools-generic' || '' }}
           apt -y update && apt -y upgrade
-          apt -y install ${{ format('{0}',inputs.profiler) == 'perf' && 'linux-tools-$(uname -r) linux-cloud-tools-$(uname -r) linux-tools-generic' || '' }} bzip2
+          apt -y install ${{ format('{0}',inputs.profiler) == 'perf' && 'linux-tools-$(uname -r) linux-tools-generic' || '' }} bzip2
       - name: Test linux-tools
         id: tester
         if: ${{ steps.detector.outputs.detected == 'true' }}
@@ -110,7 +110,7 @@ jobs:
                 echo '## :warning: `linux-tools` was installed, but perf does not work - remainder of job will be skipped :warning:' >> $GITHUB_STEP_SUMMARY
                 echo 'Kernel version is: '`uname -r` >> $GITHUB_STEP_SUMMARY
                 echo 'Available `linux-tools` versions are:' >> $GITHUB_STEP_SUMMARY
-                apt list | grep -P linux\-tools\-[0-9\.\-]+\-azure >> $GITHUB_STEP_SUMMARY
+                apt list | grep -P linux\-tools\-[0-9\.\-]+\-$(uname -r | sed 's/.*-//') >> $GITHUB_STEP_SUMMARY || true
                 # Create a dummy file here so that we have something to upload.
                 mkdir -p ./testSuite/outputs
                 echo "perf tests disabled due to missing linux-tools" > ./testSuite/outputs/${{ inputs.name }}.${{ format('{0}',inputs.profiler) == 'perf' && 'perf.bz2' || 'gprof.bz2' }}
